@@ -63,7 +63,7 @@ test('R24 I2 all 982 Web evidence dialogs and nine notices have readable styled 
    }
   }
  }finally{style.remove()}
- assert.equal(cards,982);assert.equal(rows,2250);assert.equal(notices,27)
+ assert.equal(cards,982);assert.equal(rows,2255);assert.equal(notices,27)
  t.diagnostic(JSON.stringify({cards,rows,notices,titleFindings:0,copyFindings:0}))
 })
 

@@ -1,11 +1,11 @@
 {
   "base": "8c456709",
   "counts": {
-    "files": 80,
-    "assertionAndFixtureInputChanges": 487,
+    "files": 81,
+    "assertionAndFixtureInputChanges": 490,
     "consumedJsonFixtures": 17,
-    "semanticFixtureChanges": 1001,
-    "justified": 1487,
+    "semanticFixtureChanges": 1003,
+    "justified": 1492,
     "unjustifiedRestored": 1,
     "flagged": 0
   },
@@ -120,11 +120,11 @@
     },
     {
       "file": "apps/miniprogram/tests/model-audit-r12.test.cjs",
-      "diffSha256": "7c5a516808b1b03ed9de6cc764c3d5ca580aea345c03af158477029b50911594",
+      "diffSha256": "c3879078c4c553916a53be91621d6e5b43ba67aaa74f0602203d481e2c95b5c5",
       "changes": [
         {
           "phase": "November 30 model admissions",
-          "line": 98,
+          "line": 66,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
           "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
           "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
@@ -1139,18 +1139,6 @@
       "file": "apps/miniprogram/tests/model-registry-view-boundary.test.cjs",
       "changes": [
         {
-          "phase": "November 30 model admissions",
-          "line": 1,
-          "old": "The previous checkpoint describes the pre-November-30 catalog.",
-          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
-          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
-          "evidence": [
-            "test-support/fixtures/new-models-20261130.json",
-            "apps/web/tests/new-models-20261130.test.mjs"
-          ],
-          "verdict": "JUSTIFIED"
-        },
-        {
           "line": 50,
           "oldLine": 50,
           "comparisonBase": "7858d7a4",
@@ -1181,7 +1169,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "b74e4603902c4e9e5c9985f89fc42bc2500ec6b5378f48e8eed07682e5246fa9"
+      "diffSha256": "c85a5e8f20121f4e17bf102c9c2b31f1ea0c9601f6d57d8a27fa319a6bf4407a"
     },
     {
       "file": "apps/paperbanana-api/tests/provider-catalog.test.ts",
@@ -3684,8 +3672,20 @@
     },
     {
       "file": "apps/web/tests/model-audit-r9.test.mjs",
-      "diffSha256": "d36623adc9931b41b44a49fefe31ac1bd113b0354eea310b019364af76cad713",
+      "diffSha256": "3210aefde18e382fab9f6485ce5f1e0963e1d528f51031d4255983aa2ec113d3",
       "changes": [
+        {
+          "phase": "November 30 model admissions",
+          "line": 1,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 90,
           "oldLine": 88,
@@ -5751,6 +5751,18 @@
       "file": "apps/paperbanana-api/tests/core-composition.test.ts",
       "changes": [
         {
+          "phase": "November 30 model admissions",
+          "line": 94,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "November 30 model lifecycle and Anthropic specifications",
           "line": 6508,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
@@ -5894,7 +5906,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fa1a2aab3b6643e1c10666a1fee8917bccbfc2c23eb9560f9bb2cdf1fb1b8c51"
+      "diffSha256": "8059cb753b7962e6f8a012057a109e600f9eaa7121db0e7a1c161b93a1914a6b"
     },
     {
       "file": "apps/paperbanana-api/tests/helpers/catalog-retirements.ts",
@@ -6605,8 +6617,20 @@
     },
     {
       "file": "tests/model-catalog-source-contract.test.mjs",
-      "diffSha256": "451adc259b6018d6c681db1a3e85db8ba612e69e1f547e9bf9370a59010ae131",
+      "diffSha256": "524638308c4777dcb0fab0703c2f6073b98a3ea0c75161685827b7891a1e322e",
       "changes": [
+        {
+          "phase": "November 30 model admissions",
+          "line": 29,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "November 24 root historical contracts",
           "line": 190,
@@ -7339,7 +7363,7 @@
           "phase": "November 30 model admissions",
           "line": 20,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
-          "new": "Check the eight additional identities explicitly, retain the existing admitted role counts, and test directory-only rows.",
+          "new": "Check the eight additional identities explicitly, verify the reviewed role counts, and assert source and size constraints.",
           "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
           "evidence": [
             "test-support/fixtures/new-models-20261130.json",
@@ -7386,7 +7410,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "326a57db310e44389c502a3542b92bf16ce242c38308d0795a4d5f50ae9d9694"
+      "diffSha256": "2d32f07daa55fc3f3a95a43ab4f9a208c39d9027473d2d94e458027a3ceeb0ed"
     },
     {
       "file": "test-support/refine-runtime.mjs",
@@ -7520,24 +7544,6 @@
       "diffSha256": "5b93945cf8a6f6afaf03321a8dc90c9652a95d8d9e5274bf0183e0531e4e5cb8"
     },
     {
-      "file": "apps/miniprogram/tests/model-picker-three-level.test.cjs",
-      "changes": [
-        {
-          "phase": "November 30 model admissions",
-          "line": 1,
-          "old": "The previous checkpoint describes the pre-November-30 catalog.",
-          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
-          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
-          "evidence": [
-            "test-support/fixtures/new-models-20261130.json",
-            "apps/web/tests/new-models-20261130.test.mjs"
-          ],
-          "verdict": "JUSTIFIED"
-        }
-      ],
-      "diffSha256": "bb01491cadfa39dacb1f58a3ca0061e378040ec00c4a09c494b3c724cc8d834b"
-    },
-    {
       "file": "apps/paperbanana-api/tests/thinking-contracts.test.ts",
       "changes": [
         {
@@ -7556,6 +7562,42 @@
       "diffSha256": "a38de01554204e188dd51a08e0a1e8a65b5b384f68a6fa547c4b425b4522de70"
     },
     {
+      "file": "test-support/refine-runtime.d.mts",
+      "changes": [
+        {
+          "phase": "November 30 model admissions",
+          "line": 4,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "a08fa9d945e44c34c9b2c4adbf2e99d4803ecb03b679ed7dd5ae1de73367070f"
+    },
+    {
+      "file": "test-support/tokendance-catalog.mjs",
+      "changes": [
+        {
+          "phase": "November 30 model admissions",
+          "line": 4,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "34bd625abce32b46517629fc6a3cb4dfa268a63decdac3cce3d2452047fd9eea"
+    },
+    {
       "file": "test-support/tokendance-runtime-r17.mjs",
       "changes": [
         {
@@ -7571,7 +7613,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6b430ae4a128ad653168f1cce67ce39472331e1a3524e2ed581a51facea1c666"
+      "diffSha256": "16acd75d31242cf6270fa203a38ced435c296431cdae3e5b24e179219d9edde7"
     }
   ],
   "fixtures": [
@@ -7614,7 +7656,7 @@
     },
     {
       "file": "config/model-audit.generated.json",
-      "diffSha256": "3e104c2660c807c8350098e7d9246b4c313b1263d276458b90830fe00fab7dcd",
+      "diffSha256": "ee83003d9ae7398f344af6e51ab124737b47d4213f3ac50d961a19329b9676a4",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -28559,6 +28601,18 @@
       "file": "config/image-size-contracts.json",
       "changes": [
         {
+          "phase": "November 30 model admissions",
+          "line": 8442,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Project the November 30 admissions without changing prior identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "November 30 model lifecycle and Anthropic specifications",
           "line": 11270,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
@@ -28632,7 +28686,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8fc10208e2ec533fbe18af8f19d1fca3f63c9bfb4569d31b2eb6b029ab1e69cc"
+      "diffSha256": "9792aa00835add010d4fd2c69d51a389e382507158ec269ac208522aa7da8954"
     },
     {
       "file": "config/model-catalog-updates.json",
@@ -29282,7 +29336,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "4ca3d4069802a9a3a00c0c4ff4b214fba9ed31b7a733930556d08ae2c0401de4"
+      "diffSha256": "f9658c7ff8825a388c4daf2ffb84f6fc7145aa2d14831a4f344607ef03d5ca76"
     },
     {
       "file": "config/model-version-audit.json",
@@ -31731,7 +31785,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "d19573aa74e78ae06a55e904ca295f94bcca216abac126c4684600638136b9cf"
+      "diffSha256": "850b6994e3e30051c5a153604a5c8a7e988d2e4f1e8f7377b17613a2707b6591"
     },
     {
       "file": "apps/paperbanana-api/package.json",
@@ -31754,6 +31808,18 @@
     {
       "file": "config/image-channel-routes.json",
       "changes": [
+        {
+          "phase": "November 30 model admissions",
+          "line": 4741,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Project the November 30 admissions without changing prior identities.",
+          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
+          "evidence": [
+            "test-support/fixtures/new-models-20261130.json",
+            "apps/web/tests/new-models-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "November 30 model lifecycle and Anthropic specifications",
           "line": 3403,
@@ -31793,7 +31859,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "139e2f114d8adc8f475f66ddb7bf6da17809af235c7d6b52b534579e34118d98"
+      "diffSha256": "6838305676617ebcf8edaeb220a53e095037bbc169c702abd7f7d44e50c7505c"
     },
     {
       "file": "config/model-channel-schemas.json",
@@ -31927,7 +31993,7 @@
           "phase": "November 30 model admissions",
           "line": 3058,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
-          "new": "Add eight listed identities without admitting a new execution role or protocol.",
+          "new": "Add eight listed identities with reviewed execution roles and per-model protocols.",
           "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
           "evidence": [
             "test-support/fixtures/new-models-20261130.json",
@@ -31961,7 +32027,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "0cecaab1c5327ce74749f71edc09d5a61a15bd796e6d4247afd606530f716da8"
+      "diffSha256": "5da22edc248fd4eae651a4610d21c11d16ab3ea5d1dcfb1e2fa7e5a74999b1ae"
     },
     {
       "file": "config/tokendance/drift-review.json",
@@ -33618,7 +33684,7 @@
     {
       "file": "apps/paperbanana-api/tests/model-modality-r21.test.ts",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "4a2b9b9771a9cd6f4aecdac67aa90f9cd65feae3c9e43f7042ec7770e8a7a2d3",
+      "diffSha256": "566830eb89004738964370b0ffa7ed69706a415309642bbd876c439ddc47b748",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -36964,7 +37030,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "5e57ea06227c417389c11528af80b6f6d85177ef2c1ee17821596b66ca976952"
+      "diffSha256": "b4755b8b22ce1e88e4f2dc4a7be898234b77a500d9cee321efc46785c007e4fd"
     },
     {
       "file": "apps/miniprogram/tests/model-card-i2-r24.test.cjs",
@@ -38001,7 +38067,7 @@
       "changes": [
         {
           "phase": "November 30 model admissions",
-          "line": 8,
+          "line": 12,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
           "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
           "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
@@ -38156,24 +38222,12 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "e40b7655b9513e31fbf2827a250b228cf34fe4932af67c8e85e2d624b2df91b7"
+      "diffSha256": "933bb69a207fa6662c4207ad3dc8fe2d4b1110e9e9bfd825a01b56f1cf513baa"
     },
     {
       "file": "apps/web/tests/model-card-i4-r24.test.mjs",
       "comparisonBase": "d29097c0",
       "changes": [
-        {
-          "phase": "November 30 model admissions",
-          "line": 15,
-          "old": "The previous checkpoint describes the pre-November-30 catalog.",
-          "new": "Account for the 25 exact admissions from the independent November 30 fixture and preserve the historical assertions on existing identities.",
-          "reason": "Keep the scoped weekly additions separate from historical projections and retired routes.",
-          "evidence": [
-            "test-support/fixtures/new-models-20261130.json",
-            "apps/web/tests/new-models-20261130.test.mjs"
-          ],
-          "verdict": "JUSTIFIED"
-        },
         {
           "phase": "R25 Phase I5",
           "comparisonBase": "d29097c0",
@@ -38284,7 +38338,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "3eaa0df91b4aa427eb2a6da700c974ff3e119de094e8ceaa50e59eaaaaf8279b"
+      "diffSha256": "971cc1ff18c33c24a846ca296e099bf902582717fba31b99cd41990b7dabd6f9"
     },
     {
       "file": "apps/miniprogram/tests/model-card-i5-r25.test.cjs",
@@ -40102,7 +40156,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "998c4bbac1fba8c8dd491fcb25127e221a6edfa2e8e8b43e0655eb35095bc307"
+      "diffSha256": "4abfda35d4b2a0517bbc16e0a764aecb4628eda4d9de6e43505b5aaf4bf64ae9"
     },
     {
       "file": "test-support/image-input-r27.mjs",
@@ -42556,7 +42610,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8daf957221818a63f5218d730daca58dcc1d04f1f6cd42fffc50bb53595bd636"
+      "diffSha256": "73126c712489d4899bed2f8439704ff11f05091354fbaa31a7c95d978aa64fce"
     },
     {
       "file": "scripts/model-pm-r30.test.mjs",
@@ -42774,7 +42828,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2823715a0801c61eab75ca1c6e314bab2d771ff810e3cb0d75c925fdc8bdd8ee"
+      "diffSha256": "1425d912b930e88c31b173d85514340da3828e03b4b9f212cf0b2a7eca2e404b"
     },
     {
       "file": "apps/auth-gateway/tests/execution-capability-r22.test.js",

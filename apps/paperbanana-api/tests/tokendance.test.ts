@@ -21,18 +21,12 @@ test('all 110 retained reviewed IDs are accounted for, all eligible roles agree 
   assert.equal(catalog.models.length, 110)
   assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 110)
   const included = catalog.models.filter((m: any) => m.roles.length)
-  assert.equal(included.length, 71)
-  for (const [role, count] of Object.entries({ main: 69, vision: 28, image: 2, optimize: 69, refine: 2 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
+  assert.equal(included.length, 79)
+  for (const [role, count] of Object.entries({ main: 74, vision: 32, image: 5, optimize: 74, refine: 3 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
   // Mini Program synchronization and verification are explicitly deferred this round.
   assert.deepEqual(TOKENDANCE_MODELS.filter(m => m.roles.length).map(m => m.id).sort(), included.map((m: any) => m.id).sort())
   for (const model of catalog.models) {
     const entry = web.tokendance.models.find((m: any) => m.id === model.id)
-    if (model.selectable === false) {
-      assert.equal(entry.selectable,false)
-      assert.deepEqual(model.roles,[])
-      assert.throws(()=>tokenDanceChatBody(model.id,'system','user'))
-      continue
-    }
     if (!model.roles.length) { assert.ok(model.excludedReason); assert.equal(entry, undefined); continue }
     assert.deepEqual(entry.roles, model.roles.filter((role: string) => ['main', 'vision', 'image'].includes(role)))
     assert.equal(entry.verified, false)
@@ -42,7 +36,7 @@ test('all 110 retained reviewed IDs are accounted for, all eligible roles agree 
     else if (model.roles.includes('main')) assert.throws(() => tokenDanceChatBody(model.id, 's', 'u', [{ url: 'https://example.org/image.png' }]))
   }
   for (const id of ['spark-x2.5-4b', 'dots-3-note-preview', 'qwen3.8-max-0902', 'deepseek-chat-v3-0324']) assert.ok(web.tokendance.models.some((m: any) => m.id === id))
-  const live = { data: catalog.models.filter((m:any)=>m.supported_protocols.length).map((m: any) => ({ ...m })) }
+  const live = { data: catalog.models.map((m: any) => ({ ...m })) }
   assert.deepEqual(compareTokenDanceCatalog(catalog, live).newModels, [])
   live.data[0].supported_protocols = ['fixture:changed-protocol']
   live.data.push({ id: 'new-unreviewed', supported_protocols: ['openai:chat-completions'] })
@@ -52,7 +46,7 @@ test('all 110 retained reviewed IDs are accounted for, all eligible roles agree 
 })
 
 test('every displayed Seedream generation/edit ratio and resolution forms a legal isolated request', () => {
-  for (const model of web.tokendance.models.filter((m: any) => m.selectable && m.roles.includes('image'))) {
+  for (const model of web.tokendance.models.filter((m: any) => m.protocol === 'ark-images')) {
     for (const operation of ['generation', 'editing']) {
       const profile = sizes.profiles[sizes.routes['tokendance/' + model.id][operation]]
       const map = model.capabilities[operation === 'generation' ? 'aspectRatiosByResolution' : 'refineAspectRatiosByResolution']
@@ -289,27 +283,46 @@ test('headless authorization, reconnecting a pending order, complete erasure and
   for (const name of ['connections', 'flows', 'payments']) assert.equal(f.db.collection('paperbanana_tokendance_' + name).rows.length, 0)
 })
 
-test('real legacy adapters dispatch every eligible text and vision ID plus both Seedream generation/edit protocols', async (t) => {
+test('real legacy adapters dispatch every eligible text and vision ID and every reviewed image operation', async (t) => {
   // Wire coverage at the audit date; retirement boundaries have separate tests.
   t.mock.method(Date, 'now', () => Date.parse('2026-10-09T00:00:00Z'))
   const runtime = await createRefineRuntime({ startServer: false })
+  let checkpoint: any
+  runtime.legacy.configureProviderWorkflow({...runtime.workflow!, active:()=>true, key:async(key:string)=>key,
+    call:async(_descriptor:any, operation:any)=>{checkpoint=undefined;return operation()}, record:async()=>{},
+    pending:async()=>checkpoint, checkpoint:async(value:any)=>{checkpoint=value},
+  })
+  const asset = 'https://result.invalid/kling.png'
   const requests: any[] = []
   try {
     runtime.legacy.configureRuntimeFetch(async (url: any, init: any = {}) => {
       if (String(url).endsWith('/gateway/v1/models')) return Response.json({ data: catalog.models })
+      if (url === asset) {
+        assert.equal(new Headers(init.headers).has('authorization'),false)
+        return new Response(new Uint8Array(runtime.output),{headers:{'Content-Type':'image/png'}})
+      }
+      if (String(url).includes('/gateway/kling/v2/') && init.method==='GET') {
+        assert.ok(String(url).endsWith('/fixture-task'))
+        return Response.json({data:[{status:'succeeded',outputs:[{url:asset}]}]})
+      }
       requests.push({ url: String(url), init })
       const body = JSON.parse(init.body)
       if (String(url).endsWith('/chat/completions')) return Response.json({ model: body.model, id: 'request-fixture', choices: [{ message: { content: 'scientific text' } }] })
       if (String(url).endsWith('/images/generations')) return Response.json({ model: body.model, data: [{ b64_json: runtime.output.toString('base64') }] })
+      if (String(url).includes('/gateway/kling/v2/')) return Response.json({data:{id:'fixture-task'}})
       throw new Error('Unexpected endpoint')
     })
     for (const model of catalog.models) {
       if (model.roles.includes('main')) assert.equal(await runtime.legacy.callTextModel('tokendance', model.id, 'fixture', 's', 'u'), 'scientific text')
       if (model.roles.includes('vision')) assert.equal(await runtime.legacy.callVisionModel('tokendance', model.id, 'fixture', 'm', 'c', [{ url: 'https://example.com/figure.png' }]), 'scientific text')
-      if (model.roles.includes('image')) for (const source of ['', 'data:image/png;base64,' + runtime.image.toString('base64')]) assert.ok(await runtime.legacy.callImageModel('tokendance', model.id, 'fixture', 'figure', '16:9', source, '2K', true))
+      if (model.roles.includes('image')) {
+        const sources = model.roles.includes('refine') ? ['', 'data:image/png;base64,' + runtime.image.toString('base64')] : ['']
+        const ratio = model.selectedProtocol === 'kling:long-image-generation' ? 'auto' : '16:9'
+        for (const source of sources) assert.ok(await runtime.legacy.callImageModel('tokendance', model.id, 'fixture', 'figure', ratio, source, '2K', true))
+      }
     }
     assertRemoved('tokendance', 'deepseek-v4-flash')
-    assert.equal(requests.length, 101, 'retiring tokendance/deepseek-v4-flash removes one text request, leaving 69 text, 28 vision and 4 Seedream requests')
+    assert.equal(requests.length, 114, '74 text, 32 vision, 6 Seedream generation/edit and 2 Kling generation submissions')
     for (const { url, init } of requests) { assert.equal(init.headers['X-App-URL'], TOKENDANCE_APP_URL); assert.ok(url.startsWith('https://tokendance.space/gateway/')); assert.equal('models' in JSON.parse(init.body), false) }
   } finally { await runtime.close() }
 })

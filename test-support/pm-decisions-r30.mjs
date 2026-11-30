@@ -36,7 +36,7 @@ export function assertPMDecisions(rows, historical = false){
   }
   for(const icon of [...row.web.inputIcons,...row.web.outputIcons])if(icon.state==='conditional')conditional.push({key,sentence:icon.tooltip})
  }
- assert.deepEqual(counts,{web:historical ? 584 : 473,mini:historical ? 584 : 473,unsupported:0,notApplicable:historical ? 816 : 804})
+ assert.deepEqual(counts,{web:historical ? 584 : 474,mini:historical ? 584 : 474,unsupported:0,notApplicable:historical ? 816 : 802})
  assert.deepEqual(conditional,[{key:'together/Prism-ML/Ternary-Bonsai-27B',sentence:'支持图像输入（需启用视觉组件）'}])
  restoreI12(historical ? rows : beforeRetirements('cards',rows))
  return counts

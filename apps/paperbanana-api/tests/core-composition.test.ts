@@ -91,7 +91,7 @@ type LegacyPolicyModule = {
   fetchWithRetry(url: string, options: RequestInit | undefined, label: string, attempts?: number): Promise<Response>
   callTextModel(provider: string, model: string, apiKey: string, system: string, user: string, images?: Array<Record<string, string>>, policy?: { attempts?: number; signal?: AbortSignal; region?: 'cn' | 'global'; bailian?: import('../../../packages/api/src/bailian-workspace.js').BailianWorkspace }): Promise<string>
   callVisionModel(provider: string, model: string, apiKey: string, methodContent: string, caption: string, images: Array<Record<string, string>>, region?: 'cn' | 'global', custom?: unknown, thinkingRole?: 'main' | 'vision', bailian?: import('../../../packages/api/src/bailian-workspace.js').BailianWorkspace): Promise<string>
-  callImageModel(provider: string, model: string, apiKey: string, prompt: string, aspectRatio: string, sourceImage?: string, imageSize?: string, strictImageSize?: boolean, region?: 'cn' | 'global', custom?: unknown, edit?: import('../../../packages/api/src/image-channel-adapters.js').ImageChannelInput['edit']): Promise<string>
+  callImageModel(provider: string, model: string, apiKey: string, prompt: string, aspectRatio: string, sourceImage?: string, imageSize?: string, strictImageSize?: boolean, region?: 'cn' | 'global', custom?: unknown, edit?: import('../../../packages/api/src/image-channel-adapters.js').ImageChannelInput['edit'], bailian?: {workspaceId:string;region:string}): Promise<string>
   callRecraftSvg(model: string, apiKey: string, prompt: string, aspectRatio: string): Promise<string>
   pollBailianImageTask(taskId: string, apiKey: string, policy?: { intervalMs: number; timeoutMs: number }): Promise<any>
   normalizeModelName(provider: string, model: string): string
@@ -6158,6 +6158,7 @@ test('catalog repair: every selectable static main and vision model dispatches i
   })
   try {
     for (current of catalogs) {
+      const workspace = {workspaceId:'offline',region:'cn-beijing'}
       const bailian = current.provider === 'bailian' ? { workspaceId: 'fixture-workspace', region: 'cn-beijing' } : undefined
       if (current.model.roles.includes('main')) assert.equal(await legacy.callTextModel(current.provider, current.model.id, 'fixture-only', 'system', 'user', [], { bailian }), 'fixture-ok', `${current.provider}/${current.model.id} main`)
       if (current.model.roles.includes('vision')) assert.equal(await legacy.callVisionModel(current.provider, current.model.id, 'fixture-only', 'method', 'caption', [{ url: 'https://fixture.example/input.png', mimeType: 'image/png' }], undefined, undefined, 'vision', bailian), 'fixture-ok', `${current.provider}/${current.model.id} vision`)
@@ -6251,7 +6252,11 @@ test('catalog repair: every native image model dispatches generation or edit wit
         else if (model.id.startsWith('kling/') || model.id.startsWith('vidu/') || model.id === 'wan2.6-image') {
           assert.ok(url.endsWith('/image-generation/generation'))
           assert.equal(body.input.messages[0].content.some((x: any) => x.image), editing)
-          if (model.id.startsWith('vidu/')) assert.match(body.parameters.size, /^\d+\*\d+$/)
+          if (model.id === 'vidu/viduq3.1-fast_reference2image') {
+            assert.equal(new URL(url).host, 'offline.cn-beijing.maas.aliyuncs.com')
+            assert.equal(body.parameters.resolution, '4K')
+            assert.ok(body.parameters.aspect_ratio && !body.parameters.size)
+          } else if (model.id.startsWith('vidu/')) assert.match(body.parameters.size, /^\d+\*\d+$/)
           if (model.id.startsWith('kling/')) assert.match(body.parameters.resolution, /^[124]k$/)
           if (model.id === 'wan2.6-image') { assert.equal(body.parameters.enable_interleave, !editing); if (!editing) assert.equal(body.parameters.max_images, 1) }
         } else { assert.ok(url.endsWith('/text2image/image-synthesis')); assert.match(body.parameters.size, /^\d+\*\d+$/) }
@@ -6282,14 +6287,15 @@ test('catalog repair: every native image model dispatches generation or edit wit
   })
   try {
     for (current of catalogs) {
+      const workspace = {workspaceId:'offline',region:'cn-beijing'}
       const cap = current.model.capabilities
       if (!cap.requiresSourceImage) {
         editing = false
-        await legacy.callImageModel(current.provider, current.model.id, 'fixture-only', 'diagram', cap.aspectRatios[0] || 'auto', '', cap.resolutions.at(-1) || 'auto', true)
+        await legacy.callImageModel(current.provider, current.model.id, 'fixture-only', 'diagram', cap.aspectRatios[0] || 'auto', '', cap.resolutions.at(-1) || 'auto', true, undefined, undefined, undefined, workspace)
       } else await assert.rejects(legacy.callImageModel(current.provider, current.model.id, 'fixture-only', 'diagram', 'auto'), /requires a source image/)
       if (cap.imageEditing) {
         editing = true
-        await legacy.callImageModel(current.provider, current.model.id, 'fixture-only', 'edit diagram', cap.refineAspectRatios[0] || 'auto', source, cap.refineResolutions.at(-1) || 'auto', true)
+        await legacy.callImageModel(current.provider, current.model.id, 'fixture-only', 'edit diagram', cap.refineAspectRatios[0] || 'auto', source, cap.refineResolutions.at(-1) || 'auto', true, undefined, undefined, undefined, workspace)
       }
     }
     assert.ok(submissions > 90, 'exercise all native image generations and edits')
@@ -6380,6 +6386,7 @@ test('channel extensions: runtime dispatches every new selectable image option u
     const body=init?.body instanceof FormData?Object.fromEntries(init.body.entries()):init?.body?JSON.parse(String(init.body)):undefined
     calls.push({url,body,headers})
     if(url==='https://tokendance.space/gateway/v1/models')return Response.json({data:JSON.parse(fs.readFileSync(path.resolve(packageRoot,'../../config/tokendance/catalog.json'),'utf8')).models})
+    if(url.startsWith('https://tokendance.space/gateway/kling/v2/'))return Response.json(init?.method==='POST'?{data:{id:'fixture'}}:{data:[{status:'succeeded',outputs:[{type:'image',url:'https://asset.invalid/output.png'}]}]})
     if(url==='https://tokendance.space/gateway/ark/v3/images/generations'){assert.equal(headers.get('X-App-URL'),'https://www.paperbanana.asia/');return Response.json({model:body.model,data:[{b64_json:raster}]})}
     if(url.startsWith('https://asset.invalid/')){assert.equal(headers.has('Authorization'),false);assert.equal(headers.has('x-key'),false);return new Response(Buffer.from(raster,'base64'),{headers:{'Content-Type':'image/png'}})}
     if(url==='https://api.runware.ai/v1')return Response.json({data:[{taskUUID:body[0].taskUUID,...(['textInference','caption'].includes(body[0].taskType)?{text:'A scientific diagram.',finishReason:'stop'}:{imageURL:'https://asset.invalid/output.png'})}]})
@@ -6413,12 +6420,13 @@ test('channel extensions: runtime dispatches every new selectable image option u
           if(role==='main')await legacy.callTextModel(provider,model.id,'extension-fixture-secret','system','plan a figure')
           else await legacy.callVisionModel(provider,model.id,'extension-fixture-secret','describe figure','caption',[{url:`data:image/png;base64,${raster}`,mimeType:'image/png',base64:raster}])
           const call=calls.slice(start).find(call=>call.url.endsWith('/chat/completions')||call.url.endsWith('/anthropic/v1/messages')||call.url==='https://api.runware.ai/v1'||call.url==='https://api.replicate.com/v1/predictions')!
-          assert.ok(call,`${provider}/${model.id}/${role}`);if(provider==='replicate')assert.equal(call.body.version,model.version.id);else assert.equal((provider==='runware'?call.body[0]:call.body).model,model.id)
+          assert.ok(call,`${provider}/${model.id}/${role}`);if(provider==='replicate')assert.equal(call.body.version,model.version.id);else assert.equal((Array.isArray(call.body)?call.body[0]:call.body).model,model.id)
           assert.equal(call.headers.get('Authorization'),'Bearer extension-fixture-secret')
           if(provider==='minimax')assert.equal(call.body.reasoning_split,true)
         }
         if(!model.roles.includes('image'))continue
         for(const editing of [false,true]) {
+          if(!editing&&model.capabilities.requiresSourceImage){await assert.rejects(legacy.callImageModel(provider,model.id,'fixture','diagram','auto'),/source image|原图/);continue}
           if(editing&&model.capabilities.imageEditMode!=='direct-edit')continue
           const maps=model.capabilities[editing?'refineAspectRatiosByResolution':'aspectRatiosByResolution']
           for(const [resolution,ratios] of Object.entries(maps) as Array<[string,string[]]>) for(const ratio of ['auto',...ratios]) {

@@ -11,6 +11,10 @@ const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'ut
 
 test('R22C shared and generated Mini presentation agree across all 982 identities and preserve captured quotes', () => {
   const snapshot = JSON.parse(read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json'))
+  for (const row of JSON.parse(read('config/channel-audit/tokendance-rendered-pages-20261130.json')).pages) {
+    assert.equal(row.verified, true)
+    snapshot.portal[row.id] = JSON.parse(row.portal.body)
+  }
   const tables = JSON.parse(read('config/channel-audit/model-modality-phase2-20261109.json')).tables
   let count = 0
   for (const [channel, provider] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of provider.models) {

@@ -67,7 +67,7 @@ export function assertAllSentences(rows) {
       if (icon.state === 'conditional') qualifiers.add(icon.detail)
     }
   }
-  assert.deepEqual(counts, {supported:2658, unknown:4705, 'channel-unsupported':492, conditional:1})
+  assert.deepEqual(counts, {supported:2682, unknown:4644, 'channel-unsupported':529, conditional:1})
   assert.deepEqual([...qualifiers], ['图像（需视觉组件）'])
   return counts
 }

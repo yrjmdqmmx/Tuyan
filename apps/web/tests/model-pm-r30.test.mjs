@@ -30,5 +30,5 @@ test('R30 all 982 rendered dialogs omit verification/provenance rows, preserve s
    for(const link of dialog.querySelectorAll('a.model-evidence-source'))if(row.web.data.checkedAt)assert.ok(link.title.endsWith('（核实日期：'+row.web.data.checkedAt+'）'),key)
   }finally{cleanup()}
  }
- assert.equal(unknown,473)
+ assert.equal(unknown,474)
 })

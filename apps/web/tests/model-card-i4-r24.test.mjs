@@ -12,7 +12,7 @@ afterEach(cleanup)
 test('R24 I4 Web renders exact vendor max output, inheritance/date and separate channel retirement evidence',()=>{
  const provider='tokendance',model=STATIC_MODEL_REGISTRY[provider].models.find(m=>m.id==='qwen3.5-plus'),card=modelCardSpecifications(provider,model)
  assertQwenEvidence(card);assert.equal(card.maxOutputExact,'65,536 tokens');assert.equal(isApiSource(retirementUrl),false)
- assert.deepEqual(modelSourceRows(card).slice(1),[{url:specUrl,label:specLabel},{url:retirementUrl,label:retirementLabel},{url:'https://tokendance.space/docs/changelog.md',label:'渠道资料 · TokenDance · 渠道变更记录'}]);assert.ok(!card.sources.includes(rejectedUrl))
+ assert.deepEqual(modelSourceRows(card).slice(1),[{url:specUrl,label:specLabel},{url:retirementUrl,label:retirementLabel},{url:'https://tokendance.space/docs/changelog.md',label:'下线公告 · TokenDance · 渠道变更记录'}]);assert.ok(!card.sources.includes(rejectedUrl))
  render(React.createElement(ModelSpecifications,{provider,model}));fireEvent.click(screen.getByRole('button',{name:/^输入模态/}))
  const dialog=screen.getByRole('dialog');assert.doesNotMatch(dialog.textContent,/核实日期|源自原厂/);assert.match(dialog.textContent,/65,536 tokens/)
  for(const[url,label]of[[specUrl,specLabel],[retirementUrl,retirementLabel]])assert.equal(within(dialog).getByRole('link',{name:label}).getAttribute('href'),url)

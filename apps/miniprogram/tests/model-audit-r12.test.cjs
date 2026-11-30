@@ -63,7 +63,8 @@ test('R12C projection keeps every rendered fact, qualifier, note and source; onl
   const identities = Object.entries(STATIC_MODEL_REGISTRY).flatMap(([channel, provider]) => provider.models.map(model => channel + '/' + model.id))
   const flagged = identities.filter((_, i) => data.rows[i][4] === -2).sort()
   const verified = JSON.parse(fs.readFileSync(path.join(root, 'apps/web/tests/fixtures/r12-tokendance-rendered.json'))).rows.filter(row => row.rendersModel && !removed['tokendance/' + row.modelId]).map(row => 'tokendance/' + row.modelId).sort()
-  assert.deepEqual(flagged, verified); assert.equal(flagged.length, 65)
+  verified.push(...require('../../../config/channel-audit/tokendance-rendered-pages-20261130.json').pages.filter(row => row.verified).map(row => 'tokendance/' + row.id))
+  assert.deepEqual(flagged, verified.sort()); assert.equal(flagged.length, 73)
   const templatedUrls = new Set(verified.map(key => 'https://tokendance.space/models/' + key.slice('tokendance/'.length)))
   assert.ok(data.sources.every(url => !templatedUrls.has(url)))
   assert.ok(Object.values(data.details).every(detail => !detail.sourceLinks && !detail.sourceUrls))
@@ -138,13 +139,13 @@ test('R13B compiled picker resolves full-model source priorities and retains not
   let notices = 0
   const batchNoticeUrls = new Set(require('../../../config/channel-audit/retirements-20261117.json').upcoming.map(row => row.source))
   const week = require('../../../test-support/fixtures/new-models-20261130.json')
-  const directoryLinks = new Set(week.filter(row => row.provider === 'tokendance').map(row => row.id))
+  const newModelLinks = new Set(week.filter(row => row.provider === 'tokendance').map(row => row.id))
   const appendedNotices = []
   for (const [channel, provider] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of provider.models) {
     for (const { url, label } of context.present(model, '', '', channel).specSources) {
-      if (channel === 'tokendance' && directoryLinks.has(model.id) && url === 'https://tokendance.space/docs/changelog.md') {
-        assert.equal(label, '渠道资料 · TokenDance · 渠道变更记录')
-        directoryLinks.delete(model.id)
+      if (channel === 'tokendance' && newModelLinks.has(model.id) && url === 'https://tokendance.space/models/' + model.id) {
+        assert.match(label, /TokenDance/)
+        newModelLinks.delete(model.id)
         continue
       }
       if (batchNoticeUrls.has(url) || /llms-full\.txt|deprecat|depreciat|retire|sunset|下线|aliyun\.com\/notice\/\d+|docs\.x\.ai\/developers\/migration\//i.test(url)) {
@@ -155,7 +156,7 @@ test('R13B compiled picker resolves full-model source priorities and retains not
       }
     }
   }
-  assert.equal(directoryLinks.size, 0)
+  assert.equal(newModelLinks.size, 0)
   assert.equal(notices, 20)
   assert.deepEqual(appendedNotices.sort(), ['bailian/qwen3.5-plus', 'bailian/qwen3.5-plus-2026-02-15', 'bailian/qwen3.5-plus-2026-04-20', 'tokendance/qwen3.5-plus', 'tokendance/qwen3.5-plus'].sort())
 })

@@ -1,4 +1,3 @@
-const {listedModels} = require('../../../test-support/listed-models-20261130.cjs')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { STATIC_MODEL_REGISTRY } = require('../miniprogram/utils/static-model-catalog.js')
@@ -87,7 +86,7 @@ for (const region of ['global', 'cn']) {
     picker.properties.role = role
     picker.resetFlow()
     const expected = Object.entries(scoped.providers).flatMap(([id, provider]) => {
-      const count = listedModels(id, partitionRegistryModels(provider.models, {role, outputFormat:'png'})).length
+      const count = partitionRegistryModels(provider.models, { role, outputFormat: 'png' }).compatible.length
       return count ? [{ id, count }] : []
     })
     assert.deepEqual(new Map(picker.data.providerCards.map(({ id, count }) => [id, count])), new Map(expected.map(({ id, count }) => [id, count])))
