@@ -10,6 +10,7 @@ import os
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import time
 
@@ -23,6 +24,50 @@ RELEASE = re.compile(r'ci-[0-9]{1,14}-[0-9]{1,3}-[a-f0-9]{12}')
 DIGEST = re.compile(r'sha256:[a-f0-9]{64}')
 GRACE_SECONDS = 24 * 3600
 MIN_FREE_BYTES = 8 * 1024**3
+
+
+# Only these fixed validation messages may be forwarded to CI. Built-in
+# exceptions can include receipt values, command arguments or private paths.
+PUBLIC_REASONS = {
+    'OCI metadata digest mismatch',
+    'a protected runtime or rollback image is missing',
+    'container references changed; cleanup stopped',
+    'current release lacks a validated receipt',
+    'current release outside managed root',
+    'expected regular metadata file',
+    'invalid CI release directory',
+    'invalid OCI blob',
+    'invalid OCI cache root',
+    'invalid OCI descriptor',
+    'invalid OCI index',
+    'invalid OCI temporary file',
+    'invalid healthy release receipt',
+    'invalid registry source in receipt',
+    'invalid release root',
+    'missing or incomplete OCI blob',
+    'mount inside release directory',
+    'refusing current release deletion',
+    'release deletion outside approved directory',
+    'release timestamp lacks timezone',
+    'release used by a container',
+    'symlink in OCI cache',
+    'unexpected OCI blob namespace',
+    'unexpected OCI cache entries',
+}
+
+
+def error_message(error):
+    if isinstance(error, (ValueError, RuntimeError)) and str(error) in PUBLIC_REASONS:
+        return str(error)[:200]
+    if isinstance(error, OSError) and error.errno is not None:
+        return os.strerror(error.errno)
+    if isinstance(error, subprocess.CalledProcessError):
+        return f'Docker inspection failed (exit {error.returncode})'
+    if isinstance(error, json.JSONDecodeError):
+        return f'Invalid JSON at line {error.lineno}, column {error.colno}'
+    if isinstance(error, (KeyError, TypeError, ValueError)):
+        return 'Invalid retention metadata'
+    return 'Could not complete release retention'
 
 
 def command(args):
@@ -141,15 +186,30 @@ def image_candidates(plan, images):
     return candidates
 
 
-def cache_plan(cache, protected_tags, now=None):
+def cache_plan(cache, protected_tags, now=None, *, import_locked=False):
     now = time.time() if now is None else now
+    if cache.is_symlink():
+        raise ValueError('invalid OCI cache root')
     if not cache.exists():
         return None
-    if cache.is_symlink() or not cache.is_dir():
+    if not cache.is_dir():
         raise ValueError('invalid OCI cache root')
-    if not list(cache.iterdir()):
-        return None
-    if set(x.name for x in cache.iterdir()) != {'index.json', 'oci-layout', 'blobs'}:
+    debris = []
+    debris_bytes = 0
+    layout = set()
+    for path in cache.iterdir():
+        if path.name.startswith('oci-put-blob'):
+            info = path.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError('invalid OCI temporary file')
+            if import_locked or now - info.st_mtime >= GRACE_SECONDS:
+                debris.append(str(path))
+                debris_bytes += info.st_blocks * 512
+        else:
+            layout.add(path.name)
+    if not layout:
+        return {'index': None, 'remove': [], 'removeTemp': debris, 'keptManifests': 0, 'bytes': debris_bytes} if debris else None
+    if layout != {'index.json', 'oci-layout', 'blobs'}:
         raise ValueError('unexpected OCI cache entries')
     if any(p.is_symlink() for p in cache.rglob('*')):
         raise ValueError('symlink in OCI cache')
@@ -195,7 +255,8 @@ def cache_plan(cache, protected_tags, now=None):
             walk(entry, True)
     remove = [p for p in files if 'sha256:' + p.name not in reachable]
     return {'index': {**index, 'manifests': retained}, 'remove': [str(p) for p in remove],
-            'bytes': sum(p.stat().st_blocks * 512 for p in remove), 'keptManifests': len(retained)}
+            'removeTemp': debris, 'bytes': debris_bytes + sum(p.stat().st_blocks * 512 for p in remove),
+            'keptManifests': len(retained)}
 
 
 def assert_deletable_release(path, projects, containers):
@@ -230,24 +291,27 @@ def cleanup(apply=False, lease_held=False):
             if not any(image['Id'] == ident for image in found):
                 raise RuntimeError('a protected runtime or rollback image is missing')
         images = image_candidates(plan, all_images)
-        cache = cache_plan(CACHE, plan['cacheTags'])
+        # Both lock sets above include LOCKS[1], excluding active Skopeo writers.
+        cache = cache_plan(CACHE, plan['cacheTags'], import_locked=True)
         for row in plan['expired']:
             assert_deletable_release(row['path'], PROJECTS, containers)
         result = {'time': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   'apply': apply, 'before': disk(), 'keepReleases': [r['path'] for r in plan['kept']],
                   'removeReleases': [r['path'] for r in plan['expired']], 'removeImages': images,
-                  'cache': {'removeBlobCount': len(cache['remove']), 'bytes': cache['bytes'],
+                  'cache': {'removeBlobCount': len(cache['remove']), 'removeTempCount': len(cache['removeTemp']),
+                            'bytes': cache['bytes'],
                             'keptManifests': cache['keptManifests']} if cache else None,
                   'removedImages': [], 'imageFailures': [], 'removedReleases': []}
         if apply:
-            if cache:
+            if cache and cache['index'] is not None:
                 temporary = CACHE / '.retention-index.tmp'
                 with temporary.open('x') as f:
                     json.dump(cache['index'], f)
                     f.flush()
                     os.fsync(f.fileno())
                 os.replace(temporary, CACHE / 'index.json')
-                for path in cache['remove']:
+            if cache:
+                for path in cache['remove'] + cache['removeTemp']:
                     pathlib.Path(path).unlink()
             for image in images:
                 # Recheck all container references immediately before each deletion.

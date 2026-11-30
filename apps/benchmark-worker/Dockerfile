@@ -1,6 +1,5 @@
 ARG PAPERBANANA_CODE_SHA=unreleased
 FROM node:24-bookworm-slim AS build
-ARG PAPERBANANA_CODE_SHA
 
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -23,6 +22,10 @@ RUN pnpm --filter @paperbanana/paperbanana-api build
 RUN pnpm --filter @paperbanana/benchmark-worker build
 RUN pnpm --filter @paperbanana/benchmark-worker deploy --prod --legacy /opt/benchmark-worker
 RUN cp apps/paperbanana-api/dist/image-runtime.mjs /opt/benchmark-worker/dist/image-runtime.mjs
+# Keep local workspace packages and pnpm metadata with the application.
+RUN cd /opt/benchmark-worker/node_modules && mv .pnpm /opt/registry-packages && mkdir .pnpm && \
+    mv /opt/registry-packages/*@file+* /opt/registry-packages/lock.yaml .pnpm/
+ARG PAPERBANANA_CODE_SHA
 RUN printf '%s' "$PAPERBANANA_CODE_SHA" | grep -Eq '^[0-9a-f]{40}$' && printf '{"codeSha":"%s"}\n' "$PAPERBANANA_CODE_SHA" > /opt/benchmark-worker/build-provenance.json && chmod 0444 /opt/benchmark-worker/build-provenance.json
 
 FROM node:24-bookworm-slim AS runtime
@@ -34,6 +37,7 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY apps/benchmark-worker/scripts/install-runtime-fonts.sh /tmp/install-runtime-fonts.sh
 RUN sh /tmp/install-runtime-fonts.sh && rm /tmp/install-runtime-fonts.sh
+COPY --from=build --chown=node:node /opt/registry-packages/ ./node_modules/.pnpm/
 COPY --from=build --chown=node:node /opt/benchmark-worker/ ./
 RUN fc-match 'Noto Sans CJK SC' | grep -q 'NotoSansCJK' && node dist/calibration-snapshot.mjs
 USER node

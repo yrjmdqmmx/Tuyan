@@ -104,6 +104,79 @@ class RetentionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.cache_plan(root, {'keep'})
 
+    def cache_fixture(self, root):
+        (root / 'blobs' / 'sha256').mkdir(parents=True)
+        (root / 'index.json').write_text('{"manifests":[]}')
+        (root / 'oci-layout').write_text('{}')
+
+    def test_temp_debris_respects_grace_without_import_lock(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            self.cache_fixture(root)
+            old = root / 'oci-put-blob-old'
+            young = root / 'oci-put-blob-new'
+            for path in [old, young]:
+                path.write_bytes(b'x' * 8192)
+            r.os.utime(old, (1, 1))
+            plan = r.cache_plan(root, [])
+            self.assertEqual(plan['removeTemp'], [str(old)])
+            self.assertEqual(plan['bytes'], old.stat().st_blocks * 512)
+            self.assertEqual(set(r.cache_plan(root, [], import_locked=True)['removeTemp']), {str(old), str(young)})
+
+    def test_interrupted_first_copy_can_leave_only_temp_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            partial = root / 'oci-put-blob-first'
+            partial.write_bytes(b'partial')
+            self.assertIsNone(r.cache_plan(root, []))
+            plan = r.cache_plan(root, [], import_locked=True)
+            self.assertIsNone(plan['index'])
+            self.assertEqual(plan['removeTemp'], [str(partial)])
+            self.assertTrue(partial.is_file())
+
+    def test_unexpected_cache_entries_remain_fatal_with_debris_present(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            self.cache_fixture(root)
+            (root / 'oci-put-blob-ok').touch()
+            link = root / 'oci-put-blob-link'
+            link.symlink_to(root / 'index.json')
+            with self.assertRaisesRegex(ValueError, 'temporary file'):
+                r.cache_plan(root, [], import_locked=True)
+            link.unlink()
+            for path, reason in [(root / 'unknown', 'unexpected OCI cache entries'),
+                                 (root / 'blobs' / 'sha256' / 'invalid', 'invalid OCI blob')]:
+                path.touch()
+                with self.assertRaisesRegex(ValueError, reason):
+                    r.cache_plan(root, [])
+                path.unlink()
+
+    def test_cleanup_counts_debris_then_removes_only_on_apply_under_import_lock(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            cache = root / 'cache'
+            self.cache_fixture(cache)
+            partial = cache / 'oci-put-blob-part'
+            partial.write_bytes(b'z' * 8192)
+            size = partial.stat().st_blocks * 512
+            paths = [str(root / str(i)) for i in range(len(r.LOCKS))]
+            plan = {'cacheTags': [], 'protectedImages': [], 'kept': [], 'expired': []}
+            with mock.patch.object(r, 'CACHE', cache), mock.patch.object(r, 'LOCKS', paths), \
+                 mock.patch.object(r, 'inspect_all', return_value=[]), mock.patch.object(r, 'release_plan', return_value=plan):
+                with r.locks(paths[:1]):
+                    dry = r.cleanup(lease_held=True)
+                    self.assertEqual(dry['cache']['bytes'], size)
+                    self.assertEqual(dry['cache']['removeTempCount'], 1)
+                    self.assertEqual(dry['cache']['removeBlobCount'], 0)
+                    self.assertTrue(partial.is_file())
+                    with r.locks(paths[1:2]), self.assertRaises(BlockingIOError):
+                        r.cleanup(apply=True, lease_held=True)
+                    self.assertTrue(partial.is_file())
+                    applied = r.cleanup(apply=True, lease_held=True)
+                    self.assertEqual(dry['cache'], applied['cache'])
+                    self.assertFalse(partial.exists())
+                    self.assertEqual(json.loads((cache / 'index.json').read_text()), {'manifests': []})
+
     def test_nonblocking_cleanup_obeys_an_existing_deployment_lock(self):
         with tempfile.TemporaryDirectory() as td:
             lock = str(pathlib.Path(td) / 'deploy.lock')
