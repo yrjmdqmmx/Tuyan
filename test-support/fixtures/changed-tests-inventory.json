@@ -20,6 +20,12 @@
       "diffSha256": "3f18bf1b5a60dc66bedad56e26a85482f8e44653bebf2b952e3f99a4ba0e4f7e"
     },
     {
+      "file": "apps/miniprogram/tests/constants.test.cjs",
+      "comparisonBase": "8c456709",
+      "contentSha256": "20ad4260b3ba763a20ab398cf32ee6bcc1afdfd9d3c93797ae57b9d7cb640e59",
+      "diffSha256": "c1c3b39c01b481c846028d56e171cea958bac2572c2e71bf8f69d9e1828453e0"
+    },
+    {
       "file": "apps/miniprogram/tests/helpers/component.cjs",
       "comparisonBase": "8c456709",
       "contentSha256": "7f83d123120c6ce77e95f9e202ac8bec17c512216290d58139715063017bbe65",
@@ -112,8 +118,8 @@
     {
       "file": "apps/paperbanana-api/tests/core-composition.test.ts",
       "comparisonBase": "8c456709",
-      "contentSha256": "ff2ab319d9457bbeecabdf8725902fdc1a890d933ae922c3e34443df417e286c",
-      "diffSha256": "8059cb753b7962e6f8a012057a109e600f9eaa7121db0e7a1c161b93a1914a6b"
+      "contentSha256": "9dab97abc72f3bb77549d194c2c5f18e8d1aca5b37dc6484984ba616dcfca0f8",
+      "diffSha256": "10b2e602118cb437b64815ed9fe062a573b54813bea49d9a875aa43ef60c8325"
     },
     {
       "file": "apps/paperbanana-api/tests/diagram-topology-runtime.test.ts",
@@ -144,6 +150,12 @@
       "comparisonBase": "8c456709",
       "contentSha256": "a8217f891796d8020ad0b779f04a4fedabd1eebe9211f0b7f02ccd5b8c66bdd8",
       "diffSha256": "f5d215733c11e31f2dac03c832c0eb88b8faf474fdde024a32e45f1a12db429b"
+    },
+    {
+      "file": "apps/paperbanana-api/tests/image-size-contract.test.ts",
+      "comparisonBase": "8c456709",
+      "contentSha256": "04592be26cc747a092b3ee87fa458a36689cafa31ff8816a0ac732c028cd32aa",
+      "diffSha256": "d5baacce58466de46948b4939dffc110f738b5f6f83ed26a65c8a379a84db523"
     },
     {
       "file": "apps/paperbanana-api/tests/model-audit-r13.test.ts",
@@ -534,14 +546,14 @@
     {
       "file": "config/image-channel-routes.json",
       "comparisonBase": "8c456709",
-      "contentSha256": "49bad1a63d0ec79234fdd2fd43d99cfeb48973043b894dab9b1e019a6dcacdf3",
-      "diffSha256": "6838305676617ebcf8edaeb220a53e095037bbc169c702abd7f7d44e50c7505c"
+      "contentSha256": "72378ebee59f4e3f1ad43488b5f2c6324a418ded5b9c7f66b236fef6d7c6119b",
+      "diffSha256": "9ca95150d41a1876f7c446152a0875dffda48f54d04a4a0814d62ab44d08cb3e"
     },
     {
       "file": "config/image-size-contracts.json",
       "comparisonBase": "8c456709",
-      "contentSha256": "ad5ceae174f4f8cb6f789692a557aab0e66b519d5858f2772b4e32d937e69da3",
-      "diffSha256": "9792aa00835add010d4fd2c69d51a389e382507158ec269ac208522aa7da8954"
+      "contentSha256": "d235ee97d93ae00d28db9f3795034a3484f20c55aa5040b3a812325369e4f5e3",
+      "diffSha256": "b5318dfb056f955d5fd6f3abf6b257471e478ecb4ea8fd1fc8a85cd2b3d9629c"
     },
     {
       "file": "config/model-audit.generated.json",

@@ -1,11 +1,11 @@
 {
   "base": "8c456709",
   "counts": {
-    "files": 81,
-    "assertionAndFixtureInputChanges": 490,
+    "files": 83,
+    "assertionAndFixtureInputChanges": 493,
     "consumedJsonFixtures": 17,
-    "semanticFixtureChanges": 1003,
-    "justified": 1492,
+    "semanticFixtureChanges": 1005,
+    "justified": 1497,
     "unjustifiedRestored": 1,
     "flagged": 0
   },
@@ -5751,6 +5751,18 @@
       "file": "apps/paperbanana-api/tests/core-composition.test.ts",
       "changes": [
         {
+          "phase": "November 30 Kling 8K",
+          "line": 1259,
+          "old": "8K fails as a noncanonical tier.",
+          "new": "Gemini still rejects 8K before persistence and dispatch. 16K and malformed values fail canonical validation.",
+          "reason": "Apply the saved provider contracts to these exact channel identities and preserve all other model tiers.",
+          "evidence": [
+            "apps/paperbanana-api/tests/new-models-20261130.test.ts",
+            "scripts/catalog-resolution-tiers.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "November 30 model admissions",
           "line": 94,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
@@ -5906,7 +5918,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8059cb753b7962e6f8a012057a109e600f9eaa7121db0e7a1c161b93a1914a6b"
+      "diffSha256": "10b2e602118cb437b64815ed9fe062a573b54813bea49d9a875aa43ef60c8325"
     },
     {
       "file": "apps/paperbanana-api/tests/helpers/catalog-retirements.ts",
@@ -7614,6 +7626,42 @@
         }
       ],
       "diffSha256": "16acd75d31242cf6270fa203a38ced435c296431cdae3e5b24e179219d9edde7"
+    },
+    {
+      "file": "apps/miniprogram/tests/constants.test.cjs",
+      "changes": [
+        {
+          "phase": "November 30 Kling 8K",
+          "line": 32,
+          "old": "The native option labels end at 4K and auto.",
+          "new": "The native option list also recognizes 8K. Model-specific availability remains filtered.",
+          "reason": "Apply the saved provider contracts to these exact channel identities and preserve all other model tiers.",
+          "evidence": [
+            "apps/paperbanana-api/tests/new-models-20261130.test.ts",
+            "scripts/catalog-resolution-tiers.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "c1c3b39c01b481c846028d56e171cea958bac2572c2e71bf8f69d9e1828453e0"
+    },
+    {
+      "file": "apps/paperbanana-api/tests/image-size-contract.test.ts",
+      "changes": [
+        {
+          "phase": "November 30 Kling 8K",
+          "line": 41,
+          "old": "Every profile rejects 8K.",
+          "new": "Runware Kling generation and editing plus TokenDance standard Kling generation admit 8K. Every other operation rejects 8K and all reject 16K.",
+          "reason": "Apply the saved provider contracts to these exact channel identities and preserve all other model tiers.",
+          "evidence": [
+            "apps/paperbanana-api/tests/new-models-20261130.test.ts",
+            "scripts/catalog-resolution-tiers.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "d5baacce58466de46948b4939dffc110f738b5f6f83ed26a65c8a379a84db523"
     }
   ],
   "fixtures": [
@@ -28601,6 +28649,18 @@
       "file": "config/image-size-contracts.json",
       "changes": [
         {
+          "phase": "November 30 Kling 8K",
+          "line": 8514,
+          "old": "Runware Kling and TokenDance standard Kling expose 2K and 4K.",
+          "new": "Add the Runware eight-ratio 8K dimension table and the TokenDance 8K generation tier.",
+          "reason": "Apply the saved provider contracts to these exact channel identities and preserve all other model tiers.",
+          "evidence": [
+            "apps/paperbanana-api/tests/new-models-20261130.test.ts",
+            "scripts/catalog-resolution-tiers.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "November 30 model admissions",
           "line": 8442,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
@@ -28686,7 +28746,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "9792aa00835add010d4fd2c69d51a389e382507158ec269ac208522aa7da8954"
+      "diffSha256": "b5318dfb056f955d5fd6f3abf6b257471e478ecb4ea8fd1fc8a85cd2b3d9629c"
     },
     {
       "file": "config/model-catalog-updates.json",
@@ -31809,6 +31869,18 @@
       "file": "config/image-channel-routes.json",
       "changes": [
         {
+          "phase": "November 30 Kling 8K",
+          "line": 4771,
+          "old": "Shared adapter source ceiling.",
+          "new": "The exact Runware Kling editing route declares the provider limit of 30 MiB per reference.",
+          "reason": "Apply the saved provider contracts to these exact channel identities and preserve all other model tiers.",
+          "evidence": [
+            "apps/paperbanana-api/tests/new-models-20261130.test.ts",
+            "scripts/catalog-resolution-tiers.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "November 30 model admissions",
           "line": 4741,
           "old": "The previous checkpoint describes the pre-November-30 catalog.",
@@ -31859,7 +31931,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6838305676617ebcf8edaeb220a53e095037bbc169c702abd7f7d44e50c7505c"
+      "diffSha256": "9ca95150d41a1876f7c446152a0875dffda48f54d04a4a0814d62ab44d08cb3e"
     },
     {
       "file": "config/model-channel-schemas.json",

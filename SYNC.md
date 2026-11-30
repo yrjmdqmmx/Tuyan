@@ -1,3 +1,8 @@
+## 2026-11-30 · Kling Image 4.0 开放 8K 与精修清晰度显示（草案，未发布）
+
+- [x] Shared / Core / Gateway。Runware 普通 Kling 的生成和参考图精修采用官方八比例 8K 像素表；TokenDance 普通 Kling 文生图提交 `settings.resolution=8k`。长图仍为 1K/2K。两个渠道均为 BYOK，图研不计积分；Runware 记录渠道回传的美元成本。
+- [x] Web / 小程序。型号目录和清晰度选择器同步适用档位。显式清晰度 `auto` 在选择器与摘要中显示「自动」。Precise Edit 沿用源图尺寸，Web 的「沿用模型默认」继续使用独立空值。
+
 ## 2026-11-30 · 25 个新型号开放与绘图尺寸契约（草案，未发布）
 
 - [x] Shared / Core。18 个文本型号和 7 个绘图型号按渠道和精确 API ID 开放。百炼 Kimi、Xing、Vidu 使用北京业务空间。Runware 两个 GPT 使用流式 Chat Completions。TokenDance 五个文本和三个绘图型号由 135 项目录快照及八份可重放详情页核对。
