@@ -1133,6 +1133,32 @@
     },
     {
       "provider": "anthropic",
+      "model": "claude-fable-5-2",
+      "workflow": "generation",
+      "protocol": "anthropic-messages",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 7000000,
+        "maxTotalBytes": 21000000,
+        "maxDimension": 8000,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 32000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "documented",
+        "source": "https://platform.claude.com/docs/en/build-with-claude/vision",
+        "note": "直连 Claude：单图编码后 10MB、整包 32MB；模型内部仍会缩放，4.7 及更新型号可读取更高分辨率。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "anthropic",
       "model": "claude-opus-4-8",
       "workflow": "generation",
       "protocol": "anthropic-messages",
@@ -1917,6 +1943,84 @@
         "status": "unconfirmed",
         "source": "",
         "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-4-carbon",
+      "workflow": "generation",
+      "protocol": "gemini-generate-content",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 12000000,
+        "maxTotalBytes": 13000000,
+        "maxDimension": 8192,
+        "maxPixels": 16000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://ai.google.dev/gemini-api/docs/image-understanding",
+        "note": "当前使用内联图片，包含 Base64、文字及 JSON 的整包不得超过 20MB；未使用 Files API。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-4-hydrogen",
+      "workflow": "generation",
+      "protocol": "gemini-generate-content",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 12000000,
+        "maxTotalBytes": 13000000,
+        "maxDimension": 8192,
+        "maxPixels": 16000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://ai.google.dev/gemini-api/docs/image-understanding",
+        "note": "当前使用内联图片，包含 Base64、文字及 JSON 的整包不得超过 20MB；未使用 Files API。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-4-neon",
+      "workflow": "generation",
+      "protocol": "gemini-generate-content",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 12000000,
+        "maxTotalBytes": 13000000,
+        "maxDimension": 8192,
+        "maxPixels": 16000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://ai.google.dev/gemini-api/docs/image-understanding",
+        "note": "当前使用内联图片，包含 Base64、文字及 JSON 的整包不得超过 20MB；未使用 Files API。"
       },
       "channelGuide": null,
       "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
@@ -3783,6 +3887,32 @@
     },
     {
       "provider": "bailian",
+      "model": "qwen4-max",
+      "workflow": "generation",
+      "protocol": "bailian-openai-chat",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "bailian",
       "model": "vidu/vidu-image-lite_reference2image",
       "workflow": "refine",
       "protocol": "bailian-async-images",
@@ -5125,6 +5255,84 @@
         "status": "partial",
         "source": "https://developers.openai.com/api/reference/resources/images/methods/edit",
         "note": "平台保持单图编辑；精确新版型号的独立输入上限仍待确认。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.1-terra",
+      "workflow": "generation",
+      "protocol": "openai-responses",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 16000000,
+        "maxTotalBytes": 48000000,
+        "maxDimension": 8192,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 50000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://developers.openai.com/api/docs/guides/images-vision",
+        "note": "平台额度低于当前通用 API 上限；模型和 detail 各自的缩放、patch 与上下文限制仍适用。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-astra",
+      "workflow": "generation",
+      "protocol": "openai-responses",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 16000000,
+        "maxTotalBytes": 48000000,
+        "maxDimension": 8192,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 50000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://developers.openai.com/api/docs/guides/images-vision",
+        "note": "平台额度低于当前通用 API 上限；模型和 detail 各自的缩放、patch 与上下文限制仍适用。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "workflow": "generation",
+      "protocol": "openai-responses",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 16000000,
+        "maxTotalBytes": 48000000,
+        "maxDimension": 8192,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 50000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://developers.openai.com/api/docs/guides/images-vision",
+        "note": "平台额度低于当前通用 API 上限；模型和 detail 各自的缩放、patch 与上下文限制仍适用。"
       },
       "channelGuide": null,
       "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
