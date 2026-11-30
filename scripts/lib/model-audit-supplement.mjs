@@ -2,7 +2,10 @@
 import deadLinks from '../../config/channel-audit/dead-links-20261109.json' with { type: 'json' }
 import { isDeadSource } from '../../apps/web/src/lib/modelCardSources.js'
 import tokenDance from '../../config/channel-audit/tokendance-catalog-snapshot-20261109b.json' with { type: 'json' }
-import catalogUpdates from '../../config/model-catalog-updates.json' with { type: 'json' }
+import novemberPages from '../../config/channel-audit/tokendance-rendered-pages-20261130.json' with { type: 'json' }
+const novemberPortal = Object.fromEntries(novemberPages.pages.map(page => [page.id, {
+  status: page.portal.status, checkedAt: page.checkedAt, architecture: JSON.parse(page.portal.body).architecture,
+}]))
 import tokenDanceCatalog from '../../config/tokendance/catalog.json' with { type: 'json' }
 import { applyPhase2 } from './model-modality-phase2.mjs'
 import { applyEvidenceR28 } from './model-evidence-r28.mjs'
@@ -80,18 +83,19 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
   }
   for (const [key, row] of Object.entries(data.rows)) {
     if (!key.startsWith('tokendance/')) continue
-    const id = key.slice('tokendance/'.length), capture = tokenDance.portal[id]
+    const id = key.slice('tokendance/'.length), capture = novemberPortal[id] || tokenDance.portal[id]
     const sourceUrl = 'https://tokendance.space/models/' + id
     const detail = data.details[key] ||= {}
     for (const [field, portalField] of [['inputModalities', 'input_modalities'], ['outputModalities', 'output_modalities']]) {
       const values = capture?.status === 200 ? capture.architecture?.[portalField] : null
       const known = Array.isArray(values) && values.length > 0
-      if (known && (capture.checkedAt.slice(0, 10) !== data.verifiedAt || values.some(value => !['text', 'image', 'audio', 'video', 'file', 'document', 'embedding'].includes(value))))
+      if (known && (capture.checkedAt.slice(0, 10) !== (novemberPortal[id] ? '2026-11-30' : data.verifiedAt) || values.some(value => !['text', 'image', 'audio', 'video', 'file', 'document', 'embedding'].includes(value))))
         throw new Error(`Invalid TokenDance architecture: ${key}/${field}`)
       row[data.fields.indexOf(field)] = intern(data.facts, known
         ? [values, 'known', 'channel', intern(data.sources, sourceUrl)] : [null, 'unknown', null, null])
       detail.suppressFallback = [...new Set([...(detail.suppressFallback || []), field])]
       if (known) {
+        if (novemberPortal[id]) (detail.fieldVerifiedAt ||= {})[field] = capture.checkedAt
         detail.unsupportedModalities ||= {}
         detail.unsupportedModalities[field] = ['text', 'image', 'audio', 'video'].filter(value => !values.includes(value))
       }
@@ -118,13 +122,5 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
     }
     row[5] = row[5] === null ? null : intern(sources, data.sources[row[5]])
   }
-  // Gateway bindings and Core dispatch share the exact pending identities from the catalog.
-  const pendingAdapters = Object.fromEntries([
-    ...Object.entries(catalogUpdates.providers).flatMap(([provider, models]) => models
-      .filter(model => model.metadata?.selectable === false && model.metadata.catalogReview?.kind === 'adapter')
-      .map(model => [provider + '/' + model.id, model.metadata.disabledReason])),
-    ...tokenDanceCatalog.models.filter(model => model.selectable === false)
-      .map(model => ['tokendance/' + model.id, model.excludedReason]),
-  ])
-  return { ...data, facts, sources, removed, pendingAdapters }
+  return { ...data, facts, sources, removed }
 }

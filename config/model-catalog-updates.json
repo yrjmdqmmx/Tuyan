@@ -6794,35 +6794,26 @@
         "id": "kimi-k3.1-pro-prime",
         "label": "Kimi-K3.1-Pro-Prime",
         "roles": [
-          "main"
+          "main",
+          "vision"
         ],
         "protocol": "bailian-openai-chat",
-        "availabilityNotes": "百炼目录没有已核实的同渠道 K3.1 Pro，Prime 的请求参数与流式解析待核。",
+        "availabilityNotes": "北京业务空间，使用渠道默认思考参数。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": true
         },
         "metadata": {
           "vendor": "moonshot",
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "百炼目录没有已核实的同渠道 K3.1 Pro，Prime 的请求参数与流式解析待核。",
-            "sourceUrls": [
-              "https://help.aliyun.com/zh/model-studio/newly-released-models"
-            ],
-            "kind": "adapter"
-          }
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
         }
       },
       {
@@ -6832,33 +6823,22 @@
           "main"
         ],
         "protocol": "bailian-openai-chat",
-        "availabilityNotes": "星辰直供的模型广场条目未给出请求体和响应协议。",
+        "availabilityNotes": "北京业务空间，使用渠道默认思考参数。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": false
         },
         "metadata": {
           "vendor": "xingchen",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "lifecycle": "preview",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "星辰直供的模型广场条目未给出请求体和响应协议。",
-            "sourceUrls": [
-              "https://help.aliyun.com/zh/model-studio/newly-released-models"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/xing-4-1-preview-by-xing",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "lifecycle": "preview"
         }
       },
       {
@@ -6867,33 +6847,30 @@
         "roles": [
           "image"
         ],
-        "protocol": "provider-images",
-        "availabilityNotes": "百炼 Vidu 没有已验证的生成和编辑尺寸契约。",
+        "protocol": "bailian-async-images",
+        "availabilityNotes": "北京业务空间，异步任务生成单张图片。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ]
         },
         "metadata": {
           "vendor": "vidu",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "百炼 Vidu 没有已验证的生成和编辑尺寸契约。",
-            "sourceUrls": [
-              "https://help.aliyun.com/zh/model-studio/newly-released-models"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/viduq3-1-fast-reference2image",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
         }
       }
     ],
@@ -22570,70 +22547,54 @@
         "id": "openai:gpt@6.2-astra",
         "label": "GPT-6.2 Astra",
         "roles": [
-          "main"
+          "main",
+          "vision"
         ],
-        "protocol": "runware-text",
-        "availabilityNotes": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "Runware OpenAI 兼容 Chat Completions，支持图文和流式文本。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": true,
+          "maxReferenceImages": 3
         },
         "metadata": {
           "vendor": "openai",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://runware.ai/docs/changelog",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
-            "sourceUrls": [
-              "https://runware.ai/docs/changelog"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://runware.ai/docs/models/openai-gpt-6-2-astra",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
         }
       },
       {
         "id": "openai:gpt@6.2-sol",
         "label": "GPT-6.2 Sol",
         "roles": [
-          "main"
+          "main",
+          "vision"
         ],
-        "protocol": "runware-text",
-        "availabilityNotes": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "Runware OpenAI 兼容 Chat Completions，支持图文和流式文本。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": true,
+          "maxReferenceImages": 3
         },
         "metadata": {
           "vendor": "openai",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://runware.ai/docs/changelog",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
-            "sourceUrls": [
-              "https://runware.ai/docs/changelog"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://runware.ai/docs/models/openai-gpt-6-2-sol",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
         }
       },
       {
@@ -22643,32 +22604,29 @@
           "image"
         ],
         "protocol": "provider-images",
-        "availabilityNotes": "现有 Runware 尺寸契约未完整覆盖 256–4096、32 对齐及 1:6 至 6:1。",
+        "availabilityNotes": "按型号 schema 选择尺寸，单张 PNG。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": true,
+          "maxReferenceImages": 4,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ]
         },
         "metadata": {
           "vendor": "ideogram",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://runware.ai/docs/changelog",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "现有 Runware 尺寸契约未完整覆盖 256–4096、32 对齐及 1:6 至 6:1。",
-            "sourceUrls": [
-              "https://runware.ai/docs/changelog"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://runware.ai/docs/models/ideogram-4-6",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
         }
       },
       {
@@ -22678,33 +22636,30 @@
           "image"
         ],
         "protocol": "provider-images",
-        "availabilityNotes": "源图最大为 8192×8192 像素，输出保留源图尺寸。Runware 的纯编辑路由及保留源图尺寸的契约尚未验证。",
+        "availabilityNotes": "仅图像编辑；输出沿用源图尺寸。",
         "capabilities": {
-          "referenceImages": false,
+          "referenceImages": true,
+          "maxReferenceImages": 4,
           "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": [],
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
           "requiresSourceImage": true
         },
         "metadata": {
           "vendor": "ideogram",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://runware.ai/docs/changelog",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "Runware 的纯编辑路由及保留源图尺寸的契约尚未验证。",
-            "sourceUrls": [
-              "https://runware.ai/docs/changelog"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://runware.ai/docs/models/ideogram-4-6-precise-edit",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
         }
       },
       {
@@ -22714,32 +22669,29 @@
           "image"
         ],
         "protocol": "provider-images",
-        "availabilityNotes": "Runware 缺少覆盖 2K、4K、8K 和八种比例的 Kling 尺寸契约。",
+        "availabilityNotes": "按型号 schema 选择尺寸，单张 PNG。",
         "capabilities": {
-          "referenceImages": false,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
+          "referenceImages": true,
+          "maxReferenceImages": 3,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ]
         },
         "metadata": {
-          "vendor": "kling",
+          "vendor": "klingai",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://runware.ai/docs/changelog",
-          "inputModalities": [],
-          "outputModalities": [],
-          "selectable": false,
-          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
-          "catalogReview": {
-            "status": "pending",
-            "checkedAt": "2026-11-30",
-            "reason": "Runware 缺少覆盖 2K、4K、8K 和八种比例的 Kling 尺寸契约。",
-            "sourceUrls": [
-              "https://runware.ai/docs/changelog"
-            ],
-            "kind": "adapter"
-          }
+          "officialSourceUrl": "https://runware.ai/docs/models/klingai-image-4-0",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
         }
       }
     ],

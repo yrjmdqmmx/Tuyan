@@ -4738,5 +4738,36 @@
       "sizeField": "image_size",
       "maxPromptLength": 32000
     }
+  },
+  "runware/ideogram:4.6@0": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 10000
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 10000
+    }
+  },
+  "runware/ideogram:4.6@precise-edit": {
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "none",
+      "maxPromptLength": 10000
+    }
+  },
+  "runware/klingai:kling-image@4.0": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 2500
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 2500
+    }
   }
 }

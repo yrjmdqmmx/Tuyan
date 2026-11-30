@@ -65101,10 +65101,11 @@
         "openai:gpt@6.2-sol"
       ],
       "roles": [
-        "main"
+        "main",
+        "vision"
       ],
       "protocols": [
-        "runware-text"
+        "openai-chat-completions"
       ],
       "status": "unconfirmed",
       "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
@@ -65119,7 +65120,7 @@
         "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
       ],
       "sourceUrls": [
-        "https://runware.ai/docs/changelog"
+        "https://runware.ai/docs/tools/compatible-apis"
       ],
       "checkedAt": "2026-11-30"
     },

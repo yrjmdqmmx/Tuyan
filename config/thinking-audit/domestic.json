@@ -14026,7 +14026,37 @@
       "id": "domestic:20261130:bailian:kimi-k3.1-pro-prime",
       "provider": "bailian",
       "modelIds": [
-        "kimi-k3.1-pro-prime",
+        "kimi-k3.1-pro-prime"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kimi-api",
+        "https://help.aliyun.com/zh/model-studio/prime-mode.md"
+      ],
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "domestic:20261130:bailian:Xing/Xing4.1-Preview",
+      "provider": "bailian",
+      "modelIds": [
         "Xing/Xing4.1-Preview"
       ],
       "roles": [
@@ -14048,7 +14078,7 @@
         "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
       ],
       "sourceUrls": [
-        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "https://help.aliyun.com/zh/model-studio/xing"
       ],
       "checkedAt": "2026-11-30"
     },
@@ -14062,7 +14092,7 @@
         "image"
       ],
       "protocols": [
-        "provider-images"
+        "bailian-async-images"
       ],
       "status": "unconfirmed",
       "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
@@ -14077,7 +14107,7 @@
         "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
       ],
       "sourceUrls": [
-        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference.md"
       ],
       "checkedAt": "2026-11-30"
     },
@@ -14088,8 +14118,37 @@
         "qwen4-max",
         "hy4",
         "hy4-flash",
-        "ernie-5.5-flash-preview",
         "qwen3.8-omni-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "domestic:20261130:tokendance:ernie-5.5-flash-preview",
+      "provider": "tokendance",
+      "modelIds": [
+        "ernie-5.5-flash-preview"
       ],
       "roles": [
         "main"
@@ -14118,9 +14177,7 @@
       "id": "domestic:20261130:tokendance:seedream-5.5",
       "provider": "tokendance",
       "modelIds": [
-        "seedream-5.5",
-        "kling-image-4.0",
-        "kling-image-4.0-long-image"
+        "seedream-5.5"
       ],
       "roles": [
         "image"
@@ -14144,6 +14201,39 @@
         "https://tokendance.space/gateway/v1/models"
       ],
       "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "domestic:20261130:tokendance:kling-image-4.0",
+      "provider": "tokendance",
+      "modelIds": [
+        "kling-image-4.0",
+        "kling-image-4.0-long-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "checkedAt": "2026-11-30",
+      "operations": [
+        "generation"
+      ]
     },
     {
       "id": "domestic:20261130:tokenhub:hy4-flash",

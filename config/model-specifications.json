@@ -4425,7 +4425,10 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://help.aliyun.com/zh/model-studio/newly-released-models"
+          "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "https://help.aliyun.com/zh/model-studio/prime-mode.md",
+          "https://help.aliyun.com/zh/model-studio/kimi-api",
+          "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
         ],
         "officialInputModalities": [
           "text",
@@ -4444,26 +4447,30 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://help.aliyun.com/zh/model-studio/newly-released-models"
+          "https://help.aliyun.com/zh/model-studio/xing-4-1-preview-by-xing",
+          "https://help.aliyun.com/zh/model-studio/xing"
         ],
-        "contextWindowTokens": 1000000,
+        "contextWindowTokens": 1048576,
         "officialInputModalities": [
           "text"
         ],
         "officialOutputModalities": [
           "text"
-        ]
+        ],
+        "maxOutputTokens": 131072,
+        "maxInputTokens": 917504
       }
     },
     {
       "provider": "bailian",
       "modelId": "vidu/viduq3.1-fast_reference2image",
-      "protocol": "provider-images",
+      "protocol": "bailian-async-images",
       "specifications": {
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://help.aliyun.com/zh/model-studio/newly-released-models"
+          "https://help.aliyun.com/zh/model-studio/viduq3-1-fast-reference2image",
+          "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference.md"
         ],
         "officialInputModalities": [
           "text",
@@ -4477,12 +4484,13 @@
     {
       "provider": "runware",
       "modelId": "openai:gpt@6.2-astra",
-      "protocol": "runware-text",
+      "protocol": "openai-chat-completions",
       "specifications": {
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://runware.ai/docs/changelog"
+          "https://runware.ai/docs/models/openai-gpt-6-2-astra",
+          "https://runware.ai/docs/tools/compatible-apis"
         ],
         "contextWindowTokens": 1050000,
         "maxOutputTokens": 128000,
@@ -4498,12 +4506,13 @@
     {
       "provider": "runware",
       "modelId": "openai:gpt@6.2-sol",
-      "protocol": "runware-text",
+      "protocol": "openai-chat-completions",
       "specifications": {
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://runware.ai/docs/changelog"
+          "https://runware.ai/docs/models/openai-gpt-6-2-sol",
+          "https://runware.ai/docs/tools/compatible-apis"
         ],
         "contextWindowTokens": 1050000,
         "maxOutputTokens": 128000,
@@ -4524,7 +4533,8 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://runware.ai/docs/changelog"
+          "https://runware.ai/docs/models/ideogram-4-6",
+          "https://runware.ai/docs/models/ideogram-4-6/schema.json"
         ],
         "officialInputModalities": [
           "text",
@@ -4543,7 +4553,8 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://runware.ai/docs/changelog"
+          "https://runware.ai/docs/models/ideogram-4-6-precise-edit",
+          "https://runware.ai/docs/models/ideogram-4-6-precise-edit/schema.json"
         ],
         "officialInputModalities": [
           "text",
@@ -4551,9 +4562,6 @@
         ],
         "officialOutputModalities": [
           "image"
-        ],
-        "notes": [
-          "仅支持编辑。必须提供源图和文本指令，源图最大为 8192×8192 像素，输出保留源图尺寸。"
         ]
       }
     },
@@ -4565,7 +4573,8 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://runware.ai/docs/changelog"
+          "https://runware.ai/docs/models/klingai-image-4-0",
+          "https://runware.ai/docs/models/klingai-image-4-0/schema.json"
         ],
         "officialInputModalities": [
           "text",
@@ -4584,9 +4593,18 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
+          "https://tokendance.space/models/qwen4-max",
           "https://tokendance.space/gateway/v1/models"
         ],
-        "contextWindowTokens": 1000000
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
       }
     },
     {
@@ -4597,9 +4615,17 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
+          "https://tokendance.space/models/hy4",
           "https://tokendance.space/gateway/v1/models"
         ],
-        "contextWindowTokens": 1024000
+        "contextWindowTokens": 1024000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
       }
     },
     {
@@ -4610,9 +4636,17 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
+          "https://tokendance.space/models/hy4-flash",
           "https://tokendance.space/gateway/v1/models"
         ],
-        "contextWindowTokens": 1000000
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
       }
     },
     {
@@ -4623,9 +4657,16 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
+          "https://tokendance.space/models/ernie-5.5-flash-preview",
           "https://tokendance.space/gateway/v1/models"
         ],
-        "contextWindowTokens": 1000000
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
       }
     },
     {
@@ -4636,9 +4677,19 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
+          "https://tokendance.space/models/qwen3.8-omni-flash",
           "https://tokendance.space/gateway/v1/models"
         ],
-        "contextWindowTokens": 1000000
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
       }
     },
     {
@@ -4649,9 +4700,17 @@
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://tokendance.space/gateway/v1/models"
+          "https://tokendance.space/models/seedream-5.5",
+          "https://tokendance.space/gateway/v1/models",
+          "https://tokendance.space/docs/ark-image-generations.md",
+          "https://www.volcengine.com/docs/82379/1541523"
         ],
         "officialOutputModalities": [
+          "text",
+          "image"
+        ],
+        "officialInputModalities": [
+          "text",
           "image"
         ]
       }
@@ -4659,14 +4718,21 @@
     {
       "provider": "tokendance",
       "modelId": "kling-image-4.0",
-      "protocol": "ark-images",
+      "protocol": "provider-images",
       "specifications": {
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://tokendance.space/gateway/v1/models"
+          "https://tokendance.space/models/kling-image-4.0",
+          "https://tokendance.space/gateway/v1/models",
+          "https://tokendance.space/docs/protocol-kling-image-generation.md",
+          "https://klingai.com/document-api/api/image/4-0/image-generation.md"
         ],
         "officialOutputModalities": [
+          "image"
+        ],
+        "officialInputModalities": [
+          "text",
           "image"
         ]
       }
@@ -4674,14 +4740,21 @@
     {
       "provider": "tokendance",
       "modelId": "kling-image-4.0-long-image",
-      "protocol": "ark-images",
+      "protocol": "provider-images",
       "specifications": {
         "version": 1,
         "checkedAt": "2026-11-30",
         "sourceUrls": [
-          "https://tokendance.space/gateway/v1/models"
+          "https://tokendance.space/models/kling-image-4.0-long-image",
+          "https://tokendance.space/gateway/v1/models",
+          "https://tokendance.space/docs/protocol-kling-long-image-generation.md",
+          "https://klingai.com/document-api/api/image/4-0/long-image-generation.md"
         ],
         "officialOutputModalities": [
+          "image"
+        ],
+        "officialInputModalities": [
+          "text",
           "image"
         ]
       }
