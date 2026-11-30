@@ -194,7 +194,7 @@ def deploy(project,stream):
    print(json.dumps({'retention':{'status':'partial' if result['imageFailures'] else 'ok','removedImages':len(result['removedImages']),'removedReleases':len(result['removedReleases']),'availableBytes':result['after']['availableBytes']}}),flush=True)
   except Exception as error:
    # Retention is after the healthy receipt; failure must not roll back a healthy release.
-   print(json.dumps({'retention':{'status':'failed','errorType':type(error).__name__}}),file=sys.stderr,flush=True)
+   print(json.dumps({'retention':{'status':'failed','errorType':type(error).__name__,'message':retention.error_message(error)}}),file=sys.stderr,flush=True)
 
 def main():
  os.umask(0o077);project=sys.argv[1]

@@ -1,3 +1,8 @@
+## 2026-11-30 · 杭州发布镜像传输与 OCI 缓存清理（未安装）
+
+- [x] 杭州发布器：图研可通过宿主 `registry-proxy.json` 选择新加坡 GHCR 下载通道。代理失败按镜像回退直连；导入和保留清理共用锁处理 Skopeo 临时文件。清理回执新增 `cache.removeTempCount`，CI 清理失败时新增 `retention.message`。
+- [ ] 运维：单独获准后安装三份宿主脚本、配置 Squid 的杭州来源及两个精确域名，并在杭州预览保留清单。详见[杭州运维说明](deploy/hangzhou/README.md#镜像传输与失败状态)。
+
 ## 2026-11-30 · Kling Image 4.0 开放 8K 与精修清晰度显示（草案，未发布）
 
 - [x] Shared / Core / Gateway。Runware 普通 Kling 的生成和参考图精修采用官方八比例 8K 像素表；TokenDance 普通 Kling 文生图提交 `settings.resolution=8k`。长图仍为 1K/2K。两个渠道均为 BYOK，图研不计积分；Runware 记录渠道回传的美元成本。

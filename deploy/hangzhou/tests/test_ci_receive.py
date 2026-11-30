@@ -32,8 +32,18 @@ class ReceiverTests(unittest.TestCase):
    with self.assertRaises(RuntimeError):r.deploy('tuyan',io.BytesIO())
   maintenance.require_space.assert_called_once();maintenance.cleanup.assert_not_called()
  def test_retention_failure_does_not_turn_a_healthy_deployment_into_rollback(self):
-  maintenance=mock.Mock();maintenance.LOCKS=['fixture'];maintenance.locks.return_value=contextlib.nullcontext();maintenance.cleanup.side_effect=ValueError('fixture invalid metadata')
-  with mock.patch.object(r,'load_retention',return_value=maintenance),mock.patch.object(r,'_deploy') as deploy:
-   r.deploy('tuyan',io.BytesIO())
-  deploy.assert_called_once();maintenance.cleanup.assert_called_once_with(apply=True,lease_held=True)
+  maintenance=r.load_retention()
+  with mock.patch.object(r,'load_retention',return_value=maintenance),mock.patch.object(r,'_deploy') as deploy, \
+       mock.patch.object(maintenance,'locks',return_value=contextlib.nullcontext()),mock.patch.object(maintenance,'require_space'), \
+       mock.patch.object(maintenance,'cleanup') as cleanup:
+   for error,message in [(ValueError('unexpected OCI cache entries'),'unexpected OCI cache entries'),
+                         (FileNotFoundError(2,'private detail','/outside/fixture-private'),'No such file or directory'),
+                         (ValueError('Invalid isoformat string: fixture-private'),'Invalid retention metadata'),
+                         (json.JSONDecodeError('fixture-private','{}',1),'Invalid JSON at line 1, column 2')]:
+    with self.subTest(error=type(error).__name__),contextlib.redirect_stderr(io.StringIO()) as log:
+     cleanup.side_effect=error
+     r.deploy('tuyan',io.BytesIO())
+     self.assertEqual(json.loads(log.getvalue())['retention'],{'status':'failed','errorType':type(error).__name__,'message':message})
+     cleanup.assert_called_with(apply=True,lease_held=True)
+   self.assertEqual(deploy.call_count,4)
 if __name__=='__main__':unittest.main()

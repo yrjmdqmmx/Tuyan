@@ -61,7 +61,15 @@ GitHub Actions、实际镜像、线上版本与零模型验收结果见 [2026-10
 
 ### 镜像传输与失败状态
 
-图研从杭州直接使用 Skopeo 拉取四个固定 digest 的 GHCR 镜像，显式移除继承的代理变量。Core 应用层约 288 MiB。为覆盖基础镜像更新时的冷缓存下载，图研单镜像下载时限为 120 分钟，发布作业总时限为 210 分钟。镜像导入在业务切换前执行。OpenAcad 使用原有的独立镜像通道。宿主上的 `registry_import.py` 与接收器需由运维安装；网页发布包无法替换它们。保留 OCI 缓存与现有回退镜像。
+图研四个固定 digest 的 GHCR 镜像默认从杭州直拉，每个镜像限时 120 分钟。可选的宿主文件 `/opt/paperbanana/operations/hangzhou/registry-proxy.json` 内容为 `{"httpsProxy":"http://10.77.0.2:3128"}`。文件须为 root 所有的普通文件，组和其他用户无写权限。地址须为 WireGuard 网段 `10.77.0.0/24` 内的 IPv4 和显式端口，使用 HTTP CONNECT，凭据经 TLS 发送至 GHCR。配置无效时停止导入。启用后每个镜像先经代理下载，30 分钟超时或复制失败后直拉一次，复用 OCI 缓存中已完成的 blob。作业总时限仍为 210 分钟。OpenAcad 沿用原 SSH 隧道。
+
+CI 每分钟输出镜像、通道、耗时及正在写入的临时文件字节数。导入前及复制超时后，发布器持导入锁清理缓存根目录下的 `oci-put-blob*` 普通文件；超时先终止 Skopeo 进程组。保留清理持同一把锁，预览列出临时文件数和可释放的磁盘字节。符号链接、其他意外条目或无效 blob 仍会阻止清理。健康发布后的清理失败会在 CI 中报告异常类型和简短原因。
+
+启用步骤（需单独运维授权）：
+
+1. 在新加坡备份 Squid 的 3128 配置，给杭州来源 `10.77.0.5/32` 的 CONNECT/443 放行精确域名 `ghcr.io` 和 `pkg-containers.githubusercontent.com`，保留现有目标地址拒绝规则。用 `squid -k parse` 校验后重载 `squid`。
+2. 在杭州发布空窗内取得发布与导入等四把锁，备份 `operations/hangzhou/` 中的 `registry_import.py`、`retention.py`、`ci_receive.py`，从已审查提交安装三份脚本并逐一比对 SHA256。以 root:root、0600 原子安装上述 JSON。
+3. 释放锁后执行 `sudo ls -la /var/cache/hangzhou-ci-oci` 和 `sudo python3 /opt/paperbanana/operations/hangzhou/retention.py` 预览。回退时在相同锁下移除 JSON、恢复三份备份，再恢复新加坡 Squid 配置，校验并重载。
 
 校验固定来源 digest、OCI 配置 blob SHA256、Linux amd64、Docker 实际运行配置与所有解压层摘要，返回宿主不可变 image ID。Docker containerd 后端的 image ID 可以是 manifest digest，因此不把它误认为配置 blob digest。公开回执同时记录来源 digest 和实际运行 image ID。
 
