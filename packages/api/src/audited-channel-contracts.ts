@@ -41,6 +41,7 @@ export function channelSchemaAccepts(schema:any, value:any):boolean {
   if(schema.not&&channelSchemaAccepts(schema.not,value))return false
   if(schema.if&&!channelSchemaAccepts(channelSchemaAccepts(schema.if,value)?schema.then:schema.else,value))return false
   for(const c of schema['x-constraints']||[]) {
+    if (c.when?.in && !Object.entries(c.when.in).every(([path, options]) => (options as unknown[]).includes(path.split('.').reduce((v, key) => v?.[key], value)))) continue
     if(JSON.stringify(c.parameters)!=='["width","height"]'||!value?.width||!value?.height)continue
     const n=c.operation==='area'?value.width*value.height:c.operation==='ratio'?value.width/value.height:NaN
     if(Number.isNaN(n)||n<(c.minimum??-Infinity)||n>(c.maximum??Infinity))return false
