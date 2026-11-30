@@ -1,6 +1,5 @@
 ﻿"渠道","原展示名称","新展示名称","API ID（保持原样）","核对依据"
 "观猹 TokenDance","DeepSeek V3.2","DeepSeek-V3.2","deepseek-v3.2","https://tokendance.space/gateway/v1/models"
-"观猹 TokenDance","DeepSeek V4 Flash Preview","DeepSeek-V4-Flash Preview","deepseek-v4-flash","https://tokendance.space/gateway/v1/models"
 "观猹 TokenDance","DeepSeek V4 Flash 0731","DeepSeek-V4-Flash-0731","deepseek-v4-flash-0731","https://tokendance.space/gateway/v1/models"
 "观猹 TokenDance","DeepSeek V4 Flash Vision Exp","DeepSeek-V4-Flash-vision-exp","deepseek-v4-flash-vision-exp","https://tokendance.space/models/deepseek-v4-flash-vision-exp"
 "观猹 TokenDance","DeepSeek V4 Pro Preview","DeepSeek-V4-Pro Preview","deepseek-v4-pro","https://tokendance.space/gateway/v1/models"
