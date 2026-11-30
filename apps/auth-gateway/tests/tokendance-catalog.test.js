@@ -29,7 +29,7 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Gatewa
 });
 
 // R17 exercises the complete Core response through the real Gateway relay.
-import { tokenDanceTestRuntime } from '../../../test-support/tokendance-runtime-r17.mjs';
+import { priorTokenDanceModels, tokenDanceTestRuntime } from '../../../test-support/tokendance-runtime-r17.mjs';
 import absentIds from '../../../test-support/tokendance-absent-r17.json' with {type:'json'};
 import { modelMissingFromCatalog, modelRetiredFromCatalog } from '../../web/src/lib/modelRegistry.js';
 for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode}: audited absence survives relay, 65 cards visible`,async()=>{
@@ -40,7 +40,7 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode
     const response=await postInMemory(createServer(app),'/paperbanana-api',{action:'modelRegistry',provider:'tokendance'},{});
     assert.equal(response.status,200);
     assert.deepEqual(response.body,JSON.parse(JSON.stringify(data)));
-    const models=response.body.providers.tokendance.models;
+    const models=priorTokenDanceModels(response.body.providers.tokendance.models);
     assert.equal(models.length, 71,'historical identities and defaults retained in relay');
     for(const id of absentIds)assert.equal(models.find(m=>m.id===id).catalogPresence.status,'absent',id);
     const visible=models.filter(m=>!modelMissingFromCatalog(response.body,'tokendance',m)&&!modelRetiredFromCatalog(m));

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import evidence from '../config/channel-audit/tokendance-rendered-pages-20261110.json' with { type: 'json' }
 import historical from '../config/channel-audit/tokendance-historical-links-20261110.json' with { type: 'json' }
 export { evidence, historical }
-export const expectedTokenDanceSources = id => evidence.pages.find(row => row.id === id)?.verified
+import additions from './fixtures/new-models-20261130.json' with {type:'json'}
+const directoryOnly = new Set(additions.filter(row => row.provider === 'tokendance').map(row => row.id))
+export const expectedTokenDanceSources = id => directoryOnly.has(id) ? ['https://tokendance.space/docs/changelog.md'] : evidence.pages.find(row => row.id === id)?.verified
   ? ['https://tokendance.space/models/' + id] : historical.rows[id]?.sources || []
 export function assertReviewedLinks(get) {
   assert.equal(evidence.pages.length, 74)

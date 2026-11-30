@@ -1,3 +1,4 @@
+import additions from '../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 import removed from '../config/removed-models.json' with {type:'json'}
 // Public, unauthenticated model documentation only. --check is strictly offline.
 // Chrome launch is blocked in this sandbox; evaluate the actual portal ES modules
@@ -17,7 +18,9 @@ const ids = STATIC_MODEL_REGISTRY.tokendance.models.map(model => model.id)
 if (process.argv.includes('--check')) {
   const data = JSON.parse(fs.readFileSync(output, 'utf8'))
   assert.equal(data.checkedAt, '2026-11-10')
-  assert.deepEqual(data.pages.map(page => page.id).filter(id => !removed['tokendance/' + id]), ids)
+  const later = additions.filter(row => row.provider === 'tokendance').map(row => row.id)
+  assert.deepEqual(ids.filter(id => later.includes(id)).sort(), [...later].sort())
+  assert.deepEqual(data.pages.map(page => page.id).filter(id => !removed['tokendance/' + id]), ids.filter(id => !later.includes(id)))
   for (const page of data.pages) {
     for (const kind of ['html', 'portal', 'rendered']) assert.equal(page[kind].sha256, sha256(page[kind].body), page.id + '/' + kind)
     const real = page.portal.status === 200 && JSON.parse(page.portal.body).slug === page.id && page.rendered.headings.includes(JSON.parse(page.portal.body).name) && !/Model not found/i.test(page.rendered.body)

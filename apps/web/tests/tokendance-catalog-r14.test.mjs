@@ -1,3 +1,4 @@
+import {priorTokenDanceModels} from '../../../test-support/tokendance-runtime-r17.mjs'
 import test, {afterEach} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -16,13 +17,14 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Web Co
   try {
     if(mode==='missing'||mode==='all_invalid')runtime.legacy.configureRuntimeFetch(async()=>Response.json({data:mode==='missing'?[{id:'other',supported_protocols:['openai:chat-completions']}]:[null]}))
     const registry=await runtime.invoke({action:'modelRegistry',provider:'tokendance'})
-    assert.equal(catalogRows(registry).length,mode==='missing'?0:65, 'two expired MiMo cards and six audited absences remain hidden on failure')
+    const prior = priorTokenDanceModels(catalogRows(registry).map(row => row.model))
+    assert.equal(prior.length,mode==='missing'?0:65, 'two expired MiMo cards and six audited absences remain hidden on failure')
     const visibleIds=catalogRows(registry).map(row=>row.model.id)
     for(const absentId of absentIds) assert.equal(visibleIds.includes(absentId),false,absentId)
-    if(mode!=='missing') for(const row of catalogRows(registry)) {
-      assert.equal(row.model.selectable,false)
-      assert.equal(row.model.catalogPresence.status,'unverified')
-      assert.match(row.model.disabledReason,/暂时无法确认/)
+    if(mode!=='missing') for(const model of prior) {
+      assert.equal(model.selectable,false)
+      assert.equal(model.catalogPresence.status,'unverified')
+      assert.match(model.disabledReason,/暂时无法确认/)
     }
     const model=registry.providers.tokendance.models.find(m=>m.id===id)
     registry.providers.tokendance.models=[model]
@@ -78,9 +80,9 @@ test('R17 healthy TokenDance snapshot still hides exactly audited absences and e
   const runtime=await createRefineRuntime({startServer:false,tokenDanceCatalogMode:'snapshot'})
   try {
     const registry=await runtime.invoke({action:'modelRegistry',provider:'tokendance'})
-    const visible=catalogRows(registry)
+    const visible=priorTokenDanceModels(catalogRows(registry).map(row => row.model))
     assert.equal(visible.length,65)
-    assert.ok(visible.every(row=>row.model.selectable && row.model.catalogPresence.status==='listed'))
-    for(const id of absentIds)assert.equal(visible.some(row=>row.model.id===id),false,id)
+    assert.ok(visible.every(model=>model.selectable && model.catalogPresence.status==='listed'))
+    for(const id of absentIds)assert.equal(visible.some(model=>model.id===id),false,id)
   } finally {await runtime.close()}
 })

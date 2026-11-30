@@ -22,7 +22,7 @@ test('R23F3 compiled Mini restores known dotted versions and preserves curated/t
  }
 })
 
-test('R23F all 957 compiled Mini cards and copy dialogs pass the title scan; generated titles match the shared helper',async t=>{
+test('R23F all 982 compiled Mini cards and copy dialogs pass the title scan; generated titles match the shared helper',async t=>{
  const {scanTitles,titleBaseline}=await import('../../../test-support/source-titles-r23.mjs')
  const {currentSourceReview,expectedHumanRows}=await import('../../../test-support/source-links-i3-r24.mjs')
  const shared=await import('../../../packages/api/src/card-presentation.mjs')
@@ -41,7 +41,7 @@ test('R23F all 957 compiled Mini cards and copy dialogs pass the title scan; gen
   }
   cards.push({card,name:old.name,rows})
  }
- assert.equal(cards.length,957);assert.ok(dialogs>957);assert.deepEqual(scanTitles(cards),[])
+ assert.equal(cards.length,982);assert.ok(dialogs>982);assert.deepEqual(scanTitles(cards),[])
  t.diagnostic(JSON.stringify({cards:cards.length,dialogs,suspicious:0}))
 })
 
@@ -60,5 +60,5 @@ test('R23F Mini icon taps show the missing-page hint for exactly six historical 
    changed++
   }else {for(const icon of unknown)assert.match(icon.tooltip,/^官方资料未说明是否支持(文本|图像|视频|音频)(输入|输出)$/);assert.doesNotMatch(JSON.stringify(data.specRows),/渠道页无此型号/);controls++}
  }
- assert.equal(changed, 6);assert.equal(controls, 65)
+ assert.equal(changed, 6);assert.equal(controls, 73)
 })

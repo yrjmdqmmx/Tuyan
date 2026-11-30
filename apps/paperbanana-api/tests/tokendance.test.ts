@@ -17,9 +17,9 @@ const { STATIC_MODEL_REGISTRY: web } = createRequire(import.meta.url)('../../web
 const sizes = JSON.parse(readFileSync(new URL('../../../config/image-size-contracts.json', import.meta.url), 'utf8'))
 const secret = Buffer.alloc(32, 37).toString('base64')
 
-test('all 102 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {
-  assert.equal(catalog.models.length, 102)
-  assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 102)
+test('all 110 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {
+  assert.equal(catalog.models.length, 110)
+  assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 110)
   const included = catalog.models.filter((m: any) => m.roles.length)
   assert.equal(included.length, 71)
   for (const [role, count] of Object.entries({ main: 69, vision: 28, image: 2, optimize: 69, refine: 2 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
@@ -27,6 +27,12 @@ test('all 102 retained reviewed IDs are accounted for, all eligible roles agree 
   assert.deepEqual(TOKENDANCE_MODELS.filter(m => m.roles.length).map(m => m.id).sort(), included.map((m: any) => m.id).sort())
   for (const model of catalog.models) {
     const entry = web.tokendance.models.find((m: any) => m.id === model.id)
+    if (model.selectable === false) {
+      assert.equal(entry.selectable,false)
+      assert.deepEqual(model.roles,[])
+      assert.throws(()=>tokenDanceChatBody(model.id,'system','user'))
+      continue
+    }
     if (!model.roles.length) { assert.ok(model.excludedReason); assert.equal(entry, undefined); continue }
     assert.deepEqual(entry.roles, model.roles.filter((role: string) => ['main', 'vision', 'image'].includes(role)))
     assert.equal(entry.verified, false)
@@ -36,7 +42,7 @@ test('all 102 retained reviewed IDs are accounted for, all eligible roles agree 
     else if (model.roles.includes('main')) assert.throws(() => tokenDanceChatBody(model.id, 's', 'u', [{ url: 'https://example.org/image.png' }]))
   }
   for (const id of ['spark-x2.5-4b', 'dots-3-note-preview', 'qwen3.8-max-0902', 'deepseek-chat-v3-0324']) assert.ok(web.tokendance.models.some((m: any) => m.id === id))
-  const live = { data: catalog.models.map((m: any) => ({ ...m })) }
+  const live = { data: catalog.models.filter((m:any)=>m.supported_protocols.length).map((m: any) => ({ ...m })) }
   assert.deepEqual(compareTokenDanceCatalog(catalog, live).newModels, [])
   live.data[0].supported_protocols = ['fixture:changed-protocol']
   live.data.push({ id: 'new-unreviewed', supported_protocols: ['openai:chat-completions'] })
@@ -46,7 +52,7 @@ test('all 102 retained reviewed IDs are accounted for, all eligible roles agree 
 })
 
 test('every displayed Seedream generation/edit ratio and resolution forms a legal isolated request', () => {
-  for (const model of web.tokendance.models.filter((m: any) => m.roles.includes('image'))) {
+  for (const model of web.tokendance.models.filter((m: any) => m.selectable && m.roles.includes('image'))) {
     for (const operation of ['generation', 'editing']) {
       const profile = sizes.profiles[sizes.routes['tokendance/' + model.id][operation]]
       const map = model.capabilities[operation === 'generation' ? 'aspectRatiosByResolution' : 'refineAspectRatiosByResolution']

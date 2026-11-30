@@ -216,7 +216,7 @@ test('R12C an endpoint replacement prefers same-host model documentation, then v
   }
 })
 test('R12 final changed fixture exactly covers R8 differences using full objects and static-only identities', () => {
-  assert.equal(models.size, 1067); assert.equal(before.rows.length, 1064)
+  assert.equal(models.size, 1092); assert.equal(before.rows.length, 1064)
   assert.deepEqual(expectedR21Changes, changedLinksFromR8())
   assert.ok(final.every(row => !Object.hasOwn(row, 'status')), 'HTTP evidence lives in the separate R12D fixture')
 })

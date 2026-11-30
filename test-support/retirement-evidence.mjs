@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import batch from '../config/channel-audit/retirements-20261117.json' with {type:'json'}
+import fs from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import additions from './fixtures/catalog-additions-20261124.json' with {type:'json'}
 import november24 from '../config/channel-audit/retirements-20261124.json' with {type:'json'}
 import november30 from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
@@ -56,7 +58,8 @@ export function batchExecutionFixture() {
   }
   for (const name of ['coreReferenceModes','normalizedCatalog','webStaticDecisions','webLiveDecisions','miniInputPolicy','miniStaticDecisions','miniLiveDecisions'])
     for (const key of retiredKeys) delete fixture[name][key]
-  for (const [name, rows] of Object.entries(additions)) {
+  const novemberAdditions = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-additions-20261130.json.gz', import.meta.url))))
+  for (const batch of [additions, novemberAdditions]) for (const [name, rows] of Object.entries(batch)) {
     if (Array.isArray(rows)) {
       for (const {provider,index,model} of rows) fixture[name][provider].models.splice(index,0,structuredClone(model))
     } else Object.assign(fixture[name], structuredClone(rows))
