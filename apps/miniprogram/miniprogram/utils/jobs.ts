@@ -1,3 +1,4 @@
+import { resolutionLabel } from './aspect-ratios'
 import { getCurrentUser } from './session'
 import { API_BASE, LOCAL_JOBS_KEY } from './config'
 import { requestJson } from './api'
@@ -70,6 +71,7 @@ export interface Job {
   infographic_category: string
   task_name: string
   image_size: string
+  image_size_text: string
   retrieval_setting: string
   retrieval_setting_text: string
   retrieved_references: RetrievedReference[]
@@ -101,6 +103,7 @@ export interface Job {
 export function normalizeJob(input: unknown): Job {
   const job = (input || {}) as Record<string, any>
   const jobId = String(job.id || job._id || '')
+  const imageSize = String(job.image_size || job.imageSize || '')
   const methodContent = String(job.method_content || job.methodContent || '')
   const outputFormat = normalizeOutputFormat(job.output_format || job.outputFormat)
   const resultImages = (job.result_images || job.resultImages || []).map((image: Record<string, any>, index: number) => ({
@@ -161,7 +164,8 @@ export function normalizeJob(input: unknown): Job {
     negative_prompt: String(job.negative_prompt || job.negativePrompt || ''),
     infographic_category: String(job.infographic_category || job.infographicCategory || '方法框架图'),
     task_name: String(job.task_name || job.taskName || 'diagram'),
-    image_size: String(job.image_size || job.imageSize || ''),
+    image_size: imageSize,
+    image_size_text: resolutionLabel(imageSize),
     retrieval_setting: retrievalSetting,
     retrieval_setting_text: formatRetrievalSetting(retrievalSetting),
     retrieved_references: (job.retrieved_references || job.retrievedReferences || []).map(normalizeRetrievedReference),

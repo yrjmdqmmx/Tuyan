@@ -31,7 +31,7 @@
         <view class="status-pill" wx:if="{{job.provider}}">{{job.provider}}</view>
         <view class="status-pill" wx:if="{{job.aspect_ratio}}">{{job.aspect_ratio}}</view>
         <view class="status-pill">{{job.output_format_text}}</view>
-        <view class="status-pill" wx:if="{{job.image_size}}">{{job.image_size}}</view>
+        <view class="status-pill" wx:if="{{job.image_size}}">{{job.image_size_text}}</view>
         <view class="status-pill">{{job.retrieval_setting_text}}</view>
         <view class="status-pill" wx:if="{{job.task_name === 'plot'}}">统计图</view>
         <view class="status-pill" wx:if="{{job.critic_mode}}">{{job.critic_mode === 'image' ? '图像评审' : '文本评审'}}</view>

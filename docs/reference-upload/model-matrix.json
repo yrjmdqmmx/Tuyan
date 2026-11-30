@@ -1133,6 +1133,32 @@
     },
     {
       "provider": "anthropic",
+      "model": "claude-fable-5-2",
+      "workflow": "generation",
+      "protocol": "anthropic-messages",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 7000000,
+        "maxTotalBytes": 21000000,
+        "maxDimension": 8000,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 32000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "documented",
+        "source": "https://platform.claude.com/docs/en/build-with-claude/vision",
+        "note": "直连 Claude：单图编码后 10MB、整包 32MB；模型内部仍会缩放，4.7 及更新型号可读取更高分辨率。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "anthropic",
       "model": "claude-opus-4-8",
       "workflow": "generation",
       "protocol": "anthropic-messages",
@@ -1917,6 +1943,84 @@
         "status": "unconfirmed",
         "source": "",
         "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-4-carbon",
+      "workflow": "generation",
+      "protocol": "gemini-generate-content",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 12000000,
+        "maxTotalBytes": 13000000,
+        "maxDimension": 8192,
+        "maxPixels": 16000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://ai.google.dev/gemini-api/docs/image-understanding",
+        "note": "当前使用内联图片，包含 Base64、文字及 JSON 的整包不得超过 20MB；未使用 Files API。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-4-hydrogen",
+      "workflow": "generation",
+      "protocol": "gemini-generate-content",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 12000000,
+        "maxTotalBytes": 13000000,
+        "maxDimension": 8192,
+        "maxPixels": 16000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://ai.google.dev/gemini-api/docs/image-understanding",
+        "note": "当前使用内联图片，包含 Base64、文字及 JSON 的整包不得超过 20MB；未使用 Files API。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-4-neon",
+      "workflow": "generation",
+      "protocol": "gemini-generate-content",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 12000000,
+        "maxTotalBytes": 13000000,
+        "maxDimension": 8192,
+        "maxPixels": 16000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://ai.google.dev/gemini-api/docs/image-understanding",
+        "note": "当前使用内联图片，包含 Base64、文字及 JSON 的整包不得超过 20MB；未使用 Files API。"
       },
       "channelGuide": null,
       "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
@@ -3735,6 +3839,32 @@
     },
     {
       "provider": "bailian",
+      "model": "kimi-k3.1-pro-prime",
+      "workflow": "generation",
+      "protocol": "bailian-openai-chat",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "bailian",
       "model": "kling/kling-v3-image-generation",
       "workflow": "refine",
       "protocol": "bailian-async-images",
@@ -3773,6 +3903,32 @@
         "requestMaxBytes": 20000000,
         "mimeTypes": [
           "image/png"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "bailian",
+      "model": "qwen4-max",
+      "workflow": "generation",
+      "protocol": "bailian-openai-chat",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
         ],
         "status": "unconfirmed",
         "source": "",
@@ -3904,6 +4060,30 @@
     {
       "provider": "bailian",
       "model": "vidu/viduq3-fast_reference2image",
+      "workflow": "refine",
+      "protocol": "bailian-async-images",
+      "policy": {
+        "maxCount": 1,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 4194304,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "bailian",
+      "model": "vidu/viduq3.1-fast_reference2image",
       "workflow": "refine",
       "protocol": "bailian-async-images",
       "policy": {
@@ -5125,6 +5305,84 @@
         "status": "partial",
         "source": "https://developers.openai.com/api/reference/resources/images/methods/edit",
         "note": "平台保持单图编辑；精确新版型号的独立输入上限仍待确认。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.1-terra",
+      "workflow": "generation",
+      "protocol": "openai-responses",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 16000000,
+        "maxTotalBytes": 48000000,
+        "maxDimension": 8192,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 50000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://developers.openai.com/api/docs/guides/images-vision",
+        "note": "平台额度低于当前通用 API 上限；模型和 detail 各自的缩放、patch 与上下文限制仍适用。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-astra",
+      "workflow": "generation",
+      "protocol": "openai-responses",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 16000000,
+        "maxTotalBytes": 48000000,
+        "maxDimension": 8192,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 50000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://developers.openai.com/api/docs/guides/images-vision",
+        "note": "平台额度低于当前通用 API 上限；模型和 detail 各自的缩放、patch 与上下文限制仍适用。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "workflow": "generation",
+      "protocol": "openai-responses",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 16000000,
+        "maxTotalBytes": 48000000,
+        "maxDimension": 8192,
+        "maxPixels": 32000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 50000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://developers.openai.com/api/docs/guides/images-vision",
+        "note": "平台额度低于当前通用 API 上限；模型和 detail 各自的缩放、patch 与上下文限制仍适用。"
       },
       "channelGuide": null,
       "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
@@ -9077,6 +9335,58 @@
     },
     {
       "provider": "tokendance",
+      "model": "hy4",
+      "workflow": "generation",
+      "protocol": "openai-chat-completions",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": "https://tokendance.space/docs/api-key-oauth",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "tokendance",
+      "model": "hy4-flash",
+      "workflow": "generation",
+      "protocol": "openai-chat-completions",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": "https://tokendance.space/docs/api-key-oauth",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "tokendance",
       "model": "kimi-k3",
       "workflow": "generation",
       "protocol": "openai-chat-completions",
@@ -9260,6 +9570,32 @@
     {
       "provider": "tokendance",
       "model": "qwen3.8-max-0902",
+      "workflow": "generation",
+      "protocol": "openai-chat-completions",
+      "policy": {
+        "maxCount": 8,
+        "maxBytes": 8000000,
+        "maxTotalBytes": 24000000,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "https://tokendance.space/docs/protocol-openai-chat-completions",
+        "note": "观猹该型号支持识图，但渠道未公布完整图片限额；8 张是平台额度，不代表上游保证，原厂额度不直接沿用。"
+      },
+      "channelGuide": "https://tokendance.space/docs/api-key-oauth",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "tokendance",
+      "model": "qwen3.8-omni-flash",
       "workflow": "generation",
       "protocol": "openai-chat-completions",
       "policy": {
@@ -9697,6 +10033,32 @@
     },
     {
       "provider": "tokendance",
+      "model": "qwen4-max",
+      "workflow": "generation",
+      "protocol": "openai-chat-completions",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": "https://tokendance.space/docs/api-key-oauth",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "tokendance",
       "model": "seed-evolving",
       "workflow": "generation",
       "protocol": "openai-chat-completions",
@@ -9713,6 +10075,30 @@
           "image/png",
           "image/jpeg",
           "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": "https://tokendance.space/docs/api-key-oauth",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "tokendance",
+      "model": "seedream-5.5",
+      "workflow": "refine",
+      "protocol": "ark-images",
+      "policy": {
+        "maxCount": 1,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 4194304,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png"
         ],
         "status": "unconfirmed",
         "source": "",
@@ -12376,6 +12762,130 @@
         ],
         "status": "partial",
         "source": "https://runware.ai/docs/models/stabilityai-stable-diffusion-xl-v1-0-vae-fix",
+        "note": "图片数量按具体型号和产品上限共同限制；4MiB/张、4096边长及8MP是平台保守额度，真实服务待验证。"
+      },
+      "channelGuide": "https://runware.ai/docs/platform/authentication",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "runware",
+      "model": "ideogram:4.6@0",
+      "workflow": "refine",
+      "protocol": "provider-images",
+      "policy": {
+        "maxCount": 1,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 4194304,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png"
+        ],
+        "status": "partial",
+        "source": "https://runware.ai/docs/models/ideogram-4-6",
+        "note": "图片数量按具体型号和产品上限共同限制；4MiB/张、4096边长及8MP是平台保守额度，真实服务待验证。"
+      },
+      "channelGuide": "https://runware.ai/docs/platform/authentication",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "runware",
+      "model": "ideogram:4.6@precise-edit",
+      "workflow": "refine",
+      "protocol": "provider-images",
+      "policy": {
+        "maxCount": 1,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 4194304,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png"
+        ],
+        "status": "partial",
+        "source": "https://runware.ai/docs/models/ideogram-4-6-precise-edit",
+        "note": "图片数量按具体型号和产品上限共同限制；4MiB/张、4096边长及8MP是平台保守额度，真实服务待验证。"
+      },
+      "channelGuide": "https://runware.ai/docs/platform/authentication",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "runware",
+      "model": "klingai:kling-image@4.0",
+      "workflow": "refine",
+      "protocol": "provider-images",
+      "policy": {
+        "maxCount": 1,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 4194304,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 300,
+        "maxAspectRatio": 2.5,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png"
+        ],
+        "status": "partial",
+        "source": "https://runware.ai/docs/models/klingai-image-4-0",
+        "note": "图片数量按具体型号和产品上限共同限制；4MiB/张、4096边长及8MP是平台保守额度，真实服务待验证。"
+      },
+      "channelGuide": "https://runware.ai/docs/platform/authentication",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "runware",
+      "model": "openai:gpt@6.2-astra",
+      "workflow": "generation",
+      "protocol": "openai-chat-completions",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://runware.ai/docs/models/openai-gpt-6-2-astra",
+        "note": "图片数量按具体型号和产品上限共同限制；4MiB/张、4096边长及8MP是平台保守额度，真实服务待验证。"
+      },
+      "channelGuide": "https://runware.ai/docs/platform/authentication",
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "runware",
+      "model": "openai:gpt@6.2-sol",
+      "workflow": "generation",
+      "protocol": "openai-chat-completions",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "partial",
+        "source": "https://runware.ai/docs/models/openai-gpt-6-2-sol",
         "note": "图片数量按具体型号和产品上限共同限制；4MiB/张、4096边长及8MP是平台保守额度，真实服务待验证。"
       },
       "channelGuide": "https://runware.ai/docs/platform/authentication",

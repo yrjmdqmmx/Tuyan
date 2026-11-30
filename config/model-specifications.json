@@ -4226,6 +4226,560 @@
         ],
         "maxOutputTokens": 64000
       }
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.2-astra",
+      "protocol": "openai-responses",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.2-sol",
+      "protocol": "openai-responses",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.1-terra",
+      "protocol": "openai-responses",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-fable-5-2",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "gemini",
+      "modelId": "gemini-4-carbon",
+      "protocol": "gemini-generate-content",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://aistudio.google.com/docs/models/gemini-4-carbon"
+        ],
+        "inputFormats": [
+          "PDF"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "gemini",
+      "modelId": "gemini-4-hydrogen",
+      "protocol": "gemini-generate-content",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://aistudio.google.com/docs/models/gemini-4-hydrogen"
+        ],
+        "inputFormats": [
+          "PDF"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "gemini",
+      "modelId": "gemini-4-neon",
+      "protocol": "gemini-generate-content",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://aistudio.google.com/docs/models/gemini-4-neon"
+        ],
+        "inputFormats": [
+          "PDF"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "qwen4-max",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/qwen4-max"
+        ],
+        "notes": [
+          "非思考模式最大输出 131,072 tokens，思考模式 262,144 tokens。"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 131072,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "kimi-k3.1-pro-prime",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "https://help.aliyun.com/zh/model-studio/prime-mode.md",
+          "https://help.aliyun.com/zh/model-studio/kimi-api",
+          "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "Xing/Xing4.1-Preview",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/xing-4-1-preview-by-xing",
+          "https://help.aliyun.com/zh/model-studio/xing"
+        ],
+        "contextWindowTokens": 1048576,
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "maxOutputTokens": 131072,
+        "maxInputTokens": 917504
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "vidu/viduq3.1-fast_reference2image",
+      "protocol": "bailian-async-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/viduq3-1-fast-reference2image",
+          "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "openai:gpt@6.2-astra",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/openai-gpt-6-2-astra",
+          "https://runware.ai/docs/tools/compatible-apis"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "openai:gpt@6.2-sol",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/openai-gpt-6-2-sol",
+          "https://runware.ai/docs/tools/compatible-apis"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "ideogram:4.6@0",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/ideogram-4-6",
+          "https://runware.ai/docs/models/ideogram-4-6/schema.json"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "ideogram:4.6@precise-edit",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/ideogram-4-6-precise-edit",
+          "https://runware.ai/docs/models/ideogram-4-6-precise-edit/schema.json"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "klingai:kling-image@4.0",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/klingai-image-4-0",
+          "https://runware.ai/docs/models/klingai-image-4-0/schema.json"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "qwen4-max",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/qwen4-max",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "hy4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/hy4",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1024000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "hy4-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/hy4-flash",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "ernie-5.5-flash-preview",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/ernie-5.5-flash-preview",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "qwen3.8-omni-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/qwen3.8-omni-flash",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000,
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "seedream-5.5",
+      "protocol": "ark-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/seedream-5.5",
+          "https://tokendance.space/gateway/v1/models",
+          "https://tokendance.space/docs/ark-image-generations.md",
+          "https://www.volcengine.com/docs/82379/1541523"
+        ],
+        "officialOutputModalities": [
+          "text",
+          "image"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "kling-image-4.0",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/kling-image-4.0",
+          "https://tokendance.space/gateway/v1/models",
+          "https://tokendance.space/docs/protocol-kling-image-generation.md",
+          "https://klingai.com/document-api/api/image/4-0/image-generation.md"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "kling-image-4.0-long-image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://tokendance.space/models/kling-image-4.0-long-image",
+          "https://tokendance.space/gateway/v1/models",
+          "https://tokendance.space/docs/protocol-kling-long-image-generation.md",
+          "https://klingai.com/document-api/api/image/4-0/long-image-generation.md"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "hy4-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "maxInputTokens": 960000,
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 64000,
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
     }
   ]
 }

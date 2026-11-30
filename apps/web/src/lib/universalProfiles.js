@@ -1,3 +1,4 @@
+import { resolutionLabel } from './aspectRatios.js'
 import {normalizeUniversalConnection, normalizeUniversalLimitPolicy, migrateUniversalLimitPolicy} from './universalContract.js'
 import {serializeUniversalDrafts, loadUniversalDrafts, updateUniversalDraft} from './universalApi.js'
 import {universalThinkingIdentity, selectionThinkingProfile, validateThinkingOptions, sameThinkingConnection} from './thinking.js'
@@ -71,7 +72,7 @@ export function universalImportDiff(current, imported, thinking) {
     for(const [key,label,scale,unit] of numeric) add(`${layerName} · ${partName}${label}`,old[key]??null,next[key]??null,x=>x==null?unknown:`${Number((x/scale).toFixed(6))} ${unit}`)
     add(`${layerName} · ${partName}格式`,old.mimeTypes??null,next.mimeTypes??null,x=>x?.length?x.map(type=>({'image/png':'PNG','image/jpeg':'JPEG','image/webp':'WebP'}[type]||type)).join('、'):unknown)
   }
-  add('输出尺寸组合',before.custom.outputSizes,after.custom.outputSizes,rows=>rows?.length?rows.map(row=>`${row.resolution} / ${row.aspectRatio} → ${row.value}`).join('；'):'未配置')
+  add('输出尺寸组合',before.custom.outputSizes,after.custom.outputSizes,rows=>rows?.length?rows.map(row=>`${resolutionLabel(row.resolution)} / ${row.aspectRatio} → ${row.value}`).join('；'):'未配置')
   if(imported.thinking) for(const key of new Set([...Object.keys(thinking?.options||{}),...Object.keys(imported.thinking.options)])) {
     const names={mode:'思考模式',effort:'思考强度',budget:'思考预算'},labels={true:'开启',false:'关闭',enabled:'开启',disabled:'关闭',adaptive:'自适应',low:'低',medium:'中',high:'高',minimal:'极低'}
     add(names[key]||key,thinking?.options?.[key],imported.thinking.options[key],x=>x===undefined?'服务商默认':labels[String(x)]||String(x))

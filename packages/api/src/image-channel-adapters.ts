@@ -183,8 +183,9 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
   const jsonHeaders = {...headers, 'Content-Type':'application/json'}
   const sourceBytes = source ? Buffer.from(source.base64, 'base64') : null
   if (source && !['image/png','image/jpeg','image/webp'].includes(source.mimeType)) throw new Error(`${provider} accepts PNG, JPEG or WebP source images`)
-  if (sourceBytes && sourceBytes.length > 25 * 1024 * 1024) throw new Error('Source image exceeds 25 MB')
   const wire: ImageChannelWire | undefined = IMAGE_CHANNEL_ROUTES[provider + '/' + model]?.[source ? 'editing' : 'generation']
+  const sourceLimit = wire?.maxSourceBytes ?? 25 * 1024 * 1024
+  if (sourceBytes && sourceBytes.length > sourceLimit) throw new Error(`Source image exceeds ${sourceLimit} bytes`)
   const previous = await io.pending?.()
   if (previous && (previous.provider !== provider || previous.model !== model || previous.failed)) throw Object.assign(new Error('原渠道任务不可重放，请核对记录。'), {terminal:true})
   let checkpoint = previous

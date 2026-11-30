@@ -1,3 +1,4 @@
+import {priorTokenDanceModels} from '../../../test-support/tokendance-runtime-r17.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -41,7 +42,7 @@ test('current 112-row directory yields five DeepSeek model cards and excludes to
     })
     const registry = await runtime.invoke({ action: 'modelRegistry', provider: 'tokendance' })
     assert.deepEqual(deepseek(registry), deepseekIds)
-    assert.equal(visible(registry).length, 65)
+    assert.equal(priorTokenDanceModels(visible(registry)).length, 65)
     for (const id of ['mimo-v2.5', 'mimo-v2.5-pro']) assert.ok(!visible(registry).some((model: any) => model.id === id))
     assert.equal(registry.catalogHealth.tokendance.unadaptedCount, 47)
     for (const id of ['deepseek-fetch', 'deepseek-search', 'bocha-web-search', 'glm-ocr', 'qwen3.5-ocr', 'qwen-image-2.1-pro', 'seedream-5.0-flash']) {
@@ -58,7 +59,7 @@ test('current 112-row directory yields five DeepSeek model cards and excludes to
     runtime.legacy.configureRuntimeFetch(async () => { throw new Error('offline fixture') })
     const failed = await runtime.invoke({ action: 'modelRegistry', provider: 'tokendance', refreshCatalog: true })
     assert.equal(deepseek(failed).includes('deepseek-v3.2'), false, 'failure cannot erase the static audited absence')
-    for (const model of failed.providers.tokendance.models) {
+    for (const model of priorTokenDanceModels(failed.providers.tokendance.models)) {
       const audited = STATIC_MODEL_REGISTRY.tokendance.models.find((m: any) => m.id === model.id)?.catalogPresence
       assert.equal(model.catalogPresence.status, audited?.status === 'absent' ? 'absent' : 'unverified')
     }

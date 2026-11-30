@@ -8,7 +8,7 @@ export function buildAuditedTextBody(input:NewTextInput,taskId?:string) {
   const contract=auditedChannelContract(provider,model)
   if(!contract||!contract.roles?.some((r:string)=>r==='main'||r==='vision')||images.length>(contract.maxImages||0)||images.length<(contract.minImages||0))throw Object.assign(new Error('所选型号不支持此文本/图片输入，未发送。'),{localInputFailure:true,requestState:'not_sent'})
   let body:any
-  if(provider==='runware') {
+  if(provider==='runware' && contract.textProtocol !== 'openai-chat') {
     if(contract.taskType==='caption')body={model,taskType:'caption',taskUUID:taskId,prompt:system+'\n'+user,inputs:{image:images[0].url},deliveryMethod:'async',includeCost:true}
     else body={model,taskType:'textInference',taskUUID:taskId,messages:[{role:'user',content:contract.systemInSettings?user:system+'\n\n'+user}],settings:{...(contract.systemInSettings?{systemPrompt:system}:{}),maxTokens:contract.maxTokens},...(images.length?{inputs:{images:images.map(i=>i.url)}}:{}),outputFormat:'TEXT',deliveryMethod:'async',includeCost:true,includeUsage:true,numberResults:1}
   } else {
@@ -58,7 +58,7 @@ export async function callNewTextChannel(input:NewTextInput, io:Pick<ImageChanne
   if(pending&&(pending.provider!==provider||pending.model!==model||pending.failed))throw new Error('原文本任务与当前型号不匹配，未重新提交。')
   const save=async(value:Partial<ImageChannelCheckpoint>)=>{pending={...pending,provider,model,...value};await io.checkpoint?.(pending)}
   const record=async(data:any,requestId:string)=>io.record?.({provider,model,requestId,operation:images.length?'vision':'text',resolvedModel:data.model || null,usage:data.usage || data.tokenhub_usage || null,reportedCost:provider==='runware'&&Number.isFinite(data.cost)?{amount:data.cost,currency:'USD',source:'provider-response'}:null,publicPrice:textPublicPrice(provider,model),estimatedCost:null,invoiceCost:null})
-  if(provider!=='runware') {
+  if(provider!=='runware' || contract.textProtocol === 'openai-chat') {
     if (pending) throw new Error('原同步文本任务结果待确认，不能重新提交。')
     const body=prepared
     const endpoint=contract.textEndpoint || (provider==='xiaomi'?'https://api.xiaomimimo.com/v1/chat/completions':'https://tokenhub.tencentmaas.com/v1/chat/completions')

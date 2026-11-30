@@ -24,7 +24,8 @@ test('R23 machine endpoints are filtered while human API documentation remains v
   assert.equal(screen.queryByRole('link'), null)
 })
 
-test('R23 every vendor field on all 957 Web cards has its vendor href in the dialog; every visible source is human', t => {
+import {expectedTokenDanceSources} from '../../../test-support/card-review-r22.mjs'
+test('R23 every vendor field on all 982 Web cards has its vendor href in the dialog; every visible source is human', t => {
   let cards=0, vendorFields=0
   const offending=[], apiLinks=[]
   for (const [provider, entry] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of entry.models) {
@@ -45,14 +46,14 @@ test('R23 every vendor field on all 957 Web cards has its vendor href in the dia
     }
     for (const url of [...['sources','channelSources','vendorSources','lifecycleSources'].flatMap(k=>data[k]), ...Array.from(document.querySelectorAll('a[href]'),a=>a.href)])
       if (isApiSource(url)) apiLinks.push(key+': '+url)
-    if (provider==='tokendance' && data.channelSources.length) assert.equal(anchors[0].href,'https://tokendance.space/models/'+model.id)
+    if (provider==='tokendance' && data.channelSources.length) assert.equal(anchors[0].href,expectedTokenDanceSources(model.id)[0])
     if (key==='stability/sd3.5-flash') {
       assert.equal(anchors[0].href,'https://platform.stability.ai/docs/api-reference#tag/Generate/paths/~1v2beta~1stable-image~1generate~1sd3/post')
       assert.ok(!dialog.textContent.includes('api.stability.ai/v2alpha/openapi'))
     }
     cards++;cleanup()
   }
-  assert.equal(cards,957);assert.ok(vendorFields>20)
+  assert.equal(cards,982);assert.ok(vendorFields>20)
   assert.deepEqual(offending,[]);assert.deepEqual(apiLinks,[])
   t.diagnostic(JSON.stringify({cards,vendorFields,offendingCards:new Set(offending).size,visibleApiLinks:apiLinks.length}))
 })

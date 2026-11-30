@@ -38,7 +38,12 @@ test('every advertised model/channel/operation/resolution/ratio resolves to a le
           }
         }
       }
-      assert.throws(() => resolveImageSize(contract, '1:1', '8K'), key)
+      if (key === 'runware/klingai:kling-image@4.0' || (key === 'tokendance/kling-image-4.0' && operation === 'generation')) {
+        assert.equal(resolveImageSize(contract, '1:1', '8K').resolution, '8K')
+      } else {
+        assert.throws(() => resolveImageSize(contract, '1:1', '8K'), key)
+      }
+      assert.throws(() => resolveImageSize(contract, '1:1', '16K'), key)
       assert.throws(() => resolveImageSize(contract, '0:0', Object.keys(contract.tiers)[0]), key)
     }
   }

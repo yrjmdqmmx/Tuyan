@@ -26172,6 +26172,331 @@
         }
       },
       "apiIdentifier": "openai/gpt-image-2.6/sunburst/text-to-image"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-6.2-astra",
+      "displayName": "GPT-6.2 Astra",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-6.2-sol",
+      "displayName": "GPT-6.2 Sol",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-6.1-terra",
+      "displayName": "GPT-6.1 Terra",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "anthropic",
+      "apiModelId": "claude-fable-5-2",
+      "displayName": "Claude Fable 5.2",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/about-claude/models/overview"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "gemini",
+      "apiModelId": "gemini-4-carbon",
+      "displayName": "Gemini 4 Carbon",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-4-carbon"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "gemini",
+      "apiModelId": "gemini-4-hydrogen",
+      "displayName": "Gemini 4 Hydrogen",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-4-hydrogen"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "gemini",
+      "apiModelId": "gemini-4-neon",
+      "displayName": "Gemini 4 Neon",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-4-neon"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "qwen4-max",
+      "displayName": "Qwen4-Max",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/qwen4-max"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "kimi-k3.1-pro-prime",
+      "displayName": "Kimi-K3.1-Pro-Prime",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "Xing/Xing4.1-Preview",
+      "displayName": "Xing4.1-Preview",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "vidu/viduq3.1-fast_reference2image",
+      "displayName": "Vidu Q3.1 Fast（参考生图）",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "openai:gpt@6.2-astra",
+      "displayName": "GPT-6.2 Astra",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "openai:gpt@6.2-sol",
+      "displayName": "GPT-6.2 Sol",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "ideogram:4.6@0",
+      "displayName": "Ideogram 4.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "ideogram:4.6@precise-edit",
+      "displayName": "Ideogram 4.6 Precise Edit",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "klingai:kling-image@4.0",
+      "displayName": "Kling Image 4.0",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "qwen4-max",
+      "displayName": "Qwen4-Max",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "hy4",
+      "displayName": "Hy4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "hy4-flash",
+      "displayName": "Hy4-Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "ernie-5.5-flash-preview",
+      "displayName": "ERNIE-5.5-Flash-Preview",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "qwen3.8-omni-flash",
+      "displayName": "Qwen3.8-Omni-Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "seedream-5.5",
+      "displayName": "Seedream 5.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "kling-image-4.0",
+      "displayName": "Kling Image 4.0",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "kling-image-4.0-long-image",
+      "displayName": "Kling Image 4.0 长图",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "hy4-flash",
+      "displayName": "Hy4-Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-11-30",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方目录列出精确型号，未确认固定权重版本。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

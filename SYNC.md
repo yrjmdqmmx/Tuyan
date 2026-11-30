@@ -3,6 +3,17 @@
 - [x] 杭州发布器：图研可通过宿主 `registry-proxy.json` 选择新加坡 GHCR 下载通道。代理失败按镜像回退直连；导入和保留清理共用锁处理 Skopeo 临时文件。清理回执新增 `cache.removeTempCount`，CI 清理失败时新增 `retention.message`。
 - [ ] 运维：单独获准后安装三份宿主脚本、配置 Squid 的杭州来源及两个精确域名，并在杭州预览保留清单。详见[杭州运维说明](deploy/hangzhou/README.md#镜像传输与失败状态)。
 
+## 2026-11-30 · Kling Image 4.0 开放 8K 与精修清晰度显示（草案，未发布）
+
+- [x] Shared / Core / Gateway。Runware 普通 Kling 的生成和参考图精修采用官方八比例 8K 像素表；TokenDance 普通 Kling 文生图提交 `settings.resolution=8k`。长图仍为 1K/2K。两个渠道均为 BYOK，图研不计积分；Runware 记录渠道回传的美元成本。
+- [x] Web / 小程序。型号目录和清晰度选择器同步适用档位。显式清晰度 `auto` 在选择器与摘要中显示「自动」。Precise Edit 沿用源图尺寸，Web 的「沿用模型默认」继续使用独立空值。
+
+## 2026-11-30 · 25 个新型号开放与绘图尺寸契约（草案，未发布）
+
+- [x] Shared / Core。18 个文本型号和 7 个绘图型号按渠道和精确 API ID 开放。百炼 Kimi、Xing、Vidu 使用北京业务空间。Runware 两个 GPT 使用流式 Chat Completions。TokenDance 五个文本和三个绘图型号由 135 项目录快照及八份可重放详情页核对。
+- [x] Core / Gateway。TokenDance 两条 Kling 异步接口分别提交与查询。Vidu 按官方分辨率、比例提交。Runware Precise Edit 只接受带源图的精修，继承原图尺寸。渠道调用失败沿用原任务处理。
+- [x] Web / 小程序。同步输入、角色、尺寸和精修选项。撤回本草案的通用适配待核卡片。保存的下线型号继续提示“原型号已不可用，请重新选择”。
+
 ## 2026-11-30 · 模型下线与 Anthropic 最大输出（草案，未发布）
 
 - [x] Shared / Core：11 个精确渠道型号移入退役表。13 个型号补登停服日期，5 个图片型号的已有日期接入下线公告。仅日期的公告在当日 UTC 00:00（北京时间 08:00）截止，千帆仍于北京时间 12 月 4 日零点截止。Gemini 2.5 Flash / Pro 按创始人决定于 12 月 1 日下线。
