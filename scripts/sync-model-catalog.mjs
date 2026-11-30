@@ -77,7 +77,7 @@ const imageChannelRoutes = JSON.parse(fs.readFileSync(path.join(root, 'config/im
 const routeModule = '// Generated from config/image-channel-routes.json.\nexport const IMAGE_CHANNEL_ROUTES: Record<string, any> = ' + JSON.stringify(imageChannelRoutes) + '\n'
 write(path.join(root, 'packages/api/src/image-channel-routes.ts'), routeModule)
 const channelAuditDir = path.join(root, 'config/channel-audit')
-const auditContracts = Object.assign({}, ...['runware-contracts.json','cn-contracts.json','official-contracts.json','frontier-refresh-contracts.json','v381-contracts.json','catalog-20261009-contracts.json','catalog-20261016-contracts.json','catalog-20261019-contracts.json','catalog-20261026-contracts.json','catalog-20261109-contracts.json'].map(name => JSON.parse(fs.readFileSync(path.join(channelAuditDir,name),'utf8'))))
+const auditContracts = Object.assign({}, ...['runware-contracts.json','cn-contracts.json','official-contracts.json','frontier-refresh-contracts.json','v381-contracts.json','catalog-20261009-contracts.json','catalog-20261016-contracts.json','catalog-20261019-contracts.json','catalog-20261026-contracts.json','catalog-20261109-contracts.json','catalog-20261130-contracts.json'].map(name => JSON.parse(fs.readFileSync(path.join(channelAuditDir,name),'utf8'))))
 const auditRefine = Object.assign({}, ...['runware-refine-controls.json','cn-refine-controls.json','official-refine-controls.json','catalog-20261016-refine-controls.json'].map(name => JSON.parse(fs.readFileSync(path.join(channelAuditDir,name),'utf8'))))
 const auditData = 'export const AUDITED_CHANNEL_CONTRACTS: Record<string, any> = ' + JSON.stringify(auditContracts) + '\n'
 const auditedInputPolicy = Object.fromEntries(Object.entries(auditContracts).filter(([,c])=>c.generateInputPolicy!==false).map(([key,c]) => {
@@ -133,7 +133,17 @@ for (const [provider, channel] of Object.entries(config.channels || {})) {
 }
 const tokenDanceCatalog = JSON.parse(fs.readFileSync(path.join(root, 'config/tokendance/catalog.json'), 'utf8'))
 // TokenDance has one canonical audit snapshot; derive all clients from it.
-config.providers.tokendance = [...tokenDanceCatalog.models].filter(m => m.roles.length).sort((a,b) => b.created-a.created || a.id.localeCompare(b.id)).map(m => {
+config.providers.tokendance = [...tokenDanceCatalog.models].filter(m => m.roles.length || m.selectable === false).sort((a,b) => (b.created ?? 0)-(a.created ?? 0) || a.id.localeCompare(b.id)).map(m => {
+  if (m.selectable === false) {
+    // A directory listing can supply card facts before any execution protocol is approved.
+    const image = m.outputModalities.includes('image')
+    return { id:m.id, label:m.name, roles:[image ? 'image' : 'main'], protocol:image ? 'ark-images' : 'openai-chat-completions',
+      availabilityNotes:m.excludedReason,
+      capabilities:{referenceImages:false, imageGeneration:false, imageEditing:false, imageEditMode:'none', outputFormats:[]},
+      metadata:{vendor:m.vendorId, verified:false, verificationState:'catalog', officialSourceUrl:m.sourceUrl,
+        selectable:false, disabledReason:m.excludedReason, inputModalities:[], outputModalities:[], regions:['tokendance-global'],
+        catalogReview:{status:'pending', kind:'adapter', checkedAt:m.reviewedAt, reason:m.excludedReason, sourceUrls:[m.sourceUrl, 'https://tokendance.space/docs/changelog.md']}} }
+  }
   const image = m.roles.includes('image'), vision = m.roles.includes('vision')
   return { id:m.id, label:m.name.replace('：',': ').split(': ').slice(1).join(': ') || m.name,
     roles:m.roles.filter(role => ['main','vision','image'].includes(role)), protocol:image?'ark-images':'openai-chat-completions',

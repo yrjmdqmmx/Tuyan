@@ -2069,6 +2069,32 @@
           ],
           "earliestRetirementDate": "2027-10-07"
         }
+      },
+      {
+        "id": "claude-fable-5-2",
+        "label": "Claude Fable 5.2",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "anthropic-messages",
+        "availabilityNotes": "callAnthropicMessages 已覆盖同渠道 Fable 5.1 的原生 Messages 和 Base64 图片。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "anthropic",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.claude.com/docs/en/about-claude/models/overview",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "recraft": [
@@ -3493,6 +3519,84 @@
             "text"
           ],
           "releasedAt": "2026-10-13"
+        }
+      },
+      {
+        "id": "gemini-4-carbon",
+        "label": "Gemini 4 Carbon",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "gemini-generate-content",
+        "availabilityNotes": "沿用 Gemini 4 Argon 的 generateContent 与默认采样；型号在请求 URL。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "google",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-carbon",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "label": "Gemini 4 Hydrogen",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "gemini-generate-content",
+        "availabilityNotes": "沿用 Gemini 4 Argon 的 generateContent 与默认采样；型号在请求 URL。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "google",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-hydrogen",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "gemini-4-neon",
+        "label": "Gemini 4 Neon",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "gemini-generate-content",
+        "availabilityNotes": "沿用 Gemini 4 Argon 的 generateContent 与默认采样；型号在请求 URL。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "google",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-neon",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
         }
       }
     ],
@@ -6659,6 +6763,138 @@
           "requiresEntitlement": true,
           "entitlement": "workspace-access and supplier-activation"
         }
+      },
+      {
+        "id": "qwen4-max",
+        "label": "Qwen4-Max",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "availabilityNotes": "官方支持 OpenAI Chat Completions，沿用百炼 Qwen 的文本、图片与 SSE 解析。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "alibaba",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/qwen4-max",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "kimi-k3.1-pro-prime",
+        "label": "Kimi-K3.1-Pro-Prime",
+        "roles": [
+          "main"
+        ],
+        "protocol": "bailian-openai-chat",
+        "availabilityNotes": "百炼目录没有已核实的同渠道 K3.1 Pro，Prime 的请求参数与流式解析待核。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "moonshot",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "百炼目录没有已核实的同渠道 K3.1 Pro，Prime 的请求参数与流式解析待核。",
+            "sourceUrls": [
+              "https://help.aliyun.com/zh/model-studio/newly-released-models"
+            ],
+            "kind": "adapter"
+          }
+        }
+      },
+      {
+        "id": "Xing/Xing4.1-Preview",
+        "label": "Xing4.1-Preview",
+        "roles": [
+          "main"
+        ],
+        "protocol": "bailian-openai-chat",
+        "availabilityNotes": "星辰直供的模型广场条目未给出请求体和响应协议。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "xingchen",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "lifecycle": "preview",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "星辰直供的模型广场条目未给出请求体和响应协议。",
+            "sourceUrls": [
+              "https://help.aliyun.com/zh/model-studio/newly-released-models"
+            ],
+            "kind": "adapter"
+          }
+        }
+      },
+      {
+        "id": "vidu/viduq3.1-fast_reference2image",
+        "label": "Vidu Q3.1 Fast（参考生图）",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "百炼 Vidu 没有已验证的生成和编辑尺寸契约。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "vidu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "百炼 Vidu 没有已验证的生成和编辑尺寸契约。",
+            "sourceUrls": [
+              "https://help.aliyun.com/zh/model-studio/newly-released-models"
+            ],
+            "kind": "adapter"
+          }
+        }
       }
     ],
     "openai": [
@@ -7980,6 +8216,84 @@
           "officialSourceUrl": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
           "lifecycle": "stable",
           "releasedAt": "2026-09-29",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "gpt-6.2-astra",
+        "label": "GPT-6.2 Astra",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-responses",
+        "availabilityNotes": "callOpenAiResponses 已覆盖同渠道 GPT-6.1 Sol 的文本和图片请求。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "gpt-6.2-sol",
+        "label": "GPT-6.2 Sol",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-responses",
+        "availabilityNotes": "callOpenAiResponses 已覆盖同渠道 GPT-6.1 Sol 的文本和图片请求。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "gpt-6.1-terra",
+        "label": "GPT-6.1 Terra",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-responses",
+        "availabilityNotes": "callOpenAiResponses 已覆盖同渠道 GPT-6.1 Sol 的文本和图片请求。",
+        "capabilities": {
+          "referenceImages": true
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
           "inputModalities": [
             "text",
             "image"
@@ -22251,6 +22565,182 @@
           ],
           "releasedAt": "2026-10-09"
         }
+      },
+      {
+        "id": "openai:gpt@6.2-astra",
+        "label": "GPT-6.2 Astra",
+        "roles": [
+          "main"
+        ],
+        "protocol": "runware-text",
+        "availabilityNotes": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/changelog",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
+            "sourceUrls": [
+              "https://runware.ai/docs/changelog"
+            ],
+            "kind": "adapter"
+          }
+        }
+      },
+      {
+        "id": "openai:gpt@6.2-sol",
+        "label": "GPT-6.2 Sol",
+        "roles": [
+          "main"
+        ],
+        "protocol": "runware-text",
+        "availabilityNotes": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/changelog",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "渠道指定 /v1/chat/completions 或 /v1/responses；现有 Runware 适配器仅发送原生任务数组。",
+            "sourceUrls": [
+              "https://runware.ai/docs/changelog"
+            ],
+            "kind": "adapter"
+          }
+        }
+      },
+      {
+        "id": "ideogram:4.6@0",
+        "label": "Ideogram 4.6",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "现有 Runware 尺寸契约未完整覆盖 256–4096、32 对齐及 1:6 至 6:1。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "ideogram",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/changelog",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "现有 Runware 尺寸契约未完整覆盖 256–4096、32 对齐及 1:6 至 6:1。",
+            "sourceUrls": [
+              "https://runware.ai/docs/changelog"
+            ],
+            "kind": "adapter"
+          }
+        }
+      },
+      {
+        "id": "ideogram:4.6@precise-edit",
+        "label": "Ideogram 4.6 Precise Edit",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "源图最大为 8192×8192 像素，输出保留源图尺寸。Runware 的纯编辑路由及保留源图尺寸的契约尚未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": [],
+          "requiresSourceImage": true
+        },
+        "metadata": {
+          "vendor": "ideogram",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/changelog",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "Runware 的纯编辑路由及保留源图尺寸的契约尚未验证。",
+            "sourceUrls": [
+              "https://runware.ai/docs/changelog"
+            ],
+            "kind": "adapter"
+          }
+        }
+      },
+      {
+        "id": "klingai:kling-image@4.0",
+        "label": "Kling Image 4.0",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "Runware 缺少覆盖 2K、4K、8K 和八种比例的 Kling 尺寸契约。",
+        "capabilities": {
+          "referenceImages": false,
+          "imageGeneration": false,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": []
+        },
+        "metadata": {
+          "vendor": "kling",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/changelog",
+          "inputModalities": [],
+          "outputModalities": [],
+          "selectable": false,
+          "disabledReason": "在线目录已发现；此型号的调用适配尚未核对",
+          "catalogReview": {
+            "status": "pending",
+            "checkedAt": "2026-11-30",
+            "reason": "Runware 缺少覆盖 2K、4K、8K 和八种比例的 Kling 尺寸契约。",
+            "sourceUrls": [
+              "https://runware.ai/docs/changelog"
+            ],
+            "kind": "adapter"
+          }
+        }
       }
     ],
     "tokenhub": [
@@ -23642,6 +24132,33 @@
           ],
           "outputModalities": [
             "text"
+          ]
+        }
+      },
+      {
+        "id": "hy4-flash",
+        "label": "Hy4-Flash",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "与同渠道 hy4 同表、同协议；沿用已测的普通文本请求，图片理解待渠道适配核实。",
+        "capabilities": {
+          "referenceImages": false
+        },
+        "metadata": {
+          "vendor": "tencent",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
           ]
         }
       }

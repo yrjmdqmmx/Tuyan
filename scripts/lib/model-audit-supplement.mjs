@@ -2,6 +2,7 @@
 import deadLinks from '../../config/channel-audit/dead-links-20261109.json' with { type: 'json' }
 import { isDeadSource } from '../../apps/web/src/lib/modelCardSources.js'
 import tokenDance from '../../config/channel-audit/tokendance-catalog-snapshot-20261109b.json' with { type: 'json' }
+import catalogUpdates from '../../config/model-catalog-updates.json' with { type: 'json' }
 import tokenDanceCatalog from '../../config/tokendance/catalog.json' with { type: 'json' }
 import { applyPhase2 } from './model-modality-phase2.mjs'
 import { applyEvidenceR28 } from './model-evidence-r28.mjs'
@@ -117,5 +118,13 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
     }
     row[5] = row[5] === null ? null : intern(sources, data.sources[row[5]])
   }
-  return { ...data, facts, sources, removed }
+  // Gateway bindings and Core dispatch share the exact pending identities from the catalog.
+  const pendingAdapters = Object.fromEntries([
+    ...Object.entries(catalogUpdates.providers).flatMap(([provider, models]) => models
+      .filter(model => model.metadata?.selectable === false && model.metadata.catalogReview?.kind === 'adapter')
+      .map(model => [provider + '/' + model.id, model.metadata.disabledReason])),
+    ...tokenDanceCatalog.models.filter(model => model.selectable === false)
+      .map(model => ['tokendance/' + model.id, model.excludedReason]),
+  ])
+  return { ...data, facts, sources, removed, pendingAdapters }
 }

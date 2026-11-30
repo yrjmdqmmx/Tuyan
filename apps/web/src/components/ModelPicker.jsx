@@ -18,6 +18,10 @@ import { MODEL_CHANNEL_LABELS, presentRegistryModel, orderModelChannels } from '
 
 const COMPATIBLE_PAGE_SIZE = 24
 const COMPACT_MEDIA_QUERY = '(max-width: 1076px)'
+function showPausedModel(model) {
+  return model.catalogPresence?.status === 'unverified' || model.catalogReview?.kind === 'adapter'
+}
+
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])'
 const MOBILE_FOCUS_SELECTORS = Object.freeze({
   'custom-back': '[data-mobile-focus="custom-back"]',
@@ -61,7 +65,7 @@ export default function ModelPicker({
     : model.id === effectiveRoute.modelId
   const visiblePartition = (partition) => (savedOnly
     ? [...partition.compatible, ...partition.incompatible].filter(model => !model.savedChoice?.hidden)
-    : [...partition.compatible, ...partition.incompatible.filter(model => model.catalogPresence?.status === 'unverified' && model.roles?.includes(role) && !modelRetiredFromCatalog(model))]).filter(model => !model.catalogMissing && !removedModel(model.auditChannel, model.id))
+    : [...partition.compatible, ...partition.incompatible.filter(model => showPausedModel(model) && model.roles?.includes(role) && !modelRetiredFromCatalog(model))]).filter(model => !model.catalogMissing && !removedModel(model.auditChannel, model.id))
   const effectiveRoute = route || { accessProvider: provider, modelId: value }
   const removedHint = unavailableModelHint(effectiveRoute.accessProvider, effectiveRoute.modelId, registry)
   const sourceRegistry = registry?.providers
@@ -124,7 +128,7 @@ export default function ModelPicker({
   const activeVendor = availableVendors.includes(selectedVendor) ? selectedVendor
     : grouped.find((group) => group.models.some((model) => isSelected(model)))?.vendor || availableVendors[0] || ''
   const vendorModels = grouped.find((group) => group.vendor === activeVendor)?.models || []
-  const rows = savedOnly ? vendorModels : vendorModels.filter((model) => !model.selectionDisabled || model.catalogPresence?.status === 'unverified')
+  const rows = savedOnly ? vendorModels : vendorModels.filter((model) => !model.selectionDisabled || showPausedModel(model))
   const selectedModel = effectiveRegistry.providers?.[effectiveRoute.accessProvider]?.models?.find((model) => isSelected(model))
     || models?.find((model) => model.id === value)
 
@@ -372,12 +376,12 @@ export default function ModelPicker({
             <article key={model.savedChoice?.id || model.id} data-model-id={model.id} onClick={(event) => {
               // Keep source links and the keyboard-accessible title button independent.
               if (!event.target.closest('a, button, input, select, textarea, summary, [role=button]')) chooseModel(model)
-            }} className={`model-option tw-catalog-card ${model.catalogPresence?.status === 'unverified' ? 'is-paused' : ''} ${visionMode !== 'none' && isSelected(model) && effectiveRoute.accessProvider === selectedProvider ? 'active' : ''}`}>
+            }} className={`model-option tw-catalog-card ${showPausedModel(model) ? 'is-paused' : ''} ${visionMode !== 'none' && isSelected(model) && effectiveRoute.accessProvider === selectedProvider ? 'active' : ''}`}>
               <div className="model-option-heading"><button type="button" className="model-option-select" data-model-index={rowIndex} disabled={Boolean(model.selectionDisabled || model.savedChoice?.disabledReason)} aria-label={t("选择 {v0}", {v0: [model.label || model.id, model.savedChoice?.description].filter(Boolean).join(" · ")})} onClick={() => chooseModel(model)}>
                 <span className="model-option-main model-brand-heading"><span className="tw-catalog-logo"><ModelBrandLogo brand={model.vendorId} /></span><span className="model-brand-caption"><strong title={model.label || model.id}>{model.label || model.id}</strong><small>{model.vendor} / {providerDisplayName(selectedProvider, providerConfigs)}</small></span></span>
                 {visionMode !== 'none' && isSelected(model) && effectiveRoute.accessProvider === selectedProvider ? <Check size={18} /> : null}
               </button><ModelLifecycleBadge provider={selectedProvider} lifecycle={model.auditLifecycle} modelId={model.id}/></div>
-              {model.catalogPresence?.status === 'unverified' && <p className="model-option-note">{model.disabledReason}</p>}
+              {showPausedModel(model) && <p className="model-option-note">{model.disabledReason}</p>}
               <ThinkingStatus compact profile={thinkingProfile(selectedProvider, model.id, role, model.roleProtocols?.[role] || model.protocol)} role={role} operation={operation} />
               {model.savedChoice?.description ? <p className="model-option-note" title={model.savedChoice.description}>{model.savedChoice.connectionLabel || model.savedChoice.description}</p> : null}
               <div className="tw-catalog-card-meta"><code title={model.id}>{model.id}</code><div className="tw-catalog-tags">{model.roles?.map(r => <span key={r}>{t({main:'主模型',image:'绘图模型',vision:'视觉理解'}[r] || r)}</span>)}</div></div>

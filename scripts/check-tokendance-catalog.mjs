@@ -3,10 +3,11 @@ import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-function validateModels(models) {
+function validateModels(models, reviewed = false) {
   if (!Array.isArray(models) || models.length > 5000 || models.some(m =>
     !m || typeof m.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(m.id) ||
-    !Array.isArray(m.supported_protocols) || !m.supported_protocols.length || m.supported_protocols.length > 32 ||
+    !Array.isArray(m.supported_protocols) || (!m.supported_protocols.length &&
+      !(reviewed && m.selectable === false && m.selectedProtocol === null && m.roles?.length === 0 && m.excludedReason)) || m.supported_protocols.length > 32 ||
     m.supported_protocols.some(p => typeof p !== 'string' || p.length > 160 || !/^[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+$/.test(p))
   )) throw new Error('Invalid TokenDance catalog')
   const ids = new Set()
@@ -17,7 +18,7 @@ function validateModels(models) {
 }
 
 export function compareTokenDanceCatalog(approved, live) {
-  validateModels(approved?.models)
+  validateModels(approved?.models, true)
   validateModels(live?.data)
   const old = new Map(approved.models.map(m => [m.id, m])), next = new Map(live.data.map(m => [m.id, m]))
   const protocols = m => [...new Set(m.supported_protocols)].sort().join(',')

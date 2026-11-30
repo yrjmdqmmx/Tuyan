@@ -1,0 +1,29 @@
+{
+  "tokenhub/hy4-flash": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "source": "https://cloud.tencent.com/document/product/1823/130051",
+    "checkedAt": "2026-11-30",
+    "textEndpoint": "https://tokenhub.tencentmaas.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "hy4-flash"
+        }
+      }
+    },
+    "generateInputPolicy": false
+  }
+}

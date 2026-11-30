@@ -68,9 +68,10 @@ export function auditedModelLifecycle(channel: string, id: string, now = Date.no
 
 export function assertAuditedModelAvailable(channel: string, id: string, now = Date.now()) {
   const removed = removedModel(channel, id, now)
-  if (removed) throw Object.assign(new Error(`模型 ${removedModelHint(channel, id, now)}`), {
+  const reason = MODEL_AUDIT_DATA.pendingAdapters?.[channel + '/' + String(id).trim()]
+  if (removed || reason) throw Object.assign(new Error(removed ? `模型 ${removedModelHint(channel, id, now)}` : reason), {
     businessCode: 'MODEL_UNAVAILABLE', code: 'MODEL_UNAVAILABLE',
-    statusCode: 400, replacement: removed.replacementApiId, sourceUrl: removed.sourceUrl,
+    statusCode: 400, replacement: removed?.replacementApiId ?? null, sourceUrl: removed?.sourceUrl,
     requestState: 'not_sent', localInputFailure: true, retryable: false,
   })
 }

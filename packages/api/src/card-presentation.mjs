@@ -84,7 +84,7 @@ export function sourceTitleKey(value) {
 }
 export function visibleSourceTitle(value, model = {}, fallback = '官方文档') {
   const key = sourceTitleKey(value), host = key.replace(/^https?:\/\//, '').split('/')[0]
-  const notice = sourceRole(value, '官方文档') === '下线公告' || isTokenDanceNotice(key) || key === 'https://platform.minimax.io/docs/faq/models'
+  const notice = sourceRole(value, '官方文档') === '下线公告' || key === 'https://tokendance.space/llms-full.txt' || key === 'https://platform.minimax.io/docs/faq/models'
   const channel = /(?:^|\.)(?:fal\.ai|fal\.run|tokendance\.space|replicate\.com|fireworks\.ai|novita\.ai|runware\.ai|siliconflow\.(?:cn|com)|openrouter\.ai|together\.(?:ai|xyz)|tencentmaas\.com)$/.test(host)
     || /(?:^|\.)(?:aliyun\.com|baidu\.com|volcengine\.com|tencent\.com)$/.test(host)
       && !/(?:qwen|qvq|wan[\d/-]|tongyi|ernie|doubao|seedream|seedance|hunyuan)/i.test(key)
