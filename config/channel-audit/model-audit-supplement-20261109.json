@@ -866,15 +866,6 @@
         "evidence": "R11 captured vendor source; TokenDance model page rejected by .audit-input/r12/tokendance-all-rendered.json"
       }
     ],
-    "tokendance/deepseek-v4-flash": [
-      {
-        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash",
-        "scope": "vendor",
-        "kind": "vendor-doc",
-        "checkedAt": "2026-11-09",
-        "evidence": "R11 captured vendor source; TokenDance model page rejected by .audit-input/r12/tokendance-all-rendered.json"
-      }
-    ],
     "tokendance/deepseek-v4-flash-vision-exp": [
       {
         "url": "https://api-docs.deepseek.com/news/news260821/",

@@ -132,41 +132,6 @@
       }
     },
     {
-      "id": "deepseek-v4-flash",
-      "name": "DeepSeek: DeepSeek V4 Flash Preview",
-      "created": 1777004987,
-      "description": "DeepSeek-V4 拥有百万字超长上下文，在 Agent 能力、世界知识和推理性能上均实现国内与开源领域的领先。相比 DeepSeek-V4-Pro，DeepSeek-V4-Flash 在世界知识储备方面稍逊一筹，但展现出了接近的推理能力。而由于模型参数和激活更小，相较之下 V4-Flash 能够提供更加快捷、经济的 API 服务。  在 Agent 测评中，DeepSeek-V4-Flash 在简单任务上与 DeepSeek-V4-Pro 旗鼓相当，但在高难度任务上仍有差距。",
-      "context_length": 1048576,
-      "supported_protocols": [
-        "openai:chat-completions",
-        "anthropic:messages"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "outputModalities": [
-        "text"
-      ],
-      "roles": [
-        "main",
-        "optimize"
-      ],
-      "excludedReason": "",
-      "conflicts": [],
-      "sourceUrl": "https://tokendance.space/models/deepseek-v4-flash",
-      "reviewedAt": "2026-09-09",
-      "verification": "catalog",
-      "selectedProtocol": "openai:chat-completions",
-      "vendorId": "deepseek",
-      "lifecycle": "preview",
-      "lifecycleSourceUrl": "https://tokendance.space/models/deepseek-v4-flash",
-      "catalogPresence": {
-        "status": "absent",
-        "checkedAt": "2026-11-09T11:43:00Z",
-        "sourceUrl": "https://tokendance.space/gateway/v1/models"
-      }
-    },
-    {
       "id": "deepseek-v4-flash-0731",
       "name": "DeepSeek: DeepSeek V4 Flash 0731",
       "created": 1785485744,

@@ -3401,18 +3401,6 @@
       "maxPromptLength": 200000
     }
   },
-  "runware/imagineart:2.0@0": {
-    "generation": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 3000
-    },
-    "editing": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 3000
-    }
-  },
   "runware/alibaba:wan@2.7-image": {
     "generation": {
       "endpoint": "/v1",
@@ -3626,13 +3614,6 @@
       "maxPromptLength": 10000
     }
   },
-  "runware/imagineart:1.5-pro@0": {
-    "generation": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 3000
-    }
-  },
   "runware/runware:400@5": {
     "generation": {
       "endpoint": "/v1",
@@ -3801,13 +3782,6 @@
       "endpoint": "/v1",
       "sizeMode": "dimensions",
       "maxPromptLength": 45000
-    }
-  },
-  "runware/imagineart:1@5": {
-    "generation": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 3000
     }
   },
   "runware/prunaai:2@1": {

@@ -40,7 +40,7 @@ test('R14 mini paused cards bind both muted style and disabled button while reta
 })
 
 const absentIds = require('../../../test-support/tokendance-absent-r17.json')
-for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-fed ${mode}: seven audited absences hidden and 65 cards retained`,async()=>{
+for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-fed ${mode}: six audited absences hidden and 65 cards retained`,async()=>{
   const {tokenDanceTestRuntime}=await import('../../../test-support/tokendance-runtime-r17.mjs')
   const runtime=await tokenDanceTestRuntime(mode)
   try {
@@ -50,7 +50,7 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-
     providers.tokendance=response.providers.tokendance
     const wire={...response,providers},before=JSON.stringify(wire)
     const registry=normalizeModelRegistry(wire),models=registry.providers.tokendance.models
-    assert.equal(models.length, 72)
+    assert.equal(models.length, 71)
     const visible=new Map()
     for(const role of ['main','image','vision']){
       const partition=partitionRegistryModels(models,{role})

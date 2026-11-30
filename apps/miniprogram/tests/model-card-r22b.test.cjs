@@ -11,10 +11,10 @@ test('R22B Mini uses only verified TokenDance pages and preserves seven main fal
  assertReviewedLinks(id=>auditedModelSpecs('tokendance',id))
  for(const model of STATIC_MODEL_REGISTRY.tokendance.models){const card=context.present(model,'','','tokendance');assert.equal(card.specSources[0].url,expectedTokenDanceSources(model.id)[0])}
 })
-test('R22B Mini keeps distinct page titles and unique source rows for all 968 cards',()=>{
+test('R22B Mini keeps distinct page titles and unique source rows for all 957 cards',()=>{
  let count=0
  for(const [channel,provider] of Object.entries(STATIC_MODEL_REGISTRY))for(const model of provider.models){const rows=context.present(model,'','',channel).specSources;assert.equal(new Set(rows.map(r=>r.url)).size,rows.length);assert.equal(new Set(rows.map(r=>r.label)).size,rows.length);count++}
- assert.equal(count,968)
+ assert.equal(count,957)
  const card=context.present(STATIC_MODEL_REGISTRY.bailian.models.find(m=>m.id==='deepseek-v4.1-flash'),'','','bailian')
  assert.equal(card.specSources[0].label,'渠道资料 · 百炼 · DeepSeek-V4.1-Flash')
  assert.equal(sourceTitle('https://help.aliyun.com/zh/model-studio/models'),'百炼 · 模型列表（中文版）')
@@ -28,5 +28,5 @@ test('R22B compiled Mini sorts display copies and labels every vendor limit visi
  for(const model of STATIC_MODEL_REGISTRY.tokendance.models){const audit=auditedModelSpecs('tokendance',model.id),card=context.present(model,'','','tokendance');Object.values(audit.fields).forEach((fact,i)=>{if(fact.provenance==='vendor'&&fact.state==='known'){assert.equal(card.specRows[i].origin,'源自原厂');fields++}})
  if(model.id==='qwen3.6-plus'){assert.equal(card.specRows[3].origin,'源自原厂');assert.equal(card.specRows[3].value,'≈ 66K tokens');assert.equal(card.specRows[0].unsupportedText,'图像、视频、音频')}
  if(model.id==='kimi-k3.1-pro'){assert.equal(card.specRows[0].value,'文本、图像、视频');assert.ok(!card.capabilityText.includes('视觉理解'));assert.deepEqual(model.roles,['main'])}}
- assert.equal(fields,20)
+ assert.equal(fields,18)
 })

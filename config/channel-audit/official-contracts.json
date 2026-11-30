@@ -3716,40 +3716,6 @@
     "source": "https://docs.x.ai/developers/models/grok-imagine-image-2.0",
     "checkedAt": "2026-09-22"
   },
-  "xai/grok-build-0.1": {
-    "roles": [
-      "main",
-      "vision"
-    ],
-    "maxImages": 8,
-    "generateInputPolicy": false,
-    "price": {
-      "currency": "USD",
-      "rates": [
-        {
-          "condition": "(< 200k prompt tokens)",
-          "context": "256k",
-          "input": 1,
-          "cachedInput": 0.2,
-          "output": 2,
-          "unit": "million_tokens"
-        },
-        {
-          "condition": "(≥ 200k prompt tokens)",
-          "context": "256k",
-          "input": 2,
-          "cachedInput": 0.4,
-          "output": 4,
-          "unit": "million_tokens"
-        }
-      ],
-      "source": "https://docs.x.ai/developers/models",
-      "checkedAt": "2026-09-22",
-      "verifiedAccountPrice": false
-    },
-    "source": "https://docs.x.ai/developers/models/grok-build-0.1",
-    "checkedAt": "2026-09-22"
-  },
   "xai/grok-4.7": {
     "roles": [
       "main",

@@ -6,6 +6,7 @@ const { removedModel, auditedModelLifecycle } = require('../miniprogram/utils/mo
 const batch = require('../../../config/channel-audit/retirements-20261117.json');
 for (const [provider, modelId, developer, hint, replacement] of [
   ...['MiniMax-M2.5','MiniMax-M2.5-highspeed','MiniMax-M2.7','MiniMax-M2.7-highspeed'].map(id => ['minimax',id,'MiniMax',id.replace('MiniMax-', 'MiniMax ')+'：原型号已不可用，请重新选择。','']),
+  ['xai', 'grok-build-0.1', 'SpaceXAI', 'Grok-build-0.1：原型号已不可用，请重新选择。', ''],
   ['ark', 'doubao-seed-1-6-250615', '字节跳动', 'doubao-seed-1-6-250615：原型号已不可用，请重新选择。', ''],
   ['qianfan', 'ernie-5.0', '百度', 'ERNIE 5.0：原型号已不可用，请重新选择。', ''],
   // Neither retired Qwen image route has a surviving Alibaba image option on this channel.
@@ -85,21 +86,10 @@ test('batch 1 mini upcoming deadlines match exact UTC or UTC+8 instants', () => 
   }
 });
 
-test('Mini selectable Gemini routing notes and dated retirement use the Shanghai deadline', async t => {
-  const {normalizeModelRegistry} = require('../miniprogram/utils/model-registry.js');
+test('Mini Gemini 3.1 Flash-Lite follows its Shanghai midnight deadline', async t => {
   const provider = 'gemini', id = 'gemini-3.1-flash-lite';
   const stop = Date.parse('2027-05-07T00:00:00+08:00');
   const clock = t.mock.method(Date,'now',() => stop-1);
-  const {coreProducts} = await import('../../../test-support/execution-capability.mjs');
-  const normalized = normalizeModelRegistry((await coreProducts()).registry);
-  for (const registry of [STATIC_MODEL_REGISTRY,normalized.providers]) {
-    for (const [alias,target] of [['gemini-2.5-pro','gemini-3.8-flash'],['gemini-2.5-flash','gemini-3.5-flash-lite']]) {
-      const model = registry.gemini.models.find(m => m.id === alias);
-      assert.ok(model.routingNotice.text.includes(target));
-      assert.equal(model.routingNotice.sourceUrl,'https://ai.google.dev/gemini-api/docs/deprecations');
-      assert.equal(removedModel(provider,alias),null);
-    }
-  }
   assert.equal(auditedModelLifecycle(provider,id).stopDate,'2027-05-07T00:00:00+08:00');
   clock.mock.mockImplementation(() => stop);
   assert.equal(auditedModelLifecycle(provider,id),null);
@@ -126,4 +116,21 @@ test('Qianfan DeepSeek Flash 0731 is selectable with a dated badge until its Sha
   assert.match(picker.data.removedHint, /原型号已不可用，请重新选择/);
   assert.equal(picker.data.savedReplacement, 'deepseek-v4.1-flash-1017');
   assert.equal(picker.properties.selectedModel, id);
+});
+
+test('Mini retains the saved Gemini 2.5 Pro selection across the date-only deadline', t => {
+  const id = 'gemini-2.5-pro';
+  const stop = Date.parse('2026-12-01T08:00:00+08:00');
+  const clock = t.mock.method(Date, 'now', () => stop - 1);
+  const {instance: picker, events} = loadComponent('components/model-picker/model-picker.js');
+  picker.getRegistry = () => ({providers: STATIC_MODEL_REGISTRY});
+  Object.assign(picker.properties, {selectedProvider:'gemini', selectedModel:id, role:'main', outputFormat:'svg'});
+  picker.resetFlow();
+  picker.showModels();
+  assert.equal(picker.data.visibleCompatibleModels.find(row => row.id === id).retirementDate, '2026-12-01');
+  clock.mock.mockImplementation(() => stop);
+  picker.resetFlow();
+  assert.match(picker.data.removedHint, /原型号已不可用，请重新选择/);
+  assert.equal(picker.properties.selectedModel, id);
+  assert.deepEqual(events, []);
 });

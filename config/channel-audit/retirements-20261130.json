@@ -1,0 +1,211 @@
+{
+  "recordedAt": "2026-11-30",
+  "baselineCommit": "ad54eba0a1033225999a8e7271b65586f3f47579",
+  "remove": [
+    {
+      "provider": "xai",
+      "id": "grok-build-0.1",
+      "date": "2026-11-19",
+      "source": "https://docs.x.ai/developers/release-notes",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "together",
+      "id": "Qwen/Qwen3.8-2.4T-A95B",
+      "date": "2026-11-04",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "together",
+      "id": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "date": "2026-10-22",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "together",
+      "id": "MiniMaxAI/MiniMax-M3",
+      "date": "2026-11-06",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "imagineart:1@5",
+      "date": "2026-11-09",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "imagineart:1.5-pro@0",
+      "date": "2026-11-09",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "imagineart:2.0@0",
+      "date": "2026-11-09",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "minimax:m2.7@0",
+      "date": "2026-11-18",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "minimax:m2.7@highspeed",
+      "date": "2026-11-18",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "tokendance",
+      "id": "deepseek-v4-flash",
+      "date": "2026-11-05",
+      "source": "https://tokendance.space/docs/changelog.md",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-4-5-20250929",
+      "date": "2026-11-30",
+      "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "evidence_read": "2026-11-30"
+    }
+  ],
+  "upcoming": [
+    {
+      "provider": "gemini",
+      "id": "gemini-2.5-flash",
+      "date": "2026-12-01",
+      "source": "https://ai.google.dev/gemini-api/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-2.5-pro",
+      "date": "2026-12-01",
+      "source": "https://ai.google.dev/gemini-api/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "siliconflow",
+      "id": "XingChenAGI/Xing4.0-29B",
+      "date": "2026-12-04",
+      "source": "https://docs.siliconflow.cn/docs/release-notes/overview",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "together",
+      "id": "deepseek-ai/DeepSeek-V4-Pro-0813",
+      "date": "2026-12-09",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "together",
+      "id": "thinkingmachines/Inkling",
+      "date": "2026-12-09",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "together",
+      "id": "openai/gpt-oss-120b",
+      "date": "2026-12-09",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "openai:gpt@5-mini",
+      "date": "2026-12-11",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "openai:gpt@5-nano",
+      "date": "2026-12-11",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-opus-4-5-20251101",
+      "date": "2027-01-22",
+      "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "openai:gpt-image@2",
+      "date": "2027-02-10",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-large-2512",
+      "date": "2027-04-30",
+      "source": "https://docs.mistral.ai/models",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-medium-3-5",
+      "date": "2027-04-30",
+      "source": "https://docs.mistral.ai/models",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-medium-latest",
+      "date": "2027-04-30",
+      "source": "https://docs.mistral.ai/models",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-image-1.5",
+      "date": "2026-12-01",
+      "source": "https://developers.openai.com/api/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-image-1-mini",
+      "date": "2026-12-01",
+      "source": "https://developers.openai.com/api/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "openai",
+      "id": "chatgpt-image-latest",
+      "date": "2026-12-01",
+      "source": "https://developers.openai.com/api/docs/deprecations",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "openai:4@1",
+      "date": "2026-12-01",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    },
+    {
+      "provider": "runware",
+      "id": "openai:1@2",
+      "date": "2026-12-01",
+      "source": "https://runware.ai/docs/changelog",
+      "evidence_read": "2026-11-30"
+    }
+  ]
+}
