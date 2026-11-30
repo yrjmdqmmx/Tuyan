@@ -1247,5 +1247,90 @@
     "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
     "displayName": "Qianfan-OCR",
     "replacementDisplayName": null
+  },
+  "xai/grok-build-0.1": {
+    "stopDate": "2026-11-19",
+    "replacementApiId": null,
+    "sourceUrl": "https://docs.x.ai/developers/release-notes",
+    "displayName": "Grok-build-0.1",
+    "replacementDisplayName": null,
+    "developer": "spacexai"
+  },
+  "together/Qwen/Qwen3.8-2.4T-A95B": {
+    "stopDate": "2026-11-04",
+    "replacementApiId": "Qwen/Qwen3.7-Max",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen3.8-2.4T-A95B",
+    "replacementDisplayName": "Qwen3.7 Max"
+  },
+  "together/meta-llama/Llama-3.3-70B-Instruct-Turbo": {
+    "stopDate": "2026-10-22",
+    "replacementApiId": null,
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Llama 3.3 70B Instruct Turbo",
+    "replacementDisplayName": null
+  },
+  "together/MiniMaxAI/MiniMax-M3": {
+    "stopDate": "2026-11-06",
+    "replacementApiId": "MiniMaxAI/MiniMax-M3.1-Flash",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Minimax M3",
+    "replacementDisplayName": "MiniMax M3.1 Flash"
+  },
+  "runware/imagineart:1@5": {
+    "stopDate": "2026-11-09",
+    "replacementApiId": null,
+    "sourceUrl": "https://runware.ai/docs/changelog",
+    "displayName": "ImagineArt 1.5",
+    "replacementDisplayName": null,
+    "developer": "imagineart"
+  },
+  "runware/imagineart:1.5-pro@0": {
+    "stopDate": "2026-11-09",
+    "replacementApiId": null,
+    "sourceUrl": "https://runware.ai/docs/changelog",
+    "displayName": "ImagineArt 1.5 Pro",
+    "replacementDisplayName": null,
+    "developer": "imagineart"
+  },
+  "runware/imagineart:2.0@0": {
+    "stopDate": "2026-11-09",
+    "replacementApiId": null,
+    "sourceUrl": "https://runware.ai/docs/changelog",
+    "displayName": "ImagineArt 2.0",
+    "replacementDisplayName": null,
+    "developer": "imagineart"
+  },
+  "runware/minimax:m2.7@0": {
+    "stopDate": "2026-11-18",
+    "replacementApiId": "minimax:m3@0",
+    "sourceUrl": "https://runware.ai/docs/changelog",
+    "displayName": "MiniMax M2.7",
+    "replacementDisplayName": "MiniMax M3",
+    "developer": "minimax"
+  },
+  "runware/minimax:m2.7@highspeed": {
+    "stopDate": "2026-11-18",
+    "replacementApiId": "minimax:m3@0",
+    "sourceUrl": "https://runware.ai/docs/changelog",
+    "displayName": "MiniMax M2.7 Highspeed",
+    "replacementDisplayName": "MiniMax M3",
+    "developer": "minimax"
+  },
+  "tokendance/deepseek-v4-flash": {
+    "stopDate": "2026-11-05",
+    "replacementApiId": "deepseek-v4.1-flash",
+    "sourceUrl": "https://tokendance.space/docs/changelog.md",
+    "displayName": "DeepSeek-V4-Flash Preview",
+    "replacementDisplayName": "DeepSeek-V4.1-Flash",
+    "developer": "deepseek"
+  },
+  "anthropic/claude-sonnet-4-5-20250929": {
+    "stopDate": "2026-11-30",
+    "replacementApiId": "claude-sonnet-5-5",
+    "sourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+    "displayName": "Claude-sonnet-4-5-20250929",
+    "replacementDisplayName": "Claude Sonnet 5.5",
+    "developer": "anthropic"
   }
 }
