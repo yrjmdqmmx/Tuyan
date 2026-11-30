@@ -1,7 +1,8 @@
-## 2026-11-30 · 新型号收录与渠道适配（草案，未发布）
+## 2026-11-30 · 25 个新型号开放与绘图尺寸契约（草案，未发布）
 
-- [x] Shared / Core：25 个渠道型号进入 v43。OpenAI 3 项、Anthropic 1 项、Gemini 3 项、百炼 Qwen4-Max 和 TokenHub Hy4-Flash 复用已验证的文本路由。其余 16 项保留目录卡和待核提示。Runware Ideogram 4.6 Precise Edit 须提供源图，纯编辑路由及尺寸契约待核。
-- [x] Gateway / Web / 小程序：新绑定与执行共用精确渠道和 ID 的待核状态。图研输入入口按适配器开放，规格按渠道证据展示。TokenDance 新增 8 个目录身份，执行角色和协议等待快照复核。新增型号的思考参数均记为待核，沿用渠道默认值。 适配待核的目录条目使用 `catalogReview.kind=adapter`。
+- [x] Shared / Core。18 个文本型号和 7 个绘图型号按渠道和精确 API ID 开放。百炼 Kimi、Xing、Vidu 使用北京业务空间。Runware 两个 GPT 使用流式 Chat Completions。TokenDance 五个文本和三个绘图型号由 135 项目录快照及八份可重放详情页核对。
+- [x] Core / Gateway。TokenDance 两条 Kling 异步接口分别提交与查询。Vidu 按官方分辨率、比例提交。Runware Precise Edit 只接受带源图的精修，继承原图尺寸。渠道调用失败沿用原任务处理。
+- [x] Web / 小程序。同步输入、角色、尺寸和精修选项。撤回本草案的通用适配待核卡片。保存的下线型号继续提示“原型号已不可用，请重新选择”。
 
 ## 2026-11-30 · 模型下线与 Anthropic 最大输出（草案，未发布）
 

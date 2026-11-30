@@ -7,7 +7,7 @@ import { MODEL_PROVIDER_IDS, groupRegistryModels, partitionRegistryModels, type 
 
 const PROVIDER_LABELS = MODEL_CHANNEL_LABELS
 const MODEL_PAGE_SIZE = 30
-const visibleModels = (partition: ReturnType<typeof partitionRegistryModels>) => partition.compatible.concat(partition.incompatible.filter(m => m.catalogPresence?.status === 'unverified' || m.catalogReview?.kind === 'adapter'))
+const visibleModels = (partition: ReturnType<typeof partitionRegistryModels>) => partition.compatible.concat(partition.incompatible.filter(m => m.catalogPresence?.status === 'unverified'))
 
 interface ProviderCard { id: ModelProviderId; label: string; kindText: string; count: number }
 interface VendorCard { vendor: string; count: number }

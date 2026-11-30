@@ -7,7 +7,6 @@ export type ModelRole = 'main' | 'image' | 'vision'
 
 export interface RegistryModel {
   cardSpecifications?: {fields: Record<string, AuditFact>; verifiedAt?: string | null; sourceUrl: string | null; sourceLabel: string; specificationSourceUrl?: string; vendorSources?: string[]; retirementSources?: string[]; lifecycleSourceUrl?: string | null; excludedSources?: string[]; note: string}
-  catalogReview?: {status: 'pending'; kind?: 'adapter'; sourceUrls: string[]}
   catalogPresence?: {status: 'listed' | 'absent' | 'unverified'; cause?: string; checkedAt: string | null; sourceUrl?: string}
   auditChannel?: string
   id: string
@@ -163,7 +162,6 @@ function normalizeModel(input: unknown): RegistryModel {
   return {
     id,
     cardSpecifications: source.cardSpecifications as RegistryModel['cardSpecifications'],
-    ...(asRecord(source.catalogReview).kind === 'adapter' ? {catalogReview: source.catalogReview as RegistryModel['catalogReview']} : {}),
     catalogPresence: source.catalogPresence as RegistryModel['catalogPresence'],
     version: normalizeModelVersion(source.version),
     apiIdentifier: stringValue(source.apiIdentifier),
@@ -241,8 +239,8 @@ export function partitionRegistryModels(
   const query = stringValue(options.query).toLocaleLowerCase('zh-CN')
   const annotated = models
     .filter(model => !removedModel(model.auditChannel || '', model.id))
-    // Core retains audited absence on failure; unverified and adapter-pending cards stay visible and disabled.
-    .filter((model) => model.catalogPresence?.status !== 'absent' && (model.selectable !== false || model.catalogPresence?.status === 'unverified' || model.catalogReview?.kind === 'adapter') && !(model.expirationDate && !model.expirationDate.startsWith('2098') && Date.now() >= Date.parse(model.expirationAt || `${model.expirationDate}T00:00:00Z`)))
+    // Core retains audited absence on failure; only unverified cards stay grey.
+    .filter((model) => model.catalogPresence?.status !== 'absent' && (model.selectable !== false || model.catalogPresence?.status === 'unverified') && !(model.expirationDate && !model.expirationDate.startsWith('2098') && Date.now() >= Date.parse(model.expirationAt || `${model.expirationDate}T00:00:00Z`)))
     .filter((model) => model.roles.includes(options.role) || Boolean(model.roleReasons[options.role]))
     .filter((model) => !options.recommendedOnly || (model.recommended && model.lifecycle === 'stable'))
     .filter((model) => !query || modelSearchValues(model).some((value) => value.toLocaleLowerCase('zh-CN').includes(query)))

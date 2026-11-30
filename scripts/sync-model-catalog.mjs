@@ -133,25 +133,16 @@ for (const [provider, channel] of Object.entries(config.channels || {})) {
 }
 const tokenDanceCatalog = JSON.parse(fs.readFileSync(path.join(root, 'config/tokendance/catalog.json'), 'utf8'))
 // TokenDance has one canonical audit snapshot; derive all clients from it.
-config.providers.tokendance = [...tokenDanceCatalog.models].filter(m => m.roles.length || m.selectable === false).sort((a,b) => (b.created ?? 0)-(a.created ?? 0) || a.id.localeCompare(b.id)).map(m => {
-  if (m.selectable === false) {
-    // A directory listing can supply card facts before any execution protocol is approved.
-    const image = m.outputModalities.includes('image')
-    return { id:m.id, label:m.name, roles:[image ? 'image' : 'main'], protocol:image ? 'ark-images' : 'openai-chat-completions',
-      availabilityNotes:m.excludedReason,
-      capabilities:{referenceImages:false, imageGeneration:false, imageEditing:false, imageEditMode:'none', outputFormats:[]},
-      metadata:{vendor:m.vendorId, verified:false, verificationState:'catalog', officialSourceUrl:m.sourceUrl,
-        selectable:false, disabledReason:m.excludedReason, inputModalities:[], outputModalities:[], regions:['tokendance-global'],
-        catalogReview:{status:'pending', kind:'adapter', checkedAt:m.reviewedAt, reason:m.excludedReason, sourceUrls:[m.sourceUrl, 'https://tokendance.space/docs/changelog.md']}} }
-  }
+config.providers.tokendance = [...tokenDanceCatalog.models].filter(m => m.roles.length).sort((a,b) => b.created-a.created || a.id.localeCompare(b.id)).map(m => {
   const image = m.roles.includes('image'), vision = m.roles.includes('vision')
+  const editing = image && m.roles.includes('refine')
   return { id:m.id, label:m.name.replace('：',': ').split(': ').slice(1).join(': ') || m.name,
-    roles:m.roles.filter(role => ['main','vision','image'].includes(role)), protocol:image?'ark-images':'openai-chat-completions',
+    roles:m.roles.filter(role => ['main','vision','image'].includes(role)), protocol:image ? (m.selectedProtocol === 'ark:image-generations' ? 'ark-images' : 'provider-images') : 'openai-chat-completions',
     availabilityNotes:'官方目录及协议已核对，真实调用待验证。'+m.conflicts.join(''),
-    capabilities:{referenceImages:vision||image,maxReferenceImages:vision?3:image?1:0,imageGeneration:image,imageEditing:image,imageEditMode:image?'direct-edit':'none',outputFormats:image?['png']:[],...(image?{providerMaxReferenceImages:m.id.endsWith('pro')?10:14}:{})},
+    capabilities:{referenceImages:vision||editing,maxReferenceImages:vision?3:editing?1:0,imageGeneration:image,imageEditing:editing,imageEditMode:editing?'direct-edit':'none',outputFormats:image?['png']:[],...(editing?{providerMaxReferenceImages:m.id.endsWith('pro')||m.id==='seedream-5.5'?10:14}:{})},
     metadata:{catalogPresence:m.catalogPresence,vendor:m.vendorId,lifecycle:m.lifecycle || 'unknown',releaseKind:m.releaseKind || '',lifecycleSourceUrl:m.lifecycleSourceUrl,verified:false,verificationState:'catalog',officialSourceUrl:m.sourceUrl,inputModalities:m.inputModalities,outputModalities:m.outputModalities,regions:['tokendance-global']}}
 })
-const tokenDanceModels = 'export const TOKENDANCE_MODELS: {id: string; roles: string[]; protocols: string[]}[] = ' + JSON.stringify(tokenDanceCatalog.models.map(m => ({id:m.id, roles:m.roles, protocols:m.supported_protocols}))) + '\n'
+const tokenDanceModels = 'export const TOKENDANCE_MODELS: {id: string; roles: string[]; protocols: string[]; selectedProtocol?: string}[] = ' + JSON.stringify(tokenDanceCatalog.models.map(m => ({id:m.id, roles:m.roles, protocols:m.supported_protocols, ...(m.selectedProtocol?.startsWith('kling:') ? {selectedProtocol:m.selectedProtocol} : {})}))) + '\n'
 write(path.join(root, 'packages/api/src/tokendance-models.ts'), '// Generated from config/tokendance/catalog.json\n' + tokenDanceModels)
 lines.push(fs.readFileSync(path.join(root, 'packages/api/src/execution-errors.ts'), 'utf8'), fs.readFileSync(path.join(root, 'packages/api/src/reference-selection.ts'), 'utf8'))
 const universalRuntime = fs.readFileSync(path.join(root, 'packages/api/src/universal-api.ts'), 'utf8')

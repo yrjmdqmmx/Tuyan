@@ -46,8 +46,10 @@ for (const [name, source] of Object.entries({
 })) write('packages/api/src/card-data/' + name + '.json', JSON.stringify(read(source)) + '\n')
 const capture = read('config/channel-audit/tokendance-rendered-pages-20261110.json')
 assert.equal(capture.pages.length, 74)
+const novemberPages = read('config/channel-audit/tokendance-rendered-pages-20261130.json').pages
+const pages = [...capture.pages, ...novemberPages]
 const historical = read('config/channel-audit/tokendance-historical-links-20261110.json')
-write('packages/api/src/card-data/tokendance-pages.json', JSON.stringify(Object.fromEntries(capture.pages.map(row => [row.id, {
+write('packages/api/src/card-data/tokendance-pages.json', JSON.stringify(Object.fromEntries(pages.map(row => [row.id, {
   verified: row.verified, checkedAt: row.checkedAt, evidenceSha256: row.evidenceSha256,
   ...(!row.verified ? { fallback: historical.rows[row.id] || null } : {}),
 }]))) + '\n')
@@ -65,8 +67,8 @@ write('packages/api/src/card-data/conditional-qualifiers.json', JSON.stringify(c
 const snapshot = read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json')
 const phase2 = read('config/channel-audit/model-modality-phase2-20261109.json')
 const quotes = {}
-for (const row of capture.pages.filter(row => row.verified)) {
-  const portal = snapshot.portal[row.id]
+for (const row of pages.filter(row => row.verified)) {
+  const portal = snapshot.portal[row.id] || {...row.portal, checkedAt:row.checkedAt, architecture:JSON.parse(row.portal.body).architecture}
   assert.equal(portal.status, 200)
   const architecture = portal.architecture
   assert.equal(architecture.modality, architecture.input_modalities.join(',') + '→' + architecture.output_modalities.join(','))
@@ -97,7 +99,7 @@ for (const channel of ['qianfan', 'sensenova', 'stepfun']) for (const row of rea
   if (row.title && /[\u4e00-\u9fff]/.test(row.title) && !/[\/]|https?:|：/.test(row.title)) sourceTitles[row.url.replace(/\/+$/, '')] = row.title
 }
 // I3 captures resolve ambiguous legacy namespaces and opaque page identifiers.
-for (const row of [...read('config/channel-audit/source-titles-r24-i3.json').captures, ...read('config/channel-audit/source-titles-r25-i5.json').captures, ...read('config/channel-audit/source-titles-r26-i6.json').captures]) {
+for (const row of [...read('config/channel-audit/source-titles-r24-i3.json').captures, ...read('config/channel-audit/source-titles-r25-i5.json').captures, ...read('config/channel-audit/source-titles-r26-i6.json').captures, ...read('config/channel-audit/source-titles-20261130.json').captures]) {
   assert.equal(row.httpStatus, 200); assert.match(row.sha256, /^[a-f0-9]{64}$/)
   for (const url of [row.url, ...(row.aliases || [])]) sourceTitles[url.split(/[?#]/)[0].replace(/\/+$/, '')] = row.displayTitle
 }
@@ -146,7 +148,7 @@ const miniAudit = createRequire(import.meta.url)('../apps/miniprogram/miniprogra
 collectUrls(miniAudit)
 // Reuse Mini's already-shipped primary URLs. Verify this compact projection
 // against the captured page status; a future source-policy change must fail here.
-for (const page of capture.pages.filter(page => !miniAudit.removed['tokendance/' + page.id])) assert.equal(miniAudit.sources[miniAudit.rows['tokendance/' + page.id][5]] === 'https://tokendance.space/models/' + page.id, page.verified, page.id)
+for (const page of pages.filter(page => !miniAudit.removed['tokendance/' + page.id])) assert.equal(miniAudit.sources[miniAudit.rows['tokendance/' + page.id][5]] === 'https://tokendance.space/models/' + page.id, page.verified, page.id)
 const miniPages = `const catalog = require('./static-model-catalog.js').STATIC_MODEL_REGISTRY;
 const audit = require('./model-audit-data.js');
 const tokenDancePages = Object.fromEntries(catalog.tokendance.models.map(({id}) => [id, {verified: audit.sources[audit.rows['tokendance/' + id][5]] === 'https://tokendance.space/models/' + id}]));
@@ -179,4 +181,4 @@ const commonjs = combined.replace(/export /g, '') + '\nmodule.exports = {' + exp
 write('apps/miniprogram/miniprogram/utils/card-presentation.js', '// Generated\n' + transformSync(commonjs, { minify: true, charset: 'utf8', format: 'cjs', target: 'es2019' }).code)
 write('apps/miniprogram/miniprogram/utils/card-presentation.d.ts', 'export function readableEventDates(t:string):string\nexport function numericStatus(s:string):string\nexport function evidenceStatusLines(i:{tooltip:string}[],f:Record<string,{state:string;"value":unknown}>,l:string[]):string\nexport const conflictNote:string\nexport function fieldSourceLines(f:Record<string,{state:string;provenance:string|null;verifiedAt?:string|null}>,d?:string|null,t?:(s:string)=>string):string[]\nexport function cardLifecycle<T extends {sourceUrl?:string|null}>(l:T|null|undefined,a?:{lifecycleSourceUrl?:string|null;excludedSources?:string[]}):(T&{sourceUrl:string})|null\nexport function displayModalities(values: string[]): string[]\nexport function displayModalityText(value: string): string\nexport function historicalChannelIds(pages: Record<string, {verified: boolean}>): Set<string>\nexport function sourceTitle(value: string, model?: {id?: string; label?: string; displayName?: string}): string\nexport function humanSourceUrl(value: string): string\nexport function isMachineDocument(value: string): boolean\nexport function titleSourceRows<T extends {url: string; label: string}>(rows: T[], model?: {id?: string; label?: string; displayName?: string}): T[]\nexport interface ModalityIcon { id: string; label: string; state: string; detail: string; accessibleLabel: string; tooltip: string }\nexport function modalityIconStates(value: string, fact?: object, provider?: string, modelId?: string, direction?: string): ModalityIcon[]\n'.replace(/[ \t]*([:;,{}<>?])[ \t]*/g, '$1').replace(/\b(values|value|model|rows|fact|provider|modelId)(?=[?:])/g, name => ({values:'v',value:'v',model:'m',rows:'r',fact:'f',provider:'p',modelId:'i'})[name]))
 flushMini()
-console.log(`Shared card display data: ${check ? 'no drift' : 'generated'}; ${capture.pages.filter(row => row.verified).length}/74 verified TokenDance pages`)
+console.log(`Shared card display data: ${check ? 'no drift' : 'generated'}; ${pages.filter(row => row.verified).length}/${pages.length} verified TokenDance pages`)
