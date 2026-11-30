@@ -173,7 +173,9 @@ export function assertCatalogDelta() {
       assert.match(row.disabledReason, /输出尺寸契约/, key)
     }
   }
-  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3)
+  const november = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/new-models-20261130.json', import.meta.url),'utf8'))
+  for (const {provider,id,selectable} of november) assert.equal(catalog[provider].models.find((m:any)=>m.id===id)?.selectable,selectable,provider+'/'+id)
+  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length)
 }
 
 export function assertSurvivingDefaults(provider: string, defaults: any) {

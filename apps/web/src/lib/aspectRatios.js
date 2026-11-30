@@ -25,11 +25,14 @@ export function normalizeSelectedAspectRatio(value, options) {
         || options.find((option) => option.value === 'auto' && !option.disabled)?.value
         || options.find((option) => !option.disabled)?.value || '';
 }
+export function resolutionLabel(value) {
+    return value === 'auto' ? '自动' : value;
+}
 export function buildResolutionOptions(capabilities, capabilityField) {
     const declared = Array.isArray(capabilities[capabilityField]) ? capabilities[capabilityField] : [];
     const supported = new Set(declared.map(String));
-    const labels = { '512': '512（预览）', 'auto': '原生尺寸', '1K': '1K（标准）', '1.5K': '1.5K', '3K': '3K', '2K': '2K（高清）', '4K': '4K（超清）' };
-    return ['512', '1K', '1.5K', '2K', '3K', '4K', 'auto']
+    const labels = { '512': '512（预览）', 'auto': resolutionLabel('auto'), '1K': '1K（标准）', '1.5K': '1.5K', '3K': '3K', '2K': '2K（高清）', '4K': '4K（超清）', '8K': '8K' };
+    return ['512', '1K', '1.5K', '2K', '3K', '4K', '8K', 'auto']
         .filter((value) => supported.has(value))
         .map((value) => ({ value, label: labels[value] }));
 }

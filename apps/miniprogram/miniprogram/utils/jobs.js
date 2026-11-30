@@ -16,6 +16,7 @@ exports.toCurrentJobSummary = toCurrentJobSummary;
 exports.toRecordJobSummary = toRecordJobSummary;
 exports.toLocalJobSummary = toLocalJobSummary;
 exports.formatDate = formatDate;
+const aspect_ratios_1 = require("./aspect-ratios");
 const session_1 = require("./session");
 const config_1 = require("./config");
 const api_1 = require("./api");
@@ -27,6 +28,7 @@ function normalizeJob(input) {
     var _a, _b;
     const job = (input || {});
     const jobId = String(job.id || job._id || '');
+    const imageSize = String(job.image_size || job.imageSize || '');
     const methodContent = String(job.method_content || job.methodContent || '');
     const outputFormat = (0, job_assets_1.normalizeOutputFormat)(job.output_format || job.outputFormat);
     const resultImages = (job.result_images || job.resultImages || []).map((image, index) => ({
@@ -80,7 +82,8 @@ function normalizeJob(input) {
         negative_prompt: String(job.negative_prompt || job.negativePrompt || ''),
         infographic_category: String(job.infographic_category || job.infographicCategory || '方法框架图'),
         task_name: String(job.task_name || job.taskName || 'diagram'),
-        image_size: String(job.image_size || job.imageSize || ''),
+        image_size: imageSize,
+        image_size_text: (0, aspect_ratios_1.resolutionLabel)(imageSize),
         retrieval_setting: retrievalSetting,
         retrieval_setting_text: formatRetrievalSetting(retrievalSetting),
         retrieved_references: (job.retrieved_references || job.retrievedReferences || []).map(normalizeRetrievedReference),

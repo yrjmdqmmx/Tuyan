@@ -1,0 +1,483 @@
+{
+  "checkedAt": "2026-11-30",
+  "auditTimezone": "Asia/Shanghai",
+  "method": "Public model HTML, portal JSON and documentation JS only. Optional metrics omitted.",
+  "assets": [
+    {
+      "url": "https://tokendance.space/assets/index-CAfQVk2v.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.569Z",
+      "sha256": "2da4d66e16bfb1181a3664f62e78403a31c5ac71cc5c8ecb9e755ca7f4f01de1"
+    },
+    {
+      "url": "https://tokendance.space/assets/index-GG9nDuqX.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.633Z",
+      "sha256": "ee5eff401ab490bb177e8ecb1745a55bfa2437357a111b59ff7d52a15a91e276"
+    },
+    {
+      "url": "https://tokendance.space/assets/benchmarks-CwpRrIWR.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.655Z",
+      "sha256": "da6479f62a962ca3ea3954f4d0b56ab1138009154621620cc90f0d027a0ec015"
+    },
+    {
+      "url": "https://tokendance.space/assets/models-DjZv_GG2.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.656Z",
+      "sha256": "4aaabcc32abedc976d427921e0b1293f49a25158cdf0f216e196dec207019b3e"
+    },
+    {
+      "url": "https://tokendance.space/assets/pricing-display-CVZ4_a13.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.677Z",
+      "sha256": "f1db2a96cb872a8ed965559073fd679c0704ceb556a96f1c3baac2551ca2e64c"
+    },
+    {
+      "url": "https://tokendance.space/assets/modalities-ozF6vVcO.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.695Z",
+      "sha256": "8a28380522cb8fe6dee258d7bf2d2bb1fd61092c262b6a4d1ba43f3f48c8b99a"
+    },
+    {
+      "url": "https://tokendance.space/assets/tooltip-COuCUCNA.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.698Z",
+      "sha256": "3d7c46717a79b09bfc36ed20f3ea44c547caf6c79ddb006767a08c49c8d1d455"
+    },
+    {
+      "url": "https://tokendance.space/assets/EndpointPricingItems-C-HvPx7z.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.700Z",
+      "sha256": "2b1921e1ee0b2e3038b82b2e570ae34da4b02cd59ef28d19533b51ed0f17bce9"
+    },
+    {
+      "url": "https://tokendance.space/assets/StatTip-DMXRpncK.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.700Z",
+      "sha256": "8d0b9ddbc09b385e97ef19f9133fb6cb20aac3ec84eb0a799d432a453234c689"
+    },
+    {
+      "url": "https://tokendance.space/assets/protocols-B65PvATR.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.705Z",
+      "sha256": "3cb5dd0353de080a73958cbbc800c16c5f8b8ca04aa20cdc42d7cb2fec5199dc"
+    },
+    {
+      "url": "https://tokendance.space/assets/copy-XN8c2a7d.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.708Z",
+      "sha256": "462936db693af802d87bde4f1f2ef5843b1a1f29a66f66920fbaed9b54b3481c"
+    },
+    {
+      "url": "https://tokendance.space/assets/models-C7HbuPsV.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.709Z",
+      "sha256": "46ca5961220b91c8b81559a36105415c786ed8b720b650656e86437d075eb491"
+    },
+    {
+      "url": "https://tokendance.space/assets/info-BxnyYyYa.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.713Z",
+      "sha256": "025706b862b47017e17b71ecc4bd465f4f39583026b663d845fdb3357ae97d62"
+    },
+    {
+      "url": "https://tokendance.space/assets/authors-DGt6AbKj.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.713Z",
+      "sha256": "e74c08787a642b4ed43b1c2cc3c475939ed13d8ec11cc527d5d4ab9befecac61"
+    },
+    {
+      "url": "https://tokendance.space/assets/kling-subject-management-C6dRi2IV.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.713Z",
+      "sha256": "85d76e245abea107fdff507b0aeedc8147e81d70dcb1047b29beaf365d8f0685"
+    },
+    {
+      "url": "https://tokendance.space/assets/pricing-FB-mkSWU.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.715Z",
+      "sha256": "7542130206baef87f1f6bfcd5da52be61930ae35a0e7fc48fe7296c27aa132a6"
+    },
+    {
+      "url": "https://tokendance.space/assets/tabs-jI_IUbPX.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.717Z",
+      "sha256": "8b3421a01a28381720f0f69e0cc417784feeb67c1ec31776cd9771284eff43dd"
+    },
+    {
+      "url": "https://tokendance.space/assets/decimal-BYN9G9Zz.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.717Z",
+      "sha256": "426276ffa26516c257227cd9be1d769bb0982706d9f7ac6be9cd1e96ab1b0cf3"
+    },
+    {
+      "url": "https://tokendance.space/assets/alert-triangle-C7Zp-841.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.719Z",
+      "sha256": "1e9dc1431aeeaee6810bcced84d02376991f2d25ad40a48825cc2f058194abfc"
+    },
+    {
+      "url": "https://tokendance.space/assets/providers-B1yjBs79.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.720Z",
+      "sha256": "330627054a2b5e693737a0195415161f27a4264be40ba29fbf9cf0747bdb3d11"
+    },
+    {
+      "url": "https://tokendance.space/assets/protocols-DWgrzJkA.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.725Z",
+      "sha256": "93cd451c3358e3fa970655e445a742dab12eef023c02dbd752f74e1a70f950ea"
+    },
+    {
+      "url": "https://tokendance.space/assets/generateCategoricalChart-DHuLCCEl.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.731Z",
+      "sha256": "ffbef2b18ac1d766bf417b0732503b90421c57dec184d211b3a46e94cc16745f"
+    },
+    {
+      "url": "https://tokendance.space/assets/protocol-quickstart-BmR78QBW.js",
+      "status": 200,
+      "fetchedAt": "2026-11-30T05:49:06.755Z",
+      "sha256": "f4ce1a75adc57097a38683468e68cc69721daebf5af3600156719e0aac45ca47"
+    }
+  ],
+  "pages": [
+    {
+      "id": "qwen4-max",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/qwen4-max",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/qwen4-max",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:06.404Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/qwen4-max",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:06.448Z",
+        "sha256": "1bb3d444383d0cc68a8031a21b9f3d1bb7cd1385d3bf8c83c2d463beadb7c824",
+        "body": "{\"id\":\"01M7H4SZ1PPA9F69A14667WF2H\",\"slug\":\"qwen4-max\",\"name\":\"Qwen: Qwen4 Max\",\"context_length\":1000000,\"description\":\"Qwen4-Max 是通义千问新一代旗舰多模态模型，融合文本生成、图片与视频理解及深度思考能力，适用于编程开发、办公、前端设计与复杂智能体任务。模型支持联网搜索、工具调用和结构化输出，兼容 OpenAI 与 Anthropic API，帮助开发者构建具备多模态理解与任务执行能力的智能应用\",\"architecture\":{\"modality\":\"text,image,video→text\",\"input_modalities\":[\"text\",\"image\",\"video\"],\"output_modalities\":[\"text\"]},\"author_id\":\"01KMANP1B8WWXMNVWQHV5ZSM7C\",\"created_at\":1794798058,\"is_restricted\":false,\"sort_order\":6,\"author\":{\"id\":\"01KMANP1B8WWXMNVWQHV5ZSM7C\",\"slug\":\"qwen\",\"name\":\"千问 Qwen\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/82e37492111cab61-01KMANP1B8WWXMNVWQHV5ZSM7C.png\"},\"provider_display_names\":[\"HappyToken\",\"阿里云\"],\"supported_protocols\":[\"anthropic:messages\",\"openai:chat-completions\",\"openai:responses\"],\"pricing\":{\"items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"10\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"30\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]},{\"id\":\"openai:responses:uncached_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"10\"}]},{\"id\":\"openai:responses:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"30\"}]},{\"id\":\"openai:responses:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]},{\"id\":\"anthropic:messages:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"10\"}]},{\"id\":\"anthropic:messages:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"30\"}]},{\"id\":\"anthropic:messages:cache_creation_5m_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"12.5\"}]},{\"id\":\"anthropic:messages:cache_creation_1h_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"20\"}]},{\"id\":\"anthropic:messages:cache_read_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:06.848Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Qwen: Qwen4 Max",
+          "Qwen: Qwen4 Max 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Qwen: Qwen4 Max体验by千问 Qwen·qwen4-maxQwen4-Max 是通义千问新一代旗舰多模态模型，融合文本生成、图片与视频理解及深度思考能力，适用于编程开发、办公、前端设计与复杂智能体任务。模型支持联网搜索、工具调用和结构化输出，兼容 OpenAI 与 Anthropic API，帮助开发者构建具备多模态理解与任务执行能力的智能应用上下文 1.0M文本 + 图像 + 视频 → 文本全览服务商快速开始Qwen: Qwen4 Max 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "7fea6e6840003f1a7b9529f50a054ba208ad9f09a0ac59f41bff3e37a871df1c",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/qwen4-max"
+        ]
+      },
+      "evidenceSha256": "3bd3682893a8c55eaa040bd6e772e43ee2fabbf6f68d9ba748329d806f1ed5b3"
+    },
+    {
+      "id": "hy4",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/hy4",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/hy4",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:06.865Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/hy4",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:06.911Z",
+        "sha256": "e169f1fc6dbfd0a75a3cb8881d05e7fecbc0fc33c2c56b6b3d0aefec7a54bcd7",
+        "body": "{\"id\":\"01M6NYP5G16800KPQX6S7Y15K3\",\"slug\":\"hy4\",\"name\":\"Tencent: Hy4\",\"context_length\":1024000,\"description\":\"Hy4 正式版整体相比 Hy4 preview 实现了全面大幅提升，尤其强化了Agent能力和各类长程和真实生产力任务的能力，并首次引入了视觉理解。\",\"architecture\":{\"modality\":\"text,image→text\",\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\"]},\"author_id\":\"01KT9S2K8778K6J5P6FNEMGVMC\",\"created_at\":1793885672,\"is_restricted\":false,\"sort_order\":4,\"author\":{\"id\":\"01KT9S2K8778K6J5P6FNEMGVMC\",\"slug\":\"tencent\",\"name\":\"腾讯 Tencent\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/dcfd0e67a20c09b2-01KT9S2K8778K6J5P6FNEMGVMC.png\"},\"provider_display_names\":[\"腾讯云\"],\"supported_protocols\":[\"anthropic:messages\",\"openai:chat-completions\",\"openai:responses\"],\"pricing\":{\"items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"3\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"9\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.15\"}]},{\"id\":\"openai:responses:uncached_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"3\"}]},{\"id\":\"openai:responses:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"9\"}]},{\"id\":\"openai:responses:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.15\"}]},{\"id\":\"anthropic:messages:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"3\"}]},{\"id\":\"anthropic:messages:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"9\"}]},{\"id\":\"anthropic:messages:cache_creation_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0\"}]},{\"id\":\"anthropic:messages:cache_read_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.15\"}]}],\"reference\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"6\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"18\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.3\"}]},{\"id\":\"openai:responses:uncached_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"6\"}]},{\"id\":\"openai:responses:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"18\"}]},{\"id\":\"openai:responses:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.3\"}]},{\"id\":\"anthropic:messages:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"6\"}]},{\"id\":\"anthropic:messages:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"18\"}]},{\"id\":\"anthropic:messages:cache_creation_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0\"}]},{\"id\":\"anthropic:messages:cache_read_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.3\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:07.041Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Tencent: Hy4",
+          "Tencent: Hy4 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Tencent: Hy4体验by腾讯 Tencent·hy4Hy4 正式版整体相比 Hy4 preview 实现了全面大幅提升，尤其强化了Agent能力和各类长程和真实生产力任务的能力，并首次引入了视觉理解。上下文 1.0M文本 + 图像 → 文本全览服务商快速开始Tencent: Hy4 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "e89283cb94ee33814880880521b211202d2a5e16f46f936b36785f662950ad38",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/hy4"
+        ]
+      },
+      "evidenceSha256": "5ed9e07d1fe2642113cfa79d810c14a932e786619dcd5b39ae71267490191977"
+    },
+    {
+      "id": "hy4-flash",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/hy4-flash",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/hy4-flash",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.059Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/hy4-flash",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.105Z",
+        "sha256": "4d7a4408394437e55a2c5cb9130a8c7364b1aad82048bebbb09b5394e4939acc",
+        "body": "{\"id\":\"01M7ZQC31DQB539APT3PC25VMV\",\"slug\":\"hy4-flash\",\"name\":\"Tencent: Hy4 Flash\",\"context_length\":1000000,\"description\":\"Hy4 flash 参数量约为旗舰的四分之一，在具备更便宜的定价同时，在日常任务上达到旗舰开源模型水平。适合编程辅助、Agent 工作流、文档与图表理解、日常办公等高频、规模化场景。\",\"architecture\":{\"modality\":\"text,image→text\",\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\"]},\"author_id\":\"01KT9S2K8778K6J5P6FNEMGVMC\",\"created_at\":1795287288,\"is_restricted\":false,\"sort_order\":6,\"author\":{\"id\":\"01KT9S2K8778K6J5P6FNEMGVMC\",\"slug\":\"tencent\",\"name\":\"腾讯 Tencent\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/dcfd0e67a20c09b2-01KT9S2K8778K6J5P6FNEMGVMC.png\"},\"provider_display_names\":[\"腾讯云\"],\"supported_protocols\":[\"anthropic:messages\",\"openai:chat-completions\",\"openai:responses\"],\"pricing\":{\"items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.25\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"1\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.01\"}]},{\"id\":\"openai:responses:uncached_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.25\"}]},{\"id\":\"openai:responses:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"1\"}]},{\"id\":\"openai:responses:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.01\"}]},{\"id\":\"anthropic:messages:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.25\"}]},{\"id\":\"anthropic:messages:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"1\"}]},{\"id\":\"anthropic:messages:cache_creation_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0\"}]},{\"id\":\"anthropic:messages:cache_read_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.01\"}]}],\"reference\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.02\"}]},{\"id\":\"openai:responses:uncached_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]},{\"id\":\"openai:responses:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2\"}]},{\"id\":\"openai:responses:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.02\"}]},{\"id\":\"anthropic:messages:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]},{\"id\":\"anthropic:messages:output_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2\"}]},{\"id\":\"anthropic:messages:cache_creation_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0\"}]},{\"id\":\"anthropic:messages:cache_read_input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.02\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:07.236Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Tencent: Hy4 Flash",
+          "Tencent: Hy4 Flash 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Tencent: Hy4 Flash体验by腾讯 Tencent·hy4-flashHy4 flash 参数量约为旗舰的四分之一，在具备更便宜的定价同时，在日常任务上达到旗舰开源模型水平。适合编程辅助、Agent 工作流、文档与图表理解、日常办公等高频、规模化场景。上下文 1.0M文本 + 图像 → 文本全览服务商快速开始Tencent: Hy4 Flash 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "356466b5a97a1655711987d06fed23e9c537c3fbe8c4ae6d52ae06bbed244514",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/hy4-flash"
+        ]
+      },
+      "evidenceSha256": "3099ea7cdd84e96b3bb510c91009f142f2f1ea65a7ea7c1b1d003c3993edb3af"
+    },
+    {
+      "id": "ernie-5.5-flash-preview",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/ernie-5.5-flash-preview",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/ernie-5.5-flash-preview",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.253Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/ernie-5.5-flash-preview",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.299Z",
+        "sha256": "18e6a027a42f2990c3ba71536c97fefa1ab7c3a6e0b85ee3912e62e272660d5a",
+        "body": "{\"id\":\"01M74H3TQD5KMYWQE30Q6ESQ99\",\"slug\":\"ernie-5.5-flash-preview\",\"name\":\"Baidu: ERNIE-5.5-Flash-Preview\",\"context_length\":1000000,\"description\":\"ERNIE 5.5 Flash Preview是文心系列最新基础模型 ERNIE 5.5 Flash 的预览版本，全面优化了编程、智能体、知识工作、深度研究等方面能力。支持游戏开发、3D 建模、知识工作和 Agentic 视频创作等多种泛生产力场景，可以完成文档、表格和报告制作等办公任务，也能通过编写代码、调用工具完成视频剪辑与创作。\",\"architecture\":{\"modality\":\"text→text\",\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"]},\"author_id\":\"01KPQPRK47JWTB529BFREQ5DQP\",\"created_at\":1794374757,\"is_restricted\":false,\"sort_order\":6,\"author\":{\"id\":\"01KPQPRK47JWTB529BFREQ5DQP\",\"slug\":\"baidu\",\"name\":\"百度\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/499f1d7bb3b3f185-01KPQPRK47JWTB529BFREQ5DQP.png\"},\"provider_display_names\":[\"百度千帆\"],\"supported_protocols\":[\"openai:chat-completions\"],\"pricing\":{\"items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"1\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"4\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.1\"}]}],\"reference\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"8\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.2\"}]}],\"time_pricing\":{\"base_items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.5\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.05\"}]}],\"base_reference\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"1\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"4\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.1\"}]}],\"options\":[{\"periods\":[{\"start\":\"08:00:00\",\"end\":\"22:00:00\"}],\"items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"1\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"4\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.1\"}]}],\"reference\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"8\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.2\"}]}]}],\"current_index\":0}}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:07.431Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Baidu: ERNIE-5.5-Flash-Preview",
+          "Baidu: ERNIE-5.5-Flash-Preview 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Baidu: ERNIE-5.5-Flash-Preview体验by百度·ernie-5.5-flash-previewERNIE 5.5 Flash Preview是文心系列最新基础模型 ERNIE 5.5 Flash 的预览版本，全面优化了编程、智能体、知识工作、深度研究等方面能力。支持游戏开发、3D 建模、知识工作和 Agentic 视频创作等多种泛生产力场景，可以完成文档、表格和报告制作等办公任务，也能通过编写代码、调用工具完成视频剪辑与创作。上下文 1.0M文本 → 文本全览服务商快速开始Baidu: ERNIE-5.5-Flash-Preview 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "84bf61a6e5ef96b5087d645c7182fc1b142eecf020f3ac3aa0f3c5b50869a5e0",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/ernie-5.5-flash-preview"
+        ]
+      },
+      "evidenceSha256": "665a43a1b90ffa38e39199118f5f3c0811127b097172a6aab67cec39a084a49d"
+    },
+    {
+      "id": "qwen3.8-omni-flash",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/qwen3.8-omni-flash",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/qwen3.8-omni-flash",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.448Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/qwen3.8-omni-flash",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.498Z",
+        "sha256": "2b63897680eb868071919ee3892469cbfea2088ce97d8c9c2805e1a2fef3a9e0",
+        "body": "{\"id\":\"01M8DEZ5R5DB53XNDAVCH868P0\",\"slug\":\"qwen3.8-omni-flash\",\"name\":\"Qwen: Qwen3.8 Omni Flash\",\"context_length\":1000000,\"description\":\"Qwen 新一代原生全模态模型，支持 1M 长序列，可直接输入文本、图像、音频与视频，基于 Qwen3.8-Flash-Next 架构。模型面向真实生产力场景中的 Agent 能力：在具备编程、文本知识工作、GUI 操作等 Agentic 能力的同时，在以音视频为核心的Agentic应用例如视频剪辑、音乐视频创作、影视制作与解说、音视频到图文摘要、音视频对话等需要综合处理文本、图像、音频和视频的工作流上取得了显著的效果。支持 2 通道与 4 通道空间音频解析，兼容 DashScope 与 OpenAI 协议，建议安装配套的 Qwen-MM-Plugins，便于 Agent 框架接入原生多模态能力。\",\"architecture\":{\"modality\":\"text,image,audio,video→text\",\"input_modalities\":[\"text\",\"image\",\"audio\",\"video\"],\"output_modalities\":[\"text\"]},\"author_id\":\"01KQ7FJCHAD308R3VE252H3HCK\",\"created_at\":1795748239,\"is_restricted\":false,\"sort_order\":0,\"author\":{\"id\":\"01KQ7FJCHAD308R3VE252H3HCK\",\"slug\":\"alibaba\",\"name\":\"Alibaba\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/a79cc4c0c10ae94f-01KQ7FJCHAD308R3VE252H3HCK.ico\"},\"provider_display_names\":[\"阿里云\"],\"supported_protocols\":[\"openai:chat-completions\"],\"pricing\":{\"items\":[{\"id\":\"openai:chat-completions:input_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.8\"}]},{\"id\":\"openai:chat-completions:completion_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"2.7\"}]},{\"id\":\"openai:chat-completions:cached_tokens\",\"plans\":[{\"unit\":\"millionTokens\",\"rate\":\"0.1\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:07.636Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Qwen: Qwen3.8 Omni Flash",
+          "Qwen: Qwen3.8 Omni Flash 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Qwen: Qwen3.8 Omni Flash体验byAlibaba·qwen3.8-omni-flashQwen 新一代原生全模态模型，支持 1M 长序列，可直接输入文本、图像、音频与视频，基于 Qwen3.8-Flash-Next 架构。模型面向真实生产力场景中的 Agent 能力：在具备编程、文本知识工作、GUI 操作等 Agentic 能力的同时，在以音视频为核心的Agentic应用例如视频剪辑、音乐视频创作、影视制作与解说、音视频到图文摘要、音视频对话等需要综合处理文本、图像、音频和视频的工作流上取得了显著的效果。支持 2 通道与 4 通道空间音频解析，兼容 DashScope 与 OpenAI 协议，建议安装配套的 Qwen-MM-Plugins，便于 Agent 框架接入原生多模态能力。上下文 1.0M文本 + 图像 + 音频 + 视频 → 文本全览服务商快速开始Qwen: Qwen3.8 Omni Flash 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "07445ff87cfbfaaf2bf13c66d0e374fb5240e301ddf64f834802d386145a30c3",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/qwen3.8-omni-flash"
+        ]
+      },
+      "evidenceSha256": "62b4833ad95752ccdb268c1051bd0f19f7ec363f85260959159cef0f57291629"
+    },
+    {
+      "id": "seedream-5.5",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/seedream-5.5",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/seedream-5.5",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.654Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/seedream-5.5",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.700Z",
+        "sha256": "db5d6bce297ba585fc6ae65ee4641c8f9117589b1b026f6153d8ef572021bd40",
+        "body": "{\"id\":\"01M784ZSEDQNCY3H50K80F80TY\",\"slug\":\"seedream-5.5\",\"name\":\"ByteDance Seed: Seedream 5.5\",\"context_length\":0,\"description\":\"Doubao-Seedream-5.5 面向专业内容生产，主打精准编辑与多轮稳定性，强化真实场景、多图融合、小字和多语言文字渲染；原生支持透明背景，可拆分各元素与文字图层，便于合成、改字、模板复用。\",\"architecture\":{\"modality\":\"text,image→text,image\",\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\",\"image\"]},\"author_id\":\"01KMM9HRD3AYGYFYJVYZCKSSFY\",\"created_at\":1794496259,\"is_restricted\":false,\"sort_order\":7,\"author\":{\"id\":\"01KMM9HRD3AYGYFYJVYZCKSSFY\",\"slug\":\"bytedance-seed\",\"name\":\"bytedance-seed\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/4e0f6119749854a9-01KMM9HRD3AYGYFYJVYZCKSSFY.png\"},\"provider_display_names\":[\"火山方舟\"],\"supported_protocols\":[\"ark:image-generations\"],\"pricing\":{\"items\":[{\"id\":\"ark:image-generations:input_images\",\"plans\":[{\"unit\":\"images\",\"rate\":\"0.05\"}]},{\"id\":\"ark:image-generations:generated_images\",\"plans\":[{\"unit\":\"images\",\"range\":{\"item\":\"ark:image-generations:output_pixels\",\"unit\":\"kPixels\",\"upper\":2610},\"rate\":\"0.13\"},{\"unit\":\"images\",\"range\":{\"item\":\"ark:image-generations:output_pixels\",\"unit\":\"kPixels\",\"lower\":2610,\"upper\":4630},\"rate\":\"0.23\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:07.834Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "ByteDance Seed: Seedream 5.5",
+          "ByteDance Seed: Seedream 5.5 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录ByteDance Seed: Seedream 5.5bybytedance-seed·seedream-5.5Doubao-Seedream-5.5 面向专业内容生产，主打精准编辑与多轮稳定性，强化真实场景、多图融合、小字和多语言文字渲染；原生支持透明背景，可拆分各元素与文字图层，便于合成、改字、模板复用。文本 + 图像 → 文本 + 图像全览服务商快速开始ByteDance Seed: Seedream 5.5 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "de6dcae8610c9d3625cc8fd82705b53e4610a2267559b902ded80d74d3d97842",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/seedream-5.5"
+        ]
+      },
+      "evidenceSha256": "8c990ca34f2203cedf6606d61fa2ec4ef68fa965c1e97dcdd4470ac43c3767b3"
+    },
+    {
+      "id": "kling-image-4.0",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/kling-image-4.0",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/kling-image-4.0",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.852Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/kling-image-4.0",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:07.897Z",
+        "sha256": "36cb015624df879eda50bab787e0da0b1c0d83cfe08e1430e49e8340dbdd10e7",
+        "body": "{\"id\":\"01M7W2AS707B278ENC819E5SRV\",\"slug\":\"kling-image-4.0\",\"name\":\"Kling: Image 4.0\",\"context_length\":0,\"description\":\"kling 生图\",\"architecture\":{\"modality\":\"text,image→image\",\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"image\"]},\"author_id\":\"01KWVYA265SQ4107DD0G7NEGEZ\",\"created_at\":1795164562,\"is_restricted\":false,\"sort_order\":0,\"author\":{\"id\":\"01KWVYA265SQ4107DD0G7NEGEZ\",\"slug\":\"klingai\",\"name\":\"可灵AI\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/86a4261e984bcdf1-01KWVYA265SQ4107DD0G7NEGEZ.ico\"},\"provider_display_names\":[\"特工宇宙\"],\"supported_protocols\":[\"kling:image-generation\"],\"pricing\":{\"items\":[{\"id\":\"kling:image-generation:input_images\",\"plans\":[{\"unit\":\"images\",\"rate\":\"0.02\"}]},{\"id\":\"kling:image-generation:output_images\",\"mode\":\"sku\",\"plans\":null,\"skus\":[{\"specs\":{\"resolution\":\"2k\"},\"rate\":\"0.4\",\"unit\":\"images\",\"description\":\"2k\"},{\"specs\":{\"resolution\":\"4k\"},\"rate\":\"0.6\",\"unit\":\"images\",\"description\":\"4k\"},{\"specs\":{\"resolution\":\"8k\"},\"rate\":\"1\",\"unit\":\"images\",\"description\":\"8k\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:08.028Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Kling: Image 4.0",
+          "Kling: Image 4.0 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Kling: Image 4.0by可灵AI·kling-image-4.0kling 生图文本 + 图像 → 图像全览服务商快速开始Kling: Image 4.0 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "2d94ceebf127a8665c14a40344acbccb523c80bbab1b66120451bda09bfb0251",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/kling-image-4.0"
+        ]
+      },
+      "evidenceSha256": "27b4c9b6958d683307a6c31f599e3ef2e12e46bdd3be70e2454a67b3b50933d1"
+    },
+    {
+      "id": "kling-image-4.0-long-image",
+      "checkedAt": "2026-11-30",
+      "url": "https://tokendance.space/models/kling-image-4.0-long-image",
+      "verified": true,
+      "result": "model-rendered",
+      "html": {
+        "url": "https://tokendance.space/models/kling-image-4.0-long-image",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:08.046Z",
+        "sha256": "36affc95c50b5184be994f37f24fcf623f9cf3f2e2f8fe823505206319ece6d0",
+        "body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/TokenDance品牌图标-单logo.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>TokenDance - 词元跳动</title>\n    <meta name=\"description\" content=\"TokenDance - 统一的 AI API 网关，支持 OpenAI、Claude、Gemini 等多种模型\" />\n    <link rel=\"alternate\" type=\"text/plain\" title=\"TokenDance documentation for AI agents\" href=\"/llms.txt\" />\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap\" rel=\"stylesheet\" />\n    <!-- 实名认证的人机验证控件（约 79KB）。这里只下载不执行，用户点开认证弹窗时\n         直接命中缓存；执行时机仍由 captcha.ts 控制（prefix 必须先写进全局配置）。\n         注意：URL 需与 src/lib/captcha.ts 的 SCRIPT_URL 保持一致。\n         preload 不能带 crossorigin——后续的 <script> 标签是普通请求，属性不一致会导致重复下载。 -->\n    <link rel=\"dns-prefetch\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preconnect\" href=\"https://o.alicdn.com\" />\n    <link rel=\"preload\" as=\"script\" href=\"https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js\" />\n    <link rel=\"dns-prefetch\" href=\"https://captcha-open.aliyuncs.com\" />\n    <link rel=\"preconnect\" href=\"https://captcha-open.aliyuncs.com\" />\n    <script defer src=\"https://analysis.watcha.cn/script.js\" data-website-id=\"92266568-50e7-4aa5-a2cc-228b74a89c47\"></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CAfQVk2v.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Ogs4eFYB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+      },
+      "portal": {
+        "url": "https://tokendance.space/portal/api/models/kling-image-4.0-long-image",
+        "status": 200,
+        "fetchedAt": "2026-11-30T05:49:08.093Z",
+        "sha256": "fff50c8a0864ec58197232e6efc81de7a5cf599c7e2d677a0e4e8e5b03993704",
+        "body": "{\"id\":\"01M7W7HM619FXAN0TPT615SQJG\",\"slug\":\"kling-image-4.0-long-image\",\"name\":\"Kling: Image 4.0 Long Image\",\"context_length\":0,\"description\":\"Kling 4.0 长图生成\",\"architecture\":{\"modality\":\"text,image→image\",\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"image\"]},\"author_id\":\"01KWVYA265SQ4107DD0G7NEGEZ\",\"created_at\":1795170029,\"is_restricted\":false,\"sort_order\":0,\"author\":{\"id\":\"01KWVYA265SQ4107DD0G7NEGEZ\",\"slug\":\"klingai\",\"name\":\"可灵AI\",\"icon\":\"https://tos.watcha.cn/tokendance/author-icons/20261028/originals/86a4261e984bcdf1-01KWVYA265SQ4107DD0G7NEGEZ.ico\"},\"provider_display_names\":[\"特工宇宙\"],\"supported_protocols\":[\"kling:long-image-generation\"],\"pricing\":{\"items\":[{\"id\":\"kling:long-image-generation:input_images\",\"plans\":[{\"unit\":\"images\",\"rate\":\"0.02\"}]},{\"id\":\"kling:long-image-generation:output_images\",\"mode\":\"sku\",\"plans\":null,\"skus\":[{\"specs\":{\"format\":\"webpage\",\"resolution\":\"2k\"},\"rate\":\"3.8\",\"unit\":\"images\",\"group\":\"网页设计\",\"description\":\"2k\"},{\"specs\":{\"format\":\"webpage\",\"resolution\":\"1k\"},\"rate\":\"3.5\",\"unit\":\"images\",\"group\":\"网页设计\",\"description\":\"1k\"},{\"specs\":{\"format\":\"short\",\"resolution\":\"2k\"},\"rate\":\"1.8\",\"unit\":\"images\",\"group\":\"电商短页\",\"description\":\"2k\"},{\"specs\":{\"format\":\"short\",\"resolution\":\"1k\"},\"rate\":\"1.5\",\"unit\":\"images\",\"group\":\"电商短页\",\"description\":\"1k\"},{\"specs\":{\"format\":\"medium\",\"resolution\":\"2k\"},\"rate\":\"3.5\",\"unit\":\"images\",\"group\":\"电商中页\",\"description\":\"2k\"},{\"specs\":{\"format\":\"medium\",\"resolution\":\"1k\"},\"rate\":\"3\",\"unit\":\"images\",\"group\":\"电商中页\",\"description\":\"1k\"},{\"specs\":{\"format\":\"long\",\"resolution\":\"2k\"},\"rate\":\"5.5\",\"unit\":\"images\",\"group\":\"电商长页\",\"description\":\"2k\"},{\"specs\":{\"format\":\"long\",\"resolution\":\"1k\"},\"rate\":\"5\",\"unit\":\"images\",\"group\":\"电商长页\",\"description\":\"1k\"}]}]}}"
+      },
+      "dependencies": [],
+      "rendered": {
+        "engine": "actual SPA ES modules in JSDOM; no CSS/layout",
+        "capturedAt": "2026-11-30T05:49:08.230Z",
+        "title": "TokenDance - 词元跳动",
+        "headings": [
+          "Kling: Image 4.0 Long Image",
+          "Kling: Image 4.0 Long Image 的服务商",
+          "DeepSeek V4.1 Flash 1017 八折",
+          "DeepSeek V4.1Flash 1017 八折",
+          "TokenPay 钱包探索 AI 应用"
+        ],
+        "body": "BETA模型体验活动排行文档登录Kling: Image 4.0 Long Imageby可灵AI·kling-image-4.0-long-imageKling 4.0 长图生成文本 + 图像 → 图像全览服务商快速开始Kling: Image 4.0 Long Image 的服务商请求会自动路由到最佳服务商，并在故障时切换备用节点以保障可用性。暂无可用服务商\n  \n\nDeepSeek V4.1 Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。DeepSeek V4.1Flash 1017 八折模型调用享八折优惠，Search、Fetch 工具同步上新。搜索网页、抓取内容，一站接入。Search 网页搜索Fetch 网页抓取优惠及工具使用规则以对应详情页为准。查看模型优惠全部活动TokenPay 钱包探索 AI 应用发现接入 TokenPay 的应用，探索 TokenPay 生态。探索应用全部活动第 1 / 2 个活动7 天内不再展示Close",
+        "sha256": "2265e338342c91f8a1648edb0d179095351f01d755aa52d4addca57485226408",
+        "errors": [],
+        "blockedRequests": [
+          "GET https://tokendance.space/portal/api/public/activity-banner",
+          "GET https://tokendance.space/portal/api/benchmarks/kling-image-4.0-long-image"
+        ]
+      },
+      "evidenceSha256": "ca493936594889e89c4a16d59e576006651f6dc3aa50f059bbc4130dd81962c5"
+    }
+  ]
+}

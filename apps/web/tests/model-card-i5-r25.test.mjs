@@ -12,7 +12,7 @@ import{newDraft}from'../src/workspace/workspaceState.js'
 const notice='https://www.aliyun.com/notice/118728',spec='https://help.aliyun.com/zh/model-studio/qwen3-5-plus'
 const ids=['qwen3.5-plus','qwen3.5-plus-2026-02-15','qwen3.5-plus-2026-04-20']
 afterEach(cleanup)
-test('R25 I5 all 957 Web cards: every displayed retirement badge opens a non-excluded source',()=>{
+test('R25 I5 all 982 Web cards: every displayed retirement badge opens a non-excluded source',()=>{
  let cards=0,badges=0
  for(const[p,e]of Object.entries(STATIC_MODEL_REGISTRY))for(const m of e.models){
   cards++;const audit=auditedModelSpecs(p,m.id),lifecycle=auditedModelLifecycle(p,m.id,Date.parse('2026-11-10'))
@@ -24,7 +24,7 @@ test('R25 I5 all 957 Web cards: every displayed retirement badge opens a non-exc
   }else assert.ok(!lifecycle||!lifecycle.sourceUrl||audit.excludedSources.includes(lifecycle.sourceUrl))
   cleanup()
  }
- assert.equal(cards,957);assert.equal(badges,27)
+ assert.equal(cards,982);assert.equal(badges,27)
 })
 test('R25 I5 all three Bailian cards separate specification and retirement sources and use colon dates',()=>{
  for(const id of ids){

@@ -43,9 +43,10 @@ test('the pre-phase-2 static baseline still retains every previously supported m
   assert.equal(count,1064)
 })
 
+import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 test('every static card retains main supported modalities and all product image-input requirements', () => {
   assert.equal(baseline.commit, 'c7b6a2fc')
-  assert.equal(rows.length, 957)
+  assert.equal(rows.length, 982)
   for (const { provider, model } of rows) {
     const key = provider + '/' + model.id, before = structuredClone(model)
     const card = modelCardSpecifications(provider, model), caps = model.capabilities || {}
@@ -53,10 +54,12 @@ test('every static card retains main supported modalities and all product image-
       || caps.referenceImages || caps.requiresSourceImage || caps.imageEditing || caps.imageEditMode === 'direct-edit'
       || model.operations?.some(op => op.requiresSourceImage || op.requiresImageInput)
     if (provider === 'tokendance') {
+      const added = additions.find(row => row.provider === provider && row.id === model.id)
       const architecture = channelSnapshot.portal[model.id]?.architecture
       for (const [field, wire] of [['inputModalities', 'input_modalities'], ['outputModalities', 'output_modalities']]) {
-        assert.deepEqual(card.fields[field].value, architecture?.[wire] || null, key + '/' + field)
-        assert.equal(card.fields[field].state, architecture ? 'known' : 'unknown', key + '/' + field)
+        const expected = added ? added[field === 'inputModalities' ? 'input' : 'output'] : architecture?.[wire] || null
+        assert.deepEqual(card.fields[field].value, expected, key + '/' + field)
+        assert.equal(card.fields[field].state, expected ? 'known' : 'unknown', key + '/' + field)
       }
       assert.deepEqual(model, before, key + ' display must not mutate execution data')
       continue

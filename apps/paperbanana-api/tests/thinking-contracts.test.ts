@@ -1,3 +1,4 @@
+import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 import { addedKeys } from './helpers/catalog-retirements.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -89,6 +90,7 @@ test('domestic and global audit profiles reach runtime without identity or contr
 })
 
 test('every full static catalog provider/model/role/protocol has exactly one audited runtime disposition', t => {
+  const newKeys = new Set(additions.map(row => row.provider + '/' + row.id))
   let models = 0, tuples = 0
   for (const [provider, registry] of Object.entries(catalog) as [string, any][]) for (const model of registry.models) {
     models++
@@ -97,7 +99,7 @@ test('every full static catalog provider/model/role/protocol has exactly one aud
       const matching = sources.filter(p => p.provider === provider && p.modelIds.includes(model.id) && p.roles.includes(role) && p.protocols.includes(protocol))
       assert.equal(matching.length, 1, `${provider}/${model.id}/${role}/${protocol}`)
       assert.equal(thinkingProfile(provider, model.id, role, protocol)?.id, matching[0].id)
-      if (addedKeys.includes(provider + '/' + model.id)) {
+      if (addedKeys.includes(provider + '/' + model.id) || newKeys.has(provider + '/' + model.id)) {
         const profile = thinkingProfile(provider, model.id, role, protocol)
         assert.equal(profile.status, 'unconfirmed', 'new identities cannot inherit unaudited controls')
         assert.deepEqual(profile.controls, [])
@@ -106,7 +108,7 @@ test('every full static catalog provider/model/role/protocol has exactly one aud
         for (const options of [{ mode: true }, { effort: 'high' }, { budget: 4096 }] as ThinkingOptions[]) {
           localRejection(() => compileThinkingSelection({ ...identity, options }, role))
         }
-        if (provider === 'openai') {
+        if (provider === 'openai' && addedKeys.includes(provider + '/' + model.id)) {
           assert.equal(model.selectable, false)
           assert.match(model.disabledReason, /输出尺寸契约/)
         }

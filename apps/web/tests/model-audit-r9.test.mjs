@@ -1,3 +1,4 @@
+import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 import {retiredKeys} from '../../../test-support/retirement-evidence.mjs'
 import {currentPrimaryRow} from '../../../test-support/pm-decisions-r30.mjs'
 import expectedSourceRows from './fixtures/model-audit-r9-source-rows-r24.json' with { type: 'json' }
@@ -79,6 +80,7 @@ test('R9 Bailian Kimi K3 footer links to the channel source and the dialog retai
 })
 
 test('R9 channel evidence remains available; R12 permits only notices, human pages and specific-source promotion', () => {
+  const addedDetails = new Map(additions.filter(row => row.provider === 'tokendance').map(row => [row.id, 'https://tokendance.space/models/' + row.id]))
   let cards = 0, channels = new Set()
   for (const [provider, channel] of Object.entries(STATIC_MODEL_REGISTRY)) for (const original of channel.models) {
     const model = { ...original, catalogReview: {...original.catalogReview, sourceUrls:[...(original.catalogReview?.sourceUrls || []),'https://catalog.example/generic']} }
@@ -89,6 +91,13 @@ test('R9 channel evidence remains available; R12 permits only notices, human pag
     // R12 supersedes the first-evidence rule, but retains every safe source.
     for (const source of sources) assert.equal(data.sources.includes(source), !isApiSource(source, web.MODEL_AUDIT_DATA.sourceChecks))
     const first = data.sources[0]
+    if (provider === 'tokendance' && addedDetails.has(model.id)) {
+      assert.equal(first, addedDetails.get(model.id))
+      const view = render(React.createElement(ModelSpecifications, {provider, model}))
+      assert.equal(screen.getByRole('link').getAttribute('href'), first)
+      view.unmount(); addedDetails.delete(model.id)
+      continue
+    }
     assert.ok(first && !isApiSource(first, web.MODEL_AUDIT_DATA.sourceChecks), provider + '/' + model.id)
     assert.ok(data.channelSources.includes(first) || data.vendorSources.includes(first) || data.lifecycleSources.includes(first) || currentPrimaryRow(provider + '/' + model.id, expectedI11[provider + '/' + model.id].web.sources[0]).url === first, provider + '/' + model.id)
     if (provider === 'tokendance') assert.deepEqual(data.sources, ['https://tokendance.space/models/' + model.id, ...data.vendorSources, ...data.lifecycleSources])
@@ -98,6 +107,7 @@ test('R9 channel evidence remains available; R12 permits only notices, human pag
     assert.deepEqual({url: screen.getByRole('link').getAttribute('href'), label: screen.getByRole('link').textContent}, currentPrimaryRow(provider + '/' + model.id,expectedI11[provider + '/' + model.id].web.sources[0]))
     view.unmount(); cards++; channels.add(provider)
   }
+  assert.equal(addedDetails.size, 0)
   assert.equal(cards, Object.keys(expectedSourceRows).filter(key => !retiredKeys.has(key)).length); assert.ok(cards > 100); assert.ok(channels.size > 10)
   for (const officialSourceUrl of ['https://catalog.example/exact', 'http://unsafe.example', 'https://user:password@unsafe.example']) {
     const model = { id: 'r9-unaudited', officialSourceUrl }

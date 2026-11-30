@@ -1,3 +1,4 @@
+import { resolutionLabel } from '../../utils/aspect-ratios'
 import { MODEL_CHANNEL_LABELS } from '../../utils/model-presentation'
 import { readUiSettings, saveUiSettings } from '../../utils/ui-settings'
 import { rememberWorkPage } from '../../utils/tokendance'
@@ -1287,7 +1288,7 @@ function formatSettingsSummaryDetails(settings: GenerationSettings): string[] {
   const pipelineLabels: Record<string, string> = { planner_critic: '规划器 + 评审器', full: '完整流程', vanilla: '基础生成' }
   const retrievalLabels: Record<string, string> = { none: '不检索', auto: '自动检索', random: '随机参考', manual: '手动参考' }
   return [
-    `${settings.aspectRatio === 'auto' ? '自动比例' : settings.aspectRatio} · ${settings.outputFormat.toUpperCase()}${settings.outputFormat === 'png' ? ` · ${settings.imageSize}` : ''}`,
+    `${settings.aspectRatio === 'auto' ? '自动比例' : settings.aspectRatio} · ${settings.outputFormat.toUpperCase()}${settings.outputFormat === 'png' ? ` · ${resolutionLabel(settings.imageSize)}` : ''}`,
     `${pipelineLabels[settings.pipelineMode] || settings.pipelineMode} · ${retrievalLabels[settings.retrievalSetting] || settings.retrievalSetting}`,
     `${settings.numCandidates} 张候选 · ${settings.maxCriticRounds} 轮评审`,
   ]

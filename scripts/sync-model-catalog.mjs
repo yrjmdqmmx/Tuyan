@@ -77,7 +77,7 @@ const imageChannelRoutes = JSON.parse(fs.readFileSync(path.join(root, 'config/im
 const routeModule = '// Generated from config/image-channel-routes.json.\nexport const IMAGE_CHANNEL_ROUTES: Record<string, any> = ' + JSON.stringify(imageChannelRoutes) + '\n'
 write(path.join(root, 'packages/api/src/image-channel-routes.ts'), routeModule)
 const channelAuditDir = path.join(root, 'config/channel-audit')
-const auditContracts = Object.assign({}, ...['runware-contracts.json','cn-contracts.json','official-contracts.json','frontier-refresh-contracts.json','v381-contracts.json','catalog-20261009-contracts.json','catalog-20261016-contracts.json','catalog-20261019-contracts.json','catalog-20261026-contracts.json','catalog-20261109-contracts.json'].map(name => JSON.parse(fs.readFileSync(path.join(channelAuditDir,name),'utf8'))))
+const auditContracts = Object.assign({}, ...['runware-contracts.json','cn-contracts.json','official-contracts.json','frontier-refresh-contracts.json','v381-contracts.json','catalog-20261009-contracts.json','catalog-20261016-contracts.json','catalog-20261019-contracts.json','catalog-20261026-contracts.json','catalog-20261109-contracts.json','catalog-20261130-contracts.json'].map(name => JSON.parse(fs.readFileSync(path.join(channelAuditDir,name),'utf8'))))
 const auditRefine = Object.assign({}, ...['runware-refine-controls.json','cn-refine-controls.json','official-refine-controls.json','catalog-20261016-refine-controls.json'].map(name => JSON.parse(fs.readFileSync(path.join(channelAuditDir,name),'utf8'))))
 const auditData = 'export const AUDITED_CHANNEL_CONTRACTS: Record<string, any> = ' + JSON.stringify(auditContracts) + '\n'
 const auditedInputPolicy = Object.fromEntries(Object.entries(auditContracts).filter(([,c])=>c.generateInputPolicy!==false).map(([key,c]) => {
@@ -135,13 +135,14 @@ const tokenDanceCatalog = JSON.parse(fs.readFileSync(path.join(root, 'config/tok
 // TokenDance has one canonical audit snapshot; derive all clients from it.
 config.providers.tokendance = [...tokenDanceCatalog.models].filter(m => m.roles.length).sort((a,b) => b.created-a.created || a.id.localeCompare(b.id)).map(m => {
   const image = m.roles.includes('image'), vision = m.roles.includes('vision')
+  const editing = image && m.roles.includes('refine')
   return { id:m.id, label:m.name.replace('：',': ').split(': ').slice(1).join(': ') || m.name,
-    roles:m.roles.filter(role => ['main','vision','image'].includes(role)), protocol:image?'ark-images':'openai-chat-completions',
+    roles:m.roles.filter(role => ['main','vision','image'].includes(role)), protocol:image ? (m.selectedProtocol === 'ark:image-generations' ? 'ark-images' : 'provider-images') : 'openai-chat-completions',
     availabilityNotes:'官方目录及协议已核对，真实调用待验证。'+m.conflicts.join(''),
-    capabilities:{referenceImages:vision||image,maxReferenceImages:vision?3:image?1:0,imageGeneration:image,imageEditing:image,imageEditMode:image?'direct-edit':'none',outputFormats:image?['png']:[],...(image?{providerMaxReferenceImages:m.id.endsWith('pro')?10:14}:{})},
+    capabilities:{referenceImages:vision||editing,maxReferenceImages:vision?3:editing?1:0,imageGeneration:image,imageEditing:editing,imageEditMode:editing?'direct-edit':'none',outputFormats:image?['png']:[],...(editing?{providerMaxReferenceImages:m.id.endsWith('pro')||m.id==='seedream-5.5'?10:14}:{})},
     metadata:{catalogPresence:m.catalogPresence,vendor:m.vendorId,lifecycle:m.lifecycle || 'unknown',releaseKind:m.releaseKind || '',lifecycleSourceUrl:m.lifecycleSourceUrl,verified:false,verificationState:'catalog',officialSourceUrl:m.sourceUrl,inputModalities:m.inputModalities,outputModalities:m.outputModalities,regions:['tokendance-global']}}
 })
-const tokenDanceModels = 'export const TOKENDANCE_MODELS: {id: string; roles: string[]; protocols: string[]}[] = ' + JSON.stringify(tokenDanceCatalog.models.map(m => ({id:m.id, roles:m.roles, protocols:m.supported_protocols}))) + '\n'
+const tokenDanceModels = 'export const TOKENDANCE_MODELS: {id: string; roles: string[]; protocols: string[]; selectedProtocol?: string}[] = ' + JSON.stringify(tokenDanceCatalog.models.map(m => ({id:m.id, roles:m.roles, protocols:m.supported_protocols, ...(m.selectedProtocol?.startsWith('kling:') ? {selectedProtocol:m.selectedProtocol} : {})}))) + '\n'
 write(path.join(root, 'packages/api/src/tokendance-models.ts'), '// Generated from config/tokendance/catalog.json\n' + tokenDanceModels)
 lines.push(fs.readFileSync(path.join(root, 'packages/api/src/execution-errors.ts'), 'utf8'), fs.readFileSync(path.join(root, 'packages/api/src/reference-selection.ts'), 'utf8'))
 const universalRuntime = fs.readFileSync(path.join(root, 'packages/api/src/universal-api.ts'), 'utf8')

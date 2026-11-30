@@ -8439,6 +8439,139 @@
       "minPixels": 65536,
       "maxPixels": 4220160,
       "auto": "square"
+    },
+    "vidu-q31-fast": {
+      "mode": "ratio",
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {}
+      },
+      "ratios": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9",
+        "21:9",
+        "1:4",
+        "4:1",
+        "1:8",
+        "8:1"
+      ],
+      "auto": "omit"
+    },
+    "runware:ideogram-4-6": {
+      "mode": "pixels",
+      "tiers": {
+        "1K": {
+          "targetEdge": 1024
+        },
+        "2K": {
+          "targetEdge": 2048
+        },
+        "4K": {
+          "targetEdge": 4096
+        }
+      },
+      "minSide": 256,
+      "maxSide": 4096,
+      "alignment": 32,
+      "maxRatio": 6,
+      "auto": "square"
+    },
+    "runware:klingai-image-4-0": {
+      "mode": "table",
+      "tiers": {
+        "2K": {
+          "sizes": {
+            "1:1": "2048x2048",
+            "3:2": "2496x1664",
+            "2:3": "1664x2496",
+            "4:3": "2336x1760",
+            "3:4": "1760x2336",
+            "9:16": "1536x2720",
+            "16:9": "2720x1536",
+            "21:9": "3136x1326"
+          }
+        },
+        "4K": {
+          "sizes": {
+            "1:1": "4096x4096",
+            "3:2": "4992x3328",
+            "2:3": "3328x4992",
+            "4:3": "4672x3520",
+            "3:4": "3520x4672",
+            "9:16": "3072x5440",
+            "16:9": "5440x3072",
+            "21:9": "6272x2651"
+          }
+        },
+        "8K": {
+          "sizes": {
+            "1:1": "8192x8192",
+            "3:2": "9984x6656",
+            "2:3": "6656x9984",
+            "4:3": "9344x7040",
+            "3:4": "7040x9344",
+            "9:16": "6144x10880",
+            "16:9": "10880x6144",
+            "21:9": "12544x5302"
+          }
+        }
+      },
+      "auto": "square"
+    },
+    "tokendance-seedream-5-5": {
+      "mode": "pixels",
+      "tiers": {
+        "1K": {
+          "targetPixels": 1048576
+        },
+        "1.5K": {
+          "targetPixels": 2359296
+        },
+        "2K": {
+          "targetPixels": 4194304
+        }
+      },
+      "minPixels": 921600,
+      "maxPixels": 8294400,
+      "maxRatio": 16,
+      "alignment": 1,
+      "separator": "x",
+      "auto": "tier"
+    },
+    "tokendance-kling-image-4.0": {
+      "mode": "ratio",
+      "tiers": {
+        "2K": {},
+        "4K": {},
+        "8K": {}
+      },
+      "ratios": [
+        "1:1",
+        "3:2",
+        "2:3",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "21:9"
+      ],
+      "auto": "omit"
+    },
+    "tokendance-kling-image-4.0-long-image": {
+      "mode": "inherit",
+      "tiers": {
+        "1K": {},
+        "2K": {}
+      },
+      "auto": "omit"
     }
   },
   "routes": {
@@ -12394,6 +12527,75 @@
         "https://fal.ai/models/openai/gpt-image-2.6/sunburst/text-to-image/api"
       ],
       "notes": "16 像素对齐，最长边 3840，比例 ≤3:1，总像素 655360–8294400。"
+    },
+    "bailian/vidu/viduq3.1-fast_reference2image": {
+      "generation": "vidu-q31-fast",
+      "editing": "vidu-q31-fast",
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://help.aliyun.com/zh/model-studio/viduq3-1-fast-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference.md"
+      ]
+    },
+    "runware/ideogram:4.6@0": {
+      "generation": "runware:ideogram-4-6",
+      "editing": "runware:ideogram-4-6",
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://runware.ai/docs/models/ideogram-4-6",
+        "https://runware.ai/docs/models/ideogram-4-6/schema.json"
+      ]
+    },
+    "runware/ideogram:4.6@precise-edit": {
+      "generation": null,
+      "editing": "runware:ideogram-4-5-precise-edit",
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://runware.ai/docs/models/ideogram-4-6-precise-edit",
+        "https://runware.ai/docs/models/ideogram-4-6-precise-edit/schema.json"
+      ]
+    },
+    "runware/klingai:kling-image@4.0": {
+      "generation": "runware:klingai-image-4-0",
+      "editing": "runware:klingai-image-4-0",
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://runware.ai/docs/models/klingai-image-4-0",
+        "https://runware.ai/docs/models/klingai-image-4-0/schema.json"
+      ]
+    },
+    "tokendance/seedream-5.5": {
+      "generation": "tokendance-seedream-5-5",
+      "editing": "tokendance-seedream-5-5",
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://tokendance.space/models/seedream-5.5",
+        "https://tokendance.space/gateway/v1/models",
+        "https://tokendance.space/docs/ark-image-generations.md",
+        "https://www.volcengine.com/docs/82379/1541523"
+      ]
+    },
+    "tokendance/kling-image-4.0": {
+      "generation": "tokendance-kling-image-4.0",
+      "editing": null,
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://tokendance.space/models/kling-image-4.0",
+        "https://tokendance.space/gateway/v1/models",
+        "https://tokendance.space/docs/protocol-kling-image-generation.md",
+        "https://klingai.com/document-api/api/image/4-0/image-generation.md"
+      ]
+    },
+    "tokendance/kling-image-4.0-long-image": {
+      "generation": "tokendance-kling-image-4.0-long-image",
+      "editing": null,
+      "reviewedAt": "2026-11-30",
+      "sources": [
+        "https://tokendance.space/models/kling-image-4.0-long-image",
+        "https://tokendance.space/gateway/v1/models",
+        "https://tokendance.space/docs/protocol-kling-long-image-generation.md",
+        "https://klingai.com/document-api/api/image/4-0/long-image-generation.md"
+      ]
     }
   }
 }

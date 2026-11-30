@@ -1,6 +1,5 @@
 ARG PAPERBANANA_CODE_SHA=unreleased
 FROM node:24-bookworm-slim AS build
-ARG PAPERBANANA_CODE_SHA
 
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -19,6 +18,11 @@ COPY packages/types/src packages/types/src
 COPY packages/figure-taxonomy/src packages/figure-taxonomy/src
 RUN pnpm --filter @paperbanana/paperbanana-api build
 RUN pnpm --filter @paperbanana/paperbanana-api deploy --prod --legacy /opt/paperbanana-api
+# Keep local workspace packages and pnpm metadata with the application.
+RUN cd /opt/paperbanana-api/node_modules && mv .pnpm /opt/registry-packages && mkdir .pnpm && \
+    mv /opt/registry-packages/*@file+* /opt/registry-packages/lock.yaml .pnpm/
+RUN mv /opt/paperbanana-api/assets /opt/core-assets
+ARG PAPERBANANA_CODE_SHA
 RUN printf '%s' "$PAPERBANANA_CODE_SHA" | grep -Eq '^[0-9a-f]{40}$' && printf '{"codeSha":"%s"}\n' "$PAPERBANANA_CODE_SHA" > /opt/paperbanana-api/build-provenance.json && chmod 0444 /opt/paperbanana-api/build-provenance.json
 
 FROM node:24-bookworm-slim AS runtime
@@ -26,6 +30,8 @@ FROM node:24-bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-impress libreoffice-writer fontconfig && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 WORKDIR /app
+COPY --from=build --chown=node:node /opt/registry-packages/ ./node_modules/.pnpm/
+COPY --from=build --chown=node:node /opt/core-assets/ ./assets/
 COPY --from=build --chown=node:node /opt/paperbanana-api/ ./
 RUN node assets/svg-review/smoke.cjs
 RUN node assets/material-reader/smoke.mjs

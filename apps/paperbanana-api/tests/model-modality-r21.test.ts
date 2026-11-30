@@ -5,6 +5,7 @@ import details from '../../../packages/api/src/provider-model-details.js'
 import { exactModelDetails, normalizeCatalogModel, mergeCatalogRows } from '../../../packages/api/src/provider-catalog.js'
 import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
 import { assertTokenDanceFacts, tokenDanceSnapshot } from '../../../test-support/tokendance-modality-assertions.mjs'
+import { priorTokenDanceModels } from '../../../test-support/tokendance-runtime-r17.mjs'
 import { sourceIdentity } from '../../../packages/api/src/card-presentation.mjs'
 
 test('R21 Core exact channel specifications leave the base/vendor archive intact', () => {
@@ -29,9 +30,9 @@ test('R21 real Core modelRegistry objects preserve channel facts through all enr
       return Response.json({ data: tokenDanceSnapshot.data })
     })
     const result = await runtime.legacy.modelRegistry({ provider: 'tokendance' })
-    const models = result.providers.tokendance.models
+    const models = priorTokenDanceModels(result.providers.tokendance.models)
     assert.equal(models.length, 71)
-    const find = (id: string) => models.find((model: any) => model.id === id)
+    const find = (id: string) => { const model = models.find(model => model.id === id); assert.ok(model, id); return model }
     assertTokenDanceFacts((id: string) => find(id).auditSpecifications)
     assertTokenDanceFacts((id: string) => ({ fields: find(id).specificModelSpecifications.modalityFacts }))
     assertTokenDanceFacts((id: string) => ({ fields: find(id).specifications.modalityFacts }))

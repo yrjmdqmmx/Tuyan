@@ -21,7 +21,7 @@ test('batch 1 removes exactly 31 catalog identities and preserves every survivin
   assert.equal(removals.size, 31);
   assert.deepEqual(Object.fromEntries(['openai', 'siliconflow', 'antling'].map(p => [p, batch.remove.filter(r => r.provider === p).length])), { openai: 20, siliconflow: 8, antling: 3 });
   assert.equal(Object.keys(MODEL_AUDIT_DATA.removed).length, 178);
-  assert.equal(Object.values(catalog).reduce((sum, p) => sum + p.models.length, 0), 957);
+  assert.equal(Object.values(catalog).reduce((sum, p) => sum + p.models.length, 0), 982);
   // Main's static catalog omitted the display-only specification. Keep its exact hash
   // and independently lock the complete merged catalog to the surviving #251 rows.
   assert.equal(hash(november17Catalog), '009e4d21d27462aa062c53fcac0fab3dd98102115428e13a2ac1ab21ed90a9f5');
