@@ -3055,6 +3055,275 @@
       "verification": "catalog",
       "selectedProtocol": "openai:chat-completions",
       "vendorId": "minimax"
+    },
+    {
+      "id": "qwen4-max",
+      "name": "Qwen: Qwen4 Max",
+      "supported_protocols": [
+        "openai:chat-completions",
+        "openai:responses",
+        "anthropic:messages"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/qwen4-max",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "alibaba",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1794798058,
+      "description": "Qwen4-Max 是通义千问新一代旗舰多模态模型，融合文本生成、图片与视频理解及深度思考能力，适用于编程开发、办公、前端设计与复杂智能体任务。模型支持联网搜索、工具调用和结构化输出，兼容 OpenAI 与 Anthropic API，帮助开发者构建具备多模态理解与任务执行能力的智能应用",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "hy4",
+      "name": "Tencent: Hy4",
+      "supported_protocols": [
+        "openai:chat-completions",
+        "openai:responses",
+        "anthropic:messages"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/hy4",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "tencent",
+      "conflicts": [],
+      "context_length": 1024000,
+      "created": 1793885672,
+      "description": "Hy4 正式版整体相比 Hy4 preview 实现了全面大幅提升，尤其强化了Agent能力和各类长程和真实生产力任务的能力，并首次引入了视觉理解。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "hy4-flash",
+      "name": "Tencent: Hy4 Flash",
+      "supported_protocols": [
+        "openai:chat-completions",
+        "openai:responses",
+        "anthropic:messages"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/hy4-flash",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "tencent",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1795287288,
+      "description": "Hy4 flash 参数量约为旗舰的四分之一，在具备更便宜的定价同时，在日常任务上达到旗舰开源模型水平。适合编程辅助、Agent 工作流、文档与图表理解、日常办公等高频、规模化场景。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "ernie-5.5-flash-preview",
+      "name": "Baidu: ERNIE-5.5-Flash-Preview",
+      "supported_protocols": [
+        "openai:chat-completions"
+      ],
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/ernie-5.5-flash-preview",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "baidu",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1794374757,
+      "description": "ERNIE 5.5 Flash Preview是文心系列最新基础模型 ERNIE 5.5 Flash 的预览版本，全面优化了编程、智能体、知识工作、深度研究等方面能力。支持游戏开发、3D 建模、知识工作和 Agentic 视频创作等多种泛生产力场景，可以完成文档、表格和报告制作等办公任务，也能通过编写代码、调用工具完成视频剪辑与创作。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "qwen3.8-omni-flash",
+      "name": "Qwen: Qwen3.8 Omni Flash",
+      "supported_protocols": [
+        "openai:chat-completions"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/qwen3.8-omni-flash",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "alibaba",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1795748239,
+      "description": "Qwen 新一代原生全模态模型，支持 1M 长序列，可直接输入文本、图像、音频与视频，基于 Qwen3.8-Flash-Next 架构。模型面向真实生产力场景中的 Agent 能力：在具备编程、文本知识工作、GUI 操作等 Agentic 能力的同时，在以音视频为核心的Agentic应用例如视频剪辑、音乐视频创作、影视制作与解说、音视频到图文摘要、音视频对话等需要综合处理文本、图像、音频和视频的工作流上取得了显著的效果。支持 2 通道与 4 通道空间音频解析，兼容 DashScope 与 OpenAI 协议，建议安装配套的 Qwen-MM-Plugins，便于 Agent 框架接入原生多模态能力。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "seedream-5.5",
+      "name": "ByteDance Seed: Seedream 5.5",
+      "supported_protocols": [
+        "ark:image-generations"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "roles": [
+        "image",
+        "refine"
+      ],
+      "selectedProtocol": "ark:image-generations",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/seedream-5.5",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "bytedance",
+      "conflicts": [],
+      "created": 1794496259,
+      "description": "Doubao-Seedream-5.5 面向专业内容生产，主打精准编辑与多轮稳定性，强化真实场景、多图融合、小字和多语言文字渲染；原生支持透明背景，可拆分各元素与文字图层，便于合成、改字、模板复用。",
+      "context_length": 0,
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "kling-image-4.0",
+      "name": "Kling: Image 4.0",
+      "supported_protocols": [
+        "kling:image-generation"
+      ],
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "selectedProtocol": "kling:image-generation",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/kling-image-4.0",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "klingai",
+      "conflicts": [],
+      "created": 1795164562,
+      "description": "kling 生图",
+      "context_length": 0,
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "kling-image-4.0-long-image",
+      "name": "Kling: Image 4.0 Long Image",
+      "supported_protocols": [
+        "kling:long-image-generation"
+      ],
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "selectedProtocol": "kling:long-image-generation",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/kling-image-4.0-long-image",
+      "reviewedAt": "2026-11-30",
+      "verification": "catalog",
+      "vendorId": "klingai",
+      "conflicts": [],
+      "created": 1795170029,
+      "description": "Kling 4.0 长图生成",
+      "context_length": 0,
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
     }
   ],
   "directoryCheckedAt": "2026-10-26"

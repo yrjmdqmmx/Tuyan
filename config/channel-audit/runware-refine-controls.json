@@ -1174,5 +1174,47 @@
     "autoAspectRatio": "1:1",
     "checkedAt": "2026-10-09",
     "source": "https://runware.ai/docs/models/ideogram-4-5"
+  },
+  "runware/ideogram:4.6@0": {
+    "version": 1,
+    "maxImages": 4,
+    "minImages": 1,
+    "sourceCounts": true,
+    "mask": false,
+    "maskRequired": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "singleImageInheritsSize": false,
+    "autoAspectRatio": "1:1",
+    "checkedAt": "2026-11-30",
+    "source": "https://runware.ai/docs/models/ideogram-4-6"
+  },
+  "runware/ideogram:4.6@precise-edit": {
+    "version": 1,
+    "maxImages": 4,
+    "minImages": 1,
+    "sourceCounts": true,
+    "mask": true,
+    "maskRequired": false,
+    "maskWithReferences": true,
+    "structured": null,
+    "singleImageInheritsSize": true,
+    "autoAspectRatio": null,
+    "checkedAt": "2026-11-30",
+    "source": "https://runware.ai/docs/models/ideogram-4-6-precise-edit"
+  },
+  "runware/klingai:kling-image@4.0": {
+    "version": 1,
+    "maxImages": 3,
+    "minImages": 1,
+    "sourceCounts": true,
+    "mask": false,
+    "maskRequired": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "singleImageInheritsSize": false,
+    "autoAspectRatio": "1:1",
+    "checkedAt": "2026-11-30",
+    "source": "https://runware.ai/docs/models/klingai-image-4-0"
   }
 }

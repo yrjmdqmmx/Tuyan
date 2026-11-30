@@ -148,14 +148,14 @@ export async function tokenDanceChat(fetcher: typeof fetch, model: string, key: 
 }
 
 export function tokenDanceImageBody(model: string, prompt: string, size: string, images: string[] = []) {
-  tokenDanceModel(model, 'image')
-  const pro = model === 'seedream-5.0-pro'
+  if (!tokenDanceModel(model, 'image').protocols.includes('ark:image-generations')) throw tokenDanceInputError('此型号不支持方舟生图协议。')
+  const pro = model === 'seedream-5.0-pro' || model === 'seedream-5.5'
   if (images.length > (pro ? 10 : 14)) throw tokenDanceInputError('Seedream 参考图数量超出该型号限制。')
   const presets = pro ? ['1K', '1.5K', '2K'] : ['2K', '3K', '4K']
   if (!presets.includes(size)) {
     if (!/^\d+x\d+$/.test(size)) throw tokenDanceInputError('Seedream 尺寸格式无效。')
     const [w, h] = size.split('x').map(Number), pixels = w * h
-    if (w < 1 || h < 1 || Math.max(w / h, h / w) > 16 || pixels < (pro ? 921600 : 3686400) || pixels > (pro ? 4624220 : 16777216)) throw tokenDanceInputError('Seedream 尺寸超出该型号边界。')
+    if (w < 1 || h < 1 || Math.max(w / h, h / w) > 16 || pixels < (pro ? 921600 : 3686400) || pixels > (model === 'seedream-5.5' ? 8294400 : pro ? 4624220 : 16777216)) throw tokenDanceInputError('Seedream 尺寸超出该型号边界。')
   }
   if (!prompt.trim() || prompt.length > 20000) throw tokenDanceInputError('Seedream 提示词为空或过长。')
   return { model, prompt, size, response_format: 'b64_json', output_format: 'png', watermark: false, ...(pro ? {} : { sequential_image_generation: 'disabled', stream: false }), ...(images.length ? { image: images } : {}) }

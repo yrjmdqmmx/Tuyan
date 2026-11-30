@@ -7,6 +7,7 @@ exports.getModelIndex = getModelIndex;
 exports.getModelLabel = getModelLabel;
 exports.readPickerIndex = readPickerIndex;
 exports.readDatasetBoolean = readDatasetBoolean;
+const aspect_ratios_1 = require("./aspect-ratios");
 const model_presentation_1 = require("./model-presentation");
 const static_model_catalog_1 = require("./static-model-catalog");
 // 模型常量与 apps/web/src/constants.js 保持同步（SYNC.md 2026-06-08 起 bailian 为官方真实模型）。
@@ -537,7 +538,8 @@ exports.RESOLUTION_OPTIONS = [
     { label: '2K（高清）', value: '2K' },
     { label: '3K', value: '3K' },
     { label: '4K（超清）', value: '4K' },
-    { label: '原生尺寸', value: 'auto' },
+    { label: '8K', value: '8K' },
+    { label: (0, aspect_ratios_1.resolutionLabel)('auto'), value: 'auto' },
 ];
 // 不同图像生成模型支持的清晰度子集，与 apps/web/src/constants.js 的 supportedResolutions 同步。
 function supportedResolutions(provider, imageModel) {

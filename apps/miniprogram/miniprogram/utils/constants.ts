@@ -1,3 +1,4 @@
+import { resolutionLabel } from './aspect-ratios'
 import { MODEL_CHANNEL_LABELS } from './model-presentation'
 import { EXTENDED_MODEL_CHANNELS, STATIC_MODEL_REGISTRY } from './static-model-catalog'
 import type { OutputFormat } from './job-assets'
@@ -6,7 +7,7 @@ import type { ReferenceImageMode } from './reference-mode'
 export type ProviderId = 'bailian' | 'openrouter' | 'gemini' | 'openai' | 'ark' | 'deepseek' | 'kimi' | 'zhipu' | 'siliconflow' | 'anthropic' | 'recraft' | 'xai' | 'bfl' | 'stability' | 'ideogram' | 'minimax' | 'mistral' | 'together' | 'fireworks' | 'fal' | 'replicate' | 'runware' | 'tokenhub' | 'xiaomi' | 'sensenova' | 'stepfun' | 'qianfan' | 'iflytek' | 'longcat' | 'antling' | 'novita' | 'tokendance'
 export type ConfigurationMode = 'simple' | 'advanced'
 export type FeedbackCategory = 'bug' | 'feature' | 'experience' | 'other'
-export type ImageSize = '512' | '1K' | '1.5K' | '2K' | '3K' | '4K' | 'auto'
+export type ImageSize = '512' | '1K' | '1.5K' | '2K' | '3K' | '4K' | '8K' | 'auto'
 export type RetrievalSetting = 'none' | 'auto' | 'random' | 'manual'
 
 export interface ModelOption {
@@ -577,7 +578,8 @@ export const RESOLUTION_OPTIONS: { label: string; value: ImageSize }[] = [
   { label: '2K（高清）', value: '2K' },
   { label: '3K', value: '3K' },
   { label: '4K（超清）', value: '4K' },
-  { label: '原生尺寸', value: 'auto' },
+  { label: '8K', value: '8K' },
+  { label: resolutionLabel('auto'), value: 'auto' },
 ]
 
 // 不同图像生成模型支持的清晰度子集，与 apps/web/src/constants.js 的 supportedResolutions 同步。

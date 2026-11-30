@@ -54,6 +54,49 @@
         "image"
       ],
       "notes": "文本与图片输入、文本输出；图片经本地读取后使用 Base64 Data URL，图研最多3张、4MiB/张、12MiB合计；音视频和工具未接入。真实调用未验证。"
+    },
+    "kimi-k3.1-pro-prime": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models",
+        "https://help.aliyun.com/zh/model-studio/prime-mode.md",
+        "https://help.aliyun.com/zh/model-studio/kimi-api",
+        "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "北京业务空间，使用渠道默认思考参数。"
+    },
+    "Xing/Xing4.1-Preview": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/xing-4-1-preview-by-xing",
+        "https://help.aliyun.com/zh/model-studio/xing"
+      ],
+      "productInputModalities": [
+        "text"
+      ],
+      "notes": "北京业务空间，使用渠道默认思考参数。"
+    },
+    "vidu/viduq3.1-fast_reference2image": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/viduq3-1-fast-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference.md"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "北京业务空间，异步任务生成单张图片。"
     }
   }
 }

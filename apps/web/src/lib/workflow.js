@@ -82,7 +82,7 @@ export function workflowRequiredRoles(body, maxCriticRounds = Number(body.maxCri
     const roles = new Set(['main']);
     if (body.action === 'refineImage' || body.generationPath === 'model-v1' && body.outputFormat !== 'svg' || body.taskName !== 'plot' && (body.outputFormat !== 'svg' && !body.figurePanels?.length || workflowNativeVector(body)))
         roles.add('image');
-    if (!body.figureTypeId && body.taskName === 'plot' && ['1.5K', '2K', '3K', '4K'].includes(body.imageSize) && body.imageRefineMode === 'direct-edit')
+    if (!body.figureTypeId && body.taskName === 'plot' && ['1.5K', '2K', '3K', '4K', '8K'].includes(body.imageSize) && body.imageRefineMode === 'direct-edit')
         roles.add('image');
     if (workflowVisionRequirements(current).length && normalizeVisionMode(body.visionMode) === 'assist' && !(workflowPipeline(body) === 'vanilla' && body.taskName !== 'plot' && body.action !== 'refineImage' && body.referenceImageMode === 'main_model'))
         roles.add('vision');
@@ -101,7 +101,7 @@ export function workflowCallEstimate(body) {
     const assistant = normalizeVisionMode(body.visionMode) === 'assist';
     const referenceAssistant = assistant && !(pipeline === 'vanilla' && !plot && body.referenceImageMode === 'main_model');
     const perReview = assistant ? 2 : 1;
-    const enhancement = plot && !body.figureTypeId && ['1.5K', '2K', '3K', '4K'].includes(body.imageSize) && body.imageRefineMode === 'direct-edit' ? 1 : 0;
+    const enhancement = plot && !body.figureTypeId && ['1.5K', '2K', '3K', '4K', '8K'].includes(body.imageSize) && body.imageRefineMode === 'direct-edit' ? 1 : 0;
     const initial = (plot && body.figureTypeId ? 1 : 2) + (pipeline === 'full' ? 1 : 0) + enhancement;
     const uploaded = Boolean(body.referenceImages?.length);
     const shared = (uploaded && (referenceAssistant || body.generationPath === 'model-v1') ? 1 : 0) + ((body.generationPath === 'model-v1' || !uploaded) && body.retrievalSetting === 'auto' ? 1 : 0);
