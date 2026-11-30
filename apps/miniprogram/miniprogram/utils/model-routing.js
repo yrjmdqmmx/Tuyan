@@ -65,7 +65,7 @@ function requiredCreateRouteRoles(body, maxCriticRounds) {
         roles.push('main');
     if ((outputFormat === 'png' || nativeVector) && taskName !== 'plot')
         roles.push('image');
-    if (taskName === 'plot' && ['1.5K', '2K', '3K', '4K'].includes(String(body.imageSize)) && body.imageRefineMode === 'direct-edit')
+    if (taskName === 'plot' && ['1.5K', '2K', '3K', '4K', '8K'].includes(String(body.imageSize)) && body.imageRefineMode === 'direct-edit')
         roles.push('image');
     const references = Array.isArray(body.referenceImages) ? body.referenceImages : [];
     if (references.length)

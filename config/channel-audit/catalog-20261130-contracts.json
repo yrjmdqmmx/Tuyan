@@ -1963,6 +1963,40 @@
     "roles": [
       "image"
     ],
-    "productImageCap": 3
+    "productImageCap": 3,
+    "price": {
+      "source": "https://runware.ai/docs/models/klingai-image-4-0/schema.json",
+      "checkedAt": "2026-11-30T13:40:38+08:00",
+      "currency": "USD",
+      "amount": null,
+      "accountTariffConfirmed": false,
+      "quote": {
+        "rates": [
+          {
+            "amount": 0.063,
+            "unit": "output",
+            "label": "Image · 2K",
+            "display": "$0.063 per image"
+          },
+          {
+            "amount": 0.094,
+            "unit": "output",
+            "label": "Image · 4K",
+            "display": "$0.094 per image"
+          },
+          {
+            "amount": 0.157,
+            "unit": "output",
+            "label": "Image · 8K",
+            "display": "$0.157 per image"
+          },
+          {
+            "amount": 0.003,
+            "unit": "inputImage",
+            "display": "$0.003 per input image"
+          }
+        ]
+      }
+    }
   }
 }

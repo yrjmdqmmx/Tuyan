@@ -4767,7 +4767,8 @@
     "editing": {
       "endpoint": "/v1",
       "sizeMode": "dimensions",
-      "maxPromptLength": 2500
+      "maxPromptLength": 2500,
+      "maxSourceBytes": 31457280
     }
   }
 }

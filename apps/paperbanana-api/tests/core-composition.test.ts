@@ -1256,7 +1256,7 @@ test('refinement rejects noncanonical image sizes before persistence or provider
     return Response.json({ output_image: { data: onePixelPngBase64, mime_type: 'image/png' } })
   })
   try {
-    for (const imageSize of ['8K', '', null, false, 0]) {
+    for (const imageSize of ['8K', '16K', '', null, false, 0]) {
       const result = await invokeTrusted(legacy, {
         request: { method: 'POST' },
         body: {
@@ -1268,7 +1268,12 @@ test('refinement rejects noncanonical image sizes before persistence or provider
         headers: {}, response: { setHeader() {}, status() {} },
       })
       await legacy.drainJobAdmission()
-      assert.deepEqual(result, { code: 400, error: 'Invalid imageSize. Must be 512, 1K, 1.5K, 2K, 3K, 4K, or auto.' }, String(imageSize))
+      if (imageSize === '8K') {
+        assert.equal(result.code, 400)
+        assert.equal(result.businessCode, 'IMAGE_SIZE_UNSUPPORTED')
+      } else {
+        assert.deepEqual(result, { code: 400, error: 'Invalid imageSize. Must be 512, 1K, 1.5K, 2K, 3K, 4K, 8K, or auto.' }, String(imageSize))
+      }
     }
     assert.equal(state.inserts.length, 0)
     assert.equal(providerCalls, 0)
