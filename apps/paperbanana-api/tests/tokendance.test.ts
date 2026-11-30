@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { memoryDb } from '../../../test-support/memory-db.mjs'
 import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { assertRemoved } from './helpers/catalog-retirements.js'
 import { createTokenDanceService, tokenDanceCipher } from '../src/tokendance-service.js'
 import { createProviderWorkflow } from '../src/provider-workflow.js'
 import { TOKENDANCE_APP_URL, TokenDanceError, tokenDanceAmount, tokenDanceBalance, tokenDanceChat, tokenDanceChatBody, tokenDanceImageBody, tokenDanceResponse, tokenDanceFailure } from '../../../packages/api/src/tokendance.js'
@@ -16,12 +17,12 @@ const { STATIC_MODEL_REGISTRY: web } = createRequire(import.meta.url)('../../web
 const sizes = JSON.parse(readFileSync(new URL('../../../config/image-size-contracts.json', import.meta.url), 'utf8'))
 const secret = Buffer.alloc(32, 37).toString('base64')
 
-test('all 103 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {
-  assert.equal(catalog.models.length, 103)
-  assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 103)
+test('all 102 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {
+  assert.equal(catalog.models.length, 102)
+  assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 102)
   const included = catalog.models.filter((m: any) => m.roles.length)
-  assert.equal(included.length, 72)
-  for (const [role, count] of Object.entries({ main: 70, vision: 28, image: 2, optimize: 70, refine: 2 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
+  assert.equal(included.length, 71)
+  for (const [role, count] of Object.entries({ main: 69, vision: 28, image: 2, optimize: 69, refine: 2 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
   // Mini Program synchronization and verification are explicitly deferred this round.
   assert.deepEqual(TOKENDANCE_MODELS.filter(m => m.roles.length).map(m => m.id).sort(), included.map((m: any) => m.id).sort())
   for (const model of catalog.models) {
@@ -285,7 +286,7 @@ test('headless authorization, reconnecting a pending order, complete erasure and
 test('real legacy adapters dispatch every eligible text and vision ID plus both Seedream generation/edit protocols', async (t) => {
   // Wire coverage at the audit date; retirement boundaries have separate tests.
   t.mock.method(Date, 'now', () => Date.parse('2026-10-09T00:00:00Z'))
-  const runtime = await createRefineRuntime()
+  const runtime = await createRefineRuntime({ startServer: false })
   const requests: any[] = []
   try {
     runtime.legacy.configureRuntimeFetch(async (url: any, init: any = {}) => {
@@ -301,7 +302,8 @@ test('real legacy adapters dispatch every eligible text and vision ID plus both 
       if (model.roles.includes('vision')) assert.equal(await runtime.legacy.callVisionModel('tokendance', model.id, 'fixture', 'm', 'c', [{ url: 'https://example.com/figure.png' }]), 'scientific text')
       if (model.roles.includes('image')) for (const source of ['', 'data:image/png;base64,' + runtime.image.toString('base64')]) assert.ok(await runtime.legacy.callImageModel('tokendance', model.id, 'fixture', 'figure', '16:9', source, '2K', true))
     }
-    assert.equal(requests.length, 102)
+    assertRemoved('tokendance', 'deepseek-v4-flash')
+    assert.equal(requests.length, 101, 'retiring tokendance/deepseek-v4-flash removes one text request, leaving 69 text, 28 vision and 4 Seedream requests')
     for (const { url, init } of requests) { assert.equal(init.headers['X-App-URL'], TOKENDANCE_APP_URL); assert.ok(url.startsWith('https://tokendance.space/gateway/')); assert.equal('models' in JSON.parse(init.body), false) }
   } finally { await runtime.close() }
 })

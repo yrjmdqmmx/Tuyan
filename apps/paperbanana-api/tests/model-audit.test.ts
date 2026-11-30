@@ -32,6 +32,28 @@ test('scheduled notices change at the stated date and serverless restrictions ar
   assert.equal(auditedModelLifecycle('openai','unresolved'),null)
   assert.equal(auditedModelSpecs('openai','unresolved').unverified,true)
 })
+test('November 30 scheduled text routes reject execution at their cutoffs before transport', async t => {
+  const runtime = await createRefineRuntime({startServer:false})
+  const clock = t.mock.method(Date, 'now')
+  let calls = 0
+  try {
+    runtime.legacy.configureRuntimeFetch(async () => { calls++; throw Error('Unexpected transport') })
+    for (const [provider, id, cutoff] of [
+      ['gemini', 'gemini-2.5-pro', '2026-12-01T08:00:00+08:00'],
+      ['siliconflow', 'XingChenAGI/Xing4.0-29B', '2026-12-04T08:00:00+08:00'],
+      ['runware', 'openai:gpt@5-mini', '2026-12-11T08:00:00+08:00'],
+    ]) {
+      const stop = Date.parse(cutoff)
+      clock.mock.mockImplementation(() => stop - 1)
+      assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))
+      clock.mock.mockImplementation(() => stop)
+      await assert.rejects(runtime.legacy.callTextModel(provider, id, 'fixture', 'system', 'prompt'),
+        (error: any) => error.businessCode === 'MODEL_UNAVAILABLE' && error.requestState === 'not_sent'
+          && /原型号已不可用，请重新选择/.test(error.message))
+    }
+    assert.equal(calls, 0)
+  } finally { await runtime.close() }
+})
 test('new text models use existing adapters with exact IDs; image additions stay disabled without size evidence', async () => {
   const runtime:any=await createRefineRuntime({startServer:false})
   const calls:{url:string,body:any}[]=[]
@@ -105,7 +127,7 @@ test('batch 1 removed identities retain evidence and reject saved routes before 
   const runtime:any = await createRefineRuntime({startServer:false}); let calls = 0
   try {
     runtime.legacy.configureRuntimeFetch(async () => { calls++; throw Error('No transport for removed models') })
-    for (const [provider, id] of [['openai','o1'], ['antling','Ling-2.6-1T'], ['antling','Ling-2.6-flash'], ['antling','Ring-2.6-1T'], ['siliconflow','Pro/zai-org/GLM-5.1'], ['ark', 'doubao-seed-1-6-250615'], ['bailian', 'qwen3-max'], ['runware', 'openai:1@1'], ['qianfan', 'ernie-5.0'], ...['MiniMax-M2.5','MiniMax-M2.5-highspeed','MiniMax-M2.7','MiniMax-M2.7-highspeed'].map(id=>['minimax',id])]) {
+    for (const [provider, id] of [['xai', 'grok-build-0.1'], ['together', 'MiniMaxAI/MiniMax-M3'], ['openai','o1'], ['antling','Ling-2.6-1T'], ['antling','Ling-2.6-flash'], ['antling','Ring-2.6-1T'], ['siliconflow','Pro/zai-org/GLM-5.1'], ['ark', 'doubao-seed-1-6-250615'], ['bailian', 'qwen3-max'], ['runware', 'openai:1@1'], ['qianfan', 'ernie-5.0'], ...['MiniMax-M2.5','MiniMax-M2.5-highspeed','MiniMax-M2.7','MiniMax-M2.7-highspeed'].map(id=>['minimax',id])]) {
       assert.equal(auditedModelLifecycle(provider,id),null)
       const removed = removedModel(provider,id)
       assert.ok(removed)

@@ -86,7 +86,30 @@ test('Ant Ling saved bindings round-trip after the exact deadline while new ones
   for(const model of before.models) await assert.rejects(store.put('owner',{...retained,models:[...retained.models,{...model,id:'new'}]}),e=>e.businessCode==='MODEL_UNAVAILABLE'&&e.replacement==='Ling-3.1-flash');
 });
 
-for (const [provider, modelId] of [['openai', 'o1'], ['antling', 'Ling-2.6-1T'], ['ark', 'doubao-seed-1-6-250615'], ['bailian', 'qwen3-max'], ['runware', 'openai:1@1'], ['qianfan', 'ernie-5.0'], ['qianfan', 'qwen-image'], ...['MiniMax-M2.5','MiniMax-M2.5-highspeed','MiniMax-M2.7','MiniMax-M2.7-highspeed'].map(id => ['minimax',id])]) {
+test('November 30 scheduled bindings survive their cutoffs and reject new copies', async t => {
+  const clock = t.mock.method(Date, 'now');
+  const store = createModelLibraryStore({db:memoryDb(), secret:'isolated-test-only'});
+  for (const [provider, modelId, cutoff] of [
+    ['gemini', 'gemini-2.5-pro', '2026-12-01T08:00:00+08:00'],
+    ['siliconflow', 'XingChenAGI/Xing4.0-29B', '2026-12-04T08:00:00+08:00'],
+    ['runware', 'openai:gpt@5-mini', '2026-12-11T08:00:00+08:00'],
+  ]) {
+    const stop = Date.parse(cutoff);
+    clock.mock.mockImplementation(() => stop - 1);
+    const connection = {id:'c', provider, scope:'browser', label:'Saved'};
+    const model = {id:'original', connectionId:'c', modelId};
+    const before = await store.put(provider, {revision:0, intent:'add', connections:[connection], models:[model]});
+    clock.mock.mockImplementation(() => stop);
+    const retained = await store.put(provider, before);
+    assert.deepEqual(retained.models, before.models);
+    await assert.rejects(store.put(provider, {
+      ...retained, intent:'add', models:[...retained.models, {...model, id:'copy'}],
+    }), error => error.businessCode === 'MODEL_UNAVAILABLE' && /原型号已不可用，请重新选择/.test(error.message));
+    assert.deepEqual(await store.get(provider), retained);
+  }
+});
+
+for (const [provider, modelId] of [['xai', 'grok-build-0.1'], ['together', 'MiniMaxAI/MiniMax-M3'], ['openai', 'o1'], ['antling', 'Ling-2.6-1T'], ['ark', 'doubao-seed-1-6-250615'], ['bailian', 'qwen3-max'], ['runware', 'openai:1@1'], ['qianfan', 'ernie-5.0'], ['qianfan', 'qwen-image'], ...['MiniMax-M2.5','MiniMax-M2.5-highspeed','MiniMax-M2.7','MiniMax-M2.7-highspeed'].map(id => ['minimax',id])]) {
   test(`batch 1 gateway retains saved ${provider}/${modelId} and rejects new bindings`, async t => {
     t.mock.method(Date, 'now', () => Date.parse('2026-11-24T12:00:00+08:00'));
     const store = createModelLibraryStore({ db: memoryDb(), secret: 'isolated-test-only' });

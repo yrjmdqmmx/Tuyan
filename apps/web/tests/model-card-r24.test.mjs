@@ -7,7 +7,7 @@ import { modelCardSpecifications } from '../src/lib/modelCardSpecifications.js'
 import { removedModel } from '../src/lib/modelAudit.js'
 import { modelSourceRows } from '../src/lib/modelCardSources.js'
 import { ModelSpecifications } from '../src/components/ModelSpecifications.jsx'
-import { titleSourceRows } from '../../../packages/api/src/card-presentation.mjs'
+import { titleSourceRows, visibleSourceTitle } from '../../../packages/api/src/card-presentation.mjs'
 import { historicalChannelIds, modalityIconStates } from '../../../packages/api/src/modality-presentation.mjs'
 import pages from '../../../packages/api/src/card-data/tokendance-pages.json' with { type: 'json' }
 import fixture from '../../../test-support/fixtures/model-card-r24.json' with { type: 'json' }
@@ -38,7 +38,7 @@ test('R24 Web keeps retirement roles in the surviving reported cards and their d
   assert.equal(titleSourceRows([{url:fixture.noticeUrl,label:'渠道公告'}])[0].label, '下线公告 · 百炼 · 模型下线公告')
 })
 
-test('R24 Web scans all 968 cards for retirement labels and the exact seven historical hints', t => {
+test('R24 Web scans all 957 cards for retirement labels and the exact seven historical hints', t => {
   let cards = 0, notices = 0
   const historical = historicalChannelIds(pages)
   for (const [provider, entry] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of entry.models) {
@@ -46,7 +46,10 @@ test('R24 Web scans all 968 cards for retirement labels and the exact seven hist
     for (const row of modelSourceRows(card)) {
       const url = new URL(row.url)
       if (/deprecat|depreciat|retire|sunset|下线/i.test(decodeURIComponent(url.pathname)) || /aliyun\.com$/.test(url.hostname) && /^\/notice\/\d+/.test(url.pathname) || url.hostname === 'docs.x.ai' && url.pathname.startsWith('/developers/migration/') || card.lifecycleSources.includes(row.url)) {
-        assert.match(row.label, /^下线公告 · /, provider + '/' + model.id + ': ' + row.url); notices++
+        if (['https://docs.siliconflow.cn/docs/release-notes/overview','https://docs.mistral.ai/models','https://runware.ai/docs/changelog'].includes(row.url)) {
+          assert.equal(row.label, visibleSourceTitle(row.url), model.id)
+        } else assert.match(row.label, /^下线公告 · /, provider + '/' + model.id + ': ' + row.url)
+        notices++
       }
     }
     for (const field of ['input', 'output']) for (const icon of modalityIconStates(card[field], card[field + 'Fact'], provider, model.id)) {
@@ -54,7 +57,7 @@ test('R24 Web scans all 968 cards for retirement labels and the exact seven hist
     }
     cards++
   }
-  assert.equal(cards, 968); assert.ok(notices > 3)
+  assert.equal(cards, 957); assert.ok(notices > 3)
   assert.deepEqual([...historical].sort(), fixture.historicalIds)
   assert.deepEqual([...historicalChannelIds(pages)].sort(), fixture.historicalIds)
   const missing = historicalChannelIds({...pages, ...fixture.syntheticPages})

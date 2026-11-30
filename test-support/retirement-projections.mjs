@@ -10,9 +10,11 @@ assert.equal(hash(bytes), '3f7a5c02f553cd9246c2584c8dd8a76e567775dd668818a698c05
 const {scopes, sources} = JSON.parse(gunzipSync(bytes))
 
 const november24 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261124.json.gz', import.meta.url))))
+const november30 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261130.json.gz', import.meta.url))))
+export const november30Projection = (scope, key) => november30[scope].find(row => row.key === key)
 export const november24Projection = (scope, key) => november24[scope].find(row => row.key === key)
 export function beforeNovember24(scope, rows) {
-  return restoreBatch({...rows}, november24[scope])
+  return restoreBatch(restoreBatch({...rows}, november30[scope]), november24[scope])
 }
 
 export function catalogBeforeNovember24(catalog) {
@@ -57,7 +59,7 @@ export function batchSourceRows(client, key, prior) {
   return structuredClone(change.after)
 }
 export function batchPrimary(key, fallback) {
-  return sources.web[key]?.after[0] || fallback
+  return november30Projection('web',key)?.after?.rows[0] || sources.web[key]?.after[0] || fallback
 }
 
 export function previousBatchSources(client, key, rows) {

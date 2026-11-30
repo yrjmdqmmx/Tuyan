@@ -9,17 +9,16 @@ import { modelMissingFromCatalog, modelRetiredFromCatalog, modelUnavailableForSe
 import { STATIC_MODEL_REGISTRY } from '../../web/src/lib/staticModelCatalog.js'
 const source = 'https://tokendance.space/gateway/v1/models'
 const live = JSON.parse(fs.readFileSync(new URL('../../../docs/model-catalog/2026-10-26-tokendance-public-models.json', import.meta.url), 'utf8'))
-const deepseekIds = ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'deepseek-v4-flash-0731', 'deepseek-v4-pro-0813', 'deepseek-v4-flash', 'deepseek-v4-pro'].sort()
+const deepseekIds = ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'deepseek-v4-flash-0731', 'deepseek-v4-pro-0813', 'deepseek-v4-pro'].sort()
 const absentIds = ['deepseek-chat-v3-0324', 'deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview']
 const visible = (registry: any) => registry.providers.tokendance.models.filter((m: any) => !modelMissingFromCatalog(registry, 'tokendance', m) && !modelRetiredFromCatalog(m))
 const deepseek = (registry: any) => visible(registry).filter((m: any) => m.id.startsWith('deepseek-')).map((m: any) => m.id).sort()
 
 test('R17 audited fallback shows five DeepSeek models, preserves historical IDs/defaults and does not relist absences on failure', () => {
   const registry = { providers: STATIC_MODEL_REGISTRY, unavailableProviders: { tokendance: '目录读取失败' } }
-  assert.deepEqual(deepseek(registry), deepseekIds.filter(id => id !== 'deepseek-v4-flash'))
+  assert.deepEqual(deepseek(registry), deepseekIds)
   const flash = registry.providers.tokendance.models.find((m: any) => m.id === 'deepseek-v4-flash')
-  assert.equal(flash.catalogPresence.status, 'absent')
-  assert.equal(flash.catalogPresence.checkedAt, '2026-11-09T11:43:00Z')
+  assert.equal(flash, undefined)
   for (const id of absentIds) {
     const m = registry.providers.tokendance.models.find((m: any) => m.id === id)
     assert.ok(m, 'historical ID retained: ' + id)
@@ -29,7 +28,7 @@ test('R17 audited fallback shows five DeepSeek models, preserves historical IDs/
   }
 })
 
-test('current 112-row directory yields six DeepSeek model cards and excludes tools/specialties/new unreviewed entries', async t => {
+test('current 112-row directory yields five DeepSeek model cards and excludes tools/specialties/new unreviewed entries', async t => {
   t.mock.method(Date, 'now', () => Date.parse('2026-10-26T08:00:00Z'))
   assert.equal(live.data.length, 112)
   assert.equal(live.data.filter((m: any) => m.id.startsWith('deepseek-')).length, 8)
@@ -42,9 +41,9 @@ test('current 112-row directory yields six DeepSeek model cards and excludes too
     })
     const registry = await runtime.invoke({ action: 'modelRegistry', provider: 'tokendance' })
     assert.deepEqual(deepseek(registry), deepseekIds)
-    assert.equal(visible(registry).length, 66)
+    assert.equal(visible(registry).length, 65)
     for (const id of ['mimo-v2.5', 'mimo-v2.5-pro']) assert.ok(!visible(registry).some((model: any) => model.id === id))
-    assert.equal(registry.catalogHealth.tokendance.unadaptedCount, 46)
+    assert.equal(registry.catalogHealth.tokendance.unadaptedCount, 47)
     for (const id of ['deepseek-fetch', 'deepseek-search', 'bocha-web-search', 'glm-ocr', 'qwen3.5-ocr', 'qwen-image-2.1-pro', 'seedream-5.0-flash']) {
       assert.equal(registry.providers.tokendance.models.some((m: any) => m.id === id), false, id)
     }

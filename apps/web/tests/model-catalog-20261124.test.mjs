@@ -8,25 +8,6 @@ import {modelCardSpecifications} from '../src/lib/modelCardSpecifications.js'
 import {auditedModelLifecycle,removedModel} from '../src/lib/modelAudit.js'
 import {modelOption} from '../src/workspace/workspaceModels.js'
 
-test('Gemini forwarding cards retain their request IDs across the provider switch', t => {
-  t.after(cleanup)
-  for (const now of ['2026-11-30T23:59:59+08:00','2026-12-01T00:00:00+08:00']) {
-    t.mock.method(Date,'now',() => Date.parse(now))
-    for (const [id,target] of [['gemini-2.5-pro','gemini-3.8-flash'],['gemini-2.5-flash','gemini-3.5-flash-lite']]) {
-      const model = catalog.gemini.models.find(m => m.id === id)
-      assert.equal(model.selectable,true)
-      assert.equal(removedModel('gemini',id),null)
-      assert.equal(auditedModelLifecycle('gemini',id),null)
-      const view = render(React.createElement(ModelSpecifications,{provider:'gemini',model}))
-      const notice = view.container.querySelector('.model-routing-notice')
-      assert.ok(notice.textContent.includes(target))
-      assert.match(notice.textContent,/2026-12-01.*计费/)
-      assert.equal(notice.querySelector('a').href,'https://ai.google.dev/gemini-api/docs/deprecations')
-      view.unmount()
-    }
-  }
-})
-
 test('the dated Gemini retirement badge follows the Shanghai cutoff', t => {
   t.after(cleanup)
   const id = 'gemini-3.1-flash-lite'
