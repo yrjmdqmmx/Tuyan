@@ -109,10 +109,11 @@ test('TokenDance versions, preview SKUs and snapshots retain their channel-speci
   assert.equal(deepseek[0].id, 'deepseek-v4.1-flash')
   assert.equal(deepseek[0].releasedAt, null, 'catalog creation timestamp is not a publication date')
   assert.equal(deepseek[0].lifecycle, 'preview')
+  const preview = deepseek.find((m: any) => m.id === 'deepseek-v4-pro')
+  assert.equal(preview.lifecycle, 'preview')
+  assert.equal(preview.releasedAt, '2026-04-24')
+  assert.equal(deepseek.some((m: any) => m.id === 'deepseek-v4-flash'), false)
   for (const id of ['deepseek-v4-pro', 'deepseek-v4-flash']) {
-    const preview = deepseek.find((m: any) => m.id === id)
-    assert.equal(preview.lifecycle, 'preview')
-    assert.equal(preview.releasedAt, '2026-04-24')
     assert.equal((presentRegistryModel('deepseek', { id, vendorId: 'deepseek' }) as any).releasedAt.startsWith('2026-0'), true)
   }
   for (const id of ['deepseek-v4-pro-0813', 'deepseek-v4-flash-0731', 'deepseek-chat-v3-0324']) assert.equal(deepseek.find((m: any) => m.id === id).releaseKind, 'snapshot')

@@ -15,6 +15,8 @@ const require = createRequire(import.meta.url)
 const mini = require('../apps/miniprogram/miniprogram/utils/model-registry.js')
 const audit = JSON.parse(fs.readFileSync(new URL('../config/model-version-audit.json', import.meta.url)))
 const get = (p,id) => registry[p].models.find(m => m.id === id)
+import november30Retirements from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
+const november30Removed = new Set(november30Retirements.remove.map(({provider, id}) => provider+'/'+id))
 const november24Removed = new Set(november24Retirements.remove.map(({provider, id}) => provider+'/'+id))
 
 test('all 760 historical identities retain their contracts or have exact reviewed changes', () => {
@@ -57,7 +59,7 @@ test('all 760 historical identities retain their contracts or have exact reviewe
     for (const prior of baseline.models) {
       const key = provider+'/'+prior.id
       const model = historical[provider].models.find(m => m.id === prior.id)
-      if (Object.hasOwn(MODEL_AUDIT_DATA.removed, key) && !november24Removed.has(key)) {
+      if (Object.hasOwn(MODEL_AUDIT_DATA.removed, key) && !november24Removed.has(key) && !november30Removed.has(key)) {
         assert.equal(model, undefined, key)
         removed.push(key)
         continue

@@ -37,7 +37,7 @@ test('Together corrected identity stays available through account refresh and se
   })
   const result=await r.legacy.readAccountModelCatalog({provider:'together',apiKeys:{together:'fixture'}})
   const current=result.providerRegistry.models.find((m:any)=>m.id===id)
-  assert.equal(current.selectable,true);assert.equal(current.expirationDate,null);assert.equal(current.expirationAt,undefined)
+  assert.equal(current.selectable,true);assert.equal(current.expirationDate,'2026-12-09');assert.equal(current.expirationAt,undefined)
   assert.equal(current.catalogReview,undefined);assert.equal(current.replacementModelId,'');assert.equal(current.verified,false)
   assert.deepEqual(current.roles,['main']);assert.equal(current.protocol,'openai-chat-completions')
   assert.equal(await r.legacy.callTextModel('together',id,'fixture','system','prompt'),'fixture-only')

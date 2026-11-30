@@ -7,7 +7,8 @@ import {expectedHumanUrl} from '../../../test-support/source-links-i3-r24.mjs'
 import { expectedTokenDanceSources } from '../../../test-support/card-review-r22.mjs'
 import { sourceTitle } from '../../../packages/api/src/card-presentation.mjs'
 import batch1 from '../../../config/channel-audit/retirements-20261117.json' with { type: 'json' }
-const batchNotice = (channel, id) => [...batch1.remove, ...batch1.upcoming].find(row => row.provider === channel && row.id === id)
+import november30 from '../../../config/channel-audit/retirements-20261130.json' with {type:'json'}
+const batchNotice = (channel, id) => [...november30.remove, ...november30.upcoming, ...batch1.remove, ...batch1.upcoming].find(row => row.provider === channel && row.id === id)
 import test, { afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -105,7 +106,7 @@ test('R22B all 74 cards require rendered pages and retain seven main vendor fall
         assert.deepEqual(modelCardSpecifications('tokendance', projection).sources, expectedTokenDanceSources(entry.id))
     }
   }
-  assert.deepEqual(rejected.sort(), ['deepseek-chat-v3-0324', 'deepseek-v3.2', 'deepseek-v4-flash', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview'].sort())
+  assert.deepEqual(rejected.sort(), ['deepseek-chat-v3-0324', 'deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview'].sort())
 })
 test('R12 filters every specified endpoint pattern, JSON evidence and redirected API destinations', () => {
   for (const path of ['/v1/models', '/v12/models/a', '/v3/models-list', '/gateway/v1/list', '/api/v1/list', '/a/api/v2/detail', '/openapi.json', '/models/a/schema.json', '/a%2Fapi%2Fv1%2Fb'])
@@ -278,7 +279,7 @@ test('R12D links retain current DOM coverage with the explicit R21 TokenDance pa
       assert.ok(!STATIC_MODEL_REGISTRY[row.channel].models.some(model => model.id === row.modelId))
       continue
     }
-    const expected = MODEL_AUDIT_DATA.removed[row.channel + '/' + row.modelId]?.sourceUrl || r21Url(row)
+    const expected = november30.upcoming.find(m => m.provider === row.channel && m.id === row.modelId)?.source || r21Url(row)
     assertLink(row.channel, entry, expected, modelSourceName(card, expected))
   }
 })

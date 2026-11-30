@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 const tokenDanceCatalog=JSON.parse(readFileSync(new URL('../../../config/tokendance/catalog.json',import.meta.url),'utf8'))
 import assert from 'node:assert/strict'
 import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {assertRemoved} from './helpers/catalog-retirements.js'
 import {THINKING_PROFILES} from '../../../packages/api/src/thinking-data.js'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 // @ts-expect-error Generated browser catalog is the independently checked model oracle.
@@ -68,7 +69,8 @@ test('every supported static text/vision identity reaches its actual adapter wit
 })
 
 test('actual image builders preserve quality/size while injecting documented native image thinking fields',async(t)=>{
-  const r:any=await createRefineRuntime();let snapshot:any,captured:any[],pending:any
+  t.mock.method(Date, 'now', () => Date.parse('2026-09-27T00:00:00Z'))
+  const r:any=await createRefineRuntime({startServer:false});let snapshot:any,captured:any[],pending:any
   try {
     r.legacy.configureProviderWorkflow({...r.workflow,active:()=>true,call:async(_d:any,fn:any)=>fn(),thinking:()=>snapshot,pending:async()=>pending,checkpoint:async(v:any)=>{pending=v},record:async()=>{}})
     r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
@@ -109,7 +111,8 @@ test('actual image builders preserve quality/size while injecting documented nat
       }catch(error:any){assert.fail(`${profile.provider}/${model}/image: ${String(error.message).slice(0,350)}`)}
     }
     assert.deepEqual(excluded,['fal/imagineart/imagineart-2.0-preview/text-to-image'])
-    assert.equal(identities,31,'only the explicitly removed fal identity leaves current adapter coverage')
+    assertRemoved('runware', 'imagineart:2.0@0')
+    assert.equal(identities,30,'retiring runware/imagineart:2.0@0 removes one of the 31 previously exercised image identities')
     t.diagnostic(`${identities} image generation and ${edits} eligible editing identities`)
   }finally{await r.close()}
 })

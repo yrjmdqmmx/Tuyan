@@ -1980,23 +1980,6 @@
         }
       },
       {
-        "id": "claude-sonnet-4-5-20250929",
-        "label": "claude-sonnet-4-5-20250929",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "anthropic-messages",
-        "availabilityNotes": "官方目录支持；访问权限以当前账号及接入地区为准。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "Anthropic",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.claude.com/docs/en/models/overview"
-        }
-      },
-      {
         "id": "claude-opus-5-5",
         "label": "Claude Opus 5.5",
         "roles": [
@@ -3271,38 +3254,6 @@
           "outputModalities": [
             "image"
           ]
-        }
-      },
-      {
-        "id": "grok-build-0.1",
-        "label": "grok-build-0.1",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-responses",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3
-        },
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.x.ai/docs/models/grok-build-0.1",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "us-east-1",
-            "us-west-2"
-          ],
-          "vendor": "xAI"
         }
       },
       {
@@ -10145,57 +10096,6 @@
         }
       },
       {
-        "id": "MiniMaxAI/MiniMax-M3",
-        "label": "Minimax M3",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3
-        },
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "MiniMaxAI"
-        }
-      },
-      {
-        "id": "Qwen/Qwen3.8-2.4T-A95B",
-        "label": "Qwen3.8-2.4T-A95B",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {},
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "Qwen"
-        }
-      },
-      {
         "id": "Qwen/Qwen3.7-Max",
         "label": "Qwen3.7 Max",
         "roles": [
@@ -10410,29 +10310,6 @@
             "text"
           ],
           "vendor": "deepseek-ai"
-        }
-      },
-      {
-        "id": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-        "label": "Llama 3.3 70B Instruct Turbo",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {},
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "meta-llama"
         }
       },
       {
@@ -18817,43 +18694,6 @@
         }
       },
       {
-        "id": "imagineart:2.0@0",
-        "label": "ImagineArt 2.0",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 4,
-          "imageGeneration": true,
-          "imageEditing": true,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "imagineart",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/imagineart-2-0",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2026-04-14"
-        }
-      },
-      {
         "id": "zai:glm@5.1",
         "label": "GLM-5.1",
         "roles": [
@@ -19024,66 +18864,6 @@
             "global-endpoint"
           ],
           "releasedAt": "2026-03-20"
-        }
-      },
-      {
-        "id": "minimax:m2.7@0",
-        "label": "MiniMax M2.7",
-        "roles": [
-          "main"
-        ],
-        "protocol": "runware-text",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "minimax",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/minimax-m2-7",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2026-03-18"
-        }
-      },
-      {
-        "id": "minimax:m2.7@highspeed",
-        "label": "MiniMax M2.7 Highspeed",
-        "roles": [
-          "main"
-        ],
-        "protocol": "runware-text",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "minimax",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/minimax-m2-7-highspeed",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2026-03-18"
         }
       },
       {
@@ -19869,42 +19649,6 @@
         }
       },
       {
-        "id": "imagineart:1.5-pro@0",
-        "label": "ImagineArt 1.5 Pro",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 1,
-          "imageGeneration": true,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "imagineart",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/imagineart-1-5-pro",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2026-01-15"
-        }
-      },
-      {
         "id": "runware:400@5",
         "label": "FLUX.2 [klein] 4B Base",
         "roles": [
@@ -20487,42 +20231,6 @@
             "global-endpoint"
           ],
           "releasedAt": "2025-11-20"
-        }
-      },
-      {
-        "id": "imagineart:1@5",
-        "label": "ImagineArt 1.5",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 1,
-          "imageGeneration": true,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "imagineart",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/imagineart-1-5",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2025-11-15"
         }
       },
       {
@@ -26653,16 +26361,14 @@
         "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog"
       },
       "gemini-2.5-pro": {
-        "routingNotice": {
-          "text": "2026-12-01 起，Google 将请求自动转发至 gemini-3.8-flash，按目标型号计费。",
-          "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
-        }
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-01",
+        "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
       },
       "gemini-2.5-flash": {
-        "routingNotice": {
-          "text": "2026-12-01 起，Google 将请求自动转发至 gemini-3.5-flash-lite，按目标型号计费。",
-          "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
-        }
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-01",
+        "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
       }
     },
     "deepseek": {
@@ -26685,14 +26391,30 @@
         "availabilityNotes": "原模型已退役；该历史 API ID 仍被接受，现由 V4.1 Flash 服务。保存的型号不自动改写。"
       }
     },
-    "siliconflow": {},
+    "siliconflow": {
+      "XingChenAGI/Xing4.0-29B": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-04",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/docs/release-notes/overview"
+      }
+    },
     "together": {
       "deepseek-ai/DeepSeek-V4-Pro-0813": {
-        "lifecycle": "stable",
-        "expirationDate": null,
-        "lifecycleSourceUrl": "https://docs.together.ai/docs/serverless/models",
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-09",
+        "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations",
         "replacementModelId": "",
-        "availabilityNotes": "2026-10-28 核对 Together 当前 Serverless 目录、专用接口文档与停服公告：此精确 ID 仍在列，未找到其停服公告；已清除误记的到期日期与替代建议。账户权限与真实推理未验证。"
+        "availabilityNotes": "官方公告停服日期为 2026-12-09。"
+      },
+      "thinkingmachines/Inkling": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-09",
+        "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations"
+      },
+      "openai/gpt-oss-120b": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-09",
+        "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations"
       }
     },
     "tokenhub": {
@@ -26737,20 +26459,55 @@
         "recommended": false,
         "disabledReason": "Runware 完整托管目录已不再提供 deepseek:v4@flash，单型号介绍及 schema 均返回 404；已暂停选择与调用，保留原配置。",
         "lifecycleSourceUrl": "https://runware.ai/docs/models/index.json"
+      },
+      "openai:gpt@5-mini": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog",
+        "replacementModelId": "openai:gpt@5.4-mini"
+      },
+      "openai:gpt@5-nano": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog",
+        "replacementModelId": "openai:gpt@5.4-nano"
+      },
+      "openai:gpt-image@2": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-02-10",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog"
       }
     },
     "mistral": {
       "zai-glm-5-3": {
         "lifecycle": "stable",
         "lifecycleSourceUrl": "https://docs.mistral.ai/resources/changelogs"
+      },
+      "mistral-large-2512": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-04-30",
+        "lifecycleSourceUrl": "https://docs.mistral.ai/models",
+        "replacementModelId": "mistral-large-4"
+      },
+      "mistral-medium-3-5": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-04-30",
+        "lifecycleSourceUrl": "https://docs.mistral.ai/models",
+        "replacementModelId": "mistral-large-4"
+      },
+      "mistral-medium-latest": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-04-30",
+        "lifecycleSourceUrl": "https://docs.mistral.ai/models",
+        "replacementModelId": "mistral-large-4"
       }
     },
     "anthropic": {
-      "claude-sonnet-4-5-20250929": {
+      "claude-opus-4-5-20251101": {
         "lifecycle": "legacy",
-        "expirationDate": "2026-11-30",
-        "replacementModelId": "claude-sonnet-5-5",
-        "lifecycleSourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+        "expirationDate": "2027-01-22",
+        "lifecycleSourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+        "replacementModelId": "claude-opus-5-5"
       }
     },
     "tokendance": {},

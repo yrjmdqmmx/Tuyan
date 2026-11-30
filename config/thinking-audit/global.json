@@ -32,7 +32,7 @@
       "fixed": 2
     },
     "anthropic": {
-      "staticModels": 12,
+      "staticModels": 11,
       "profiles": 12,
       "supported": 12,
       "unsupported": 0,
@@ -48,12 +48,12 @@
       "fixed": 1
     },
     "xai": {
-      "staticModels": 12,
-      "profiles": 12,
+      "staticModels": 11,
+      "profiles": 11,
       "supported": 6,
       "unsupported": 4,
       "unconfirmed": 0,
-      "fixed": 2
+      "fixed": 1
     },
     "mistral": {
       "staticModels": 16,
@@ -64,11 +64,11 @@
       "fixed": 0
     },
     "together": {
-      "staticModels": 48,
-      "profiles": 48,
-      "supported": 7,
+      "staticModels": 45,
+      "profiles": 45,
+      "supported": 5,
       "unsupported": 0,
-      "unconfirmed": 41,
+      "unconfirmed": 40,
       "fixed": 0
     },
     "fireworks": {
@@ -104,10 +104,10 @@
       "fixed": 0
     },
     "runware": {
-      "staticModels": 138,
-      "profiles": 138,
-      "supported": 30,
-      "unsupported": 108,
+      "staticModels": 133,
+      "profiles": 133,
+      "supported": 29,
+      "unsupported": 104,
       "unconfirmed": 0,
       "fixed": 0
     },
@@ -7974,42 +7974,6 @@
       }
     },
     {
-      "id": "global:xai:grok-build-0.1",
-      "provider": "xai",
-      "modelIds": [
-        "grok-build-0.1"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "fixed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Reasoning model identity is explicit, but no configurable effort list on its current model page; preserve provider behavior."
-      ],
-      "sourceUrls": [
-        "https://docs.x.ai/docs/models/grok-build-0.1",
-        "https://docs.x.ai/developers/model-capabilities/text/reasoning"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
       "id": "global:mistral:zai-glm-5-3",
       "provider": "mistral",
       "modelIds": [
@@ -8674,54 +8638,6 @@
       "statusReason": "image-parameters"
     },
     {
-      "id": "global:together:MiniMaxAI/MiniMax-M3",
-      "provider": "together",
-      "modelIds": [
-        "MiniMaxAI/MiniMax-M3"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "mode",
-          "label": "思考开关",
-          "type": "enum",
-          "values": [
-            false,
-            true
-          ],
-          "default": true,
-          "field": "reasoning.enabled"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning.enabled"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
       "id": "global:together:Qwen/Qwen-Image-2.0",
       "provider": "together",
       "modelIds": [
@@ -8840,71 +8756,6 @@
         "bodyRoot": "root"
       },
       "statusReason": "image-parameters"
-    },
-    {
-      "id": "global:together:Qwen/Qwen3.8-2.4T-A95B",
-      "provider": "together",
-      "modelIds": [
-        "Qwen/Qwen3.8-2.4T-A95B"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "field": "reasoning_effort",
-          "default": "xhigh",
-          "values": [
-            "low",
-            "high",
-            "xhigh"
-          ]
-        }
-      ],
-      "requestMappings": [
-        {
-          "key": "effort",
-          "field": "reasoning_effort",
-          "encoding": "identity",
-          "wireValues": [
-            "low",
-            "high",
-            "xhigh"
-          ]
-        }
-      ],
-      "constraints": {
-        "neverIncreaseOutputBudget": true,
-        "thinkingCannotDisable": true
-      },
-      "conflicts": [],
-      "notes": [
-        "Together 精确型号页规定 reasoning_effort：['low', 'high', 'xhigh']。按型号专页细化通用 Chat schema 的 low/medium/high 枚举；不推导其他型号。",
-        "未选强度不发参数；不把示例、评测的最大档位设为默认，不改变 max_tokens、采样或思考开关。 官方明确思考始终开启，默认 xhigh。"
-      ],
-      "sourceUrls": [
-        "https://www.together.ai/models/qwen3-8-max",
-        "https://docs.together.ai/reference/chat-completions.md"
-      ],
-      "checkedAt": "2026-10-17",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
     },
     {
       "id": "global:together:Qwen/Qwen3.8-Flash",
@@ -10452,41 +10303,6 @@
         "bodyRoot": "root"
       },
       "statusReason": "image-parameters"
-    },
-    {
-      "id": "global:together:meta-llama/Llama-3.3-70B-Instruct-Turbo",
-      "provider": "together",
-      "modelIds": [
-        "meta-llama/Llama-3.3-70B-Instruct-Turbo"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Together current reasoning guide does not confirm this exact ID and wire control; original developer capabilities are not copied into Together."
-      ],
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
     },
     {
       "id": "global:together:meta-models/Muse-Glimmer-30B",
@@ -19411,55 +19227,6 @@
       }
     },
     {
-      "id": "global:runware:imagineart:2.0@0",
-      "provider": "runware",
-      "modelIds": [
-        "imagineart:2.0@0"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "high",
-            "low"
-          ],
-          "default": "high",
-          "field": "settings.thinkingLevel"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "AIR identity and field vocabulary are Runware-specific; do not substitute original vendor fields/defaults."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-2-0"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "settings.thinkingLevel"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation",
-        "editing"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
       "id": "global:runware:zai:glm@5.1",
       "provider": "runware",
       "modelIds": [
@@ -19685,74 +19452,6 @@
       "operations": [
         "generation",
         "editing"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
-      "id": "global:runware:minimax:m2.7@0",
-      "provider": "runware",
-      "modelIds": [
-        "minimax:m2.7@0"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "runware-text"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/minimax-m2-7"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
-      "id": "global:runware:minimax:m2.7@highspeed",
-      "provider": "runware",
-      "modelIds": [
-        "minimax:m2.7@highspeed"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "runware-text"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/minimax-m2-7-highspeed"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
       ],
       "transport": {
         "modelIdentity": "array task.model AIR ID",
@@ -20620,40 +20319,6 @@
       }
     },
     {
-      "id": "global:runware:imagineart:1.5-pro@0",
-      "provider": "runware",
-      "modelIds": [
-        "imagineart:1.5-pro@0"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-1-5-pro"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
       "id": "global:runware:runware:400@3",
       "provider": "runware",
       "modelIds": [
@@ -21361,40 +21026,6 @@
       "operations": [
         "generation",
         "editing"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
-      "id": "global:runware:imagineart:1@5",
-      "provider": "runware",
-      "modelIds": [
-        "imagineart:1@5"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-1-5"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation"
       ],
       "transport": {
         "modelIdentity": "array task.model AIR ID",
@@ -65949,23 +65580,6 @@
       ]
     },
     {
-      "provider": "xai",
-      "modelId": "grok-build-0.1",
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "fixed",
-      "reason": "Reasoning model identity is explicit, but no configurable effort list on its current model page; preserve provider behavior.",
-      "sourceUrls": [
-        "https://docs.x.ai/docs/models/grok-build-0.1",
-        "https://docs.x.ai/developers/model-capabilities/text/reasoning"
-      ]
-    },
-    {
       "provider": "mistral",
       "modelId": "zai-glm-5-3",
       "roles": [
@@ -66264,22 +65878,6 @@
         "https://docs.together.ai/docs/serverless/models",
         "https://docs.together.ai/docs/inference/chat/reasoning.md",
         "https://docs.together.ai/docs/inference/images/overview.md"
-      ]
-    },
-    {
-      "provider": "together",
-      "modelId": "Qwen/Qwen3.8-2.4T-A95B",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "reason": "Together current reasoning guide does not confirm this exact ID and wire control; original developer capabilities are not copied into Together.",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
       ]
     },
     {
@@ -66816,22 +66414,6 @@
         "https://docs.together.ai/docs/serverless/models",
         "https://docs.together.ai/docs/inference/chat/reasoning.md",
         "https://docs.together.ai/docs/inference/images/overview.md"
-      ]
-    },
-    {
-      "provider": "together",
-      "modelId": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "reason": "Together current reasoning guide does not confirm this exact ID and wire control; original developer capabilities are not copied into Together.",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
       ]
     },
     {
@@ -69521,36 +69103,6 @@
     },
     {
       "provider": "runware",
-      "modelId": "minimax:m2.7@0",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "runware-text"
-      ],
-      "status": "unsupported",
-      "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/minimax-m2-7"
-      ]
-    },
-    {
-      "provider": "runware",
-      "modelId": "minimax:m2.7@highspeed",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "runware-text"
-      ],
-      "status": "unsupported",
-      "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/minimax-m2-7-highspeed"
-      ]
-    },
-    {
-      "provider": "runware",
       "modelId": "bytedance:seedream@5.0-lite",
       "roles": [
         "image"
@@ -69742,21 +69294,6 @@
       "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
       "sourceUrls": [
         "https://runware.ai/docs/models/bria-fibo-edit"
-      ]
-    },
-    {
-      "provider": "runware",
-      "modelId": "imagineart:1.5-pro@0",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-1-5-pro"
       ]
     },
     {
@@ -70042,21 +69579,6 @@
       "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
       "sourceUrls": [
         "https://runware.ai/docs/models/google-nano-banana-pro"
-      ]
-    },
-    {
-      "provider": "runware",
-      "modelId": "imagineart:1@5",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-1-5"
       ]
     },
     {

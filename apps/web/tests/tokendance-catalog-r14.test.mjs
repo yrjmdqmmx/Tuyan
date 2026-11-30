@@ -16,7 +16,7 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Web Co
   try {
     if(mode==='missing'||mode==='all_invalid')runtime.legacy.configureRuntimeFetch(async()=>Response.json({data:mode==='missing'?[{id:'other',supported_protocols:['openai:chat-completions']}]:[null]}))
     const registry=await runtime.invoke({action:'modelRegistry',provider:'tokendance'})
-    assert.equal(catalogRows(registry).length,mode==='missing'?0:65, 'two expired MiMo cards and seven audited absences remain hidden on failure')
+    assert.equal(catalogRows(registry).length,mode==='missing'?0:65, 'two expired MiMo cards and six audited absences remain hidden on failure')
     const visibleIds=catalogRows(registry).map(row=>row.model.id)
     for(const absentId of absentIds) assert.equal(visibleIds.includes(absentId),false,absentId)
     if(mode!=='missing') for(const row of catalogRows(registry)) {

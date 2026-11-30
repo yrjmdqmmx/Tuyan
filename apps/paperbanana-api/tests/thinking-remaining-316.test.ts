@@ -21,12 +21,12 @@ test('Together V4.1 Flash integer effort is not a token budget and never becomes
 
 test('Together exact versions retain different enums, defaults and protocol isolation', () => {
   const models: [string, string[], string | null][] = [
-    ['Qwen/Qwen3.8-2.4T-A95B', ['low', 'high', 'xhigh'], 'xhigh'],
     ['Qwen/Qwen3.8-Flash', ['low', 'medium', 'xhigh'], null],
   ]
-  const retired = 'deepseek-ai/DeepSeek-V4-Flash-0731'
-  assert.equal(thinkingProfile('together', retired, 'main', 'openai-chat-completions'), undefined)
-  for (const effort of ['low', 'high', 'max']) assert.throws(() => compile(retired, { effort }))
+  for (const retired of ['deepseek-ai/DeepSeek-V4-Flash-0731', 'Qwen/Qwen3.8-2.4T-A95B']) {
+    assert.equal(thinkingProfile('together', retired, 'main', 'openai-chat-completions'), undefined)
+    for (const effort of ['low', 'high', 'xhigh', 'max']) assert.throws(() => compile(retired, { effort }))
+  }
   for (const [model, efforts, defaultValue] of models) {
     assert.equal(thinkingProfile('together', model, 'main', 'openai-chat-completions').controls[0].default, defaultValue)
     for (const effort of efforts) assert.deepEqual(compile(model, { effort }).wire, { reasoning_effort: effort })

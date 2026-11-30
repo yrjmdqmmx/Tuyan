@@ -4593,21 +4593,6 @@
     },
     {
       "channel": "anthropic",
-      "apiModelId": "claude-sonnet-4-5-20250929",
-      "displayName": "Claude-sonnet-4-5-20250929",
-      "kind": "fixed",
-      "versionId": "claude-sonnet-4-5-20250929",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://platform.claude.com/docs/en/models/overview.md",
-        "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "官方逐模型表及版本规则：包括 4.6 起无日期的 ID，均为 pinned snapshot。",
-      "previousDisplayName": "Claude-sonnet-4-5-20250929"
-    },
-    {
-      "channel": "anthropic",
       "apiModelId": "claude-haiku-4-5-20251001",
       "displayName": "Claude Haiku 4.5 · 20251001",
       "kind": "fixed",
@@ -4949,21 +4934,6 @@
       "idEvidence": "exact-id",
       "notes": "xAI 官方说明无日期名称为最新稳定版别名；日期快照目标未公开确认。",
       "previousDisplayName": "Grok-imagine-image"
-    },
-    {
-      "channel": "xai",
-      "apiModelId": "grok-build-0.1",
-      "displayName": "Grok-build-0.1",
-      "kind": "rolling",
-      "versionId": "",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.x.ai/docs/models/grok-build-0.1",
-        "https://docs.x.ai/developers/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "xAI 官方说明无日期名称为最新稳定版别名；日期快照目标未公开确认。",
-      "previousDisplayName": "Grok-build-0.1"
     },
     {
       "channel": "gemini",
@@ -8553,20 +8523,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "MiniMaxAI/MiniMax-M3",
-      "displayName": "Minimax M3",
-      "kind": "unconfirmed",
-      "versionId": "MiniMaxAI/MiniMax-M3",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Minimax M3"
-    },
-    {
-      "channel": "together",
       "apiModelId": "Qwen/Qwen-Image-2.0",
       "displayName": "Qwen Image 2.0",
       "kind": "unconfirmed",
@@ -8621,20 +8577,6 @@
         }
       },
       "previousDisplayName": "Qwen Image"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen3.8-2.4T-A95B",
-      "displayName": "Qwen3.8-2.4T-A95B",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen3.8-2.4T-A95B",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Qwen3.8-2.4T-A95B"
     },
     {
       "channel": "together",
@@ -9280,20 +9222,6 @@
         }
       },
       "previousDisplayName": "Ideogram 4.0"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-      "displayName": "Llama 3.3 70B Instruct Turbo",
-      "kind": "unconfirmed",
-      "versionId": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Llama 3.3 70B Instruct Turbo"
     },
     {
       "channel": "together",
@@ -12855,20 +12783,6 @@
       "idEvidence": "exact-id",
       "notes": "精确 SKU 与渠道 name 已核对；未公开更细日期快照或滚动目标，不采用原厂的别名映射。",
       "previousDisplayName": "DeepSeek V4 Flash 0731"
-    },
-    {
-      "channel": "tokendance",
-      "apiModelId": "deepseek-v4-flash",
-      "displayName": "DeepSeek-V4-Flash Preview",
-      "kind": "unconfirmed",
-      "versionId": "DeepSeek V4 Flash Preview",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://tokendance.space/gateway/v1/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "精确 SKU 与渠道 name 已核对；未公开更细日期快照或滚动目标，不采用原厂的别名映射。",
-      "previousDisplayName": "DeepSeek V4 Flash Preview"
     },
     {
       "channel": "tokendance",
@@ -21953,19 +21867,6 @@
     },
     {
       "channel": "runware",
-      "apiModelId": "imagineart:2.0@0",
-      "displayName": "ImagineArt 2.0",
-      "kind": "unconfirmed",
-      "versionId": "imagineart:2.0@0",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-2-0"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
       "apiModelId": "zai:glm@5.1",
       "displayName": "GLM-5.1",
       "kind": "unconfirmed",
@@ -22025,32 +21926,6 @@
       "checkedAt": "2026-09-22",
       "sourceUrls": [
         "https://runware.ai/docs/models/bfl-flux-2-klein-9b-kv"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "minimax:m2.7@0",
-      "displayName": "MiniMax M2.7",
-      "kind": "unconfirmed",
-      "versionId": "minimax:m2.7@0",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/minimax-m2-7"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "minimax:m2.7@highspeed",
-      "displayName": "MiniMax M2.7 Highspeed",
-      "kind": "unconfirmed",
-      "versionId": "minimax:m2.7@highspeed",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/minimax-m2-7-highspeed"
       ],
       "idEvidence": "official-doc",
       "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
@@ -22343,19 +22218,6 @@
     },
     {
       "channel": "runware",
-      "apiModelId": "imagineart:1.5-pro@0",
-      "displayName": "ImagineArt 1.5 Pro",
-      "kind": "unconfirmed",
-      "versionId": "imagineart:1.5-pro@0",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-1-5-pro"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
       "apiModelId": "runware:400@5",
       "displayName": "FLUX.2 [klein] 4B Base",
       "kind": "unconfirmed",
@@ -22558,19 +22420,6 @@
       "checkedAt": "2026-09-22",
       "sourceUrls": [
         "https://runware.ai/docs/models/google-nano-banana-pro"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "imagineart:1@5",
-      "displayName": "ImagineArt 1.5",
-      "kind": "unconfirmed",
-      "versionId": "imagineart:1@5",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/imagineart-1-5"
       ],
       "idEvidence": "official-doc",
       "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"

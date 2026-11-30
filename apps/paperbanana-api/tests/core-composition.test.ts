@@ -6505,7 +6505,7 @@ test('xAI normalizes WebP references to supported PNG for planning, vision and i
     return String(input).endsWith('/responses') ? Response.json({ output_text: 'fixture-ok' }) : Response.json({ data: [{ b64_json: onePixelPngBase64 }] })
   })
   try {
-    await legacy.callTextModel('xai', 'grok-build-0.1', 'fixture', 'system', 'describe', images)
+    await legacy.callTextModel('xai', 'grok-4.6', 'fixture', 'system', 'describe', images)
     await legacy.callVisionModel('xai', 'grok-4.6', 'fixture', 'method', 'caption', images)
     await legacy.callImageModel('xai', 'grok-imagine-image', 'fixture', 'edit figure', '1:1', images[0].url, '1K', true)
     for (const body of bodies) {

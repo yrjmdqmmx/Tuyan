@@ -11268,16 +11268,6 @@
       ],
       "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
     },
-    "runware/imagineart:2.0@0": {
-      "generation": "runware:imagineart20-gen",
-      "editing": "runware:imagineart20-edit",
-      "reviewedAt": "2026-09-22",
-      "sources": [
-        "https://runware.ai/docs/models/imagineart-2-0",
-        "https://runware.ai/docs/models/imagineart-2-0/schema.json"
-      ],
-      "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
-    },
     "runware/alibaba:wan@2.7-image": {
       "generation": "runware:alibaba-wan2-7-image",
       "editing": "runware:alibaba-wan2-7-image",
@@ -11468,16 +11458,6 @@
       ],
       "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
     },
-    "runware/imagineart:1.5-pro@0": {
-      "generation": "runware:imagineart-1-5-pro",
-      "editing": null,
-      "reviewedAt": "2026-09-22",
-      "sources": [
-        "https://runware.ai/docs/models/imagineart-1-5-pro",
-        "https://runware.ai/docs/models/imagineart-1-5-pro/schema.json"
-      ],
-      "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
-    },
     "runware/runware:400@5": {
       "generation": "runware:bfl-flux-2-klein-4b-base",
       "editing": "runware:bfl-flux-2-klein-4b-base",
@@ -11625,16 +11605,6 @@
       "sources": [
         "https://runware.ai/docs/models/google-nano-banana-pro",
         "https://runware.ai/docs/models/google-nano-banana-pro/schema.json"
-      ],
-      "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
-    },
-    "runware/imagineart:1@5": {
-      "generation": "runware:imagineart-1-5",
-      "editing": null,
-      "reviewedAt": "2026-09-22",
-      "sources": [
-        "https://runware.ai/docs/models/imagineart-1-5",
-        "https://runware.ai/docs/models/imagineart-1-5/schema.json"
       ],
       "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
     },

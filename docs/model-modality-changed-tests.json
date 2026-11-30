@@ -1,11 +1,11 @@
 {
   "base": "8c456709",
   "counts": {
-    "files": 75,
-    "assertionAndFixtureInputChanges": 445,
-    "consumedJsonFixtures": 16,
-    "semanticFixtureChanges": 983,
-    "justified": 1427,
+    "files": 77,
+    "assertionAndFixtureInputChanges": 470,
+    "consumedJsonFixtures": 17,
+    "semanticFixtureChanges": 996,
+    "justified": 1465,
     "unjustifiedRestored": 1,
     "flagged": 0
   },
@@ -120,8 +120,20 @@
     },
     {
       "file": "apps/miniprogram/tests/model-audit-r12.test.cjs",
-      "diffSha256": "9015d1d12e7cd3c0674599a921514ba500860a49673d6c614ab5d1863bbb18eb",
+      "diffSha256": "30a52a9d8a75a889c6bb6dca27dcdb315262633743358a636a879883b8ed8d8e",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 98,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 105,
           "oldLine": null,
@@ -1416,8 +1428,20 @@
     },
     {
       "file": "apps/web/tests/model-audit-r12.test.mjs",
-      "diffSha256": "3ec917dcbf623094f53cdb7fb125c5a33bbcf86e4b77ebbf324b6dec17e3a5a8",
+      "diffSha256": "fead3502de1c6994be2733017827553295db6d0dee59febf9372b349fc39e8d8",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 10,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 85,
           "oldLine": 76,
@@ -2049,8 +2073,20 @@
     },
     {
       "file": "apps/web/tests/model-audit-r13.test.mjs",
-      "diffSha256": "1cf7d9cbdbae72fc60f7dcc3d4ac3e2d83aac0601977daa28847640a0bd65266",
+      "diffSha256": "abe9853ff1a6df981d2d21ce50c3cd0fc5bee177022e8024510c921ecba9d9ee",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 83,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 40,
           "oldLine": null,
@@ -2791,8 +2827,20 @@
     },
     {
       "file": "apps/web/tests/model-audit-r6a.test.mjs",
-      "diffSha256": "c08fc4ff48de0b074556cdf5f41da9fb43b6fbadefc293d5726a3c2bf9eb78da",
+      "diffSha256": "143de8f86c59433a1e1900b618af3a0510c163a2f398fa2b5fd76c44c1896d6c",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 48,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 35,
           "oldLine": null,
@@ -3427,8 +3475,20 @@
     },
     {
       "file": "apps/web/tests/model-audit-r8.test.mjs",
-      "diffSha256": "e246ba32436bf4a2c3e111a003607177b60dfb8fa181bed9a56ab4653cc7025c",
+      "diffSha256": "0e8d6f5566e4f9989518d796fccb92aaecdf5fb2b5802feb409b60ac551cbc3c",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 80,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 94,
           "oldLine": 94,
@@ -3947,6 +4007,18 @@
       "file": "apps/web/tests/model-audit.test.mjs",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 20,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "R22 Phase C",
           "comparisonBase": "2550c736",
           "oldLine": 111,
@@ -4192,7 +4264,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "932f93928db3d9a61e79cebaf9daf8d5789212042a5ce78dd9c758d175a22d0b"
+      "diffSha256": "7030d9021d73ec278b5b662c1e6d6f7a83af8f95ea52528f19f2b9c4ac1e21ed"
     },
     {
       "file": "apps/web/tests/model-card-footer-r16.test.mjs",
@@ -4913,6 +4985,18 @@
       "file": "apps/web/tests/tokendance-catalog-r14.test.mjs",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 19,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "R22 Phase B",
           "comparisonBase": "c76e9c2a",
           "line": 65,
@@ -5032,7 +5116,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "ccdec283be6127adfee74858563968116576a0c95dea1d19a36e297c78ad7001"
+      "diffSha256": "4b2f8ca9ef95ab1aac7d6e809a98239e4ff43cac54b7d5bac3bb921a7bf28ce6"
     },
     {
       "file": "apps/web/tests/workspace-catalog-v35.test.mjs",
@@ -5347,6 +5431,18 @@
       "file": "apps/auth-gateway/tests/model-audit.test.js",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 89,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Check the new exact retirements and dated guidance, including retained saved bindings and refusal of new selection or execution.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 25,
           "oldLine": 25,
           "comparisonBase": "bf866c9b",
@@ -5414,11 +5510,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6d13037073ad1735d25bc5c1a45d12ad23d05214e18ca71cf0cf4f33c98e6398"
+      "diffSha256": "61a2cf15990ebe01a0235742569b485797722420153c5d605d84cfab6fdf784b"
     },
     {
       "file": "apps/miniprogram/tests/model-audit-r8.test.cjs",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 74,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 74,
           "oldLine": 74,
@@ -5473,7 +5581,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "eddecef3dc679969a7b83c7623ec44d78c38a40fbf121942033663adaae58cc0"
+      "diffSha256": "72d092f014fedfa7a1d73dddd1bd2ef9fe8642e3f66334945df72f4a98350213"
     },
     {
       "file": "apps/paperbanana-api/tests/catalog-retirement-followup.test.ts",
@@ -5546,6 +5654,18 @@
     {
       "file": "apps/paperbanana-api/tests/core-composition.test.ts",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 6508,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Exercise xAI WebP normalization with a surviving model and retain the same PNG, routing and transport assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1283,
           "oldLine": 1283,
@@ -5678,11 +5798,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "1562e7e701f0307571be8bef7d7c590ba56f3de182d5b7da4d820f853ba4e80b"
+      "diffSha256": "fa1a2aab3b6643e1c10666a1fee8917bccbfc2c23eb9560f9bb2cdf1fb1b8c51"
     },
     {
       "file": "apps/paperbanana-api/tests/helpers/catalog-retirements.ts",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 138,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 137,
           "oldLine": 137,
@@ -5737,7 +5869,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "763d6aeb14145a06570bddb9117814c957d9c4cdcf920d274501342a25e515fd"
+      "diffSha256": "8eeef7e520ea5c5a3e7b463354ce5fa3727f46db9a5b6c77b5d7cd40080138b1"
     },
     {
       "file": "apps/paperbanana-api/tests/model-audit-r13.test.ts",
@@ -5775,6 +5907,18 @@
     {
       "file": "apps/paperbanana-api/tests/model-audit.test.ts",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 35,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Check the new exact retirements and dated guidance, including retained saved bindings and refusal of new selection or execution.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 17,
           "oldLine": 17,
@@ -5899,7 +6043,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "844f17bb4e93d568a2c9bec0f988188c521746d4463ba938bccaab46d108d394"
+      "diffSha256": "a017826940241378f30b7a3497b70ea2a3abf7d68bda5af0aa0ff435d37d01ae"
     },
     {
       "file": "apps/paperbanana-api/tests/model-channel-contracts.test.ts",
@@ -5938,6 +6082,18 @@
       "file": "apps/paperbanana-api/tests/model-picker-contract.test.ts",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 112,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Keep release-date checks for the surviving TokenDance preview and direct DeepSeek IDs, and require the retired TokenDance Flash ID to be absent.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 86,
           "oldLine": 86,
           "comparisonBase": "bf866c9b",
@@ -5952,7 +6108,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f9233accb214f8444045e5c48be523f30c8adad97a73ff7681320cc3c7860b55"
+      "diffSha256": "533e51c6b8c0c09f7abd261ab44e1dd1266bae37b7152bdfe30f1426efa2a7e8"
     },
     {
       "file": "apps/paperbanana-api/tests/thinking-workflow.test.ts",
@@ -5991,6 +6147,18 @@
     {
       "file": "scripts/generate-model-audit.test.mjs",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 38,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 38,
           "oldLine": 38,
@@ -6115,7 +6283,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "47ffeeadb757f1a2da545f032377717a8eba90d5d501a3b00118d7b11a5d847a"
+      "diffSha256": "f7a3093287e7f8ff177afc5a036d7be9fa3e790480436a96c939b79bc251d958"
     },
     {
       "file": "apps/auth-gateway/tests/integration/account-lifecycle.mjs",
@@ -6413,8 +6581,20 @@
     },
     {
       "file": "tests/model-version-contract.test.mjs",
-      "diffSha256": "eca42c1ef1593625c9e849ec7f88cbc884b67d49ced99e580de2a51290b61f7c",
+      "diffSha256": "d0e1013faf38bd2d8c11dc096194c0e2023bdd433a56674e3b5fb276ec145560",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 18,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "November 24 root historical contracts",
           "line": 21,
@@ -6541,6 +6721,18 @@
       "file": "apps/paperbanana-api/tests/catalog-20261031.test.ts",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 40,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Include the eleven exact removals and reviewed notices in catalog counts, selectable-model checks and official-evidence assertions.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 69,
           "comparisonBase": "686e4123",
           "phase": "November 24 model catalog",
@@ -6554,7 +6746,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "acfeb1cc4463801836c5e3c81c89e33692bf36e186ce3ecc95c40314d7381c82"
+      "diffSha256": "89ef277274a18e62597e8cf00d17e8b23fe6278b57e9c6f510264d2382835f55"
     },
     {
       "file": "apps/paperbanana-api/tests/image-channel-adapters.test.ts",
@@ -6592,6 +6784,18 @@
       "file": "apps/auth-gateway/tests/tokendance-catalog.test.js",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 44,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 44,
           "comparisonBase": "18718cae",
           "phase": "November 24 expired-entry review",
@@ -6605,11 +6809,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "06eb530f2b142b88bc1da76a2c7e85f7ee2901256e2dbf2a442aa1237e328287"
+      "diffSha256": "c88d118447be0bb6ae7c7e0606a5f9cf23981af5ae1a7053fbcd712be988d810"
     },
     {
       "file": "apps/miniprogram/tests/tokendance-catalog-r14.test.cjs",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 43,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 53,
           "comparisonBase": "18718cae",
@@ -6624,7 +6840,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "09d9c674da563c4b80d995e7bbed699bdf242f1bb63e5c9085988b3d06e09c97"
+      "diffSha256": "95d502c55ab27e2fc469305fada6cd80099173960f7935fa8a5098d356bdd228"
     },
     {
       "file": "apps/paperbanana-api/tests/catalog-20261009.test.ts",
@@ -6833,6 +7049,18 @@
       "file": "apps/paperbanana-api/tests/thinking-remaining-316.test.ts",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 23,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Keep the effort/default checks for the live Together model and explicitly check the retired Qwen profile.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 23,
           "comparisonBase": "18718cae",
           "phase": "November 24 expired-entry review",
@@ -6846,7 +7074,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "c7f8c1a20ebc84d35860d8b9c69725cf0962f425582097781ce00a0db89ff53b"
+      "diffSha256": "f210349df6c959b0c6f514c7c14c20bd9e32c1f0e91da45a80455e072341a746"
     },
     {
       "file": "apps/paperbanana-api/tests/thinking-siliconflow-followup.test.ts",
@@ -6871,6 +7099,18 @@
       "file": "apps/paperbanana-api/tests/tokendance-r14.test.ts",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 20,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 20,
           "comparisonBase": "18718cae",
           "phase": "November 24 expired-entry review",
@@ -6884,11 +7124,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "69da303193a7315329fda2c94cc8a9e0560414b0276fa6df8813e936e342d475"
+      "diffSha256": "9183aeaa0929ce5e914380898318b8272f671a7ea2d10711038579aaccbd4cb8"
     },
     {
       "file": "apps/paperbanana-api/tests/tokendance-reconciliation.test.ts",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 12,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 46,
           "comparisonBase": "18718cae",
@@ -6903,11 +7155,55 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fd2b6fbabae9002ee9824fb317a82ed14537c57c55b3e9048a3edf3d59e1e6ed"
+      "diffSha256": "d387421cf185fda925fe605fdf33993e72055c2798166af999d98a980bdfa341"
+    },
+    {
+      "file": "apps/paperbanana-api/tests/thinking-transport.test.ts",
+      "changes": [
+        {
+          "line": 115,
+          "oldLine": 112,
+          "comparisonBase": "ad54eba0",
+          "phase": "November 30 adapter coverage",
+          "old": "31 image identities exercised native thinking fields after the existing fal exclusion.",
+          "new": "Verify the retirement of runware/imagineart:2.0@0 and require exactly 30 image identities.",
+          "reason": "This was the only newly retired image model that exercised native thinking fields.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "03c65758facf721054d156d2a38b911436f6942f4249e02e7a83fc99449aa715"
     },
     {
       "file": "apps/paperbanana-api/tests/tokendance.test.ts",
       "changes": [
+        {
+          "line": 306,
+          "oldLine": 304,
+          "comparisonBase": "ad54eba0",
+          "phase": "November 30 adapter coverage",
+          "old": "The TokenDance adapters sent 102 requests.",
+          "new": "Verify the retirement of tokendance/deepseek-v4-flash and require exactly 101 requests.",
+          "reason": "This ID contributed one text request. All 28 vision and four Seedream calls still run.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 20,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 19,
           "comparisonBase": "18718cae",
@@ -6922,7 +7218,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "c7bf3a38bd053b8c48d8863e83edefec44c8d586956c012001f95f5d7c5767c8"
+      "diffSha256": "cc203fcb300af2fb77c4917435d00cbd40af1b870a35e052f31dac02540ac0b7"
     },
     {
       "file": "test-support/refine-runtime.mjs",
@@ -7036,6 +7332,24 @@
         }
       ],
       "diffSha256": "06a7c398ff3396a66b1af0d2040d6f1601ee111c1bd9b2d29ea9b6efd9310af9"
+    },
+    {
+      "file": "test-support/tokendance-absent-r17.json",
+      "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 2,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "5b93945cf8a6f6afaf03321a8dc90c9652a95d8d9e5274bf0183e0531e4e5cb8"
     }
   ],
   "fixtures": [
@@ -7078,8 +7392,20 @@
     },
     {
       "file": "config/model-audit.generated.json",
-      "diffSha256": "5b898d711941edd9fff1e44ebf0ad7bdcb80bfcb8366492d761b0c2a52385846",
+      "diffSha256": "d405c6a95cb76f4e4189e8042545a8d1a275afd9af47d61769ea606004f3cb50",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 1,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 2,
           "oldLine": 2,
@@ -27582,6 +27908,18 @@
       "file": "config/channel-audit/deprecations-addendum-20261109.json",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 103,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Retain the nine earlier notices and add the thirteen new dates and five existing image cutoffs to the saved-binding checks.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 1,
           "oldLine": 1,
           "comparisonBase": "bf866c9b",
@@ -27933,7 +28271,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "ba841ea5041bcf1b0bab973022ddaac74205c551a560dd55d5a294f2c199cae6"
+      "diffSha256": "ce99d1538a2abf8c4cab7995ab56158186e1b4c1af2ca1dbb513eae3ba089892"
     },
     {
       "file": "config/channel-audit/v381-contracts.json",
@@ -27986,6 +28324,18 @@
     {
       "file": "config/image-size-contracts.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 11270,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -28048,11 +28398,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "bd50e359a82f2b010d78c52dfdbacc96aea93e2339dbd4693afc370d67d787b6"
+      "diffSha256": "8fc10208e2ec533fbe18af8f19d1fca3f63c9bfb4569d31b2eb6b029ab1e69cc"
     },
     {
       "file": "config/model-catalog-updates.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 1981,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -28674,11 +29036,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "5e749648ae1a649b60a68cb16a9940a5f31fd41109f726d51749fd09d287497a"
+      "diffSha256": "c280a52dae61bcbf2bd2573a2bc9104abca4033698a82c95356ed69535a4c690"
     },
     {
       "file": "config/model-version-audit.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 4593,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -30156,11 +30530,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "9ab746d4059eb0f65f11ba861eca92b65ba9cedae9fba0e2a7cbce59229a21c6"
+      "diffSha256": "ccc7469acd0dccabbd9ccf70c13ecb3f2785f77d07b63a45435532394c6752ed"
     },
     {
       "file": "config/removed-models.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 1250,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -30808,11 +31194,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "85146c8d3e24c553aeffacbe191e5f302609e23323c052028a60dd0949c410cd"
+      "diffSha256": "8e5c024016e0c31cb452543300e030ed647373056fcd89fad31d801f563a7a99"
     },
     {
       "file": "docs/reference-upload/model-matrix.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 1263,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -31063,7 +31461,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "d37a4518c614bff644a898f7671e0ed8205f0457d2960982e12fd2eeeea22195"
+      "diffSha256": "3229e6a43a5d9332db237d68913c950b43977648218953cf44a4fdf579e83e4c"
     },
     {
       "file": "apps/paperbanana-api/package.json",
@@ -31086,6 +31484,18 @@
     {
       "file": "config/image-channel-routes.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 3403,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 4816,
           "comparisonBase": "686e4123",
@@ -31113,7 +31523,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fbfa531d87335ab127d4ec5cf0af73f30dbc766a2dfc783febbcfbf4a93ec584"
+      "diffSha256": "139e2f114d8adc8f475f66ddb7bf6da17809af235c7d6b52b534579e34118d98"
     },
     {
       "file": "config/model-channel-schemas.json",
@@ -31138,6 +31548,18 @@
       "file": "config/channel-audit/model-audit-supplement-20261109.json",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 868,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 310,
           "comparisonBase": "18718cae",
           "phase": "November 24 expired-entry review",
@@ -31151,11 +31573,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "e763c82430766121599064e4586160de71b6c305180b94fb0085a2335e530155"
+      "diffSha256": "7112e916bfe0fe147eef90db35509fdd73aa1db936b298fde5125a6400d099b7"
     },
     {
       "file": "config/channel-audit/official-contracts.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 3718,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1596,
           "comparisonBase": "18718cae",
@@ -31183,11 +31617,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "c7b2c724bbd176ad7aa45a41b4e6e15fc91eb4e7cd0b8bbcadc3e175d091c2fc"
+      "diffSha256": "10d849ac6762a1f7b01b91c92b8b4cde2b39954157676df895f2dfc3110d30ef"
     },
     {
       "file": "config/channel-audit/runware-contracts.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 17799,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Apply the November 30 exact identities to this catalog input or generated projection, retaining the existing behavior of other channels.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 13597,
           "comparisonBase": "18718cae",
@@ -31202,11 +31648,23 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "b06ab6e972f8ff78766279b746349e67230cdf1efb06f4ad3cdd9b1c7a4414c4"
+      "diffSha256": "7565222c142a0565a3dfc89d8dc06e6b169f65de353ed8ea4d8d73880e2a4718"
     },
     {
       "file": "config/tokendance/catalog.json",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 132,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1201,
           "comparisonBase": "18718cae",
@@ -31221,7 +31679,25 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6cbf1aee444de5b30fbe5cfa0a8ee57b2c65a542a98f7fe912ed178f3637f0fc"
+      "diffSha256": "e422208f078bbcfcfb954faaefd5f0a4b9038c3f38c3c635fdff627903a8aad3"
+    },
+    {
+      "file": "config/tokendance/drift-review.json",
+      "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 68,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Remove the retired TokenDance deepseek-v4-flash identity from current counts and absence lists, preserving the five other DeepSeek identities and their reviewed behavior.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "9add58a9cfdecfde9e3ae48118f111aebcf5ea564610d211b8e07651b28e5a00"
     }
   ],
   "followupChanges": [
@@ -31296,8 +31772,20 @@
     {
       "file": "apps/web/tests/model-card-r22b.test.mjs",
       "comparisonBase": "2550c736",
-      "diffSha256": "a8aff13d14d9daa15b45f188633db39552e2b03a1a84d3fb3a9bcdc6480ad4ee",
+      "diffSha256": "5c07aa2c0a38e4d0ac12d7b781e0b6346b2fea34dbf2418e4079637c5079a8bb",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 35,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R22 Phase C",
           "comparisonBase": "2550c736",
@@ -31464,6 +31952,18 @@
       "comparisonBase": "42ee9ffd",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 32,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "R23 Phase E",
           "comparisonBase": "42ee9ffd",
           "line": 16,
@@ -31573,12 +32073,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "84910329360abb8a3c12435eac7b21950df26e7fb161b76344d155ab7e503c54"
+      "diffSha256": "25cfdd44fdac8a5dd5f28d4a0b9025f3f8ffcd8f3c01ed96ddac1e30ace7c854"
     },
     {
       "file": "apps/web/tests/model-modality-phase2.test.mjs",
       "comparisonBase": "42ee9ffd",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 39,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R23 Phase E",
           "comparisonBase": "42ee9ffd",
@@ -31692,13 +32204,25 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "797b489490f45f2b79176f93df14e2118b48050a230b34906e0f8021df6a8e10"
+      "diffSha256": "0c85c9c9a374e9116efc567927a15a0b132ed6c905f92e3e80b8caeb920de36c"
     },
     {
       "file": "apps/miniprogram/tests/model-card-r22b.test.cjs",
       "comparisonBase": "1dcd8b13",
-      "diffSha256": "175ecc3bad389d1207dccde157e0c15b9be52a243b9405dd59318e260fb80a6d",
+      "diffSha256": "370a7849be5c070362d1e8e361678f431783a3f5b0123101b462e36440134bda",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 14,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 19,
           "oldLine": 19,
@@ -32115,8 +32639,20 @@
     {
       "file": "apps/web/tests/model-card-source-titles-r23.test.mjs",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "e77a743368999459ed725923aaf50fb61e399c8db1a1ab27cf181b1bb5af010e",
+      "diffSha256": "c594c68ee2a7cc85e1a098559f0ba064e007939f9b8d66df26551189655048d0",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 41,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 25,
           "old": "Phase F examples and complete rendered 1064-card scan only.",
@@ -32351,8 +32887,20 @@
     {
       "file": "apps/miniprogram/tests/model-card-source-titles-r23.test.cjs",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "5358691067dc20f2eecbd4f0a19d5fff2d37be4d3a6cdad0cb9125e5116c8a48",
+      "diffSha256": "e8481aa7ea2ee9aac7b66728f90d853d35573e3a4c2243b14a6a6cf53ac5da72",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 25,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 16,
           "old": "Phase F examples and complete compiled 1064-card/copy-dialog scan only.",
@@ -32716,8 +33264,20 @@
     {
       "file": "apps/paperbanana-api/tests/model-modality-r21.test.ts",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "f5de10662c9081a463d06afce6675dd6e22ca84174ff9a48ebb086cde2a1bffa",
+      "diffSha256": "cec9080e548dc2c7ebde6df5c658bc11403e39ddf06f63eb3d028a0db2a13bd5",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 33,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R23 Phase H2",
           "comparisonBase": "fd29cf36",
@@ -32781,6 +33341,18 @@
       "file": "apps/miniprogram/tests/model-card-r23.test.cjs",
       "comparisonBase": "4e18513c",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 11,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R24 Phase I1",
           "comparisonBase": "4e18513c",
@@ -32891,13 +33463,25 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f399338f9d49ab006a9db66bfb61d22e2729bcf1650987fc846140215f9b11e7"
+      "diffSha256": "dd2fa78d2d68795f821738d5a7d68d2683a94859df98ad51ba283536fff35b91"
     },
     {
       "file": "apps/web/tests/model-card-r23.test.mjs",
       "comparisonBase": "4e18513c",
-      "diffSha256": "ad594716801a5f2c1c54d7786b2bd73c519eb873455248ce60a22ec7f6766a93",
+      "diffSha256": "bbe755b3a8f0e36a64c80245c80b49fc753b38899441cdb80cf9c0edee805e16",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 27,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R24 Phase I1",
           "line": 42,
@@ -35721,6 +36305,18 @@
       "comparisonBase": "9a7128d6",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 17,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "R24 Phase I3",
           "comparisonBase": "9a7128d6",
           "line": 1,
@@ -35966,12 +36562,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "82f1eec106bdfe101a1e9eade74c03e5bfa53e74115de6264180edeab1682a42"
+      "diffSha256": "2085a96a65d7ca12c7511cad33b30de6bfbba371a79ee3244cb1fb485219d059"
     },
     {
       "file": "apps/miniprogram/tests/model-card-i2-r24.test.cjs",
       "comparisonBase": "9a7128d6",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 17,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R24 Phase I3",
           "comparisonBase": "9a7128d6",
@@ -36163,7 +36771,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "7650fc8e2522c729fb444d9a898b8cf52b701bfd761b0393a5e974dbe096c2df"
+      "diffSha256": "838f00d7d90048ab00d0aa3fd810cc947e2ed40850e7f6576b0612aa2687352e"
     },
     {
       "file": "scripts/source-titles-r24.test.mjs",
@@ -36286,6 +36894,18 @@
       "file": "apps/miniprogram/tests/model-card-r24.test.cjs",
       "comparisonBase": "f8ff7648",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 12,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R24 Phase I4",
           "comparisonBase": "f8ff7648",
@@ -36462,12 +37082,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "a27d03d3511afc6ed97ef62a96bb39f87f0620fc26ebcec7eface8989736d61b"
+      "diffSha256": "916e4377756b17f6b4e4308bd8f11491f1261876299e30b47507dc12be7a131e"
     },
     {
       "file": "apps/web/tests/model-card-r24.test.mjs",
       "comparisonBase": "f8ff7648",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 10,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R24 Phase I4",
           "comparisonBase": "f8ff7648",
@@ -36628,7 +37260,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2ba9054ffc471ea4b372d56a101c41cdf7aab0deaa91a3c1bbe3b23324d82393"
+      "diffSha256": "7326228b2e9e1027abbabe729c4c802cd23c3840bb6b182fdc60fbd25d2840bf"
     },
     {
       "file": "test-support/fixtures/model-card-r24.json",
@@ -36655,6 +37287,18 @@
       "file": "test-support/source-links-i3-r24.mjs",
       "comparisonBase": "f8ff7648",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 1,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R24 Phase I4",
           "comparisonBase": "f8ff7648",
@@ -36853,7 +37497,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "093262de0a46332c8556c3899b8d35b2267fb3a458753828465690b523b52ef5"
+      "diffSha256": "7d1205881389e23fc4dc4808952bd001f9eea38089f393c8c361c68504538183"
     },
     {
       "file": "test-support/source-review-r24.mjs",
@@ -36905,6 +37549,18 @@
       "file": "apps/miniprogram/tests/model-card-i4-r24.test.cjs",
       "comparisonBase": "d29097c0",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 12,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R25 Phase I5",
           "comparisonBase": "d29097c0",
@@ -37038,7 +37694,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "9f73933c93d061580ed0674040575f6d25f633a1960086ee03599fd60438f2cf"
+      "diffSha256": "9e7a6b68245b4a773bcfcfcf3201c1c877d562624e3ae4a7774e79890e55caff"
     },
     {
       "file": "apps/web/tests/model-card-i4-r24.test.mjs",
@@ -37160,6 +37816,18 @@
       "file": "apps/miniprogram/tests/model-card-i5-r25.test.cjs",
       "comparisonBase": "6864824a",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 8,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R26 Phase I6",
           "comparisonBase": "6864824a",
@@ -37317,12 +37985,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "855dbab728a24f6c6bc1799387207464f1420ed8d1b8036c0111313615a728a5"
+      "diffSha256": "e9f57047687f39a36193b0cfd187b70b05c3a51d0d57c0443c6b82e3eefe698b"
     },
     {
       "file": "apps/web/tests/model-card-i5-r25.test.mjs",
       "comparisonBase": "6864824a",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 15,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "R26 Phase I6",
           "comparisonBase": "6864824a",
@@ -37484,7 +38164,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8563cb64d45ba2b2204703235a83b85d7bfbd8e9f64fa8ae50053e7513eaf238"
+      "diffSha256": "8789f3bbde29d41c470d4cc81b2be3325d5c9afa75fb5915553a60596ab31212"
     },
     {
       "file": "scripts/model-evidence-i5-r25.test.mjs",
@@ -38741,6 +39421,18 @@
       "comparisonBase": "105744a9",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 12,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 25,
           "oldLine": 25,
           "comparisonBase": "105744a9",
@@ -38900,7 +39592,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2e60f30b397d3e2684f149d5faa561f82ddc57826e53f707ac158743ee0bd4ee"
+      "diffSha256": "7a3730df3b9a64dc6514a63229667ba9285ea7b6ffbbcf953e8028b66d56c703"
     },
     {
       "file": "test-support/image-input-r27.mjs",
@@ -39256,6 +39948,18 @@
       "comparisonBase": "7858d7a4",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 4,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 6,
           "oldLine": 6,
           "comparisonBase": "7858d7a4",
@@ -39493,12 +40197,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "badea256b8b4ac700337dc196ecfe0751be5b6bf7ee9d0c3648f7450c73ffdf0"
+      "diffSha256": "91f5181976c7137e3b951d3824f9ac202228f72b70ed91f9477ac618907fb514"
     },
     {
       "file": "apps/web/tests/model-icon-simplify-r27.test.mjs",
       "comparisonBase": "7858d7a4",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 19,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 10,
           "oldLine": 10,
@@ -39875,7 +40591,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "672339f7ab53b761a87dc43be1457fe0cb77aafe54434ebe10d5a23fd723b326"
+      "diffSha256": "03f5a986d477c83c059ec0133a0074f7232aecb17457e953347716023c9b941d"
     },
     {
       "file": "test-support/icon-simplify-r27.mjs",
@@ -40415,6 +41131,18 @@
       "comparisonBase": "997585e2",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 31,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 7,
           "oldLine": 7,
           "comparisonBase": "997585e2",
@@ -40485,7 +41213,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fefd618c5d4d98e4ad93f0fbe608c0999f4636bd3314bb6ab1314f4bf3b5b684"
+      "diffSha256": "3f7206de035075981a36ee8402bcdc91be4e8d69f027761266d9b0c7d791db43"
     },
     {
       "file": "test-support/founder-fixes-r28.mjs",
@@ -40544,6 +41272,18 @@
       "comparisonBase": "997585e2",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 1,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 51,
           "oldLine": 51,
           "comparisonBase": "997585e2",
@@ -40598,7 +41338,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "b489a87766ee0770ca34e88842b67f896b78a9ec1da8a93731dd088b30ccbdb2"
+      "diffSha256": "aa7b1fefce293e087981b36d0875eb6dc87b98b1368f875615a8b7e4b191b6e0"
     },
     {
       "file": "apps/miniprogram/tests/model-founder-fixes-r28.test.cjs",
@@ -40902,6 +41642,18 @@
       "comparisonBase": "588f1d67",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 29,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 25,
           "oldLine": 25,
           "comparisonBase": "588f1d67",
@@ -40985,7 +41737,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "eba0339f640c81762a10c71552a795cff82c8bc4c9f435723f18187e2567e317"
+      "diffSha256": "091d906efc44f6e2ee97f048733e3ca79a734a052319b78d23c3ba3fec1b2c69"
     },
     {
       "file": "test-support/dialog-dates-r26.mjs",
@@ -41014,6 +41766,18 @@
       "file": "apps/miniprogram/tests/model-pm-r30.test.cjs",
       "comparisonBase": "702175ea",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 3,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 10,
           "oldLine": 10,
@@ -41084,12 +41848,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "77181992672b258ffd0c7c37a4129103be3f5d7bcc533eee8b001091f6cf038e"
+      "diffSha256": "69fb415230d76c6982896a54761a036bb16e112b80535e28328683b7d1886ece"
     },
     {
       "file": "apps/web/tests/model-pm-r30.test.mjs",
       "comparisonBase": "702175ea",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 10,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 25,
           "oldLine": 25,
@@ -41186,12 +41962,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "25d317539e8b073365f5c60c63d56edc897f9c8418a1b68988588f3e2489b547"
+      "diffSha256": "43194a4c3c25df48df404f8664aab1e3a51ab9695ac3521fe4d743fc231a817f"
     },
     {
       "file": "scripts/model-pm-r30.test.mjs",
       "comparisonBase": "702175ea",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 8,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 10,
           "oldLine": 10,
@@ -41262,12 +42050,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "38f920410169cb8e3a4c7efe7e8647c81ebc79e58ca2ef67e4726de2bad7a7d4"
+      "diffSha256": "24921baebdbf245ae552e661b63640f4e173cb55c52352e5230b2e6a47bfba36"
     },
     {
       "file": "test-support/pm-decisions-r30.mjs",
       "comparisonBase": "702175ea",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 21,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -41356,7 +42156,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6decafd6bbab5eb87a64f8c1af50c2117ed5308ca8ad4a61dfbe2c45ef1d901c"
+      "diffSha256": "d4540ff31e60cf4faf88a54d936593a8c315224b6beb50f944cf843d409d3808"
     },
     {
       "file": "apps/auth-gateway/tests/execution-capability-r22.test.js",
@@ -41454,6 +42254,18 @@
       "comparisonBase": "bf866c9b",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 9,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 9,
           "oldLine": 9,
           "comparisonBase": "bf866c9b",
@@ -41521,7 +42333,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "d6240569aaaf033010ce6b7b688f74011950c7fec4b0810b088ba8798d334f74"
+      "diffSha256": "a02b7bd6c82666751c424bf5f115f099015f7a3c21fee2039e88bd24af3c2305"
     },
     {
       "file": "apps/miniprogram/tests/execution-capability-r22.test.cjs",
@@ -41548,6 +42360,18 @@
       "file": "apps/miniprogram/tests/model-source-titles-r29.test.cjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 3,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 3,
           "oldLine": 3,
@@ -41602,12 +42426,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "35adae895e0efbb44416b7f24d818edb2dc582cfeab7b64db0eccc71af370ccf"
+      "diffSha256": "f680f5403b45e803e5ef58fb910680bb9703ab9d2ea010de215dfd80ee3e0c3a"
     },
     {
       "file": "apps/miniprogram/tests/status-sentences-r29.test.cjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 3,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 3,
           "oldLine": 3,
@@ -41662,7 +42498,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "05acb7afef19a69b46dce8406b44ae929a1a0e4cdab17e66eef956dac59d68b3"
+      "diffSha256": "2948090190382ae751e77b14aadb45595f80221a3e6944b2f1cde1616f209cd5"
     },
     {
       "file": "apps/paperbanana-api/tests/execution-capability-r22.test.ts",
@@ -41752,6 +42588,18 @@
       "comparisonBase": "bf866c9b",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 28,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "line": 28,
           "oldLine": 28,
           "comparisonBase": "bf866c9b",
@@ -41805,7 +42653,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "ad7cb549da67570643f4f5932b4f4a86cd511720dc1fe118ec690f99c3b187f8"
+      "diffSha256": "b1afb67c04ae5585d0067196b27a2ee7069561e9e444fc0d49438edd5e3d2e0c"
     },
     {
       "file": "apps/web/tests/execution-capability-r22.test.mjs",
@@ -41860,6 +42708,18 @@
       "file": "apps/web/tests/model-picker-names.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 32,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -41956,12 +42816,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "20bf61bd9e459a4c97ce9c5f1153804860357b69ec34c406cca23fd258a1f394"
+      "diffSha256": "eeb3d22cee0a0c72b4dcca49edc3ddc8afc19a46d611390d8206f76cb9740781"
     },
     {
       "file": "apps/web/tests/model-source-titles-r29.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 10,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 10,
           "oldLine": 10,
@@ -42016,12 +42888,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2c2be33822c99f1ba3c378e0cbb7675387ec9cca4a0c7c55d4bd9a34aa9a68c0"
+      "diffSha256": "ef31f2870b994fcf544c668e0954d5cac4b649c8ceb85f9a1d666ff9fadef709"
     },
     {
       "file": "apps/web/tests/status-sentences-r29.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 9,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 9,
           "oldLine": 9,
@@ -42076,12 +42960,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fd2c3956a84ec61de5b8cbe2c8904e683a676790565f524689ebbdc4c9fd6b64"
+      "diffSha256": "2c6a45ee0327b03cd4b4e35e2a44f57330f17385cb13c5ad69e94f5552c9f970"
     },
     {
       "file": "scripts/frozen-history.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 46,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 43,
           "oldLine": 43,
@@ -42136,12 +43032,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "ddf3c20d2e491b2acdb1d83226db11da5641f80f87d10b628a9a7a39d07a137c"
+      "diffSha256": "890d5a37c210f190fc39a3bc172259841774b235e8c0c851afb071c1857e3a36"
     },
     {
       "file": "scripts/historical-card-reports.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 57,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 18,
           "oldLine": 18,
@@ -42185,7 +43093,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fe6bdeb30b5e01b4d94234755b02d31ac52d51034e1c515b282d1a38816afcdf"
+      "diffSha256": "d6d4aff469be326ef068c3f6c7bf1dcd99ec93c39da481bed2f4fc799ae78c19"
     },
     {
       "file": "scripts/model-evidence-i4-r24.test.mjs",
@@ -42212,6 +43120,18 @@
       "file": "scripts/primary-links-r31.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 17,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 1,
           "oldLine": 1,
@@ -42294,12 +43214,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2eb4606e8d373026fdbb9dd0ec1cd91ad1c3f494c2a5ffa187d825bbd67d2ccf"
+      "diffSha256": "f7226973d54fb51e9a907cb88ca7b64623b0140b1da49aab65a63a154a7f366f"
     },
     {
       "file": "scripts/source-titles-r29.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 9,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 9,
           "oldLine": 9,
@@ -42354,12 +43286,24 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "53d077e3611eac469696eba6ec178169f495463e2c9b338847ce2788661b73f8"
+      "diffSha256": "0c5e804c9e4560ba4260da90447d5b61900bdc656e054fe32a939d94e25c86fa"
     },
     {
       "file": "scripts/status-sentences-r29.test.mjs",
       "comparisonBase": "bf866c9b",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 8,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "line": 8,
           "oldLine": 8,
@@ -42414,13 +43358,25 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "03ccd470d9686d8c841a9612ea801ba1604d906fea35e93c869cb4603c5a0af3"
+      "diffSha256": "b15c91bad3beda902c53d9273a8ba2c97ec03df1e67eb4115d2b3cd0f1f9b6b3"
     },
     {
       "file": "scripts/model-retirements-20261117.test.mjs",
       "comparisonBase": "57bc2ad0",
-      "diffSha256": "8ff4daba0842356418ae8c2cd9850e0764106832efb264b2b260194241ee1ce7",
+      "diffSha256": "d628fa40b37974b10a79f178651f1501e60c67c2b5a556034e7e9e31dc1d0145",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 23,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Check the new exact retirements and dated guidance, including retained saved bindings and refusal of new selection or execution.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "November 18 catalog contract reconciliation",
           "line": 25,
@@ -42478,8 +43434,20 @@
     {
       "file": "test-support/retirement-evidence.mjs",
       "comparisonBase": "57bc2ad0",
-      "diffSha256": "5f27520937ed7225af2ce8278513508bd08de75bc7312f447ff5ce41d3aaafe7",
+      "diffSha256": "1a88b9fef869b1b4bacb9dd91565888729b2f6e5b877b22552498ffd198a7641",
       "changes": [
+        {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 5,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
         {
           "phase": "November 18 catalog contract reconciliation",
           "line": 32,
@@ -42539,6 +43507,18 @@
       "comparisonBase": "57bc2ad0",
       "changes": [
         {
+          "phase": "November 30 model lifecycle and Anthropic specifications",
+          "line": 13,
+          "old": "The previous checkpoint describes the pre-November-30 catalog.",
+          "new": "Use the checked November 30 before/after projection or corrected live count while retaining the original historical evidence and assertions for that review.",
+          "reason": "Keep exact channel identity and date-boundary checks consistent with the reviewed catalog delta.",
+          "evidence": [
+            "config/channel-audit/retirements-20261130.json",
+            "apps/web/tests/model-catalog-20261130.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
           "phase": "November 18 catalog contract reconciliation",
           "line": 15,
           "old": "Compare current rendered cards directly to the retirement and modality reports.",
@@ -42590,7 +43570,7 @@
           "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f54f68f285dcdb93aa7910061a38a9009647503cb09152c509e616066ac599b7"
+      "diffSha256": "7d0dc06cd57ac6027cac9c232e24e429520e8c99d3fc407785c5efe22436ff7c"
     },
     {
       "file": "scripts/freeze-retirement-projections.mjs",

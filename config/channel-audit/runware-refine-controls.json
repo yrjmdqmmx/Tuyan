@@ -223,20 +223,6 @@
     "checkedAt": "2026-09-22",
     "source": "https://runware.ai/docs/models/openai-gpt-image-2"
   },
-  "runware/imagineart:2.0@0": {
-    "version": 1,
-    "maxImages": 4,
-    "minImages": 1,
-    "sourceCounts": true,
-    "mask": false,
-    "maskRequired": false,
-    "maskWithReferences": false,
-    "structured": null,
-    "singleImageInheritsSize": false,
-    "autoAspectRatio": "1:1",
-    "checkedAt": "2026-09-22",
-    "source": "https://runware.ai/docs/models/imagineart-2-0"
-  },
   "runware/alibaba:wan@2.7-image": {
     "version": 1,
     "maxImages": 9,
