@@ -115,7 +115,7 @@ import TaskRecordsPanel from './components/TaskRecordsPanel';
 import { useAuthSession } from './hooks/useAuthSession';
 import { formatErrorMessage, formatOutputFormat, pollRetryDelay, shouldClearAuthForJobError } from './utils';
 import { INPUT_LIMITS, officialApiBase, shouldPollJob, validateApiBase } from './lib/runtimePolicy';
-import { buildAspectRatioOptions, normalizeSelectedAspectRatio } from './lib/aspectRatios';
+import { buildAspectRatioOptions, normalizeSelectedAspectRatio, resolutionLabel } from './lib/aspectRatios';
 import { attachFeaturedTemplateImages, featuredTemplateRequest } from './lib/featuredTemplates';
 import { mergeProviderRegistry, modelRefinePresentation } from './lib/modelRegistry';
 import { buildReferencePageRequest } from './lib/referenceGallery';
@@ -1645,7 +1645,7 @@ export default function App() {
       {workspaceTab === 'refine' ? (
         <div className="refine-settings-note" role="note">
           {t(refineResolutionOptions.length
-            ? t('精修固定输出 PNG；清晰度（{size}）与目标比例（{ratio}）请在精修面板设置。', {size: refineImageSize, ratio: refineAspectRatio})
+            ? t('精修固定输出 PNG；清晰度（{size}）与目标比例（{ratio}）请在精修面板设置。', {size: t(resolutionLabel(refineImageSize)), ratio: refineAspectRatio === 'auto' ? t('自动') : refineAspectRatio})
             : '精修固定输出 PNG；当前图像模型未声明可执行的精修清晰度，请更换模型。')}
         </div>
       ) : (<>
@@ -1837,13 +1837,13 @@ export default function App() {
               <div><span>{t("当前生成设置")}</span><strong>{t("路由与输出一眼确认")}</strong></div>
               <button type="button" className="generation-settings-trigger" onClick={() => { setGenerationFocusSetting(''); setShowGenerationSettings(true) }}><Settings2 size={18} /><span>{t("打开完整设置")}</span></button>
             </div>
-            <GenerationSummaryDetails outputLabel={`${outputFormat === 'svg' ? 'SVG' : `${imageSize} · PNG`} · ${aspectRatio === 'auto' ? '自动比例' : aspectRatio}`}>
+            <GenerationSummaryDetails outputLabel={`${outputFormat === 'svg' ? 'SVG' : `${t(resolutionLabel(imageSize))} · PNG`} · ${aspectRatio === 'auto' ? '自动比例' : aspectRatio}`}>
             <div className="generation-settings-facts">
               <div><span>{t("主模型")}</span><strong>{activeMainRegistryEntry?.label || activeMainModelName}</strong></div>
               {outputFormat!=='svg'?<div><span>{t("图像模型")}</span><strong>{activeImageRegistryEntry?.label || activeImageGenModelName}</strong></div>:null}
               <div><span>{t("视觉模型")}</span><strong>{visionMode === 'none' ? t(isAdvancedMode ? '无' : '由主模型理解图片') : activeVisionRegistryEntry?.label || activeReferenceVisionModelName}</strong></div>
               <div><span>{t("画面比例")}</span><strong>{t(aspectRatio === 'auto' ? '自动' : aspectRatio)}</strong></div>
-              <div><span>{t("输出")}</span><strong>{outputFormat === 'svg' ? 'SVG' : `${imageSize} · PNG`}</strong></div>
+              <div><span>{t("输出")}</span><strong>{outputFormat === 'svg' ? 'SVG' : `${t(resolutionLabel(imageSize))} · PNG`}</strong></div>
             </div>
             </GenerationSummaryDetails>
             <button className="primary-button" type="submit" disabled={isSubmitting || isUploadingReferences || isInspectingReferences || generationMaterials.busy}>

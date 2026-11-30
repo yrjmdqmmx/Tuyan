@@ -37,6 +37,8 @@ test('November 30 catalog renders each exact channel identity, numeric limit and
     const library = {connections:[],models:[]}
     const view = render(React.createElement(WorkspaceModelManager,{models:{registry,library,registryStatus:'ready',ready:true}}))
     const article = within(view.getByRole('article'))
+    assert.equal(Boolean(article.queryByText('清晰度 · 2K / 4K / 8K')),
+      id === 'klingai:kling-image@4.0' || id === 'kling-image-4.0',id)
     assert.equal(article.getByText('上下文窗口').nextElementSibling.textContent,limits.get(row.context) || missing,id)
     assert.equal(article.getByText('最大输出').nextElementSibling.textContent,limits.get(row.maxOutput) || missing,id)
     assert.equal(article.getByRole('button',{name:/^添加 /}).disabled,!selectable,id)
