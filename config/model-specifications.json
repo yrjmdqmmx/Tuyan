@@ -4109,6 +4109,123 @@
           "image"
         ]
       }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-5",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-5",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-fable-5",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-4-8",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-4-7",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-4-6",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-4-6",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-4-5-20251101",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 64000
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-haiku-4-5-20251001",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-11-30",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/about-claude/models/overview"
+        ],
+        "maxOutputTokens": 64000
+      }
     }
   ]
 }
