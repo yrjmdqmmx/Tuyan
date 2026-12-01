@@ -11,6 +11,7 @@ import React from 'react'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { STATIC_MODEL_REGISTRY } from '../src/lib/staticModelCatalog.js'
 import { modelCardSpecifications } from '../src/lib/modelCardSpecifications.js'
+import { MODEL_AUDIT_DATA } from '../src/lib/modelAudit.js'
 import { ModelSpecifications } from '../src/components/ModelSpecifications.jsx'
 import { mergeCardFacts } from '../src/lib/catalogCardFacts.js'
 import { modalityIconStates } from '../src/lib/modelModalityIcons.js'
@@ -93,8 +94,11 @@ test('Mini runtime projection agrees with Web for all four fields across the who
   for (const { provider, model } of rows) {
     const card = modelCardSpecifications(provider, model)
     const web = card.fields
-    const noticePrimary = card.lifecycle?.sourceUrl === card.sources[0] && Boolean(card.lifecycle)
-    const small = mini.auditedModelSpecs(provider, model.id).fields
+    // The notice remains the primary source after the scheduled badge expires.
+    const notice = MODEL_AUDIT_DATA.notices[provider + '/' + model.id]
+    const noticePrimary = notice && notice.sourceUrl === card.sources[0]
+    const miniCard = mini.auditedModelSpecs(provider, model.id)
+    const small = miniCard.fields
     for (const field of Object.keys(web)) {
       assert.deepEqual(small[field].value, web[field].value, provider + '/' + model.id + '/' + field)
       assert.equal(small[field].state, web[field].state, provider + '/' + model.id + '/' + field)
@@ -103,9 +107,9 @@ test('Mini runtime projection agrees with Web for all four fields across the who
       // reference must still be exact; the visible card source is tested below.
       const reviewed = (provider === 'fal' || noticePrimary ? web[field].sourceUrl : null) || reviewI7.reviews[provider + '/' + model.id]?.[field]?.sourceUrl
         || reviewI7.preservedFieldSources[provider + '/' + model.id]?.[field]
-      assert.equal(small[field].sourceUrl, reviewed || (reviewI4.models[provider + '/' + model.id]?.fields[field] ? reviewI4.models[provider + '/' + model.id].fields[field].sourceUrl : expectedHumanUrl(web[field].sourceUrl) === mini.auditedModelSpecs(provider, model.id).sourceUrl ? expectedHumanUrl(web[field].sourceUrl) : null), provider + '/' + model.id + '/' + field + '/source')
+      assert.equal(small[field].sourceUrl, reviewed || (reviewI4.models[provider + '/' + model.id]?.fields[field] ? reviewI4.models[provider + '/' + model.id].fields[field].sourceUrl : expectedHumanUrl(web[field].sourceUrl) === miniCard.sourceUrl ? expectedHumanUrl(web[field].sourceUrl) : null), provider + '/' + model.id + '/' + field + '/source')
     }
-    assert.equal(mini.auditedModelSpecs(provider, model.id).sourceUrl, modelCardSpecifications(provider, model).sources[0] || null, provider + '/' + model.id + '/visible-source')
+    assert.equal(miniCard.sourceUrl, card.sources[0] || null, provider + '/' + model.id + '/visible-source')
   }
 })
 
