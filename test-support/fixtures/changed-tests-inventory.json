@@ -346,8 +346,8 @@
     {
       "file": "apps/web/tests/model-audit-r6a.test.mjs",
       "comparisonBase": "8c456709",
-      "contentSha256": "bb9833acd6444619e6e7c50f7ac7fd39790fc0acbbc961df8468bcd166d45be1",
-      "diffSha256": "8995fb2d060b351f09f98e8a01578be05788a897c036dcf389b559a520542f4f"
+      "contentSha256": "49e959ff6ff0986907336af21ee446b11e48abfcdebac9a5b13131153515e012",
+      "diffSha256": "525517fd09ad7362b33accbc68ac4fe667f8f1f7f8da279c34b7e3a5264e1c61"
     },
     {
       "file": "apps/web/tests/model-audit-r6b.test.mjs",

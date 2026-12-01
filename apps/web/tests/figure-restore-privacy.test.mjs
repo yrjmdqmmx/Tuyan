@@ -143,7 +143,9 @@ test('refining a task reuses its figure and journal; replacing the source discar
  records();fireEvent.click(await screen.findByRole('button',{name:'精修结果图 1'}));
  await waitFor(()=>assert.ok(pendingJobs.has('source-a')));
  await act(async()=>{pendingJobs.get('source-a')(Response.json({code:0,job:saved}));});
- await screen.findByText(/沿用原任务：流程图 · Frontiers/);
+ // The saved job can arrive before the lazy refinement panel mounts.
+ const panel=await screen.findByRole('region',{name:'精修图片工作区'},{timeout:5000});
+ await within(panel).findByText(/沿用原任务：流程图 · Frontiers/);
  assert.ok(screen.queryByLabelText('原图性质')===null,'Expected no matching DOM element');
  fireEvent.click(screen.getByRole('button',{name:'精修设置',exact:true}));
  fireEvent.click(screen.getByRole('button',{name:/Frontiers in Artificial Intelligence.*180 mm/}));
