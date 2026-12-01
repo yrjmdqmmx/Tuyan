@@ -2,6 +2,8 @@
 """Forced-command CI receiver. Installed by an operator; never replaced by a bundle."""
 import contextlib, fcntl, hashlib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.request
 BRANCH='codex/hangzhou-production'
+# Capture the SSH parent before preflight/upload, while its identity is still known.
+RECEIVER_PARENT=os.getppid()
 CONFIG={
  'tuyan': {'repo':'yrjmdqmmx/Tuyan','root':'/opt/paperbanana','web':'/opt/tuyan-entry','services':{'core':'paperbanana-hk-paperbanana-api-1','gateway':'paperbanana-hk-auth-gateway-1','cn-gateway':'tuyan-cn-gateway-auth-gateway-1','benchmark':'paperbanana-hk-benchmark-worker-1','plot':'paperbanana-hk-plot-worker-1'},'images':{'core':'tuyan-hz-core','gateway':'tuyan-hz-gateway','benchmark':'tuyan-hz-benchmark','plot':'tuyan-hz-plot'},'url':'https://tuyansci.cn'},
  'openacad': {'repo':'yrjmdqmmx/OpenAcad','root':'/opt/openacad','web':'/opt/openacad','services':{'api':'openacad-api-1','worker-one':'openacad-worker-one-1','worker-two':'openacad-worker-two-1','redis':'openacad-redis-1'},'images':{'worker':'openacad-hz-worker'},'url':'https://openacad.xyz'},
@@ -164,7 +166,7 @@ def _deploy(project,stream):
   # Registry transport is selected per project, separately from model routing.
   from registry_import import import_images
   registry_sources=dict(m['images'])
-  m['images']=import_images(registry_sources,h['token'],h['username'])
+  m['images']=import_images(registry_sources,h['token'],h['username'],parent=RECEIVER_PARENT)
   with open('/run/lock/hangzhou-ci-production.lock','a') as lock:
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
    if state(project)!=h['expected']:raise ValueError('production changed after CI preflight')
