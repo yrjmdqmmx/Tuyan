@@ -7,7 +7,7 @@ const protocol = 'openai:chat-completions'
 const good = (id = 'qwen3.8-flash') => ({ id, supported_protocols: [protocol] })
 
 for (const [label, row, reason] of [
-  ['null protocol regression', { ...good('deepseek-chat-v3-0324'), supported_protocols: null }, 'protocols_null'],
+  ['null protocol regression', { ...good('deepseek-v3.2'), supported_protocols: null }, 'protocols_null'],
   ['missing protocol', { id: 'bad' }, 'protocols_missing'],
   ['wrong protocol type', { id: 'bad', supported_protocols: protocol }, 'protocols_type'],
   ['empty protocol', { id: 'bad', supported_protocols: [] }, 'protocols_empty'],
@@ -101,7 +101,7 @@ test('persistent partial anomalies escalate and recovery is observable without r
 
 test('real Core registry isolates the regression and call adapters block bad and changed models before transport', async () => {
   const runtime = await createRefineRuntime({ startServer: false })
-  const paid: string[] = []; let rows: unknown[] = [good(), { id: 'deepseek-chat-v3-0324', supported_protocols: null }]
+  const paid: string[] = []; let rows: unknown[] = [good(), { id: 'deepseek-v3.2', supported_protocols: null }]
   try {
     runtime.legacy.configureRuntimeFetch(async (input: any) => {
       if (String(input).endsWith('/models')) return Response.json({ data: rows })
@@ -111,9 +111,9 @@ test('real Core registry isolates the regression and call adapters block bad and
     const registry = await runtime.invoke({ action: 'modelRegistry', provider: 'tokendance' })
     const models = registry.providers.tokendance.models
     assert.equal(models.find((m: any) => m.id === 'qwen3.8-flash').selectable, true)
-    assert.equal(models.find((m: any) => m.id === 'deepseek-chat-v3-0324').selectable, false)
-    assert.match(registry.catalogWarnings.tokendance, /deepseek-chat-v3-0324.*null/)
-    await assert.rejects(runtime.legacy.callTextModel('tokendance', 'deepseek-chat-v3-0324', 'fixture', 's', 'u'), (e: any) => { const failure = publicExecutionFailure(e, 1); assert.match(failure.reason, /deepseek-chat-v3-0324.*null/); assert.equal(failure.billingStatus, 'prior_calls'); assert.match(failure.suggestion, /成功的步骤会复用/); return e.requestState === 'not_sent' && /null/.test(e.message) })
+    assert.equal(models.find((m: any) => m.id === 'deepseek-v3.2').selectable, false)
+    assert.match(registry.catalogWarnings.tokendance, /deepseek-v3.2.*null/)
+    await assert.rejects(runtime.legacy.callTextModel('tokendance', 'deepseek-v3.2', 'fixture', 's', 'u'), (e: any) => { const failure = publicExecutionFailure(e, 1); assert.match(failure.reason, /deepseek-v3.2.*null/); assert.equal(failure.billingStatus, 'prior_calls'); assert.match(failure.suggestion, /成功的步骤会复用/); return e.requestState === 'not_sent' && /null/.test(e.message) })
     assert.equal(paid.length, 0)
     assert.equal(await runtime.legacy.callTextModel('tokendance', 'qwen3.8-flash', 'fixture', 's', 'u'), 'fixture success')
     assert.equal(paid.length, 1)

@@ -54,20 +54,20 @@ test('Ark Seed 2.0 Pro remains selectable on November 25 with the corrected Janu
   assert.equal(removedModel('ark', id).stopDate, model.expirationAt)
 })
 
-test('Qianfan DeepSeek Flash 0731 is selectable on November 25 and retired on December 5', t => {
+test('Qianfan DeepSeek Flash 0731 keeps its Shanghai retirement instant and saved binding', t => {
   t.after(cleanup)
   const provider = 'qianfan', id = 'deepseek-v4-flash-0731'
   const entry = {id:'saved', connectionId:'c', modelId:id}
   const library = {connections:[{id:'c', provider, hasCredential:true}], models:[entry]}
   const option = () => modelOption(entry, library, {providers:catalog}, 'main', 'svg')
   const clock = t.mock.method(Date, 'now', () => Date.parse('2026-11-25T10:00:00+08:00'))
-  assert.equal(option().reason, '')
-  const lifecycle = auditedModelLifecycle(provider, id)
-  assert.equal(lifecycle.replacement, 'deepseek-v4.1-flash-1017')
-  const view = render(React.createElement(ModelLifecycleBadge, {provider, modelId:id, lifecycle}))
-  assert.equal(view.getByRole('button').textContent, '将下线 2026-12-04')
-  clock.mock.mockImplementation(() => Date.parse('2026-12-05T10:00:00+08:00'))
-  assert.equal(auditedModelLifecycle(provider, id), null)
-  assert.match(option().reason, /原型号已不可用，请重新选择/)
-  assert.equal(removedModel(provider, id).replacementApiId, lifecycle.replacement)
+  for (const instant of ['2026-12-03T23:59:59+08:00','2026-12-04T00:00:00+08:00']) {
+    clock.mock.mockImplementation(() => Date.parse(instant))
+    assert.equal(catalog[provider].models.some(model => model.id === id), false)
+    assert.equal(auditedModelLifecycle(provider, id), null)
+    assert.match(option().reason, /原型号已不可用，请重新选择/)
+    assert.equal(removedModel(provider, id).stopDate, '2026-12-04T00:00:00+08:00')
+    assert.equal(removedModel(provider, id).replacementApiId, 'deepseek-v4.1-flash-1017')
+    assert.equal(entry.modelId, id)
+  }
 })

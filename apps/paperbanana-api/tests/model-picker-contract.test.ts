@@ -116,7 +116,8 @@ test('TokenDance versions, preview SKUs and snapshots retain their channel-speci
   for (const id of ['deepseek-v4-pro', 'deepseek-v4-flash']) {
     assert.equal((presentRegistryModel('deepseek', { id, vendorId: 'deepseek' }) as any).releasedAt.startsWith('2026-0'), true)
   }
-  for (const id of ['deepseek-v4-pro-0813', 'deepseek-v4-flash-0731', 'deepseek-chat-v3-0324']) assert.equal(deepseek.find((m: any) => m.id === id).releaseKind, 'snapshot')
+  for (const id of ['deepseek-v4-pro-0813', 'deepseek-v4-flash-0731']) assert.equal(deepseek.find((m: any) => m.id === id).releaseKind, 'snapshot')
+  assert.equal(deepseek.find((m: any) => m.id === 'deepseek-chat-v3-0324'), undefined)
   const image = presentRegistryModel('tokendance', { id: 'seedream-5.0-pro', vendorId: 'bytedance' }) as any
   const old = presentRegistryModel('ark', { id: 'doubao-seedream-4-5-251128', vendorId: 'bytedance' }) as any
   assert.equal(image.releaseFamily, old.releaseFamily)

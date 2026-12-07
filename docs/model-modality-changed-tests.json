@@ -1,11 +1,11 @@
 {
   "base": "8c456709",
   "counts": {
-    "files": 83,
-    "assertionAndFixtureInputChanges": 494,
+    "files": 101,
+    "assertionAndFixtureInputChanges": 536,
     "consumedJsonFixtures": 17,
-    "semanticFixtureChanges": 1005,
-    "justified": 1498,
+    "semanticFixtureChanges": 1017,
+    "justified": 1552,
     "unjustifiedRestored": 1,
     "flagged": 0
   },
@@ -120,7 +120,7 @@
     },
     {
       "file": "apps/miniprogram/tests/model-audit-r12.test.cjs",
-      "diffSha256": "c3879078c4c553916a53be91621d6e5b43ba67aaa74f0602203d481e2c95b5c5",
+      "diffSha256": "d169988a3651fb2b49a1d9e6b23a9ae46b7719ab7fa2272e99e0770f1281d1d1",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -941,6 +941,17 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 99,
+          "old": "assert.equal(cards, 982)",
+          "new": "assert.equal(cards, 984)",
+          "reason": "Assert the December model-specific document and separate retirement notice, preserving the frozen November source evidence.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -1440,7 +1451,7 @@
     },
     {
       "file": "apps/web/tests/model-audit-r12.test.mjs",
-      "diffSha256": "c559753c499391c7f458b740d29e05c0e5493757b599d28fc9c2f08e5d3d39c2",
+      "diffSha256": "adb0bbba22295146bff365e5689ffa96036b0c5724f712afdc379e5bc4e60128",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -2092,12 +2103,23 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 109,
+          "old": "assert.deepEqual(rejected.sort(), ['deepseek-chat-v3-0324', 'deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview'].sort())",
+          "new": "assert.deepEqual(rejected.sort(), ['deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview'].sort())",
+          "reason": "Assert the December model-specific document and separate retirement notice, preserving the frozen November source evidence.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
     {
       "file": "apps/web/tests/model-audit-r13.test.mjs",
-      "diffSha256": "6b7cf94c3d4c03b01410b4d4f533a5d8e32e9b7055aa0ec034cc3798fc4a4be8",
+      "diffSha256": "f5977bf4c85fc6ca5da9bc26658d263fefaffa2da6e29ef7285039f570b6a1ab",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -2704,6 +2726,17 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 83,
+          "old": "assert.equal(all.length, 2043)",
+          "new": "assert.equal(all.length, 2045)",
+          "reason": "Assert the December model-specific document and separate retirement notice, preserving the frozen November source evidence.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -2863,7 +2896,7 @@
     },
     {
       "file": "apps/web/tests/model-audit-r6a.test.mjs",
-      "diffSha256": "525517fd09ad7362b33accbc68ac4fe667f8f1f7f8da279c34b7e3a5264e1c61",
+      "diffSha256": "4bba08886fc2a6b444e14e2b9a6a288a9ac05e08f08dd5a831a7f925413a430f",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -3333,6 +3366,17 @@
             "config/channel-audit/retirements-20261130.json"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 50,
+          "old": "assert.equal(rows.length, 982)",
+          "new": "assert.equal(rows.length, 984)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -3534,7 +3578,7 @@
     },
     {
       "file": "apps/web/tests/model-audit-r8.test.mjs",
-      "diffSha256": "1dd6e9bafa3d30ad76a8995e522d77f8aab5d7f3c866390b5af4f2c75207e316",
+      "diffSha256": "8b7182f2e6f7f57edcb93368c940e5b5926e34b97552eeb8eba6e499069e0f49",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -3678,12 +3722,23 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 80,
+          "old": "assert.equal(count, 982); assert.ok(lowercaseSources > 0)",
+          "new": "assert.equal(count, 984); assert.ok(lowercaseSources > 0)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
     {
       "file": "apps/web/tests/model-audit-r9.test.mjs",
-      "diffSha256": "3210aefde18e382fab9f6485ce5f1e0963e1d528f51031d4255983aa2ec113d3",
+      "diffSha256": "d2db3f02423e2f1150a05b3f194cd64775efa02e869c6bded8ec06145da5de32",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -4083,6 +4138,17 @@
             "scripts/model-retirements-20261117.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1,
+          "old": "Previous recorded catalog or test input",
+          "new": "import december from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}",
+          "reason": "Assert the December model-specific document and separate retirement notice, preserving the frozen November source evidence.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -4345,9 +4411,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 20,
+          "old": "test('all 178 removed identities, including seven serverless-only retirements are hidden from catalog, removed from cards while saved data stays unchanged',()=>{",
+          "new": "test('all 191 removed identities, including seven serverless-only retirements are hidden from catalog, removed from cards while saved data stays unchanged',()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "7030d9021d73ec278b5b662c1e6d6f7a83af8f95ea52528f19f2b9c4ac1e21ed"
+      "diffSha256": "e24489cd3644014ffb4ef7092974dc7b0ba7ddf0d13a250092e7e2023ce62d93"
     },
     {
       "file": "apps/web/tests/model-card-footer-r16.test.mjs",
@@ -5419,7 +5496,7 @@
     },
     {
       "file": "scripts/pack-model-catalog.test.mjs",
-      "diffSha256": "5ad8fe8b3a4b737eabc43e4ed60f72302bb0054d537ec29d9a0d4f90dd9e980c",
+      "diffSha256": "acc5b882fc83dcbe1d31747b8bc2087af0d4a68b208988e73e1a68961c7c6a4c",
       "changes": [
         {
           "line": 68,
@@ -5519,6 +5596,17 @@
             "scripts/card-presentation-r22b.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 38,
+          "old": "empty:'', numericReferenceLookalikes:['~1.a.0','~','~~模型'], literalNumbers:[0,-1,1.25], numericKeys:{10:'ten',2:'two'},",
+          "new": "empty:'', numericReferenceLookalikes:['~1.a.0','~','~~模型','@f:suffix','@','^literal','~:1:text','~:f:后缀'], literalNumbers:[0,-1,1.25], numericKeys:{10:'ten',2:'two'},",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -5603,9 +5691,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 101,
+          "old": "const before = await store.put(provider, {revision:0, intent:'add', connections:[connection], models:[model]});",
+          "new": "const before = await store.put(provider, {revision:0, intent:provider === 'runware' ? 'add' : 'import', connections:[connection], models:[model]});",
+          "reason": "The December removals are tombstones even under a historical clock. Preserve saved identities, the published instants, replacement hints and pre-transport rejection.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "61a2cf15990ebe01a0235742569b485797722420153c5d605d84cfab6fdf784b"
+      "diffSha256": "137d49d5995e07e83f665b82792df72a1849305e16dac6ce660e5d1197631c66"
     },
     {
       "file": "apps/miniprogram/tests/model-audit-r8.test.cjs",
@@ -5686,9 +5785,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 74,
+          "old": "assert.equal(count, 982); assert.ok(lowercase > 0)",
+          "new": "assert.equal(count, 984); assert.ok(lowercase > 0)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "20f799dd10f27eb1ae0e219e9f865c8fa654a5c44ba8a6dbfe701d1fed4bfd7b"
+      "diffSha256": "d75eb735f683abec4f8de8f9e66407ae834f9fb79aa9999512ca6f72b930d3e7"
     },
     {
       "file": "apps/paperbanana-api/tests/catalog-retirement-followup.test.ts",
@@ -5927,9 +6037,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1309,
+          "old": "const openai = await invoke({",
+          "new": "const gemini = await invoke({",
+          "reason": "Replace the retired OpenAI image-mini edit fixture with surviving Gemini 2.5 Flash Image, assert the retired ID is absent and include the Ark GLM-5.4 entitlement.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "10b2e602118cb437b64815ed9fe062a573b54813bea49d9a875aa43ef60c8325"
+      "diffSha256": "5bad2f377f5e233754e168bf6a815f6b235409b2ae0bb5425627830e72e5fc14"
     },
     {
       "file": "apps/paperbanana-api/tests/helpers/catalog-retirements.ts",
@@ -6010,9 +6131,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 139,
+          "old": "Previous recorded catalog or test input",
+          "new": "const december = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261207.json',import.meta.url),'utf8'))",
+          "reason": "The December removals are tombstones even under a historical clock. Preserve saved identities, the published instants, replacement hints and pre-transport rejection.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "95c96dc1505f06811555a06c93ce8b69876aae5b08c64809aef1b91db2ec4afa"
+      "diffSha256": "082c1f604d841c6e3fcf5b4fc9adc22604d40040d0bb9cffc8abe0d831deadb2"
     },
     {
       "file": "apps/paperbanana-api/tests/model-audit-r13.test.ts",
@@ -6043,9 +6175,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 56,
+          "old": "assert.equal(audit.sourceLinks[0].url, url)",
+          "new": "assert.deepEqual(historical, {sources:[url], vendorSources:[url], channelSources:[], lifecycleSources:[]})",
+          "reason": "Assert the December model-specific document and separate retirement notice, preserving the frozen November source evidence.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "e994263f5227748a52364b414e877ccdc104edf2ddbb7e20be29948adcd3e3b8"
+      "diffSha256": "214b7c3a21b1f452de138a3f4d30c4e877af1af2d155b3aac2aaf7a94434672f"
     },
     {
       "file": "apps/paperbanana-api/tests/model-audit.test.ts",
@@ -6184,9 +6327,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 48,
+          "old": "assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))",
+          "new": "if (provider === 'runware') assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))",
+          "reason": "The December removals are tombstones even under a historical clock. Preserve saved identities, the published instants, replacement hints and pre-transport rejection.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "a017826940241378f30b7a3497b70ea2a3abf7d68bda5af0aa0ff435d37d01ae"
+      "diffSha256": "2876e2d45b72061041280d7d1da2139d163c0e518a275e1bec1c67738df00c0d"
     },
     {
       "file": "apps/paperbanana-api/tests/model-channel-contracts.test.ts",
@@ -6249,9 +6403,20 @@
             "scripts/model-retirements-20261117.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 119,
+          "old": "for (const id of ['deepseek-v4-pro-0813', 'deepseek-v4-flash-0731', 'deepseek-chat-v3-0324']) assert.equal(deepseek.find((m: any) => m.id === id).releaseKind, 'snapshot')",
+          "new": "for (const id of ['deepseek-v4-pro-0813', 'deepseek-v4-flash-0731']) assert.equal(deepseek.find((m: any) => m.id === id).releaseKind, 'snapshot')",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "533e51c6b8c0c09f7abd261ab44e1dd1266bae37b7152bdfe30f1426efa2a7e8"
+      "diffSha256": "8cd3da1558b4bf0862d1b4428e254ea72d75f0fc8400a1d8eb8e51bfd587db28"
     },
     {
       "file": "apps/paperbanana-api/tests/thinking-workflow.test.ts",
@@ -6424,9 +6589,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 38,
+          "old": "assert.equal(Object.keys(removed).length, 178)",
+          "new": "assert.equal(Object.keys(removed).length, 191)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f7a3093287e7f8ff177afc5a036d7be9fa3e790480436a96c939b79bc251d958"
+      "diffSha256": "df3e8cf92910b94aed5532217d54d973270598f78375ac3b797c33157d3df292"
     },
     {
       "file": "apps/auth-gateway/tests/integration/account-lifecycle.mjs",
@@ -6974,9 +7150,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 44,
+          "old": "assert.equal(models.length, 71,'historical identities and defaults retained in relay');",
+          "new": "assert.equal(models.length, 70,'historical identities and defaults retained in relay');",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "3f18bf1b5a60dc66bedad56e26a85482f8e44653bebf2b952e3f99a4ba0e4f7e"
+      "diffSha256": "0d903eb174f64b357c5127c62d270b92813153e7bdf5fc38f3aa8fa199a93e18"
     },
     {
       "file": "apps/miniprogram/tests/tokendance-catalog-r14.test.cjs",
@@ -7017,9 +7204,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 53,
+          "old": "assert.equal(priorTokenDanceModels(models).length, 71)",
+          "new": "assert.equal(priorTokenDanceModels(models).length, 70)",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "fe44934b9f4113a9803aa780fc2ece7d30d1df1b599dae39527c318ce331baaa"
+      "diffSha256": "5a3dbc582f148284ac1401e011d7b5151a9bac44027493a4e83fa3118b45dab5"
     },
     {
       "file": "apps/paperbanana-api/tests/catalog-20261009.test.ts",
@@ -7125,9 +7323,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 32,
+          "old": "Previous recorded catalog or test input",
+          "new": "Revised catalog or test input",
+          "reason": "stepfun/step-5 has an independent December contract and wire test. Preserve exact historical v24 membership.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "cd69c9ee195a95a59c7c6d7df53b2b21a80e1c1ebc8777c814251c8d0b44fd4d"
+      "diffSha256": "c219bd7dce62b172bc62bb41114aac806248a3a9b405df96e77f159ab9daa094"
     },
     {
       "file": "apps/paperbanana-api/tests/replicate-followup-20261009.test.ts",
@@ -7313,9 +7522,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 22,
+          "old": "assert.equal(prior.length, 71, 'channel and every historical identity remain in the wire response')",
+          "new": "assert.equal(prior.length, 70, 'channel and every historical identity remain in the wire response')",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "1f64298861ac4069310c676646390bfbf6895d42f17e50681b052e5517b18fd2"
+      "diffSha256": "615ae71a7e6d91afe5f03a73414e495cd3a73fbe0576fe58e59b8d75df1ec230"
     },
     {
       "file": "apps/paperbanana-api/tests/tokendance-reconciliation.test.ts",
@@ -7356,9 +7576,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 25,
+          "old": "Previous recorded catalog or test input",
+          "new": "if (id === 'deepseek-chat-v3-0324') { assert.equal(m, undefined); continue }",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f2bfb5e8e83f1d9a8f04ffcdcc6de4ebcc1bb766a448224a5f7015f009f7c3c4"
+      "diffSha256": "b3e7984224390d2b96366703201bbab4ae0599d188edf94bb87cfe98e168bae0"
     },
     {
       "file": "apps/paperbanana-api/tests/thinking-transport.test.ts",
@@ -7431,9 +7662,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 20,
+          "old": "test('all 110 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {",
+          "new": "test('all 112 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2d32f07daa55fc3f3a95a43ab4f9a208c39d9027473d2d94e458027a3ceeb0ed"
+      "diffSha256": "a46de831f18fd6ef6a29873fabd008c8775b574d27621575471607ca27eafd2a"
     },
     {
       "file": "test-support/refine-runtime.mjs",
@@ -7580,9 +7822,20 @@
             "apps/web/tests/new-models-20261130.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1,
+          "old": "Previous recorded catalog or test input",
+          "new": "import december from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}",
+          "reason": "Pin the exact December channel, model, role and protocol to provider-default-only controls. Keep custom Gemini budget mappings.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "a38de01554204e188dd51a08e0a1e8a65b5b384f68a6fa547c4b425b4522de70"
+      "diffSha256": "b879a94e7be3be53c843f6d0c326e03ec6ee2dfa11219235f6e2de31ea981727"
     },
     {
       "file": "test-support/refine-runtime.d.mts",
@@ -7634,9 +7887,20 @@
             "apps/web/tests/new-models-20261130.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 2,
+          "old": "const novemberIds = additions.filter(row => row.provider === 'tokendance').map(row => row.id).sort()",
+          "new": "import december from './fixtures/catalog-20261207.json' with {type:'json'}",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "16acd75d31242cf6270fa203a38ced435c296431cdae3e5b24e179219d9edde7"
+      "diffSha256": "c60c42d340f113f3564f4b29279689f9ca39bd6b3f1bdcc0835b8699ff82a5b6"
     },
     {
       "file": "apps/miniprogram/tests/constants.test.cjs",
@@ -7673,6 +7937,312 @@
         }
       ],
       "diffSha256": "d5baacce58466de46948b4939dffc110f738b5f6f83ed26a65c8a379a84db523"
+    },
+    {
+      "file": "apps/auth-gateway/tests/config.test.js",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 101,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/auth-gateway/tests/config.test.js",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "apps/auth-gateway/tests/config.test.js"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "cd59f05aaf3aba71033cfcace059b104d297274b25b4add2a7a8b1c22cac3af8"
+    },
+    {
+      "file": "apps/auth-gateway/tests/identity-transport.test.js",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 18,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/auth-gateway/tests/identity-transport.test.js",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "apps/auth-gateway/tests/identity-transport.test.js"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "6777c48c102e12e26a9a261639d5fa2c8d79fb6ad1f4524dee48087734a89deb"
+    },
+    {
+      "file": "apps/paperbanana-api/tests/thinking-channel-followup.test.ts",
+      "changes": [
+        {
+          "phase": "December 7 model catalog",
+          "line": 34,
+          "old": "['deepseek-chat-v3-0324','catalog-entry-missing'],",
+          "new": "Revised catalog or test input",
+          "reason": "Pin the exact December channel, model, role and protocol to provider-default-only controls. Keep custom Gemini budget mappings.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "1fa75f46e540d68d930d333213e86a128cf00fdaedfd48757bc0e2c6957c229f"
+    },
+    {
+      "file": "apps/paperbanana-api/tests/tokendance-catalog.test.ts",
+      "changes": [
+        {
+          "phase": "December 7 model catalog",
+          "line": 10,
+          "old": "['null protocol regression', { ...good('deepseek-chat-v3-0324'), supported_protocols: null }, 'protocols_null'],",
+          "new": "['null protocol regression', { ...good('deepseek-v3.2'), supported_protocols: null }, 'protocols_null'],",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "18a4bad12231752aaa5d9a05cdb2937652d5d134c3388658fd45ea740b2e7f8a"
+    },
+    {
+      "file": "apps/web/src/lib/runtimePolicy.test.js",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 12,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/web/src/lib/runtimePolicy.test.js",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "apps/web/src/lib/runtimePolicy.test.js"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "f3931b823a246a80d6a3c81374a839392871cb0f3fcea7199a5f114733d8c635"
+    },
+    {
+      "file": "apps/web/tests/catalog-isolation.test.mjs",
+      "changes": [
+        {
+          "phase": "December 7 model catalog",
+          "line": 33,
+          "old": "const message = state === 'partial' ? '已隔离 deepseek-chat-v3-0324：supported_protocols 返回 null，其他正常模型仍可用。' : '目录读取超时，已保留原选择，请重试目录。'",
+          "new": "const message = state === 'partial' ? '已隔离 deepseek-v3.2：supported_protocols 返回 null，其他正常模型仍可用。' : '目录读取超时，已保留原选择，请重试目录。'",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "2a2607de43c0a3e9595477a9e7fa63fc31d10b4f174e4e5a1449b43431ee65aa"
+    },
+    {
+      "file": "apps/web/tests/dual-domain-account.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 8,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/web/tests/dual-domain-account.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "apps/web/tests/dual-domain-account.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "d4121859c9153fce5632d91e4d9b5e27d3a45663b3752de142675a2c0296f0a4"
+    },
+    {
+      "file": "apps/web/tests/email-confirmation.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 81,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/web/tests/email-confirmation.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "apps/web/tests/email-confirmation.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "4515adc92d474f8efefe9426d34b7f8ca9ea3f23d4ee8c0ac591f8a73fde4a12"
+    },
+    {
+      "file": "apps/web/tests/figure-restore-privacy.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 86,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/web/tests/figure-restore-privacy.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: e549c3fb test(web): preserve citation parity after retirement and await refinement panel",
+          "evidence": [
+            "apps/web/tests/figure-restore-privacy.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "c11cd285a28bb11b159a690f14a2e9d02f0a7a1d052e5de2f834da8ec7fe5e53"
+    },
+    {
+      "file": "apps/web/tests/universal-ux-phase1.test.mjs",
+      "changes": [
+        {
+          "phase": "December 7 model catalog",
+          "line": 78,
+          "old": "const d=emptyUniversalDraft('image');d.modelId='gpt-image-1.5';const audit=officialDeclaration(d);assert.ok(audit?.outputSizes.length)",
+          "new": "const d=emptyUniversalDraft('image');d.modelId='gpt-image-2';const audit=officialDeclaration(d);assert.ok(audit?.outputSizes.length)",
+          "reason": "gpt-image-1.5 is retired. Exercise the same size-mapping and custom-host assertions with selectable gpt-image-2.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "22124819c39e34432ba18328773adaab46d53cb024af49a7bfb6f4720868a071"
+    },
+    {
+      "file": "apps/web/tests/watcha.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 14,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in apps/web/tests/watcha.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "apps/web/tests/watcha.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "2763d6830c7497993cb4f54f677fe5b183c2f80254f40be8e093d3deda2b0c84"
+    },
+    {
+      "file": "deploy/hangzhou/tests/test_ci_receive.py",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 35,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in deploy/hangzhou/tests/test_ci_receive.py",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 9e9841a1 Speed up Hangzhou GHCR imports and recover interrupted OCI copies",
+          "evidence": [
+            "deploy/hangzhou/tests/test_ci_receive.py"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "a966672cea9fd2798a1b20f61c7c44ee78c6abc52f21d3ff88e328565d66e037"
+    },
+    {
+      "file": "deploy/hangzhou/tests/test_registry_import.py",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 1,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in deploy/hangzhou/tests/test_registry_import.py",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 816b1029 Retry stalled Hangzhou registry proxy pulls and reap orphan skopeo",
+          "evidence": [
+            "deploy/hangzhou/tests/test_registry_import.py"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "35395c58e2de3c1ed338198286667a82a16be314d815511c2c27800e19e8d342"
+    },
+    {
+      "file": "deploy/hangzhou/tests/test_release.py",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 9,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in deploy/hangzhou/tests/test_release.py",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "deploy/hangzhou/tests/test_release.py"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "7ac9df146c1c9e1661d21a5c87944c50a3fb85c77c402bbe541f400c4acdfdf7"
+    },
+    {
+      "file": "deploy/hangzhou/tests/test_retention.py",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 107,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in deploy/hangzhou/tests/test_retention.py",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 9e9841a1 Speed up Hangzhou GHCR imports and recover interrupted OCI copies",
+          "evidence": [
+            "deploy/hangzhou/tests/test_retention.py"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "1d5fffc8d44d78b317825163b076082d1fc494a8a33951b81509b032be3d16a1"
+    },
+    {
+      "file": "deploy/hk-single-host/tests/account-email-delivery.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 21,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in deploy/hk-single-host/tests/account-email-delivery.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 718b0484 Verify Hangzhou defaults and archived operator workflows",
+          "evidence": [
+            "deploy/hk-single-host/tests/account-email-delivery.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "363d094428b1c9654eaf2a996ee67bc111a72af109f4b5810f23e9ec2032ed4c"
+    },
+    {
+      "file": "deploy/hk-single-host/tests/contracts.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 66,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in deploy/hk-single-host/tests/contracts.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 718b0484 Verify Hangzhou defaults and archived operator workflows",
+          "evidence": [
+            "deploy/hk-single-host/tests/contracts.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "b544c5fa6498c325e3e21ecd62da5d37325051d24bdc46534e5a64e3fc05cc13"
+    },
+    {
+      "file": "scripts/tokendance-production-auth.test.mjs",
+      "changes": [
+        {
+          "phase": "Integration baseline 717e27a1",
+          "line": 57,
+          "old": "Previously recorded historical test coverage",
+          "new": "Baseline coverage in scripts/tokendance-production-auth.test.mjs",
+          "reason": "Reconcile the inventory with tests already present in 717e27a1. Last upstream change: 4f09841e Move Tuyan web defaults and prepare Hangzhou and Singapore routes for Hong Kong retirement",
+          "evidence": [
+            "scripts/tokendance-production-auth.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "96ffc6f414514b81a0bd0a70352a014026911b1fd53618e38914afcd062f9d00"
     }
   ],
   "fixtures": [
@@ -7715,7 +8285,7 @@
     },
     {
       "file": "config/model-audit.generated.json",
-      "diffSha256": "ee83003d9ae7398f344af6e51ab124737b47d4213f3ac50d961a19329b9676a4",
+      "diffSha256": "fa6690231b567d787a1602d01aaa3d0acaa403962f8e12234a38c3b6e966fb80",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -28236,6 +28806,17 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1,
+          "old": "Previous recorded catalog or test input",
+          "new": "Revised catalog or test input",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -28604,9 +29185,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 94,
+          "old": "\"channel\": \"qianfan\",",
+          "new": "Revised catalog or test input",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "ce99d1538a2abf8c4cab7995ab56158186e1b4c1af2ca1dbb513eae3ba089892"
+      "diffSha256": "12ffac254a60327e5997e1c7b0120371b8aeb2d6460275f6c4c3cfb95c7342a9"
     },
     {
       "file": "config/channel-audit/v381-contracts.json",
@@ -28755,9 +29347,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 8575,
+          "old": "Previous recorded catalog or test input",
+          "new": "},",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "b5318dfb056f955d5fd6f3abf6b257471e478ecb4ea8fd1fc8a85cd2b3d9629c"
+      "diffSha256": "d2c3041d7c6ee68618b81a3add27a7d5ea3e7a56f328df5bab43c6741b16c7ab"
     },
     {
       "file": "config/model-catalog-updates.json",
@@ -29405,9 +30008,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 721,
+          "old": "Previous recorded catalog or test input",
+          "new": "},",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f9658c7ff8825a388c4daf2ffb84f6fc7145aa2d14831a4f344607ef03d5ca76"
+      "diffSha256": "110806ef7060fe0cbaf83df754df48cf678355234bab9fc4ae8be0f98cac09e2"
     },
     {
       "file": "config/model-version-audit.json",
@@ -30911,9 +31525,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 3719,
+          "old": "\"apiModelId\": \"XingChenAGI/Xing4.0-29B\",",
+          "new": "Revised catalog or test input",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "9f101acfbed6248581b0cd7a6c41a6d9107a99046213ec3c7e6536c0b8dbbdfd"
+      "diffSha256": "0213b4e71d86cf9469c0feb3d916de69d676b98345b9b64a9c921dc227aa6984"
     },
     {
       "file": "config/removed-models.json",
@@ -31575,9 +32200,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1335,
+          "old": "Previous recorded catalog or test input",
+          "new": "},",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8e5c024016e0c31cb452543300e030ed647373056fcd89fad31d801f563a7a99"
+      "diffSha256": "7a30795e2b837137019d173134dca442a05a0d78265dffa78fb904de6140a014"
     },
     {
       "file": "docs/reference-upload/model-matrix.json",
@@ -31854,9 +32490,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 413,
+          "old": "Previous recorded catalog or test input",
+          "new": "\"provider\": \"zhipu\",",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "850b6994e3e30051c5a153604a5c8a7e988d2e4f1e8f7377b17613a2707b6591"
+      "diffSha256": "6fb382721702a30d21c5372f8551e4ec7108edfc4be7358cfbdeabae67130a45"
     },
     {
       "file": "apps/paperbanana-api/package.json",
@@ -31940,9 +32587,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 3648,
+          "old": "\"runware/openai:4@1\": {",
+          "new": "\"runware/bfl:7@1\": {",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "9ca95150d41a1876f7c446152a0875dffda48f54d04a4a0814d62ab44d08cb3e"
+      "diffSha256": "b4191fbe7b3c7e393ec14ad7e1bcd1d5feb06cd31123718a5c5ba89a757bd4c3"
     },
     {
       "file": "config/model-channel-schemas.json",
@@ -31990,9 +32648,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 144,
+          "old": "Previous recorded catalog or test input",
+          "new": "},",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "7112e916bfe0fe147eef90db35509fdd73aa1db936b298fde5125a6400d099b7"
+      "diffSha256": "610ba9e3a16440e306cae5f9e8f92479daf6662e89abfb655a4fe9afedd96ac8"
     },
     {
       "file": "config/channel-audit/official-contracts.json",
@@ -32034,9 +32703,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 928,
+          "old": "}",
+          "new": "Revised catalog or test input",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "10d849ac6762a1f7b01b91c92b8b4cde2b39954157676df895f2dfc3110d30ef"
+      "diffSha256": "916418978829a3424c54d034a8680e3a8d6d5e099f402624f6fa191ac6278a9d"
     },
     {
       "file": "config/channel-audit/runware-contracts.json",
@@ -32065,9 +32745,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 33059,
+          "old": "\"runware/openai:4@1\": {",
+          "new": "Revised catalog or test input",
+          "reason": "Record the reviewed 13 removals, 15 admissions and 56 lifecycle or replacement updates by exact provider and API ID.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "7565222c142a0565a3dfc89d8dc06e6b169f65de353ed8ea4d8d73880e2a4718"
+      "diffSha256": "1a0c50c4443a3ad76822f3abb61042ee2e9ab7e09d3b205178f019d203213c43"
     },
     {
       "file": "config/tokendance/catalog.json",
@@ -32108,9 +32799,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 30,
+          "old": "},",
+          "new": "Revised catalog or test input",
+          "reason": "Drop deepseek-chat-v3-0324, add glm-5.4, minimax-m4 and kimi-k3.1-pro-highspeed on TokenDance. Use a surviving exact ID for quarantine and recovery.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "5da22edc248fd4eae651a4610d21c11d16ab3ea5d1dcfb1e2fa7e5a74999b1ae"
+      "diffSha256": "85a1e827539b595770d4361b0b190774d000c4100ad35aa054777a333bbc12f1"
     },
     {
       "file": "config/tokendance/drift-review.json",
@@ -32203,7 +32905,7 @@
     {
       "file": "apps/web/tests/model-card-r22b.test.mjs",
       "comparisonBase": "2550c736",
-      "diffSha256": "14fe432b5022e8327280d7a3a0b54c27ac9d523aeb21ecd14291fa5aa24c5567",
+      "diffSha256": "fe8bfa15df213c748af2e45f4ff05a15378c2cf28799c65c70ac49d3baab0656",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -32387,6 +33089,17 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 35,
+          "old": "test('R22B all 982 cards have unique canonical URLs and unique visible source names', () => {",
+          "new": "test('R22B all 984 cards have unique canonical URLs and unique visible source names', () => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -32526,9 +33239,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 32,
+          "old": "assert.equal(count,979)",
+          "new": "assert.equal(count,981)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "bb7f7688911df9c187ef0647f393514e91feba8ac51fa8ec2fa6afe52aec07d2"
+      "diffSha256": "830b9accd3cce53e55ed2ec1009f241c414e39a75f3086bc41e749f828b6534f"
     },
     {
       "file": "apps/web/tests/model-modality-phase2.test.mjs",
@@ -32669,14 +33393,25 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 39,
+          "old": "assert.equal(count, 979)",
+          "new": "assert.equal(count, 981)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "410b34daea37846f870979cd1142dc983c1cbfc755323e1cc1316c65ed62234f"
+      "diffSha256": "6af26c9334850ceaba883ac2374fbb0ec84568975ffc377a4e030dd124383383"
     },
     {
       "file": "apps/miniprogram/tests/model-card-r22b.test.cjs",
       "comparisonBase": "1dcd8b13",
-      "diffSha256": "63d2543b7b7d052d175ae1ab179d1e454128eab4d84b48a0b75786f6dca2c332",
+      "diffSha256": "75b53d2a1c8c454a14acd195484169c337547f95ca48e11a3f110bdd6d61ffb9",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -32797,6 +33532,17 @@
           "evidence": [
             "config/channel-audit/retirements-20261124.json",
             "apps/web/tests/model-catalog-20261124.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 14,
+          "old": "test('R22B Mini keeps distinct page titles and unique source rows for all 982 cards',()=>{",
+          "new": "test('R22B Mini keeps distinct page titles and unique source rows for all 984 cards',()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
           ],
           "verdict": "JUSTIFIED"
         }
@@ -33118,7 +33864,7 @@
     {
       "file": "apps/web/tests/model-card-source-titles-r23.test.mjs",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "dd94c3ddfd4ad12b0430bd19d3637ecfb394edd50d619fe48d26ea00fc028053",
+      "diffSha256": "974b5721681bccfb92000006f1064e41380e38234adeb4b47fdee4ba5f07490b",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -33372,13 +34118,24 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 41,
+          "old": "test('R23F all 982 rendered Web cards and evidence/notice dialogs pass the title scan without changing URLs or names', t => {",
+          "new": "test('R23F all 984 rendered Web cards and evidence/notice dialogs pass the title scan without changing URLs or names', t => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
     {
       "file": "apps/miniprogram/tests/model-card-source-titles-r23.test.cjs",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "24803c6058221f6ee0c786fa5b163dddf9521565dc250ede0adc639f439332a5",
+      "diffSha256": "d84aae856f1c80cff9a43a91b7b956b2c4fff84739bdea6755bff1a85e677137",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -33604,6 +34361,17 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 25,
+          "old": "test('R23F all 982 compiled Mini cards and copy dialogs pass the title scan; generated titles match the shared helper',async t=>{",
+          "new": "test('R23F all 984 compiled Mini cards and copy dialogs pass the title scan; generated titles match the shared helper',async t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
@@ -33767,7 +34535,7 @@
     {
       "file": "apps/paperbanana-api/tests/model-modality-r21.test.ts",
       "comparisonBase": "fd29cf36",
-      "diffSha256": "566830eb89004738964370b0ffa7ed69706a415309642bbd876c439ddc47b748",
+      "diffSha256": "ed0982156030066cd1563e883ed1824b52ee4bc7b6dcb0a82caabdd624c2474e",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -33847,6 +34615,17 @@
           "evidence": [
             "config/channel-audit/retirements-20261124.json",
             "apps/web/tests/model-catalog-20261124.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 34,
+          "old": "assert.equal(models.length, 71)",
+          "new": "assert.equal(models.length, 70)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
           ],
           "verdict": "JUSTIFIED"
         }
@@ -33988,14 +34767,25 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 11,
+          "old": "test('R23 all 982 compiled Mini cards link vendor fields and expose no machine source in rows or copy dialogs',async t=>{",
+          "new": "test('R23 all 984 compiled Mini cards link vendor fields and expose no machine source in rows or copy dialogs',async t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "2c79335d7c4d4688d82217074a9164f4350d07e9860805f759680b484805b4d1"
+      "diffSha256": "95b20af10e4e557106e011c57fd9c24adc248d64b9a33c73b59d6d3b6d1a9848"
     },
     {
       "file": "apps/web/tests/model-card-r23.test.mjs",
       "comparisonBase": "4e18513c",
-      "diffSha256": "547c49b78cc6d821b3d37f1469e840eba6cbca8c1122c9b7640db9b368895f95",
+      "diffSha256": "128896fdb6582bbd64f43c7179abf2769e6645d33b460d6504dce3f1ef19264f",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -34125,6 +34915,17 @@
           "evidence": [
             "config/channel-audit/retirements-20261124.json",
             "apps/web/tests/model-catalog-20261124.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 28,
+          "old": "test('R23 every vendor field on all 982 Web cards has its vendor href in the dialog; every visible source is human', t => {",
+          "new": "test('R23 every vendor field on all 984 Web cards has its vendor href in the dialog; every visible source is human', t => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
           ],
           "verdict": "JUSTIFIED"
         }
@@ -37111,9 +37912,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 17,
+          "old": "test('R24 I2 all 982 Web evidence dialogs and nine notices have readable styled links and clean copy',t=>{",
+          "new": "test('R24 I2 all 984 Web evidence dialogs and nine notices have readable styled links and clean copy',t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "b4755b8b22ce1e88e4f2dc4a7be898234b77a500d9cee321efc46785c007e4fd"
+      "diffSha256": "1600de38bd4a887711a1958605a36680441c4a221f7a2fa3bbb85ad2eca1b332"
     },
     {
       "file": "apps/miniprogram/tests/model-card-i2-r24.test.cjs",
@@ -37332,9 +38144,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 17,
+          "old": "test('R24 I2 all 982 compiled Mini cards, copy dialogs and modality dialogs pass strict scans',async t=>{",
+          "new": "test('R24 I2 all 984 compiled Mini cards, copy dialogs and modality dialogs pass strict scans',async t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6e5c1734045119df74a859e71cd1102f421ba307b815319342abcb51ae113a00"
+      "diffSha256": "60b5129dba3579cf0b9fc791ba01b3c72c2cd76151a4f9b99be8d819c4435b60"
     },
     {
       "file": "scripts/source-titles-r24.test.mjs",
@@ -37655,9 +38478,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 12,
+          "old": "test('R24 Mini preserves retirement labels in all 982 cards and the three reported copy dialogs', t => {",
+          "new": "test('R24 Mini preserves retirement labels in all 984 cards and the three reported copy dialogs', t => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "c0e62c9c0eb190b3b6acf43da5e9d64e8d91c3566f7b7c4e4b949ae6f6d1ba6e"
+      "diffSha256": "7b6c5d4eb2813e5d842d799ce14f25f7ec4f91de5b49a262fda9032f3d57b983"
     },
     {
       "file": "apps/web/tests/model-card-r24.test.mjs",
@@ -37845,9 +38679,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 41,
+          "old": "test('R24 Web scans all 982 cards for retirement labels and the exact seven historical hints', t => {",
+          "new": "test('R24 Web scans all 984 cards for retirement labels and the exact seven historical hints', t => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "6ee1cf14b6bc77d187f7aebee2fb9aa80c0f5c969e5d739b55d432f12c18ae5e"
+      "diffSha256": "4ddad1823928a699eb993c53ef02a99ad738619206a371af2c23fa0aac048cb4"
     },
     {
       "file": "test-support/fixtures/model-card-r24.json",
@@ -38094,9 +38939,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1,
+          "old": "import {november30Projection,november24Projection,additionProjection,batchSourceRows} from './retirement-projections.mjs'",
+          "new": "import {december7Projection,november30Projection,november24Projection,additionProjection,batchSourceRows} from './retirement-projections.mjs'",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "c66389995e783a466145481c39f67f37c38bedfa21f514b28acfe1633ba1e71d"
+      "diffSha256": "f85d296cfa856cb5453b42f44ee97ab09d232330238309da8c5bd4db913a4f80"
     },
     {
       "file": "test-support/source-review-r24.mjs",
@@ -38303,9 +39159,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 12,
+          "old": "test('R24 I4 Mini scans all 982 cards and clears both unsupported image token-limit fields',async t=>{",
+          "new": "test('R24 I4 Mini scans all 984 cards and clears both unsupported image token-limit fields',async t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "933bb69a207fa6662c4207ad3dc8fe2d4b1110e9e9bfd825a01b56f1cf513baa"
+      "diffSha256": "942e5c051cf724e46d437c557d43b0573ce46fbea98d015118bded4a767ddf4c"
     },
     {
       "file": "apps/web/tests/model-card-i4-r24.test.mjs",
@@ -38606,9 +39473,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 8,
+          "old": "test('R25 I5 all 982 compiled Mini cards: every retirement badge copies its own non-excluded notice URL',async t=>{",
+          "new": "test('R25 I5 all 984 compiled Mini cards: every retirement badge copies its own non-excluded notice URL',async t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "db7cb1472056accd756abfa83c4174d16ff55393fb883404f6f53ad9a06c7d18"
+      "diffSha256": "e57025c1393dcb6a8c1f94ec265c9061baa845e55b92aade76c2ec2f49758273"
     },
     {
       "file": "apps/web/tests/model-card-i5-r25.test.mjs",
@@ -38797,9 +39675,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 15,
+          "old": "test('R25 I5 all 982 Web cards: every displayed retirement badge opens a non-excluded source',()=>{",
+          "new": "test('R25 I5 all 984 Web cards: every displayed retirement badge opens a non-excluded source',()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8cb02d744312d9c3afa0022f4c575cac041ad1e21cc4a29d4ab53afe4c9c18e9"
+      "diffSha256": "8394cf36be0bc28fa24da67db2c4a0325dc96d21f354e41ac37b3084c76e74dc"
     },
     {
       "file": "scripts/model-evidence-i5-r25.test.mjs",
@@ -40237,9 +41126,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 12,
+          "old": "test('R22C shared and generated Mini presentation agree across all 982 identities and preserve captured quotes', () => {",
+          "new": "test('R22C shared and generated Mini presentation agree across all 984 identities and preserve captured quotes', () => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "4abfda35d4b2a0517bbc16e0a764aecb4628eda4d9de6e43505b5aaf4bf64ae9"
+      "diffSha256": "ed2ab471498f83bc5d14ed9230e9ab39bf1af09255ba1c686a699c4613b6b04e"
     },
     {
       "file": "test-support/image-input-r27.mjs",
@@ -40854,9 +41754,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 4,
+          "old": "test('R27 I8 all 982 compiled Mini cards use one solid grey non-supported glyph and exact modal distinctions',async()=>{",
+          "new": "test('R27 I8 all 984 compiled Mini cards use one solid grey non-supported glyph and exact modal distinctions',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "c7fa4f9d7fa98e3c5cd9e3c15f0295f196e9d6b559ae8f05d64ba41e7ca9fdd4"
+      "diffSha256": "f3c52c63a69a20b6fc59cdd4c5b60b109e029cc0fde8fc7ffe45240bfe8331e7"
     },
     {
       "file": "apps/web/tests/model-icon-simplify-r27.test.mjs",
@@ -41260,9 +42171,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 10,
+          "old": "import {november24Projection,additionProjection} from '../../../test-support/retirement-projections.mjs'",
+          "new": "import {december7Projection,november24Projection,additionProjection} from '../../../test-support/retirement-projections.mjs'",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "afe162d2947bfa3330da11af582e457eb13187cdb7691ecbd9d1124aadae8342"
+      "diffSha256": "da640fb51afd5c9dd428baf72f87668fb9d590c90d6a60bf7cf745fb43b5ad0b"
     },
     {
       "file": "test-support/icon-simplify-r27.mjs",
@@ -41894,9 +42816,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 31,
+          "old": "assert.equal(cards.length,982);assert.equal(exceptions,2)",
+          "new": "assert.equal(cards.length,984);assert.equal(exceptions,2)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f3f878f74764f331e3d3e224aa41166252a923150235565db69ad8ae130c1cb0"
+      "diffSha256": "669368d6488edc4b8db0dd740dcf4dd8e9074598ee58ef957c68385b4247fa49"
     },
     {
       "file": "test-support/founder-fixes-r28.mjs",
@@ -42031,9 +42964,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1,
+          "old": "import {catalogBeforeNovember24, november24Projection, november30Projection, additionProjection, previousBatchSources} from '../test-support/retirement-projections.mjs'",
+          "new": "import {december7Projection, catalogBeforeNovember24, november24Projection, november30Projection, additionProjection, previousBatchSources} from '../test-support/retirement-projections.mjs'",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "171c4ecadfd3679a9386480d438f2984388fd7105c95f2a834f5a93bdf7ee4fb"
+      "diffSha256": "0a538ccfbbcad2f35e7f4674b9d6c32c8770282e7d30f990cc0330abbfc9020c"
     },
     {
       "file": "apps/miniprogram/tests/model-founder-fixes-r28.test.cjs",
@@ -42565,9 +43509,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 3,
+          "old": "test('R30 all 982 compiled Mini cards and source dialogs use plain statuses, published/absent numeric values and model-page primaries',async()=>{",
+          "new": "test('R30 all 984 compiled Mini cards and source dialogs use plain statuses, published/absent numeric values and model-page primaries',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "8eaaf4b9ed6bf147839b4c62123d218f4888b7c331335d23d64b21d43449cf52"
+      "diffSha256": "75ff1af50a9f21338b2528e76f74080e69fd01e2fa721b8125c2a53b1de88ded"
     },
     {
       "file": "apps/web/tests/model-pm-r30.test.mjs",
@@ -42691,9 +43646,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 10,
+          "old": "test('R30 all 982 rendered dialogs omit verification/provenance rows, preserve source-hover dates and match Mini numeric absence',async t=>{",
+          "new": "test('R30 all 984 rendered dialogs omit verification/provenance rows, preserve source-hover dates and match Mini numeric absence',async t=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "73126c712489d4899bed2f8439704ff11f05091354fbaa31a7c95d978aa64fce"
+      "diffSha256": "99d7bc845c36df8df6df20fdf41f4f43ffb3740d5af905eacb6c2ac8cba5cf07"
     },
     {
       "file": "scripts/model-pm-r30.test.mjs",
@@ -42791,9 +43757,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 8,
+          "old": "test('R30 all 982 cards: numeric absence, source priority, conditional identity and exact display-only changes',async()=>{",
+          "new": "test('R30 all 984 cards: numeric absence, source priority, conditional identity and exact display-only changes',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "1f73854d73ee4c0b6f922356d8322a2ffb37086e14bf93ffd717799123b58122"
+      "diffSha256": "a1bdc17c5ab6d188d2c076663605440aab78377a6b7a81f172f82e854679f17d"
     },
     {
       "file": "test-support/pm-decisions-r30.mjs",
@@ -42909,9 +43886,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 21,
+          "old": "assert.equal(Object.keys(rows).length,historical ? 1064 : 982)",
+          "new": "assert.equal(Object.keys(rows).length,historical ? 1064 : 984)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "1425d912b930e88c31b173d85514340da3828e03b4b9f212cf0b2a7eca2e404b"
+      "diffSha256": "c3e723c90f9eb6bd4c9bb66fc16efdda77b49437aae7f35a0c186a51a5c7eb23"
     },
     {
       "file": "apps/auth-gateway/tests/execution-capability-r22.test.js",
@@ -43000,9 +43988,20 @@
             "scripts/model-retirements-20261117.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 10,
+          "old": "assert.equal(auditedModelLifecycle('qianfan','qwen3.5-397b-a17b',Date.parse('2026-11-10')),null)",
+          "new": "assert.equal(qianfan.stopDate,'2026-12-31')",
+          "reason": "Qianfan qwen3.5-397b-a17b now has its own December 31 cutoff and Baidu notice. Bailian retains its separate retirement evidence.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "f1df512019f6da6d178898ef64ef19bf3fe52e71dcd4ad0ff42e78f6cd29f6e4"
+      "diffSha256": "c12982d071ebbaf9cd6b7c13a504d916cbd8b890f2bba0cb2300404db04c7e8d"
     },
     {
       "file": "apps/auth-gateway/tests/model-modality-phase2.test.js",
@@ -43098,9 +44097,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 9,
+          "old": "test('phase 2 Gateway relays all 979 complete model objects and their display projections', async t => {",
+          "new": "test('phase 2 Gateway relays all 981 complete model objects and their display projections', async t => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "285b76c0212708825e8c84e029e29738d3caf62a9bfd4d728c4bffa1cd7a2de6"
+      "diffSha256": "f82dc25f692be7c26e2e7a31502068422054be5d2a51f97dcaeaa1da83d0f40e"
     },
     {
       "file": "apps/miniprogram/tests/execution-capability-r22.test.cjs",
@@ -43203,9 +44213,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 3,
+          "old": "test('R29 all 982 compiled Mini cards: footer/copy, modality and retirement dialogs share one URL title with Web',async()=>{",
+          "new": "test('R29 all 984 compiled Mini cards: footer/copy, modality and retirement dialogs share one URL title with Web',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "42d72082e5c8022e0a26c9a7a6a2e06d330daef1ca992f72483b638954297924"
+      "diffSha256": "1aef3e83aa846b77c4c0f53a8114cd6573e55213f202e2f13435fbeb2272c796"
     },
     {
       "file": "apps/miniprogram/tests/status-sentences-r29.test.cjs",
@@ -43287,9 +44308,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 3,
+          "old": "test('R29 I11 all 982 Mini cards: accessible text equals tap status, Web parity and no obsolete labels',async()=>{",
+          "new": "test('R29 I11 all 984 Mini cards: accessible text equals tap status, Web parity and no obsolete labels',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "39339ec0bbd71db991e55dcf656374a6a32ff6ee60842cc09a70879db0f3296a"
+      "diffSha256": "cc82c4e2f37f0af7b6c3f043d328bc7bf39843c0b06860b359841a34492a1ae4"
     },
     {
       "file": "apps/paperbanana-api/tests/execution-capability-r22.test.ts",
@@ -43454,9 +44486,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 28,
+          "old": "assert.equal(models.size, 979)",
+          "new": "assert.equal(models.size, 981)",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "1bca561f6151d5f7fc0675e053415483f7604e097ec8db10703a0492fdc2da8e"
+      "diffSha256": "dc44edf0142339d558b3869516a55e9e42dab7c59534340d927aae57b32559af"
     },
     {
       "file": "apps/web/tests/execution-capability-r22.test.mjs",
@@ -43629,9 +44672,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 1,
+          "old": "import {november24Projection,additionProjection} from '../../../test-support/retirement-projections.mjs'",
+          "new": "import {december7Projection,november24Projection,additionProjection} from '../../../test-support/retirement-projections.mjs'",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "051f3771ae9f26b92145eb6fea20cc5a36514848c6de67acd8a66f2c3403e0d0"
+      "diffSha256": "c880180fbb3e90274b9d02db7d37b051ac8e49ce86e9d5748816761d5c0ade6f"
     },
     {
       "file": "apps/web/tests/model-source-titles-r29.test.mjs",
@@ -43713,9 +44767,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 10,
+          "old": "test('R29 all 982 rendered cards: footer, field/dialog, links and retirement sources have exactly one title per URL',async()=>{",
+          "new": "test('R29 all 984 rendered cards: footer, field/dialog, links and retirement sources have exactly one title per URL',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "b0368dd787bcd1d22fad96ad7ee10ce9437a87ab92524cb9c9c163d22d7bee58"
+      "diffSha256": "c740b085abdc9b3e261ea7af2861b848ba1e4e5c380dbd0f6f60a77c9f6df551"
     },
     {
       "file": "apps/web/tests/status-sentences-r29.test.mjs",
@@ -43797,9 +44862,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 9,
+          "old": "test('R29 I11 every rendered icon hover equals aria and its complete dialog status line on all 982 cards', async () => {",
+          "new": "test('R29 I11 every rendered icon hover equals aria and its complete dialog status line on all 984 cards', async () => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "1ac5d16a2832d9386dc2d199a27c45fd7efa887b845cec6de75df498abc055a4"
+      "diffSha256": "df100363206907df4478ca7f3ee501a5e78d3d646b447183d9ca76d3a8b52f42"
     },
     {
       "file": "scripts/frozen-history.test.mjs",
@@ -43881,9 +44957,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 46,
+          "old": "assert.equal(fixture.counts.coreModels, 982);",
+          "new": "assert.equal(fixture.counts.coreModels, 984);",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "7ce42ee97327ed0f4b28f19e34e78bbc68b92bbb6911a649a2c60b7989ec40c1"
+      "diffSha256": "a8475aa1ee8caa5a68bab20ce068bb1e3ebd909cfbf107b17af6fff33740fa82"
     },
     {
       "file": "scripts/historical-card-reports.test.mjs",
@@ -43942,9 +45029,20 @@
             "scripts/model-retirements-20261117.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 60,
+          "old": "assert.deepEqual(restored.filter(row => !currentKeys.has(row.key)).map(row => row.key), [",
+          "new": "assert.deepEqual(restored.filter(row => !currentKeys.has(row.key)), [])",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "d6d4aff469be326ef068c3f6c7bf1dcd99ec93c39da481bed2f4fc799ae78c19"
+      "diffSha256": "fe2c25ad8f70629ec6619818e71705d31f503bd3c8d9b08982452d83f428d29e"
     },
     {
       "file": "scripts/model-evidence-i4-r24.test.mjs",
@@ -44075,9 +45173,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 17,
+          "old": "test('R31 all 82 decisions match generated Web/Mini; all 982 retain only authorized primary and source changes',async()=>{",
+          "new": "test('R31 all 82 decisions match generated Web/Mini; all 984 retain only authorized primary and source changes',async()=>{",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "7b0c03d4a3cd20496eee5d6928be5d66bee4e39eed8284150e671ef0c944e7c4"
+      "diffSha256": "86fe311e6e7c8e27356dbe5ac3d0764a7ef641477f3cf2240dc130ee35565074"
     },
     {
       "file": "scripts/source-titles-r29.test.mjs",
@@ -44159,9 +45268,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 9,
+          "old": "test('R29 all 982 cards: one strict title per URL on all surfaces, full Web/Mini formatter parity, exact title-only delta', async () => {",
+          "new": "test('R29 all 984 cards: one strict title per URL on all surfaces, full Web/Mini formatter parity, exact title-only delta', async () => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "47deccacaba62267461d015a43a27348c7689e0d4dfadcd4f6a47bb7ee2c465c"
+      "diffSha256": "c31675004297fc09f8e62a1b7da149a13f75215c3f891880d721326d62e8055b"
     },
     {
       "file": "scripts/status-sentences-r29.test.mjs",
@@ -44243,14 +45363,25 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 8,
+          "old": "test('R29 I11 all 982 cards: exactly eight sentences, state patterns, no attribution or dates, Web/Mini parity', async () => {",
+          "new": "test('R29 I11 all 984 cards: exactly eight sentences, state patterns, no attribution or dates, Web/Mini parity', async () => {",
+          "reason": "Apply the reviewed +15/-13 catalog delta and its exact source, status and role counts while retaining the full per-card assertions.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "0d661bd3fd92042cf78be0968409ff070d91d5cc32b91c3aa7222b6dda0da04e"
+      "diffSha256": "13cfa2faf2ec9d0e13d00847a57a98399e918909f9d66ff9594e49c1e3c6ef7f"
     },
     {
       "file": "scripts/model-retirements-20261117.test.mjs",
       "comparisonBase": "57bc2ad0",
-      "diffSha256": "d39190c2ddcb6635c1fdddc0d1aa781e30f5759952ca1371531ab5f414255348",
+      "diffSha256": "1cb879cb058edfd4caf893482db9224256d8060c45bd9924f4ff736883365c98",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -44327,13 +45458,24 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 23,
+          "old": "assert.equal(Object.keys(MODEL_AUDIT_DATA.removed).length, 178);",
+          "new": "assert.equal(Object.keys(MODEL_AUDIT_DATA.removed).length, 191);",
+          "reason": "The December removals are tombstones even under a historical clock. Preserve saved identities, the published instants, replacement hints and pre-transport rejection.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
     {
       "file": "test-support/retirement-evidence.mjs",
       "comparisonBase": "57bc2ad0",
-      "diffSha256": "6930b37ae83d11210f45e3e29d11aedad5ca643cf0ac07fe1083ecf0ccbeac43",
+      "diffSha256": "535702811076e491eb7f9013af716a0c951f9fc238f84ad376ddf26fd97378b9",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -44408,6 +45550,17 @@
           "evidence": [
             "config/channel-audit/retirements-20261124.json",
             "apps/web/tests/model-catalog-20261124.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 8,
+          "old": "Previous recorded catalog or test input",
+          "new": "import december from './fixtures/catalog-20261207.json' with {type:'json'}",
+          "reason": "The December removals are tombstones even under a historical clock. Preserve saved identities, the published instants, replacement hints and pre-transport rejection.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
           ],
           "verdict": "JUSTIFIED"
         }
@@ -44491,9 +45644,20 @@
             "apps/web/tests/model-catalog-20261124.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 model catalog",
+          "line": 15,
+          "old": "Previous recorded catalog or test input",
+          "new": "const december7 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261207.json.gz', import.meta.url))))",
+          "reason": "The December removals are tombstones even under a historical clock. Preserve saved identities, the published instants, replacement hints and pre-transport rejection.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "944850e3552a64b189389662b1b2482b3660b1453289290ecdfd6c3005f1d697"
+      "diffSha256": "e42b5d694fdcaf36cd7b80f060f55c1c96d9cc0b580378a9a56040a3aa3af548"
     },
     {
       "file": "scripts/freeze-retirement-projections.mjs",

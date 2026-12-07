@@ -27,7 +27,7 @@ export function assertTokenDanceFacts(resolve) {
     }
     capture?.status === 200 ? known++ : unknown++
   }
-  assert.deepEqual({ known, unknown }, { known: 65, unknown: 6 })
+  assert.deepEqual({ known, unknown }, { known: 65, unknown: 5 })
   const qwen = resolve('qwen3.6-plus').fields.inputModalities
   assert.deepEqual(qwen.value, ['text'])
   for (const value of ['image', 'video']) assert.ok(qwen.unsupportedModalities.includes(value))

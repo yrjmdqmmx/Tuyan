@@ -1,4 +1,4 @@
-import {catalogBeforeNovember24, november24Projection, november30Projection, additionProjection, previousBatchSources} from '../test-support/retirement-projections.mjs'
+import {december7Projection, catalogBeforeNovember24, november24Projection, november30Projection, additionProjection, previousBatchSources} from '../test-support/retirement-projections.mjs'
 import {restoreI12Sources} from '../test-support/pm-decisions-r30.mjs'
 import { gitText as archivedAuditText, requireHistory } from './lib/git-history.mjs'
 import { loadCard as loadCardFrom } from './lib/model-card-audit.mjs'
@@ -24,26 +24,27 @@ const current=Object.entries(catalogBeforeNovember24(STATIC_MODEL_REGISTRY)).fla
 assert.equal(current.length,1033)
 const full=Object.entries(registry.providers).flatMap(([channel,p])=>p.models.map(model=>({channel,model,card:card(channel,model)})))
 const additions = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/new-models-20261130.json', import.meta.url)))
-const additionKeys = new Set(additions.map(row => row.provider + '/' + row.id))
+const december = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261207.json', import.meta.url)))
+const additionKeys = new Set([...additions, ...december.models].map(row => row.provider + '/' + row.id))
 const added = full.filter(row => additionKeys.has(row.channel + '/' + row.model.id))
 assert.deepEqual(added.map(row => row.channel + '/' + row.model.id).sort(), [...additionKeys].sort())
-assert.equal(full.length,954 + additions.length)
+assert.equal(full.length,954 - december.removed.length + additionKeys.size)
 for(const row of full){assert.equal(row.card.sources[0],card(row.channel,{id:row.model.id}).sources[0]);assert.deepEqual(row.card.fields,row.model.cardSpecifications.fields)}
 assertReviewedLinks(id=>card('tokendance',{id}))
 const {modelCardName,presentRegistryModel}=await productBundle("export { modelCardName } from './apps/web/src/lib/modelCardSpecifications.js'; export { presentRegistryModel } from './apps/web/src/lib/modelPresentation.js'")
 const names=JSON.parse(fs.readFileSync(root+'apps/web/tests/fixtures/model-picker-names-8c456709.json')).names
 for(const row of current)assert.equal(modelCardName(row.channel,presentRegistryModel(row.channel,row.model)),names[row.channel][row.model.id])
-const counts={staticCards:current.length,fullCoreCards:full.length - added.length + 11 + 68 - 3,unchangedPickerNames:current.length,verifiedPages:67,historicalFallbacks:7,missingFallbacks:0,sourceRowsBefore:0,sourceRowsAfter:0,duplicateUrlRowsBefore:0,duplicateUrlRowsAfter:0,duplicateLabelsBefore:0,duplicateLabelsAfter:0,vendorTokenFields:0,vendorTokenCards:0,unknownTokenFields:0}
+const counts={staticCards:current.length,fullCoreCards:full.length - added.length + december.removed.length + 11 + 68 - 3,unchangedPickerNames:current.length,verifiedPages:67,historicalFallbacks:7,missingFallbacks:0,sourceRowsBefore:0,sourceRowsAfter:0,duplicateUrlRowsBefore:0,duplicateUrlRowsAfter:0,duplicateLabelsBefore:0,duplicateLabelsAfter:0,vendorTokenFields:0,vendorTokenCards:0,unknownTokenFields:0}
 const vendor=[], links=[]
 for(const row of current){
- const prior=before(row.channel,row.model), key=row.channel+'/'+row.model.id, rows=restoreI12Sources(previousBatchSources('web',key,november24Projection('web',key)?.before?.rows || november30Projection('web',key)?.before?.rows || additionProjection('web',key)?.before?.rows || modelSourceRows(row.card)),key,'web')
+ const prior=before(row.channel,row.model), key=row.channel+'/'+row.model.id, rows=restoreI12Sources(previousBatchSources('web',key,november24Projection('web',key)?.before?.rows || november30Projection('web',key)?.before?.rows || additionProjection('web',key)?.before?.rows || december7Projection('web',key)?.before?.rows || modelSourceRows(row.card)),key,'web')
  counts.sourceRowsBefore+=prior.sources.length;counts.sourceRowsAfter+=rows.length
  counts.duplicateUrlRowsBefore+=prior.sources.length-new Set(prior.sources.map(sourceIdentity)).size
  counts.duplicateUrlRowsAfter+=rows.length-new Set(rows.map(r=>sourceIdentity(r.url))).size
  counts.duplicateLabelsBefore+=prior.sources.length-new Set(prior.sources.map(url=>oldSourceName(prior,url)+' · '+new URL(url).hostname)).size
  counts.duplicateLabelsAfter+=rows.length-new Set(rows.map(r=>r.label)).size
  if(row.channel==='tokendance'){
-  const facts = november24Projection('cards',key)?.before?.web.data.fields || november30Projection('cards',key)?.before?.web.data.fields || row.card.fields
+  const facts = november24Projection('cards',key)?.before?.web.data.fields || november30Projection('cards',key)?.before?.web.data.fields || december7Projection('cards',key)?.before?.web.data.fields || row.card.fields
   const fields=['totalContextTokens','maxOutputTokens'].filter(key=>facts[key].provenance==='vendor'&&facts[key].state==='known')
   counts.vendorTokenFields+=fields.length;counts.vendorTokenCards+=fields.length>0
   counts.unknownTokenFields+=['totalContextTokens','maxOutputTokens'].filter(key=>facts[key].state==='unknown').length

@@ -47,7 +47,7 @@ test('the pre-phase-2 static baseline still retains every previously supported m
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 test('every static card retains main supported modalities and all product image-input requirements', () => {
   assert.equal(baseline.commit, 'c7b6a2fc')
-  assert.equal(rows.length, 982)
+  assert.equal(rows.length, 984)
   for (const { provider, model } of rows) {
     const key = provider + '/' + model.id, before = structuredClone(model)
     const card = modelCardSpecifications(provider, model), caps = model.capabilities || {}
@@ -96,7 +96,7 @@ test('Mini runtime projection agrees with Web for all four fields across the who
     const web = card.fields
     // The notice remains the primary source after the scheduled badge expires.
     const notice = MODEL_AUDIT_DATA.notices[provider + '/' + model.id]
-    const noticePrimary = notice && notice.sourceUrl === card.sources[0]
+    const noticePrimary = notice && (card.lifecycle?.sourceUrl || notice.sourceUrl) === card.sources[0]
     const miniCard = mini.auditedModelSpecs(provider, model.id)
     const small = miniCard.fields
     for (const field of Object.keys(web)) {

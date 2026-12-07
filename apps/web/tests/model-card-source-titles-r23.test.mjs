@@ -38,7 +38,7 @@ test('R23F3 known model punctuation survives general/quickstart slugs and genuin
   assert.equal(modelSourceRows(card).find(row => row.url.endsWith('/stable-diffusion-35')).label, '官方文档 · Stability · Stable Diffusion 3.5')
 })
 
-test('R23F all 982 rendered Web cards and evidence/notice dialogs pass the title scan without changing URLs or names', t => {
+test('R23F all 984 rendered Web cards and evidence/notice dialogs pass the title scan without changing URLs or names', t => {
   const cards = []; let renderedRows = 0, notices = 0
   for (const [provider, entry] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of entry.models) {
     const data = modelCardSpecifications(provider, model), rows = modelSourceRows(data), card = provider + '/' + model.id
@@ -70,12 +70,12 @@ test('R23F all 982 rendered Web cards and evidence/notice dialogs pass the title
       notices++; cleanup()
     }
   }
-  assert.equal(cards.length, 982); assert.ok(renderedRows > 982); assert.ok(notices > 0)
+  assert.equal(cards.length, 984); assert.ok(renderedRows > 984); assert.ok(notices > 0)
   assert.deepEqual(scanTitles(cards), [])
   t.diagnostic(JSON.stringify({cards:cards.length,renderedRows,notices,suspicious:0}))
 })
 
-test('R23F only the six missing TokenDance pages get the historical tooltip and dialog hint', () => {
+test('R23F only the five missing TokenDance pages get the historical tooltip and dialog hint', () => {
   let changed = 0, controls = 0
   for (const model of STATIC_MODEL_REGISTRY.tokendance.models) {
     const {container} = render(React.createElement(ModelSpecifications, {provider:'tokendance',model}))
@@ -90,5 +90,5 @@ test('R23F only the six missing TokenDance pages get the historical tooltip and 
     } else { for (const icon of unknown) assert.match(icon.title, /^官方资料未说明是否支持(文本|图像|视频|音频)(输入|输出)$/); assert.doesNotMatch(container.innerHTML, /渠道页无此型号/); controls++ }
     cleanup()
   }
-  assert.equal(changed, 6); assert.equal(controls, 73)
+  assert.equal(changed, 5); assert.equal(controls, 76)
 })

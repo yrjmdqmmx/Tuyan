@@ -106,7 +106,7 @@ test('R22B all 74 cards require rendered pages and retain seven main vendor fall
         assert.deepEqual(modelCardSpecifications('tokendance', projection).sources, expectedTokenDanceSources(entry.id))
     }
   }
-  assert.deepEqual(rejected.sort(), ['deepseek-chat-v3-0324', 'deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview'].sort())
+  assert.deepEqual(rejected.sort(), ['deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max', 'qwen3.6-max-preview'].sort())
 })
 test('R12 filters every specified endpoint pattern, JSON evidence and redirected API destinations', () => {
   for (const path of ['/v1/models', '/v12/models/a', '/v3/models-list', '/gateway/v1/list', '/api/v1/list', '/a/api/v2/detail', '/openapi.json', '/models/a/schema.json', '/a%2Fapi%2Fv1%2Fb'])
@@ -154,7 +154,8 @@ test('R12C keeps OpenAI/Together docs and replaces Replicate/fal endpoints with 
       || STATIC_MODEL_REGISTRY[row.channel].models.find(m => m.id === row.modelId)
     const url = modelCardSpecifications(row.channel, entry).sources[0]
     if (['openai', 'together'].includes(row.channel) && row.r11Url.startsWith('https://developers.openai.com/api/docs/models/')) {
-      assert.equal(url, batchNotice(row.channel, row.modelId)?.source || expectedHumanUrl(row.r11Url), row.channel + '/' + row.modelId)
+      const retired = MODEL_AUDIT_DATA.removed[row.channel+'/'+row.modelId]
+      assert.equal(url, (retired ? expectedHumanUrl(retired.sourceUrl) : batchNotice(row.channel, row.modelId)?.source) || expectedHumanUrl(row.r11Url), row.channel + '/' + row.modelId)
       row.channel === 'openai' ? openai++ : together++
     }
     if (/^https:\/\/replicate\.com\/[^/]+\/[^/]+\/api\/schema/.test(row.r11Url)) {
@@ -216,7 +217,7 @@ test('R12C an endpoint replacement prefers same-host model documentation, then v
   }
 })
 test('R12 final changed fixture exactly covers R8 differences using full objects and static-only identities', () => {
-  assert.equal(models.size, 1092); assert.equal(before.rows.length, 1064)
+  assert.equal(models.size, 1107); assert.equal(before.rows.length, 1064)
   assert.deepEqual(expectedR21Changes, changedLinksFromR8())
   assert.ok(final.every(row => !Object.hasOwn(row, 'status')), 'HTTP evidence lives in the separate R12D fixture')
 })

@@ -30,10 +30,10 @@ function backend({alternateVisualMain = false} = {}) {
         for (const model of providers.tokendance.models) if (model.roles.includes('main')) model.capabilities.referenceImages = false
         providers.tokendance.models.push({id:'live-visual-main',label:'Live Visual Main',roles:['main','vision'],selectable:true,capabilities:{referenceImages:true}})
       }
-      const message = state === 'partial' ? '已隔离 deepseek-chat-v3-0324：supported_protocols 返回 null，其他正常模型仍可用。' : '目录读取超时，已保留原选择，请重试目录。'
+      const message = state === 'partial' ? '已隔离 deepseek-v3.2：supported_protocols 返回 null，其他正常模型仍可用。' : '目录读取超时，已保留原选择，请重试目录。'
       if (state === 'missing') delete providers.tokendance
       else if (state !== 'ready') for (const model of providers.tokendance.models) {
-        if (state === 'unavailable' || state === 'image-disabled' && model.id === 'seedream-5.0-lite' || model.id === 'deepseek-chat-v3-0324') { model.selectable = false; model.disabledReason = message }
+        if (state === 'unavailable' || state === 'image-disabled' && model.id === 'seedream-5.0-lite' || model.id === 'deepseek-v3.2') { model.selectable = false; model.disabledReason = message }
       }
       return Response.json({ code: 0, registryVersion: 'fixture', routeContractVersion: 1, supportsModelRoutes: true, providers,
         ...(state === 'partial' ? { catalogWarnings: { tokendance: message } } : state !== 'ready' ? { unavailableProviders: { tokendance: message } } : {}) })
@@ -123,7 +123,7 @@ test('an explicitly selected advanced model stays selected while quarantined, ca
 
 test('quarantined TokenDance models are hidden from search and recover without changing selection', async () => {
   const user = userEvent.setup(), changes = []
-  const model = { id: 'deepseek-chat-v3-0324', label: 'DeepSeek V3', vendor: '深度求索', roles: ['main'], selectable: false, disabledReason: 'supported_protocols 返回 null，已暂停调用；请稍后重试目录。' }
+  const model = { id: 'deepseek-v3.2', label: 'DeepSeek V3', vendor: '深度求索', roles: ['main'], selectable: false, disabledReason: 'supported_protocols 返回 null，已暂停调用；请稍后重试目录。' }
   const props = { label: '主模型', role: 'main', provider: 'tokendance', value: 'qwen3.8-flash', onChange: id => changes.push(id), models: [
     { id: 'qwen3.8-flash', label: 'Qwen 3.8 Flash', roles: ['main'], selectable: true }, model,
   ] }
@@ -146,8 +146,8 @@ test('compact picker hides quarantined choices while explaining the saved select
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
   try {
     const user = userEvent.setup()
-    render(React.createElement(ModelPicker, { label: '主模型', role: 'main', provider: 'tokendance', value: 'deepseek-chat-v3-0324', onChange() { assert.fail('must not select quarantined model') }, models: [
-      { id: 'deepseek-chat-v3-0324', label: 'DeepSeek V3', vendor: '深度求索', roles: ['main'], selectable: false, disabledReason: '目录读取超时，请稍后重试目录。' },
+    render(React.createElement(ModelPicker, { label: '主模型', role: 'main', provider: 'tokendance', value: 'deepseek-v3.2', onChange() { assert.fail('must not select quarantined model') }, models: [
+      { id: 'deepseek-v3.2', label: 'DeepSeek V3', vendor: '深度求索', roles: ['main'], selectable: false, disabledReason: '目录读取超时，请稍后重试目录。' },
     ] }))
     await user.click(screen.getByRole('button', { name: '主模型', exact: true }))
     assert.equal(screen.queryByRole('button', { name: /观猹/ }), null)

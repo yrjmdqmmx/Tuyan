@@ -41,8 +41,12 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode
     assert.equal(response.status,200);
     assert.deepEqual(response.body,JSON.parse(JSON.stringify(data)));
     const models=priorTokenDanceModels(response.body.providers.tokendance.models);
-    assert.equal(models.length, 71,'historical identities and defaults retained in relay');
-    for(const id of absentIds)assert.equal(models.find(m=>m.id===id).catalogPresence.status,'absent',id);
+    assert.equal(models.length, 70,'historical identities and defaults retained in relay');
+    for (const id of absentIds) {
+      const model = models.find(m => m.id === id);
+      if (id === 'deepseek-chat-v3-0324') assert.equal(model, undefined, id);
+      else assert.equal(model.catalogPresence.status, 'absent', id);
+    }
     const visible=models.filter(m=>!modelMissingFromCatalog(response.body,'tokendance',m)&&!modelRetiredFromCatalog(m));
     assert.equal(visible.length,65);
     for(const model of visible){

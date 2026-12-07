@@ -1,5 +1,7 @@
+import december from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 import {retiredKeys} from '../../../test-support/retirement-evidence.mjs'
+import {december7Projection} from '../../../test-support/retirement-projections.mjs'
 import {currentPrimaryRow} from '../../../test-support/pm-decisions-r30.mjs'
 import expectedSourceRows from './fixtures/model-audit-r9-source-rows-r24.json' with { type: 'json' }
 import {r29SourceRows,expectedI11} from '../../../test-support/source-title-history-r29.mjs'
@@ -81,7 +83,8 @@ test('R9 Bailian Kimi K3 footer links to the channel source and the dialog retai
 
 test('R9 channel evidence remains available; R12 permits only notices, human pages and specific-source promotion', () => {
   const addedDetails = new Map(additions.filter(row => row.provider === 'tokendance').map(row => [row.id, 'https://tokendance.space/models/' + row.id]))
-  let cards = 0, channels = new Set()
+  for (const id of ['glm-5.4', 'minimax-m4', 'kimi-k3.1-pro-highspeed']) addedDetails.set(id, 'https://tokendance.space/docs/changelog')
+  const cards = new Set(), channels = new Set()
   for (const [provider, channel] of Object.entries(STATIC_MODEL_REGISTRY)) for (const original of channel.models) {
     const model = { ...original, catalogReview: {...original.catalogReview, sourceUrls:[...(original.catalogReview?.sourceUrls || []),'https://catalog.example/generic']} }
     const data = modelCardSpecifications(provider, model)
@@ -99,16 +102,19 @@ test('R9 channel evidence remains available; R12 permits only notices, human pag
       continue
     }
     assert.ok(first && !isApiSource(first, web.MODEL_AUDIT_DATA.sourceChecks), provider + '/' + model.id)
-    assert.ok(data.channelSources.includes(first) || data.vendorSources.includes(first) || data.lifecycleSources.includes(first) || currentPrimaryRow(provider + '/' + model.id, expectedI11[provider + '/' + model.id].web.sources[0]).url === first, provider + '/' + model.id)
+    const key = provider + '/' + model.id
+    const current = december7Projection('web',key)?.after?.rows[0] || currentPrimaryRow(key, expectedI11[key].web.sources[0])
+    assert.ok(data.channelSources.includes(first) || data.vendorSources.includes(first) || data.lifecycleSources.includes(first) || current.url === first, provider + '/' + model.id)
     if (provider === 'tokendance') assert.deepEqual(data.sources, ['https://tokendance.space/models/' + model.id, ...data.vendorSources, ...data.lifecycleSources])
     else assert.ok(data.sources.includes('https://catalog.example/generic'), 'secondary evidence is retained')
     const view = render(React.createElement(ModelSpecifications, { provider, model }))
     assert.equal(screen.getByRole('link').getAttribute('href'), first, provider + '/' + model.id)
-    assert.deepEqual({url: screen.getByRole('link').getAttribute('href'), label: screen.getByRole('link').textContent}, currentPrimaryRow(provider + '/' + model.id,expectedI11[provider + '/' + model.id].web.sources[0]))
-    view.unmount(); cards++; channels.add(provider)
+    assert.deepEqual({url: screen.getByRole('link').getAttribute('href'), label: screen.getByRole('link').textContent}, current)
+    view.unmount(); cards.add(key); channels.add(provider)
   }
   assert.equal(addedDetails.size, 0)
-  assert.equal(cards, Object.keys(expectedSourceRows).filter(key => !retiredKeys.has(key)).length); assert.ok(cards > 100); assert.ok(channels.size > 10)
+  const decemberCards = december.models.filter(row => row.provider !== 'tokendance').map(row => row.provider + '/' + row.id)
+  assert.deepEqual(cards, new Set([...Object.keys(expectedSourceRows).filter(key => !retiredKeys.has(key)), ...decemberCards])); assert.ok(cards.size > 100); assert.ok(channels.size > 10)
   for (const officialSourceUrl of ['https://catalog.example/exact', 'http://unsafe.example', 'https://user:password@unsafe.example']) {
     const model = { id: 'r9-unaudited', officialSourceUrl }
     const data = modelCardSpecifications('r9-unknown', model)

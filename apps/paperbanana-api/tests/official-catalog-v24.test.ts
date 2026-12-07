@@ -29,7 +29,7 @@ const presentation = read('config/model-presentation.json')
 const auditTime = Date.parse('2026-09-22T12:00:00+08:00')
 const image = { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB' }
 const roleSet = (roles: string[]) => [...new Set(roles.map(role => role.startsWith('image-') ? 'image' : role))].sort()
-const laterIndependentlyAudited = new Set(['LongCat-2.5', 'LongCat-2.5-Preview', 'deepseek-v4.1-flash-1017', 'spark-x2.6', 'spark-x2.6-4b']) // Later identities have independent oracles in channels-v381, official-text-channels and the weekly catalog suites.
+const laterIndependentlyAudited = new Set(['LongCat-2.5', 'LongCat-2.5-Preview', 'deepseek-v4.1-flash-1017', 'spark-x2.6', 'spark-x2.6-4b', 'step-5']) // Later identities have independent oracles in channels-v381, official-text-channels and the weekly catalog suites.
 const removedV24 = removedKeys
 const isV24 = (row: any) => !laterIndependentlyAudited.has(row.id)
 const ids = (rows: any[]) => rows.filter(isV24).map(row => row.id).sort()

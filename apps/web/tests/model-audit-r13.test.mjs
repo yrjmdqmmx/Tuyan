@@ -80,7 +80,7 @@ test('R13 exactly seven cards render verified vendor links in full/static and no
 })
 
 test('R13 catalog-wide visible and secondary sources never contain any known dead URL', () => {
-  assert.equal(all.length, 2043)
+  assert.equal(all.length, 2045)
   assert.equal(deadLinks.length, 14)
   assert.equal(new Set(deadLinks.map(row => row.url)).size, 14)
   for (const row of deadLinks) {
@@ -156,19 +156,19 @@ test('R13B catalog-wide notice links are labelled 下线公告 regardless of cha
       }
     }
   }
-  assert.equal(visible, 157, 'notice primaries across the historical full registry and the surviving static cards')
+  assert.equal(visible, 147, 'notice primaries across the historical full registry and the surviving static cards')
   const ordinary = modelCardSources({ channel: 'unknown', audit: {}, fields: {}, model: { officialSourceUrl: 'https://example.test/notice/118177' } })
   assert.equal(modelSourceName(ordinary, ordinary.sources[0]), '官方文档')
 })
 
 test('R22B DeepSeek V3-0324 restores the vendor release page without inheriting its modalities', () => {
   const channel = 'tokendance', id = 'deepseek-chat-v3-0324', url = 'https://api-docs.deepseek.com/news/news250325'
-  const channelUrl = url
-  const link = MODEL_AUDIT_DATA.details[channel + '/' + id].sourceLinks[0]
-  assert.equal(link.url, url); assert.equal(link.scope, 'vendor'); assert.equal(link.checkedAt, '2026-11-09')
+  assert.equal(MODEL_AUDIT_DATA.details[channel + '/' + id], undefined)
+  assert.equal(MODEL_AUDIT_DATA.removed[channel + '/' + id].stopDate, '2026-08-28')
+  const channelUrl = url // Archived full-registry rows still cite their original vendor release.
   assert.deepEqual(MODEL_AUDIT_DATA.sourceChecks[url], { status: 200, contentType: 'text/html', checkedAt: '2026-11-09', finalUrl: url + '/', title: 'V3-0324 Release | DeepSeek API Docs' })
   const matches = all.filter(row => row.channel === channel && row.model.id === id)
-  assert.equal(matches.length, 2)
+  assert.equal(matches.length, 1)
   for (const { model } of matches) {
     const card = modelCardSpecifications(channel, model)
     assert.deepEqual(card.sources, [channelUrl])

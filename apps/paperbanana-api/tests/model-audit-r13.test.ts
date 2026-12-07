@@ -53,10 +53,11 @@ test('R13B Core audit sources resolve notice labels for full/static consumers wi
 test('R13B Core audit records the exact vendor release and its operator HTTP evidence', () => {
   const url = 'https://api-docs.deepseek.com/news/news250325'
   const audit = auditedModelSpecs('tokendance', 'deepseek-chat-v3-0324')
-  assert.equal(audit.sourceLinks[0].url, url)
-  assert.equal(audit.sourceLinks[0].scope, 'vendor')
-  assert.equal(audit.sourceLinks[0].checkedAt, '2026-11-09')
+  const historical = read('config/channel-audit/tokendance-historical-links-20261110.json').rows['deepseek-chat-v3-0324']
+  assert.deepEqual(historical, {sources:[url], vendorSources:[url], channelSources:[], lifecycleSources:[]})
+  assert.deepEqual(audit.sourceLinks, [])
+  assert.equal(MODEL_AUDIT_DATA.rows['tokendance/deepseek-chat-v3-0324'], undefined)
   assert.deepEqual(MODEL_AUDIT_DATA.sourceChecks[url], { status: 200, contentType: 'text/html', checkedAt: '2026-11-09', finalUrl: url + '/', title: 'V3-0324 Release | DeepSeek API Docs' })
-  assert.equal(removedModel('tokendance', 'deepseek-chat-v3-0324'), null)
+  assert.equal(removedModel('tokendance', 'deepseek-chat-v3-0324')?.stopDate, '2026-08-28')
   assert.equal(auditedModelLifecycle('tokendance', 'deepseek-chat-v3-0324'), null)
 })

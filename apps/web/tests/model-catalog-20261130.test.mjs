@@ -25,6 +25,19 @@ for (const [provider, id, date] of [
     const option = () => modelOption(entry, library, {providers:catalog}, 'main', 'svg')
     const cutoff = Date.parse(date + 'T08:00:00+08:00')
     const clock = t.mock.method(Date, 'now', () => Date.parse('2026-11-30T23:59:59+08:00'))
+    if (provider !== 'runware') {
+      const tombstone = removedModel(provider, id)
+      assert.equal(tombstone.stopDate, date)
+      assert.equal(Date.parse(tombstone.stopDate), cutoff)
+      for (const instant of [cutoff - 1, cutoff]) {
+        clock.mock.mockImplementation(() => instant)
+        assert.equal(catalog[provider].models.some(row => row.id === id), false)
+        assert.equal(auditedModelLifecycle(provider, id), null)
+        assert.match(option().reason, /原型号已不可用，请重新选择/)
+      }
+      assert.deepEqual(library, original)
+      return
+    }
     assert.equal(option().reason, '')
     clock.mock.mockImplementation(() => cutoff - 1)
     assert.equal(option().reason, '')
@@ -43,6 +56,13 @@ for (const [provider, id, date] of [
 test('all November 30 notices use the reviewed cutoffs and preserve other channels', () => {
   for (const {provider,id,date,source} of november30.upcoming) {
     const stop = Date.parse(date + 'T00:00:00Z')
+    if (['gemini/gemini-2.5-flash', 'gemini/gemini-2.5-pro', 'siliconflow/XingChenAGI/Xing4.0-29B',
+      'openai/gpt-image-1.5', 'openai/gpt-image-1-mini', 'openai/chatgpt-image-latest', 'runware/openai:4@1', 'runware/openai:1@2'].includes(provider + '/' + id)) {
+      assert.equal(catalog[provider].models.some(row => row.id === id), false)
+      assert.equal(Date.parse(removedModel(provider, id, stop).stopDate), stop)
+      assert.equal(auditedModelLifecycle(provider, id, stop - 1), null)
+      continue
+    }
     assert.equal(auditedModelLifecycle(provider, id, stop - 1).sourceUrl, source)
     const model = catalog[provider].models.find(m => m.id === id)
     assert.equal(modelRetiredFromCatalog(model, stop - 1), false)
@@ -57,8 +77,8 @@ test('all November 30 notices use the reviewed cutoffs and preserve other channe
   assert.equal(other.expirationDate, null)
   assert.equal(removedModel('replicate', other.id, day), null)
   for (const id of ['MiniMax-M2','MiniMax-M2.1','MiniMax-M2.1-highspeed']) {
-    assert.deepEqual(catalog.minimax.models.find(m => m.id === id).regions, ['global','cn'])
-    assert.equal(removedModel('minimax',id,day), null)
+    assert.equal(catalog.minimax.models.some(m => m.id === id), false)
+    assert.equal(removedModel('minimax',id,day).replacementApiId, 'MiniMax-M3.1-Flash')
   }
 })
 
@@ -96,6 +116,6 @@ test('existing OpenAI and Qianfan deadlines keep their original cutoffs', () => 
   }
   const stop = Date.parse('2026-12-04T00:00:00+08:00')
   const id = 'deepseek-v4-flash-0731'
-  assert.equal(removedModel('qianfan', id, stop - 1), null)
+  assert.equal(Date.parse(removedModel('qianfan', id, stop - 1).stopDate), stop)
   assert.equal(removedModel('qianfan', id, stop).replacementApiId, 'deepseek-v4.1-flash-1017')
 })
