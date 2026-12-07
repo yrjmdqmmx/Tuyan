@@ -91,17 +91,6 @@
       "replacementDisplayName": null
     },
     {
-      "channel": "qianfan",
-      "apiModelId": "deepseek-v4-flash-0731",
-      "stopDate": "2026-12-04T00:00:00+08:00",
-      "replacement": "deepseek-v4.1-flash-1017",
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "DeepSeek-V4-Flash-0731",
-      "replacementDisplayName": "DeepSeek-V4.1-Flash-1017"
-    },
-    {
       "channel": "gemini",
       "apiModelId": "gemini-2.5-flash",
       "stopDate": "2026-12-01",
@@ -121,17 +110,6 @@
       "scheduled": true,
       "inTuyanCatalog": true,
       "displayName": "Gemini 2.5 Pro",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "siliconflow",
-      "apiModelId": "XingChenAGI/Xing4.0-29B",
-      "stopDate": "2026-12-04",
-      "replacement": null,
-      "sourceUrl": "https://docs.siliconflow.cn/docs/release-notes/overview",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Xing4.0-29B",
       "replacementDisplayName": null
     },
     {
@@ -243,61 +221,6 @@
       "inTuyanCatalog": true,
       "displayName": "Mistral Medium 3.5",
       "replacementDisplayName": "Mistral Large 4"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-image-1.5",
-      "stopDate": "2026-12-01",
-      "replacement": "gpt-image-2",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-image-1.5 · 2025-12-16",
-      "replacementDisplayName": "GPT Image 2 · 2026-04-21"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-image-1-mini",
-      "stopDate": "2026-12-01",
-      "replacement": "gpt-image-2",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT Image 1 Mini",
-      "replacementDisplayName": "GPT Image 2 · 2026-04-21"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "chatgpt-image-latest",
-      "stopDate": "2026-12-01",
-      "replacement": "gpt-image-2",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "chatgpt-image-latest",
-      "replacementDisplayName": "GPT Image 2 · 2026-04-21"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "openai:4@1",
-      "stopDate": "2026-12-01",
-      "replacement": null,
-      "sourceUrl": "https://runware.ai/docs/changelog",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT Image 1.5",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "openai:1@2",
-      "stopDate": "2026-12-01",
-      "replacement": null,
-      "sourceUrl": "https://runware.ai/docs/changelog",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT Image 1 Mini",
-      "replacementDisplayName": null
     }
   ],
   "alreadyRetiredOnOfficialPage": [

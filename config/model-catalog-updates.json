@@ -1793,33 +1793,6 @@
         }
       },
       {
-        "id": "XingChenAGI/Xing4.0-29B",
-        "label": "XingChenAGI/Xing4.0-29B",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-21；账户权限与真实推理未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "xingchen",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://www.siliconflow.cn/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "releasedAt": "2026-09-17"
-        }
-      },
-      {
         "id": "deepseek-ai/DeepSeek-V4.1-Flash",
         "label": "DeepSeek V4.1 Flash",
         "roles": [
@@ -7144,165 +7117,6 @@
         }
       },
       {
-        "id": "gpt-image-1-mini",
-        "label": "GPT Image 1 Mini",
-        "roles": [
-          "image"
-        ],
-        "protocol": "openai-images",
-        "availabilityNotes": "原生固定尺寸 1024² / 1536x1024 / 1024x1536；界面以原生 1K 档选择尺寸。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "imageEditMode": "direct-edit",
-          "resolutions": [
-            "1K"
-          ],
-          "refineResolutions": [
-            "1K"
-          ],
-          "aspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "refineAspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "outputFormats": [
-            "png"
-          ],
-          "maxReferenceImages": 1,
-          "providerMaxReferenceImages": 16
-        },
-        "metadata": {
-          "vendor": "OpenAI",
-          "lifecycle": "legacy",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://developers.openai.com/api/docs/models",
-          "expirationDate": "2026-12-01",
-          "replacementModelId": "gpt-image-2",
-          "recommended": false
-        }
-      },
-      {
-        "id": "gpt-image-1.5",
-        "label": "gpt-image-1.5",
-        "roles": [
-          "image"
-        ],
-        "protocol": "openai-images",
-        "availabilityNotes": "原生固定尺寸 1024² / 1536x1024 / 1024x1536；界面以原生 1K 档选择尺寸。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "imageEditMode": "direct-edit",
-          "resolutions": [
-            "1K"
-          ],
-          "refineResolutions": [
-            "1K"
-          ],
-          "aspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "refineAspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "outputFormats": [
-            "png"
-          ],
-          "maxReferenceImages": 1,
-          "providerMaxReferenceImages": 16
-        },
-        "metadata": {
-          "vendor": "OpenAI",
-          "lifecycle": "legacy",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://developers.openai.com/api/docs/models",
-          "expirationDate": "2026-12-01",
-          "replacementModelId": "gpt-image-2",
-          "recommended": false
-        }
-      },
-      {
-        "id": "chatgpt-image-latest",
-        "label": "chatgpt-image-latest",
-        "roles": [
-          "image"
-        ],
-        "protocol": "openai-images",
-        "availabilityNotes": "原生固定尺寸 1024² / 1536x1024 / 1024x1536；界面以原生 1K 档选择尺寸。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "imageEditMode": "direct-edit",
-          "resolutions": [
-            "1K"
-          ],
-          "refineResolutions": [
-            "1K"
-          ],
-          "aspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "refineAspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "outputFormats": [
-            "png"
-          ],
-          "maxReferenceImages": 1,
-          "providerMaxReferenceImages": 16
-        },
-        "metadata": {
-          "vendor": "OpenAI",
-          "lifecycle": "legacy",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://developers.openai.com/api/docs/models",
-          "expirationDate": "2026-12-01",
-          "replacementModelId": "gpt-image-2",
-          "recommended": false
-        }
-      },
-      {
         "id": "gpt-5",
         "label": "gpt-5",
         "roles": [
@@ -9760,87 +9574,6 @@
           ],
           "outputModalities": [
             "image"
-          ]
-        }
-      },
-      {
-        "id": "MiniMax-M2.1",
-        "label": "MiniMax M2.1",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方文档目录；未验证账户权限或真实推理。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "MiniMax",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-          "regions": [
-            "global",
-            "cn"
-          ],
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
-        "id": "MiniMax-M2.1-highspeed",
-        "label": "MiniMax M2.1-highspeed",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方文档目录；未验证账户权限或真实推理。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "MiniMax",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-          "regions": [
-            "global",
-            "cn"
-          ],
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
-        "id": "MiniMax-M2",
-        "label": "MiniMax M2",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方文档目录；未验证账户权限或真实推理。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "MiniMax",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-          "regions": [
-            "global",
-            "cn"
-          ],
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
           ]
         }
       },
@@ -20082,43 +19815,6 @@
         }
       },
       {
-        "id": "openai:4@1",
-        "label": "GPT Image 1.5",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 16,
-          "imageGeneration": true,
-          "imageEditing": true,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "openai",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-5",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2025-12-16"
-        }
-      },
-      {
         "id": "bfl:7@1",
         "label": "FLUX.2 [max]",
         "roles": [
@@ -21319,43 +21015,6 @@
             "global-endpoint"
           ],
           "releasedAt": "2025-04-30"
-        }
-      },
-      {
-        "id": "openai:1@2",
-        "label": "GPT Image 1 Mini",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 16,
-          "imageGeneration": true,
-          "imageEditing": true,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "openai",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-mini",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2025-04-23"
         }
       },
       {
@@ -24837,40 +24496,6 @@
         }
       },
       {
-        "id": "deepseek-v4-flash-0731",
-        "label": "DeepSeek-V4-Flash-0731",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "providerMaxReferenceImages": 0,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "deepseek",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
         "id": "deepseek-flash",
         "label": "DeepSeek-V4.1-flash",
         "roles": [
@@ -26746,21 +26371,6 @@
         "lifecycle": "legacy",
         "replacementModelId": "gpt-5.4-mini"
       },
-      "gpt-image-1-mini": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "replacementModelId": "gpt-image-2"
-      },
-      "gpt-image-1.5": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "replacementModelId": "gpt-image-2"
-      },
-      "chatgpt-image-latest": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "replacementModelId": "gpt-image-2"
-      },
       "gpt-4o-2024-08-06": {
         "expirationDate": "2027-01-14",
         "lifecycle": "legacy",
@@ -26860,13 +26470,7 @@
         "availabilityNotes": "原模型已退役；该历史 API ID 仍被接受，现由 V4.1 Flash 服务。保存的型号不自动改写。"
       }
     },
-    "siliconflow": {
-      "XingChenAGI/Xing4.0-29B": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-04",
-        "lifecycleSourceUrl": "https://docs.siliconflow.cn/docs/release-notes/overview"
-      }
-    },
+    "siliconflow": {},
     "together": {
       "deepseek-ai/DeepSeek-V4-Pro-0813": {
         "lifecycle": "legacy",
@@ -26911,18 +26515,6 @@
     },
     "xiaomi": {},
     "runware": {
-      "openai:4@1": {
-        "expirationDate": "2026-12-01",
-        "expirationAt": "2026-12-01T00:00:00Z",
-        "lifecycle": "legacy",
-        "lifecycleSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-5"
-      },
-      "openai:1@2": {
-        "expirationDate": "2026-12-01",
-        "expirationAt": "2026-12-01T00:00:00Z",
-        "lifecycle": "legacy",
-        "lifecycleSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-mini"
-      },
       "deepseek:v4@flash": {
         "selectable": false,
         "recommended": false,

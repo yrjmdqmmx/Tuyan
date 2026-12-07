@@ -4846,36 +4846,6 @@
       ]
     },
     {
-      "id": "domestic-minimax-068",
-      "provider": "minimax",
-      "modelIds": [
-        "MiniMax-M2.1",
-        "MiniMax-M2.1-highspeed",
-        "MiniMax-M2"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "fixed",
-      "controls": [],
-      "clearFields": [],
-      "requestMappings": [],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "notes": [
-        "M2 系列即使传 disabled 仍开启，不能给出可关控件；保留 reasoning_split。"
-      ],
-      "sourceUrls": [
-        "https://platform.minimax.io/docs/api-reference/text-openai-api"
-      ],
-      "fixedMode": "enabled"
-    },
-    {
       "id": "domestic-minimax-069-official-contract-followup-image-01-live",
       "provider": "minimax",
       "modelIds": [
@@ -6892,7 +6862,6 @@
       "provider": "qianfan",
       "modelIds": [
         "deepseek-v4-pro-0813",
-        "deepseek-v4-flash-0731",
         "deepseek-flash",
         "ernie-5.0-thinking-exp"
       ],
@@ -7495,37 +7464,6 @@
       "provider": "tokendance",
       "modelIds": [
         "deepseek-v3.2"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "clearFields": [],
-      "requestMappings": [],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "notes": [
-        "本次公开全量目录未收录，精确详情 GET 返回 404；无法核实当前思考契约。保留既有历史/不可选状态，不据此更改生命周期。",
-        "只读公开资料核验，不继承原厂/其他渠道参数，不新增控制或调用权限；无真实推理。"
-      ],
-      "sourceUrls": [
-        "https://tokendance.space/gateway/v1/models",
-        "https://tokendance.space/docs/protocol-openai-chat-completions.md"
-      ],
-      "checkedAt": "2026-10-17",
-      "statusReason": "catalog-entry-missing"
-    },
-    {
-      "id": "domestic-tokendance-122:deepseek-chat-v3-0324",
-      "provider": "tokendance",
-      "modelIds": [
-        "deepseek-chat-v3-0324"
       ],
       "roles": [
         "main"
@@ -9122,36 +9060,6 @@
       "sourceUrls": [
         "https://tokendance.space/models/seedream-5.0-pro",
         "https://tokendance.space/docs/ark-image-generations.md"
-      ],
-      "checkedAt": "2026-10-17",
-      "statusReason": "channel-contract-missing"
-    },
-    {
-      "id": "domestic-siliconflow-125:sf-followup:XingChenAGI/Xing4.0-29B",
-      "provider": "siliconflow",
-      "modelIds": [
-        "XingChenAGI/Xing4.0-29B"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "clearFields": [],
-      "requestMappings": [],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "notes": [
-        "逐 ID 对照当前渠道目录；模型介绍或名称不能证明该渠道的思考开关、预算或档位。通用参数表仅称适用于大多数推理模型，未列本 ID 的完整契约。"
-      ],
-      "sourceUrls": [
-        "https://www.siliconflow.cn/models",
-        "https://docs.siliconflow.cn/docs/api/chat-completions-post"
       ],
       "checkedAt": "2026-10-17",
       "statusReason": "channel-contract-missing"
@@ -16006,42 +15914,6 @@
     },
     {
       "provider": "minimax",
-      "modelId": "MiniMax-M2.1",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "fixed",
-      "reason": "M2 系列即使传 disabled 仍开启，不能给出可关控件；保留 reasoning_split。"
-    },
-    {
-      "provider": "minimax",
-      "modelId": "MiniMax-M2.1-highspeed",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "fixed",
-      "reason": "M2 系列即使传 disabled 仍开启，不能给出可关控件；保留 reasoning_split。"
-    },
-    {
-      "provider": "minimax",
-      "modelId": "MiniMax-M2",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "fixed",
-      "reason": "M2 系列即使传 disabled 仍开启，不能给出可关控件；保留 reasoning_split。"
-    },
-    {
-      "provider": "minimax",
       "modelId": "image-01",
       "roles": [
         "image"
@@ -16376,18 +16248,6 @@
     {
       "provider": "qianfan",
       "modelId": "deepseek-v4-pro-0813",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "reason": "官方已核查资料未确认当前精确型号/角色/协议可设置思考控制。"
-    },
-    {
-      "provider": "qianfan",
-      "modelId": "deepseek-v4-flash-0731",
       "roles": [
         "main"
       ],
@@ -17182,18 +17042,6 @@
     },
     {
       "provider": "tokendance",
-      "modelId": "deepseek-chat-v3-0324",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "reason": "公开 gateway/v1/models 目录证明模型登记，不构成该渠道思考字段及档位契约；文档入口读取受限，不继承原厂参数。"
-    },
-    {
-      "provider": "tokendance",
       "modelId": "glm-5.3",
       "roles": [
         "main"
@@ -17891,18 +17739,6 @@
       ],
       "status": "unconfirmed",
       "reason": "公开 gateway/v1/models 目录证明模型登记，不构成该渠道思考字段及档位契约；文档入口读取受限，不继承原厂参数。"
-    },
-    {
-      "provider": "siliconflow",
-      "modelId": "XingChenAGI/Xing4.0-29B",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "reason": "通用 API 对开关/预算只写大多数推理模型，且 effort 白名单未包含此精确 ID；不能按 family/Pro 前缀外推。"
     },
     {
       "provider": "siliconflow",

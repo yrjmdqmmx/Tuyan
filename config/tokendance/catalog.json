@@ -29,43 +29,6 @@
       "vendorId": "unconfirmed"
     },
     {
-      "id": "deepseek-chat-v3-0324",
-      "name": "DeepSeek: DeepSeek V3 0324",
-      "created": 1779700339,
-      "description": "DeepSeek-V3 是一款自研的 Mixture-of-Experts（MoE）大模型，拥有 6710 亿参数、每次推理激活 370 亿参数，基于 14.8 万亿 Token 进行预训练，在长文本理解与生成、代码、数学推理、通识百科以及中文能力等方面都有出色表现。",
-      "context_length": 128000,
-      "supported_protocols": [
-        "openai:chat-completions"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "outputModalities": [
-        "text"
-      ],
-      "roles": [
-        "main",
-        "optimize"
-      ],
-      "excludedReason": "",
-      "conflicts": [
-        "下线公告与实时 API、详情供应商入口冲突；真实服务状态待联调。"
-      ],
-      "sourceUrl": "https://tokendance.space/models/deepseek-chat-v3-0324",
-      "reviewedAt": "2026-09-09",
-      "verification": "catalog",
-      "selectedProtocol": "openai:chat-completions",
-      "vendorId": "deepseek",
-      "lifecycle": "stable",
-      "lifecycleSourceUrl": "https://tokendance.space/models/deepseek-chat-v3-0324",
-      "releaseKind": "snapshot",
-      "catalogPresence": {
-        "status": "absent",
-        "checkedAt": "2026-10-26",
-        "sourceUrl": "https://tokendance.space/gateway/v1/models"
-      }
-    },
-    {
       "id": "deepseek-ocr-2",
       "name": "DeepSeek: DeepSeek OCR 2",
       "created": 1774845774,

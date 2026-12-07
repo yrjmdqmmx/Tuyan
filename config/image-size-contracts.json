@@ -9166,33 +9166,6 @@
       ],
       "notes": "Official fixed values; no capabilities copied across channels."
     },
-    "openai/gpt-image-1-mini": {
-      "generation": "openai-gpt-image-1-mini",
-      "editing": "openai-gpt-image-1-mini",
-      "reviewedAt": "2026-09-07",
-      "sources": [
-        "https://developers.openai.com/api/docs/guides/image-generation"
-      ],
-      "notes": "Official fixed values; no capabilities copied across channels."
-    },
-    "openai/gpt-image-1.5": {
-      "generation": "openai-gpt-image-1.5",
-      "editing": "openai-gpt-image-1.5",
-      "reviewedAt": "2026-09-07",
-      "sources": [
-        "https://developers.openai.com/api/docs/guides/image-generation"
-      ],
-      "notes": "Official fixed values; no capabilities copied across channels."
-    },
-    "openai/chatgpt-image-latest": {
-      "generation": "openai-chatgpt-image-latest",
-      "editing": "openai-chatgpt-image-latest",
-      "reviewedAt": "2026-09-07",
-      "sources": [
-        "https://developers.openai.com/api/docs/guides/image-generation"
-      ],
-      "notes": "Official fixed values; no capabilities copied across channels."
-    },
     "ark/doubao-seedream-5-0-pro-260628": {
       "generation": "arkPro",
       "editing": "arkPro",
@@ -11621,16 +11594,6 @@
       ],
       "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
     },
-    "runware/openai:4@1": {
-      "generation": "runware:openai-gpt-image-1-5",
-      "editing": "runware:openai-gpt-image-1-5",
-      "reviewedAt": "2026-09-22",
-      "sources": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-5",
-        "https://runware.ai/docs/models/openai-gpt-image-1-5/schema.json"
-      ],
-      "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
-    },
     "runware/bfl:7@1": {
       "generation": "runware:bfl-flux-2-max",
       "editing": "runware:bfl-flux-2-max",
@@ -11927,16 +11890,6 @@
       "sources": [
         "https://runware.ai/docs/models/ideogram-3-0-remix",
         "https://runware.ai/docs/models/ideogram-3-0-remix/schema.json"
-      ],
-      "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
-    },
-    "runware/openai:1@2": {
-      "generation": "runware:openai-gpt-image-1-mini",
-      "editing": "runware:openai-gpt-image-1-mini",
-      "reviewedAt": "2026-09-22",
-      "sources": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-mini",
-        "https://runware.ai/docs/models/openai-gpt-image-1-mini/schema.json"
       ],
       "notes": "逐型号 schema；保守子集，未静默裁图。预设以实际像素为准；720p/1080p 在清晰度栏分别归入1K/2K。"
     },

@@ -24,10 +24,10 @@
   ],
   "counts": {
     "openai": {
-      "staticModels": 68,
-      "profiles": 68,
+      "staticModels": 65,
+      "profiles": 65,
       "supported": 32,
-      "unsupported": 29,
+      "unsupported": 26,
       "unconfirmed": 5,
       "fixed": 2
     },
@@ -104,10 +104,10 @@
       "fixed": 0
     },
     "runware": {
-      "staticModels": 133,
-      "profiles": 133,
+      "staticModels": 131,
+      "profiles": 131,
       "supported": 29,
-      "unsupported": 104,
+      "unsupported": 102,
       "unconfirmed": 0,
       "fixed": 0
     },
@@ -5020,82 +5020,10 @@
       }
     },
     {
-      "id": "global:openai:gpt-image-1.5",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-image-1.5"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "openai-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Current Images API exposes quality/size; quality xhigh/max is not reasoning. No controllable thinking field on this exact image transport."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models",
-        "https://developers.openai.com/api/docs/guides/image-generation.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation",
-        "editing"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
       "id": "global:openai:gpt-image-1",
       "provider": "openai",
       "modelIds": [
         "gpt-image-1"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "openai-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Current Images API exposes quality/size; quality xhigh/max is not reasoning. No controllable thinking field on this exact image transport."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models",
-        "https://developers.openai.com/api/docs/guides/image-generation.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation",
-        "editing"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
-      "id": "global:openai:gpt-image-1-mini",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-image-1-mini"
       ],
       "roles": [
         "image"
@@ -5157,42 +5085,6 @@
       "dropSamplingWhenThinking": false,
       "operations": [
         "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
-      "id": "global:openai:chatgpt-image-latest",
-      "provider": "openai",
-      "modelIds": [
-        "chatgpt-image-latest"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "openai-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Current Images API exposes quality/size; quality xhigh/max is not reasoning. No controllable thinking field on this exact image transport."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models",
-        "https://developers.openai.com/api/docs/guides/image-generation.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation",
-        "editing"
       ],
       "transport": {
         "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
@@ -20649,41 +20541,6 @@
       }
     },
     {
-      "id": "global:runware:openai:4@1",
-      "provider": "runware",
-      "modelIds": [
-        "openai:4@1"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-5"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation",
-        "editing"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
       "id": "global:runware:bytedance:seedream@4.5",
       "provider": "runware",
       "modelIds": [
@@ -21835,41 +21692,6 @@
       ],
       "sourceUrls": [
         "https://runware.ai/docs/models/ideogram-3-0-remix"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "generation",
-        "editing"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
-      "id": "global:runware:openai:1@2",
-      "provider": "runware",
-      "modelIds": [
-        "openai:1@2"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-mini"
       ],
       "checkedAt": "2026-09-22",
       "clearFields": [],
@@ -65575,39 +65397,7 @@
     },
     {
       "provider": "openai",
-      "modelId": "gpt-image-1.5",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "openai-images"
-      ],
-      "status": "unsupported",
-      "reason": "Current Images API exposes quality/size; quality xhigh/max is not reasoning. No controllable thinking field on this exact image transport.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models",
-        "https://developers.openai.com/api/docs/guides/image-generation.md"
-      ]
-    },
-    {
-      "provider": "openai",
       "modelId": "gpt-image-1",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "openai-images"
-      ],
-      "status": "unsupported",
-      "reason": "Current Images API exposes quality/size; quality xhigh/max is not reasoning. No controllable thinking field on this exact image transport.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models",
-        "https://developers.openai.com/api/docs/guides/image-generation.md"
-      ]
-    },
-    {
-      "provider": "openai",
-      "modelId": "gpt-image-1-mini",
       "roles": [
         "image"
       ],
@@ -65636,22 +65426,6 @@
       "sourceUrls": [
         "https://developers.openai.com/api/docs/models",
         "https://developers.openai.com/api/docs/models/chat-latest.md"
-      ]
-    },
-    {
-      "provider": "openai",
-      "modelId": "chatgpt-image-latest",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "openai-images"
-      ],
-      "status": "unsupported",
-      "reason": "Current Images API exposes quality/size; quality xhigh/max is not reasoning. No controllable thinking field on this exact image transport.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models",
-        "https://developers.openai.com/api/docs/guides/image-generation.md"
       ]
     },
     {
@@ -69721,21 +69495,6 @@
     },
     {
       "provider": "runware",
-      "modelId": "openai:4@1",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-5"
-      ]
-    },
-    {
-      "provider": "runware",
       "modelId": "bytedance:seedream@4.5",
       "roles": [
         "image"
@@ -70182,21 +69941,6 @@
       "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
       "sourceUrls": [
         "https://runware.ai/docs/models/ideogram-3-0-remix"
-      ]
-    },
-    {
-      "provider": "runware",
-      "modelId": "openai:1@2",
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "provider-images"
-      ],
-      "status": "unsupported",
-      "reason": "Full exact Runware model parameter page exposes no thinking/thinkingLevel control; do not infer one from the underlying vendor.",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-mini"
       ]
     },
     {

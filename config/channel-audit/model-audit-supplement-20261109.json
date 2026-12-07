@@ -578,15 +578,6 @@
         "evidence": ".audit-input/r12/tokendance-all-rendered.json"
       }
     ],
-    "tokendance/deepseek-chat-v3-0324": [
-      {
-        "url": "https://api-docs.deepseek.com/news/news250325",
-        "scope": "vendor",
-        "kind": "vendor-doc",
-        "checkedAt": "2026-11-09",
-        "evidence": "Operator verified 2026-11-09: 200 text/html; title \"V3-0324 Release | DeepSeek API Docs\"; trailing-slash redirect. TokenDance model page remains rejected by the existing rendered capture."
-      }
-    ],
     "tokendance/glm-5.3": [
       {
         "url": "https://tokendance.space/models/glm-5.3",

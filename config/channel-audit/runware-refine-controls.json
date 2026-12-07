@@ -503,20 +503,6 @@
     "checkedAt": "2026-09-22",
     "source": "https://runware.ai/docs/models/alibaba-qwen-image-2512"
   },
-  "runware/openai:4@1": {
-    "version": 1,
-    "maxImages": 16,
-    "minImages": 1,
-    "sourceCounts": true,
-    "mask": true,
-    "maskRequired": false,
-    "maskWithReferences": true,
-    "structured": null,
-    "singleImageInheritsSize": false,
-    "autoAspectRatio": "1:1",
-    "checkedAt": "2026-09-22",
-    "source": "https://runware.ai/docs/models/openai-gpt-image-1-5"
-  },
   "runware/bfl:7@1": {
     "version": 1,
     "maxImages": 8,
@@ -908,20 +894,6 @@
     "autoAspectRatio": "1:1",
     "checkedAt": "2026-09-22",
     "source": "https://runware.ai/docs/models/ideogram-3-0-remix"
-  },
-  "runware/openai:1@2": {
-    "version": 1,
-    "maxImages": 16,
-    "minImages": 1,
-    "sourceCounts": true,
-    "mask": true,
-    "maskRequired": false,
-    "maskWithReferences": true,
-    "structured": null,
-    "singleImageInheritsSize": false,
-    "autoAspectRatio": "1:1",
-    "checkedAt": "2026-09-22",
-    "source": "https://runware.ai/docs/models/openai-gpt-image-1-mini"
   },
   "runware/vidu:q1@image": {
     "version": 1,

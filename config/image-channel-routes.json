@@ -3645,18 +3645,6 @@
       "maxPromptLength": 10000
     }
   },
-  "runware/openai:4@1": {
-    "generation": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 32000
-    },
-    "editing": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 32000
-    }
-  },
   "runware/bfl:7@1": {
     "generation": {
       "endpoint": "/v1",
@@ -3950,18 +3938,6 @@
       "endpoint": "/v1",
       "sizeMode": "dimensions",
       "maxPromptLength": 2000
-    }
-  },
-  "runware/openai:1@2": {
-    "generation": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 32000
-    },
-    "editing": {
-      "endpoint": "/v1",
-      "sizeMode": "dimensions",
-      "maxPromptLength": 32000
     }
   },
   "runware/runware:97@2": {

@@ -1332,5 +1332,91 @@
     "displayName": "Claude-sonnet-4-5-20250929",
     "replacementDisplayName": "Claude Sonnet 5.5",
     "developer": "anthropic"
+  },
+  "openai/gpt-image-1.5": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "gpt-image-2.6-sunburst",
+    "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-1.5.md",
+    "displayName": "GPT-image-1.5 · 2025-12-16",
+    "replacementDisplayName": "GPT Image 2.6 Sunburst",
+    "developer": "OpenAI"
+  },
+  "openai/gpt-image-1-mini": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "gpt-image-2.6-sunburst",
+    "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-1-mini.md",
+    "displayName": "GPT Image 1 Mini",
+    "replacementDisplayName": "GPT Image 2.6 Sunburst",
+    "developer": "OpenAI"
+  },
+  "openai/chatgpt-image-latest": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "gpt-image-2.6-sunburst",
+    "sourceUrl": "https://developers.openai.com/api/docs/models/chatgpt-image-latest.md",
+    "displayName": "chatgpt-image-latest",
+    "replacementDisplayName": "GPT Image 2.6 Sunburst",
+    "developer": "OpenAI"
+  },
+  "runware/openai:4@1": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "openai:gpt-image@2",
+    "sourceUrl": "https://runware.ai/docs/changelog/models",
+    "displayName": "GPT Image 1.5",
+    "replacementDisplayName": "GPT Image 2",
+    "developer": "OpenAI"
+  },
+  "runware/openai:1@2": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "openai:gpt-image@2",
+    "sourceUrl": "https://runware.ai/docs/changelog/models",
+    "displayName": "GPT Image 1 Mini",
+    "replacementDisplayName": "GPT Image 2",
+    "developer": "OpenAI"
+  },
+  "siliconflow/XingChenAGI/Xing4.0-29B": {
+    "stopDate": "2026-12-04",
+    "replacementApiId": null,
+    "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+    "displayName": "Xing4.0-29B",
+    "replacementDisplayName": null
+  },
+  "qianfan/deepseek-v4-flash-0731": {
+    "stopDate": "2026-12-04T00:00:00+08:00",
+    "replacementApiId": "deepseek-v4.1-flash-1017",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "DeepSeek-V4-Flash-0731",
+    "replacementDisplayName": "DeepSeek V4.1 Flash 1017"
+  },
+  "minimax/MiniMax-M2": {
+    "stopDate": null,
+    "replacementApiId": "MiniMax-M3.1-Flash",
+    "sourceUrl": "https://platform.minimax.io/docs/faq/models.md",
+    "displayName": "MiniMax M2",
+    "replacementDisplayName": "MiniMax M3.1 Flash",
+    "developer": "MiniMax"
+  },
+  "minimax/MiniMax-M2.1": {
+    "stopDate": null,
+    "replacementApiId": "MiniMax-M3.1-Flash",
+    "sourceUrl": "https://platform.minimax.io/docs/faq/models.md",
+    "displayName": "MiniMax M2.1",
+    "replacementDisplayName": "MiniMax M3.1 Flash",
+    "developer": "MiniMax"
+  },
+  "minimax/MiniMax-M2.1-highspeed": {
+    "stopDate": null,
+    "replacementApiId": "MiniMax-M3.1-Flash",
+    "sourceUrl": "https://platform.minimax.io/docs/faq/models.md",
+    "displayName": "MiniMax M2.1-highspeed",
+    "replacementDisplayName": "MiniMax M3.1 Flash",
+    "developer": "MiniMax"
+  },
+  "tokendance/deepseek-chat-v3-0324": {
+    "stopDate": "2026-08-28",
+    "replacementApiId": null,
+    "sourceUrl": "https://tokendance.space/docs/changelog.md",
+    "displayName": "DeepSeek V3 0324",
+    "replacementDisplayName": null,
+    "developer": "deepseek"
   }
 }
