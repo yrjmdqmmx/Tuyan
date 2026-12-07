@@ -46,3 +46,8 @@ __pycache__/
 # WeChat Developer Tools local overrides
 apps/miniprogram/project.private.config.json
 .gstack/
+
+# Local private agent overrides (never commit)
+AGENTS.local.md
+CLAUDE.local.md
+GEMINI.local.md
