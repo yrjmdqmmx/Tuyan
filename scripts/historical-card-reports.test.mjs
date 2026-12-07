@@ -57,12 +57,12 @@ test('R31 I14 exact projections reject source, modality, identity/order and unch
     const restored = historicalCardRows(scope, rows)
     if (scope === 'r12Policy') {
       const currentKeys = new Set(rows.map(row => row.key))
-      assert.deepEqual(restored.filter(row => !currentKeys.has(row.key)).map(row => row.key), [
-        'https://developers.openai.com/api/docs/models/chatgpt-image-latest',
-        'https://developers.openai.com/api/docs/models/gpt-image-1-mini',
-      ])
+      assert.deepEqual(restored.filter(row => !currentKeys.has(row.key)), [])
+      for (const id of ['chatgpt-image-latest', 'gpt-image-1-mini']) {
+        assert.ok(currentKeys.has('https://developers.openai.com/api/docs/models/' + id))
+      }
     }
-    assert.equal(restored.length, rows.length + (scope === 'r12Policy' ? 2 : 0))
+    assert.equal(restored.length, rows.length)
     assert.deepEqual(rows, snapshot, scope + ' must not mutate current display inputs')
     const wrongIdentity = structuredClone(rows); wrongIdentity[0].key += '/unreviewed'
     assert.throws(() => historicalCardRows(scope, wrongIdentity), /unreviewed current presentation drift/)

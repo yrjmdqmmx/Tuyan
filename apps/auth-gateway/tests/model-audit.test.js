@@ -98,7 +98,7 @@ test('November 30 scheduled bindings survive their cutoffs and reject new copies
     clock.mock.mockImplementation(() => stop - 1);
     const connection = {id:'c', provider, scope:'browser', label:'Saved'};
     const model = {id:'original', connectionId:'c', modelId};
-    const before = await store.put(provider, {revision:0, intent:'add', connections:[connection], models:[model]});
+    const before = await store.put(provider, {revision:0, intent:provider === 'runware' ? 'add' : 'import', connections:[connection], models:[model]});
     clock.mock.mockImplementation(() => stop);
     const retained = await store.put(provider, before);
     assert.deepEqual(retained.models, before.models);

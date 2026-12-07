@@ -12,11 +12,14 @@ const {scopes, sources} = JSON.parse(gunzipSync(bytes))
 const november24 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261124.json.gz', import.meta.url))))
 const november30 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261130.json.gz', import.meta.url))))
 const additions = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-additions-20261130.json.gz', import.meta.url))))
+const december7 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261207.json.gz', import.meta.url))))
+export const december7Projection = (scope, key) => december7[scope].find(row => row.key === key)
 export const additionProjection = (scope, key) => additions[scope].find(row => row.key === key)
 export const november30Projection = (scope, key) => november30[scope].find(row => row.key === key)
 export const november24Projection = (scope, key) => november24[scope].find(row => row.key === key)
+export const beforeDecember7 = (scope, rows) => restoreBatch({...rows}, december7[scope])
 export function beforeNovember24(scope, rows) {
-  return restoreBatch(restoreBatch(restoreBatch({...rows}, additions[scope]), november30[scope]), november24[scope])
+  return restoreBatch(restoreBatch(restoreBatch(restoreBatch({...rows}, december7[scope]), additions[scope]), november30[scope]), november24[scope])
 }
 
 export function catalogBeforeNovember24(catalog) {

@@ -35,7 +35,7 @@ test('packing preserves Unicode, primitive values, object order and independent 
   const value = {
     modelB:{...shared,label:'科学图研模型🌏版本 B',url:'https://example.org/models/science/B'},
     modelA:{...shared,label:'科学图研模型🌏版本 A',url:'https://example.org/models/science/A'},
-    empty:'', numericReferenceLookalikes:['~1.a.0','~','~~模型'], literalNumbers:[0,-1,1.25], numericKeys:{10:'ten',2:'two'},
+    empty:'', numericReferenceLookalikes:['~1.a.0','~','~~模型','@f:suffix','@','^literal','~:1:text','~:f:后缀'], literalNumbers:[0,-1,1.25], numericKeys:{10:'ten',2:'two'},
   }
   const {restored} = verify(value)
   restored.modelA.roles.push('fixture-change')
@@ -58,6 +58,7 @@ test('similar nested records round-trip without cyclic bases or shared mutable f
 })
 
 test('the decoder still accepts the previous packed format', () => {
+  assert.equal(unpackModelCatalog({root:0, nodes:['@0:legacy']}), '@0:legacy')
   const legacy = { root: 0, nodes: [[2, 1, 2, 3], [1, 4, 5], 'legacy', [4, '1.6.6'], 'id', 'roles', 'vision'] }
   assert.deepEqual(unpackModelCatalog(legacy), { id: 'legacy', roles: ['vision', 'vision'] })
 })

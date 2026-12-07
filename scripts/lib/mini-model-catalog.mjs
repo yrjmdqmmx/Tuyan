@@ -1,6 +1,6 @@
 import { mergeCardFacts } from '../../apps/web/src/lib/catalogCardFacts.js'
 import { modelCardSources, modelSourceName } from '../../apps/web/src/lib/modelCardSources.js'
-import { humanSourceUrl, conflictNote } from '../../packages/api/src/card-presentation.mjs'
+import { cardLifecycle, humanSourceUrl, conflictNote } from '../../packages/api/src/card-presentation.mjs'
 // The Mini Program consumes display/selection fields, not the full evidence archive.
 // Execution capabilities, eligibility, exact IDs and ordering stay unchanged.
 export function miniModelCatalog(catalog) {
@@ -33,7 +33,7 @@ export function miniModelAudit(data, providers, fallback = () => ({})) {
     const notice = data.notices[key]
     const links = modelCardSources({ channel, model, fields: merged,
       audit: { ...audit, ...data.details[key], sourceUrl: data.sources[source] },
-      lifecycle: notice ? { ...notice, state: 'scheduled' } : null, checks: data.sourceChecks })
+      lifecycle: cardLifecycle(notice && { ...notice, state: 'scheduled' }, data.details[key]), checks: data.sourceChecks })
     const sourceUrl = links.sources[0]
     rows[key] = [...data.fields.map((field, index) => {
       const fact = merged[field]
@@ -58,7 +58,7 @@ export function miniModelAudit(data, providers, fallback = () => ({})) {
       ? -2 : sourceUrl ? intern(sources, sourceUrl) : null]
     // A retirement notice can displace the specification that supplied a field.
     // Keep its citation in the compact projection even when it is no longer primary.
-    const noticePrimary = notice && sourceUrl === notice.sourceUrl
+    const noticePrimary = notice && sourceUrl === (data.details[key]?.lifecycleSourceUrl || notice.sourceUrl)
     const label = sourceUrl && modelSourceName(links, sourceUrl)
     if (label && label !== '官方文档') rows[key].push(label === '下线公告' ? 1 : 2)
     const note = [data.details[key]?.note, conflicts.length && !Object.values(merged).some(f => f.unsupportedModalities?.length) && conflictNote].filter(Boolean).join('；'), suffix = merged.totalContextTokens?.suffix
@@ -68,7 +68,7 @@ export function miniModelAudit(data, providers, fallback = () => ({})) {
     const vendorSources = links.vendorSources.filter(url => url !== sourceUrl)
     if (vendorSources.length && Object.values(merged).some(fact => fact.provenance === 'vendor')) details[key] = { ...details[key], vendorSources }
     if (data.details[key]?.modalityMasks) details[key] = { ...details[key], modalityMasks: data.details[key].modalityMasks }
-    for (const field of ['fieldVerifiedAt', 'fieldSources', 'lifecycleSourceUrl', 'excludedSources']) if (Object.hasOwn(data.details[key] || {}, field)) details[key] = { ...details[key], [field]: data.details[key][field] }
+    for (const field of ['verifiedAt', 'fieldVerifiedAt', 'fieldSources', 'lifecycleSourceUrl', 'excludedSources']) if (Object.hasOwn(data.details[key] || {}, field)) details[key] = { ...details[key], [field]: data.details[key][field] }
     // Catalog-only models may have specifications verified after the shared audit.
     // Preserve newer field dates when encoding compact rows against its default date.
     const newerDates = data.rows[key] ? [] : Object.entries(merged).filter(([, fact]) => fact.verifiedAt > data.verifiedAt)

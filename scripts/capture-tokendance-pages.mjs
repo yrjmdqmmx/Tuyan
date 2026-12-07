@@ -1,4 +1,5 @@
 import additions from '../test-support/fixtures/new-models-20261130.json' with {type:'json'}
+import december from '../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 import tokenDanceCatalog from '../config/tokendance/catalog.json' with {type:'json'}
 import removed from '../config/removed-models.json' with {type:'json'}
 // Public, unauthenticated model documentation only. --check is strictly offline.
@@ -22,7 +23,7 @@ const ids = STATIC_MODEL_REGISTRY.tokendance.models.map(model => model.id)
 if (process.argv.includes('--check')) {
   const data = JSON.parse(fs.readFileSync(output, 'utf8'))
   assert.equal(data.checkedAt, '2026-11-10')
-  const later = novemberIds
+  const later = [...novemberIds, ...december.models.filter(row => row.provider === 'tokendance').map(row => row.id)]
   assert.deepEqual(ids.filter(id => later.includes(id)).sort(), [...later].sort())
   assert.deepEqual(data.pages.map(page => page.id).filter(id => !removed['tokendance/' + id]), ids.filter(id => !later.includes(id)))
   const november = JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/tokendance-rendered-pages-20261130.json'), 'utf8'))

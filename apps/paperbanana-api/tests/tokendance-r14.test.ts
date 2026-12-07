@@ -19,7 +19,7 @@ for (const mode of ['empty', 'timeout', 'missing', 'all_invalid'] as const) test
     const registry = await runtime.invoke({ action: 'modelRegistry', provider: 'tokendance' })
     const channel = registry.providers.tokendance
     const prior = priorTokenDanceModels(channel.models)
-    assert.equal(prior.length, 71, 'channel and every historical identity remain in the wire response')
+    assert.equal(prior.length, 70, 'channel and every historical identity remain in the wire response')
     assert.ok(channel.defaults.main)
     for (const model of prior) {
       assert.equal(model.selectable, false)

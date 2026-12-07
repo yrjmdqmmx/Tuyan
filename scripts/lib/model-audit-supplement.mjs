@@ -1,3 +1,4 @@
+import catalogUpdates from '../../config/model-catalog-updates.json' with { type: 'json' }
 // Offline, exact-pair evidence overrides. No name inference or provider requests.
 import deadLinks from '../../config/channel-audit/dead-links-20261109.json' with { type: 'json' }
 import { isDeadSource } from '../../apps/web/src/lib/modelCardSources.js'
@@ -26,14 +27,14 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
   for (const notice of addendum.scheduledDeprecations) {
     const key = notice.channel + '/' + notice.apiModelId
     const url = new URL(notice.sourceUrl)
-    if (!data.rows[key] || removed[key] || !Number.isFinite(Date.parse(notice.stopDate)) || url.protocol !== 'https:' || url.username || url.password) throw new Error(`Invalid scheduled notice: ${key}`)
+    if ((!data.rows[key] && !catalogUpdates.lifecycle[notice.channel]?.[notice.apiModelId]) || removed[key] || !Number.isFinite(Date.parse(notice.stopDate)) || url.protocol !== 'https:' || url.username || url.password) throw new Error(`Invalid scheduled notice: ${key}`)
     data.notices[key] = { stopDate: notice.stopDate, scope: 'full', replacement: notice.replacement, sourceUrl: notice.sourceUrl, displayName: notice.displayName, replacementDisplayName: notice.replacementDisplayName }
   }
   data.details = {}
   data.sourceChecks = { ...supplement.sourceChecks, ...Object.fromEntries(deadLinks.map(({ url, ...check }) => [url, check])) }
   for (const [key, model] of Object.entries(supplement.models)) {
     data.rows[key] = [...data.fields.map(field => intern(data.facts, [model[field], model[field] === null ? 'unknown' : 'known', 'channel', intern(data.sources, model.fieldSources[field])])), 0, intern(data.sources, model.sourceUrls[0])]
-    data.details[key] = { unknownInputModalities: model.unknownInputModalities, sourceUrls: model.sourceUrls, note: model.note }
+    data.details[key] = { ...(model.verifiedAt ? {verifiedAt:model.verifiedAt} : {}), unknownInputModalities: model.unknownInputModalities, sourceUrls: model.sourceUrls, note: model.note, ...(model.suppressFallback ? {suppressFallback:model.suppressFallback} : {}) }
   }
   for (const [key, override] of Object.entries(supplement.fieldOverrides || {})) {
     for (const field of data.fields.filter(field => Object.hasOwn(override, field))) {
@@ -112,6 +113,9 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
   applyEvidenceR26(data)
   applyEvidenceR27(data)
   applyEvidenceR28(data)
+  for (const [key, lifecycleSourceUrl] of Object.entries(supplement.lifecycleSourceUrls || {})) {
+    data.details[key] = {...data.details[key], lifecycleSourceUrl}
+  }
   // Drop unused facts/sources as well as removed rows, keeping regeneration stable.
   const facts = [], sources = []
   for (const row of Object.values(data.rows)) {

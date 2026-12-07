@@ -1,7 +1,8 @@
 import additions from './fixtures/new-models-20261130.json' with {type:'json'}
-const novemberIds = additions.filter(row => row.provider === 'tokendance').map(row => row.id).sort()
+import december from './fixtures/catalog-20261207.json' with {type:'json'}
+const laterIds = [...additions, ...december.models].filter(row => row.provider === 'tokendance').map(row => row.id).sort()
 export function priorTokenDanceModels(models) {
-  return models.filter(model => !novemberIds.includes(model.id))
+  return models.filter(model => !laterIds.includes(model.id))
 }
 // Gateway and compiled Mini tests run without a TS loader. Reuse Core's installed
 // loader only for the real in-memory runtime, preserving each package's command.

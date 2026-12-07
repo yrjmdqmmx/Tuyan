@@ -50,7 +50,6 @@ export function ModelSpecifications({ provider, model, compactSources = false, f
       <div><dt><TextCursorInput size={14} aria-hidden="true" />{t('最大输出')}</dt><dd title={data.maxOutputExact || undefined} className={data.maxOutput === '未公布' ? 'model-spec-unknown' : undefined}>{t(data.maxOutput)}{vendorOrigin(data.maxOutputScope)}</dd></div>
     </dl>
     {model.capabilities?.resolutions?.includes('8K') && <p className="model-routing-notice">{t('清晰度')} · {model.capabilities.resolutions.join(' / ')}</p>}
-    {data.routingNotice && <p className="model-routing-notice">{data.routingNotice.text} <a href={data.routingNotice.sourceUrl} target="_blank" rel="noopener noreferrer">{t('官方文档')}</a></p>}
     {footerActions ? <div className="model-spec-footer">{sources}{footerActions}</div> : sources}
     {showSources && <WorkspaceDialog className="model-evidence-dialog" title={t('模型规格')} onClose={() => setShowSources(false)}>
       <p className="tw-preserve-text">{details}</p>

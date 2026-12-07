@@ -1,0 +1,622 @@
+{
+  "models": [
+    {
+      "provider": "zhipu",
+      "id": "glm-5.4",
+      "label": "GLM-5.4",
+      "input": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 128000,
+      "source": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md",
+      "selectable": true
+    },
+    {
+      "provider": "ark",
+      "id": "glm-5-4-261123",
+      "label": "GLM-5.4",
+      "input": [],
+      "output": [],
+      "context": 1024000,
+      "maxOutput": 128000,
+      "source": "https://www.volcengine.com/docs/82379/1330310",
+      "selectable": true
+    },
+    {
+      "provider": "mistral",
+      "id": "zai-glm-5-4",
+      "label": "GLM-5.4",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://docs.mistral.ai/models/zai-glm-5-4",
+      "selectable": true
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-M4",
+      "label": "MiniMax M4",
+      "input": [],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://platform.minimax.io/docs/guides/text-generation.md",
+      "selectable": true
+    },
+    {
+      "provider": "stepfun",
+      "id": "step-5",
+      "label": "Step 5",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 64000,
+      "source": "https://platform.stepfun.com/docs/zh/guides/models/step-5",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "qwen4-35b-a3b",
+      "label": "Qwen4-35B-A3B",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+      "selectable": true
+    },
+    {
+      "provider": "together",
+      "id": "stepfun-ai/Step-5",
+      "label": "StepFun Step 5",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://docs.together.ai/docs/serverless/models.md",
+      "selectable": true
+    },
+    {
+      "provider": "bfl",
+      "id": "flux-3.1-image",
+      "label": "FLUX 3.1 Image",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+      "selectable": true
+    },
+    {
+      "provider": "ideogram",
+      "id": "ideogram-4-6",
+      "label": "Ideogram 4.6",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+      "selectable": true
+    },
+    {
+      "provider": "tokenhub",
+      "id": "glm-5.4",
+      "label": "GLM-5.4",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": 128000,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "selectable": true
+    },
+    {
+      "provider": "tokenhub",
+      "id": "minimax-m4",
+      "label": "MiniMax M4",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": 256000,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "selectable": true
+    },
+    {
+      "provider": "tokenhub",
+      "id": "step-5",
+      "label": "Step 5",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": 64000,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "selectable": true
+    },
+    {
+      "provider": "tokendance",
+      "id": "glm-5.4",
+      "label": "Z.ai: GLM 5.4",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/gateway/v1/models",
+      "selectable": true
+    },
+    {
+      "provider": "tokendance",
+      "id": "minimax-m4",
+      "label": "MiniMax: MiniMax M4",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/gateway/v1/models",
+      "selectable": true
+    },
+    {
+      "provider": "tokendance",
+      "id": "kimi-k3.1-pro-highspeed",
+      "label": "MoonshotAI: Kimi K3.1 Pro Highspeed",
+      "input": [],
+      "output": [],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/gateway/v1/models",
+      "selectable": true
+    }
+  ],
+  "removed": [
+    {
+      "key": "openai/gpt-image-1.5",
+      "date": "2026-12-01",
+      "source": "https://developers.openai.com/api/docs/models/gpt-image-1.5.md",
+      "replacement": "gpt-image-2.6-sunburst"
+    },
+    {
+      "key": "openai/gpt-image-1-mini",
+      "date": "2026-12-01",
+      "source": "https://developers.openai.com/api/docs/models/gpt-image-1-mini.md",
+      "replacement": "gpt-image-2.6-sunburst"
+    },
+    {
+      "key": "openai/chatgpt-image-latest",
+      "date": "2026-12-01",
+      "source": "https://developers.openai.com/api/docs/models/chatgpt-image-latest.md",
+      "replacement": "gpt-image-2.6-sunburst"
+    },
+    {
+      "key": "runware/openai:4@1",
+      "date": "2026-12-01",
+      "source": "https://runware.ai/docs/changelog/models",
+      "replacement": "openai:gpt-image@2"
+    },
+    {
+      "key": "runware/openai:1@2",
+      "date": "2026-12-01",
+      "source": "https://runware.ai/docs/changelog/models",
+      "replacement": "openai:gpt-image@2"
+    },
+    {
+      "key": "siliconflow/XingChenAGI/Xing4.0-29B",
+      "date": "2026-12-04",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "qianfan/deepseek-v4-flash-0731",
+      "date": "2026-12-04T00:00:00+08:00",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": "deepseek-v4.1-flash-1017"
+    },
+    {
+      "key": "minimax/MiniMax-M2",
+      "date": null,
+      "source": "https://platform.minimax.io/docs/faq/models.md",
+      "replacement": "MiniMax-M3.1-Flash"
+    },
+    {
+      "key": "minimax/MiniMax-M2.1",
+      "date": null,
+      "source": "https://platform.minimax.io/docs/faq/models.md",
+      "replacement": "MiniMax-M3.1-Flash"
+    },
+    {
+      "key": "minimax/MiniMax-M2.1-highspeed",
+      "date": null,
+      "source": "https://platform.minimax.io/docs/faq/models.md",
+      "replacement": "MiniMax-M3.1-Flash"
+    },
+    {
+      "key": "tokendance/deepseek-chat-v3-0324",
+      "date": "2026-08-28",
+      "source": "https://tokendance.space/docs/changelog.md",
+      "replacement": null
+    },
+    {
+      "key": "gemini/gemini-2.5-flash",
+      "date": "2026-12-01",
+      "source": "https://ai.google.dev/gemini-api/docs/deprecations.md.txt",
+      "replacement": "gemini-3.5-flash-lite"
+    },
+    {
+      "key": "gemini/gemini-2.5-pro",
+      "date": "2026-12-01",
+      "source": "https://ai.google.dev/gemini-api/docs/deprecations.md.txt",
+      "replacement": "gemini-3.8-flash"
+    }
+  ],
+  "lifecycle": [
+    {
+      "key": "siliconflow/tencent/Hy4-preview",
+      "date": "2026-12-07",
+      "replacement": null,
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview"
+    },
+    {
+      "key": "gemini/gemini-4-argon",
+      "date": "2026-12-15",
+      "replacement": "gemini-4-carbon",
+      "displaySource": "https://aistudio.google.com/docs/models/gemini-4-argon"
+    },
+    {
+      "key": "together/reflection/Beam-1.0-501B-A23B",
+      "date": "2026-12-18",
+      "replacement": "thinkingmachines/Inkling-2-Small",
+      "displaySource": "https://docs.together.ai/docs/deprecations"
+    },
+    {
+      "key": "qianfan/glm-5.2",
+      "date": "2026-12-31",
+      "replacement": null,
+      "displaySource": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
+    },
+    {
+      "key": "qianfan/glm-5.1",
+      "date": "2026-12-31",
+      "replacement": null,
+      "displaySource": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
+    },
+    {
+      "key": "qianfan/qwen3.5-397b-a17b",
+      "date": "2026-12-31",
+      "replacement": null,
+      "displaySource": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
+    },
+    {
+      "key": "qianfan/qwen3.5-122b-a10b",
+      "date": "2026-12-31",
+      "replacement": null,
+      "displaySource": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
+    },
+    {
+      "key": "qianfan/qwen3.5-27b",
+      "date": "2026-12-31",
+      "replacement": null,
+      "displaySource": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
+    },
+    {
+      "key": "qianfan/qwen3.5-35b-a3b",
+      "date": "2026-12-31",
+      "replacement": null,
+      "displaySource": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
+    },
+    {
+      "key": "runware/alibaba:wan@2.6-image",
+      "date": "2027-03-01T00:00:00+08:00",
+      "replacement": "alibaba:qwen-image@3.0",
+      "displaySource": "https://runware.ai/docs/changelog/models"
+    },
+    {
+      "key": "runware/runware:201@10",
+      "date": "2027-03-01T00:00:00+08:00",
+      "replacement": "alibaba:qwen-image@3.0",
+      "displaySource": "https://runware.ai/docs/changelog/models"
+    },
+    {
+      "key": "runware/openai:gpt@5.4-nano",
+      "date": "2027-04-01",
+      "replacement": null,
+      "displaySource": "https://runware.ai/docs/changelog/models"
+    },
+    {
+      "key": "bailian/MiniMax-M2.5",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/glm-5",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/kimi-k2.5",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-image-2.0-pro-2026-03-03",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3.5-122b-a10b",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3.5-27b",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3.5-35b-a3b",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3.5-flash",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3.5-flash-2026-02-23",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wan2.6-image",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wan2.6-t2i",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wan2.5-i2i-preview",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wan2.5-t2i-preview",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wan2.2-t2i-plus",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/deepseek-r1-distill-llama-70b",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/deepseek-r1-distill-llama-8b",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/deepseek-r1-distill-qwen-1.5b",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-flash",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-flash-2025-07-28",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-long",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-max",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-plus",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-plus-2025-01-25",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-plus-2025-04-28",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-plus-2025-07-14",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-plus-2025-12-01",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen-plus-latest",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3-coder-flash",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/qwen3-coder-flash-2025-07-28",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wanx-v1",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wanx2.0-t2i-turbo",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wanx2.1-t2i-plus",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "bailian/wanx2.1-t2i-turbo",
+      "date": "2027-03-01",
+      "replacement": null,
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+    },
+    {
+      "key": "openai/gpt-5",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/gpt-5-2025-08-07",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/gpt-5-pro",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/gpt-5-pro-2025-10-06",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/o3",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/o3-2025-04-16",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/o3-pro",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/o3-pro-2025-06-10",
+      "date": "2026-12-11",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/gpt-5.1",
+      "date": "2027-04-01",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/gpt-5.1-2025-11-13",
+      "date": "2027-04-01",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    },
+    {
+      "key": "openai/gpt-5.3-codex",
+      "date": "2027-04-01",
+      "replacement": "gpt-6.2-sol",
+      "displaySource": "https://developers.openai.com/api/docs/deprecations"
+    }
+  ]
+}

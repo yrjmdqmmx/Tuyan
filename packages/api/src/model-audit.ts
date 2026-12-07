@@ -15,19 +15,20 @@ export interface AuditFact {
 }
 export function auditedModelSpecs(channel: string, id: string) {
   const row = MODEL_AUDIT_DATA.rows[channel + '/' + id]
+  const details = MODEL_AUDIT_DATA.details?.[channel + '/' + id]
+  const verifiedAt = row ? details?.verifiedAt || MODEL_AUDIT_DATA.verifiedAt : null
   const result: Record<string, AuditFact> = {}
   MODEL_AUDIT_DATA.fields.forEach((field: string, index: number) => {
     const fact = row ? MODEL_AUDIT_DATA.facts[row[index]] : [null, 'unknown', null, null]
-    result[field] = { value: fact[0], state: fact[1], provenance: fact[2], sourceUrl: fact[3] === null ? null : MODEL_AUDIT_DATA.sources[fact[3]], verifiedAt: row ? MODEL_AUDIT_DATA.verifiedAt : null }
+    result[field] = { value: fact[0], state: fact[1], provenance: fact[2], sourceUrl: fact[3] === null ? null : MODEL_AUDIT_DATA.sources[fact[3]], verifiedAt }
   })
-  const details = MODEL_AUDIT_DATA.details?.[channel + '/' + id]
   for (const [field, date] of Object.entries(details?.fieldVerifiedAt || {})) result[field].verifiedAt = date as string
   for (const [field, url] of Object.entries(details?.fieldSources || {})) result[field].sourceUrl = url as string | null
   if (details?.unknownInputModalities) result.inputModalities.unknownModalities = details.unknownInputModalities
   for (const [field, values] of Object.entries(details?.modalityMasks || {})) result[field].modalityMasks = values as string[]
   for (const [field, values] of Object.entries(details?.unsupportedModalities || {})) result[field].unsupportedModalities = values as string[]
   for (const field of details?.suppressFallback || []) result[field].suppressFallback = true
-  return { fields: result, unverified: !row || row[4] === 1, verifiedAt: row ? MODEL_AUDIT_DATA.verifiedAt : null, sourceUrl: row && row[5] !== null ? MODEL_AUDIT_DATA.sources[row[5]] : null, sourceUrls: details?.sourceUrls || [], sourceLinks: details?.sourceLinks || [], excludedSources: details?.excludedSources || [], lifecycleSourceUrl: details?.lifecycleSourceUrl || null, note: details?.note || '' }
+  return { fields: result, unverified: !row || row[4] === 1, verifiedAt, sourceUrl: row && row[5] !== null ? MODEL_AUDIT_DATA.sources[row[5]] : null, sourceUrls: details?.sourceUrls || [], sourceLinks: details?.sourceLinks || [], excludedSources: details?.excludedSources || [], lifecycleSourceUrl: details?.lifecycleSourceUrl || null, note: details?.note || '' }
 }
 
 // Tombstones preserve exact identities for messages and explicit replacement choices, never catalog entries.

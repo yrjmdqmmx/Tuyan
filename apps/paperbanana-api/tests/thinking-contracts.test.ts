@@ -1,3 +1,4 @@
+import december from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 import { addedKeys } from './helpers/catalog-retirements.js'
 import test from 'node:test'
@@ -90,7 +91,7 @@ test('domestic and global audit profiles reach runtime without identity or contr
 })
 
 test('every full static catalog provider/model/role/protocol has exactly one audited runtime disposition', t => {
-  const newKeys = new Set(additions.map(row => row.provider + '/' + row.id))
+  const newKeys = new Set([...additions, ...december.models].map(row => row.provider + '/' + row.id))
   let models = 0, tuples = 0
   for (const [provider, registry] of Object.entries(catalog) as [string, any][]) for (const model of registry.models) {
     models++
