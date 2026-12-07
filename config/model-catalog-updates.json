@@ -26363,6 +26363,204 @@
         "selectable": false,
         "disabledReason": "预览阶段已结束，已有配置迁移至 qwen3.8-max。",
         "lifecycle": "legacy"
+      },
+      "MiniMax-M2.5": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "glm-5": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "kimi-k2.5": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-image-2.0-pro-2026-03-03": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-122b-a10b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-27b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-35b-a3b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-flash": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-flash-2026-02-23": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.6-image": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.6-t2i": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.5-i2i-preview": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.5-t2i-preview": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.2-t2i-plus": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "deepseek-r1-distill-llama-70b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "deepseek-r1-distill-llama-8b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "deepseek-r1-distill-qwen-1.5b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-flash": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-flash-2025-07-28": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-long": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-max": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-01-25": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-04-28": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-07-14": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-12-01": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-latest": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3-coder-flash": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3-coder-flash-2025-07-28": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx-v1": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx2.0-t2i-turbo": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx2.1-t2i-plus": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx2.1-t2i-turbo": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
       }
     },
     "openai": {
@@ -26404,8 +26602,8 @@
       "gpt-5.3-codex": {
         "expirationDate": "2027-04-01",
         "lifecycle": "legacy",
-        "replacementModelId": "gpt-6-sol",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations#2026-10-01-gpt-53-codex-gpt-51-gpt-54-nano"
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "replacementModelId": "gpt-6.2-sol"
       },
       "gpt-5.4-nano": {
         "expirationDate": "2027-04-01",
@@ -26416,14 +26614,67 @@
       "gpt-5.1": {
         "expirationDate": "2027-04-01",
         "lifecycle": "legacy",
-        "replacementModelId": "gpt-6-sol",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations#2026-10-01-gpt-53-codex-gpt-51-gpt-54-nano"
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "replacementModelId": "gpt-6.2-sol"
       },
       "gpt-5.1-2025-11-13": {
         "lifecycle": "legacy",
         "expirationDate": "2027-04-01",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations",
-        "availabilityNotes": "2026-10-26 核对官方下线日期 2027-04-01；官方未给具体时刻，沿用现有日期级禁选规则。历史 ID/默认选择保留，真实账户状态未验。"
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "availabilityNotes": "2026-10-26 核对官方下线日期 2027-04-01；官方未给具体时刻，沿用现有日期级禁选规则。历史 ID/默认选择保留，真实账户状态未验。",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "gpt-5": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "gpt-5-2025-08-07": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "gpt-5-pro": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
+      },
+      "gpt-5-pro-2025-10-06": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
+      },
+      "o3": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "o3-2025-04-16": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "o3-pro": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
+      },
+      "o3-pro-2025-06-10": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
       }
     },
     "gemini": {
@@ -26438,6 +26689,13 @@
         "expirationDate": null,
         "replacementModelId": "gemini-nano-banana-2.1",
         "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog"
+      },
+      "gemini-4-argon": {
+        "expirationDate": "2026-12-15",
+        "lifecycleSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gemini-4-carbon",
+        "availabilityNotes": "12 月 15 日后端点自动路由到 Carbon，AI Studio 不再提供原型号。"
       }
     },
     "deepseek": {
@@ -26460,7 +26718,11 @@
         "availabilityNotes": "原模型已退役；该历史 API ID 仍被接受，现由 V4.1 Flash 服务。保存的型号不自动改写。"
       }
     },
-    "siliconflow": {},
+    "siliconflow": {
+      "tencent/Hy4-preview": {
+        "expirationDate": "2026-12-07"
+      }
+    },
     "together": {
       "deepseek-ai/DeepSeek-V4-Pro-0813": {
         "lifecycle": "legacy",
@@ -26478,6 +26740,12 @@
         "lifecycle": "legacy",
         "expirationDate": "2026-12-09",
         "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations"
+      },
+      "reflection/Beam-1.0-501B-A23B": {
+        "replacementModelId": "thinkingmachines/Inkling-2-Small",
+        "expirationDate": "2026-12-18",
+        "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations.md",
+        "lifecycle": "legacy"
       }
     },
     "tokenhub": {
@@ -26527,6 +26795,25 @@
         "lifecycle": "legacy",
         "expirationDate": "2027-02-10",
         "lifecycleSourceUrl": "https://runware.ai/docs/changelog"
+      },
+      "alibaba:wan@2.6-image": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog/models",
+        "lifecycle": "legacy",
+        "replacementModelId": "alibaba:qwen-image@3.0",
+        "expirationAt": "2027-03-01T00:00:00+08:00"
+      },
+      "runware:201@10": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog/models",
+        "lifecycle": "legacy",
+        "replacementModelId": "alibaba:qwen-image@3.0",
+        "expirationAt": "2027-03-01T00:00:00+08:00"
+      },
+      "openai:gpt@5.4-nano": {
+        "expirationDate": "2027-04-01",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog/models",
+        "lifecycle": "legacy"
       }
     },
     "mistral": {
@@ -26626,6 +26913,38 @@
           "checkedAt": "2026-10-31",
           "sourceUrl": "https://docs.stability.ai/openapi.json"
         }
+      }
+    },
+    "qianfan": {
+      "glm-5.2": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "glm-5.1": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-397b-a17b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-122b-a10b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-27b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-35b-a3b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
       }
     }
   },

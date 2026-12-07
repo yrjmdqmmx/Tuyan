@@ -4673,7 +4673,9 @@ export async function modelRegistry(body: ModelRegistryBody) {
     if (!registry) continue
     registry.models = enrichSpecificPages(provider, registry).models.map(model => {
       const audited = withModelAudit(provider, model)
-      return { ...audited, cardSpecifications: registryCardProjection(provider, audited, audited.auditSpecifications, audited.auditLifecycle, MODEL_AUDIT_DATA.sourceChecks) }
+      const retired = removedModel(provider, model.id)
+      const lifecycle = audited.auditLifecycle || (retired ? { ...retired, state: 'retired' } : null)
+      return { ...audited, cardSpecifications: registryCardProjection(provider, audited, audited.auditSpecifications, lifecycle, MODEL_AUDIT_DATA.sourceChecks) }
     })
     registry.models = registry.models.map(model => ({ ...model, capabilities: {
       ...model.capabilities,

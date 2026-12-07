@@ -67,7 +67,7 @@ export function modelCardSpecifications(provider, model, registry) {
   const originalLifecycle = auditedModelLifecycle(provider, model.id)
   const lifecycle = cardLifecycle(originalLifecycle, audit)
   const sources = modelCardSources({ channel: provider, model, audit, fields,
-    lifecycle: lifecycle || (retired ? { ...retired, state: 'retired' } : null), checks: MODEL_AUDIT_DATA.sourceChecks })
+    lifecycle: lifecycle || (retired ? cardLifecycle({ ...retired, state: 'retired' }, audit) || { ...retired, state: 'retired' } : null), checks: MODEL_AUDIT_DATA.sourceChecks })
   return {
     fields, conflicts, sourceModel,
     input: text(fields.inputModalities), output: text(fields.outputModalities), context, maxOutput,
