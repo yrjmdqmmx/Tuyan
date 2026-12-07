@@ -1306,12 +1306,12 @@ test('direct-edit refinement rejects registered but unsupported 4K before persis
     request: { method: 'POST' }, body, headers: {}, response: { setHeader() {}, status() {} },
   })
   try {
-    const openai = await invoke({
-      action: 'refineImage', provider: 'openai', configurationMode: 'advanced', apiKeys: { openai: 'openai-secret' },
+    const gemini = await invoke({
+      action: 'refineImage', provider: 'openai', configurationMode: 'advanced', apiKeys: { openai: 'fixture', gemini: 'fixture' },
       sourceImageObjectKey: 'owned/openai-4k.png', editInstruction: 'Improve label clarity.', imageSize: '4K',
       modelRoutes: {
         main: { accessProvider: 'openai', modelId: 'gpt-5.6-sol' },
-        image: { accessProvider: 'openai', modelId: 'gpt-image-1-mini' },
+        image: { accessProvider: 'gemini', modelId: 'gemini-2.5-flash-image' },
         vision: { accessProvider: 'openai', modelId: 'gpt-5.6-sol' },
       },
     })
@@ -1327,7 +1327,7 @@ test('direct-edit refinement rejects registered but unsupported 4K before persis
     await legacy.drainJobAdmission()
 
     for (const [result, route, supported] of [
-      [openai, 'openai/gpt-image-1-mini', '1K'],
+      [gemini, 'gemini/gemini-2.5-flash-image', '1K'],
       [bailian, 'bailian/wan2.7-image-pro', '1K, 2K'],
     ] as const) {
       assert.equal(result.code, 400, JSON.stringify(result))
@@ -1628,7 +1628,7 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
   assert.equal(openaiModels.get('gpt-image-2')?.recommended, true)
   assert.equal(openaiModels.get('gpt-image-2')?.lifecycle, 'stable')
   assert.equal(openaiModels.has('gpt-image-1'), false, 'batch 1 removal is physical even in modelRegistry')
-  assert.equal(openaiModels.get('gpt-image-1-mini')?.lifecycle, 'legacy')
+  assert.equal(openaiModels.has('gpt-image-1-mini'), false)
 
   for (const [providerName, providerRegistry] of Object.entries({
     gemini: gemini.providers.gemini,
@@ -1669,6 +1669,7 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
   })
   const arkModels = new Map<string, any>(ark.providers.ark.models.map((model: any) => [model.id, model]))
   assert.deepEqual(new Set(arkModels.keys()), new Set([
+    'glm-5-4-261123',
     'deepseek-v4-1-flash-261017', 'deepseek-v4-1-flash-economy-261017', 'kimi-k3-1-pro-261024',
     'doubao-seedream-5-0-flash-260915',
     'doubao-seed-2-1-pro-260915', 'deepseek-v4-1-flash-260910', 'glm-5-3-flash-260828',
@@ -1727,7 +1728,6 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
     },
     openai: {
       'gpt-image-2': ['1K', '2K', '4K'],
-      'gpt-image-1-mini': ['1K'],
     },
     ark: {
       'doubao-seedream-5-0-pro-260628': ['1K', '2K'],
@@ -5127,7 +5127,6 @@ test('v14 static image registry exposes exact canonical generation and refinemen
     },
     openai: {
       'gpt-image-2': allImageAspectRatios.filter(ratio => { const [w,h] = ratio.split(':').map(Number); return Math.max(w,h) / Math.min(w,h) <= 3 }),
-      'gpt-image-1-mini': ['1:1', '3:2', '2:3'],
     },
     bailian: {
       'wan2.7-image-pro': allImageAspectRatios,

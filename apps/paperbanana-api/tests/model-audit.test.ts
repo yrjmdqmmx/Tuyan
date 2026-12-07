@@ -45,7 +45,8 @@ test('November 30 scheduled text routes reject execution at their cutoffs before
     ]) {
       const stop = Date.parse(cutoff)
       clock.mock.mockImplementation(() => stop - 1)
-      assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))
+      if (provider === 'runware') assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))
+      else assert.throws(() => assertAuditedModelAvailable(provider, id), {businessCode:'MODEL_UNAVAILABLE'})
       clock.mock.mockImplementation(() => stop)
       await assert.rejects(runtime.legacy.callTextModel(provider, id, 'fixture', 'system', 'prompt'),
         (error: any) => error.businessCode === 'MODEL_UNAVAILABLE' && error.requestState === 'not_sent'

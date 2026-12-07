@@ -136,6 +136,8 @@ const retirementGroups = [
 ]
 retirementGroups.push(...read('channel-audit/retirements-20261117').remove.map((row: any) => ({ stopDate: row.provider === 'antling' ? '2026-11-15T00:00:00+08:00' : row.date, sourceUrl: row.source, keys: [row.provider + '/' + row.id] })))
 retirementGroups.push(...['20261124', '20261130'].flatMap(date => read('channel-audit/retirements-' + date).remove).map((row: any) => ({stopDate:row.time || row.date,sourceUrl:row.source,keys:[row.provider+'/'+row.id]})))
+const december = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261207.json',import.meta.url),'utf8'))
+retirementGroups.push(...december.removed.map((row:any) => ({stopDate:row.date,sourceUrl:row.source,keys:[row.key]})))
 export const removedKeys = retirementGroups.flatMap(group => group.keys)
 export function assertRemoved(provider: string, id: string) {
   const key = provider + '/' + id
@@ -175,7 +177,7 @@ export function assertCatalogDelta() {
   }
   const november = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/new-models-20261130.json', import.meta.url),'utf8'))
   for (const {provider,id,selectable} of november) assert.equal(catalog[provider].models.find((m:any)=>m.id===id)?.selectable,selectable,provider+'/'+id)
-  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length)
+  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length + december.models.length)
 }
 
 export function assertSurvivingDefaults(provider: string, defaults: any) {

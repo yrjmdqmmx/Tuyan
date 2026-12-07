@@ -1,0 +1,136 @@
+{
+  "stepfun/step-5": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "request": {
+      "stream": false,
+      "max_tokens": 8192
+    },
+    "textEndpoint": "https://api.stepfun.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "systemMode": "system",
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "step-5"
+        }
+      },
+      "x-constraints": []
+    },
+    "checkedAt": "2026-12-07",
+    "source": "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+  },
+  "ideogram/ideogram-4-6": {
+    "provider": "ideogram",
+    "model": "ideogram-4-6",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 1,
+    "productImageCap": 1,
+    "source": "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md",
+    "checkedAt": "2026-12-07",
+    "generation": true,
+    "editing": true,
+    "schema": {
+      "x-constraints": [
+        {
+          "scope": "each",
+          "operation": "fileSize",
+          "maximum": 50000000
+        }
+      ]
+    },
+    "realInference": false
+  },
+  "tokenhub/glm-5.4": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "textEndpoint": "https://tokenhub.tencentmaas.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "glm-5.4"
+        }
+      }
+    },
+    "generateInputPolicy": false,
+    "checkedAt": "2026-12-07",
+    "source": "https://cloud.tencent.com/document/product/1823/130051"
+  },
+  "tokenhub/minimax-m4": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "textEndpoint": "https://tokenhub.tencentmaas.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "minimax-m4"
+        }
+      }
+    },
+    "generateInputPolicy": false,
+    "checkedAt": "2026-12-07",
+    "source": "https://cloud.tencent.com/document/product/1823/130051"
+  },
+  "tokenhub/step-5": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "textEndpoint": "https://tokenhub.tencentmaas.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "step-5"
+        }
+      }
+    },
+    "generateInputPolicy": false,
+    "checkedAt": "2026-12-07",
+    "source": "https://cloud.tencent.com/document/product/1823/130051"
+  }
+}

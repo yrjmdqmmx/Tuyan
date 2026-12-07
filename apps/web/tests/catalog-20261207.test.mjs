@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {createRequire} from 'node:module'
+import React from 'react'
+import {cleanup, render, within} from '@testing-library/react'
+import fixture from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
+import {STATIC_MODEL_REGISTRY as catalog} from '../src/lib/staticModelCatalog.js'
+import {modelCardSpecifications} from '../src/lib/modelCardSpecifications.js'
+import {auditedModelLifecycle, removedModel} from '../src/lib/modelAudit.js'
+import {modelRetiredFromCatalog} from '../src/lib/modelRegistry.js'
+import {modelOption} from '../src/workspace/workspaceModels.js'
+import {WorkspaceModelManager} from '../src/workspace/WorkspaceModelPanels.jsx'
+
+const parts = key => [key.slice(0,key.indexOf('/')),key.slice(key.indexOf('/')+1)]
+const noon = Date.parse('2026-12-07T12:00:00+08:00')
+const limits = new Map([[1048576,'≈ 1M tokens'],[1024000,'≈ 1M tokens'],[1000000,'1M tokens'],[128000,'128K tokens'],[64000,'64K tokens'],[256000,'256K tokens']])
+
+test('GLM-5.4 never inherits token limits or input support from its namesake on another channel', () => {
+  const fields = provider => modelCardSpecifications(provider,catalog[provider].models.find(row=>row.id==='glm-5.4')).fields
+  const direct = fields('zhipu'), reseller = fields('tokenhub'), router = fields('tokendance')
+  assert.deepEqual(direct.inputModalities.value,['text','image','video','file'])
+  assert.equal(direct.totalContextTokens.value,1048576)
+  assert.equal(reseller.totalContextTokens.value,1000000)
+  assert.equal(reseller.maxOutputTokens.value,128000)
+  assert.equal(router.maxOutputTokens.state,'unknown')
+  for (const field of [router.inputModalities,reseller.inputModalities]) assert.equal(field.state,'unknown')
+})
+
+test('December 7 removed pairs retain exact saved identities, guidance and replacement hints', context => {
+  context.mock.method(Date,'now',()=>noon)
+  assert.equal(fixture.removed.length,13)
+  for (const {key,replacement,source} of fixture.removed) {
+    const [provider,id] = parts(key)
+    assert.equal(catalog[provider].models.some(model=>model.id===id),false,key)
+    const tombstone = removedModel(provider,id)
+    assert.equal(tombstone.sourceUrl,source,key)
+    assert.equal(tombstone.replacementApiId ?? null,replacement,key)
+    const entry = {id:'saved',connectionId:'connection',modelId:id}
+    const library = {connections:[{provider,id:'connection',hasCredential:true}],models:[entry]}
+    const original = structuredClone(library)
+    assert.match(modelOption(entry,library,{providers:catalog},'main','svg').reason,/原型号已不可用，请重新选择/,key)
+    assert.deepEqual(library,original,key)
+  }
+})
+
+test('December 7 cutoffs keep their timezone and exact replacement identity', () => {
+  assert.equal(fixture.lifecycle.length,56)
+  for (const {key,date,replacement} of fixture.lifecycle) {
+    const [provider,id] = parts(key)
+    const model = catalog[provider].models.find(row=>row.id===id)
+    const cutoff = Date.parse(date)
+    assert.equal(model.expirationDate,date.slice(0,10),key)
+    assert.equal(modelRetiredFromCatalog(model,cutoff-1),false,key)
+    assert.equal(modelRetiredFromCatalog(model,cutoff),true,key)
+    if (key!=='siliconflow/tencent/Hy4-preview') assert.equal(auditedModelLifecycle(provider,id,cutoff-1)?.replacement ?? null,replacement,key)
+  }
+})
+
+test('December 7 renders selectable cards with channel-specific limits, evidence and unknowns', context => {
+  context.mock.method(Date,'now',()=>noon)
+  context.after(cleanup)
+  assert.equal(fixture.models.length,15)
+  for (const row of fixture.models) {
+    const {provider,id,context:window,maxOutput} = row
+    const model = catalog[provider].models.find(model=>model.id===id)
+    assert.equal(model.label,provider==='tokendance'?row.label.split(': ')[1]:row.label,id)
+    assert.equal(model.selectable,true,id)
+    const card = modelCardSpecifications(provider,model)
+    assert.equal(card.checkedAt, '2026-12-07', id)
+    for (const fact of Object.values(card.fields)) if (fact.state === 'known') assert.equal(fact.verifiedAt, '2026-12-07', id)
+    assert.deepEqual(card.fields.inputModalities.value ?? [],row.input,id)
+    assert.deepEqual(card.fields.outputModalities.value ?? [],row.output,id)
+    assert.equal(card.fields.totalContextTokens.value,window,id)
+    assert.equal(card.fields.maxOutputTokens.value,maxOutput,id)
+    assert.ok(model.specifications.sourceUrls.includes(row.source),id)
+    if (['zhipu','minimax','together','bfl','ideogram'].includes(provider)) {
+      const documentation = row.source.replace(/\.md$/, '')
+      assert.equal(model.specifications.sourceUrls[0],documentation,id)
+      assert.ok(card.sources.includes(documentation),id)
+    }
+    const registry = {providers:{[provider]:{...catalog[provider],models:[model]}}}
+    const view = render(React.createElement(WorkspaceModelManager,{models:{registry,library:{connections:[],models:[]},ready:true,registryStatus:'ready'}}))
+    const article = within(view.getByRole('article'))
+    if (provider === 'tokendance') {
+      const changelog = 'https://tokendance.space/docs/changelog'
+      assert.equal(card.sources[0], changelog, id)
+      assert.equal(article.getByRole('link', {name:'渠道资料 · TokenDance · 渠道变更记录'}).getAttribute('href'), changelog, id)
+    }
+    const missing = row.output.includes('image') ? '不适用' : '未公布'
+    assert.equal(article.getByText('上下文窗口').nextElementSibling.textContent,limits.get(window) ?? missing,id)
+    assert.equal(article.getByText('最大输出').nextElementSibling.textContent,limits.get(maxOutput) ?? missing,id)
+    assert.equal(article.getByRole('button',{name:/^添加 /}).disabled,false,id)
+    view.unmount()
+  }
+})
+
+test('all eleven OpenAI replacement updates retain the model document and a separate retirement link across cutoff', t => {
+  const mini = createRequire(import.meta.url)('../../miniprogram/miniprogram/utils/model-audit.js')
+  const clock = t.mock.method(Date, 'now')
+  const records = fixture.lifecycle.filter(row => row.key.startsWith('openai/'))
+  assert.equal(records.length, 11)
+  for (const {key, date, displaySource} of records) {
+    const [, id] = parts(key)
+    const page = 'https://developers.openai.com/api/docs/models/' + id.replace(/-20\d\d-\d\d-\d\d$/, '')
+    for (const offset of [-1, 0]) {
+      clock.mock.mockImplementation(() => Date.parse(date) + offset)
+      const web = modelCardSpecifications('openai', {id})
+      const compact = mini.auditedModelSpecs('openai', id)
+      assert.equal(web.sources[0], page, key)
+      assert.equal(compact.sourceUrl, page, key)
+      assert.ok(web.lifecycleSources.includes(displaySource), key)
+      assert.ok(compact.retirementSources.includes(displaySource), key)
+      assert.equal(Boolean(web.lifecycle), offset < 0, key)
+      assert.equal(Boolean(mini.auditedModelLifecycle('openai', id)), offset < 0, key)
+    }
+  }
+})

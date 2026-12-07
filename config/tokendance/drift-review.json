@@ -1,17 +1,6 @@
 {
   "missingModels": [
     {
-      "id": "deepseek-chat-v3-0324",
-      "selectedProtocol": "openai:chat-completions",
-      "roles": [
-        "main",
-        "optimize"
-      ],
-      "reviewedAt": "2026-10-26",
-      "sourceUrl": "https://tokendance.space/gateway/v1/models",
-      "reason": "Current complete public directory and official website reconciled by exact ID. Hide from current choices, preserve history and defaults, and keep invocation blocked while absent. Absence alone is not retirement. See docs/model-catalog/2026-10-26-tokendance-reconciliation.md."
-    },
-    {
       "id": "deepseek-v4-flash-vision-exp",
       "selectedProtocol": "openai:chat-completions",
       "roles": [

@@ -75,7 +75,7 @@ test('configuration structure, safe address, directory and inference remain sepa
  assert.ok(main().getByText('已填写 · 未验证 · 仅当前页有效'));await u.click(main().getByRole('button',{name:'检查配置与地址'}));await main().findByText('已通过安全检查');assert.ok(main().getByText('尚未获取模型'));assert.ok(main().getByText('未验证 · 本表单不执行模型调用'));assert.doesNotMatch(JSON.stringify(calls),/fixture-secret/)
 })
 test('audited size chips use exact mappings; custom hosts never receive same-named official choices',async()=>{
- const d=emptyUniversalDraft('image');d.modelId='gpt-image-1.5';const audit=officialDeclaration(d);assert.ok(audit?.outputSizes.length)
+ const d=emptyUniversalDraft('image');d.modelId='gpt-image-2';const audit=officialDeclaration(d);assert.ok(audit?.outputSizes.length)
  let current={...d,ui:{...d.ui,capabilityMode:'manual'},custom:{...audit,outputSizes:[]}},latest
  const view=render(React.createElement(UniversalCapabilities,{draft:current,role:'image',label:'图像模型',onChange:p=>{latest=p}}));const group=screen.getByRole('group',{name:'图像模型 已核对尺寸选择'});const row=audit.outputSizes[0];await userEvent.setup().click(within(group).getAllByRole('button')[0]);assert.deepEqual(latest.custom.outputSizes,[row])
  current={...current,custom:{...current.custom,baseUrl:'https://other.example.com/v1'}};view.rerender(React.createElement(UniversalCapabilities,{draft:current,role:'image',label:'图像模型',onChange:()=>{}}));assert.equal(screen.queryByRole('group',{name:'图像模型 已核对尺寸选择'}),null);assert.ok(screen.getByText('高级手动编辑尺寸与输出限制'))
@@ -91,7 +91,7 @@ test('copy scopes are explicit before action and leave target role model and cap
 test('saved incompatible compatibility variant is retained with a visible repair, and raw dimension conflicts are not silently replaced',async()=>{
  const ds=blank();ds.main.custom.compatibility='openrouter-image';ds.main.custom.protocol='anthropic-messages';ds.main.custom.auth='x-api-key'
  render(React.createElement(Harness,{initial:ds}));const u=userEvent.setup();await u.click(main().getByText('认证与兼容选项',{exact:true}));await u.click(main().getByRole('button',{name:'改为标准兼容模式（保留能力草稿）'}));assert.equal(main().queryByRole('button',{name:'改为标准兼容模式（保留能力草稿）'}),null)
- cleanup();const d=emptyUniversalDraft('image');d.modelId='gpt-image-1.5';const audit=officialDeclaration(d),row=audit.outputSizes[0];d.ui.capabilityMode='manual';d.custom={...audit,outputSizes:[{...row,value:'user-mapping'}]};render(React.createElement(UniversalCapabilities,{draft:d,role:'image',label:'图像模型',onChange:()=>{throw Error('must not silently replace custom size')}}));const first=within(screen.getByRole('group',{name:'图像模型 已核对尺寸选择'})).getAllByRole('button')[0];assert.equal(first.disabled,true);assert.match(first.title,/已有不同接口值/)
+ cleanup();const d=emptyUniversalDraft('image');d.modelId='gpt-image-2';const audit=officialDeclaration(d),row=audit.outputSizes[0];d.ui.capabilityMode='manual';d.custom={...audit,outputSizes:[{...row,value:'user-mapping'}]};render(React.createElement(UniversalCapabilities,{draft:d,role:'image',label:'图像模型',onChange:()=>{throw Error('must not silently replace custom size')}}));const first=within(screen.getByRole('group',{name:'图像模型 已核对尺寸选择'})).getAllByRole('button')[0];assert.equal(first.disabled,true);assert.match(first.title,/已有不同接口值/)
 })
 
 test('locally invalid configuration never claims an address check and no request is sent',async()=>{

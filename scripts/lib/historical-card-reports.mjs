@@ -36,18 +36,19 @@ export function historicalCardRows(scope, rows) {
       ['https://docs.mistral.ai/models', 1], ['https://docs.x.ai/developers/release-notes', 2],
       ['https://platform.claude.com/docs/en/about-claude/model-deprecations', 2],
     ]) added.set(url, specificity)
-    const previousImagePages = ['chatgpt-image-latest', 'gpt-image-1-mini'].map(id => ({
-      key:'https://developers.openai.com/api/docs/models/' + id, api:false, dead:false, specificity:2,
-    }))
-    assert.equal(rows.length, review.rows + added.size - previousImagePages.length, scope + ' historical identity count drift')
+    // December 7 retired the two remaining Runware OpenAI image routes and the
+    // three MiniMax M2 variants. The frozen OpenAI image pages are visible again.
+    for (const id of ['122B-A10B', '27B', '35B-A3B']) added.set('https://huggingface.co/Qwen/Qwen3.5-' + id, 2)
+    added.set('https://platform.minimax.io/docs/api-reference/text-openai-api', 2)
+    added.set('https://runware.ai/docs/changelog/models', 1)
+    assert.equal(rows.length, review.rows + added.size, scope + ' historical identity count drift')
     assert.deepEqual(rows.map(row => row.key), rows.map(row => row.key).sort(), scope + ' unreviewed current presentation drift')
     for (const [key, specificity] of added) {
       const row = rows.find(row => row.key === key)
       assert.deepEqual(row, {key, api:false, dead:false, specificity}, scope + ' unreviewed current presentation drift')
       batchPolicy.push(row)
     }
-    assert.ok(previousImagePages.every(page => !rows.some(row => row.key === page.key)))
-    rows = [...rows.filter(row => !added.has(row.key)), ...previousImagePages].sort((a,b) => a.key < b.key ? -1 : 1)
+    rows = rows.filter(row => !added.has(row.key))
   } else {
     assert.equal(rows.length, review.rows, scope + ' historical identity count drift')
     const byKey = Object.fromEntries(rows.map(row => [row.key, row]))

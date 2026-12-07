@@ -31,7 +31,6 @@ test('TokenDance partial or other-protocol evidence never enables unverified Cha
     ['hy3-preview','parameter-contract-incomplete'],
     ['glm-4.5-air','parameter-contract-incomplete'],
     ['deepseek-v3.2','catalog-entry-missing'],
-    ['deepseek-chat-v3-0324','catalog-entry-missing'],
     ['deepseek-v4-flash-vision-exp','catalog-entry-missing'],
     ['qwen3-max','catalog-entry-missing'],
   ]) {
@@ -45,6 +44,7 @@ test('TokenDance partial or other-protocol evidence never enables unverified Cha
     const body={model:modelId,max_tokens:1024,temperature:0.5}
     assert.deepEqual(applyThinkingSnapshot(body,snapshot),body)
   }
+  assert.equal(thinkingProfile('tokendance','deepseek-chat-v3-0324','main','openai-chat-completions'), undefined)
   const image=thinkingProfile('tokendance','seedream-5.0-pro','image','ark-images')
   assert.ok(image.sourceUrls.includes('https://tokendance.space/docs/ark-image-generations.md'))
   assert.ok(!image.sourceUrls.some((url:string)=>url.includes('chat-completions')))

@@ -29,43 +29,6 @@
       "vendorId": "unconfirmed"
     },
     {
-      "id": "deepseek-chat-v3-0324",
-      "name": "DeepSeek: DeepSeek V3 0324",
-      "created": 1779700339,
-      "description": "DeepSeek-V3 是一款自研的 Mixture-of-Experts（MoE）大模型，拥有 6710 亿参数、每次推理激活 370 亿参数，基于 14.8 万亿 Token 进行预训练，在长文本理解与生成、代码、数学推理、通识百科以及中文能力等方面都有出色表现。",
-      "context_length": 128000,
-      "supported_protocols": [
-        "openai:chat-completions"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "outputModalities": [
-        "text"
-      ],
-      "roles": [
-        "main",
-        "optimize"
-      ],
-      "excludedReason": "",
-      "conflicts": [
-        "下线公告与实时 API、详情供应商入口冲突；真实服务状态待联调。"
-      ],
-      "sourceUrl": "https://tokendance.space/models/deepseek-chat-v3-0324",
-      "reviewedAt": "2026-09-09",
-      "verification": "catalog",
-      "selectedProtocol": "openai:chat-completions",
-      "vendorId": "deepseek",
-      "lifecycle": "stable",
-      "lifecycleSourceUrl": "https://tokendance.space/models/deepseek-chat-v3-0324",
-      "releaseKind": "snapshot",
-      "catalogPresence": {
-        "status": "absent",
-        "checkedAt": "2026-10-26",
-        "sourceUrl": "https://tokendance.space/gateway/v1/models"
-      }
-    },
-    {
       "id": "deepseek-ocr-2",
       "name": "DeepSeek: DeepSeek OCR 2",
       "created": 1774845774,
@@ -3322,6 +3285,105 @@
       "catalogPresence": {
         "status": "present",
         "checkedAt": "2026-11-30",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "glm-5.4",
+      "name": "Z.ai: GLM 5.4",
+      "supported_protocols": [
+        "openai:chat-completions"
+      ],
+      "created": 1795589683,
+      "description": "GLM-5.4 是智谱于 2026 年 11 月 23 日 发布的旗舰模型，也是智谱首款采用 Loop Transformer 架构的旗舰模型。它新增了视觉理解能力，并将编程拓展至音视频制作、游戏开发、3D 建模和工程设计等“泛Coding”场景",
+      "context_length": 1000000,
+      "sourceUrl": "https://tokendance.space/gateway/v1/models",
+      "roles": [
+        "main",
+        "optimize"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "excludedReason": "",
+      "conflicts": [],
+      "reviewedAt": "2026-12-07",
+      "verification": "catalog",
+      "vendorId": "zhipu",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-12-07",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "minimax-m4",
+      "name": "MiniMax: MiniMax M4",
+      "supported_protocols": [
+        "openai:chat-completions",
+        "anthropic:messages",
+        "openai:responses"
+      ],
+      "created": 1796305150,
+      "description": "3T 总参数开源旗舰模型，支持 1M 上下文，长程编码能力全面进阶。",
+      "context_length": 1000000,
+      "sourceUrl": "https://tokendance.space/gateway/v1/models",
+      "roles": [
+        "main",
+        "optimize"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "excludedReason": "",
+      "conflicts": [],
+      "reviewedAt": "2026-12-07",
+      "verification": "catalog",
+      "vendorId": "minimax",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-12-07",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "kimi-k3.1-pro-highspeed",
+      "name": "MoonshotAI: Kimi K3.1 Pro Highspeed",
+      "supported_protocols": [
+        "openai:chat-completions",
+        "anthropic:messages"
+      ],
+      "created": 1796287941,
+      "description": "Kimi K3.1 Pro Highspeed 为高速版模型 ，同等智能，输出速度约 2~3 倍。",
+      "context_length": 1000000,
+      "sourceUrl": "https://tokendance.space/gateway/v1/models",
+      "roles": [
+        "main",
+        "optimize"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "excludedReason": "",
+      "conflicts": [],
+      "reviewedAt": "2026-12-07",
+      "verification": "catalog",
+      "vendorId": "moonshot",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-12-07",
         "sourceUrl": "https://tokendance.space/gateway/v1/models"
       }
     }

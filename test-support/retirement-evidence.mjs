@@ -5,14 +5,22 @@ import {gunzipSync} from 'node:zlib'
 import additions from './fixtures/catalog-additions-20261124.json' with {type:'json'}
 import november24 from '../config/channel-audit/retirements-20261124.json' with {type:'json'}
 import november30 from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
+import december from './fixtures/catalog-20261207.json' with {type:'json'}
 import prior from '../config/channel-audit/review-r26-20261110.json' with {type:'json'}
 import {verifiedRetirement as verifiedCapture} from '../scripts/lib/model-evidence-r26.mjs'
 import addendum from '../config/channel-audit/deprecations-addendum-20261109.json' with {type:'json'}
 import {modelRows, readExecutionFixture} from './execution-capability.mjs'
 import {correctedVersions} from './catalog-version-review.mjs'
 const keyOf = row => row.provider+'/'+row.id
-export const retiredKeys = new Set([...batch.remove.map(keyOf), ...november24.remove.map(keyOf), ...november30.remove.map(keyOf)])
+const priorRetired = new Set([...batch.remove.map(keyOf), ...november24.remove.map(keyOf), ...november30.remove.map(keyOf)])
+export const retiredKeys = new Set([...priorRetired, ...december.removed.map(row => row.key)])
 export function verifiedRetirement(key, source, stopDate) {
+  const current = december.lifecycle.find(row => row.key === key)
+  if (current) {
+    assert.equal(source, current.displaySource, key)
+    assert.equal(stopDate, current.date, key)
+    return
+  }
   const notice = [...batch.upcoming, ...november24.upcoming, ...november30.upcoming].find(row => keyOf(row) === key)
   assert.ok(notice, key)
   assert.equal(source,notice.source)
@@ -22,7 +30,7 @@ export function verifiedRetirement(key, source, stopDate) {
 
 // Independent execution oracle: start from the frozen baseline and apply only
 // the delistings and exact notice records approved on main.
-export function batchExecutionFixture() {
+export function batchExecutionFixture(includeDecember = true) {
   const fixture = readExecutionFixture()
   const notices = new Map(addendum.scheduledDeprecations.map(({channel,apiModelId,stopDate,replacement,sourceUrl,displayName,replacementDisplayName}) => {
     const deadline = stopDate.replace('T',' ').replace(':00+08:00',' (UTC+8)')
@@ -33,7 +41,7 @@ export function batchExecutionFixture() {
     for (const [provider, entry] of Object.entries(fixture[name])) {
       if (provider === 'qianfan' && entry.defaults) entry.defaults.vision = ''
       if (provider === 'tokenhub' && entry.defaults) entry.defaults.image = ''
-      entry.models = entry.models.filter(model => !retiredKeys.has(provider+'/'+model.id))
+      entry.models = entry.models.filter(model => !priorRetired.has(provider+'/'+model.id))
       for (const model of entry.models) {
         if (provider === 'ark' && model.id === 'doubao-seed-2-0-pro-260215') Object.assign(model, {
           expirationDate: '2027-01-22', expirationAt: '2027-01-22T14:00:00+08:00',
@@ -57,12 +65,31 @@ export function batchExecutionFixture() {
     }
   }
   for (const name of ['coreReferenceModes','normalizedCatalog','webStaticDecisions','webLiveDecisions','miniInputPolicy','miniStaticDecisions','miniLiveDecisions'])
-    for (const key of retiredKeys) delete fixture[name][key]
+    for (const key of priorRetired) delete fixture[name][key]
   const novemberAdditions = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-additions-20261130.json.gz', import.meta.url))))
   for (const batch of [additions, novemberAdditions]) for (const [name, rows] of Object.entries(batch)) {
     if (Array.isArray(rows)) {
       for (const {provider,index,model} of rows) fixture[name][provider].models.splice(index,0,structuredClone(model))
     } else Object.assign(fixture[name], structuredClone(rows))
+  }
+  if (includeDecember) {
+    const delta = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-execution-20261207.json.gz', import.meta.url))))
+    for (const [scope, patches] of Object.entries(delta)) {
+      for (const patch of patches) {
+        if (patch.provider) {
+          const models = fixture[scope][patch.provider].models
+          const index = models.findIndex(model => model.id === patch.id)
+          assert.deepEqual(models[index] ?? null, patch.before, scope+'/'+patch.provider+'/'+patch.id)
+          if (index !== -1) models.splice(index, 1)
+        } else {
+          assert.deepEqual(fixture[scope][patch.key] ?? null, patch.before, scope+'/'+patch.key)
+          if (patch.after === null) delete fixture[scope][patch.key]
+          else fixture[scope][patch.key] = patch.after
+        }
+      }
+      for (const patch of patches.filter(row => row.model).sort((left,right) => left.index-right.index))
+        fixture[scope][patch.provider].models.splice(patch.index, 0, patch.model)
+    }
   }
   fixture.counts.coreModels = modelRows(fixture.core).length
   fixture.counts.staticModels = modelRows(fixture.web).length

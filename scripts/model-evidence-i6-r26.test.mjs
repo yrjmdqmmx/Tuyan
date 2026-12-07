@@ -16,7 +16,9 @@ test('R26 I6 all seven retirement decisions require exact identity, date, page a
   }
  }
  assert.equal(updated.details['bailian/qwen3.5-397b-a17b'].lifecycleSourceUrl,'https://www.aliyun.com/notice/118728')
- assert.ok(!updated.details['qianfan/qwen3.5-397b-a17b']?.lifecycleSourceUrl)
+ const qianfan = 'qianfan/qwen3.5-397b-a17b'
+ assert.equal(updated.details[qianfan].lifecycleSourceUrl,'https://cloud.baidu.com/doc/qianfan/s/zmh4stou3')
+ assert.equal(updated.notices[qianfan].stopDate,'2026-12-31')
 })
 test('R26 I6 date rule retains differing known-field provenance inline and never dates unknown fields',()=>{
  const field=(state,date,provenance='vendor')=>({state,verifiedAt:date,provenance})

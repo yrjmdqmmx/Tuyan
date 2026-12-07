@@ -3716,20 +3716,6 @@
     },
     {
       "channel": "siliconflow",
-      "apiModelId": "XingChenAGI/Xing4.0-29B",
-      "displayName": "Xing4.0-29B",
-      "kind": "unconfirmed",
-      "versionId": "XingChenAGI/Xing4.0-29B",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://www.siliconflow.cn/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Xing4.0-29B"
-    },
-    {
-      "channel": "siliconflow",
       "apiModelId": "tencent/Hy4-preview",
       "displayName": "Hy4-preview",
       "kind": "unconfirmed",
@@ -5102,21 +5088,6 @@
     },
     {
       "channel": "gemini",
-      "apiModelId": "gemini-2.5-flash",
-      "displayName": "Gemini 2.5 Flash",
-      "kind": "fixed",
-      "versionId": "gemini-2.5-flash",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://ai.google.dev/gemini-api/docs/models",
-        "https://ai.google.dev/gemini-api/docs/models#model-versions"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "按 Google 稳定型号命名规则，此 ID 指定该稳定型号；官方表述为通常不变，不宣称权重哈希不可变。",
-      "previousDisplayName": "Gemini 2.5 Flash"
-    },
-    {
-      "channel": "gemini",
       "apiModelId": "gemini-2.5-flash-image",
       "displayName": "Gemini 2.5 Flash Image · Nano Banana",
       "kind": "fixed",
@@ -5144,21 +5115,6 @@
       "idEvidence": "exact-id",
       "notes": "按 Google 稳定型号命名规则，此 ID 指定该稳定型号；官方表述为通常不变，不宣称权重哈希不可变。",
       "previousDisplayName": "Gemini 2.5 Flash-Lite"
-    },
-    {
-      "channel": "gemini",
-      "apiModelId": "gemini-2.5-pro",
-      "displayName": "Gemini 2.5 Pro",
-      "kind": "fixed",
-      "versionId": "gemini-2.5-pro",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://ai.google.dev/gemini-api/docs/models",
-        "https://ai.google.dev/gemini-api/docs/models#model-versions"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "按 Google 稳定型号命名规则，此 ID 指定该稳定型号；官方表述为通常不变，不宣称权重哈希不可变。",
-      "previousDisplayName": "Gemini 2.5 Pro"
     },
     {
       "channel": "bailian",
@@ -7290,34 +7246,6 @@
     },
     {
       "channel": "openai",
-      "apiModelId": "gpt-image-1.5",
-      "displayName": "GPT-image-1.5 · 2025-12-16",
-      "kind": "rolling",
-      "versionId": "gpt-image-1.5-2025-12-16",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-image-1.5.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "GPT-image-1.5"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-image-1-mini",
-      "displayName": "GPT Image 1 Mini",
-      "kind": "unconfirmed",
-      "versionId": "gpt-image-1-mini",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-image-1-mini.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "官方 Default snapshot 为此 ID；未提供更细快照或明确不可变承诺，固定性待确认。",
-      "previousDisplayName": "GPT Image 1 Mini"
-    },
-    {
-      "channel": "openai",
       "apiModelId": "chat-latest",
       "displayName": "chat-latest",
       "kind": "rolling",
@@ -7329,20 +7257,6 @@
       "idEvidence": "exact-id",
       "notes": "官方说明此别名定期更新；页面未给出可确认的具体当前快照。",
       "previousDisplayName": "chat-latest"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "chatgpt-image-latest",
-      "displayName": "chatgpt-image-latest",
-      "kind": "rolling",
-      "versionId": "",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/chatgpt-image-latest.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "官方说明此别名定期更新；页面未给出可确认的具体当前快照。",
-      "previousDisplayName": "chatgpt-image-latest"
     },
     {
       "channel": "openai",
@@ -8221,48 +8135,6 @@
       "idEvidence": "exact-id",
       "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
       "previousDisplayName": "MiniMax M3"
-    },
-    {
-      "channel": "minimax",
-      "apiModelId": "MiniMax-M2.1",
-      "displayName": "MiniMax M2.1",
-      "kind": "unconfirmed",
-      "versionId": "MiniMax-M2.1",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://platform.minimax.io/docs/api-reference/text-openai-api"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "MiniMax M2.1"
-    },
-    {
-      "channel": "minimax",
-      "apiModelId": "MiniMax-M2.1-highspeed",
-      "displayName": "MiniMax M2.1-highspeed",
-      "kind": "unconfirmed",
-      "versionId": "MiniMax-M2.1-highspeed",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://platform.minimax.io/docs/api-reference/text-openai-api"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "MiniMax M2.1-highspeed"
-    },
-    {
-      "channel": "minimax",
-      "apiModelId": "MiniMax-M2",
-      "displayName": "MiniMax M2",
-      "kind": "unconfirmed",
-      "versionId": "MiniMax-M2",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://platform.minimax.io/docs/api-reference/text-openai-api"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "MiniMax M2"
     },
     {
       "channel": "minimax",
@@ -12811,20 +12683,6 @@
       "idEvidence": "exact-id",
       "notes": "精确 SKU 与渠道 name 已核对；未公开更细日期快照或滚动目标，不采用原厂的别名映射。",
       "previousDisplayName": "DeepSeek V3.2"
-    },
-    {
-      "channel": "tokendance",
-      "apiModelId": "deepseek-chat-v3-0324",
-      "displayName": "DeepSeek V3 0324",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://tokendance.space/models/deepseek-chat-v3-0324"
-      ],
-      "idEvidence": "unconfirmed",
-      "notes": "本轮公开来源未能逐字确认此渠道 ID 或页面只返回外壳；保留原配置，版本待确认，不作为下架依据。",
-      "previousDisplayName": "DeepSeek V3 0324"
     },
     {
       "channel": "tokendance",
@@ -22270,19 +22128,6 @@
     },
     {
       "channel": "runware",
-      "apiModelId": "openai:4@1",
-      "displayName": "GPT Image 1.5",
-      "kind": "unconfirmed",
-      "versionId": "openai:4@1",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-5"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
       "apiModelId": "bfl:7@1",
       "displayName": "FLUX.2 [max]",
       "kind": "unconfirmed",
@@ -22706,19 +22551,6 @@
       "checkedAt": "2026-09-22",
       "sourceUrls": [
         "https://runware.ai/docs/models/ideogram-3-0-remix"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "openai:1@2",
-      "displayName": "GPT Image 1 Mini",
-      "kind": "unconfirmed",
-      "versionId": "openai:1@2",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-image-1-mini"
       ],
       "idEvidence": "official-doc",
       "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
@@ -23766,22 +23598,6 @@
         "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
         "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv",
         "https://cloud.baidu.com/doc/qianfan-docs/s/6m8r1x5hz"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "deepseek-v4-flash-0731",
-      "displayName": "DeepSeek-V4-Flash-0731",
-      "kind": "fixed",
-      "versionId": "deepseek-v4-flash-0731",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv"
       ],
       "idEvidence": "exact-id",
       "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
@@ -26497,6 +26313,206 @@
       ],
       "idEvidence": "exact-id",
       "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "zhipu",
+      "apiModelId": "glm-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "glm-5-4-261123",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "mistral",
+      "apiModelId": "zai-glm-5-4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/zai-glm-5-4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "minimax",
+      "apiModelId": "MiniMax-M4",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-generation.md",
+        "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md",
+        "https://platform.minimaxi.com/docs/faq/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "stepfun",
+      "apiModelId": "step-5",
+      "displayName": "Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "qwen4-35b-a3b",
+      "displayName": "Qwen4-35B-A3B",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "stepfun-ai/Step-5",
+      "displayName": "StepFun Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bfl",
+      "apiModelId": "flux-3.1-image",
+      "displayName": "FLUX 3.1 Image",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "https://docs.bfl.ml/flux_3_1/flux31_image_overview.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "ideogram",
+      "apiModelId": "ideogram-4-6",
+      "displayName": "Ideogram 4.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "https://developer.ideogram.ai/v2/api-reference/images-remix/post-remix-image-v-2-ideogram-46.md",
+        "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "glm-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "minimax-m4",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "step-5",
+      "displayName": "Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "glm-5.4",
+      "displayName": "Z.ai: GLM 5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "minimax-m4",
+      "displayName": "MiniMax: MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "kimi-k3.1-pro-highspeed",
+      "displayName": "MoonshotAI: Kimi K3.1 Pro Highspeed",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

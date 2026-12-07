@@ -96,7 +96,7 @@ test('R13 compiled picker shows all seven vendor replacements and no catalog car
     for (const source of presented.specSources) assert.ok(!deadUrls.has(source.url), channel + '/' + model.id)
     assert.ok(!deadUrls.has(auditedModelSpecs(channel, model.id).sourceUrl))
   }
-  assert.equal(cards, 982)
+  assert.equal(cards, 984)
 })
 
 test('R13B pre-phase-2 static notice priorities and all 34 visible notices remain reproducible', async () => {
@@ -117,6 +117,7 @@ test('R13B pre-phase-2 static notice priorities and all 34 visible notices remai
 })
 
 test('R13B compiled picker resolves full-model source priorities and retains notice labels', async () => {
+  const {december7Projection} = await import('../../../test-support/retirement-projections.mjs')
   const {pmReview}=await import('../../../test-support/pm-decisions-r30.mjs')
   const {r31Patches}=await import('../../../test-support/primary-links-r31.mjs')
   const cases = JSON.parse(fs.readFileSync(path.join(root, 'apps/web/tests/fixtures/r13b-notice-cards.json')))
@@ -134,7 +135,7 @@ test('R13B compiled picker resolves full-model source priorities and retains not
     const small = auditedModelSpecs(channel, modelId)
     const patches=[...(r31Patches.rows[channel+'/'+modelId]||[]),...(pmReview.rows[channel+'/'+modelId]||[])], expected=(path,fallback)=>patches.find(p=>p.path===path)?.after??fallback
     assert.equal(small.sourceUrl, expected('mini/audit/sourceUrl',url)); assert.equal(small.sourceLabel, expected('mini/audit/sourceLabel',label))
-    assert.deepEqual(structuredClone(context.present(entry, '', '', channel).specSources), expected('mini/card/specSources', [{ ...(['bailian/xiaomi/mimo-v2.5-pro', 'tokenhub/mimo-v2.5-pro'].includes(channel + '/' + modelId) ? {role:'vendor'} : {}), url, label: visibleSourceTitle(url, entry) }, ...small.vendorSources.filter(source => source !== url).map(source => ({url:source,label:source === r24.noticeUrl ? r24.noticeLabel : visibleSourceTitle(source, entry)}))]))
+    assert.deepEqual(structuredClone(context.present(entry, '', '', channel).specSources), december7Projection('mini',channel+'/'+modelId)?.after?.rows || expected('mini/card/specSources', [{ ...(['bailian/xiaomi/mimo-v2.5-pro', 'tokenhub/mimo-v2.5-pro'].includes(channel + '/' + modelId) ? {role:'vendor'} : {}), url, label: visibleSourceTitle(url, entry) }, ...small.vendorSources.filter(source => source !== url).map(source => ({url:source,label:source === r24.noticeUrl ? r24.noticeLabel : visibleSourceTitle(source, entry)}))]))
   }
   let notices = 0
   const batchNoticeUrls = new Set(require('../../../config/channel-audit/retirements-20261117.json').upcoming.map(row => row.source))
@@ -157,6 +158,9 @@ test('R13B compiled picker resolves full-model source priorities and retains not
     }
   }
   assert.equal(newModelLinks.size, 0)
-  assert.equal(notices, 20)
-  assert.deepEqual(appendedNotices.sort(), ['bailian/qwen3.5-plus', 'bailian/qwen3.5-plus-2026-02-15', 'bailian/qwen3.5-plus-2026-04-20', 'tokendance/qwen3.5-plus', 'tokendance/qwen3.5-plus'].sort())
+  assert.equal(notices, 60)
+  const december = require('../../../test-support/fixtures/catalog-20261207.json')
+  const secondary = december.lifecycle.filter(({key}) => key.startsWith('bailian/') || key.startsWith('openai/')).map(row => row.key)
+  assert.equal(secondary.length, 33 + 11)
+  assert.deepEqual(appendedNotices.sort(), [...secondary,'bailian/qwen3.5-plus', 'bailian/qwen3.5-plus-2026-02-15', 'bailian/qwen3.5-plus-2026-04-20', 'tokendance/qwen3.5-plus', 'tokendance/qwen3.5-plus'].sort())
 })

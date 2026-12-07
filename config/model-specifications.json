@@ -2470,47 +2470,6 @@
     },
     {
       "provider": "gemini",
-      "modelId": "gemini-2.5-flash",
-      "protocol": "gemini-generate-content",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-09",
-        "sourceUrls": [
-          "https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash",
-          "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
-          "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
-        ],
-        "maxInputTokens": 1048576,
-        "maxOutputTokens": 65536,
-        "reasoning": "supported",
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "inputFormats": [
-          "PNG",
-          "JPEG",
-          "WebP",
-          "HEIC",
-          "HEIF",
-          "PDF"
-        ],
-        "notes": [
-          "输入上限与输出上限分别来自此精确型号的 Google 参数页；不相加或改写为合计上下文。",
-          "Google API 公开规格；账户开通、地区权益与真实调用未验证。",
-          "图片理解文档允许最多 3,600 张图片；GenerateContent 内联请求总大小上限 20MB（含文本和内联数据）。图研仍执行自身图片数量、格式与上传限制。",
-          "官方输出为文本；生成 SVG 或绘图代码不代表原生图像输出。",
-          "Google 当前将 2.5 API 限于过去活跃使用过该系列的用户；不自动替换历史选择或默认模型。"
-        ]
-      }
-    },
-    {
-      "provider": "gemini",
       "modelId": "gemini-2.5-flash-image",
       "protocol": "gemini-generate-content",
       "specifications": {
@@ -2579,47 +2538,6 @@
           "图片理解文档允许最多 3,600 张图片；GenerateContent 内联请求总大小上限 20MB（含文本和内联数据）。图研仍执行自身图片数量、格式与上传限制。",
           "官方输出为文本；生成 SVG 或绘图代码不代表原生图像输出。",
           "Google 当前将 2.5 API 限于过去活跃使用过该系列的用户；官方明确尚未弃用。不自动替换历史选择或默认模型。"
-        ]
-      }
-    },
-    {
-      "provider": "gemini",
-      "modelId": "gemini-2.5-pro",
-      "protocol": "gemini-generate-content",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-09",
-        "sourceUrls": [
-          "https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro",
-          "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
-          "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
-        ],
-        "maxInputTokens": 1048576,
-        "maxOutputTokens": 65536,
-        "reasoning": "supported",
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "inputFormats": [
-          "PNG",
-          "JPEG",
-          "WebP",
-          "HEIC",
-          "HEIF",
-          "PDF"
-        ],
-        "notes": [
-          "输入上限与输出上限分别来自此精确型号的 Google 参数页；不相加或改写为合计上下文。",
-          "Google API 公开规格；账户开通、地区权益与真实调用未验证。",
-          "图片理解文档允许最多 3,600 张图片；GenerateContent 内联请求总大小上限 20MB（含文本和内联数据）。图研仍执行自身图片数量、格式与上传限制。",
-          "官方输出为文本；生成 SVG 或绘图代码不代表原生图像输出。",
-          "Google 当前将 2.5 API 限于过去活跃使用过该系列的用户；不自动替换历史选择或默认模型。"
         ]
       }
     },
@@ -4779,6 +4697,281 @@
         "officialOutputModalities": [
           "text"
         ]
+      }
+    },
+    {
+      "provider": "zhipu",
+      "modelId": "glm-5.4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://docs.bigmodel.cn/cn/guide/models/glm-5.4",
+          "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 128000
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "glm-5-4-261123",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310"
+        ],
+        "contextWindowTokens": 1024000,
+        "maxOutputTokens": 128000,
+        "notes": [
+          "官方标称上下文 1024K、最大输出 128K，默认回答 4K；未列举输入输出模态。"
+        ]
+      }
+    },
+    {
+      "provider": "mistral",
+      "modelId": "zai-glm-5-4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://docs.mistral.ai/models/zai-glm-5-4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "minimax",
+      "modelId": "MiniMax-M4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://platform.minimax.io/docs/guides/text-generation",
+          "https://platform.minimax.io/docs/guides/text-generation.md",
+          "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md",
+          "https://platform.minimaxi.com/docs/faq/models"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "notes": [
+          "始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。"
+        ]
+      }
+    },
+    {
+      "provider": "stepfun",
+      "modelId": "step-5",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 64000
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "qwen4-35b-a3b",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "together",
+      "modelId": "stepfun-ai/Step-5",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models",
+          "https://docs.together.ai/docs/serverless/models.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "notes": [
+          "官方 Serverless Chat 与 Vision；支持函数调用，不支持结构化输出。"
+        ]
+      }
+    },
+    {
+      "provider": "bfl",
+      "modelId": "flux-3.1-image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1",
+          "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+          "https://docs.bfl.ml/flux_3_1/flux31_image_overview.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "notes": [
+          "原生比例预设和 1MP/2MP/4MP/8MP/12MP/16MP/1k/2k/4k/hd/fhd/qhd/uhd；自定义 0.25–16.82 MP、短边至少 177、比例不超过 8:1，不要求 16 的倍数。官方最多 10 张、各 20 MB，支持蒙版与边界框；图研仅交付单参考图。"
+        ]
+      }
+    },
+    {
+      "provider": "ideogram",
+      "modelId": "ideogram-4-6",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6",
+          "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+          "https://developer.ideogram.ai/v2/api-reference/images-remix/post-remix-image-v-2-ideogram-46.md",
+          "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "notes": [
+          "生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。"
+        ]
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "glm-5.4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "maxInputTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "minimax-m4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 256000,
+        "maxInputTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "step-5",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 64000,
+        "maxInputTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "glm-5.4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "minimax-m4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "kimi-k3.1-pro-highspeed",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-07",
+        "sourceUrls": [
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "contextWindowTokens": 1000000
       }
     }
   ]

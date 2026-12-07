@@ -12,6 +12,7 @@ import { catalogBeforeNovember24 } from '../test-support/retirement-projections.
 import removed from '../config/removed-models.json' with {type:'json'}
 import versions from '../config/model-version-audit.json' with {type:'json'}
 import tokenDance from '../config/tokendance/catalog.json' with {type:'json'}
+import december7Catalog from '../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 import { PROVIDERS } from '../apps/web/src/constants.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -26,7 +27,7 @@ const officialContracts = JSON.parse(fs.readFileSync(path.join(root, 'config/cha
 const refreshContracts = { ...JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/frontier-refresh-contracts.json'), 'utf8')), ...JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/v381-contracts.json'), 'utf8')) }
 const officialAudits = Object.fromEntries(['xai', 'sensenova', 'stepfun', 'qianfan', 'iflytek', 'longcat'].map(provider => [provider, JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/v24/${provider}.json`), 'utf8'))]))
 
-const laterContracts = Object.assign({}, ...['20261009','20261016','20261019','20261026','20261109','20261130'].map(date =>
+const laterContracts = Object.assign({}, ...['20261009','20261016','20261019','20261026','20261109','20261130','20261207'].map(date =>
   JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/catalog-${date}-contracts.json`), 'utf8'))))
 
 function assertLaterAddition(provider, model) {
@@ -82,6 +83,7 @@ test('every original audit row has an explicit implementation or exclusion decis
   assert.equal(audit.staticCount, 760)
   assert.equal(audit.selectableStaticCount, 754)
   assert.equal(audit.incompatiblePolicy, 'omit-incompatible-retain-retired-identities')
+  const decemberRetirements = new Map(december7Catalog.removed.map(row => [row.key, row]))
   for (const row of audit.decisions) {
     assert.ok(row.reason.trim().length > 10, `${row.provider}/${row.id}: missing rationale`)
     assert.match(row.source, /^https:\/\//)
@@ -107,7 +109,10 @@ test('every original audit row has an explicit implementation or exclusion decis
     assert.equal(original?.selectable, row.decision !== 'disabled', key)
     if (Object.hasOwn(removed, key)) {
       assert.equal(model, undefined, key)
-      assert.ok(removed[key].displayName && removed[key].stopDate, key)
+      assert.ok(removed[key].displayName, key)
+      // MiniMax did not publish stop dates for M2, M2.1 or M2.1-highspeed.
+      if (decemberRetirements.has(key)) assert.equal(removed[key].stopDate, decemberRetirements.get(key).date, key)
+      else assert.ok(removed[key].stopDate, key)
       assert.match(removed[key].sourceUrl, /^https:\/\//, key)
     } else {
       assert.equal(model?.selectable, laterDisabled.has(key) ? false : original.selectable, key)

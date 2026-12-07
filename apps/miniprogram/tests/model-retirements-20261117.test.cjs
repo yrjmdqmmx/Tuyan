@@ -96,7 +96,7 @@ test('Mini Gemini 3.1 Flash-Lite follows its Shanghai midnight deadline', async 
   assert.ok(removedModel(provider,id));
 });
 
-test('Qianfan DeepSeek Flash 0731 is selectable with a dated badge until its Shanghai retirement', t => {
+test('Qianfan DeepSeek Flash 0731 preserves its exact Shanghai retirement and saved replacement', t => {
   const provider = 'qianfan', id = 'deepseek-v4-flash-0731';
   const clock = t.mock.method(Date, 'now', () => Date.parse('2026-11-25T10:00:00+08:00'));
   const { instance: picker, events } = loadComponent('components/model-picker/model-picker.js');
@@ -104,11 +104,10 @@ test('Qianfan DeepSeek Flash 0731 is selectable with a dated badge until its Sha
   Object.assign(picker.properties, { selectedProvider: provider, selectedModel: id, role: 'main', outputFormat: 'svg' });
   picker.resetFlow();
   picker.showModels();
-  const card = picker.data.visibleCompatibleModels.find(model => model.id === id);
-  assert.equal(card.scheduled, true);
-  assert.equal(card.retirementDate, '2026-12-04');
-  picker.choose({currentTarget:{dataset:{model:id}}});
-  assert.equal(events[0].detail.modelId, id);
+  assert.equal(picker.data.visibleCompatibleModels.some(model => model.id === id), false);
+  assert.match(picker.data.removedHint, /原型号已不可用，请重新选择/);
+  assert.equal(require('../../../config/removed-models.json')[provider + '/' + id].stopDate, '2026-12-04T00:00:00+08:00');
+  assert.deepEqual(events, []);
   clock.mock.mockImplementation(() => Date.parse('2026-12-05T10:00:00+08:00'));
   picker.resetFlow();
   picker.showModels();
@@ -127,7 +126,9 @@ test('Mini retains the saved Gemini 2.5 Pro selection across the date-only deadl
   Object.assign(picker.properties, {selectedProvider:'gemini', selectedModel:id, role:'main', outputFormat:'svg'});
   picker.resetFlow();
   picker.showModels();
-  assert.equal(picker.data.visibleCompatibleModels.find(row => row.id === id).retirementDate, '2026-12-01');
+  assert.equal(picker.data.visibleCompatibleModels.some(row => row.id === id), false);
+  assert.equal(Date.parse(require('../../../config/removed-models.json')['gemini/' + id].stopDate), stop);
+  assert.match(picker.data.removedHint, /原型号已不可用，请重新选择/);
   clock.mock.mockImplementation(() => stop);
   picker.resetFlow();
   assert.match(picker.data.removedHint, /原型号已不可用，请重新选择/);

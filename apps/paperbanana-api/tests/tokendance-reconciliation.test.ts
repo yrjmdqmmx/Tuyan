@@ -22,6 +22,7 @@ test('R17 audited fallback shows five DeepSeek models, preserves historical IDs/
   assert.equal(flash, undefined)
   for (const id of absentIds) {
     const m = registry.providers.tokendance.models.find((m: any) => m.id === id)
+    if (id === 'deepseek-chat-v3-0324') { assert.equal(m, undefined); continue }
     assert.ok(m, 'historical ID retained: ' + id)
     assert.equal(modelUnavailableForSelection(m), true)
     assert.equal(m.catalogPresence.sourceUrl, source)

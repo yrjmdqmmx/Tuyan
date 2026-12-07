@@ -53,6 +53,7 @@ export function cardLifecycle(lifecycle, audit = {}) {
 // These documentation Markdown URLs have the same human page without .md.
 // GitHub /blob/*.md is already an HTML reader, not a machine document.
 export function humanSourceUrl(value) {
+  if (value === 'https://ai.google.dev/gemini-api/docs/deprecations.md.txt') return 'https://ai.google.dev/gemini-api/docs/deprecations'
   if (/^https:\/\/developers\.openai\.com\/api\/docs\//.test(value)) return value.replace(/\.md(?=[?#]|$)/, '')
   if (/^https:\/\/developer\.ideogram\.ai\/v1\/api-reference\/edit-images\//.test(value)) return value.replace(/\.md(?=[?#]|$)/, '')
   return value
@@ -147,7 +148,7 @@ function pageSubject(value) {
   return sourceAcronyms(title)
 }
 export function sourceTitle(value, model = {}) {
-  if (sourceTitleKey(value) === 'https://tokendance.space/docs/changelog.md') return 'TokenDance · 渠道变更记录'
+  if (['https://tokendance.space/docs/changelog', 'https://tokendance.space/docs/changelog.md'].includes(sourceTitleKey(value))) return 'TokenDance · 渠道变更记录'
   if (value.split(/[?#]/)[0].replace(/\/+$/, '') === 'https://api.fal.ai/v1/models') return 'fal 模型目录'
   const parts = value.replace(/^https?:\/\//, '').split(/[?#]/)[0].replace(/\/+$/, '').split('/')
   const host = parts.shift(), path = decodeURIComponent(parts.join('/')).replace(/\.(html|md)$/, '')

@@ -718,6 +718,34 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "glm-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "siliconflow": [
@@ -1790,33 +1818,6 @@
             "text"
           ],
           "releasedAt": "2026-08-14"
-        }
-      },
-      {
-        "id": "XingChenAGI/Xing4.0-29B",
-        "label": "XingChenAGI/Xing4.0-29B",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-21；账户权限与真实推理未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "xingchen",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://www.siliconflow.cn/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "releasedAt": "2026-09-17"
         }
       },
       {
@@ -6872,6 +6873,32 @@
             "image"
           ]
         }
+      },
+      {
+        "id": "qwen4-35b-a3b",
+        "label": "Qwen4-35B-A3B",
+        "roles": [
+          "main"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "qwen",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "openai": [
@@ -7141,165 +7168,6 @@
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://developers.openai.com/api/docs/models"
-        }
-      },
-      {
-        "id": "gpt-image-1-mini",
-        "label": "GPT Image 1 Mini",
-        "roles": [
-          "image"
-        ],
-        "protocol": "openai-images",
-        "availabilityNotes": "原生固定尺寸 1024² / 1536x1024 / 1024x1536；界面以原生 1K 档选择尺寸。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "imageEditMode": "direct-edit",
-          "resolutions": [
-            "1K"
-          ],
-          "refineResolutions": [
-            "1K"
-          ],
-          "aspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "refineAspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "outputFormats": [
-            "png"
-          ],
-          "maxReferenceImages": 1,
-          "providerMaxReferenceImages": 16
-        },
-        "metadata": {
-          "vendor": "OpenAI",
-          "lifecycle": "legacy",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://developers.openai.com/api/docs/models",
-          "expirationDate": "2026-12-01",
-          "replacementModelId": "gpt-image-2",
-          "recommended": false
-        }
-      },
-      {
-        "id": "gpt-image-1.5",
-        "label": "gpt-image-1.5",
-        "roles": [
-          "image"
-        ],
-        "protocol": "openai-images",
-        "availabilityNotes": "原生固定尺寸 1024² / 1536x1024 / 1024x1536；界面以原生 1K 档选择尺寸。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "imageEditMode": "direct-edit",
-          "resolutions": [
-            "1K"
-          ],
-          "refineResolutions": [
-            "1K"
-          ],
-          "aspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "refineAspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "outputFormats": [
-            "png"
-          ],
-          "maxReferenceImages": 1,
-          "providerMaxReferenceImages": 16
-        },
-        "metadata": {
-          "vendor": "OpenAI",
-          "lifecycle": "legacy",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://developers.openai.com/api/docs/models",
-          "expirationDate": "2026-12-01",
-          "replacementModelId": "gpt-image-2",
-          "recommended": false
-        }
-      },
-      {
-        "id": "chatgpt-image-latest",
-        "label": "chatgpt-image-latest",
-        "roles": [
-          "image"
-        ],
-        "protocol": "openai-images",
-        "availabilityNotes": "原生固定尺寸 1024² / 1536x1024 / 1024x1536；界面以原生 1K 档选择尺寸。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "imageEditMode": "direct-edit",
-          "resolutions": [
-            "1K"
-          ],
-          "refineResolutions": [
-            "1K"
-          ],
-          "aspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "refineAspectRatios": [
-            "1:1",
-            "3:2",
-            "2:3"
-          ],
-          "outputFormats": [
-            "png"
-          ],
-          "maxReferenceImages": 1,
-          "providerMaxReferenceImages": 16
-        },
-        "metadata": {
-          "vendor": "OpenAI",
-          "lifecycle": "legacy",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://developers.openai.com/api/docs/models",
-          "expirationDate": "2026-12-01",
-          "replacementModelId": "gpt-image-2",
-          "recommended": false
         }
       },
       {
@@ -8536,6 +8404,34 @@
           "requiresEntitlement": true,
           "entitlement": "需要在火山方舟控制台开通对应模型服务；以当前账号权限为准"
         }
+      },
+      {
+        "id": "glm-5-4-261123",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "ark-openai-chat",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "以渠道当前账号开通权限为准"
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。官方标称上下文 1024K、最大输出 128K，默认回答 4K；未列举输入输出模态。"
       }
     ],
     "bfl": [
@@ -9012,6 +8908,40 @@
             "image"
           ]
         }
+      },
+      {
+        "id": "flux-3.1-image",
+        "label": "FLUX 3.1 Image",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "capabilities": {
+          "imageGeneration": true,
+          "imageEditing": true,
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "Black Forest Labs",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。原生比例预设和 1MP/2MP/4MP/8MP/12MP/16MP/1k/2k/4k/hd/fhd/qhd/uhd；自定义 0.25–16.82 MP、短边至少 177、比例不超过 8:1，不要求 16 的倍数。官方最多 10 张、各 20 MB，支持蒙版与边界框；图研仅交付单参考图。"
       }
     ],
     "stability": [
@@ -9688,6 +9618,39 @@
           ],
           "vendor": "Ideogram"
         }
+      },
+      {
+        "id": "ideogram-4-6",
+        "label": "Ideogram 4.6",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "capabilities": {
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "outputFormats": [
+            "png"
+          ]
+        },
+        "metadata": {
+          "vendor": "Ideogram",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。"
       }
     ],
     "minimax": [
@@ -9764,87 +9727,6 @@
         }
       },
       {
-        "id": "MiniMax-M2.1",
-        "label": "MiniMax M2.1",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方文档目录；未验证账户权限或真实推理。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "MiniMax",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-          "regions": [
-            "global",
-            "cn"
-          ],
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
-        "id": "MiniMax-M2.1-highspeed",
-        "label": "MiniMax M2.1-highspeed",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方文档目录；未验证账户权限或真实推理。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "MiniMax",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-          "regions": [
-            "global",
-            "cn"
-          ],
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
-        "id": "MiniMax-M2",
-        "label": "MiniMax M2",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方文档目录；未验证账户权限或真实推理。",
-        "capabilities": {},
-        "metadata": {
-          "vendor": "MiniMax",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
-          "regions": [
-            "global",
-            "cn"
-          ],
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
         "id": "image-01-live",
         "label": "MiniMax Image-01 Live",
         "roles": [
@@ -9914,6 +9796,36 @@
             "cn"
           ]
         }
+      },
+      {
+        "id": "MiniMax-M4",
+        "label": "MiniMax M4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-generation.md",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global",
+            "cn"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。"
       }
     ],
     "mistral": [
@@ -10360,6 +10272,32 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "zai-glm-5-4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.mistral.ai/models/zai-glm-5-4",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "together": [
@@ -11784,6 +11722,34 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "stepfun-ai/Step-5",
+        "label": "StepFun Step 5",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。官方 Serverless Chat 与 Vision；支持函数调用，不支持结构化输出。"
       }
     ],
     "fireworks": [
@@ -20082,43 +20048,6 @@
         }
       },
       {
-        "id": "openai:4@1",
-        "label": "GPT Image 1.5",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 16,
-          "imageGeneration": true,
-          "imageEditing": true,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "openai",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-5",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2025-12-16"
-        }
-      },
-      {
         "id": "bfl:7@1",
         "label": "FLUX.2 [max]",
         "roles": [
@@ -21319,43 +21248,6 @@
             "global-endpoint"
           ],
           "releasedAt": "2025-04-30"
-        }
-      },
-      {
-        "id": "openai:1@2",
-        "label": "GPT Image 1 Mini",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "逐型号适配；真实权限/推理/费用未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 16,
-          "imageGeneration": true,
-          "imageEditing": true,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "vendor": "openai",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-mini",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "regions": [
-            "global-endpoint"
-          ],
-          "releasedAt": "2025-04-23"
         }
       },
       {
@@ -24113,6 +24005,93 @@
             "cn-endpoint"
           ]
         }
+      },
+      {
+        "id": "glm-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "minimax-m4",
+        "label": "MiniMax M4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "step-5",
+        "label": "Step 5",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "xiaomi": [
@@ -24661,6 +24640,34 @@
             "cn"
           ]
         }
+      },
+      {
+        "id": "step-5",
+        "label": "Step 5",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://platform.stepfun.com/docs/zh/guides/models/step-5",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "qianfan": [
@@ -24805,40 +24812,6 @@
       {
         "id": "deepseek-v4-pro",
         "label": "DeepSeek-V4-Pro",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "providerMaxReferenceImages": 0,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "deepseek",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "deepseek-v4-flash-0731",
-        "label": "DeepSeek-V4-Flash-0731",
         "roles": [
           "main"
         ],
@@ -26738,6 +26711,204 @@
         "selectable": false,
         "disabledReason": "预览阶段已结束，已有配置迁移至 qwen3.8-max。",
         "lifecycle": "legacy"
+      },
+      "MiniMax-M2.5": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "glm-5": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "kimi-k2.5": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-image-2.0-pro-2026-03-03": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-122b-a10b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-27b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-35b-a3b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-flash": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3.5-flash-2026-02-23": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.6-image": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.6-t2i": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.5-i2i-preview": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.5-t2i-preview": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wan2.2-t2i-plus": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "deepseek-r1-distill-llama-70b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "deepseek-r1-distill-llama-8b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "deepseek-r1-distill-qwen-1.5b": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-flash": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-flash-2025-07-28": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-long": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-max": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-01-25": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-04-28": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-07-14": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-2025-12-01": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen-plus-latest": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3-coder-flash": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "qwen3-coder-flash-2025-07-28": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx-v1": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx2.0-t2i-turbo": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx2.1-t2i-plus": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "wanx2.1-t2i-turbo": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
+        "lifecycle": "legacy",
+        "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
       }
     },
     "openai": {
@@ -26745,21 +26916,6 @@
         "expirationDate": "2026-12-11",
         "lifecycle": "legacy",
         "replacementModelId": "gpt-5.4-mini"
-      },
-      "gpt-image-1-mini": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "replacementModelId": "gpt-image-2"
-      },
-      "gpt-image-1.5": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "replacementModelId": "gpt-image-2"
-      },
-      "chatgpt-image-latest": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "replacementModelId": "gpt-image-2"
       },
       "gpt-4o-2024-08-06": {
         "expirationDate": "2027-01-14",
@@ -26794,8 +26950,8 @@
       "gpt-5.3-codex": {
         "expirationDate": "2027-04-01",
         "lifecycle": "legacy",
-        "replacementModelId": "gpt-6-sol",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations#2026-10-01-gpt-53-codex-gpt-51-gpt-54-nano"
+        "replacementModelId": "gpt-6.2-sol",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md"
       },
       "gpt-5.4-nano": {
         "expirationDate": "2027-04-01",
@@ -26806,14 +26962,67 @@
       "gpt-5.1": {
         "expirationDate": "2027-04-01",
         "lifecycle": "legacy",
-        "replacementModelId": "gpt-6-sol",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations#2026-10-01-gpt-53-codex-gpt-51-gpt-54-nano"
+        "replacementModelId": "gpt-6.2-sol",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md"
       },
       "gpt-5.1-2025-11-13": {
         "lifecycle": "legacy",
         "expirationDate": "2027-04-01",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations",
-        "availabilityNotes": "2026-10-26 核对官方下线日期 2027-04-01；官方未给具体时刻，沿用现有日期级禁选规则。历史 ID/默认选择保留，真实账户状态未验。"
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "availabilityNotes": "2026-10-26 核对官方下线日期 2027-04-01；官方未给具体时刻，沿用现有日期级禁选规则。历史 ID/默认选择保留，真实账户状态未验。",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "gpt-5": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "gpt-5-2025-08-07": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "gpt-5-pro": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
+      },
+      "gpt-5-pro-2025-10-06": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
+      },
+      "o3": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "o3-2025-04-16": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol"
+      },
+      "o3-pro": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
+      },
+      "o3-pro-2025-06-10": {
+        "expirationDate": "2026-12-11",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+        "lifecycle": "legacy",
+        "replacementModelId": "gpt-6.2-sol",
+        "availabilityNotes": "迁移至 Responses API 的 gpt-6.2-sol，使用 reasoning.mode: pro。"
       }
     },
     "gemini": {
@@ -26829,15 +27038,12 @@
         "replacementModelId": "gemini-nano-banana-2.1",
         "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog"
       },
-      "gemini-2.5-pro": {
+      "gemini-4-argon": {
+        "expirationDate": "2026-12-15",
+        "lifecycleSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
         "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
-      },
-      "gemini-2.5-flash": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
+        "replacementModelId": "gemini-4-carbon",
+        "availabilityNotes": "12 月 15 日后端点自动路由到 Carbon，AI Studio 不再提供原型号。"
       }
     },
     "deepseek": {
@@ -26861,10 +27067,8 @@
       }
     },
     "siliconflow": {
-      "XingChenAGI/Xing4.0-29B": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-04",
-        "lifecycleSourceUrl": "https://docs.siliconflow.cn/docs/release-notes/overview"
+      "tencent/Hy4-preview": {
+        "expirationDate": "2026-12-07"
       }
     },
     "together": {
@@ -26884,6 +27088,12 @@
         "lifecycle": "legacy",
         "expirationDate": "2026-12-09",
         "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations"
+      },
+      "reflection/Beam-1.0-501B-A23B": {
+        "replacementModelId": "thinkingmachines/Inkling-2-Small",
+        "expirationDate": "2026-12-18",
+        "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations.md",
+        "lifecycle": "legacy"
       }
     },
     "tokenhub": {
@@ -26911,18 +27121,6 @@
     },
     "xiaomi": {},
     "runware": {
-      "openai:4@1": {
-        "expirationDate": "2026-12-01",
-        "expirationAt": "2026-12-01T00:00:00Z",
-        "lifecycle": "legacy",
-        "lifecycleSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-5"
-      },
-      "openai:1@2": {
-        "expirationDate": "2026-12-01",
-        "expirationAt": "2026-12-01T00:00:00Z",
-        "lifecycle": "legacy",
-        "lifecycleSourceUrl": "https://runware.ai/docs/models/openai-gpt-image-1-mini"
-      },
       "deepseek:v4@flash": {
         "selectable": false,
         "recommended": false,
@@ -26945,6 +27143,25 @@
         "lifecycle": "legacy",
         "expirationDate": "2027-02-10",
         "lifecycleSourceUrl": "https://runware.ai/docs/changelog"
+      },
+      "alibaba:wan@2.6-image": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog/models",
+        "lifecycle": "legacy",
+        "replacementModelId": "alibaba:qwen-image@3.0",
+        "expirationAt": "2027-03-01T00:00:00+08:00"
+      },
+      "runware:201@10": {
+        "expirationDate": "2027-03-01",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog/models",
+        "lifecycle": "legacy",
+        "replacementModelId": "alibaba:qwen-image@3.0",
+        "expirationAt": "2027-03-01T00:00:00+08:00"
+      },
+      "openai:gpt@5.4-nano": {
+        "expirationDate": "2027-04-01",
+        "lifecycleSourceUrl": "https://runware.ai/docs/changelog/models",
+        "lifecycle": "legacy"
       }
     },
     "mistral": {
@@ -27044,6 +27261,38 @@
           "checkedAt": "2026-10-31",
           "sourceUrl": "https://docs.stability.ai/openapi.json"
         }
+      }
+    },
+    "qianfan": {
+      "glm-5.2": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "glm-5.1": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-397b-a17b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-122b-a10b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-27b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
+      },
+      "qwen3.5-35b-a3b": {
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+        "lifecycle": "legacy"
       }
     }
   },
