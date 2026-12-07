@@ -141,6 +141,366 @@
         "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
       },
       "note": ""
+    },
+    "zhipu/glm-5.4": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md",
+        "outputModalities": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md",
+        "totalContextTokens": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md",
+        "maxOutputTokens": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md"
+      },
+      "sourceUrls": [
+        "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-07"
+    },
+    "ark/glm-5-4-261123": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1024000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "官方标称上下文 1024K、最大输出 128K，默认回答 4K；未列举输入输出模态。",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "mistral/zai-glm-5-4": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.mistral.ai/models/zai-glm-5-4",
+        "outputModalities": "https://docs.mistral.ai/models/zai-glm-5-4",
+        "totalContextTokens": "https://docs.mistral.ai/models/zai-glm-5-4",
+        "maxOutputTokens": "https://docs.mistral.ai/models/zai-glm-5-4"
+      },
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/zai-glm-5-4"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "minimax/MiniMax-M4": {
+      "inputModalities": null,
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://platform.minimax.io/docs/guides/text-generation.md",
+        "outputModalities": "https://platform.minimax.io/docs/guides/text-generation.md",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/text-generation.md",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/text-generation.md"
+      },
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-generation.md",
+        "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md",
+        "https://platform.minimaxi.com/docs/faq/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。",
+      "suppressFallback": [
+        "inputModalities",
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "stepfun/step-5": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 64000,
+      "fieldSources": {
+        "inputModalities": "https://platform.stepfun.com/docs/zh/guides/models/step-5",
+        "outputModalities": "https://platform.stepfun.com/docs/zh/guides/models/step-5",
+        "totalContextTokens": "https://platform.stepfun.com/docs/zh/guides/models/step-5",
+        "maxOutputTokens": "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+      },
+      "sourceUrls": [
+        "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-07"
+    },
+    "bailian/qwen4-35b-a3b": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities",
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "together/stepfun-ai/Step-5": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "outputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "totalContextTokens": "https://docs.together.ai/docs/serverless/models.md",
+        "maxOutputTokens": "https://docs.together.ai/docs/serverless/models.md"
+      },
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "官方 Serverless Chat 与 Vision；支持函数调用，不支持结构化输出。",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "bfl/flux-3.1-image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": null,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "outputModalities": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "totalContextTokens": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "maxOutputTokens": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md"
+      },
+      "sourceUrls": [
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "https://docs.bfl.ml/flux_3_1/flux31_image_overview.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "原生比例预设和 1MP/2MP/4MP/8MP/12MP/16MP/1k/2k/4k/hd/fhd/qhd/uhd；自定义 0.25–16.82 MP、短边至少 177、比例不超过 8:1，不要求 16 的倍数。官方最多 10 张、各 20 MB，支持蒙版与边界框；图研仅交付单参考图。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-07"
+    },
+    "ideogram/ideogram-4-6": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": null,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "outputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "totalContextTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "maxOutputTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md"
+      },
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "https://developer.ideogram.ai/v2/api-reference/images-remix/post-remix-image-v-2-ideogram-46.md",
+        "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-07"
+    },
+    "tokenhub/glm-5.4": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "tokenhub/minimax-m4": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 256000,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "tokenhub/step-5": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 64000,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "tokendance/glm-5.4": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/gateway/v1/models",
+        "outputModalities": "https://tokendance.space/gateway/v1/models",
+        "totalContextTokens": "https://tokendance.space/gateway/v1/models",
+        "maxOutputTokens": "https://tokendance.space/gateway/v1/models"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities",
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "tokendance/minimax-m4": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/gateway/v1/models",
+        "outputModalities": "https://tokendance.space/gateway/v1/models",
+        "totalContextTokens": "https://tokendance.space/gateway/v1/models",
+        "maxOutputTokens": "https://tokendance.space/gateway/v1/models"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities",
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
+    },
+    "tokendance/kimi-k3.1-pro-highspeed": {
+      "inputModalities": null,
+      "outputModalities": null,
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/gateway/v1/models",
+        "outputModalities": "https://tokendance.space/gateway/v1/models",
+        "totalContextTokens": "https://tokendance.space/gateway/v1/models",
+        "maxOutputTokens": "https://tokendance.space/gateway/v1/models"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "inputModalities",
+        "outputModalities",
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-07"
     }
   },
   "fireworksServerless": {
@@ -922,6 +1282,156 @@
         "scope": "vendor",
         "kind": "model-page",
         "checkedAt": "2026-11-09"
+      }
+    ],
+    "zhipu/glm-5.4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4"
+      }
+    ],
+    "ark/glm-5-4-261123": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://www.volcengine.com/docs/82379/1330310"
+      }
+    ],
+    "mistral/zai-glm-5-4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://docs.mistral.ai/models/zai-glm-5-4"
+      }
+    ],
+    "minimax/MiniMax-M4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://platform.minimax.io/docs/guides/text-generation"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://platform.minimaxi.com/docs/faq/models"
+      }
+    ],
+    "stepfun/step-5": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+      }
+    ],
+    "bailian/qwen4-35b-a3b": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      }
+    ],
+    "together/stepfun-ai/Step-5": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://docs.together.ai/docs/serverless/models"
+      }
+    ],
+    "bfl/flux-3.1-image": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://docs.bfl.ml/flux_3_1/flux31_image_overview.md"
+      }
+    ],
+    "ideogram/ideogram-4-6": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://developer.ideogram.ai/v2/api-reference/images-remix/post-remix-image-v-2-ideogram-46.md"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
+      }
+    ],
+    "tokenhub/glm-5.4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://cloud.tencent.com/document/product/1823/130051"
+      }
+    ],
+    "tokenhub/minimax-m4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://cloud.tencent.com/document/product/1823/130051"
+      }
+    ],
+    "tokenhub/step-5": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-07",
+        "url": "https://cloud.tencent.com/document/product/1823/130051"
+      }
+    ],
+    "tokendance/glm-5.4": [
+      {
+        "scope": "channel",
+        "kind": "documentation",
+        "checkedAt": "2026-12-07",
+        "url": "https://tokendance.space/docs/changelog"
+      }
+    ],
+    "tokendance/minimax-m4": [
+      {
+        "scope": "channel",
+        "kind": "documentation",
+        "checkedAt": "2026-12-07",
+        "url": "https://tokendance.space/docs/changelog"
+      }
+    ],
+    "tokendance/kimi-k3.1-pro-highspeed": [
+      {
+        "scope": "channel",
+        "kind": "documentation",
+        "checkedAt": "2026-12-07",
+        "url": "https://tokendance.space/docs/changelog"
       }
     ]
   },

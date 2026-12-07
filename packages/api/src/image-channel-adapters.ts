@@ -153,7 +153,7 @@ async function readImageEventStream(response:Response) {
 /** Submission is never retried: a lost response may already represent a paid task. */
 export async function callExtendedImageChannel(input: ImageChannelInput, io: ImageChannelTransport): Promise<string> {
   if (auditedChannelContract(input.provider,input.model)?.schema === false) throw Object.assign(new Error('该型号未适配图研图像任务；历史配置已保留，未发送请求。'),{requestState:'not_sent',localInputFailure:true})
-  const requiresCheckpoint = ['runware','tokenhub','fal','replicate','bfl'].includes(input.provider) || input.provider === 'ideogram' && input.model === 'ideogram-4-5'
+  const requiresCheckpoint = ['runware','tokenhub','fal','replicate','bfl'].includes(input.provider) || input.provider === 'ideogram' && ['ideogram-4-5','ideogram-4-6'].includes(input.model)
   if (requiresCheckpoint && (!io.pending || !io.checkpoint)) throw Object.assign(new Error('当前后端缺少持久任务恢复能力，未发起渠道请求。'), {requestState:'not_sent', localInputFailure:true})
   const issue = refineInputIssue(refineControlsFor(input.provider, input.model), input.edit?.inputs ?? (input.source ? {version:1} : undefined), input.aspectRatio, input.resolution)
   if (issue) throw Object.assign(new Error(issue), {requestState:'not_sent', localInputFailure:true})
@@ -169,7 +169,7 @@ export async function callExtendedImageChannel(input: ImageChannelInput, io: Ima
   catch (error: any) {
     if (error?.name === 'ThinkingConfigValidationError' && error?.requestState === 'not_sent') throw error
     const pending = await io.pending?.()
-    if(pending && (['fal','replicate','bfl'].includes(input.provider) || input.provider==='ideogram' && input.model==='ideogram-4-5') && !pending.polling && !pending.result && !pending.failed) throw Object.assign(new Error('提交结果未知，尚未取得可查询的原任务地址；请核对渠道记录，不会重新提交。'),{name:'ImageChannelError',requestState:'unknown',uncertain:true,recoveryAction:'reconcile_provider',terminal:true})
+    if(pending && (['fal','replicate','bfl'].includes(input.provider) || input.provider==='ideogram' && ['ideogram-4-5','ideogram-4-6'].includes(input.model)) && !pending.polling && !pending.result && !pending.failed) throw Object.assign(new Error('提交结果未知，尚未取得可查询的原任务地址；请核对渠道记录，不会重新提交。'),{name:'ImageChannelError',requestState:'unknown',uncertain:true,recoveryAction:'reconcile_provider',terminal:true})
     if (pending && !pending.failed && !error.terminal) {
       throw Object.assign(new Error('已保存原渠道任务；可恢复查询或下载，不会重新生成。'), {name:'ImageChannelError', recoveryAction:'resume', pollOnly:true, uncertain:false, requestState:'unknown'})
     }
@@ -305,7 +305,7 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
     const contract = wire || (model === 'ideogram-v4' ? {endpoint:`/v1/ideogram-v4/${source?'remix':'generate'}`,sizeMode:'string',sizeField:'resolution',promptField:'text_prompt',constants:{rendering_speed:'DEFAULT'},...(source?{sourceField:'image'}:{})} as ImageChannelWire : undefined)
     if (!contract) throw new Error('Unsupported Ideogram image operation')
     const body = await buildImageChannelBody(input, contract, io)
-    const v2 = model === 'ideogram-4-5'
+    const v2 = ['ideogram-4-5','ideogram-4-6'].includes(model)
     if (v2) {
       if (source) assertChannelSourceConstraints(auditedChannelContract(provider, model), [source])
       // Synchronous v2 calls have no safe resubmit path after a lost response.

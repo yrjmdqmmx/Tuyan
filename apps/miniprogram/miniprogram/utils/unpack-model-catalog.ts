@@ -5,6 +5,10 @@ type CatalogNode = null | boolean | number | string | Array<number | string>
 export function unpackModelCatalog(data: { root: number; nodes: CatalogNode[] }): any {
   function expand(index: number): any {
     let node = data.nodes[index]
+    if (typeof node === 'string' && node.startsWith('~:')) {
+      const end = node.indexOf(':', 2)
+      return expand(parseInt(node.slice(2, end), 36)) + node.slice(end + 1)
+    }
     if (typeof node === 'string' && node.startsWith('^')) node = [5, node.slice(1)]
     if (typeof node === 'string' && node.startsWith('~')) node = node.slice(1).split('.').map(n => parseInt(n,36))
     if (!Array.isArray(node)) return node

@@ -34,7 +34,7 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
   data.sourceChecks = { ...supplement.sourceChecks, ...Object.fromEntries(deadLinks.map(({ url, ...check }) => [url, check])) }
   for (const [key, model] of Object.entries(supplement.models)) {
     data.rows[key] = [...data.fields.map(field => intern(data.facts, [model[field], model[field] === null ? 'unknown' : 'known', 'channel', intern(data.sources, model.fieldSources[field])])), 0, intern(data.sources, model.sourceUrls[0])]
-    data.details[key] = { unknownInputModalities: model.unknownInputModalities, sourceUrls: model.sourceUrls, note: model.note }
+    data.details[key] = { ...(model.verifiedAt ? {verifiedAt:model.verifiedAt} : {}), unknownInputModalities: model.unknownInputModalities, sourceUrls: model.sourceUrls, note: model.note, ...(model.suppressFallback ? {suppressFallback:model.suppressFallback} : {}) }
   }
   for (const [key, override] of Object.entries(supplement.fieldOverrides || {})) {
     for (const field of data.fields.filter(field => Object.hasOwn(override, field))) {

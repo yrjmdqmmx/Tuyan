@@ -40,9 +40,9 @@
       "fixed": 0
     },
     "gemini": {
-      "staticModels": 15,
-      "profiles": 15,
-      "supported": 13,
+      "staticModels": 13,
+      "profiles": 13,
+      "supported": 11,
       "unsupported": 1,
       "unconfirmed": 0,
       "fixed": 1
@@ -65007,6 +65007,123 @@
       "operations": [
         "editing"
       ]
+    },
+    {
+      "id": "global:20261207:mistral:zai-glm-5-4",
+      "provider": "mistral",
+      "modelIds": [
+        "zai-glm-5-4"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/zai-glm-5-4"
+      ],
+      "checkedAt": "2026-12-07"
+    },
+    {
+      "id": "global:20261207:together:stepfun-ai/Step-5",
+      "provider": "together",
+      "modelIds": [
+        "stepfun-ai/Step-5"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "checkedAt": "2026-12-07"
+    },
+    {
+      "id": "global:20261207:bfl:flux-3.1-image",
+      "provider": "bfl",
+      "modelIds": [
+        "flux-3.1-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md"
+      ],
+      "checkedAt": "2026-12-07"
+    },
+    {
+      "id": "global:20261207:ideogram:ideogram-4-6",
+      "provider": "ideogram",
+      "modelIds": [
+        "ideogram-4-6"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md"
+      ],
+      "checkedAt": "2026-12-07"
     }
   ],
   "excluded": [

@@ -8572,6 +8572,60 @@
         "2K": {}
       },
       "auto": "omit"
+    },
+    "bfl:flux-3.1-image": {
+      "mode": "ratio",
+      "ratios": [
+        "21:9",
+        "2:1",
+        "16:9",
+        "3:2",
+        "7:5",
+        "4:3",
+        "5:4",
+        "1:1",
+        "4:5",
+        "3:4",
+        "5:7",
+        "2:3",
+        "9:16",
+        "1:2",
+        "9:21"
+      ],
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {}
+      },
+      "auto": "omit"
+    },
+    "ideogram46PreciseEdit": {
+      "mode": "inherit",
+      "tiers": {
+        "auto": {}
+      },
+      "auto": "omit"
+    },
+    "ideogram:ideogram-4-6": {
+      "mode": "table",
+      "tiers": {
+        "1K": {
+          "sizes": {
+            "1:1": "1024x1024"
+          }
+        },
+        "2K": {
+          "sizes": {
+            "1:1": "2048x2048"
+          }
+        },
+        "4K": {
+          "sizes": {
+            "1:1": "4096x4096"
+          }
+        }
+      },
+      "auto": "square"
     }
   },
   "routes": {
@@ -12549,6 +12603,27 @@
         "https://tokendance.space/docs/protocol-kling-long-image-generation.md",
         "https://klingai.com/document-api/api/image/4-0/long-image-generation.md"
       ]
+    },
+    "bfl/flux-3.1-image": {
+      "generation": "bfl:flux-3.1-image",
+      "editing": "bfl:flux-3.1-image",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "https://docs.bfl.ml/flux_3_1/flux31_image_overview.md"
+      ],
+      "notes": "原生比例预设和 1MP/2MP/4MP/8MP/12MP/16MP/1k/2k/4k/hd/fhd/qhd/uhd；自定义 0.25–16.82 MP、短边至少 177、比例不超过 8:1，不要求 16 的倍数。官方最多 10 张、各 20 MB，支持蒙版与边界框；图研仅交付单参考图。"
+    },
+    "ideogram/ideogram-4-6": {
+      "generation": "ideogram:ideogram-4-6",
+      "editing": "ideogram46PreciseEdit",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "https://developer.ideogram.ai/v2/api-reference/images-remix/post-remix-image-v-2-ideogram-46.md",
+        "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
+      ],
+      "notes": "生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。"
     }
   }
 }

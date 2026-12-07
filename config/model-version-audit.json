@@ -26313,6 +26313,206 @@
       ],
       "idEvidence": "exact-id",
       "notes": "官方目录列出精确型号，未确认固定权重版本。"
+    },
+    {
+      "channel": "zhipu",
+      "apiModelId": "glm-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "glm-5-4-261123",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "mistral",
+      "apiModelId": "zai-glm-5-4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/zai-glm-5-4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "minimax",
+      "apiModelId": "MiniMax-M4",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-generation.md",
+        "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md",
+        "https://platform.minimaxi.com/docs/faq/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "stepfun",
+      "apiModelId": "step-5",
+      "displayName": "Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://platform.stepfun.com/docs/zh/guides/models/step-5"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "qwen4-35b-a3b",
+      "displayName": "Qwen4-35B-A3B",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "stepfun-ai/Step-5",
+      "displayName": "StepFun Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bfl",
+      "apiModelId": "flux-3.1-image",
+      "displayName": "FLUX 3.1 Image",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+        "https://docs.bfl.ml/flux_3_1/flux31_image_overview.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "ideogram",
+      "apiModelId": "ideogram-4-6",
+      "displayName": "Ideogram 4.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+        "https://developer.ideogram.ai/v2/api-reference/images-remix/post-remix-image-v-2-ideogram-46.md",
+        "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "glm-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "minimax-m4",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "step-5",
+      "displayName": "Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "glm-5.4",
+      "displayName": "Z.ai: GLM 5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "minimax-m4",
+      "displayName": "MiniMax: MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "kimi-k3.1-pro-highspeed",
+      "displayName": "MoonshotAI: Kimi K3.1 Pro Highspeed",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-07",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

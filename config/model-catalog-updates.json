@@ -718,6 +718,34 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "glm-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.bigmodel.cn/cn/guide/models/glm-5.4.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "siliconflow": [
@@ -6845,6 +6873,32 @@
             "image"
           ]
         }
+      },
+      {
+        "id": "qwen4-35b-a3b",
+        "label": "Qwen4-35B-A3B",
+        "roles": [
+          "main"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "qwen",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "openai": [
@@ -8350,6 +8404,34 @@
           "requiresEntitlement": true,
           "entitlement": "需要在火山方舟控制台开通对应模型服务；以当前账号权限为准"
         }
+      },
+      {
+        "id": "glm-5-4-261123",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "ark-openai-chat",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "以渠道当前账号开通权限为准"
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。官方标称上下文 1024K、最大输出 128K，默认回答 4K；未列举输入输出模态。"
       }
     ],
     "bfl": [
@@ -8826,6 +8908,40 @@
             "image"
           ]
         }
+      },
+      {
+        "id": "flux-3.1-image",
+        "label": "FLUX 3.1 Image",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "capabilities": {
+          "imageGeneration": true,
+          "imageEditing": true,
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "Black Forest Labs",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。原生比例预设和 1MP/2MP/4MP/8MP/12MP/16MP/1k/2k/4k/hd/fhd/qhd/uhd；自定义 0.25–16.82 MP、短边至少 177、比例不超过 8:1，不要求 16 的倍数。官方最多 10 张、各 20 MB，支持蒙版与边界框；图研仅交付单参考图。"
       }
     ],
     "stability": [
@@ -9502,6 +9618,39 @@
           ],
           "vendor": "Ideogram"
         }
+      },
+      {
+        "id": "ideogram-4-6",
+        "label": "Ideogram 4.6",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "capabilities": {
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "outputFormats": [
+            "png"
+          ]
+        },
+        "metadata": {
+          "vendor": "Ideogram",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。"
       }
     ],
     "minimax": [
@@ -9647,6 +9796,36 @@
             "cn"
           ]
         }
+      },
+      {
+        "id": "MiniMax-M4",
+        "label": "MiniMax M4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-generation.md",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global",
+            "cn"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。"
       }
     ],
     "mistral": [
@@ -10093,6 +10272,32 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "zai-glm-5-4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.mistral.ai/models/zai-glm-5-4",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "together": [
@@ -11517,6 +11722,34 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "stepfun-ai/Step-5",
+        "label": "StepFun Step 5",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models.md",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。官方 Serverless Chat 与 Vision；支持函数调用，不支持结构化输出。"
       }
     ],
     "fireworks": [
@@ -23772,6 +24005,93 @@
             "cn-endpoint"
           ]
         }
+      },
+      {
+        "id": "glm-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "minimax-m4",
+        "label": "MiniMax M4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "step-5",
+        "label": "Step 5",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "xiaomi": [
@@ -24320,6 +24640,34 @@
             "cn"
           ]
         }
+      },
+      {
+        "id": "step-5",
+        "label": "Step 5",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://platform.stepfun.com/docs/zh/guides/models/step-5",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "qianfan": [
@@ -26602,8 +26950,8 @@
       "gpt-5.3-codex": {
         "expirationDate": "2027-04-01",
         "lifecycle": "legacy",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-        "replacementModelId": "gpt-6.2-sol"
+        "replacementModelId": "gpt-6.2-sol",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md"
       },
       "gpt-5.4-nano": {
         "expirationDate": "2027-04-01",
@@ -26614,8 +26962,8 @@
       "gpt-5.1": {
         "expirationDate": "2027-04-01",
         "lifecycle": "legacy",
-        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-        "replacementModelId": "gpt-6.2-sol"
+        "replacementModelId": "gpt-6.2-sol",
+        "lifecycleSourceUrl": "https://developers.openai.com/api/docs/deprecations.md"
       },
       "gpt-5.1-2025-11-13": {
         "lifecycle": "legacy",

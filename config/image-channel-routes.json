@@ -4746,5 +4746,55 @@
       "maxPromptLength": 2500,
       "maxSourceBytes": 31457280
     }
+  },
+  "bfl/flux-3.1-image": {
+    "generation": {
+      "endpoint": "/v1/flux-3.1-image",
+      "promptField": "prompt",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1k",
+        "2K": "2k",
+        "4K": "4k"
+      }
+    },
+    "editing": {
+      "endpoint": "/v1/flux-3.1-image",
+      "promptField": "prompt",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1k",
+        "2K": "2k",
+        "4K": "4k"
+      },
+      "sourceField": "images",
+      "sourceArray": true,
+      "sourceEncoding": "base64"
+    }
+  },
+  "ideogram/ideogram-4-6": {
+    "generation": {
+      "endpoint": "/v2/image/generate/ideogram-4-6",
+      "sizeMode": "string",
+      "sizeField": "size",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      }
+    },
+    "editing": {
+      "endpoint": "/v2/image/precise-edit/ideogram-4-6",
+      "sizeMode": "none",
+      "sourceField": "image",
+      "maxSourceBytes": 50000000,
+      "constants": {
+        "num_images": 1,
+        "async": false
+      }
+    }
   }
 }
