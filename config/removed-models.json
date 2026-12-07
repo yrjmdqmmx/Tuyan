@@ -1418,5 +1418,21 @@
     "displayName": "DeepSeek V3 0324",
     "replacementDisplayName": null,
     "developer": "deepseek"
+  },
+  "gemini/gemini-2.5-flash": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "gemini-3.5-flash-lite",
+    "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations.md.txt",
+    "displayName": "Gemini 2.5 Flash",
+    "replacementDisplayName": "Gemini 3.5 Flash-Lite",
+    "developer": "google"
+  },
+  "gemini/gemini-2.5-pro": {
+    "stopDate": "2026-12-01",
+    "replacementApiId": "gemini-3.8-flash",
+    "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations.md.txt",
+    "displayName": "Gemini 2.5 Pro",
+    "replacementDisplayName": "Gemini 3.8 Flash",
+    "developer": "google"
   }
 }

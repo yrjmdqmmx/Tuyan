@@ -2470,47 +2470,6 @@
     },
     {
       "provider": "gemini",
-      "modelId": "gemini-2.5-flash",
-      "protocol": "gemini-generate-content",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-09",
-        "sourceUrls": [
-          "https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash",
-          "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
-          "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
-        ],
-        "maxInputTokens": 1048576,
-        "maxOutputTokens": 65536,
-        "reasoning": "supported",
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "inputFormats": [
-          "PNG",
-          "JPEG",
-          "WebP",
-          "HEIC",
-          "HEIF",
-          "PDF"
-        ],
-        "notes": [
-          "输入上限与输出上限分别来自此精确型号的 Google 参数页；不相加或改写为合计上下文。",
-          "Google API 公开规格；账户开通、地区权益与真实调用未验证。",
-          "图片理解文档允许最多 3,600 张图片；GenerateContent 内联请求总大小上限 20MB（含文本和内联数据）。图研仍执行自身图片数量、格式与上传限制。",
-          "官方输出为文本；生成 SVG 或绘图代码不代表原生图像输出。",
-          "Google 当前将 2.5 API 限于过去活跃使用过该系列的用户；不自动替换历史选择或默认模型。"
-        ]
-      }
-    },
-    {
-      "provider": "gemini",
       "modelId": "gemini-2.5-flash-image",
       "protocol": "gemini-generate-content",
       "specifications": {
@@ -2579,47 +2538,6 @@
           "图片理解文档允许最多 3,600 张图片；GenerateContent 内联请求总大小上限 20MB（含文本和内联数据）。图研仍执行自身图片数量、格式与上传限制。",
           "官方输出为文本；生成 SVG 或绘图代码不代表原生图像输出。",
           "Google 当前将 2.5 API 限于过去活跃使用过该系列的用户；官方明确尚未弃用。不自动替换历史选择或默认模型。"
-        ]
-      }
-    },
-    {
-      "provider": "gemini",
-      "modelId": "gemini-2.5-pro",
-      "protocol": "gemini-generate-content",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-09",
-        "sourceUrls": [
-          "https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro",
-          "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
-          "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
-        ],
-        "maxInputTokens": 1048576,
-        "maxOutputTokens": 65536,
-        "reasoning": "supported",
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "inputFormats": [
-          "PNG",
-          "JPEG",
-          "WebP",
-          "HEIC",
-          "HEIF",
-          "PDF"
-        ],
-        "notes": [
-          "输入上限与输出上限分别来自此精确型号的 Google 参数页；不相加或改写为合计上下文。",
-          "Google API 公开规格；账户开通、地区权益与真实调用未验证。",
-          "图片理解文档允许最多 3,600 张图片；GenerateContent 内联请求总大小上限 20MB（含文本和内联数据）。图研仍执行自身图片数量、格式与上传限制。",
-          "官方输出为文本；生成 SVG 或绘图代码不代表原生图像输出。",
-          "Google 当前将 2.5 API 限于过去活跃使用过该系列的用户；不自动替换历史选择或默认模型。"
         ]
       }
     },

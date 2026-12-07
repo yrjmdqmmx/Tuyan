@@ -26438,16 +26438,6 @@
         "expirationDate": null,
         "replacementModelId": "gemini-nano-banana-2.1",
         "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog"
-      },
-      "gemini-2.5-pro": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
-      },
-      "gemini-2.5-flash": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-01",
-        "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations"
       }
     },
     "deepseek": {

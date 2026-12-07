@@ -91,28 +91,6 @@
       "replacementDisplayName": null
     },
     {
-      "channel": "gemini",
-      "apiModelId": "gemini-2.5-flash",
-      "stopDate": "2026-12-01",
-      "replacement": null,
-      "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Gemini 2.5 Flash",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "gemini",
-      "apiModelId": "gemini-2.5-pro",
-      "stopDate": "2026-12-01",
-      "replacement": null,
-      "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Gemini 2.5 Pro",
-      "replacementDisplayName": null
-    },
-    {
       "channel": "together",
       "apiModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
       "stopDate": "2026-12-09",

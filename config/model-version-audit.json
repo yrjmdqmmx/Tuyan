@@ -5088,21 +5088,6 @@
     },
     {
       "channel": "gemini",
-      "apiModelId": "gemini-2.5-flash",
-      "displayName": "Gemini 2.5 Flash",
-      "kind": "fixed",
-      "versionId": "gemini-2.5-flash",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://ai.google.dev/gemini-api/docs/models",
-        "https://ai.google.dev/gemini-api/docs/models#model-versions"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "按 Google 稳定型号命名规则，此 ID 指定该稳定型号；官方表述为通常不变，不宣称权重哈希不可变。",
-      "previousDisplayName": "Gemini 2.5 Flash"
-    },
-    {
-      "channel": "gemini",
       "apiModelId": "gemini-2.5-flash-image",
       "displayName": "Gemini 2.5 Flash Image · Nano Banana",
       "kind": "fixed",
@@ -5130,21 +5115,6 @@
       "idEvidence": "exact-id",
       "notes": "按 Google 稳定型号命名规则，此 ID 指定该稳定型号；官方表述为通常不变，不宣称权重哈希不可变。",
       "previousDisplayName": "Gemini 2.5 Flash-Lite"
-    },
-    {
-      "channel": "gemini",
-      "apiModelId": "gemini-2.5-pro",
-      "displayName": "Gemini 2.5 Pro",
-      "kind": "fixed",
-      "versionId": "gemini-2.5-pro",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://ai.google.dev/gemini-api/docs/models",
-        "https://ai.google.dev/gemini-api/docs/models#model-versions"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "按 Google 稳定型号命名规则，此 ID 指定该稳定型号；官方表述为通常不变，不宣称权重哈希不可变。",
-      "previousDisplayName": "Gemini 2.5 Pro"
     },
     {
       "channel": "bailian",
