@@ -1,11 +1,11 @@
 {
   "base": "8c456709",
   "counts": {
-    "files": 101,
-    "assertionAndFixtureInputChanges": 536,
+    "files": 102,
+    "assertionAndFixtureInputChanges": 541,
     "consumedJsonFixtures": 17,
-    "semanticFixtureChanges": 1017,
-    "justified": 1552,
+    "semanticFixtureChanges": 1018,
+    "justified": 1558,
     "unjustifiedRestored": 1,
     "flagged": 0
   },
@@ -6816,7 +6816,7 @@
     },
     {
       "file": "tests/model-catalog-source-contract.test.mjs",
-      "diffSha256": "524638308c4777dcb0fab0703c2f6073b98a3ea0c75161685827b7891a1e322e",
+      "diffSha256": "5df56ae1f9c0b2952dd11edc60d7d85b215c510f08b29e3db1789cee4edd3075",
       "changes": [
         {
           "phase": "November 30 model admissions",
@@ -6907,12 +6907,35 @@
             "config/channel-audit/runware-contracts.json"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 catalog CI review",
+          "line": 30,
+          "old": "Checked later channel contracts through November 30.",
+          "new": "Include the December 7 contracts in per-model source and role checks.",
+          "reason": "The new channel identities have their own reviewed contracts.",
+          "evidence": [
+            "config/channel-audit/catalog-20261207-contracts.json"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 catalog CI review",
+          "line": 114,
+          "old": "Every removed identity in the original audit had a published stop date.",
+          "new": "Check the exact December date, including null for direct MiniMax M2, M2.1 and M2.1-highspeed. Earlier removals still require a date.",
+          "reason": "The MiniMax FAQ identifies the retired models without specifying a stop date.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json",
+            "config/removed-models.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ]
     },
     {
       "file": "tests/model-version-contract.test.mjs",
-      "diffSha256": "d0e1013faf38bd2d8c11dc096194c0e2023bdd433a56674e3b5fb276ec145560",
+      "diffSha256": "1de7b6ae17da1dac3e30362211c87280ce8c69a01e75d061c9f693eb868ac845",
       "changes": [
         {
           "phase": "November 30 model lifecycle and Anthropic specifications",
@@ -7025,6 +7048,30 @@
           "evidence": [
             "packages/types/src/model-presentation.ts",
             "apps/web/tests/model-audit-r9.test.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 catalog CI review",
+          "line": 67,
+          "old": "Classified restorations using the November 24 and November 30 batch lists.",
+          "new": "Account for the December 7 removals when reading the reconstructed historical registry.",
+          "reason": "The pre-November-24 projection restores these exact identities. The 760-row hash, retained count and removed identity digest stay pinned.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json",
+            "test-support/retirement-projections.mjs"
+          ],
+          "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 catalog CI review",
+          "line": 95,
+          "old": "Two TokenDance reviewed names had vendor prefixes.",
+          "new": "Also verify the exact raw prefixes on glm-5.4, kimi-k3.1-pro-highspeed and minimax-m4.",
+          "reason": "The TokenDance directory includes the vendor on these three names. Both clients display the model label without that prefix.",
+          "evidence": [
+            "config/tokendance/catalog.json",
+            "config/model-version-audit.json"
           ],
           "verdict": "JUSTIFIED"
         }
@@ -8243,6 +8290,24 @@
         }
       ],
       "diffSha256": "96ffc6f414514b81a0bd0a70352a014026911b1fd53618e38914afcd062f9d00"
+    },
+    {
+      "file": "tests/tokendance-drift.test.mjs",
+      "changes": [
+        {
+          "phase": "December 7 catalog CI review",
+          "line": 133,
+          "old": "Tested two known absences using deepseek-chat-v3-0324 and deepseek-v4-flash-vision-exp.",
+          "new": "Check that the retired ID is absent from both registries and name deepseek-v3.2 and deepseek-v4-flash-vision-exp as the two known absences.",
+          "reason": "The retired ID is no longer a recovery candidate. The test still checks an unused missing model and fails on a new active-model loss.",
+          "evidence": [
+            "config/removed-models.json",
+            "config/tokendance/drift-review.json"
+          ],
+          "verdict": "JUSTIFIED"
+        }
+      ],
+      "diffSha256": "2a37d15af72bdd41c0c78d846bb478916d6755d184d4fa7b0a94eb1cd58140eb"
     }
   ],
   "fixtures": [
@@ -32828,9 +32893,21 @@
             "apps/web/tests/model-catalog-20261130.test.mjs"
           ],
           "verdict": "JUSTIFIED"
+        },
+        {
+          "phase": "December 7 catalog CI review",
+          "line": 2,
+          "old": "Tracked six temporarily missing IDs including deepseek-chat-v3-0324.",
+          "new": "Track the five remaining IDs after the confirmed retirement of deepseek-chat-v3-0324.",
+          "reason": "A recovery exception can only refer to an identity still present in the approved catalog.",
+          "evidence": [
+            "test-support/fixtures/catalog-20261207.json",
+            "config/removed-models.json"
+          ],
+          "verdict": "JUSTIFIED"
         }
       ],
-      "diffSha256": "9add58a9cfdecfde9e3ae48118f111aebcf5ea564610d211b8e07651b28e5a00"
+      "diffSha256": "42936b20c66e170a3652d33bb9a3b04603af2ff868c5c945594eb17440d064d6"
     }
   ],
   "followupChanges": [

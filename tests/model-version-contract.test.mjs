@@ -16,8 +16,13 @@ const mini = require('../apps/miniprogram/miniprogram/utils/model-registry.js')
 const audit = JSON.parse(fs.readFileSync(new URL('../config/model-version-audit.json', import.meta.url)))
 const get = (p,id) => registry[p].models.find(m => m.id === id)
 import november30Retirements from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
-const november30Removed = new Set(november30Retirements.remove.map(({provider, id}) => provider+'/'+id))
+import december7Catalog from '../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 const november24Removed = new Set(november24Retirements.remove.map(({provider, id}) => provider+'/'+id))
+const removedSinceSnapshot = new Set([
+  ...november24Removed,
+  ...november30Retirements.remove.map(({provider, id}) => provider+'/'+id),
+  ...december7Catalog.removed.map(row => row.key),
+])
 
 test('all 760 historical identities retain their contracts or have exact reviewed changes', () => {
   const historical = catalogBeforeNovember24(structuredClone(registry))
@@ -59,7 +64,7 @@ test('all 760 historical identities retain their contracts or have exact reviewe
     for (const prior of baseline.models) {
       const key = provider+'/'+prior.id
       const model = historical[provider].models.find(m => m.id === prior.id)
-      if (Object.hasOwn(MODEL_AUDIT_DATA.removed, key) && !november24Removed.has(key) && !november30Removed.has(key)) {
+      if (Object.hasOwn(MODEL_AUDIT_DATA.removed, key) && !removedSinceSnapshot.has(key)) {
         assert.equal(model, undefined, key)
         removed.push(key)
         continue
@@ -86,8 +91,13 @@ test('all 760 historical identities retain their contracts or have exact reviewe
 
 test('every static ID carries reviewed version metadata through Web, Mini normalization, and repeated presentation', () => {
   const normalized = mini.normalizeModelRegistry({registryVersion:'test',routeContractVersion:1,supportsModelRoutes:true,providers:{...registry,openrouter:{accessKind:'aggregator',defaults:{main:'example',vision:'',image:''},models:[{id:'example',roles:['main']}]}}})
-  // Only these two raw TokenDance directory names have a vendor prefix.
-  const vendorPrefixes = {'tokendance/kimi-k3.1-pro':'MoonshotAI: ', 'tokendance/minimax-m3.1-flash':'MiniMax: '}
+  const vendorPrefixes = {
+    'tokendance/glm-5.4': 'Z.ai: ',
+    'tokendance/kimi-k3.1-pro': 'MoonshotAI: ',
+    'tokendance/kimi-k3.1-pro-highspeed': 'MoonshotAI: ',
+    'tokendance/minimax-m3.1-flash': 'MiniMax: ',
+    'tokendance/minimax-m4': 'MiniMax: ',
+  }
   const rows = new Map(audit.models.map(row => [row.channel+'/'+row.apiModelId, row]))
   assert.equal(rows.size, audit.models.length)
   for (const [channel, provider] of Object.entries(registry)) for (const model of provider.models) {

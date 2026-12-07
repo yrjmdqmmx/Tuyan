@@ -598,14 +598,20 @@
     {
       "file": "tests/model-catalog-source-contract.test.mjs",
       "comparisonBase": "8c456709",
-      "contentSha256": "0574637cb35864b81c181b19e1fd7c4c9446004cfc63eba7ae4131a7580f0dd2",
-      "diffSha256": "524638308c4777dcb0fab0703c2f6073b98a3ea0c75161685827b7891a1e322e"
+      "contentSha256": "67f47cccf28fdc60137dc1b91f8514989b6d21649721e49e5c0961cdf9ce3a5d",
+      "diffSha256": "5df56ae1f9c0b2952dd11edc60d7d85b215c510f08b29e3db1789cee4edd3075"
     },
     {
       "file": "tests/model-version-contract.test.mjs",
       "comparisonBase": "8c456709",
-      "contentSha256": "c722bf8b654b26ec493188a79a0512941bd47eb225c75853c89bb15fcb2d54c0",
-      "diffSha256": "d0e1013faf38bd2d8c11dc096194c0e2023bdd433a56674e3b5fb276ec145560"
+      "contentSha256": "06fa983e08a2f512a5765c13a0a3655bf692f1a94d0697c10b6e5652bb717094",
+      "diffSha256": "1de7b6ae17da1dac3e30362211c87280ce8c69a01e75d061c9f693eb868ac845"
+    },
+    {
+      "file": "tests/tokendance-drift.test.mjs",
+      "comparisonBase": "8c456709",
+      "contentSha256": "e731dc7d9df92ad59d05910c6144dd808a9eb68a2230105e262b9561c1ceb036",
+      "diffSha256": "2a37d15af72bdd41c0c78d846bb478916d6755d184d4fa7b0a94eb1cd58140eb"
     }
   ],
   "fixtures": [
@@ -702,8 +708,8 @@
     {
       "file": "config/tokendance/drift-review.json",
       "comparisonBase": "8c456709",
-      "contentSha256": "651c06e6d2ee368e1afbc72ac063b0e657422baa7582b970234a77e322bc7737",
-      "diffSha256": "9add58a9cfdecfde9e3ae48118f111aebcf5ea564610d211b8e07651b28e5a00"
+      "contentSha256": "8a563d49598609b4c12b63e4bac943e6b37b0a002ed024f6c81df6f9bbf7b8b4",
+      "diffSha256": "42936b20c66e170a3652d33bb9a3b04603af2ff868c5c945594eb17440d064d6"
     },
     {
       "file": "docs/reference-upload/model-matrix.json",

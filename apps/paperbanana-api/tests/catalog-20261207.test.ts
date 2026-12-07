@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { callExtendedImageChannel, type ImageChannelCheckpoint, type ImageChannelTransport } from '../../../packages/api/src/image-channel-adapters.js'
+import { resolveImageSize } from '../../../packages/types/src/image-size-contract.js'
 import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
 const { models } = read('../../../test-support/fixtures/catalog-20261207.json')
 const tokenDance = read('../../../config/tokendance/catalog.json').models
+const imageSizes = read('../../../config/image-size-contracts.json')
 const noon = Date.parse('2026-12-07T12:00:00+08:00')
 const workspace = {workspaceId:'offline',region:'cn-beijing'}
 
@@ -69,7 +71,10 @@ test('December 7 image admissions use exact operation URLs, sizes and single-sub
       const resultUrl='https://fixture.invalid/output.png', polling='https://api.bfl.ai/v1/get_result?id=offline'
       const resolution = editing && provider==='ideogram' ? 'auto' : '2K'
       const ratio = editing && provider==='ideogram' ? 'auto' : '1:1'
-      const size = runtime.legacy.resolveModelImageSize(provider,id,ratio,resolution,editing)
+      const operation = editing ? 'editing' : 'generation'
+      const profile = imageSizes.routes[`${provider}/${id}`]?.[operation]
+      assert.ok(imageSizes.profiles[profile], `Missing ${operation} size contract for ${provider}/${id}`)
+      const size = resolveImageSize(imageSizes.profiles[profile], ratio, resolution)
       const io:ImageChannelTransport = {pending:async()=>pending,checkpoint:async value=>{pending=value},now:()=>now,sleep:async ms=>{now+=ms},pollIntervalMs:1,pollTimeoutMs:500,
         publicSource:async()=>{throw Error('Unexpected upload')}, json:response=>response.json(),validate:value=>value,
         download:async url=>{assert.equal(url,resultUrl);return base64},request:async(url,init,_label,attempts)=>{

@@ -125,16 +125,18 @@ test('HTTP errors fail before parsing their body; network and invalid JSON failu
   assert.deepEqual(result, live(model()))
 })
 
-test('September incident: known absences and unused protocol changes do not mask new regressions', async () => {
+test('after the deepseek-chat-v3-0324 retirement, known absences and unused protocol changes do not mask new regressions', async () => {
   const catalog = JSON.parse(await fs.readFile(new URL('../config/tokendance/catalog.json', import.meta.url), 'utf8'))
   const review = JSON.parse(await fs.readFile(new URL('../config/tokendance/drift-review.json', import.meta.url), 'utf8'))
-  const missing = new Set(['deepseek-chat-v3-0324', 'deepseek-v4-flash-vision-exp', 'deepseek-ocr-2'])
+  assert.ok(!catalog.models.some(row => row.id === 'deepseek-chat-v3-0324'))
+  assert.ok(!review.missingModels.some(row => row.id === 'deepseek-chat-v3-0324'))
+  const missing = new Set(['deepseek-v3.2', 'deepseek-v4-flash-vision-exp', 'deepseek-ocr-2'])
   const input = { data: catalog.models.filter(m => !missing.has(m.id)).map(m => ({ ...m,
     supported_protocols: ['deepseek-v4-flash', 'deepseek-v4-pro'].includes(m.id) ? [chat, 'anthropic:messages'] : m.supported_protocols,
   })) }
   const report = buildTokenDanceDriftReport(catalog, input, review)
   assert.equal(tokenDanceDriftExitCode(report), 0)
-  assert.equal(report.knownMissingModels.length, 2)
+  assert.deepEqual(report.knownMissingModels, ['deepseek-v3.2', 'deepseek-v4-flash-vision-exp'])
   assert.deepEqual(report.unusedMissingModels, ['deepseek-ocr-2'])
   input.data = input.data.filter(m => m.id !== 'qwen3.8-flash')
   const regression = buildTokenDanceDriftReport(catalog, input, review)
