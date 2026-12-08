@@ -473,7 +473,7 @@ export function createApp({
               userId: String(session.user.id || ''),
               limit: request.body?.limit || 50,
               offset: request.body?.offset || 0,
-              ...(request.body.cursor !== undefined ? { cursor: request.body.cursor } : {}),
+              ...(request.body?.cursor !== undefined ? { cursor: request.body.cursor } : {}),
             },
             context,
             { authUserId: String(session.user.id || '') },
