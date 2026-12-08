@@ -109,12 +109,14 @@ image, persist, or escalate.
 child cap the blast radius: `RLIMIT_CPU≈10s` (CPU spin dies via `SIGXCPU`),
 `RLIMIT_FSIZE≈16MB` (no large writes),
 `RLIMIT_CORE=0`, `RLIMIT_NPROC≈64` where supported (fork-bomb mitigation). The
-parent enforces a hard **wall-clock timeout** (~20s) and `terminate()`/`kill()`s
+parent enforces a hard **wall-clock timeout** (~20s) and kills and reaps
 the child if it overruns — catching `sleep()`/blocking that CPU limits miss.
 Each job runs in a freshly **`spawn`ed** child (not `fork`) so it inherits no
 open sockets / DB handles / FDs from the API process; the child is
-`daemon=True` and reports its result over a `Queue`. Rendering goes only to an
-in-memory `BytesIO` buffer.
+`daemon=True` and writes one frame to a one-way OS pipe. The parent reads a fixed
+header, bounded UTF-8 JSON metadata, raw PNG and optional raw SVG, then EOF.
+The limits are 1 MiB for metadata, 32 MiB for PNG, 16 MiB for SVG and 40 MiB for the
+whole frame. The API returns base64 images after the parent validates the frame.
 
 ### Defense-in-depth only (NOT the boundary)
 

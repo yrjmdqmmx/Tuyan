@@ -19,7 +19,7 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py production_auth.py render_worker.py ./
+COPY app.py production_auth.py render_worker.py result_protocol.py ./
 
 # Non-root user. The child render process inherits this uid; combined with the
 # RLIMIT_* caps and a deployment-level no-egress boundary this is the intended
@@ -29,9 +29,8 @@ RUN useradd --create-home --uid 10001 plot \
     && chown -R plot:plot /app /tmp/mpl
 USER plot
 
-# Warm the matplotlib font cache as the non-root user so the first real
-# request is not slowed by cache generation under tight RLIMIT_CPU.
-RUN python -c "import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; plt.plot([0,1]); plt.close('all')"
+# Warm the font cache and exercise the packaged spawn/pipe path without egress.
+RUN --network=none python -c "from render_worker import run_render; result = run_render('import matplotlib.pyplot as plt\nplt.plot([0,1])', vector_output=True); assert result['ok'], result.get('error')"
 
 EXPOSE 8000
 

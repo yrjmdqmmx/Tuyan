@@ -103,13 +103,16 @@ class SafetyTests(unittest.TestCase):
    for p in [root/'secrets',root/'control',co,cn,back]:p.mkdir()
    for info in [i for i in r.SERVICES.values() if i[2]]:(root/'secrets'/info[2]).write_text('SECRET=fixture\nOSS_REGION=oss-cn-hongkong\n')
    (co/'.env').write_text('UNCHANGED=fixture\n');(cn/'compose.yaml').write_text('services: {}\n')
-   for k,v in {'ROOT':root,'COMPOSE':co,'CN':cn,'MARKER':root/'control/maintenance','BACKUPS':back,'LOCK':str(root/'lock')}.items():stack.enter_context(patch.object(r,k,v))
+   link=root/'current';link.symlink_to(co)
+   for k,v in {'WEB_CURRENT':link,'ROOT':root,'COMPOSE':co,'CN':cn,'MARKER':root/'control/maintenance','BACKUPS':back,'LOCK':str(root/'lock')}.items():stack.enter_context(patch.object(r,k,v))
    stack.enter_context(patch.object(r.os,'geteuid',return_value=0));stack.enter_context(patch.object(r.os,'chown'))
    state={'Image':'sha256:'+'a'*64,'Config':{'Env':['PAPERBANANA_BENCH_ENABLED=false']},'State':{'Health':{'Status':'healthy'}}}
    stack.enter_context(patch.object(r,'inspect',return_value=state));stack.enter_context(patch.object(r,'wait_healthy'))
+   response=unittest.mock.MagicMock(status=200);response.__enter__.return_value=response;response.read.return_value=b'{"ok":true}'
+   probes=stack.enter_context(patch.object(r.urllib.request,'urlopen',return_value=response))
    ups=[]
    def run(args):
-    if args==['hostname','-I']:return '172.25.63.224'
+    if args==['hostname','-I']:return r.HANGZHOU_ADDRESS
     if 'up' in args:
      ups.append(args)
      if len(ups)==1:raise RuntimeError('simulated restart failure')
@@ -117,6 +120,6 @@ class SafetyTests(unittest.TestCase):
    stack.enter_context(patch.object(r,'run',side_effect=run))
    with self.assertRaisesRegex(RuntimeError,'simulated'):r.main(manifest(),apply=True)
    self.assertEqual((root/'secrets/core.env').read_text(),'SECRET=fixture\nOSS_REGION=oss-cn-hongkong\n')
-   self.assertFalse(r.MARKER.exists());self.assertEqual(len(ups),2)
+   self.assertFalse(r.MARKER.exists());self.assertEqual(len(ups),2);self.assertEqual(probes.call_count,2)
 
 if __name__=='__main__':unittest.main()
