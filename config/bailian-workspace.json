@@ -97,6 +97,145 @@
         "image"
       ],
       "notes": "北京业务空间，异步任务生成单张图片。"
+    },
+    "glm-5.4": {
+      "regions": [
+        "cn-beijing",
+        "ap-southeast-1",
+        "us-east-1",
+        "eu-central-1",
+        "ap-northeast-1"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "使用业务空间的 OpenAI 兼容接口。"
+    },
+    "ZHIPU/GLM-5.4": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "使用业务空间的 OpenAI 兼容接口。"
+    },
+    "MiniMax/MiniMax-M4": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "始终开启思考，默认 max；支持 low、medium、high、xhigh、max。"
+    },
+    "stepfun/step-5": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/step-5"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "使用业务空间的 OpenAI 兼容接口。"
+    },
+    "kimi-k3.1-pro": {
+      "regions": [
+        "cn-beijing",
+        "ap-southeast-1",
+        "us-east-1",
+        "eu-central-1",
+        "ap-northeast-1"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "使用业务空间的 OpenAI 兼容接口。"
+    },
+    "antdigital/Ling-3.1-flash": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      ],
+      "productInputModalities": [
+        "text"
+      ],
+      "notes": "使用业务空间的 OpenAI 兼容接口。"
+    },
+    "vidu/vidu-i2.5-fos_reference2image": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。"
+    },
+    "vidu/vidu-i2.5-solis_reference2image": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。"
+    },
+    "kling/kling-v4-image-generation": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。"
+    },
+    "kling/kling-v4-long-image-generation": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。使用网页设计场景，原图作为主体参考。"
     }
   }
 }

@@ -1765,33 +1765,6 @@
         }
       },
       {
-        "id": "tencent/Hy4-preview",
-        "label": "tencent/Hy4-preview",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-21；账户权限与真实推理未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "tencent",
-          "lifecycle": "preview",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://www.siliconflow.cn/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "releasedAt": "2026-08-28"
-        }
-      },
-      {
         "id": "Qwen/Qwen3.8-27B",
         "label": "Qwen/Qwen3.8-27B",
         "roles": [
@@ -6878,6 +6851,174 @@
         "id": "qwen4-35b-a3b",
         "label": "Qwen4-35B-A3B",
         "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "qwen",
+          "verified": false,
+          "verificationState": "catalog",
+          "lifecycle": "unknown",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "glm-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/glm-5-4",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "ZHIPU/GLM-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu",
+          "inputModalities": [
+            "text",
+            "image",
+            "video",
+            "file"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "MiniMax/MiniMax-M4",
+        "label": "MiniMax M4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/minimax-m4",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "始终开启思考，默认 max；支持 low、medium、high、xhigh、max。"
+      },
+      {
+        "id": "stepfun/step-5",
+        "label": "Step 5",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "stepfun",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/step-5",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "kimi-k3.1-pro",
+        "label": "Kimi-K3.1-Pro",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "moonshot",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "antdigital/Ling-3.1-flash",
+        "label": "Ling-3.1-flash",
+        "roles": [
           "main"
         ],
         "protocol": "bailian-openai-chat",
@@ -6886,11 +7027,10 @@
           "maxReferenceImages": 0
         },
         "metadata": {
-          "vendor": "qwen",
+          "vendor": "ant",
           "verified": false,
           "verificationState": "catalog",
-          "lifecycle": "unknown",
-          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/newly-released-models",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital",
           "inputModalities": [
             "text"
           ],
@@ -6898,7 +7038,149 @@
             "text"
           ]
         },
-        "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "vidu/vidu-i2.5-fos_reference2image",
+        "label": "Vidu i2.5 Fos",
+        "roles": [
+          "image"
+        ],
+        "protocol": "bailian-async-images",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 16
+        },
+        "metadata": {
+          "vendor": "vidu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        },
+        "availabilityNotes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。"
+      },
+      {
+        "id": "vidu/vidu-i2.5-solis_reference2image",
+        "label": "Vidu i2.5 Solis",
+        "roles": [
+          "image"
+        ],
+        "protocol": "bailian-async-images",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 16
+        },
+        "metadata": {
+          "vendor": "vidu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        },
+        "availabilityNotes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。"
+      },
+      {
+        "id": "kling/kling-v4-image-generation",
+        "label": "Kling V4",
+        "roles": [
+          "image"
+        ],
+        "protocol": "bailian-async-images",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "kling",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "supplier-activation",
+          "regions": [
+            "cn-beijing"
+          ]
+        },
+        "availabilityNotes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。"
+      },
+      {
+        "id": "kling/kling-v4-long-image-generation",
+        "label": "Kling V4 长图",
+        "roles": [
+          "image"
+        ],
+        "protocol": "bailian-async-images",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 2
+        },
+        "metadata": {
+          "vendor": "kling",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "supplier-activation",
+          "regions": [
+            "cn-beijing"
+          ]
+        },
+        "availabilityNotes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。使用网页设计场景，原图作为主体参考。"
       }
     ],
     "openai": [
@@ -25222,6 +25504,56 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "glm-5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "minimax-m4",
+        "label": "MiniMax-M4",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "iflytek": [
@@ -26663,6 +26995,33 @@
             "account-region"
           ]
         }
+      },
+      {
+        "id": "Ling-3.2-air",
+        "label": "Ling-3.2-air",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "ant",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        },
+        "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
       }
     ],
     "novita": [
@@ -27066,11 +27425,7 @@
         "availabilityNotes": "原模型已退役；该历史 API ID 仍被接受，现由 V4.1 Flash 服务。保存的型号不自动改写。"
       }
     },
-    "siliconflow": {
-      "tencent/Hy4-preview": {
-        "expirationDate": "2026-12-07"
-      }
-    },
+    "siliconflow": {},
     "together": {
       "deepseek-ai/DeepSeek-V4-Pro-0813": {
         "lifecycle": "legacy",
@@ -27267,12 +27622,14 @@
       "glm-5.2": {
         "expirationDate": "2026-12-31",
         "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy"
+        "lifecycle": "legacy",
+        "replacementModelId": "glm-5.4"
       },
       "glm-5.1": {
         "expirationDate": "2026-12-31",
         "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy"
+        "lifecycle": "legacy",
+        "replacementModelId": "glm-5.4"
       },
       "qwen3.5-397b-a17b": {
         "expirationDate": "2026-12-31",

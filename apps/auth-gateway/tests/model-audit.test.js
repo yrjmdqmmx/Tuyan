@@ -131,3 +131,26 @@ for (const [provider, modelId] of [['xai', 'grok-build-0.1'], ['together', 'Mini
     assert.deepEqual(imported.models, saved.models);
   });
 }
+
+test('Hy4 retirement preserves the saved SiliconFlow identity and rejects new bindings locally', async t => {
+  let upstreamCalls = 0;
+  t.mock.method(globalThis, 'fetch', async () => { upstreamCalls++; throw Error('unexpected upstream request'); });
+  const store = createModelLibraryStore({db:memoryDb(), secret:'isolated-test-only'});
+  const modelId = 'tencent/Hy4-preview';
+  const saved = await store.put('owner', {revision:0, intent:'import',
+    connections:[{id:'c', provider:'siliconflow', scope:'browser', label:'Saved'}],
+    models:[{id:'old', connectionId:'c', modelId}]});
+  const reopened = await store.get('owner');
+  assert.deepEqual(reopened.models, saved.models);
+  assert.equal(reopened.models[0].modelId, modelId);
+  await assert.rejects(store.put('owner', {...reopened, intent:'add',
+    models:[...saved.models, {...saved.models[0], id:'new'}]}), error => {
+    assert.equal(error.businessCode, 'MODEL_UNAVAILABLE');
+    assert.equal(error.requestState, 'not_sent');
+    assert.equal(error.replacement, null);
+    assert.match(error.message, /原型号已不可用，请重新选择/);
+    return true;
+  });
+  assert.deepEqual(await store.get('owner'), reopened);
+  assert.equal(upstreamCalls, 0);
+});

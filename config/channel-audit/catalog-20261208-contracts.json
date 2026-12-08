@@ -1,0 +1,83 @@
+{
+  "antling/Ling-3.2-air": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "textEndpoint": "https://api.ant-ling.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "Ling-3.2-air"
+        }
+      }
+    },
+    "generateInputPolicy": false,
+    "checkedAt": "2026-12-08",
+    "source": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+  },
+  "qianfan/glm-5.4": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "glm-5.4"
+        }
+      }
+    },
+    "generateInputPolicy": false,
+    "checkedAt": "2026-12-08",
+    "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+  },
+  "qianfan/minimax-m4": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "minimax-m4"
+        }
+      }
+    },
+    "generateInputPolicy": false,
+    "checkedAt": "2026-12-08",
+    "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+  }
+}

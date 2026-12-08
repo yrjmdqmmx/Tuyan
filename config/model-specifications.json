@@ -4810,11 +4810,20 @@
       "protocol": "bailian-openai-chat",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-12-07",
+        "checkedAt": "2026-12-08",
         "sourceUrls": [
-          "https://help.aliyun.com/zh/model-studio/newly-released-models"
+          "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
         ],
-        "contextWindowTokens": 1000000
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 131072
       }
     },
     {
@@ -4972,6 +4981,276 @@
           "https://tokendance.space/gateway/v1/models"
         ],
         "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "antling",
+      "modelId": "Ling-3.2-air",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+          "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+          "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "qianfan",
+      "modelId": "glm-5.4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 131072
+      }
+    },
+    {
+      "provider": "qianfan",
+      "modelId": "minimax-m4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "glm-5.4",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/glm-5-4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 131072
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "ZHIPU/GLM-5.4",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 131072
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "MiniMax/MiniMax-M4",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/minimax-m4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "stepfun/step-5",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/step-5"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 65536
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "kimi-k3.1-pro",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 1048576
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "antdigital/Ling-3.1-flash",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "vidu/vidu-i2.5-fos_reference2image",
+      "protocol": "bailian-async-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+          "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "vidu/vidu-i2.5-solis_reference2image",
+      "protocol": "bailian-async-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+          "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "kling/kling-v4-image-generation",
+      "protocol": "bailian-async-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "kling/kling-v4-long-image-generation",
+      "protocol": "bailian-async-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-08",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
       }
     }
   ]

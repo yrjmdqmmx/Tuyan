@@ -31,8 +31,9 @@ const image = { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB' }
 const roleSet = (roles: string[]) => [...new Set(roles.map(role => role.startsWith('image-') ? 'image' : role))].sort()
 const laterIndependentlyAudited = new Set(['LongCat-2.5', 'LongCat-2.5-Preview', 'deepseek-v4.1-flash-1017', 'spark-x2.6', 'spark-x2.6-4b', 'step-5']) // Later identities have independent oracles in channels-v381, official-text-channels and the weekly catalog suites.
 const removedV24 = removedKeys
-const isV24 = (row: any) => !laterIndependentlyAudited.has(row.id)
-const ids = (rows: any[]) => rows.filter(isV24).map(row => row.id).sort()
+const decemberQianfan = new Set(['glm-5.4', 'minimax-m4'])
+const isV24 = (provider: Provider, id: string) => !laterIndependentlyAudited.has(id) && !(provider === 'qianfan' && decemberQianfan.has(id))
+const ids = (provider: Provider, rows: any[]) => rows.filter(row => isV24(provider, row.id)).map(row => row.id).sort()
 const notSent = (error: any) => error.localInputFailure === true && error.requestState === 'not_sent'
 const textInput = (provider: Provider, model: any, withImage = model.roles.includes('vision')): NewTextInput => ({ provider, model: model.id, apiKey: 'fixture-only-secret', system: '保留科研事实', user: '说明节点之间的关系', images: withImage ? [image] : [] })
 
@@ -52,10 +53,10 @@ for (const provider of providers) {
     }
     assert.equal(integration.provider, provider); assert.equal(integration.checkedAt.slice(0, 10), audit.checkedAt.slice(0, 10))
     assert.equal(new Set(historical.map(row => row.id)).size, historical.length, 'duplicate integration ID')
-    assert.deepEqual(ids(web), ids(selected), 'Web must contain every selected ID and no additional IDs')
-    assert.deepEqual(ids(config.providers[provider]), ids(selected), 'shared catalog must equal the integration list')
-    const contractIds = Object.keys(AUDITED_CHANNEL_CONTRACTS).filter(key => key.startsWith(provider + '/') && !laterIndependentlyAudited.has(key.slice(provider.length + 1))).map(key => key.slice(provider.length + 1)).sort()
-    assert.deepEqual(contractIds, ids(selected), 'no omitted or extra executable contracts')
+    assert.deepEqual(ids(provider, web), ids(provider, selected), 'Web must contain every selected ID and no additional IDs')
+    assert.deepEqual(ids(provider, config.providers[provider]), ids(provider, selected), 'shared catalog must equal the integration list')
+    const contractIds = Object.keys(AUDITED_CHANNEL_CONTRACTS).filter(key => key.startsWith(provider + '/') && isV24(provider, key.slice(provider.length + 1))).map(key => key.slice(provider.length + 1)).sort()
+    assert.deepEqual(contractIds, ids(provider, selected), 'no omitted or extra executable contracts')
     for (const row of selected) {
       const source = audit.models.find((model: any) => model.id === row.id)
       const rendered = web.find(model => model.id === row.id)
@@ -93,10 +94,10 @@ test('v24 coverage totals are calculated from every manifest, with overlapping r
     const removed = integrations[provider].models.filter((row: any) => removedV24.includes(provider + '/' + row.id))
     for (const row of removed) assertRemoved(provider, row.id)
     expected.models += integrations[provider].models.length - removed.length
-    actual.models += STATIC_MODEL_REGISTRY[provider].models.filter(isV24).length
+    actual.models += STATIC_MODEL_REGISTRY[provider].models.filter((row: any) => isV24(provider, row.id)).length
     for (const role of ['main', 'vision', 'image'] as const) {
       expected[role] += integrations[provider].models.filter((row: any) => row.roles.includes(role)).length - removed.filter((row: any) => row.roles.includes(role)).length
-      actual[role] += STATIC_MODEL_REGISTRY[provider].models.filter(isV24).filter((row: any) => row.roles.includes(role)).length
+      actual[role] += STATIC_MODEL_REGISTRY[provider].models.filter((row: any) => isV24(provider, row.id)).filter((row: any) => row.roles.includes(role)).length
     }
   }
   assert.deepEqual(actual, expected)
