@@ -1,3 +1,9 @@
+import { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
+export { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
+import { redactSecretText, redactPublicValue, redactClientIp, redactMediaValue, redactEvidenceText } from '../src/redaction.js'
+import { type EvalDimension, evalDimensions, averageScores, roundScore, tieredOutcome,
+  referencedEvalSystemPrompt, referencedEvalUserPrompt, referenceFreeEvalSystemPrompt, referenceFreeEvalUserPrompt,
+} from '../src/evaluation-rubric.js'
 import type { UniversalTransport } from '../src/universal-transport.js'
 import { operationalMetrics } from '../src/operational-metrics.js'
 import { parsePngReviewDecision } from '../src/png-review.js'
@@ -6,6 +12,7 @@ import { createWorkspaceJobDeletion } from '../src/workspace-task-deletion.js'
 import type { createImageLibrary } from '../src/image-library.js'
 import { accountImagePrefix } from '../src/image-library.js'
 import {readOptimizationMaterials} from '../src/optimization-materials.js'
+import { legacyReferenceLimitLog, readJobHistory } from '../src/job-history.js'
 import { readDrawingActivity } from '../src/drawing-activity.js'
 import { catalogAbsenceReason, verifyPublicCatalogOmissions, PROVIDER_CATALOGS, readProviderCatalog, normalizeCatalogModel, exactModelDetails, mergeCatalogRows, type CatalogContinuation, type CatalogResult } from '../../../packages/api/src/provider-catalog.js'
 import { registryCardProjection } from '../../../packages/api/src/model-card-projection.mjs'
@@ -881,6 +888,7 @@ type AdminFeedbackBody = {
 
 type UserJobsBody = {
   action: 'userJobs'
+  cursor?: string
   offset?: number
   userId: string
   userEmail?: string
@@ -4239,7 +4247,7 @@ function newGlobalJobAdmission(config: JobAdmissionConfig) {
     },
     markFailed,
     logError(message) {
-      console.error(`[paperbanana-api] ${message}`)
+      console.error(`[paperbanana-api] ${redactSecretText(message)}`)
     },
   })
 }
@@ -5968,13 +5976,10 @@ async function adminFeedback(body: AdminFeedbackBody) {
 async function userJobs(body: UserJobsBody) {
   const userId = body.userId?.trim() || ''
   if (!userId) return fail('userId is required', 400)
-  const limit = clamp(Number(body.limit || 50), 1, 200)
-  const purged=await db.collection('paperbanana_task_deletions').find({userId}).toArray()
-  const query = {...accountIdQuery(userId),_id:{$nin:purged.map((p:any)=>p.jobId)}}
-  const offset = Number(body.offset || 0)
-  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail('Invalid history offset',400)
-  const list = await jobs.find(query).sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit + 1).toArray()
-  return ok({ jobs: await Promise.all(list.slice(0,limit).map(publicJob)), nextOffset:list.length > limit ? offset + limit : null })
+  const page = await readJobHistory(db, userId, accountIdQuery(userId), body)
+  if ('error' in page) return fail(page.error, 400)
+  const { rows, ...pagination } = page
+  return ok({ jobs: await Promise.all(rows.map(publicJob)), ...pagination })
 }
 
 // V3 never adopts legacy deletion markers. Their object scope and failure phase
@@ -6184,7 +6189,7 @@ function scheduleAccountDeletionSweep(force = false) {
   lastAccountDeletionSweepAt = now
   accountDeletionSweepPromise = sweepDeletedAccountObjects()
     .catch((error: any) => {
-      console.warn(`[deleteAccount] delayed object sweep failed: ${error?.message || error}`)
+      console.warn(`[deleteAccount] delayed object sweep failed: ${redactSecretText(error?.message || error)}`)
     })
     .finally(() => { accountDeletionSweepPromise = null })
 }
@@ -9524,47 +9529,6 @@ function bailianImageSize(model: string, aspectRatio: AspectRatio, imageSize = '
   return resolveModelImageSize('bailian', model, aspectRatio, imageSize, editing).size
 }
 
-export async function readResponseWithLimit(response: Response, maxBytes: number, label: string): Promise<Buffer> {
-  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('Response byte limit must be a positive integer')
-  const advertised = Number(response.headers.get('content-length'))
-  if (Number.isFinite(advertised) && advertised > maxBytes) {
-    await response.body?.cancel().catch(() => {})
-    throw new Error(`${label} exceeds ${maxBytes} byte limit`)
-  }
-  if (!response.body) throw new Error(`${label} returned no response body`)
-
-  const reader = response.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {})
-        throw new Error(`${label} exceeds ${maxBytes} byte limit`)
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-  return Buffer.concat(chunks, total)
-}
-
-export async function readStoredObject(bucket: any, key: string, maxBytes: number, label: string): Promise<Buffer> {
-  if (typeof bucket?.readFile === 'function') {
-    const value = await bucket.readFile(key, maxBytes)
-    if (Buffer.isBuffer(value)) return value
-    if (value instanceof Uint8Array) return Buffer.from(value)
-    if (Buffer.isBuffer(value?.content)) return value.content
-    if (value?.content instanceof Uint8Array) return Buffer.from(value.content)
-    throw new Error(`${label} returned unsupported object bytes`)
-  }
-  throw new Error('Bounded internal object download is unavailable')
-}
-
 async function visionImageBase64(image: VisionImageInput, label: string) {
   if (image.objectKey) {
     const bucket = objectStorage.bucket(bucketName)
@@ -9733,7 +9697,7 @@ async function recordResolvedReview(jobId:string,candidateId:number,round:number
 }
 
 async function recordCompleteEvidenceStage(jobId:string,input:Partial<JobStage>&{candidateId:number;type:string;title:string},evidence:Record<string,any>,artifactName:string,secrets:string[]=[]) {
- const text=redactSecretText(JSON.stringify(evidence),secrets),bytes=Buffer.from(text,'utf8')
+ const text=redactEvidenceText(JSON.stringify(evidence),secrets),bytes=Buffer.from(text,'utf8')
  let stageText=text
  if(bytes.length>maxPreservedStageTextBytes){
   const artifact=await saveStageImage(jobId,input.candidateId,artifactName,text,'application/json','utf8')
@@ -9759,8 +9723,8 @@ async function recordStage(jobId: string, input: Partial<JobStage> & { candidate
     title: input.title,
     round: Number(input.round || 0),
     // Exact composition-review JSON must remain parseable for a later version-bound review.
-    text: redactSecretText(options.preserveText ? String(input.text || '') : limitText(input.text, 12000)),
-    suggestion: redactSecretText(limitText(input.suggestion, 6000)),
+    text: redactEvidenceText(options.preserveText ? String(input.text || '') : limitText(input.text, 12000)),
+    suggestion: redactEvidenceText(limitText(input.suggestion, 6000)),
     image: input.image || null,
     startedAt,
     completedAt,
@@ -11434,7 +11398,7 @@ function selectApiKey(provider: Provider, apiKeys: ApiKeys) {
 async function publicJob(job: any) {
   // Read-only explanation for the known historical 10-vs-8 failure. Preserve
   // historical recovery/fee uncertainty; never rewrite or replay old claims.
-  const oldLimit = !job.failure && job.status === 'failed' && (job.logs || []).some((line: any) => typeof line === 'string' && /^ERROR: 本次图像分析输入超过图研的 8 张组合上限。$/.test(line))
+  const oldLimit = !job.failure && job.status === 'failed' && (job.historyReferenceLimit || (job.logs || []).includes(legacyReferenceLimitLog))
   const failure = job.failure || (oldLimit ? publicExecutionFailure({ name: 'ReferenceUploadValidationError', failureStage: 'planning',
     message: '参考图合计超过该模型的 8 张输入上限。', requestState: 'not_sent' }, job.providerCalls?.length || 0, true) : null)
   const clientPlatform = normalizeClientPlatform(job.clientPlatform) || normalizeClientPlatform(job.client_platform)
@@ -11503,7 +11467,7 @@ async function publicJob(job: any) {
     manualReferenceIds: job.manualReferenceIds || [],
     retrievedReferenceIds: job.retrievedReferenceIds || [],
     retrievedReferences: await refreshRetrievedReferenceUrls(job.retrievedReferences || []),
-    stages: redactPublicValue(await refreshStageImages(job.stages || [])),
+    stages: redactMediaValue(await refreshStageImages(job.stages || [])),
     criticMode: job.criticMode || '',
     aspectRatio: job.aspectRatio,
     imageSize: job.imageSize || '',
@@ -11512,7 +11476,7 @@ async function publicJob(job: any) {
     promptCharCount: job.promptCharCount,
     referenceImageCount: (job.referenceImages || []).length,
     referenceImages: await refreshReferenceImageUrls(job.referenceImages || []),
-    resultImages: redactPublicValue(await refreshStoredImageUrls(job.resultImages || [],String(job.userId || job.user_id || ''))),
+    resultImages: redactMediaValue(await refreshStoredImageUrls(job.resultImages || [],String(job.userId || job.user_id || ''))),
     logs: redactPublicValue(job.logs || []),
     error: failure?.message || redactSecretText(job.error || ''),
     createdAt: job.createdAt,
@@ -11631,33 +11595,6 @@ function ok(data: any) {
 
 function fail(message: string, status = 400) {
   return { code: status, error: message }
-}
-
-function redactSecretText(value: any, secrets: Array<string | undefined> = []) {
-  let redacted = String(value || '')
-  for (const secret of secrets) {
-    if (secret && secret.length >= 6) redacted = redacted.split(secret).join('[REDACTED]')
-  }
-  return redacted
-    .replace(/([?&](?:key|api[_-]?key|token|access[_-]?token)=)[^&#\s]+/gi, '$1[REDACTED]')
-    .replace(/(authorization\s*[:=]\s*)bearer\s+[^\s,;]+/gi, '$1Bearer [REDACTED]')
-    .replace(/((?:x-goog-api-key|api[_-]?key|access[_-]?token|token)\s*[:=]\s*)[^\s,;]+/gi, '$1[REDACTED]')
-    .replace(/\bbearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
-}
-
-const publicSensitiveKeys = new Set([
-  'authorization', 'cookie', 'password', 'token', 'secret', 'apikey', 'apikeys',
-  'gatewaytoken', 'admintoken', 'accesstoken', 'refreshtoken', 'sessiontoken',
-  'accesskeyid', 'accesskeysecret',
-])
-
-function redactPublicValue(value: any, key = ''): any {
-  const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '')
-  if (publicSensitiveKeys.has(normalizedKey)) return '[REDACTED]'
-  if (typeof value === 'string') return redactSecretText(value)
-  if (Array.isArray(value)) return value.map((entry) => redactPublicValue(entry))
-  if (!value || typeof value !== 'object' || value instanceof Date) return value
-  return Object.fromEntries(Object.entries(value).map(([entryKey, entry]) => [entryKey, redactPublicValue(entry, entryKey)]))
 }
 
 // ---------------------------------------------------------------------------
@@ -12116,19 +12053,6 @@ function publicFeedback(item: any) {
   }
 }
 
-function redactClientIp(ip: string) {
-  const value = String(ip || '')
-  if (!value || value === 'unknown') return value
-  if (value.includes(':')) {
-    const parts = value.split(':').filter(Boolean)
-    if (parts.length <= 2) return `${parts[0] || ''}:*`
-    return `${parts.slice(0, 3).join(':')}:*`
-  }
-  const parts = value.split('.')
-  if (parts.length === 4) return `${parts[0]}.${parts[1]}.${parts[2]}.*`
-  return value.replace(/.{3}$/, '***')
-}
-
 function clamp(value: number, min: number, max: number) {
   if (Number.isNaN(value)) return min
   return Math.max(min, Math.min(value, max))
@@ -12142,9 +12066,6 @@ function clamp(value: number, min: number, max: number) {
 // the result vs. that image; otherwise it runs reference-free single-image quality
 // scoring using the same dimensions. Self-contained; changes no existing action.
 // ---------------------------------------------------------------------------
-type EvalDimension = 'faithfulness' | 'conciseness' | 'readability' | 'aesthetics'
-const evalDimensions: EvalDimension[] = ['faithfulness', 'conciseness', 'readability', 'aesthetics']
-
 async function evaluateJob(body: EvaluateJobBody) {
   // ADMIN-GATE first, exactly like adminJobs/importReferences.
   const expected = process.env.ADMIN_TOKEN || ''
@@ -12312,198 +12233,6 @@ function parseReferenceFreeScore(raw: string): { score: number|null; reasoning: 
   const score = typeof json.score==='number' && Number.isFinite(json.score) && json.score>=0 && json.score<=10 ? json.score : null
   const reasoning = limitText(json.reasoning || raw, 4000)
   return { score, reasoning }
-}
-
-function averageScores(scores: Record<EvalDimension, number>) {
-  const values = evalDimensions.map((dimension) => Number(scores[dimension] || 0))
-  return values.reduce((sum, value) => sum + value, 0) / (values.length || 1)
-}
-
-// Ported from root _determine_tier_outcome (utils/eval_toolkits.py:96-117):
-// given two pairwise dimension outcomes, decide the tier winner.
-function determineTierOutcome(dim1Outcome: string, dim2Outcome: string): string {
-  const o1 = String(dim1Outcome || '').trim()
-  const o2 = String(dim2Outcome || '').trim()
-  const neutral = (o: string) => o === 'Both are good' || o === 'Both are bad'
-  // Both agree on a clear winner.
-  if (o1 === o2) {
-    if (neutral(o1)) return 'Tie'
-    return o1
-  }
-  // One Model, one neutral.
-  if ((o1 === 'Model' && neutral(o2)) || (o2 === 'Model' && neutral(o1))) return 'Model'
-  // One Human, one neutral.
-  if ((o1 === 'Human' && neutral(o2)) || (o2 === 'Human' && neutral(o1))) return 'Human'
-  // Conflicting winners, etc.
-  return 'Tie'
-}
-
-// Ported from root tiered rule (utils/eval_toolkits.py:299-312): Tier 1 =
-// Faithfulness + Readability decides; only on a Tier-1 tie does Tier 2 =
-// Conciseness + Aesthetics decide.
-function tieredOutcome(winners: Record<EvalDimension, string>): { outcome: string; decisionPath: string } {
-  const faithfulness = winners.faithfulness || 'Unknown'
-  const readability = winners.readability || 'Unknown'
-  const conciseness = winners.conciseness || 'Unknown'
-  const aesthetics = winners.aesthetics || 'Unknown'
-  const tier1 = determineTierOutcome(faithfulness, readability)
-  if (tier1 === 'Model' || tier1 === 'Human') {
-    return {
-      outcome: tier1,
-      decisionPath: `Tier1(${faithfulness}, ${readability}) -> ${tier1} [Decided at Tier 1]`,
-    }
-  }
-  const tier2 = determineTierOutcome(conciseness, aesthetics)
-  return {
-    outcome: tier2,
-    decisionPath: `Tier1(${faithfulness}, ${readability}) -> Tie; Tier2(${conciseness}, ${aesthetics}) -> ${tier2} [Decided at Tier 2]`,
-  }
-}
-
-function roundScore(value: number) {
-  return Math.round(value * 100) / 100
-}
-
-// LLM-judge prompts ported from /tmp/pb-root/prompts/diagram_eval_prompts.py.
-// The "referenced" variants are the pairwise Human-vs-Model judges; the
-// "reference_free" variants reuse the same Core Definitions and Veto Rules to
-// score a single image on a 0-10 scale.
-function evalDimensionDefinition(dimension: EvalDimension) {
-  if (dimension === 'faithfulness') {
-    return [
-      '# Core Definition: What is Faithfulness?',
-      "**Faithfulness** is the technical alignment between the figure and the paper's content. A faithful figure must be factually correct, logically sound, and strictly follow the figure scope described in the **Caption**. It must preserve the **core logic flow** and **module interactions** mentioned in the Method Section without introducing fabrication. While simplification is encouraged (e.g., using a single block for a standard module), any visual element present must have a direct, non-contradictory basis in the text.",
-      '',
-      "**Important**: Since \"smart simplification\" is typically allowed and encouraged in academic figures, a figure which looks simpler is not necessarily less faithful, as long as it preserves the core logic flow and module interactions mentioned in the Method Section without introducing fabrication, and adheres to the caption.",
-      '',
-      '# Veto Rules (The "Red Lines")',
-      '**If a figure commits any of the following errors, it fails the faithfulness test immediately:**',
-      '1.  **Major Hallucination:** Inventing modules, entities, or functional connections that are not mentioned in the method section.',
-      '2.  **Logical Contradiction:** The visual flow directly opposes the described method (e.g., reversing the data direction or bypassing essential steps), or missing necessary connections between modules.',
-      '3.  **Scope Violation:** The content presented in the figure is inconsistent with the figure scope described in the **Caption**.',
-      '4.  **Gibberish Content:** Boxes or arrows containing nonsensical text, garbled labels, or fake mathematical notation (e.g., broken LaTeX characters).',
-    ].join('\n')
-  }
-  if (dimension === 'conciseness') {
-    return [
-      '# Core Definition: What is Conciseness?',
-      '**Conciseness** is the "Visual Signal-to-Noise Ratio." A concise figure acts as a high-level **visual abstraction** of the method, not a literal translation of the text. It must distill complex logic into clean blocks, flowcharts, or icons. The ideal figure relies on **structural shorthand** (arrows, grouping) and **keywords** rather than explicit descriptions, heavy mathematical notation, or dense textual explanations.',
-      '',
-      '# Veto Rules (The "Red Lines")',
-      '**If a figure commits any of the following errors, it fails the conciseness test immediately:**',
-      '1.  **Textual Overload:** Boxes contain structural descriptions consisting of full sentences, verb phrases, or lengthy text (more than 15 words). *Exception:* Full sentences are **permitted** only if they are explicitly displaying **data examples** (e.g., an input query or sample text).',
-      '2.  **Literal Copying:** The figure appears to be a "box-ified" copy-paste of the Method Section text with no visual abstraction.',
-      '3.  **Math Dump:** The figure is cluttered with raw equations instead of conceptual blocks.',
-    ].join('\n')
-  }
-  if (dimension === 'readability') {
-    return [
-      '# Core Definition: What is Readability?',
-      '**Readability** measures how easily a reader can **extract and navigate** the core information within a figure. A readable figure must have a **clear visual flow**, **high legibility**, and **minimal visual interference**. The goal is for a reader to understand the data paths at a glance. Readability is a **baseline requirement**, not a differentiator; only severe violations of the Veto Rules below constitute readability failures.',
-      '',
-      '# Veto Rules (The "Red Lines")',
-      '**If a figure commits any of the following errors, it fails the readability test immediately:**',
-      '1.  **Visual Noise & Extraneous Elements:** The Figure Title or full caption text rendered within the image pixels (subfigure labels like (a), (b) are permitted), duplicated text labels without semantic purpose, or watermarks that clutter the visual space.',
-      '2.  **Occlusion & Overlap:** Text labels overlapping with arrows, shapes, or other text, making them unreadable.',
-      '3.  **Chaotic Routing:** Arrows that form "spaghetti loops" or have excessive, unnecessary crossings that make the path impossible to trace correctly.',
-      '4.  **Illegible Font Size:** Text that is too small to be read without extreme zooming, or font sizes that vary inconsistently throughout the figure.',
-      '5.  **Low Contrast:** Light-colored text on light backgrounds (or dark on dark) that makes labels invisible or extremely hard to decipher.',
-      '6.  **Inefficient Layout:** The figure fails to use a compact rectangular layout, leaving large empty margins, protruding elements, or unbalanced empty corners.',
-      '7.  **Using black background:** A black background is typically not compatible with academic publications.',
-    ].join('\n')
-  }
-  return [
-    '# Core Definition: What is Aesthetics?',
-    '**Aesthetics** refers to the visual polish, professional maturity, and design harmony of the figure. A high-aesthetic figure meets the publication standards of top-tier AI conferences (e.g., NeurIPS, CVPR). It features a refined visual hierarchy, balanced use of white space, consistent typography, and a harmonious color palette. The design should feel "scientific" and precise, avoiding amateurish artifacts or overly simplistic clip-art styles.',
-    '',
-    '# Veto Rules (The "Red Lines")',
-    '**If a figure commits any of the following errors, it fails the aesthetics test immediately:**',
-    '1.  **Low Quality Artifacts:** Visible background grids (e.g., from draw.io), pixelation, blurry elements, or distorted shapes.',
-    '2.  **Harmful Color Violations:** Using jarring, high-saturation "neon" colors or inconsistent color schemes that lack professional balance.',
-    '3.  **Amateurish Styling:** Overly rounded "bubbly" styles, "Corporate Blog" clip-art, or decorative elements that lack scientific precision.',
-    '4.  **Inconsistent Typography:** Mixing multiple unrelated fonts or having misaligned text blocks.',
-    '5.  **Using black background:** A black background is typically considered unprofessional in academic publications.',
-  ].join('\n')
-}
-
-function referencedEvalSystemPrompt(dimension: EvalDimension) {
-  const label = dimension.charAt(0).toUpperCase() + dimension.slice(1)
-  return [
-    '# Role',
-    `You are an expert judge in academic visual design. Your task is to evaluate the **${label}** of a **Model-generated figure** by comparing it against a **Human-drawn figure**.`,
-    '',
-    '# Inputs',
-    '1.  **Method Section**: [content]',
-    '2.  **Figure Caption**: [content]',
-    '3.  **Human-drawn figure (Human)**: the FIRST attached image.',
-    '4.  **Model-generated figure (Model)**: the SECOND attached image.',
-    '',
-    evalDimensionDefinition(dimension),
-    '',
-    '# Decision Criteria',
-    `Compare the two figures and select the strictly best option based solely on the **Core Definition** and **Veto Rules** above for **${label}**.`,
-    '-   **Model**: The Model better embodies the Core Definition while avoiding all Veto errors.',
-    '-   **Human**: The Human better embodies the Core Definition while avoiding all Veto errors.',
-    '-   **Both are good**: Both figures successfully embody the Core Definition without any Veto errors. (For Readability, this is the DEFAULT when neither figure violates a Veto Rule.)',
-    '-   **Both are bad**: BOTH figures violate one or more Veto Rules or fail the Core Definition. Do not force a winner if both fail.',
-    '',
-    '# Output Format (Strict JSON)',
-    'Provide your response strictly in the following JSON format:',
-    '```json',
-    '{',
-    '    "comparison_reasoning": "Human: ...; Model: ...; Conclusion: ...",',
-    '    "winner": "Model" | "Human" | "Both are good" | "Both are bad"',
-    '}',
-    '```',
-  ].join('\n')
-}
-
-function referencedEvalUserPrompt(dimension: EvalDimension, method: string, caption: string) {
-  const includeMethod = dimension === 'faithfulness' || dimension === 'conciseness'
-  return [
-    includeMethod ? `Method Section:\n${method}\n` : '',
-    `Figure Caption:\n${caption}`,
-    '',
-    'The first attached image is the Human-drawn figure; the second is the Model-generated figure.',
-    'Provide your JSON verdict.',
-  ].filter(Boolean).join('\n')
-}
-
-function referenceFreeEvalSystemPrompt(dimension: EvalDimension) {
-  const label = dimension.charAt(0).toUpperCase() + dimension.slice(1)
-  return [
-    '# Role',
-    `You are an expert judge in academic visual design. Your task is to evaluate the **${label}** of a single **Model-generated figure** (NO human reference is available — this is a reference-free quality assessment).`,
-    '',
-    '# Inputs',
-    '1.  **Method Section**: [content]',
-    '2.  **Figure Caption**: [content]',
-    '3.  **Model-generated figure (Model)**: the attached image.',
-    '',
-    evalDimensionDefinition(dimension),
-    '',
-    '# Scoring',
-    `Score the figure's **${label}** on an integer scale from 0 to 10, where 10 is flawless and fully embodies the Core Definition, and 0 means it grossly violates the Veto Rules. Any Veto Rule violation should cap the score at 4 or below.`,
-    '',
-    '# Output Format (Strict JSON)',
-    'Provide your response strictly in the following JSON format:',
-    '```json',
-    '{',
-    '    "score": 0,',
-    '    "reasoning": "Explain the score with reference to the Core Definition and Veto Rules."',
-    '}',
-    '```',
-  ].join('\n')
-}
-
-function referenceFreeEvalUserPrompt(dimension: EvalDimension, method: string, caption: string) {
-  const includeMethod = dimension === 'faithfulness' || dimension === 'conciseness'
-  return [
-    includeMethod ? `Method Section:\n${method}\n` : '',
-    `Figure Caption:\n${caption}`,
-    '',
-    'The attached image is the Model-generated figure. Provide your JSON score.',
-  ].filter(Boolean).join('\n')
 }
 
 // ---------------------------------------------------------------------------
