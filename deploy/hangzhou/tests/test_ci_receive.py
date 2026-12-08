@@ -85,5 +85,8 @@ class ReceiverTests(unittest.TestCase):
    if 'add_header ' in block:
     checked+=1
     for header in required:self.assertIn(f'add_header {header} ',block)
-  self.assertEqual(checked,4)
+  self.assertEqual(checked,5)
+  self.assertIn('location = /ecosystem-preview.html {',conf)
+  self.assertIn("frame-src 'self'",conf)
+  self.assertIn("frame-ancestors 'self'",conf)
 if __name__=='__main__':unittest.main()
