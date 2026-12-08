@@ -1,6 +1,6 @@
 # SVG 原任务自动保存（本地验收）
 
-正式工作树：`/Users/a1-6/.codex/worktrees/tuyan-multitab-release-20261019/paperbanana（tuyan）`。
+正式工作树：`<local-home>/.codex/worktrees/tuyan-multitab-release-20261019/paperbanana（tuyan）`。
 本轮仅调整 Web；保留已有账户、移动布局、图标、头像、欢迎动画，以及其他会话正在进行的后端改动。未部署，未调用模型，未操作生产任务或图片。
 
 ## 行为
@@ -32,7 +32,7 @@
 - Browser plugin 未提供，使用已有 Playwright 与本机 Chrome，无新增依赖。验收期间仅访问回环地址，外部请求和模型调用均为 0。
 - 本地 fixture 使用真实本机缓存和 reducer，没有连接正式账号服务；不能据此声称已完成生产账号验收。
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-svg-autosave-20261021`。
+证据目录：`<local-home>/.codex/artifacts/tuyan-svg-autosave-20261021`。
 包含 `tests.log`、`legacy-tests.log`、`build.log`、`browser-report.json`、`browser-acceptance.mjs`、`desktop-autosaved.png`、`mobile-autosaved.png`。
 
 预览：`http://127.0.0.1:5310/tests/fixtures/svg-autosave.html`，仅 DEV 可运行。

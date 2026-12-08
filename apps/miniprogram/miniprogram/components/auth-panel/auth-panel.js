@@ -88,7 +88,6 @@ Component({
         noop() { },
         stopVerificationObserver() {
             var _a;
-            ;
             (_a = this.verificationObserver) === null || _a === void 0 ? void 0 : _a.stop();
             this.verificationObserver = undefined;
         },

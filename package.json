@@ -9,7 +9,13 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "clean": "pnpm -r exec rm -rf node_modules dist build"
+    "clean": "pnpm -r exec rm -rf node_modules dist build",
+    "sync:check": "node scripts/sync-agent-knowledge.mjs --check && node scripts/sync-model-catalog.mjs --check && node scripts/sync-thinking.mjs --check && node scripts/sync-reference-upload.mjs --check && node scripts/sync-workflow.mjs --check && node scripts/sync-card-display.mjs --check",
+    "sync:all": "node scripts/sync-model-catalog.mjs && node scripts/sync-thinking.mjs && node scripts/sync-reference-upload.mjs && node scripts/sync-workflow.mjs && node scripts/sync-card-display.mjs && node scripts/sync-agent-knowledge.mjs",
+    "test:contracts": "node --test tests/*.test.mjs tests/client-platform/*.test.mjs scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs packages/figure-taxonomy/tests/*.test.mjs",
+    "test:knowledge": "node --test packages/tuyan-knowledge/tests/*.test.js skills/tuyan-scientific-figure/tests/*.test.mjs",
+    "test:hangzhou": "python3 -m unittest discover -s deploy/hangzhou/tests -p 'test_*.py'",
+    "test:plot-worker": "python3 -m unittest discover -s apps/plot-worker/tests -p 'test_*.py'"
   },
   "devDependencies": {
     "ajv": "8.17.1",

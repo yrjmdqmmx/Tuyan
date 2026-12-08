@@ -42,9 +42,12 @@ jobs:
       - name: Shared generated contracts stay synchronized
         run: |
           node scripts/sync-model-catalog.mjs --check
+          node scripts/sync-thinking.mjs --check
           node scripts/sync-reference-upload.mjs --check
           node scripts/sync-workflow.mjs --check
-          node --test scripts/pack-model-catalog.test.mjs
+          node scripts/sync-card-display.mjs --check
+          node --test scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs scripts/live-model-registry.test.mjs scripts/mini-build-budget-r24.test.mjs scripts/card-presentation-r22b.test.mjs
+          node --test packages/figure-taxonomy/tests/*.test.mjs
       - run: pnpm --filter @paperbanana/auth-gateway test
       - name: Account lifecycle with disposable Mongo replica set
         run: apps/auth-gateway/tests/integration/run-account-lifecycle.sh
@@ -56,6 +59,10 @@ jobs:
         run: apps/paperbanana-api/tests/integration/run-admin-operations.sh
       - name: TokenDance encrypted recovery and payments with disposable Mongo
         run: bash apps/paperbanana-api/tests/integration/run-tokendance.sh
+      - name: Plus subscription reservation and budget with disposable Mongo
+        run: bash apps/auth-gateway/tests/integration/run-plus.sh
+      - name: Concurrent generation task isolation with disposable Mongo
+        run: bash apps/paperbanana-api/tests/integration/run-concurrent-tasks.sh
       - name: Install real plot and Office runtimes for Core tests
         run: bash .github/scripts/setup-core-test-runtimes.sh
       - run: pnpm --filter @paperbanana/paperbanana-api test
@@ -67,6 +74,7 @@ jobs:
       - run: pnpm --filter @paperbanana/benchmark-worker check
       - run: pnpm --filter @paperbanana/benchmark-worker build
       - run: node --test packages/api/src/*.test.js
+      - run: pnpm --filter @paperbanana/web check
       - run: pnpm --filter @paperbanana/web test
       - run: pnpm --filter @paperbanana/web build
       - run: pnpm --filter @paperbanana/miniprogram check
@@ -118,4 +126,42 @@ jobs:
           context: apps/plot-worker
           file: apps/plot-worker/Dockerfile
           push: false
+          load: true
+          platforms: linux/amd64
+          tags: paperbanana-plot-worker:ci
+      - name: Verify plot-worker unit tests inside image without network
+        run: >-
+          docker run --rm --init --platform linux/amd64 --network none
+          --mount "type=bind,src=${{ github.workspace }}/apps/plot-worker/tests,dst=/app/tests,readonly"
+          paperbanana-plot-worker:ci python -m unittest discover -s /app/tests -p 'test_*.py'
+
+  ecosystem-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/ecosystem-worker
+          file: apps/ecosystem-worker/Dockerfile
+          push: false
+          load: true
+          platforms: linux/amd64
+          tags: tuyan-ecosystem-worker:ci
+      - name: Verify ecosystem-worker pytest suite inside image
+        run: >-
+          docker run --rm --init --platform linux/amd64
+          --mount "type=bind,src=${{ github.workspace }}/apps/ecosystem-worker/tests,dst=/app/tests,readonly"
+          --mount "type=bind,src=${{ github.workspace }}/apps/ecosystem-worker/pytest.ini,dst=/app/pytest.ini,readonly"
+          tuyan-ecosystem-worker:ci sh -c
+          "pip install --no-cache-dir --target /tmp/pytest-deps pytest==8.3.5 pytest-asyncio==0.26.0 && PYTHONPATH=/tmp/pytest-deps:/app timeout -k 5 180 python -m pytest -c /app/pytest.ini -o cache_dir=/tmp/pytest-cache -v /app/tests"
+
+  hangzhou-deployer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Hangzhou production deployer unit tests
+        run: python3 -m unittest discover -s deploy/hangzhou/tests -p 'test_*.py'
       - run: python3 -m unittest discover -s apps/plot-worker/tests -p 'test_*.py'

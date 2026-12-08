@@ -1,6 +1,15 @@
 export const REFERENCE_PAGE_SIZE = 12
 export const REFERENCE_SELECTION_LIMIT = 10
 
+const LOCAL_REFERENCE_IMAGE = /^\/reference-library\/([A-Za-z0-9][A-Za-z0-9._-]*)\.png$/u
+
+// Bundled gallery PNGs have a small WebP twin built by
+// scripts/figures/build-reference-previews.mjs. Remote images have none.
+export function referenceThumbnailPath(localPreviewUrl) {
+  const match = LOCAL_REFERENCE_IMAGE.exec(String(localPreviewUrl || ''))
+  return match ? `/reference-library/previews/${match[1]}.webp` : ''
+}
+
 export function buildReferencePageRequest({ page = 1, query = '', visualCategory = '', figureGroup = '', researchDomain = '' } = {}) {
   return {
     scope: 'bench',

@@ -1,3 +1,4 @@
+import { isOfficialEgressHost } from './provider-route-policy.js'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { Agent, fetch as undiciFetch } from 'undici'
@@ -21,7 +22,6 @@ export interface UniversalTransportOptions {
   /** Existing controlled proxy egress; only exact audited official hosts may use it. */
   officialFetch?: (url: string, init: RequestInit) => Promise<Response>
 }
-const universalOfficialHosts = new Set(['api.openai.com', 'api.anthropic.com', 'api.x.ai', 'generativelanguage.googleapis.com', 'openrouter.ai', 'tokendance.space', 'ark.cn-beijing.volces.com', 'api.mistral.ai', 'api.together.ai', 'api.fireworks.ai', 'api.minimax.io'])
 
 export function universalPublicIp(address: string): boolean {
   if (isIP(address) === 4) {
@@ -92,7 +92,8 @@ export function createUniversalTransport(options: UniversalTransportOptions = {}
   return {
     async checkUrl(url, asset = false) { await checked(url, asset) },
     async request(input) {
-      if (input.kind === 'catalog' && (input.method !== 'GET' || input.body !== undefined)) throw new UniversalApiError('ENDPOINT_UNSAFE')
+      if (input.kind !== 'inference' && (input.method !== 'GET' || input.body !== undefined)) throw new UniversalApiError('ENDPOINT_UNSAFE')
+      const deadline = AbortSignal.any([AbortSignal.timeout(input.kind === 'inference' ? 180000 : 30000), ...(input.signal ? [input.signal] : [])])
       const { url, addresses } = await checked(input.url, input.kind === 'asset', input.kind === 'catalog')
       if (!Number.isSafeInteger(input.maxResponseBytes) || input.maxResponseBytes < 1 || input.maxResponseBytes > 128 * 1024 * 1024) throw new UniversalApiError('CONFIG_INVALID')
       const bodyBytes = typeof input.body === 'string' ? Buffer.byteLength(input.body) : input.body?.byteLength || 0
@@ -109,8 +110,8 @@ export function createUniversalTransport(options: UniversalTransportOptions = {}
         // Keep the URL hostname for both certificate verification and SNI; only DNS is pinned.
         rejectUnauthorized: true,
       } })
-      const init: any = { method: input.method, headers, ...(input.body === undefined ? {} : { body: input.body }), redirect: 'manual', signal: AbortSignal.any([AbortSignal.timeout(input.kind === 'inference' ? 180000 : 30000), ...(input.signal ? [input.signal] : [])]) }
-      const official = input.kind !== 'asset' && (universalOfficialHosts.has(url.hostname) || /^bedrock-runtime\.(us-east-1|us-east-2|us-west-2)\.amazonaws\.com$/.test(url.hostname) || /^[a-z0-9][a-z0-9-]{1,62}\.(?:openai\.azure\.com|services\.ai\.azure\.com)$/.test(url.hostname)) && options.officialFetch
+      const init: any = { method: input.method, headers, ...(input.body === undefined ? {} : { body: input.body }), redirect: 'manual', signal: deadline }
+      const official = input.kind !== 'asset' && isOfficialEgressHost(url.hostname) && options.officialFetch
       try {
         const response = official ? await options.officialFetch!(url.href, init) : await (options.fetch || undiciFetch as any)(url.href, { ...init, dispatcher })
         if (response.status >= 300 && response.status < 400) { await response.body?.cancel(); throw new UniversalApiError('ENDPOINT_UNSAFE', state, response.status) }

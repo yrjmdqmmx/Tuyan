@@ -20,6 +20,8 @@
 .tw-connection-dialog .tw-storage-option > input[type=radio] { appearance:auto; width:16px; height:16px; min-height:0; max-width:16px; padding:0; margin:2px 0 0; border:0; border-radius:50%; box-shadow:none; accent-color:var(--tw-accent); }
 .tw-connection-form .tw-storage-option strong { font-size:13px; font-weight:550; line-height:1.5; }
 .tw-connection-form .tw-storage-option small { font-size:12px; line-height:1.6; margin-top:3px; }
+.tw-connection-form .tw-storage-option small.tw-storage-warning { color:#8a5a12; }
+.tw-connection-form .tw-storage-option small.tw-storage-warning svg { display:inline-block; vertical-align:-2px; margin-right:4px; }
 .tw-connection-footer { flex:none; padding:16px 24px; border-top:1px solid var(--tw-border); background:white; border-radius:0 0 18px 18px; }
 .tw-connection-footer > div { display:flex; justify-content:flex-end; gap:10px; }
 .tw-connection-footer button { min-width:84px; min-height:40px; }
@@ -77,9 +79,6 @@
 .tw-catalog-filters, .tw-catalog-caption { flex-shrink:0; }
 .tw-catalog-scroll, .tw-model-connections { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-gutter:stable; padding:0 2px 8px; }
 .tw-catalog-scroll:focus-visible, .tw-catalog-rail:focus-visible { outline:2px solid #879e8c; outline-offset:-2px; }
-.tw-catalog-connection { display:flex; align-items:center; gap:8px; min-height:20px; font-size:10px; color:#7e897d; }
-.tw-catalog-connection > span { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.tw-model-management .tw-catalog-connection > button { font-size:10px; min-height:20px; padding:0 4px; }
 .tw-model-management .tw-catalog-caption > button { font-size:11px; min-height:0; padding:0; }
 .tw-catalog-filters { display:flex; gap:12px; }
 .tw-catalog-search { display:flex; flex:1; min-width:0; align-items:center; gap:10px; padding:0 12px; border:1px solid #e0e5dd; border-radius:10px; background:#fff; color:#7c877c; }
@@ -140,11 +139,9 @@
 .tw-catalog-add p { font-size:13px; line-height:1.8; }
 .tw-catalog-add > :is(label, .control-field) { display:grid; gap:8px; font-size:13px; margin:20px 0; }
 .tw-catalog-add :is(select, .ui-select) { width:100%; padding:10px; border:1px solid #dce2d7; border-radius:8px; background:#fff; color:inherit; }
-.tw-saved-models { margin-top:0; }
 .tw-model-management .tw-management-section { border:1px solid #e3e7df; border-radius:14px; padding:20px; margin:0 0 20px; }
 .tw-model-management .tw-management-section h3 { margin:0; }
 .tw-model-management .tw-management-section > .tw-muted { font-size:12px; margin:10px 0 18px; }
-.tw-model-management .tw-library-model .tw-catalog-logo { flex:0 0 34px; }
 /* Give the catalog the available workspace instead of a centered reading width. */
 .tw-main > .tw-page:has(.tw-model-management) { display:flex; min-height:0; overflow:hidden; padding:0 24px 8px; scrollbar-gutter:auto; }
 .tw-page > .tw-page-body:has(> .tw-model-management) { display:flex; flex:1; min-height:0; max-width:none; overflow:hidden; }

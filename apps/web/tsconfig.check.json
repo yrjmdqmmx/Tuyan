@@ -1,0 +1,60 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "skipLibCheck": true,
+    "types": [
+      "vite/client"
+    ]
+  },
+  "files": [
+    "src/lib/account.js",
+    "src/lib/agentAccess.js",
+    "src/lib/browserMaterials.js",
+    "src/lib/catalogCardFacts.js",
+    "src/lib/chunkRecovery.js",
+    "src/lib/github.js",
+    "src/lib/google.js",
+    "src/lib/jobArchive.js",
+    "src/lib/materials.js",
+    "src/lib/modelModalityIcons.js",
+    "src/lib/modelRouting.js",
+    "src/lib/referenceGallery.js",
+    "src/lib/runtimePolicy.js",
+    "src/lib/svgArc.js",
+    "src/lib/svgDocument.js",
+    "src/lib/svgDrafts.js",
+    "src/lib/svgInspector.js",
+    "src/lib/svgLayers.js",
+    "src/lib/svgObjects.js",
+    "src/lib/svgPath.js",
+    "src/lib/svgSelection.js",
+    "src/lib/svgTypography.js",
+    "src/lib/svgViewport.js",
+    "src/lib/watcha.js",
+    "src/lib/wechat.js",
+    "src/lib/workflowSettings.js",
+    "src/workspace/accountSettingsSections.js",
+    "src/workspace/generationProgress.js",
+    "src/workspace/tokenDanceLibrary.js",
+    "src/workspace/useComposerViewport.js",
+    "src/workspace/useImageAvailability.js",
+    "src/workspace/useWorkspaceAssetUrls.js",
+    "src/workspace/workspaceAssets.js",
+    "src/workspace/workspaceImageSize.js",
+    "src/workspace/workspaceProgress.js",
+    "src/workspace/workspaceResultAsset.js",
+    "src/workspace/workspaceState.js",
+    "src/workspace/workspaceSubmission.js"
+  ]
+}

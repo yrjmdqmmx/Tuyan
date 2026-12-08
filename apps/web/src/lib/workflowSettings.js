@@ -19,6 +19,7 @@ export function loadWorkflowSettings(storage) {
     storage ??= globalThis.localStorage ?? globalThis.window?.localStorage
     const saved = JSON.parse(storage?.getItem(STORAGE_KEY) || 'null')
     if (![1, 2].includes(saved?.version)) return {...DEFAULTS}
+    /** @type {{ numCandidates: number, maxCriticRounds: number }} */
     let counts = DEFAULTS
     try { counts = validateWorkflowCounts(saved) } catch { /* Invalid persisted counts cannot enter a new task. */ }
     return {...counts, visionMode: normalizeVisionMode(saved.visionMode ?? DEFAULTS.visionMode)}

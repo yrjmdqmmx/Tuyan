@@ -452,7 +452,7 @@
     "relativeRatioError": 0.11058823529411754,
     "originalSourcePreserved": true
   },
-  "evidenceDirectory": "/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live",
+  "evidenceDirectory": "<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live",
   "productionVerified": false,
   "tests": {
     "scoped": 17,

@@ -6,7 +6,7 @@
 
 还有优化空间，但现有证据不能给出可靠的提速百分比。SVG 与 PNG 的主要等待位置不同；新增目录型号也不代表它们更快。最值得优先验证的是重复上下文和过长的中间方案输出，先补细粒度计时，再做同配置对照。
 
-来源是杭州生产 Mongo 中两条已经完成的验收任务，仅投影读取状态、阶段时间、文本长度和调用元数据；没有重新运行任务或读取凭据。[本次只读时间元数据摘录](/Users/a1-6/.codex/artifacts/tuyan-hangzhou-catalog-v35-20261019/performance-timing-metadata.json)。配置与视觉验收见 [上一轮正式记录](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/docs/operations/2026-10-18-workspace-fixes.md)。
+来源是杭州生产 Mongo 中两条已经完成的验收任务，仅投影读取状态、阶段时间、文本长度和调用元数据；没有重新运行任务或读取凭据。[本次只读时间元数据摘录](<local-home>/.codex/artifacts/tuyan-hangzhou-catalog-v35-20261019/performance-timing-metadata.json)。配置与视觉验收见 [上一轮正式记录](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/docs/operations/2026-10-18-workspace-fixes.md)。
 
 | 项目 | PNG | SVG |
 |---|---:|---:|
@@ -39,12 +39,12 @@ PNG 的末段可进一步分为：首图至原页对照记录约 41.078 秒（�
 
 关键位置：
 
-- [规划和风格请求拼装](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:7217)
-- [共享任务上下文](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/packages/api/src/workflow-prompts.ts:10)
-- [SVG 生成、渲染和留存](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:6814)
-- [材料证据复用与重新验证](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/src/material-agent.ts:46)
-- [对象保存及账号生命周期保护](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:9480)
-- [阶段计时缺省行为](/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:9566)
+- [规划和风格请求拼装](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:7217)
+- [共享任务上下文](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/packages/api/src/workflow-prompts.ts:10)
+- [SVG 生成、渲染和留存](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:6814)
+- [材料证据复用与重新验证](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/src/material-agent.ts:46)
+- [对象保存及账号生命周期保护](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:9480)
+- [阶段计时缺省行为](<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/runtime/handler.ts:9566)
 
 ## 建议的后续顺序（均未实施）
 

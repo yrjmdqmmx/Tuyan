@@ -14,9 +14,9 @@ const RESOURCE_ICONS = {
 export default function ResourceLinks({ onNavigate, menu = false, id, onDismiss, page }) {
   const item = menu ? { role: 'menuitem', tabIndex: -1 } : {};
   return <nav id={id} className="tw-resource-links" role={menu ? 'menu' : undefined} aria-label="资源与帮助">
-    {RESOURCE_ENTRIES.map(({id:resourceId,name:label}) => {
+    {RESOURCE_ENTRIES.map(({id:resourceId,name:label,target}) => {
       const Icon = RESOURCE_ICONS[resourceId] || BookOpen;
-      return <button type="button" key={resourceId} {...item} aria-current={page === label ? 'page' : undefined} onClick={() => onNavigate(label)}>
+      return <button type="button" key={resourceId} {...item} aria-current={page === target.page ? 'page' : undefined} onClick={() => onNavigate(target.page)}>
         {resourceId === 'mini-program' ? <span className="tw-resource-icon tw-resource-wechat" aria-hidden="true"><img src={appPath('/brand/wechat-mark.svg')} alt="" /></span> : <Icon className="tw-resource-icon" size={17} aria-hidden="true" />}
         <span>{label}</span>
       </button>;

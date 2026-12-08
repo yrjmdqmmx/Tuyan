@@ -2,7 +2,7 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 const tokenDanceCatalog=JSON.parse(readFileSync(new URL('../../../config/tokendance/catalog.json',import.meta.url),'utf8'))
 import assert from 'node:assert/strict'
-import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 import {assertRemoved} from './helpers/catalog-retirements.js'
 import {THINKING_PROFILES} from '../../../packages/api/src/thinking-data.js'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'

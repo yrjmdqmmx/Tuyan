@@ -1,85 +1,38 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-const aspect_ratios_1 = require("../../utils/aspect-ratios");
-const model_presentation_1 = require("../../utils/model-presentation");
 const ui_settings_1 = require("../../utils/ui-settings");
 const tokendance_1 = require("../../utils/tokendance");
 const reference_upload_policy_1 = require("../../utils/reference-upload-policy");
-const model_presentation_2 = require("../../utils/model-presentation");
-const tokendance_2 = require("../../utils/tokendance");
 const provider_regions_1 = require("../../utils/provider-regions");
 const api_1 = require("../../utils/api");
 const constants_1 = require("../../utils/constants");
 const jobs_1 = require("../../utils/jobs");
 const media_1 = require("../../utils/media");
-const payload_1 = require("../../utils/payload");
 const api_keys_1 = require("../../utils/api-keys");
 const featured_templates_1 = require("../../utils/featured-templates");
 const model_registry_1 = require("../../utils/model-registry");
 const model_registry_store_1 = require("../../utils/model-registry-store");
 const model_routing_1 = require("../../utils/model-routing");
-const reference_files_1 = require("../../utils/reference-files");
 const reference_mode_1 = require("../../utils/reference-mode");
 const session_1 = require("../../utils/session");
-const DEFAULT_PROVIDER = constants_1.PROVIDERS[0];
-const PROVIDERS = (0, model_presentation_2.orderModelChannels)(constants_1.PROVIDERS.map(item => item.id)).map(id => constants_1.PROVIDERS.find(item => item.id === id));
+const index_helpers_1 = require("./index-helpers");
+const index_references_1 = require("./index-references");
 const DRAFT_STORAGE_KEY = 'paperbanana_mini_draft';
+const DEFAULT_MAIN_READS_IMAGES = (0, constants_1.mainModelCanReadImages)(constants_1.PROVIDERS[0].id, constants_1.PROVIDERS[0].mainModel);
 Component({
     data: {
         emptyObject: {},
         settingsPurpose: 'create',
         optimizationBusy: false, optimizationInputs: {},
         logoSrc: '/images/logo.png',
-        providers: PROVIDERS,
-        providerIndex: PROVIDERS.findIndex(item => item.id === DEFAULT_PROVIDER.id),
-        providerLabel: DEFAULT_PROVIDER.label,
-        providerMainModel: DEFAULT_PROVIDER.mainModel,
-        providerImageModel: DEFAULT_PROVIDER.imageModel,
-        providerGuideSteps: DEFAULT_PROVIDER.guideSteps,
-        mainModelOptions: DEFAULT_PROVIDER.mainModels,
-        mainModelIndex: (0, constants_1.getModelIndex)(DEFAULT_PROVIDER.mainModels, DEFAULT_PROVIDER.mainModel),
-        mainModelLabel: (0, constants_1.getModelLabel)(DEFAULT_PROVIDER.mainModels, DEFAULT_PROVIDER.mainModel),
-        imageModelOptions: DEFAULT_PROVIDER.imageModels,
-        imageModelIndex: (0, constants_1.getModelIndex)(DEFAULT_PROVIDER.imageModels, DEFAULT_PROVIDER.imageModel),
-        imageModelLabel: (0, constants_1.getModelLabel)(DEFAULT_PROVIDER.imageModels, DEFAULT_PROVIDER.imageModel),
-        referenceVisionModelOptions: DEFAULT_PROVIDER.visionModels,
-        referenceVisionModelIndex: (0, constants_1.getModelIndex)(DEFAULT_PROVIDER.visionModels, DEFAULT_PROVIDER.visionModel),
-        referenceVisionModelLabel: (0, constants_1.getModelLabel)(DEFAULT_PROVIDER.visionModels, DEFAULT_PROVIDER.visionModel),
-        configurationMode: 'simple',
         isAdvancedMode: false,
-        pipelineOptions: constants_1.PIPELINE_OPTIONS,
-        pipelineIndex: 0,
-        pipelineLabel: String(constants_1.PIPELINE_OPTIONS[0].label),
-        aspectRatioOptions: constants_1.ASPECT_RATIO_OPTIONS,
-        aspectRatioIndex: 0,
-        aspectRatioLabel: String(constants_1.ASPECT_RATIO_OPTIONS[0].label),
-        candidateOptions: constants_1.CANDIDATE_OPTIONS,
-        candidateIndex: 0,
-        candidateLabel: String(constants_1.CANDIDATE_OPTIONS[0].label),
-        criticRoundOptions: constants_1.CRITIC_ROUND_OPTIONS,
-        criticRoundIndex: 1,
-        criticRoundLabel: String(constants_1.CRITIC_ROUND_OPTIONS[1].label),
-        outputFormatOptions: constants_1.OUTPUT_FORMATS,
-        outputFormat: 'png',
-        outputFormatIndex: 0,
-        outputFormatLabel: constants_1.OUTPUT_FORMATS[0].label,
-        // 输出清晰度：1K 仅基础渲染；2K/4K 出图后自动精修放大。选项按 provider/图像模型过滤。
-        resolutionOptions: constants_1.RESOLUTION_OPTIONS.filter((option) => (0, constants_1.supportedResolutions)(DEFAULT_PROVIDER.id, DEFAULT_PROVIDER.imageModel).indexOf(option.value) >= 0),
-        resolutionIndex: 0,
-        imageSize: '1K',
-        imageSizeLabel: constants_1.RESOLUTION_OPTIONS.find((option) => option.value === '1K').label,
-        // 检索设置（专业模式）：上传参考图后锁为不检索
-        retrievalOptions: constants_1.RETRIEVAL_OPTIONS,
-        retrievalIndex: 0,
         retrievalSetting: 'none',
-        retrievalLabel: constants_1.RETRIEVAL_OPTIONS[0].label,
         manualReferenceIds: [],
         showReferenceLibrary: false,
         libraryTaskName: 'diagram',
         referenceImageModeOptions: constants_1.REFERENCE_IMAGE_MODES,
-        referenceImageMode: (0, reference_mode_1.defaultReferenceImageMode)((0, constants_1.mainModelCanReadImages)(DEFAULT_PROVIDER.id, DEFAULT_PROVIDER.mainModel)),
+        referenceImageMode: (0, reference_mode_1.defaultReferenceImageMode)(DEFAULT_MAIN_READS_IMAGES),
         referenceImages: [],
-        referenceImageCount: 0,
         referenceCanAddImage: true,
         referenceLimitHint: '', referenceSummary: '', referenceDetailsOpen: false,
         referenceProcessingHint: '',
@@ -88,15 +41,10 @@ Component({
         referenceModeCanSubmit: true,
         referenceNeedsVisionModel: false,
         shouldShowReferenceModeSelector: false,
-        canSelectMainModelDirect: (0, constants_1.mainModelCanReadImages)(DEFAULT_PROVIDER.id, DEFAULT_PROVIDER.mainModel),
+        canSelectMainModelDirect: DEFAULT_MAIN_READS_IMAGES,
         referenceUploadError: '',
         isUploadingReferences: false,
         isInspectingReferences: false,
-        mainModelName: DEFAULT_PROVIDER.mainModel,
-        imageModelName: DEFAULT_PROVIDER.imageModel,
-        referenceVisionModelName: DEFAULT_PROVIDER.visionModel,
-        apiKey: '',
-        apiKeyPlaceholder: DEFAULT_PROVIDER.keyPlaceholder,
         categories: constants_1.INFOGRAPHIC_CATEGORIES,
         categoryIndex: 0,
         categoryLabel: constants_1.INFOGRAPHIC_CATEGORIES[0].label,
@@ -105,7 +53,6 @@ Component({
         plotNote: constants_1.PLOT_NOTE,
         methodContent: constants_1.QUICK_START_EXAMPLES[0].methodContent,
         caption: constants_1.QUICK_START_EXAMPLES[0].caption,
-        quickStartExamples: constants_1.QUICK_START_EXAMPLES,
         featuredTemplates: (0, featured_templates_1.attachFeaturedTemplateImages)([]),
         featuredTemplatesLoading: true,
         registryReady: false,
@@ -138,14 +85,12 @@ Component({
     lifetimes: {
         attached() {
             var _a;
-            ;
             this.ownerId = ((_a = (0, session_1.getCurrentUser)()) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.ownerEpoch = 0;
             this.isPageVisible = true;
             this.restoreDraft();
-            const unsubscribe = (0, session_1.subscribeSession)((user) => {
+            this.unsubscribeSession = (0, session_1.subscribeSession)((user) => {
                 if (this.ownerId !== ((user === null || user === void 0 ? void 0 : user.id) || '')) {
-                    ;
                     this.ownerId = (user === null || user === void 0 ? void 0 : user.id) || '';
                     this.ownerEpoch++;
                     this.stopPolling();
@@ -158,9 +103,8 @@ Component({
                 });
                 this.refreshCanSubmit();
                 if (user && this.isPageVisible)
-                    void (0, tokendance_2.refreshTokenDanceConnection)().then(() => this.refreshCanSubmit());
+                    void (0, tokendance_1.refreshTokenDanceConnection)().then(() => this.refreshCanSubmit());
             });
-            this.unsubscribeSession = unsubscribe;
             const user = (0, session_1.getCurrentUser)();
             this.setData({
                 isLoggedIn: Boolean(user),
@@ -169,32 +113,26 @@ Component({
             });
             this.refreshCanSubmit();
             this.checkHealth();
-            const unsubscribeRegistry = (0, model_registry_store_1.subscribeModelRegistry)((state) => this.applyRegistryState(state));
-            this.unsubscribeRegistry = unsubscribeRegistry;
+            this.unsubscribeRegistry = (0, model_registry_store_1.subscribeModelRegistry)((state) => this.applyRegistryState(state));
             void (0, model_registry_store_1.loadModelRegistry)();
             void this.loadFeaturedTemplates();
         },
         detached() {
-            ;
+            var _a, _b;
             this.ownerEpoch++;
             this.detached = true;
             this.stopPolling();
-            const draftTimer = this.draftTimer;
-            if (draftTimer)
-                clearTimeout(draftTimer);
+            if (this.draftTimer)
+                clearTimeout(this.draftTimer);
             this.persistDraft();
-            const unsubscribe = this.unsubscribeSession;
-            if (unsubscribe)
-                unsubscribe();
-            const unsubscribeRegistry = this.unsubscribeRegistry;
-            if (unsubscribeRegistry)
-                unsubscribeRegistry();
+            (_a = this.unsubscribeSession) === null || _a === void 0 ? void 0 : _a.call(this);
+            (_b = this.unsubscribeRegistry) === null || _b === void 0 ? void 0 : _b.call(this);
         },
     },
     pageLifetimes: {
         show() {
             (0, tokendance_1.rememberWorkPage)('/pages/index/index');
-            void (0, tokendance_2.refreshTokenDanceConnection)().then(() => this.refreshCanSubmit());
+            void (0, tokendance_1.refreshTokenDanceConnection)().then(() => this.refreshCanSubmit());
             this.isPageVisible = true;
             // tabBar 页不销毁：回到本页时若任务未到终态则恢复轮询
             if (this.pollingTimer)
@@ -205,35 +143,24 @@ Component({
             }
         },
         hide() {
-            ;
             this.isPageVisible = false;
             this.stopPolling();
         },
     },
     methods: {
-        openTokenDance: tokendance_2.openTokenDance,
+        openTokenDance: tokendance_1.openTokenDance,
         restoreDraft() {
             try {
                 const draft = wx.getStorageSync(DRAFT_STORAGE_KEY);
                 if (!draft || typeof draft !== 'object')
                     return;
-                const categoryIndex = Number(draft.categoryIndex);
-                const category = constants_1.INFOGRAPHIC_CATEGORIES[Number.isInteger(categoryIndex) ? categoryIndex : 0] || constants_1.INFOGRAPHIC_CATEGORIES[0];
-                this.setData({
-                    categoryIndex: constants_1.INFOGRAPHIC_CATEGORIES.indexOf(category), categoryLabel: category.label, categoryDescription: category.description,
-                    isPlotCategory: category.id === constants_1.PLOT_CATEGORY_ID, libraryTaskName: category.id === constants_1.PLOT_CATEGORY_ID ? 'plot' : 'diagram',
-                    methodContent: typeof draft.methodContent === 'string' ? draft.methodContent.slice(0, 12000) : this.data.methodContent,
-                    caption: typeof draft.caption === 'string' ? draft.caption.slice(0, 1000) : this.data.caption,
-                    negativePrompt: typeof draft.negativePrompt === 'string' ? draft.negativePrompt.slice(0, 1000) : '',
-                    inputDirty: draft.inputDirty === true,
-                });
+                this.setData((0, index_helpers_1.restoredDraft)(draft, this.data));
             }
             catch { /* 损坏草稿忽略 */ }
         },
         schedulePersistDraft() {
-            const previous = this.draftTimer;
-            if (previous)
-                clearTimeout(previous);
+            if (this.draftTimer)
+                clearTimeout(this.draftTimer);
             this.draftTimer = setTimeout(() => this.persistDraft(), 300);
         },
         persistDraft() {
@@ -246,16 +173,15 @@ Component({
                 return;
             }
             const current = this.data.settings;
-            const settings = current.modelRoutes ? current : (0, ui_settings_1.readUiSettings)('create', defaultGenerationSettings(state.registry));
+            const settings = current.modelRoutes ? current : (0, ui_settings_1.readUiSettings)('create', (0, index_helpers_1.defaultGenerationSettings)(state.registry));
             this.setData({
                 registryReady: true,
                 registryVersion: state.registry.registryVersion,
                 registryError: state.error,
                 settings,
-                settingsSummary: formatSettingsSummary(settings),
-                settingsSummaryDetails: formatSettingsSummaryDetails(settings),
+                ...(0, index_helpers_1.settingsSummary)(settings, state.registry),
             });
-            this.syncLegacySettings(settings);
+            this.syncSettingsView(settings);
             this.refreshCanSubmit();
             this.schedulePersistDraft();
         },
@@ -276,7 +202,7 @@ Component({
                 return;
             }
             const settings = this.data.settings;
-            this.setData({ settingsPurpose: 'create', showGenerationSettings: true, apiKeysForSheet: (0, api_keys_1.getApiKeys)(), settingsExecutionRoles: this.createExecutionRoles(settings) });
+            this.setData({ settingsPurpose: 'create', showGenerationSettings: true, apiKeysForSheet: (0, api_keys_1.getApiKeys)(), settingsExecutionRoles: (0, index_helpers_1.executionRoles)((0, model_registry_store_1.getModelRegistryState)().registry, settings, this.data) });
         },
         closeGenerationSettings() { this.setData({ showGenerationSettings: false, credentialFocusProvider: '', apiKeysForSheet: {} }); },
         saveGenerationSettings(event) {
@@ -287,38 +213,23 @@ Component({
                 settings.retrievalSetting = 'none';
             this.setData({
                 settings,
-                settingsSummary: formatSettingsSummary(settings),
-                settingsSummaryDetails: formatSettingsSummaryDetails(settings),
+                ...(0, index_helpers_1.settingsSummary)(settings, (0, model_registry_store_1.getModelRegistryState)().registry),
                 manualReferenceIds: settings.retrievalSetting === 'manual' ? manualReferenceIds : [],
                 showGenerationSettings: false, credentialFocusProvider: '',
                 apiKeysForSheet: {},
             });
             (0, ui_settings_1.saveUiSettings)('create', settings);
-            this.syncLegacySettings(settings);
+            this.syncSettingsView(settings);
             this.refreshCanSubmit();
         },
         toggleReferenceDetails() { this.setData({ referenceDetailsOpen: !this.data.referenceDetailsOpen }); },
-        syncLegacySettings(settings) {
-            const main = settings.modelRoutes.main;
-            const image = settings.modelRoutes.image;
-            const vision = settings.modelRoutes.vision;
+        syncSettingsView(settings) {
             this.setData({
-                configurationMode: settings.configurationMode,
                 isAdvancedMode: settings.configurationMode === 'advanced',
-                mainModelName: main.modelId,
-                imageModelName: image.modelId,
-                referenceVisionModelName: vision.modelId,
-                outputFormat: settings.outputFormat,
-                imageSize: settings.imageSize,
                 retrievalSetting: settings.retrievalSetting,
                 showReferenceLibrary: settings.retrievalSetting === 'manual' && this.data.referenceImages.length === 0,
             });
             this.refreshReferenceModeState();
-        },
-        createExecutionRoles(settings) {
-            var _a;
-            const category = constants_1.INFOGRAPHIC_CATEGORIES[this.data.categoryIndex] || constants_1.INFOGRAPHIC_CATEGORIES[0];
-            return (0, model_routing_1.requiredCreateRouteRoles)({ imageRefineMode: (_a = (0, model_registry_1.findRegistryModel)((0, model_registry_store_1.getModelRegistryState)().registry, settings.modelRoutes.image.accessProvider, settings.modelRoutes.image.modelId)) === null || _a === void 0 ? void 0 : _a.capabilities.imageEditMode, modelRoutes: settings.modelRoutes, outputFormat: settings.outputFormat, taskName: category.id === constants_1.PLOT_CATEGORY_ID ? 'plot' : 'diagram', pipelineMode: settings.pipelineMode, retrievalSetting: settings.retrievalSetting, imageSize: settings.imageSize, referenceImages: this.data.referenceImages, referenceImageMode: this.data.referenceImageMode }, settings.maxCriticRounds);
         },
         onFeaturedTemplateApply(event) {
             const template = featured_templates_1.FEATURED_TEMPLATES.find((item) => item.id === event.detail.id);
@@ -339,143 +250,14 @@ Component({
             });
         },
         applyFeaturedTemplate(template) {
-            const categoryIndex = Math.max(0, constants_1.INFOGRAPHIC_CATEGORIES.findIndex((item) => item.id === template.category));
-            const category = constants_1.INFOGRAPHIC_CATEGORIES[categoryIndex];
             this.setData({
-                categoryIndex, categoryLabel: category.label, categoryDescription: category.description,
-                isPlotCategory: category.id === constants_1.PLOT_CATEGORY_ID, libraryTaskName: category.id === constants_1.PLOT_CATEGORY_ID ? 'plot' : 'diagram',
+                ...(0, index_helpers_1.categoryState)(constants_1.INFOGRAPHIC_CATEGORIES.findIndex((item) => item.id === template.category)),
                 methodContent: template.methodContent, caption: template.caption, negativePrompt: template.negativePrompt,
                 inputDirty: false, manualReferenceIds: [],
             });
             this.refreshCanSubmit();
             this.persistDraft();
             wx.showToast({ title: '模板已套用', icon: 'success' });
-        },
-        onProviderChange(event) {
-            const providerIndex = (0, constants_1.readPickerIndex)(event.detail.value, PROVIDERS.length);
-            const provider = PROVIDERS[providerIndex] || DEFAULT_PROVIDER;
-            this.setData({
-                providerIndex,
-                providerLabel: provider.label,
-                providerMainModel: provider.mainModel,
-                providerImageModel: provider.imageModel,
-                providerGuideSteps: provider.guideSteps,
-                mainModelOptions: provider.mainModels,
-                mainModelIndex: (0, constants_1.getModelIndex)(provider.mainModels, provider.mainModel),
-                mainModelLabel: (0, constants_1.getModelLabel)(provider.mainModels, provider.mainModel),
-                imageModelOptions: provider.imageModels,
-                imageModelIndex: (0, constants_1.getModelIndex)(provider.imageModels, provider.imageModel),
-                imageModelLabel: (0, constants_1.getModelLabel)(provider.imageModels, provider.imageModel),
-                referenceVisionModelOptions: provider.visionModels,
-                referenceVisionModelIndex: (0, constants_1.getModelIndex)(provider.visionModels, provider.visionModel),
-                referenceVisionModelLabel: (0, constants_1.getModelLabel)(provider.visionModels, provider.visionModel),
-                mainModelName: provider.mainModel,
-                imageModelName: provider.imageModel,
-                referenceVisionModelName: provider.visionModel,
-                referenceImageMode: (0, reference_mode_1.defaultReferenceImageMode)((0, constants_1.mainModelCanReadImages)(provider.id, provider.mainModel)),
-                apiKeyPlaceholder: provider.keyPlaceholder,
-            });
-            this.refreshResolutionOptions();
-            this.refreshReferenceModeState();
-            this.refreshCanSubmit();
-        },
-        switchConfigurationMode(event) {
-            const requestedMode = String(event.currentTarget.dataset.mode || 'simple');
-            const configurationMode = requestedMode === 'advanced' ? 'advanced' : 'simple';
-            const isAdvancedMode = configurationMode === 'advanced';
-            this.setData({
-                configurationMode,
-                isAdvancedMode,
-            });
-            this.refreshResolutionOptions();
-            this.refreshReferenceModeState();
-            this.refreshRetrievalState();
-            this.refreshCanSubmit();
-        },
-        onPipelineChange(event) {
-            const pipelineIndex = (0, constants_1.readPickerIndex)(event.detail.value, constants_1.PIPELINE_OPTIONS.length);
-            const option = constants_1.PIPELINE_OPTIONS[pipelineIndex];
-            this.setData({
-                pipelineIndex,
-                pipelineLabel: option.label,
-            });
-        },
-        onAspectRatioChange(event) {
-            const aspectRatioIndex = (0, constants_1.readPickerIndex)(event.detail.value, constants_1.ASPECT_RATIO_OPTIONS.length);
-            const option = constants_1.ASPECT_RATIO_OPTIONS[aspectRatioIndex];
-            this.setData({
-                aspectRatioIndex,
-                aspectRatioLabel: option.label,
-            });
-        },
-        onCandidateChange(event) {
-            const candidateIndex = (0, constants_1.readPickerIndex)(event.detail.value, constants_1.CANDIDATE_OPTIONS.length);
-            const option = constants_1.CANDIDATE_OPTIONS[candidateIndex];
-            this.setData({
-                candidateIndex,
-                candidateLabel: option.label,
-            });
-        },
-        onCriticRoundChange(event) {
-            const criticRoundIndex = (0, constants_1.readPickerIndex)(event.detail.value, constants_1.CRITIC_ROUND_OPTIONS.length);
-            const option = constants_1.CRITIC_ROUND_OPTIONS[criticRoundIndex];
-            this.setData({
-                criticRoundIndex,
-                criticRoundLabel: option.label,
-            });
-        },
-        onOutputFormatChange(event) {
-            const outputFormatIndex = (0, constants_1.readPickerIndex)(event.detail.value, constants_1.OUTPUT_FORMATS.length);
-            const option = constants_1.OUTPUT_FORMATS[outputFormatIndex] || constants_1.OUTPUT_FORMATS[0];
-            this.setData({
-                outputFormatIndex,
-                outputFormat: option.value,
-                outputFormatLabel: option.label,
-            });
-        },
-        onResolutionChange(event) {
-            const options = this.data.resolutionOptions;
-            const resolutionIndex = (0, constants_1.readPickerIndex)(event.detail.value, options.length);
-            const option = options[resolutionIndex] || options[0];
-            this.setData({
-                resolutionIndex,
-                imageSize: option.value,
-                imageSizeLabel: option.label,
-            });
-        },
-        // provider / 图像生成模型 / 模式切换时重算清晰度可选项；当前档位不被支持时收敛到第一档
-        refreshResolutionOptions() {
-            const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER;
-            const activeImageModel = this.data.isAdvancedMode
-                ? this.data.imageModelName.trim() || provider.imageModel
-                : provider.imageModel;
-            const supported = (0, constants_1.supportedResolutions)(provider.id, activeImageModel);
-            const resolutionOptions = constants_1.RESOLUTION_OPTIONS.filter((option) => supported.indexOf(option.value) >= 0);
-            let imageSize = this.data.imageSize;
-            if (supported.indexOf(imageSize) < 0) {
-                imageSize = supported[0];
-            }
-            const resolutionIndex = Math.max(0, resolutionOptions.findIndex((option) => option.value === imageSize));
-            const option = resolutionOptions[resolutionIndex] || resolutionOptions[0];
-            this.setData({
-                resolutionOptions,
-                resolutionIndex,
-                imageSize: option.value,
-                imageSizeLabel: option.label,
-            });
-        },
-        onRetrievalChange(event) {
-            if (this.data.referenceImageCount > 0)
-                return;
-            const retrievalIndex = (0, constants_1.readPickerIndex)(event.detail.value, constants_1.RETRIEVAL_OPTIONS.length);
-            const option = constants_1.RETRIEVAL_OPTIONS[retrievalIndex] || constants_1.RETRIEVAL_OPTIONS[0];
-            this.setData({
-                retrievalIndex,
-                retrievalSetting: option.value,
-                retrievalLabel: option.label,
-            });
-            this.refreshRetrievalState();
-            this.refreshCanSubmit();
         },
         refreshRetrievalState() {
             this.setData({
@@ -503,61 +285,12 @@ Component({
             this.setData({ manualReferenceIds: next });
             this.refreshCanSubmit();
         },
-        onMainModelChange(event) {
-            const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER;
-            const mainModelIndex = (0, constants_1.readPickerIndex)(event.detail.value, provider.mainModels.length);
-            const option = provider.mainModels[mainModelIndex] || provider.mainModels[0];
-            this.setData({
-                mainModelIndex,
-                mainModelLabel: option.label,
-                mainModelName: option.value,
-                // 参考图模式按固定能力重新派生（与 web 行为一致），之后仍可手动切换
-                referenceImageMode: (0, reference_mode_1.defaultReferenceImageMode)((0, constants_1.mainModelCanReadImages)(provider.id, option.value)),
-            });
-            this.refreshReferenceModeState();
-            this.refreshCanSubmit();
-        },
-        onImageModelChange(event) {
-            const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER;
-            const imageModelIndex = (0, constants_1.readPickerIndex)(event.detail.value, provider.imageModels.length);
-            const option = provider.imageModels[imageModelIndex] || provider.imageModels[0];
-            this.setData({
-                imageModelIndex,
-                imageModelLabel: option.label,
-                imageModelName: option.value,
-            });
-            this.refreshResolutionOptions();
-            this.refreshCanSubmit();
-        },
-        onReferenceVisionModelChange(event) {
-            const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER;
-            const referenceVisionModelIndex = (0, constants_1.readPickerIndex)(event.detail.value, provider.visionModels.length);
-            const option = provider.visionModels[referenceVisionModelIndex] || provider.visionModels[0];
-            this.setData({
-                referenceVisionModelIndex,
-                referenceVisionModelLabel: option.label,
-                referenceVisionModelName: option.value,
-            });
-            this.refreshCanSubmit();
-            this.schedulePersistDraft();
-        },
-        onApiKeyInput(event) {
-            this.setData({ apiKey: event.detail.value });
-            this.refreshCanSubmit();
-        },
         onCategoryChange(event) {
-            const categoryIndex = Number(event.detail.value || 0);
-            const category = constants_1.INFOGRAPHIC_CATEGORIES[categoryIndex] || constants_1.INFOGRAPHIC_CATEGORIES[0];
-            const isPlotCategory = category.id === constants_1.PLOT_CATEGORY_ID;
-            const libraryTaskName = isPlotCategory ? 'plot' : 'diagram';
+            const category = (0, index_helpers_1.categoryState)(Number(event.detail.value || 0));
             this.setData({
-                categoryIndex,
-                categoryLabel: category.label,
-                categoryDescription: category.description,
-                isPlotCategory,
-                libraryTaskName,
+                ...category,
                 // diagram/plot 是两个不同参考库，类别切换后清空已选，避免把错库的 id 发给后端
-                manualReferenceIds: libraryTaskName === this.data.libraryTaskName ? this.data.manualReferenceIds : [],
+                manualReferenceIds: category.libraryTaskName === this.data.libraryTaskName ? this.data.manualReferenceIds : [],
                 inputDirty: true,
             });
             this.refreshCanSubmit();
@@ -578,30 +311,6 @@ Component({
             this.refreshCanSubmit();
             this.schedulePersistDraft();
         },
-        applyExample(event) {
-            const exampleId = String(event.currentTarget.dataset.id || '');
-            const example = constants_1.QUICK_START_EXAMPLES.find((item) => item.id === exampleId);
-            if (!example)
-                return;
-            const categoryIndex = constants_1.INFOGRAPHIC_CATEGORIES.findIndex((item) => item.id === example.category);
-            const normalizedCategoryIndex = categoryIndex >= 0 ? categoryIndex : 0;
-            const category = constants_1.INFOGRAPHIC_CATEGORIES[normalizedCategoryIndex];
-            const isPlotCategory = category.id === constants_1.PLOT_CATEGORY_ID;
-            const libraryTaskName = isPlotCategory ? 'plot' : 'diagram';
-            this.setData({
-                categoryIndex: normalizedCategoryIndex,
-                categoryLabel: category.label,
-                categoryDescription: category.description,
-                isPlotCategory,
-                libraryTaskName,
-                manualReferenceIds: libraryTaskName === this.data.libraryTaskName ? this.data.manualReferenceIds : [],
-                methodContent: example.methodContent,
-                caption: example.caption,
-            });
-            this.refreshCanSubmit();
-            this.persistDraft();
-            wx.showToast({ title: '已填入案例', icon: 'success' });
-        },
         chooseReferenceFile() {
             if (!this.data.referenceCanAddImage || this.data.isSubmitting || this.data.isUploadingReferences || this.data.isInspectingReferences)
                 return;
@@ -618,16 +327,22 @@ Component({
                 },
             });
         },
+        // Remaining slots, or 0 after surfacing the limit.
+        remainingReferenceSlots() {
+            const maxCount = this.activeReferencePolicy().platform.maxCount;
+            const remaining = maxCount - this.data.referenceImages.length;
+            if (remaining <= 0)
+                this.setData({ referenceUploadError: `最多只能上传 ${maxCount} 张参考图。` });
+            return Math.max(0, remaining);
+        },
         chooseReferenceImages() {
             const epoch = this.ownerEpoch;
             const current = () => epoch === this.ownerEpoch && !this.detached;
             if (this.data.isSubmitting || this.data.isUploadingReferences || this.data.isInspectingReferences)
                 return;
-            const remaining = this.activeReferencePolicy().platform.maxCount - this.data.referenceImages.length;
-            if (remaining <= 0) {
-                this.setData({ referenceUploadError: `最多只能上传 ${this.activeReferencePolicy().platform.maxCount} 张参考图。` });
+            const remaining = this.remainingReferenceSlots();
+            if (!remaining)
                 return;
-            }
             wx.chooseMedia({
                 count: remaining,
                 mediaType: ['image'],
@@ -644,47 +359,33 @@ Component({
                         for (const [index, file] of res.tempFiles.entries()) {
                             const path = file.tempFilePath;
                             const size = Number(file.size || 0);
-                            let mimeType = (0, reference_files_1.mimeTypeFromPath)(path);
-                            if (constants_1.REFERENCE_IMAGE_LIMITS.mimeTypes.indexOf(mimeType) < 0) {
-                                error = '参考图仅支持 PNG、JPG、WebP 或 SVG。';
+                            const checked = (0, index_references_1.precheckImage)(path, size, this.activeReferencePolicy().platform.maxBytes);
+                            if (checked.error !== undefined) {
+                                error = checked.error;
                                 continue;
                             }
-                            if (!size || size > this.activeReferencePolicy().platform.maxBytes) {
-                                error = `单张参考图不能超过 ${this.activeReferencePolicy().platform.maxBytes / 1024 / 1024}MiB。`;
-                                continue;
-                            }
-                            let dimensions = {};
+                            let info;
                             try {
-                                dimensions = await new Promise((resolve, reject) => wx.getImageInfo({ src: path, success: resolve, fail: reject }));
+                                info = await new Promise((resolve, reject) => wx.getImageInfo({ src: path, success: resolve, fail: reject }));
                             }
                             catch {
                                 error = '无法读取图片尺寸，请重新导出静态图片。';
                                 continue;
                             }
-                            const type = String(dimensions.type || '').toLowerCase();
-                            if (type)
-                                mimeType = type === 'jpg' || type === 'jpeg' ? 'image/jpeg' : `image/${type}`;
-                            if (!['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) {
-                                error = '请使用 PNG、JPG 或 WebP 静态图片。';
-                                continue;
-                            }
-                            accepted.push((0, reference_files_1.buildReferenceImage)({
-                                width: dimensions.width, height: dimensions.height,
-                                id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
-                                path,
-                                filename: (0, reference_files_1.filenameFromPath)(path, accepted.length + this.data.referenceImages.length + 1, mimeType),
-                                mimeType,
-                                size,
-                            }));
+                            const picked = (0, index_references_1.acceptImage)(path, size, checked.mimeType, info, index, accepted.length + this.data.referenceImages.length + 1);
+                            if (picked.image)
+                                accepted.push(picked.image);
+                            else
+                                error = picked.error;
                         }
                         if (current())
                             this.appendReferenceImages(accepted, error);
                     }
                     finally {
-                        if (!current())
-                            return;
-                        this.setData({ isInspectingReferences: false });
-                        this.refreshCanSubmit();
+                        if (current()) {
+                            this.setData({ isInspectingReferences: false });
+                            this.refreshCanSubmit();
+                        }
                     }
                 },
             });
@@ -693,11 +394,9 @@ Component({
             const epoch = this.ownerEpoch;
             if (this.data.isSubmitting || this.data.isUploadingReferences || this.data.isInspectingReferences)
                 return;
-            const remaining = this.activeReferencePolicy().platform.maxCount - this.data.referenceImages.length;
-            if (remaining <= 0) {
-                this.setData({ referenceUploadError: `最多只能上传 ${this.activeReferencePolicy().platform.maxCount} 张参考图。` });
+            const remaining = this.remainingReferenceSlots();
+            if (!remaining)
                 return;
-            }
             wx.chooseMessageFile({
                 count: remaining,
                 type: 'file',
@@ -708,59 +407,35 @@ Component({
                     const accepted = [];
                     let error = '';
                     res.tempFiles.forEach((file, index) => {
-                        const path = String(file.path || '');
-                        const size = Number(file.size || 0);
-                        const filename = (0, reference_files_1.sanitizeLocalFilename)(String(file.name || ''), path, accepted.length + this.data.referenceImages.length + 1, 'image/svg+xml');
-                        const mimeType = (0, reference_files_1.normalizeReferenceFileMimeType)('image/svg+xml', filename);
-                        if (!path || mimeType !== 'image/svg+xml') {
-                            error = '请选择 .svg 文件。';
-                            return;
-                        }
-                        if (!size || size > this.activeReferencePolicy().platform.maxSvgBytes) {
-                            error = `单张参考图不能超过 ${this.activeReferencePolicy().platform.maxSvgBytes / 1024 / 1024}MiB。`;
-                            return;
-                        }
-                        accepted.push((0, reference_files_1.buildReferenceImage)({
-                            id: `${Date.now()}-svg-${index}-${Math.random().toString(36).slice(2, 8)}`,
-                            path,
-                            filename,
-                            mimeType,
-                            size,
-                        }));
+                        const picked = (0, index_references_1.acceptSvg)(file, index, accepted.length + this.data.referenceImages.length + 1, this.activeReferencePolicy().platform.maxSvgBytes);
+                        if (picked.image)
+                            accepted.push(picked.image);
+                        else
+                            error = picked.error;
                     });
                     this.appendReferenceImages(accepted, error);
                 },
             });
         },
-        appendReferenceImages(accepted, error) {
-            if (accepted.length) {
-                const referenceImages = [...this.data.referenceImages, ...accepted].slice(0, this.activeReferencePolicy().platform.maxCount);
-                this.setData({
-                    referenceImages,
-                    referenceImageCount: referenceImages.length,
-                    referenceCanAddImage: referenceImages.length < this.activeReferencePolicy().platform.maxCount,
-                    referenceUploadError: error,
-                });
-                this.refreshReferenceModeState();
-                this.refreshRetrievalState();
-                this.refreshCanSubmit();
-            }
-            else if (error) {
-                this.setData({ referenceUploadError: error });
-            }
-        },
-        removeReferenceImage(event) {
-            const id = String(event.currentTarget.dataset.id || '');
-            const referenceImages = this.data.referenceImages.filter((image) => image.id !== id);
+        setReferenceImages(referenceImages, referenceUploadError) {
             this.setData({
                 referenceImages,
-                referenceImageCount: referenceImages.length,
                 referenceCanAddImage: referenceImages.length < this.activeReferencePolicy().platform.maxCount,
-                referenceUploadError: '',
+                referenceUploadError,
             });
             this.refreshReferenceModeState();
             this.refreshRetrievalState();
             this.refreshCanSubmit();
+        },
+        appendReferenceImages(accepted, error) {
+            if (accepted.length)
+                this.setReferenceImages([...this.data.referenceImages, ...accepted].slice(0, this.activeReferencePolicy().platform.maxCount), error);
+            else if (error)
+                this.setData({ referenceUploadError: error });
+        },
+        removeReferenceImage(event) {
+            const id = String(event.currentTarget.dataset.id || '');
+            this.setReferenceImages(this.data.referenceImages.filter((image) => image.id !== id), '');
         },
         previewReferenceImage(event) {
             const path = String(event.currentTarget.dataset.path || '');
@@ -785,36 +460,30 @@ Component({
             this.refreshCanSubmit();
         },
         activeReferencePolicy() {
-            var _a;
+            var _a, _b;
             const settings = this.data.settings;
             const mode = this.data.referenceNeedsVisionModel ? 'vision' : 'main';
-            const registry = (0, model_registry_store_1.getModelRegistryState)().registry;
-            return (0, reference_upload_policy_1.activeReferenceUploadPolicy)(registry === null || registry === void 0 ? void 0 : registry.referenceUpload, (_a = settings.modelRoutes) === null || _a === void 0 ? void 0 : _a[mode]);
+            return (0, reference_upload_policy_1.activeReferenceUploadPolicy)((_a = (0, model_registry_store_1.getModelRegistryState)().registry) === null || _a === void 0 ? void 0 : _a.referenceUpload, (_b = settings.modelRoutes) === null || _b === void 0 ? void 0 : _b[mode]);
         },
         refreshReferenceModeState() {
-            var _a;
             const settings = this.data.settings;
-            const mainRoute = (_a = settings.modelRoutes) === null || _a === void 0 ? void 0 : _a.main;
-            const mainEntry = mainRoute && this.data.registryReady
-                ? (0, model_registry_1.findRegistryModel)((0, model_registry_store_1.getModelRegistryState)().registry, mainRoute.accessProvider, mainRoute.modelId)
-                : null;
-            const mainCanRead = Boolean(mainEntry && (mainEntry.inputModalities.includes('image') || mainEntry.capabilities.referenceImages === true));
+            const hasReferenceImages = this.data.referenceImages.length > 0;
             const modeState = (0, reference_mode_1.buildReferenceModeState)({
-                hasReferenceImages: this.data.referenceImages.length > 0,
+                hasReferenceImages,
                 isAdvancedMode: this.data.isAdvancedMode,
                 requestedMode: this.data.referenceImageMode,
-                mainModelCanRead: mainCanRead,
+                mainModelCanRead: (0, index_helpers_1.mainModelReadsImages)(this.data.registryReady ? (0, model_registry_store_1.getModelRegistryState)().registry : null, settings),
             });
             this.setData({
                 referenceModeCanSubmit: modeState.referenceModeCanSubmit,
-                referenceModeNote: this.data.referenceImages.length ? modeState.referenceModeNote : '',
-                shouldShowReferenceModeSelector: this.data.referenceImages.length > 0 && modeState.shouldShowReferenceModeSelector,
+                referenceModeNote: hasReferenceImages ? modeState.referenceModeNote : '',
+                shouldShowReferenceModeSelector: hasReferenceImages && modeState.shouldShowReferenceModeSelector,
                 canSelectMainModelDirect: modeState.canSelectMainModelDirect,
                 referenceNeedsVisionModel: modeState.needsVisionModel,
             });
             const policy = this.activeReferencePolicy();
             this.setData({
-                referenceSummary: `PNG / JPG / WebP / SVG · 最多 ${policy.maxCount} 张 · 单张 ${(0, reference_upload_policy_1.referenceBytesLabel)(policy.platform.maxBytes)}（SVG ${(0, reference_upload_policy_1.referenceBytesLabel)(policy.platform.maxSvgBytes)}）· 合计 ${(0, reference_upload_policy_1.referenceBytesLabel)(policy.platform.maxTotalBytes)}`,
+                referenceSummary: (0, index_helpers_1.referenceSummary)(policy),
                 referenceLimitHint: (0, reference_upload_policy_1.referencePolicyHint)(policy),
                 referenceProcessingHint: (0, reference_upload_policy_1.referenceProcessingHint)(policy),
                 referenceSelectionIssue: (0, reference_upload_policy_1.referenceUploadSelectionError)(this.data.referenceImages, policy),
@@ -840,17 +509,8 @@ Component({
             this.refreshCanSubmit();
             let preparedUploads = [];
             try {
-                const files = references.map((image) => ({
-                    clientId: `${image.id}:original`,
-                    role: 'original',
-                    filename: image.filename,
-                    mimeType: image.mimeType,
-                    size: image.size,
-                }));
-                const prepared = await (0, api_1.requestJson)({
-                    action: 'prepareReferenceUpload',
-                    files,
-                });
+                const files = references.map((image) => ({ clientId: `${image.id}:original`, role: 'original', filename: image.filename, mimeType: image.mimeType, size: image.size }));
+                const prepared = await (0, api_1.requestJson)({ action: 'prepareReferenceUpload', files });
                 preparedUploads = prepared.uploads || [];
                 check();
                 const uploadMap = new Map(preparedUploads.map((upload) => [upload.clientId, upload]));
@@ -866,13 +526,7 @@ Component({
                     const upload = uploadMap.get(`${image.id}:original`);
                     if (!upload)
                         throw new Error('参考图上传结果缺少原图记录。');
-                    return {
-                        filename: image.filename,
-                        mimeType: image.mimeType,
-                        size: image.size,
-                        objectKey: upload.objectKey,
-                        uploadToken: upload.uploadToken,
-                    };
+                    return { filename: image.filename, mimeType: image.mimeType, size: image.size, objectKey: upload.objectKey, uploadToken: upload.uploadToken };
                 });
                 await (0, api_1.requestJson)({ action: 'finalizeReferenceUpload', uploads: uploaded });
                 check();
@@ -947,13 +601,6 @@ Component({
                 this.setData({ isSubmitting: false, error: '当前型号仅支持图像编辑，请在精修中使用或更换生图模型。' });
                 return;
             }
-            const category = constants_1.INFOGRAPHIC_CATEGORIES[this.data.categoryIndex] || constants_1.INFOGRAPHIC_CATEGORIES[0];
-            const mainRoute = settings.modelRoutes.main;
-            const mainEntry = (0, model_registry_1.findRegistryModel)(registry, mainRoute.accessProvider, mainRoute.modelId);
-            const mainCanRead = Boolean(mainEntry && (mainEntry.inputModalities.includes('image') || mainEntry.capabilities.referenceImages === true));
-            const activeReferenceImageMode = settings.configurationMode === 'advanced'
-                ? this.data.referenceImageMode
-                : (0, reference_mode_1.defaultReferenceImageMode)(mainCanRead);
             this.setData({
                 isSubmitting: true,
                 error: '',
@@ -969,30 +616,7 @@ Component({
             } };
             try {
                 // Validate the complete selection before creating any upload. Replace descriptors with server-issued ones below.
-                const uploadedReferenceImages = this.data.referenceImages.map(image => ({ filename: image.filename, mimeType: image.mimeType, size: image.size, objectKey: '', uploadToken: '' }));
-                const payload = (0, payload_1.buildCreateJobPayload)({
-                    configurationMode: settings.configurationMode,
-                    providerRegions: settings.providerRegions,
-                    provider: mainRoute.accessProvider,
-                    registry,
-                    modelRoutes: settings.modelRoutes,
-                    apiKeys: (0, api_keys_1.getApiKeys)(),
-                    categoryId: category.id,
-                    categoryLabel: category.label,
-                    methodContent: this.data.methodContent,
-                    caption: this.data.caption,
-                    negativePrompt: this.data.negativePrompt,
-                    outputFormat: settings.outputFormat,
-                    imageSize: settings.imageSize,
-                    referenceImageMode: activeReferenceImageMode,
-                    uploadedReferenceImages,
-                    pipelineMode: settings.pipelineMode,
-                    retrievalSetting: settings.retrievalSetting,
-                    manualReferenceIds: this.data.manualReferenceIds,
-                    aspectRatio: settings.aspectRatio,
-                    numCandidates: settings.numCandidates,
-                    maxCriticRounds: settings.maxCriticRounds,
-                });
+                const payload = (0, index_helpers_1.createJobPayload)(registry, settings, (0, api_keys_1.getApiKeys)(), this.data);
                 payload.referenceImages = await this.uploadReferencesForJob();
                 if (!current())
                     return;
@@ -1039,13 +663,14 @@ Component({
             if (this.pollingRequest === key)
                 return;
             this.pollingRequest = key;
+            const stale = () => jobId !== this.data.currentJobId || epoch !== this.ownerEpoch || this.detached;
             try {
                 const data = await (0, api_1.requestJson)({
                     action: 'getJob',
                     jobId,
                 });
                 // 在途响应可能晚于新任务提交落地：只接受当前任务的响应，避免旧任务覆盖状态/误停新轮询
-                if (jobId !== this.data.currentJobId || epoch !== this.ownerEpoch || this.detached)
+                if (stale())
                     return;
                 const job = (0, jobs_1.normalizeJob)(data.job);
                 this.setData({
@@ -1060,7 +685,7 @@ Component({
                 }
             }
             catch (error) {
-                if (jobId !== this.data.currentJobId || epoch !== this.ownerEpoch || this.detached)
+                if (stale())
                     return;
                 this.setData({ error: (0, api_1.formatError)(error) });
             }
@@ -1072,15 +697,13 @@ Component({
         startPolling(jobId) {
             this.stopPolling();
             this.loadJob(jobId);
-            const timer = setInterval(() => {
+            this.pollingTimer = setInterval(() => {
                 this.loadJob(jobId);
             }, 3000);
-            this.pollingTimer = timer;
         },
         stopPolling() {
-            const timer = this.pollingTimer;
-            if (timer)
-                clearInterval(timer);
+            if (this.pollingTimer)
+                clearInterval(this.pollingTimer);
             this.pollingTimer = undefined;
         },
         previewImage(event) {
@@ -1109,11 +732,6 @@ Component({
             }
             (0, media_1.saveImageToAlbum)(url);
         },
-        copyJobId() {
-            if (!this.data.currentJobId)
-                return;
-            wx.setClipboardData({ data: this.data.currentJobId });
-        },
         openJobDetail() {
             if (!this.data.currentJobId)
                 return;
@@ -1134,45 +752,20 @@ Component({
             this.setData({ settingsPurpose: 'optimize', showGenerationSettings: true, apiKeysForSheet: (0, api_keys_1.getApiKeys)(), settingsExecutionRoles: ['main'] });
         },
         refreshCanSubmit() {
-            var _a;
-            this.setData({ optimizationInputs: { methodContent: this.data.methodContent, caption: this.data.caption, negativePrompt: this.data.negativePrompt } });
-            const settings = this.data.settings;
-            if (!this.data.registryReady || !settings.modelRoutes) {
+            const data = this.data;
+            this.setData({ optimizationInputs: { methodContent: data.methodContent, caption: data.caption, negativePrompt: data.negativePrompt } });
+            const settings = data.settings;
+            if (!data.registryReady || !settings.modelRoutes) {
                 this.setData({ canSubmit: false, submitHint: '模型目录尚未就绪，请重试读取目录。', missingCredentialProvider: '' });
                 return;
             }
-            const hasManualReferences = settings.configurationMode !== 'advanced' ||
-                this.data.referenceImages.length > 0 ||
-                settings.retrievalSetting !== 'manual' ||
-                this.data.manualReferenceIds.length > 0;
-            const category = constants_1.INFOGRAPHIC_CATEGORIES[this.data.categoryIndex] || constants_1.INFOGRAPHIC_CATEGORIES[0];
-            const roles = (0, model_routing_1.requiredCreateRouteRoles)({
-                modelRoutes: settings.modelRoutes,
-                imageRefineMode: (_a = (0, model_registry_1.findRegistryModel)((0, model_registry_store_1.getModelRegistryState)().registry, settings.modelRoutes.image.accessProvider, settings.modelRoutes.image.modelId)) === null || _a === void 0 ? void 0 : _a.capabilities.imageEditMode,
-                outputFormat: settings.outputFormat,
-                taskName: category.id === constants_1.PLOT_CATEGORY_ID ? 'plot' : 'diagram',
-                pipelineMode: settings.pipelineMode,
-                retrievalSetting: settings.retrievalSetting,
-                imageSize: settings.imageSize,
-                referenceImages: this.data.referenceImages,
-                referenceImageMode: this.data.referenceImageMode,
-            }, settings.maxCriticRounds);
+            const roles = (0, index_helpers_1.executionRoles)((0, model_registry_store_1.getModelRegistryState)().registry, settings, data);
             const apiKeys = (0, provider_regions_1.selectRegionApiKeys)((0, api_keys_1.getApiKeys)(), settings.providerRegions);
-            const missingProviders = (0, model_routing_1.uniqueProvidersForRoles)(settings.modelRoutes, roles).filter(provider => { var _a; return provider === 'tokendance' ? !(0, tokendance_2.hasTokenDanceConnection)() : !((_a = apiKeys[provider]) === null || _a === void 0 ? void 0 : _a.trim()); });
-            const hasRequiredKeys = missingProviders.length === 0;
-            const canSubmit = Boolean(hasRequiredKeys &&
-                this.data.methodContent.trim().length >= 20 &&
-                this.data.caption.trim().length >= 3 &&
-                this.data.negativePrompt.length <= 1000 &&
-                (settings.outputFormat === 'svg' || Boolean(settings.imageSize)) &&
-                hasManualReferences &&
-                this.data.referenceModeCanSubmit &&
-                !this.data.referenceSelectionIssue &&
-                !this.data.isUploadingReferences &&
-                !this.data.isInspectingReferences &&
-                !this.data.isSubmitting && !this.data.optimizationBusy);
-            const submitHint = missingProviders.length ? missingProviders.map(provider => (model_presentation_1.MODEL_CHANNEL_LABELS[provider] || provider) + (provider === 'tokendance' ? ' 未连接账户授权' : ' 缺少 API Key')).join('；') : !hasManualReferences ? '请至少选择一个手动参考案例。' : this.data.methodContent.trim().length < 20 ? '请填写至少 20 字研究方法。' : this.data.caption.trim().length < 3 ? '请填写至少 3 字目标图注。' : this.data.referenceSelectionIssue || (!this.data.referenceModeCanSubmit ? '请检查参考图处理方式。' : '请等待当前操作完成，并检查输出参数。');
-            this.setData({ canSubmit, submitHint, missingCredentialProvider: missingProviders[0] || '' });
+            const missingProviders = (0, model_routing_1.uniqueProvidersForRoles)(settings.modelRoutes, roles).filter(provider => { var _a; return provider === 'tokendance' ? !(0, tokendance_1.hasTokenDanceConnection)() : !((_a = apiKeys[provider]) === null || _a === void 0 ? void 0 : _a.trim()); });
+            this.setData((0, index_helpers_1.submitState)(settings, missingProviders, {
+                ...data,
+                busy: data.isUploadingReferences || data.isInspectingReferences || data.isSubmitting || data.optimizationBusy,
+            }));
         },
         onOptimizerVisibility(event) { this.setData({ optimizationOpen: event.detail.open }); },
         onLibraryVisibility(event) { this.setData({ libraryDetailOpen: event.detail.open }); },
@@ -1186,12 +779,8 @@ Component({
             this.setData({ showAuthPanel: false });
         },
         onAuthed() {
-            void (0, tokendance_2.refreshTokenDanceConnection)().then(() => this.refreshCanSubmit());
+            void (0, tokendance_1.refreshTokenDanceConnection)().then(() => this.refreshCanSubmit());
             this.setData({ showAuthPanel: false });
-        },
-        async signOut() {
-            await (0, session_1.signOut)();
-            wx.showToast({ title: '已退出', icon: 'success' });
         },
         openFeedbackPanel() {
             this.setData({ showFeedbackPanel: true });
@@ -1204,39 +793,3 @@ Component({
         },
     },
 });
-function defaultGenerationSettings(registry) {
-    var _a, _b;
-    const simpleProvider = registry.providers.tokendance ? 'tokendance' : 'bailian';
-    const routes = (0, model_routing_1.providerDefaultRoutes)(simpleProvider, registry);
-    if (simpleProvider === 'tokendance' && ((_a = registry.providers.tokendance) === null || _a === void 0 ? void 0 : _a.models.some(model => model.id === 'seedream-5.0-pro' && model.selectable && model.roles.includes('image'))))
-        routes.image = { accessProvider: simpleProvider, modelId: 'seedream-5.0-pro' };
-    const resolutions = (_b = (0, model_registry_1.findRegistryModel)(registry, routes.image.accessProvider, routes.image.modelId)) === null || _b === void 0 ? void 0 : _b.capabilities.resolutions;
-    return {
-        configurationMode: 'simple',
-        simpleProvider,
-        modelRoutes: routes,
-        outputFormat: 'png',
-        imageSize: (resolutions === null || resolutions === void 0 ? void 0 : resolutions.includes('1K')) ? '1K' : (resolutions === null || resolutions === void 0 ? void 0 : resolutions[0]) || '',
-        aspectRatio: 'auto',
-        pipelineMode: 'planner_critic',
-        retrievalSetting: 'none',
-        numCandidates: 1,
-        maxCriticRounds: 1,
-    };
-}
-function formatSettingsSummary(settings) {
-    const routes = settings.modelRoutes;
-    const registry = (0, model_registry_store_1.getModelRegistryState)().registry;
-    const label = (role) => { var _a; return ((_a = (0, model_registry_1.findRegistryModel)(registry, routes[role].accessProvider, routes[role].modelId)) === null || _a === void 0 ? void 0 : _a.label) || routes[role].modelId; };
-    const textRoute = routes.main.accessProvider === routes.vision.accessProvider && routes.main.modelId === routes.vision.modelId ? `主 / 识图 ${label('main')}` : `主 ${label('main')} · 识图 ${label('vision')}`;
-    return `图像 ${label('image')} · ${textRoute}`;
-}
-function formatSettingsSummaryDetails(settings) {
-    const pipelineLabels = { planner_critic: '规划器 + 评审器', full: '完整流程', vanilla: '基础生成' };
-    const retrievalLabels = { none: '不检索', auto: '自动检索', random: '随机参考', manual: '手动参考' };
-    return [
-        `${settings.aspectRatio === 'auto' ? '自动比例' : settings.aspectRatio} · ${settings.outputFormat.toUpperCase()}${settings.outputFormat === 'png' ? ` · ${(0, aspect_ratios_1.resolutionLabel)(settings.imageSize)}` : ''}`,
-        `${pipelineLabels[settings.pipelineMode] || settings.pipelineMode} · ${retrievalLabels[settings.retrievalSetting] || settings.retrievalSetting}`,
-        `${settings.numCandidates} 张候选 · ${settings.maxCriticRounds} 轮评审`,
-    ];
-}

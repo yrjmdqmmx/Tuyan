@@ -2,7 +2,7 @@
 
 ## 范围与基线
 
-- 独立工作树：`/Users/a1-6/.codex/worktrees/tuyan-benchmark-evidence-read/paperbanana（tuyan）`，分支 `codex/tuyan-benchmark-evidence-read`。
+- 独立工作树：`<local-home>/.codex/worktrees/tuyan-benchmark-evidence-read/paperbanana（tuyan）`，分支 `codex/tuyan-benchmark-evidence-read`。
 - 从当时杭州生产代码 `e3c2a9d8e0ee207ac1ad313142007eaf964433e3` 建立，仅修改科学排行榜公开证据读取调度；不包含开发工作区其他未发布改动。
 - 发布前 Core 镜像：`tuyan-core-hangzhou:e3c2a9d8e0ee`，镜像 ID `sha256:ebd72e8cc1dfd48bc53969ac24448c72ce67bcadd909e3be777c67ed5a899678`。独立诊断阶段未替换服务或写入生产数据；后续经用户授权发布，见下方记录。
 

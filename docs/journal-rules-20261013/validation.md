@@ -19,9 +19,9 @@
 
 ## 验证环境与结果
 
-有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
+有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
 
-Node `24.13.0`，npm `11.6.2`。本地证据目录：`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation`。以下日志均相对此目录。
+Node `24.13.0`，npm `11.6.2`。本地证据目录：`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation`。以下日志均相对此目录。
 
 |层次|结果|覆盖与证据|
 |---|---|---|

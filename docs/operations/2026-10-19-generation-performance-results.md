@@ -67,4 +67,4 @@ PNG 材料读取与保存跨度合计 1.572 秒；SVG 材料读取、两次本�
 
 最终 CI 39191450905 成功：Core 1523/1523、Web 1013/1013、Benchmark Worker 200/200，Gateway 173 项通过 / 1 项既有跳过；类型、构建、镜像预检及双域名发布通过。服务端版本固定、加密恢复、旧版提示词兼容、上下文保全、计时并发隔离/上限、异常不重发、材料及评审矩阵均有回归覆盖。测试失败和修正历史见双域名发布记录，不把早先失败日志当成功证据。
 
-证据目录：/Users/a1-6/.codex/artifacts/tuyan-production-catalog-performance-20261019。benchmark-manifest.json 记录 SHA / 任务 / 设置；before-png.json、after-png.json、before-svg.json、after-svg.json 为脱敏服务器最终记录；comparison-summary.json 为可重算汇总；comparison-method.md 为方法边界；after-svg.svg 与 after-svg-browser.png、after-png-browser.png 为交付核验。浏览器截图只证明可见结果，不替代完整质量评估。
+证据目录：<local-home>/.codex/artifacts/tuyan-production-catalog-performance-20261019。benchmark-manifest.json 记录 SHA / 任务 / 设置；before-png.json、after-png.json、before-svg.json、after-svg.json 为脱敏服务器最终记录；comparison-summary.json 为可重算汇总；comparison-method.md 为方法边界；after-svg.svg 与 after-svg-browser.png、after-png-browser.png 为交付核验。浏览器截图只证明可见结果，不替代完整质量评估。

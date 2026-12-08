@@ -1,4 +1,3 @@
-.model-role-settings { min-width: 0; }
 .thinking-status { grid-column: 1 / -1; min-width: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .thinking-status p { margin: 5px 0 0; }
 .thinking-status-badge { display: inline-block; max-width: 100%; padding: 2px 8px; border: 1px solid var(--hairline); border-radius: 6px; color: var(--ink-soft); background: var(--surface, #fff); }
@@ -23,11 +22,7 @@
 .thinking-help-content { position: absolute; z-index: 4; right: 0; top: 32px; width: 270px; max-width: 100%; padding: 12px 14px; border: 1px solid #cfdbce; border-radius: 10px; background: #fbfdf8; color: var(--ink-soft); box-shadow: 0 8px 24px #213c2420; font-size: 12px; line-height: 1.7; }
 .thinking-help-content p { margin: 0; }
 .thinking-help-content p + p { margin-top: 6px; }
-.simple-model-summary { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 11px; background: #f7f9f3; }
-.simple-model-summary > span { color: var(--muted); font-size: 12px; }
-.simple-model-summary > strong { font-size: 14px; color: var(--ink-soft); overflow-wrap: anywhere; }
-.model-role-settings + .model-role-settings { margin-top: 2px; }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .thinking-control :is(input, :is(select, .ui-select)) { min-height: 44px; font-size: 16px; }
   .thinking-control-label { margin-bottom: 4px; font-size: 13px; }
   .thinking-help > summary { min-width: 44px; min-height: 44px; }

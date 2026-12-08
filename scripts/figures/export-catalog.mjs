@@ -28,7 +28,7 @@ await writeFile(path.join(out,'catalog.md'),md)
 let legacy='# 历史类别与 OpenAcad 候选映射\n\n旧任务保留原字段；不能无证据地把综合类别推断为具体图型。旧任务重开时，历史统计图须选择具体图型并补结构化数据。\n\n|旧名称或 ID|新 ID|处理|\n|---|---|---|\n'
 for(const [old,id] of Object.entries(LEGACY_CATEGORIES))legacy+=`|${old}|${id||'未推断'}|${id?'别名/稳定 ID 兼容':'保留历史含义，新增任务需明确选择'}|\n`
 const mappings=JSON.parse(await readFile(path.join(out,'openacad-mapping.json'),'utf8'))
-legacy+='\n## OpenAcad '+mappings.length+' 项逐项映射\n\n本地来源 `/Users/a1-6/Documents/ChatGPT/OpenAcad/docs/acceptance/templates.csv`。模板映射不表示移植了它的渲染器或分析方法。\n\n|模板|基础图型|变体或分析配置|\n|---|---|---|\n'
+legacy+='\n## OpenAcad '+mappings.length+' 项逐项映射\n\n来源为 OpenAcad 验收模板映射清单（`openacad-mapping.json`）。模板映射不表示移植了它的渲染器或分析方法。\n\n|模板|基础图型|变体或分析配置|\n|---|---|---|\n'
 for(const m of mappings)legacy+=`|${m.sourceLabel} (${m.sourceTemplateId})|${m.figureTypeId}|${m.configuration||'基础'}|\n`
 await writeFile(path.join(out,'mapping.md'),legacy)
 let refs='# 论文参考案例与许可核查索引\n\n完整逐图记录见 [reference-register.json](reference-register.json)，含原图/预览路径与 SHA256、原始图注 XML、全体作者、期刊、年份、DOI、图号/子图、许可正文、用途许可、署名、修改记录、分类边界、不可迁移的内容。\n\n'

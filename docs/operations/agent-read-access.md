@@ -80,4 +80,4 @@ Authorization: Bearer <由客户端凭据库注入>
 
 Grokbot 如果在隔离虚拟机运行，需要使用宿主 Mac 的终端工具调用该路径；不要误把虚拟机的同名路径视为宿主文件。也可通过其私密凭据导入机制连接远程 MCP。实际连接仍应由客户端运行 doctor 或 tools/list 验证。
 
-当前接入文件位于 Owner Mac 的 `/Users/a1-6/.config/tuyan-ops/grokbot-20261101/`：`CONNECT.txt` 是给 Agent 的指令，`mcp-settings.json` 含私密认证头，禁止回显。该目录的 `tuyan-ops-client.py doctor` 已通过线上自检。现有数据库权限不提供全局 serverStatus，health 对该分项返回不可用；不影响账户/任务汇总、队列、进程和主机数据各自的可用性。
+当前接入文件位于 Owner Mac 的 `<local-home>/.config/tuyan-ops/grokbot-20261101/`：`CONNECT.txt` 是给 Agent 的指令，`mcp-settings.json` 含私密认证头，禁止回显。该目录的 `tuyan-ops-client.py doctor` 已通过线上自检。现有数据库权限不提供全局 serverStatus，health 对该分项返回不可用；不影响账户/任务汇总、队列、进程和主机数据各自的可用性。

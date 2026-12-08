@@ -2,6 +2,7 @@ import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMateria
 import { createHistoryReader, readAccountHistory } from './workspaceHistory.js';
 import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
 import { newWorkspace, uid, taskHasContent, hasRequirements } from './workspaceState.js';
+import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
 
 export const LEGACY_WORKSPACE_KEY = 'tuyan.workspace-ui-preview.v1';
 export const ORIGINAL_SCOPE = 'workspace-ui-preview:local';
@@ -32,7 +33,19 @@ export function readLegacy(storage = globalThis.localStorage) {
 // Three-way merge at editable fields and stable entity IDs. Derived execution
 // observations never become user conflicts. Local navigation is projected last.
 const clone = value => value === undefined ? undefined : structuredClone(value);
-const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+// Structural equality with JSON semantics for absent/undefined keys. Shared
+// subtrees short-circuit, and the first difference stops the walk.
+function same(a,b) {
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  if(Array.isArray(a)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!same(a[i],b[i]))return false;return true;}
+  let keys=0;
+  for(const k in a){if(!Object.hasOwn(a,k)||a[k]===undefined)continue;keys++;if(!same(a[k],b[k]))return false;}
+  for(const k in b)if(Object.hasOwn(b,k)&&b[k]!==undefined)keys--;
+  return keys===0;
+}
+const inlineResults = state => versionsOf(state||{tasks:[]}).some(v=>isInlineResult(v.url));
+export const PERSIST_DEBOUNCE_MS = 400, PERSIST_MAX_WAIT_MS = 2000;
 function conflictId(task) {
   // Stable across retries/tabs; two independent 64-bit hashes over canonical data.
   const source=comparable(task);let a=14695981039346656037n,b=7809847782465536322n;
@@ -163,7 +176,7 @@ export function importBrowserDrafts(account, guest) {
   const tasks = guest.tasks.filter(taskHasContent).map(t=>({ ...structuredClone(t), id: uid(), automaticTitle: false }));
   return tasks.length ? { ...account, selectedTaskId: tasks[0].id, tasks: [...tasks, ...account.tasks] } : account;
 }
-export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch }) {
+export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, assets = null }) {
   const base = baseUrl.replace(/\/$/,'') + '/api/workspace';
   const request = async (path, method = 'GET', body, signal) => {
     const response = await fetcher(base+path, { method, credentials:'include', cache:'no-store', headers: { 'X-Workspace-Account': userId, ...(body ? {'Content-Type':'application/json'} : {}) }, ...(body ? {body:JSON.stringify(body)} : {}), signal: signal || AbortSignal.timeout(20000) });
@@ -179,10 +192,18 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch })
     const out = structuredClone(state);
     for (const v of versionsOf(out)) {
       if (v.resultId || v.history) continue;
-      if (!v.url?.startsWith(`data:image/${v.format==='png'?'png':'svg+xml'}`)) throw Error('此结果还不能同步，请先保留本机副本。');
+      const type = `image/${v.format==='png'?'png':'svg+xml'}`;
+      if (!v.url?.startsWith(`data:${type}`) && !(isAssetRef(v.url) && assets)) throw Error('此结果还不能同步，请先保留本机副本。');
       if (!resultCache.has(v.url)) {
-        const split = v.url.indexOf(','), header = v.url.slice(0,split), content = v.url.slice(split+1);
-        const base64 = header.endsWith(';base64') ? content : bytesToBase64(new TextEncoder().encode(decodeURIComponent(content)));
+        let base64;
+        if (isAssetRef(v.url)) {
+          const stored = await assets.read(v.url).catch(() => null);
+          if (stored?.type !== type) throw Error('此结果还不能同步，请先保留本机副本。');
+          base64 = stored.base64;
+        } else {
+          const split = v.url.indexOf(','), header = v.url.slice(0,split), content = v.url.slice(split+1);
+          base64 = header.endsWith(';base64') ? content : bytesToBase64(new TextEncoder().encode(decodeURIComponent(content)));
+        }
         resultCache.set(v.url, (await request('/results','POST',{format:v.format,base64,taskId:out.tasks.find(t=>versionsOf({tasks:[t]}).some(item=>item===v))?.id})).resultId);
       }
       v.resultId = resultCache.get(v.url);
@@ -233,10 +254,18 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch })
 }
 
 export class WorkspaceSyncController {
-  constructor({cache,key,client,legacy=readLegacy,notify=()=>{},broadcast=()=>{},recoveryId,restoreId,purgeLocal}) {
-    Object.assign(this,{cache,key,client,legacy,notify,broadcast,recoveryId,restoreId,purgeLocal});
-    this.purgedLocally='';this.state=null;this.base=null;this.cacheBase=null;this.revision=0;this.cacheRevision=0;this.queue=Promise.resolve();this.disposed=false;this.blocked=false;this.running=false;this.generation=0;this.importedGuest=false;this.notice='';
+  constructor({cache,key,client,legacy=readLegacy,notify=()=>{},broadcast=()=>{},recoveryId,restoreId,purgeLocal,assets=null}) {
+    Object.assign(this,{cache,key,client,legacy,notify,broadcast,recoveryId,restoreId,purgeLocal,assets});
+    this.purgedLocally='';this.state=null;this.persistTimer=null;this.persistDue=null;this.draining=false;this.base=null;this.cacheBase=null;this.revision=0;this.cacheRevision=0;this.queue=Promise.resolve();this.disposed=false;this.blocked=false;this.running=false;this.generation=0;this.importedGuest=false;this.notice='';
   }
+  // The canonical fingerprint of the current state is computed at most once per
+  // state object; every reassignment invalidates it.
+  get state(){return this.current;}
+  set state(value){this.current=value;this.fingerprint=undefined;}
+  stateKey(){return this.fingerprint??=comparable(this.current);}
+  matchesBase(){return !!this.base&&this.stateKey()===comparable(this.base);}
+  // A disposed controller may still finish one pending draft write.
+  get stopped(){return this.disposed&&!this.draining;}
   emit(status,error='') {
     this.status=status;this.error=error;
     const count=this.state?.tasks.filter(t=>t.syncConflict&&!t.deleted).length||0;
@@ -254,27 +283,52 @@ export class WorkspaceSyncController {
       this.emit('local');await this.persist();if(this.client&&!this.blocked)this.schedule(0);
     }catch(error){this.blocked=true;this.emit('error',error.message);}
   }
-  setState(update) {
+  // High-frequency draft edits may defer the local write; structural changes
+  // (tasks, runs, results, deletion) still persist immediately.
+  setState(update,{deferPersist=false}={}) {
     if(!this.state||this.disposed)return;
     const updateState=typeof update==='function'?update(this.state):update;
     const next=applyTaskDeletions(updateState,deletionMarkers(this.state,updateState));
     if(next===this.state||same(next,this.state))return;
-    const contentChanged=!equal(next,this.state);this.state=next;
+    const key=comparable(next),contentChanged=key!==this.stateKey();this.state=next;this.fingerprint=key;
     if(contentChanged)this.generation++;
     this.emit(this.blocked?'error':contentChanged?'saving':this.status,this.error);
-    void this.persist();if(contentChanged)this.schedule();
+    if(deferPersist)this.persistSoon();else void this.persist();
+    if(contentChanged)this.schedule();
+  }
+  persistSoon(delay=PERSIST_DEBOUNCE_MS) {
+    if(this.disposed)return;
+    const now=Date.now();this.persistDue??=now+PERSIST_MAX_WAIT_MS;
+    clearTimeout(this.persistTimer);
+    this.persistTimer=setTimeout(()=>{this.persistTimer=null;void this.persist();},Math.max(0,Math.min(delay,this.persistDue-now)));
+  }
+  get persistPending(){return this.persistTimer!==null;}
+  // Move inline result images to the asset store before any snapshot write.
+  // A failed asset write keeps the legacy inline data instead of blocking drafts.
+  async externalizeAssets() {
+    if(!this.assets)return;
+    const inline=new Set();
+    for(const s of [this.state,this.base,this.cacheBase])for(const v of versionsOf(s||{tasks:[]}))if(isInlineResult(v.url))inline.add(v.url);
+    if(!inline.size)return;
+    const refs=new Map();
+    for(const url of inline){try{refs.set(url,await this.assets.put(url));}catch{/* keep inline */}}
+    if(!refs.size||this.stopped)return;
+    this.state=replaceResultUrls(this.state,refs);this.base=replaceResultUrls(this.base,refs);this.cacheBase=replaceResultUrls(this.cacheBase,refs);
+    this.emit(this.status,this.error);
   }
   async backup() {
     if(this.recoveryId&&this.cache.backup)await this.cache.backup(`${this.key}:tab:${this.recoveryId}`,clone({state:this.state,base:this.base,revision:this.revision,cacheBase:this.cacheBase,cacheRevision:this.cacheRevision,importedGuest:this.importedGuest}));
   }
   persist() {
+    clearTimeout(this.persistTimer);this.persistTimer=null;this.persistDue=null;
     const write=async()=>{
-      if(!this.state||this.disposed)return;
+      if(!this.state||this.stopped)return;
       try {
+        await this.externalizeAssets();if(this.stopped)return;
         // Independent per-document recovery is durable before any merge/CAS retry.
         await this.backup();
         for(let attempt=0;attempt<12;attempt++) {
-          const latest=await this.cache.read(this.key);if(this.disposed)return;
+          const latest=await this.cache.read(this.key);if(this.stopped)return;
           if(latest&&latest.cacheRevision!==this.cacheRevision) {
             this.state=mergeWorkspaces(this.cacheBase,this.state,latest.state).state;
             if(latest.revision>=this.revision){this.base=latest.base;this.revision=latest.revision;}
@@ -284,13 +338,14 @@ export class WorkspaceSyncController {
           const deletionKey=JSON.stringify(this.state.purgedTasks||[]);
           if(this.purgeLocal&&deletionKey!==this.purgedLocally){await this.purgeLocal(this.state);this.purgedLocally=deletionKey;}
           this.base=applyTaskDeletions(this.base,this.state.purgedTasks);this.cacheBase=applyTaskDeletions(this.cacheBase,this.state.purgedTasks);
+          if(inlineResults(this.state)||inlineResults(this.base)){await this.externalizeAssets();if(this.stopped)return;}
           const snapshot=clone({state:this.state,base:this.base,revision:this.revision,importedGuest:this.importedGuest});
           const previous=this.cacheRevision;
           try {
             this.cacheRevision=await this.cache.write(this.key,previous,snapshot);this.cacheBase=clone(snapshot.state);this.blocked=false;
             await this.backup();
             if(this.cacheRevision!==previous)this.broadcast({key:this.key,cacheRevision:this.cacheRevision});
-            if(!this.running&&this.status!=='error')this.emit(this.client?(this.base&&equal(this.state,this.base)?'synced':'pending'):'local');
+            if(!this.running&&this.status!=='error')this.emit(this.client?(this.matchesBase()?'synced':'pending'):'local');
             return;
           }catch(error){if(error.code!=='LOCAL_CONFLICT')throw error;}
         }
@@ -316,26 +371,27 @@ export class WorkspaceSyncController {
     return this.inFlight;
   }
   async performSync(background) {
-    let quiet=background&&this.status==='synced'&&this.base&&equal(this.state,this.base);
+    let quiet=background&&this.status==='synced'&&this.matchesBase();
     if(!quiet)this.emit('syncing');
     try {
       if(!quiet||this.blocked)await this.persist();if(this.blocked||this.disposed)return;
       for(let attempt=0;attempt<6;attempt++) {
         const remote=await this.client.get(quiet?this.revision:undefined);if(this.disposed)return;
 
-        if(!remote.deletionPending&&(remote.unchanged&&equal(this.state,this.base)||quiet&&remote.revision===this.revision&&equal(this.state,this.base)))return;
+        if(!remote.deletionPending&&(remote.unchanged&&this.matchesBase()||quiet&&remote.revision===this.revision&&this.matchesBase()))return;
         // A revision-only reply may race with typing. We already have its base.
         const hydrated=remote.unchanged?this.base:await this.client.hydrate(remote.state,this.state);if(this.disposed)return;
         if(remote.revision<this.revision){quiet=false;continue;}
         this.state=mergeWorkspaces(this.base,this.state,hydrated).state;this.base=hydrated;this.revision=remote.revision;
         this.emit('syncing');await this.persist();if(this.blocked||this.disposed)return;
         if(remote.deletionPending)throw Error('任务已移除，服务器文件清理仍在重试，请稍后同步确认。');
-        if(this.base&&equal(this.state,this.base)){this.emit('synced');return;}
+        if(this.matchesBase()){this.emit('synced');return;}
         const snapshot=clone(this.state),expected=this.revision;
         const wire=await this.client.wire(snapshot);if(this.disposed)return;
         const wireVersions=versionsOf(wire),snapshotVersions=versionsOf(snapshot);
         const ids=new Map(snapshotVersions.map((v,i)=>[v.id,wireVersions[i].resultId]).filter(([,id])=>id));
         for(const v of [...versionsOf(this.state),...snapshotVersions])if(ids.has(v.id))v.resultId=ids.get(v.id);
+        this.fingerprint=undefined;
         let saved;
         try{saved=await this.client.put(expected,wire);}catch(error){if(error.status===409&&error.message==='WORKSPACE_CONFLICT'){quiet=false;continue;}throw error;}
         if(this.disposed)return;
@@ -343,7 +399,7 @@ export class WorkspaceSyncController {
         // A broadcast can advance the shared base while an older PUT is in flight.
         if(saved.revision>=this.revision){this.revision=saved.revision;this.base=acknowledged;}
         await this.persist();if(this.blocked)return;
-        const clean=equal(this.state,this.base);this.emit(clean?'synced':'pending');if(!clean)this.schedule(200);return;
+        const clean=this.matchesBase();this.emit(clean?'synced':'pending');if(!clean)this.schedule(200);return;
       }
       this.emit('pending');this.schedule(300);
     }catch(error){if(this.disposed)return;this.emit('error',error.status===401?'登录已过期，本机草稿已保留；请重新登录后同步。':error.message);if(!error.status||error.status>=500)this.schedule(5000);}
@@ -369,11 +425,14 @@ export class WorkspaceSyncController {
     } finally {this.deleting=false;}
   }
   async flush(){await this.persist();if(this.blocked)throw Error('草稿尚未安全保存，请先导出备份再退出。');}
-  dispose(){this.disposed=true;clearTimeout(this.timer);}
-}
-function bytesToBase64(bytes) {
-  let value=''; for (let i=0;i<bytes.length;i+=8192) value+=String.fromCharCode(...bytes.subarray(i,i+8192));
-  return btoa(value);
+  dispose(){
+    // A deferred draft write still reaches local storage, without notifying the
+    // unmounted view or starting account sync.
+    const pending=this.persistPending&&this.state&&!this.blocked;
+    if(pending){this.draining=true;void this.persist().finally(()=>{this.draining=false;});}
+    else{clearTimeout(this.persistTimer);this.persistTimer=null;}
+    this.disposed=true;clearTimeout(this.timer);
+  }
 }
 
 function scrubSnapshot(snapshot,markers=[]) {
@@ -397,6 +456,13 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
           for(const field of ['state','base','cacheBase']){const state=row.key===key||row.key.startsWith(key+':tab:')?applyTaskDeletions(row[field],markers):row[field];for(const t of state?.tasks||[])for(const id of taskMaterialIds(t))ids.add(id);}c.continue();};r.onerror=()=>reject(r.error);
       });
     },
+    async assetRefs(key,markers){
+      const d=await db();return new Promise((resolve,reject)=>{
+        const refs=new Set(),r=d.transaction('snapshots').objectStore('snapshots').openCursor();
+        r.onsuccess=()=>{const c=r.result;if(!c){resolve(refs);return;}const row=c.value;
+          for(const field of ['state','base','cacheBase']){const state=row.key===key||row.key.startsWith(key+':tab:')?applyTaskDeletions(row[field],markers):row[field];for(const v of versionsOf(state||{tasks:[]}))if(isAssetRef(v.url))refs.add(v.url);}c.continue();};r.onerror=()=>reject(r.error);
+      });
+    },
     async read(key) { const d=await db(); return new Promise((resolve,reject)=>{const r=d.transaction('snapshots').objectStore('snapshots').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);}); },
     async backup(key,value) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots'), root=key.split(':tab:')[0], r=store.get(root);r.onsuccess=()=>store.put({...scrubSnapshot(value,r.result?.state?.purgedTasks),key});tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(Error('本机恢复草稿保存失败，请保持页面打开。'));}); },
     async write(key, expected, value) {
@@ -405,7 +471,9 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
         const r=s.get(key); r.onsuccess=()=>{
           const previous=r.result;
           value=scrubSnapshot(value,deletionMarkers(previous?.state,value.state));
-          const sameContent=previous && equal(previous.state,value.state) && equal(previous.base,value.base) && previous.revision===value.revision && previous.importedGuest===value.importedGuest;
+          // Content-equal snapshots still rewrite once to move legacy inline images out.
+          const migrating=previous && !inlineResults(value.state) && !inlineResults(value.base) && (inlineResults(previous.state) || inlineResults(previous.base));
+          const sameContent=previous && !migrating && equal(previous.state,value.state) && equal(previous.base,value.base) && previous.revision===value.revision && previous.importedGuest===value.importedGuest;
           // A stale tab may renew signed URLs or browse a different version without
           // conflicting. The current writer still persists its own view for reload.
           if(sameContent){revision=previous.cacheRevision;return;}

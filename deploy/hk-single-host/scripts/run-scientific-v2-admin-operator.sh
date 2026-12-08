@@ -58,7 +58,7 @@ worker_image="$(read_env_value "$deploy_env" PAPERBANANA_BENCH_WORKER_IMAGE)"
 [[ "${core_image##*@sha256:}" == "$expected_core_digest" && "${worker_image##*@sha256:}" == "$expected_worker_digest" ]] || exit 1
 [[ "$(git -C "$repo_root" rev-parse --verify HEAD)" == "$expected_sha" ]] || exit 1
 git -C "$repo_root" diff --quiet "$expected_sha" -- \
-  .github/workflows/run-scientific-v2-admin-operator.yml \
+  deploy/retired-workflows/run-scientific-v2-admin-operator.yml \
   deploy/hk-single-host/scripts/run-scientific-v2-admin-operator.sh || exit 1
 
 snapshot="$(mktemp /tmp/paperbanana-scientific-v2-admin-input.XXXXXXXXXXXX)"

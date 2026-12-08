@@ -6,9 +6,8 @@ import '../components/plus.css';
 import PhoneBindingPanel from '../components/PhoneBindingPanel.jsx';
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useCallback, useState } from 'react';
-import { Check, ChevronRight, HardDrive, Languages, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { ChevronRight, HardDrive, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { defaultAvatarUrl, AUTH_BASE_DEFAULT } from '../config.js';
-import { useAppLocale } from '../components/BenchmarkLocale.jsx';
 import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WatchaIdentityPanel from '../components/WatchaIdentityPanel.jsx';
 import '../components/watcha.css';
@@ -20,10 +19,9 @@ import './account-settings.css';
 import DrawingActivity from './DrawingActivity.jsx';
 import './account-profile.css';
 
-const SECTION_ICONS = { profile: UserRound, account: ShieldCheck, storage: HardDrive, language: Languages };
+const SECTION_ICONS = { profile: UserRound, account: ShieldCheck, storage: HardDrive };
 
 export default function WorkspaceAccountPage({ isAdmin = false, preview = false, account, sync, state, models, onExport, onOpenTask, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
-  const { locale, setLocale } = useAppLocale();
   const [localSection,setLocalSection]=useState(null);
   const selectedSection = section === undefined ? localSection : section;
   const page = selectedSection || 'profile';
@@ -63,7 +61,6 @@ export default function WorkspaceAccountPage({ isAdmin = false, preview = false,
     <section className="tw-management-section"><h3>TokenDance 模型授权</h3><TokenDancePanel controller={models.tokenDance}/></section>
     <section className="tw-management-section"><h3>隐私</h3><div className="tw-action-row"><a href="/privacy-policy.html" target="_blank" rel="noreferrer">隐私政策</a><a href="/terms-of-service.html" target="_blank" rel="noreferrer">服务条款</a></div></section>
       </div>
-      <section hidden={page!=='language'} aria-label="语言设置"><h2 className="tw-settings-title">语言</h2><p className="tw-muted">选择界面显示语言</p><div className="tw-language-options" role="group" aria-label="界面语言">{[['zh-CN','简体中文'],['en','English']].map(([value,label])=><button type="button" key={value} lang={value} aria-pressed={locale===value} onClick={()=>setLocale(value)}><span>{label}</span>{locale===value&&<Check size={20} aria-hidden="true"/>}</button>)}</div></section>
       <div hidden={page!=='storage'}><WorkspaceStoragePage key={userId||'guest'} userId={userId} apiBase={apiBase} active={page==='storage'} onOpenTask={onOpenTask}/>
     <section className="tw-management-section"><h3>任务同步与本机备份</h3><p role="status">{sync.error || sync.saveStatus}</p><dl className="tw-account-facts"><div><dt>当前工作区</dt><dd>{state.tasks.length} 个任务 · {versions.filter(v => v.format === 'png').length} 个 PNG 版本 · {versions.filter(v => v.format === 'svg').length} 个 SVG 版本</dd></div><div><dt>同步内容</dt><dd>任务需求、分支、普通／专业设置、模型引用、执行快照和已保存结果</dd></div><div><dt>原材料</dt><dd>仅保存在当前浏览器。其他设备可查看任务和结果，需要原件执行时再提示补传。</dd></div><div><dt>当前服务</dt><dd>{preview ? '正式图研账号认证；任务与模型库保存在本机服务。' : '任务、设置、模型库和已保存版本随当前图研账号同步。'}</dd></div></dl><div className="tw-action-row">{account.user && <button onClick={sync.retry}>重新同步</button>}{sync.canImport && <button onClick={sync.importGuest}>将此浏览器草稿加入当前账号</button>}<button onClick={onExport}>导出本机备份</button></div></section>
       </div>

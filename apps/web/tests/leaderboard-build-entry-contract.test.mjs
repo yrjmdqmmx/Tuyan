@@ -65,6 +65,22 @@ test('every leaderboard deep-link entry boots the shared React route resolver', 
     } else {
       assert.match(html, /<title>图研 Tuyan Benchmark · 科研图示生成与编辑模型基准评测<\/title>/u)
     }
-    assert.match(html, /<script type="module" src="\/src\/main\.jsx"><\/script>/u)
+    assert.match(html, /<script type="module" src="\/src\/publicEntry\.jsx"><\/script>/u)
+    assert.doesNotMatch(html, /src="\/src\/main\.jsx"/u)
   }
+})
+
+test('public pages boot the light public entry; only the task workspace boots main.jsx', () => {
+  for (const relativePath of ['changelog/index.html', 'bench/index.html']) {
+    assert.match(readFileSync(new URL(`../${relativePath}`, import.meta.url), 'utf8'), /<script type="module" src="\/src\/publicEntry\.jsx"><\/script>/u)
+  }
+  assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /<script type="module" src="\/src\/main\.jsx"><\/script>/u)
+  const entry = readFileSync(new URL('../src/publicEntry.jsx', import.meta.url), 'utf8')
+  // Same routed shell and recovery as main.jsx, plus parallel page preloading.
+  assert.match(entry, /installPreloadRecovery\(window\)/u)
+  assert.match(entry, /lazyWithRetry\(loadWorkspaceRoot\)/u)
+  assert.match(entry, /preloadWorkspacePage\(publicPageForPath\(window\.location\.pathname\)\)/u)
+  assert.doesNotMatch(entry, /workspaceRoutes/u)
+  assert.match(entry, /<ErrorBoundary>[\s\S]*<Suspense fallback=\{<RouteLoading[\s\S]*<WorkspaceRoot \/>/u)
+  assert.doesNotMatch(entry, /WorkspaceHost|LeaderboardRoot|\blazy\(\(\) =>/u)
 })

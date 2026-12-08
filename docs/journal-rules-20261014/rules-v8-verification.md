@@ -50,4 +50,4 @@
 
 ## 本地证据
 
-`/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8` 保存本刊清单及 GA PDF、提取文本、渲染页、来源哈希、测试日志与脏改动保留核查。网页政策通过 Chrome 渲染正文读取；两份 PDF 通过本刊实际链接取得。核验不包含真实模型质量或生产通过，见 [验证记录](rules-v8-validation.md)。
+`<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8` 保存本刊清单及 GA PDF、提取文本、渲染页、来源哈希、测试日志与脏改动保留核查。网页政策通过 Chrome 渲染正文读取；两份 PDF 通过本刊实际链接取得。核验不包含真实模型质量或生产通过，见 [验证记录](rules-v8-validation.md)。

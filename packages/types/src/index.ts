@@ -1,4 +1,7 @@
-export type PaperBananaClientPlatform = "web" | "desktop" | "android";
+export type ActiveClientPlatform = "web" | "miniprogram";
+export type HistoricalClientPlatform = ActiveClientPlatform | "desktop" | "android" | "ios" | "windows" | "macos" | "harmony";
+/** Compatible with stored jobs from current and retired clients. */
+export type PaperBananaClientPlatform = HistoricalClientPlatform;
 
 export type { ImageSizeContract, ResolvedImageSize } from './image-size-contract.js'
 

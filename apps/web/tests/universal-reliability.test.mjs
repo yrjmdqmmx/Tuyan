@@ -2,7 +2,7 @@ import { changeControl } from './menu-helpers.mjs';
 import test, {afterEach} from 'node:test'
 import assert from 'node:assert/strict'
 import React from 'react'
-import {render, screen, fireEvent, cleanup, waitFor} from '@testing-library/react'
+import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {emptyUniversalDraft} from '../src/lib/universalApi.js'
 import {readConnectionLibrary, saveConnectionLibrary, mutateConnectionLibrary, connectionFacts, universalImportDiff, exportUniversalConfiguration, importUniversalConfiguration} from '../src/lib/universalProfiles.js'
@@ -11,7 +11,6 @@ import {effectiveLimitSummary} from '../src/lib/universalPresentation.js'
 import {migrateUniversalLimitPolicy} from '../src/lib/universalContract.js'
 import UniversalConnections from '../src/components/UniversalConnections.jsx'
 import ThinkingSettings from '../src/components/ThinkingSettings.jsx'
-import TaskRecordsPanel from '../src/components/TaskRecordsPanel.jsx'
 import {universalThinkingIdentity} from '../src/lib/thinking.js'
 const storage=()=>{let value=null;return {getItem:()=>value,setItem:(_k,v)=>{value=v}}}
 const locks=()=>{let tail=Promise.resolve();return {request:(_key,operation)=>{const next=tail.then(operation);tail=next.catch(()=>{});return next}}}
@@ -73,16 +72,4 @@ test('older file reads cannot replace the latest import preview',async()=>{
  await waitFor(()=>assert.match(screen.getByLabelText('主模型 导入预览').textContent,/latest-model/))
  resolveFirst(exportUniversalConfiguration('main',d,[]));await new Promise(r=>setTimeout(r,0))
  assert.match(screen.getByLabelText('主模型 导入预览').textContent,/latest-model/)
-})
-test('reopening an account task views the existing ID without changing state or submitting another task',async()=>{
- const jobs=[{id:'accepted-job',status:'running',created_at:'2026-09-27T00:00:00Z'}],opened=[]
- render(React.createElement(TaskRecordsPanel,{authEnabled:true,currentUser:{id:'owner',email:'fixture@example.test'},jobs,onOpenTask:async id=>{opened.push(id)},onRefresh:()=>{}}))
- assert.ok(screen.getByText(/服务器已接收的任务不会因关闭网页而取消/))
- await userEvent.setup().click(screen.getByRole('button',{name:'查看任务进度'}))
- await waitFor(()=>assert.deepEqual(opened,['accepted-job']));assert.equal(jobs[0].status,'running')
-})
-test('task details read failure stays on records and offers no automatic generation retry',async()=>{
- render(React.createElement(TaskRecordsPanel,{authEnabled:true,currentUser:{id:'owner'},jobs:[{id:'old',status:'failed'}],onOpenTask:async()=>{throw Error('read-only request failed')}}))
- await userEvent.setup().click(screen.getByRole('button',{name:'查看任务详情'}));await waitFor(()=>assert.match(screen.getByRole('alert').textContent,/read-only request failed/))
- assert.ok(screen.getByRole('button',{name:'查看任务详情'}));assert.equal(screen.queryByText('重新生成'),null)
 })

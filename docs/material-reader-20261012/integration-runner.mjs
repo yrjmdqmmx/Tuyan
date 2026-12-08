@@ -10,7 +10,7 @@ const root=process.cwd(),out=process.argv[2];
 if(!out)throw Error('Evidence directory required');
 await mkdir(out,{recursive:true});
 const {createRefineRuntime}=await import(pathToFileURL(path.join(root,'test-support/refine-runtime.mjs')));
-const {chromium}=await import('/Users/a1-6/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const {chromium}=await import('<local-home>/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
 const realFetch=globalThis.fetch,hash=b=>createHash('sha256').update(b).digest('hex');
 let key='',runtime,context,page,active,stopped=false;
 const summary={date:'2026-10-12',realProvider:true,realBrowser:true,localInfrastructure:true,credentialStorage:'process-memory-only',parameterOverrides:'main thinking off via product thinkingConfig; image defaults',requestCeiling:110,imageCeiling:6,calls:[],runs:[],browserErrors:[]};
@@ -57,7 +57,7 @@ async function finish(admission){const res=await admission,data=await res.json()
 }
 async function start(){
  runtime=await createRefineRuntime({tokenDance:true,port:8795,frontendOrigin:'http://127.0.0.1:5175'});runtime.legacy.configureRuntimeFetch(transport);
- context=await chromium.launchPersistentContext(path.join(out,'browser-profile'),{headless:true,executablePath:'/Users/a1-6/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',viewport:{width:1440,height:1050}});page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>summary.browserErrors.push(e.message));await page.goto('http://127.0.0.1:5175');
+ context=await chromium.launchPersistentContext(path.join(out,'browser-profile'),{headless:true,executablePath:'<local-home>/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',viewport:{width:1440,height:1050}});page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>summary.browserErrors.push(e.message));await page.goto('http://127.0.0.1:5175');
  await page.evaluate(task=>{localStorage.setItem('tuyan.model-routing.v1',JSON.stringify({version:1,mode:'advanced',roles:{main:{accessProvider:'bailian',modelId:'qwen3.7-plus'},image:{accessProvider:'bailian',modelId:'wan2.7-image-pro'},vision:{accessProvider:'bailian',modelId:'qwen3.7-plus'}}}));localStorage.setItem('tuyan.thinking.v1',JSON.stringify({version:1,roles:{main:{provider:'bailian',modelId:'qwen3.7-plus',protocol:'bailian-openai-chat',options:{mode:false}}}}));localStorage.setItem('tuyan.figure-settings.v1',JSON.stringify({version:2,figureTypeId:'method_framework',outputFormat:'png',retrievalSetting:'none',methodContent:task,caption:'Synthetic material reading acceptance',aspectRatio:'16:9',imageSize:'1K'}));localStorage.setItem('tuyan.workflow-settings.v1',JSON.stringify({version:1,numCandidates:1,maxCriticRounds:1,visionMode:'none'}));},task);
  await page.reload();await credentials();console.log('READY',runtime.baseUrl);await save();
 }

@@ -3,6 +3,7 @@ import test from 'node:test'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { stripTypeScriptTypes } from 'node:module'
+import { redactSecretText } from '../src/redaction.js'
 import {createMaterialFiles} from '../src/material-files.js'
 import {accountImagePrefix} from '../src/image-library.js'
 import { memoryDb } from '../../../test-support/memory-db.mjs'
@@ -32,7 +33,7 @@ function fixture({ jobs = [], tombstones = [], uploads = [], objects = [] } : an
     async deleteFile(key: string) { if (key === failureKey) throw new Error('mock OSS outage'); deleted.push(key); files.delete(key) },
   }
   const materialFilesService=createMaterialFiles({db,bucket:()=>bucket,ownerPrefix:o=>o.userId,assertOwner:async()=>{}})
-  const context = vm.createContext({db,materialFilesService,imageLibrary:undefined,accountImagePrefix,
+  const context = vm.createContext({db,redactSecretText,materialFilesService,imageLibrary:undefined,accountImagePrefix,
     Date: Clock, console, accountDeletions: db.collection('paperbanana_account_deletions'), jobs: db.collection('paperbanana_jobs'),
     feedback: db.collection('feedback'), referenceUploadState: db.collection('paperbanana_reference_upload_state'),
     jobAdmission: { freezeOwners() {} }, objectStorage: { bucket: () => bucket }, bucketName: 'fake',
@@ -203,4 +204,20 @@ test('restored identity keeps old generation closed, binds fresh work and preven
   const nextDeletion = { ...f.body, accountGeneration: generation }
   assert.equal((await f.context.deleteAccount(nextDeletion)).phase, 'awaiting_auth')
   assert.equal(f.db.collection('paperbanana_jobs').rows.length, 0)
+})
+
+test('the background account sweep logs a scrubbed diagnostic and releases its retry guard', async () => {
+  const warnings: string[] = []
+  const context = vm.createContext({
+    redactSecretText, console:{warn:(line:string)=>warnings.push(line)},
+    accountDeletionSweepPromise:null, lastAccountDeletionSweepAt:0, accountDeletionSweepIntervalMs:100,
+    sweepDeletedAccountObjects:async () => { throw new Error('cleanup failed with Authorization: Basic Zml4dHVyZTpzZWNyZXQ=') },
+  })
+  vm.runInContext(stripTypeScriptTypes(extract('scheduleAccountDeletionSweep')),context)
+  context.scheduleAccountDeletionSweep(true)
+  await context.accountDeletionSweepPromise
+  assert.equal(context.accountDeletionSweepPromise,null)
+  assert.equal(warnings.length,1)
+  assert.match(warnings[0], /cleanup failed.*\[REDACTED\]/)
+  assert.doesNotMatch(warnings[0], /Zml4dHVy/)
 })

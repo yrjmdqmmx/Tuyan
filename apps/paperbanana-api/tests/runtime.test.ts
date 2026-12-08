@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { createReadinessController, prepareRuntime } from '../src/runtime.js'
 
-test('runtime reconciles interrupted jobs before dependency readiness and legacy handler loading', async () => {
+test('runtime reconciles interrupted jobs after dependency readiness and before handler loading', async () => {
   const calls: string[] = []
   const handler = async () => ({ code: 0 })
   const mongo = {
@@ -19,6 +19,7 @@ test('runtime reconciles interrupted jobs before dependency readiness and legacy
   }
 
   const runtime = await prepareRuntime({
+    reconcileExecution: async () => 'missing',
     mongo: mongo as any,
     oss: oss as any,
     configureServices() { calls.push('cloud.configure') },
@@ -29,9 +30,9 @@ test('runtime reconciles interrupted jobs before dependency readiness and legacy
   assert.equal(runtime.handler, handler)
   assert.deepEqual(calls, [
     'mongo.connect',
-    'mongo.reconcile',
     'mongo.probe',
     'oss.probe',
+    'mongo.reconcile',
     'cloud.configure',
     'handler.load',
   ])
@@ -52,6 +53,7 @@ test('runtime readiness probe reports each dependency without throwing', async (
   }
   const oss = { bucket() {}, async probe() {} }
   const runtime = await prepareRuntime({
+    reconcileExecution: async () => 'missing',
     mongo: mongo as any,
     oss: oss as any,
     configureServices() {},
@@ -66,11 +68,11 @@ test('runtime readiness probe reports each dependency without throwing', async (
 })
 
 test('runtime closes Mongo when startup readiness fails', async () => {
-  let closed = false
+  let closed = false, reconciles = 0
   const mongo = {
     db: { collection() {} },
     async connect() {},
-    async reconcileInterruptedJobs() { return 0 },
+    async reconcileInterruptedJobs() { return ++reconciles },
     async probe() { throw new Error('startup ping failed') },
     async close() { closed = true },
   }
@@ -78,6 +80,7 @@ test('runtime closes Mongo when startup readiness fails', async () => {
 
   await assert.rejects(
     prepareRuntime({
+      reconcileExecution: async () => 'missing',
       mongo: mongo as any,
       oss: oss as any,
       configureServices() {},
@@ -87,6 +90,7 @@ test('runtime closes Mongo when startup readiness fails', async () => {
     /startup ping failed/,
   )
   assert.equal(closed, true)
+  assert.equal(reconciles, 0)
 })
 
 test('provider egress health is observable but never changes Mongo and OSS readiness', async () => {
@@ -105,6 +109,7 @@ test('provider egress health is observable but never changes Mongo and OSS readi
     async close() { closed.push('providerEgress') },
   }
   const runtime = await prepareRuntime({
+    reconcileExecution: async () => 'missing',
     mongo: mongo as any,
     oss: oss as any,
     providerEgress,
@@ -130,6 +135,7 @@ test('provider egress health is observable but never changes Mongo and OSS readi
 test('runtime closes provider egress when startup fails', async () => {
   const closed: string[] = []
   await assert.rejects(prepareRuntime({
+    reconcileExecution: async () => 'missing',
     mongo: {
       db: { collection() {} },
       async connect() {},

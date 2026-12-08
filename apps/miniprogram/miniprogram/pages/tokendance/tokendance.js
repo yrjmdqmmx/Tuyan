@@ -15,7 +15,6 @@ Component({
     lifetimes: {
         attached() {
             var _a;
-            ;
             this.epoch = 0;
             this.owner = ((_a = (0, session_1.getCurrentUser)()) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.unsubscribe = (0, session_1.subscribeSession)(user => {
@@ -28,11 +27,10 @@ Component({
                 this.setData({ email: (user === null || user === void 0 ? void 0 : user.email) || '', emailVerified: (user === null || user === void 0 ? void 0 : user.emailVerified) === true, isLoggedIn: Boolean(user) });
             });
         },
-        detached() { var _a, _b; this.visible = false; this.resetAccount(); (_b = (_a = this).unsubscribe) === null || _b === void 0 ? void 0 : _b.call(_a); },
+        detached() { var _a; this.visible = false; this.resetAccount(); (_a = this.unsubscribe) === null || _a === void 0 ? void 0 : _a.call(this); },
     },
     methods: {
         resetAccount() {
-            ;
             this.epoch++;
             this.stopPolling();
             this.flow = undefined;

@@ -54,7 +54,7 @@
 
 所有新真实模型请求使用 `8fe8ea1b` Core。最终补丁只补充 Web 展示和发布器过滤，不改变生成请求或模型路径。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/18/01a14ce4-6069-76b0-96cb-2724404293fd/workspace-fixes/`。主要文件：`ordinary-png.png`、`ordinary-svg-v1.svg`、`ordinary-svg-v2.svg`、`all-versions.zip`、`real-acceptance.json`、`deployment-receipt.json`、`final-deployment-receipt.json`、`tokendance-catalogue-ui.txt`、`baseline-timings.json`、`final-timing-ui.txt`，以及编号 01–19 的浏览器截图。
+证据目录：`<local-home>/.codex/visualizations/2026/10/18/01a14ce4-6069-76b0-96cb-2724404293fd/workspace-fixes/`。主要文件：`ordinary-png.png`、`ordinary-svg-v1.svg`、`ordinary-svg-v2.svg`、`all-versions.zip`、`real-acceptance.json`、`deployment-receipt.json`、`final-deployment-receipt.json`、`tokendance-catalogue-ui.txt`、`baseline-timings.json`、`final-timing-ui.txt`，以及编号 01–19 的浏览器截图。
 
 浏览器没有捕获到 error/warn。SVG 编辑器正确提示本机缺少 Noto Sans CJK SC，当前英文测试图使用替代字体，文本未溢出；跨设备字体完全一致不在本次通过结论内。
 

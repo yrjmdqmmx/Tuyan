@@ -6,7 +6,7 @@
 
 ## 发布身份
 
-- 正式工作树：`/Users/a1-6/.codex/worktrees/tuyan-multitab-release-20261019/paperbanana（tuyan）`。
+- 正式工作树：`<local-home>/.codex/worktrees/tuyan-multitab-release-20261019/paperbanana（tuyan）`。
 - 线上提交：`107710f436144c85bd66deb4223aa40ecc520800`。
 - [CI 39454914067](https://github.com/yrjmdqmmx/Tuyan/actions/runs/39454914067)：验证、镜像构建、杭州配套发布、GitHub Pages 全部成功。
 - `https://tuyansci.cn` 与 `https://www.paperbanana.asia` 的 `version.json` 均确认相同提交。
@@ -75,7 +75,7 @@
 
 ## 证据与交接
 
-权限受限证据目录：`/Users/a1-6/.codex/artifacts/tuyan-storage-migration-20261020/`。私人账号快照、原图片内容、计划及凭据不纳入 Git。
+权限受限证据目录：`<local-home>/.codex/artifacts/tuyan-storage-migration-20261020/`。私人账号快照、原图片内容、计划及凭据不纳入 Git。
 
 - `production-migration-receipt.json`：迁移数量及前后哈希。
 - `production-final-state.json`、`production-final-objects.json`：清理合成账号后的最终保全检查。

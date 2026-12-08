@@ -6,8 +6,8 @@ import { test } from 'node:test'
 
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 const script = read('../scripts/run-scientific-v2-admin-operator.sh')
-const workflow = read('../../../.github/workflows/run-scientific-v2-admin-operator.yml')
-const staging = read('../../../.github/workflows/stage-scientific-v2-admin-input.yml')
+const workflow = read('../../../deploy/retired-workflows/run-scientific-v2-admin-operator.yml')
+const staging = read('../../../deploy/retired-workflows/stage-scientific-v2-admin-input.yml')
 const embedded = script.match(/node_script='\n([\s\S]*?)\n'\n"\$\{compose\[@\]\}" exec/)?.[1]
 assert.ok(embedded)
 const commands = ['freeze', 'export', 'import', 'arbitrate', 'inspect', 'publish']

@@ -1,10 +1,5 @@
 [
   {
-    "file": "components/ModelRoutingSettings.jsx",
-    "type": "checkbox",
-    "reason": "文字与复选框共用点击区域，切换意图一致"
-  },
-  {
     "file": "components/UniversalCapabilities.jsx",
     "type": "checkbox",
     "reason": "文字与复选框共用点击区域，切换意图一致"

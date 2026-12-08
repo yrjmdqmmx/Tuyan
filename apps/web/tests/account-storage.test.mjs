@@ -34,7 +34,9 @@ test('mobile settings opens a category list, returns from each page without losi
   assert.ok(screen.getByRole('navigation',{name:'设置分类'}));
   assert.equal(screen.queryByRole('region',{name:'使用情况'}),null);
   assert.equal(screen.queryByRole('button',{name:'返回账户设置'}),null);
-  for(const label of ['个人资料','账户','存储','语言']){
+  // The language switch lives on the fully translated leaderboard, not in settings.
+  assert.equal(screen.queryByRole('button',{name:'语言',exact:true}),null);
+  for(const label of ['个人资料','账户','存储']){
     await userEvent.click(screen.getByRole('button',{name:label,exact:true}));
     assert.ok(screen.getByRole('heading',{level:1,name:label,exact:true}));
     assert.equal(screen.queryByRole('navigation',{name:'设置分类'}),null);
@@ -118,7 +120,7 @@ test('unknown historical dates remain readable and are never presented as 1970 o
 });
 
 
-test('language is separate; top account actions retain logout and deletion confirmation',async()=>{
+test('settings carry no language entry; top account actions retain logout and deletion confirmation',async()=>{
  const {AppLocaleProvider}=await import('../src/components/BenchmarkLocale.jsx');
  const {default:AccountSettingsDialog}=await import('../src/components/AccountSettingsDialog.jsx');
  let signouts=0;const writes=[];
@@ -137,10 +139,6 @@ test('language is separate; top account actions retain logout and deletion confi
  assert.equal(dialog.querySelector('button[type=submit]').disabled,true);assert.ok(screen.getByLabelText('输入“删除账号”确认'));
  await userEvent.click(screen.getByRole('button',{name:'关闭账号设置'}));assert.equal(writes.length,0);
  await userEvent.click(logout);assert.equal(signouts,1);
- await userEvent.click(screen.getByRole('button',{name:'语言',exact:true}));
- assert.ok(screen.getByRole('region',{name:'语言设置'}));assert.equal(screen.queryByRole('button',{name:'退出登录'}),null);
- await userEvent.click(screen.getByRole('button',{name:'English',exact:true}));assert.equal(screen.getByRole('button',{name:'English',exact:true}).getAttribute('aria-pressed'),'true');
- await userEvent.click(screen.getByRole('button',{name:'账户',exact:true}));await userEvent.click(screen.getByRole('button',{name:'语言',exact:true}));
- assert.equal(screen.getByRole('button',{name:'English',exact:true}).getAttribute('aria-pressed'),'true');
- await userEvent.click(screen.getByRole('button',{name:'简体中文',exact:true}));
+ assert.equal(screen.queryByRole('button',{name:'语言',exact:true}),null);
+ assert.equal(screen.queryByRole('button',{name:'English',exact:true}),null);
 });

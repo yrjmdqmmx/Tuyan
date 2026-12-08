@@ -53,4 +53,4 @@
 
 另查[浙江大学学报（人文社会科学版）官方信息服务](https://www.zjujournals.com/soc/CN/column/column292.shtml)，其直接链接的论文模板和编排规范 Word 文件返回 404，未取得可用图件正文；未为凑数量接入本轮目录。没有通过第三方转载代替本刊要求。
 
-本轮证据目录：`/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9`，含 HSSC 与图书情报工作浏览器正文、Elsevier 原 PDF、文本提取及表格渲染图。没有向期刊发送询问邮件或提交任何材料。
+本轮证据目录：`<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9`，含 HSSC 与图书情报工作浏览器正文、Elsevier 原 PDF、文本提取及表格渲染图。没有向期刊发送询问邮件或提交任何材料。

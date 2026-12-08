@@ -33,7 +33,7 @@ export async function watchaRequest(apiBase, action, body, fetcher = fetch) {
   const data = await response.json().catch(() => null);
   if (!response.ok || !data || data.error || (action !== 'status' && action !== 'start' && action !== 'delete-confirmation' && data.ok !== true)) {
     const code = typeof data?.code === 'string' ? data.code : typeof data?.error === 'string' ? data.error : '';
-    const error = new Error(messages[code] || (response.status === 429 ? '操作过于频繁，请稍后重试。' : response.status === 401 ? messages.WATCHA_SIGN_IN_REQUIRED : '观猹账号操作未完成，请刷新状态后重试。'));
+    const error = /** @type {Error & { code?: string }} */ (new Error(messages[code] || (response.status === 429 ? '操作过于频繁，请稍后重试。' : response.status === 401 ? messages.WATCHA_SIGN_IN_REQUIRED : '观猹账号操作未完成，请刷新状态后重试。')));
     error.code = code; throw error;
   }
   return data;

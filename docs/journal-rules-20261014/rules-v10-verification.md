@@ -62,7 +62,7 @@
 
 ## 本地证据与实现
 
-下载文件及完整文本位于 `/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v10`，包括 `acta-check.doc`、`acta-meta.docx`、`acta-theory.doc`、`advances-review.doc`、`20260903181346.docx` 及各自 `.txt`。
+下载文件及完整文本位于 `<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v10`，包括 `acta-check.doc`、`acta-meta.docx`、`acta-theory.doc`、`advances-review.doc`、`20260903181346.docx` 及各自 `.txt`。
 
 实现文件：`packages/api/src/journal-catalog-v10.js`、共享目录入口/规则判定与声明、Core 实际导出检查。新增可选 `rasterOneOf` 与实际内容类型 `raster`；无新 HTTP 必填字段，不新增冗长确认表单。目录和测试中的旧版本保持可追溯。
 

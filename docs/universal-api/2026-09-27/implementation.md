@@ -111,7 +111,7 @@ Core 模拟请求断言覆盖 OpenAI Chat/Responses、Anthropic Messages、Gemin
 
 本地预览：`http://127.0.0.1:5181/`（专用模拟后端 `127.0.0.1:8796`，禁止生成请求）。浏览器测试仅允许本机请求，未使用真实 Key。
 
-本机验收材料目录：`/Users/a1-6/.codex/artifacts/tuyan-universal-complete-20260927/`。最终证据是 `browser-result.json`、`browser-complete-result.json`；目录中的历史 `failure.png` 是修复前的失败留档，不是最终状态。截图：
+本机验收材料目录：`<local-home>/.codex/artifacts/tuyan-universal-complete-20260927/`。最终证据是 `browser-result.json`、`browser-complete-result.json`；目录中的历史 `failure.png` 是修复前的失败留档，不是最终状态。截图：
 
 - `desktop-metadata-thinking.png`：目录来源与现有思考控件。
 - `desktop-import-preview.png`：导入前影响范围。
@@ -148,7 +148,7 @@ Core 模拟请求断言覆盖 OpenAI Chat/Responses、Anthropic Messages、Gemin
 
 **2026-09-27 时的待完善边界（已由次日的本地修复处理，尚未部署）**：排队任务的准入队列在内存中，`providerWorkflow.run` 在真正开始执行时才建立加密快照。进程突然退出会使尚未建立快照的排队任务变为 failed，不能保证原任务恢复。旧启动错误文案/`retryable` 也过于笼统，不能据其判断收费请求可安全重发；后续应把准入持久化和统一重启恢复判定作为专门后端任务处理。本轮没有把“关闭网页继续后台执行”扩大为“所有服务中断均可恢复”。
 
-补充验收：Web 全量 569/569 通过；后端 Universal/Thinking 23/23 通过，包含停止页面查询后后台完成、重新读同一 ID 不增加模型调用的用例。启动协调另行回归通过。桌面、390px、320px 流程与真实双标签页冲突场景通过（Chrome、本地模拟上游）；实体软键盘/Safari/生产重启及真实模型调用未执行。证据在本机 `/Users/a1-6/.codex/artifacts/tuyan-universal-reliability-20260927/`。
+补充验收：Web 全量 569/569 通过；后端 Universal/Thinking 23/23 通过，包含停止页面查询后后台完成、重新读同一 ID 不增加模型调用的用例。启动协调另行回归通过。桌面、390px、320px 流程与真实双标签页冲突场景通过（Chrome、本地模拟上游）；实体软键盘/Safari/生产重启及真实模型调用未执行。证据在本机 `<local-home>/.codex/artifacts/tuyan-universal-reliability-20260927/`。
 
 
 ### 2026-09-28 排队快照修复

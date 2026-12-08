@@ -3,8 +3,11 @@ import {Check,Download,LoaderCircle} from 'lucide-react';
 import SvgEditorCanvas from '../components/SvgEditorCanvas.jsx';
 import {parseSvg,svgHistory,historyChange,historyStep,MAX_SVG_BYTES} from '../lib/svgDocument.js';
 import {readSvgDraft,listSvgDrafts,svgDraftKey,downloadSvg} from '../lib/svgDrafts.js';
-import {workspaceVersionDataUrl} from './workspaceResultAsset.js';
+import {workspaceVersionDataUrl,localAssetRef} from './workspaceResultAsset.js';
+import {readWorkspaceAsset} from './workspaceAssets.js';
 import {SvgTaskAutosave} from './svgTaskAutosave.js';
+import '../components/svgWorkspace.css';
+import './workspaceSvg.css';
 
 function blankSvg(ratio){
   const match=/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(ratio||'');
@@ -53,7 +56,11 @@ export default function WorkspaceSvgEditor({version,versionIds=[],taskId,userId,
     let cancelled=false;const controller=new AbortController();
     (async()=>{try{
       const {version,versionIds,ratio,onSave}=source.current;let svg=blankSvg(ratio);
-      if(version){
+      if(version&&localAssetRef(version)){
+        const blob=await readWorkspaceAsset(localAssetRef(version));
+        if(blob.size>MAX_SVG_BYTES)throw Error('SVG 超过现有编辑器的 2 MB 上限，原版本仍可下载');
+        svg=await blob.text();
+      }else if(version){
         const url=version.history?.source==='production'?await workspaceVersionDataUrl(version,base,userId):version.url;
         const res=await fetch(url,{signal:controller.signal,credentials:url.startsWith(base)?'include':'omit'});
         if(!res.ok)throw Error('SVG 版本读取失败');

@@ -6,7 +6,7 @@ import {buildDeterministicPlotCode} from '../../packages/figure-taxonomy/src/plo
 const root=path.resolve(import.meta.dirname,'../..')
 const out=path.join(root,'docs/infographic-v400/completion/evidence/candidates')
 fs.mkdirSync(out,{recursive:true})
-const python=process.env.TUYAN_QA_PYTHON||'/Users/a1-6/.cache/tuyan-figure-qa-20261010/bin/python'
+const python=process.env.TUYAN_QA_PYTHON||'python3'
 const results=[]
 for(const [id,schema] of Object.entries(SPECIALIST_SCHEMAS)){
  const body=structuredClone(schema.example);validateFigureRequest(body)

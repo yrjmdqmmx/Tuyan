@@ -1,6 +1,6 @@
 # 多标签页自动同步：本地实现与验收
 
-日期：2026-10-19。工作树：`/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）`，分支 `codex/hangzhou-production`。记录时 HEAD 为 `dad457aed58ee3760c0f0bb3f524fd206df01160`，本轮改动未提交。已有个人资料、移动端输入框、阶段记录等未发布改动保留。
+日期：2026-10-19。工作树：`<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）`，分支 `codex/hangzhou-production`。记录时 HEAD 为 `dad457aed58ee3760c0f0bb3f524fd206df01160`，本轮改动未提交。已有个人资料、移动端输入框、阶段记录等未发布改动保留。
 
 ## 行为与保护
 
@@ -43,7 +43,7 @@
 | 删除 / 恢复 | B 删除测试任务，C 的列表自动移除，但当前页保留同一标题并显示可恢复状态；C 恢复后 B 自动恢复原内容。 |
 | 空闲收敛 | 验收暴露并修复了缺省 false 字段和列表顺序导致的循环。修正后无编辑期间服务端 revision 稳定；自动化额外验证多次轮询不增加 PUT。 |
 
-浏览器证据：`/Users/a1-6/.codex/artifacts/tuyan-multitab-20261019/offline-conflict-preserved.png`。预览服务器、页面 fixture 和所有测试日志保存在同目录。预览不读取真实 cookie / 账号，不请求生产模型或历史；未刷新、导出或改动用户已有生产标签。
+浏览器证据：`<local-home>/.codex/artifacts/tuyan-multitab-20261019/offline-conflict-preserved.png`。预览服务器、页面 fixture 和所有测试日志保存在同目录。预览不读取真实 cookie / 账号，不请求生产模型或历史；未刷新、导出或改动用户已有生产标签。
 
 ## 自动化验证
 

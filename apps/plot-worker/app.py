@@ -29,8 +29,12 @@ restricted-builtins trick (which is defense-in-depth only).
 
 from __future__ import annotations
 
+import asyncio
 import hmac
+import math
 import os
+from contextlib import asynccontextmanager
+from functools import partial
 from typing import Optional
 
 from fastapi import FastAPI, Header
@@ -40,7 +44,67 @@ from pydantic import BaseModel, Field
 from production_auth import load_worker_token
 from render_worker import run_render, WALL_CLOCK_TIMEOUT_S
 
-app = FastAPI(title="plot-worker", docs_url=None, redoc_url=None, openapi_url=None)
+
+def _bounded_setting(name, default, minimum, maximum, parse):
+    try:
+        value = parse(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+    if isinstance(value, float) and not math.isfinite(value):
+        return default
+    return max(minimum, min(maximum, value))
+
+
+class RenderAdmission:
+    def __init__(self, limit, timeout):
+        self.slots = asyncio.BoundedSemaphore(limit)
+        self.waiting = 0
+        self.max_waiting = limit
+        self.timeout = timeout
+
+    async def acquire(self):
+        if not self.slots.locked():
+            await self.slots.acquire()
+            return True
+        if self.waiting >= self.max_waiting or self.timeout == 0:
+            return False
+        self.waiting += 1
+        try:
+            await asyncio.wait_for(self.slots.acquire(), self.timeout)
+            return True
+        except asyncio.TimeoutError:
+            return False
+        finally:
+            self.waiting -= 1
+
+    async def run(self, work):
+        # A disconnected client must not free a running child's slot. The
+        # executor owns it until run_render has killed/joined the child.
+        loop = asyncio.get_running_loop()
+
+        def render_in_slot():
+            try:
+                return work()
+            finally:
+                loop.call_soon_threadsafe(self.slots.release)
+
+        try:
+            future = loop.run_in_executor(None, render_in_slot)
+        except BaseException:
+            self.slots.release()
+            raise
+        return await asyncio.shield(future)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    limit = _bounded_setting("PLOT_WORKER_MAX_CONCURRENCY", 2, 1, 8, int)
+    timeout = _bounded_setting("PLOT_WORKER_QUEUE_TIMEOUT_SECONDS", 1.0, 0.0, 30.0, float)
+    app.state.admission = RenderAdmission(limit, timeout)
+    yield
+
+
+app = FastAPI(title="plot-worker", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 # Reject absurdly large payloads early (DoS guard). ~256 KB of code is plenty.
 MAX_CODE_CHARS = 256 * 1024
@@ -76,7 +140,7 @@ def health():
 
 
 @app.post("/render")
-def render(
+async def render(
     req: RenderRequest,
     x_plot_worker_token: Optional[str] = Header(default=None),
 ):
@@ -93,5 +157,9 @@ def render(
     # {"ok": False, "error": ...}. Both are HTTP 200 so the Core critic loop can
     # read the error string and revise (errors are an expected outcome, not a
     # transport failure).
-    result = run_render(req.code, timeout_s=WALL_CLOCK_TIMEOUT_S, vector_output=req.vector_output)
-    return result
+    admission = app.state.admission
+    if not await admission.acquire():
+        return JSONResponse(status_code=503, headers={"Retry-After": "1"},
+                            content={"ok": False, "error": "render capacity exceeded"})
+    return await admission.run(partial(run_render, req.code, timeout_s=WALL_CLOCK_TIMEOUT_S,
+                                       vector_output=req.vector_output))

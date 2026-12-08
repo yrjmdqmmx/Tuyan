@@ -6,7 +6,7 @@
 
 本轮完成代码与本地验证，目录版本 `2026-09-07.v12`。静态目录由 101 项扩为 306 项，新增 205 个渠道内精确 ID；OpenRouter 继续读取自身的动态目录。没有部署、推送、真实模型推理或付费调用，没有新增验证状态类型或“未实测”界面标签。
 
-工作目录：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/model-catalog-20260907`；分支 `codex/model-catalog-20260907`，基线 `ebc9f4a5ab1664a7c2c18c6e1262ffa7ee73035e`。保留开工前 43 个脏文件/未跟踪文件，相关修改在其基础上继续完成；没有重置或清理其他工作。当前保留客户端为 Web 与微信小程序，其他端已依项目先前决策退出本仓库。
+工作目录：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/model-catalog-20260907`；分支 `codex/model-catalog-20260907`，基线 `ebc9f4a5ab1664a7c2c18c6e1262ffa7ee73035e`。保留开工前 43 个脏文件/未跟踪文件，相关修改在其基础上继续完成；没有重置或清理其他工作。当前保留客户端为 Web 与微信小程序，其他端已依项目先前决策退出本仓库。
 
 ## 已修复的问题
 

@@ -7,8 +7,22 @@ const ownRecord = (v: any): v is Record<string, any> => Boolean(v && typeof v ==
 function thinkingError(message: string): never {
   throw Object.assign(new Error(message), { name: 'ThinkingConfigValidationError', statusCode: 400, businessCode: 'THINKING_CONFIG_INVALID', localInputFailure: true, requestState: 'not_sent' })
 }
+const profilesByProvider = new Map<string, Map<string, any[]>>()
+for (const profile of THINKING_PROFILES) {
+  let models = profilesByProvider.get(profile.provider)
+  if (!models) {
+    models = new Map()
+    profilesByProvider.set(profile.provider, models)
+  }
+  for (const modelId of profile.modelIds) {
+    const matches = models.get(modelId)
+    if (matches) matches.push(profile)
+    else models.set(modelId, [profile])
+  }
+}
 export function thinkingProfile(provider: string, modelId: string, role: string, protocol: string, region?: string): any {
-  return THINKING_PROFILES.find((p: any) => p.provider === provider && p.modelIds.includes(modelId) && p.roles.includes(role) && p.protocols.includes(protocol) && (!p.regions || p.regions.includes(region || 'global')))
+  return profilesByProvider.get(provider)?.get(modelId)?.find(p =>
+    p.roles.includes(role) && p.protocols.includes(protocol) && (!p.regions || p.regions.includes(region || 'global')))
 }
 // Responses GPT-5 shares the audited effort values, but has a distinct wire path.
 function auditedResponsesThinking(model: string, role: string): any {

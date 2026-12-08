@@ -4,7 +4,7 @@
 
 ## 3.5.5 当前能力
 
-本轮减小代码包：模型目录使用生成时去重、运行时还原的选择器投影数据（保留角色/尺寸/选择约束，审计仅带模态、上下文、最大输出、生命周期和一条来源；完整证据留在 Web/Core），保留 1,064 个型号与离线兜底。观猹图标使用从网页端原 SVG 导出的 512px PNG，Logo 和联系二维码保持原文件。`package-budget.test.cjs` 检查目录逐字段摘要、对象独立性，以及主包 1.5MiB / 图片与音频合计 200KiB 预算。
+本轮减小代码包：模型目录使用生成时去重、运行时还原的选择器投影数据（保留角色/尺寸/选择约束，审计仅带模态、上下文、最大输出、生命周期和一条来源；完整证据留在 Web/Core），具体型号数量随 `scripts/sync-model-catalog.mjs` 与主目录保持同步。观猹图标使用从网页端原 SVG 导出的 512px PNG，Logo 和联系二维码保持原文件。`package-budget.test.cjs` 检查目录逐字段摘要、对象独立性，以及主包 1.5MiB / 图片与音频合计 200KiB 预算。
 
 - 账户页顶部不再显示“返回原页面”；通过底部导航切换。各渠道 Key 输入框附申请步骤和官方链接复制入口，MiniMax 随区域切换，观猹使用账户连接说明。
 
@@ -40,31 +40,24 @@
 
 本机旧缓存若没有不可变账号 ID，会原样保留但不再展示；登录后从账号任务记录取得本人任务。同步只复制仓库受控文件，保留 `project.private.config.json`、本机授权文件、额外文件和登录态。源码完成、本地副本同步、微信上传、审核、正式发布必须分别核实。
 
-## 生产接口与微信域名
+## 生产接口与微信域名（当前暂停独立发布）
 
-客户端固定请求：
+> **注意**：后端与私有 OSS 已于 2026-10-18 迁至**杭州**（主入口 `https://tuyansci.cn`，业务桶 `paperbanana-prod-hz-20261018` / `oss-cn-hangzhou.aliyuncs.com`）。微信小程序目前暂停独立发布；恢复发布前，必须先将客户端入口与微信公众平台合法域名同步切到杭州主域名及杭州 OSS 桶域名并完成真机验收，不得沿用已冻结的香港 OSS 域名。
 
-```text
-https://api.paperbanana.asia/paperbanana-api
-https://api.paperbanana.asia/api/auth/*
-https://api.paperbanana.asia/api/account/status
-https://api.paperbanana.asia/api/account/delete
-```
-
-微信后台必须配置并保持“校验合法域名”开启：
+当前微信后台合法域名核对清单（恢复发布前按杭州现网配置并保持“校验合法域名”开启）：
 
 ```text
 request:
-https://api.paperbanana.asia
-https://paperbanana-prod-hk-20260814.oss-cn-hongkong.aliyuncs.com
+https://tuyansci.cn
+https://paperbanana-prod-hz-20261018.oss-cn-hangzhou.aliyuncs.com
 
 downloadFile:
-https://paperbanana-prod-hk-20260814.oss-cn-hongkong.aliyuncs.com
+https://paperbanana-prod-hz-20261018.oss-cn-hangzhou.aliyuncs.com
 ```
 
-通信域名必须使用 HTTPS、精确子域并满足微信备案要求。平台无法保存新域名时停止发布，不回退旧 Sealos 代理。
+通信域名必须使用 HTTPS、精确子域并满足微信备案要求。平台无法保存新域名时停止发布，不回退旧 Sealos 或旧香港入口。
 
-Auth Gateway 已精确允许 `https://servicewechat.com` 与 `https://developers.weixin.qq.com`，相似域名仍拒绝。AppID 保持 `wxfb85c471df3d9022`。
+Auth Gateway 已精确允许 `https://servicewechat.com` 与 `https://developers.weixin.qq.com`，相似域名仍拒绝。
 
 ## 开发与验证
 

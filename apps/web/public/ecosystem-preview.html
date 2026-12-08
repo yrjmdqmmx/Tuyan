@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DataViz 交互预览</title>
+</head>
+<body>
+  <script>
+    (() => {
+      let rendered = false;
+      window.addEventListener('message', (event) => {
+        if (rendered || event.source !== window.parent) return;
+        if (!event.data || event.data.type !== 'tuyan-ecosystem-render' || typeof event.data.html !== 'string') return;
+        rendered = true;
+        document.open();
+        document.write(event.data.html);
+        document.close();
+      });
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'tuyan-ecosystem-ready' }, '*');
+      }
+    })();
+  </script>
+</body>
+</html>

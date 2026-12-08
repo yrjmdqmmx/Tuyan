@@ -7,43 +7,43 @@ Component({
     unlinking: false, cooldown: 0, notice: '', error: '', showAuthPanel: false },
   lifetimes: {
     attached() {
-      ;(this as any).epoch = 0; (this as any).owner = getCurrentUser()?.id || ''
-      ;(this as any).unsubscribe = subscribeSession(user => {
-        if ((this as any).owner !== (user?.id || '')) { this.reset(); (this as any).owner = user?.id || '' }
+      this.epoch = 0; this.owner = getCurrentUser()?.id || ''
+      this.unsubscribe = subscribeSession(user => {
+        if (this.owner !== (user?.id || '')) { this.reset(); this.owner = user?.id || '' }
         this.setData({ email: user?.email || '', loggedIn: Boolean(user) })
-        if ((this as any).visible) void this.refresh()
+        if (this.visible) void this.refresh()
       })
     },
-    detached() { (this as any).unsubscribe?.(); this.reset() },
+    detached() { this.unsubscribe?.(); this.reset() },
   },
   pageLifetimes: {
-    show() { (this as any).visible = true; void this.refresh() },
-    hide() { (this as any).visible = false; (this as any).epoch++; this.clearCodes(); this.setData({ busy: false }) },
+    show() { this.visible = true; void this.refresh() },
+    hide() { this.visible = false; this.epoch++; this.clearCodes(); this.setData({ busy: false }) },
   },
   methods: {
-    current(epoch: number) { return epoch === (this as any).epoch && (getCurrentUser()?.id || '') === (this as any).owner },
-    clearCodes() { (this as any).oneUseCode = ''; (this as any).emailCode = ''; this.setData({ code: '', mailCode: '', hasCode: false, hasMailCode: false }) },
+    current(epoch: number) { return epoch === this.epoch && (getCurrentUser()?.id || '') === this.owner },
+    clearCodes() { this.oneUseCode = ''; this.emailCode = ''; this.setData({ code: '', mailCode: '', hasCode: false, hasMailCode: false }) },
     reset() {
-      ;(this as any).epoch = Number((this as any).epoch || 0) + 1; (this as any).flow = undefined
-      clearInterval((this as any).timer); this.clearCodes()
+      this.epoch = Number(this.epoch || 0) + 1; this.flow = undefined
+      clearInterval(this.timer); this.clearCodes()
       this.setData({ status: { ...EMPTY_WATCHA }, loaded: false, busy: false, awaitingCode: false, unlinking: false, cooldown: 0, signupEmail: '', error: '', notice: '' })
     },
     async refresh() {
-      const epoch = (this as any).epoch, serial = (this as any).refreshSerial = Number((this as any).refreshSerial || 0) + 1
+      const epoch = this.epoch, serial = this.refreshSerial = Number(this.refreshSerial || 0) + 1
       this.setData({ email: getCurrentUser()?.email || '', loggedIn: Boolean(getCurrentUser()) })
-      const valid = () => this.current(epoch) && serial === (this as any).refreshSerial
+      const valid = () => this.current(epoch) && serial === this.refreshSerial
       try {
         const status = await watchaRequest('mini-status', undefined, valid)
         if (valid()) this.setData({ status, loaded: true, error: '' })
       } catch (error) { if (valid()) this.setData({ loaded: true, error: (error as Error).message }) }
-      if (valid() && (this as any).flow?.expiresAt <= Date.now()) {
-        ;(this as any).flow = undefined; this.clearCodes(); this.setData({ awaitingCode: false, notice: '授权链接已过期，请重新发起。' })
+      if (valid() && Number(this.flow?.expiresAt) <= Date.now()) {
+        this.flow = undefined; this.clearCodes(); this.setData({ awaitingCode: false, notice: '授权链接已过期，请重新发起。' })
       }
     },
     async run(action: (valid: () => boolean) => Promise<void>) {
       if (this.data.busy) return
-      const epoch = (this as any).epoch
-      ;(this as any).refreshSerial = Number((this as any).refreshSerial || 0) + 1
+      const epoch = this.epoch
+      this.refreshSerial = Number(this.refreshSerial || 0) + 1
       this.setData({ busy: true, error: '', notice: '' })
       try { await action(() => this.current(epoch)) }
       catch (error) { if (this.current(epoch)) this.setData({ error: (error as Error).message }) }
@@ -56,25 +56,25 @@ Component({
         if (!valid()) return
         const url = watchaLaunchUrl(flow.url)
         if (!Number.isFinite(flow.expiresAt) || flow.expiresAt <= Date.now()) throw new Error('授权链接已过期，请重新发起。')
-        ;(this as any).flow = { url, expiresAt: flow.expiresAt }; this.clearCodes()
+        this.flow = { url, expiresAt: flow.expiresAt }; this.clearCodes()
         this.setData({ awaitingCode: true, notice: '在系统浏览器打开链接，授权后复制接续码回到这里。请在 10 分钟内完成。' })
         this.copyLink()
       })
     },
     copyLink() {
-      const flow = (this as any).flow
+      const flow = this.flow
       if (flow && flow.expiresAt > Date.now()) wx.setClipboardData({ data: flow.url, fail: () => this.setData({ error: '复制失败，请再次点击复制授权链接。' }) })
     },
-    codeInput(event: WechatMiniprogram.Input) { (this as any).oneUseCode = event.detail.value.trim().slice(0, 128); this.setData({ hasCode: /^[A-Za-z0-9_-]{43}$/.test((this as any).oneUseCode) }) },
+    codeInput(event: WechatMiniprogram.Input) { this.oneUseCode = event.detail.value.trim().slice(0, 128); this.setData({ hasCode: /^[A-Za-z0-9_-]{43}$/.test(this.oneUseCode) }) },
     emailInput(event: WechatMiniprogram.Input) { this.clearCodes(); this.setData({ signupEmail: event.detail.value.slice(0, 254) }) },
-    mailCodeInput(event: WechatMiniprogram.Input) { (this as any).emailCode = event.detail.value.replace(/\D/g, '').slice(0, 6); this.setData({ hasMailCode: /^\d{6}$/.test((this as any).emailCode) }) },
+    mailCodeInput(event: WechatMiniprogram.Input) { this.emailCode = event.detail.value.replace(/\D/g, '').slice(0, 6); this.setData({ hasMailCode: /^\d{6}$/.test(this.emailCode) }) },
     exchange() {
       if (!this.data.awaitingCode || !this.data.hasCode) return
-      const code = (this as any).oneUseCode; this.clearCodes()
+      const code = this.oneUseCode; this.clearCodes()
       return this.run(async valid => {
         const result = await watchaRequest('mini-exchange', { code }, valid)
         if (!valid()) return
-        ;(this as any).flow = undefined; this.setData({ awaitingCode: false })
+        this.flow = undefined; this.setData({ awaitingCode: false })
         if (result.status === 'complete') await this.finishLogin()
         else if (result.status === 'pending') await this.refresh()
         else throw new Error('授权结果未确认，请刷新状态。')
@@ -90,13 +90,13 @@ Component({
       return this.run(async valid => {
         await watchaRequest('mini-cancel', {}, valid)
         if (!valid()) return
-        ;(this as any).flow = undefined; this.clearCodes()
+        this.flow = undefined; this.clearCodes()
         this.setData({ awaitingCode: false, unlinking: false, notice: '已取消本次授权。' }); await this.refresh()
       })
     },
     startCooldown() {
-      clearInterval((this as any).timer); this.setData({ cooldown: 60 })
-      ;(this as any).timer = setInterval(() => { this.setData({ cooldown: Math.max(0, this.data.cooldown - 1) }); if (!this.data.cooldown) clearInterval((this as any).timer) }, 1000)
+      clearInterval(this.timer); this.setData({ cooldown: 60 })
+      this.timer = setInterval(() => { this.setData({ cooldown: Math.max(0, this.data.cooldown - 1) }); if (!this.data.cooldown) clearInterval(this.timer) }, 1000)
     },
     sendCode() {
       if (this.data.cooldown > 0) return
@@ -109,7 +109,7 @@ Component({
     },
     complete() {
       if (!this.data.hasMailCode || getCurrentUser()) return
-      const code = (this as any).emailCode, email = this.data.signupEmail.trim(); this.clearCodes()
+      const code = this.emailCode, email = this.data.signupEmail.trim(); this.clearCodes()
       return this.run(async valid => { await watchaRequest('complete', { email, code }, valid); if (valid()) await this.finishLogin() })
     },
     link() { return this.run(async valid => { await watchaRequest('link', {}, valid); if (valid()) { await this.refresh(); this.setData({ notice: '已绑定观猹，原账号的任务和渠道连接保持不变。' }) } }) },
@@ -117,7 +117,7 @@ Component({
     cancelUnlink() { if (this.data.busy) return; this.clearCodes(); this.setData({ unlinking: false }) },
     unlink() {
       if (!this.data.unlinking || !this.data.status.hasPassword || !this.data.hasMailCode) return
-      const code = (this as any).emailCode; this.clearCodes()
+      const code = this.emailCode; this.clearCodes()
       return this.run(async valid => { await watchaRequest('unlink', { code }, valid); if (valid()) { this.setData({ unlinking: false }); await this.refresh(); this.setData({ notice: '已解绑观猹，可使用邮箱和密码登录。' }) } })
     },
     sendVerification() { if (this.data.cooldown) return; return this.run(async valid => { await sendVerificationEmail(this.data.email); if (valid()) { this.startCooldown(); this.setData({ notice: '请在邮件中验证邮箱，再刷新账号状态。' }) } }) },

@@ -19,7 +19,7 @@
 
 证据目录：
 
-`/Users/a1-6/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/svg-font-color-round3`
+`<local-home>/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/svg-font-color-round3`
 
 - `before/`：上一轮实际导出稿的完整副本。
 - `after/*-export.svg`：本轮在图研点击导出得到的实际下载文件。

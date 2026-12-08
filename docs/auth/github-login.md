@@ -47,7 +47,7 @@ GITHUB_CLIENT_SECRET=
 
 测试应用与正式应用建议分开，开发用固定 loopback 回调匹配本地 `AUTH_BASE_URL`。不关闭 GitHub 令牌过期策略：本服务读取身份后丢弃令牌，不依赖长期令牌或刷新续期。不得用 PAT 代替 OAuth Client Secret。
 
-已按用户授权创建独立的 [图研 Tuyan 本地测试 OAuth App](https://github.com/settings/applications/3980116)，归属 `yrjmdqmmx`，唯一回调 `http://127.0.0.1:4315/api/auth/oauth2/callback/github`。通配符及 Device Flow 关闭，保留令牌过期设置。专用密钥只保存在 `/Users/a1-6/.codex/private/tuyan-github/credentials.local.env`（目录 700、文件 600）；开关默认仍 false，仅隔离测试进程显式启用。用户截图曾包含第一把密钥，经用户另行确认后已撤销，页面核实仅保留安全落盘的新密钥；不在仓库记录密钥内容。
+已按用户授权创建独立的 [图研 Tuyan 本地测试 OAuth App](https://github.com/settings/applications/3980116)，归属 `yrjmdqmmx`，唯一回调 `http://127.0.0.1:4315/api/auth/oauth2/callback/github`。通配符及 Device Flow 关闭，保留令牌过期设置。专用密钥只保存在 `<local-home>/.codex/private/tuyan-github/credentials.local.env`（目录 700、文件 600）；开关默认仍 false，仅隔离测试进程显式启用。用户截图曾包含第一把密钥，经用户另行确认后已撤销，页面核实仅保留安全落盘的新密钥；不在仓库记录密钥内容。
 
 在 loopback 独立临时 Mongo 中，真实 GitHub 授权回调、新用户确认注册、刷新保留会话、退出后再次 GitHub 登录均通过。回访账号 ID 相同，仅 1 个用户、1 个 GitHub 映射；4 次真实身份接口调用，未持久保存访问/刷新令牌。测试网关、Web 与专属容器已结束；从未连接生产任务数据。绑定、冲突、任务/草稿/配置保留由前述模拟数据库回归覆盖，未绑定或修改线上原账号。生产 OAuth App、服务器配置、两站真实验收仍待后续上线授权。
 
@@ -59,7 +59,7 @@ GITHUB_CLIENT_SECRET=
 - Web 相关回归覆盖手机号默认、邮箱和观猹保留、注册确认、绑定、弹窗受阻、来源校验、刷新恢复、账号切换、注销凭据以及既有账户/工作区存储。最终 56 项通过；生产构建通过。
 - Chrome 本地界面验收：`http://127.0.0.1:4184/github-qa`，默认桌面视口与 390×844；手机号/邮箱切换、GitHub 新注册确认与返回原账号、账户绑定状态通过，未见溢出、框架错误或控制台错误。UI 使用模拟控制器，OAuth HTTP/事务由独立集成测试覆盖，该轮只验布局和交互；随后真实 GitHub 本地验收单独记录如上，仍不能视为两站生产验收。
 - 构建保留项目既有大 chunk 警告；无新增依赖。并行 Plus 面板在原生 Node 测试下读取未定义 `import.meta.env` 导致存储页回归失败，已只补可选访问 `?.`，不修改该功能行为。
-- 截图保存在 `/Users/a1-6/.codex/visualizations/2026/10/31/tuyan-github-login/`，测试日志 `/tmp/tuyan-github-*.log`。未调用真实模型或收费短信；真实 GitHub 身份接口仅在上述本地验收使用。未连生产数据库、提交/推送或部署。
+- 截图保存在 `<local-home>/.codex/visualizations/2026/10/31/tuyan-github-login/`，测试日志 `/tmp/tuyan-github-*.log`。未调用真实模型或收费短信；真实 GitHub 身份接口仅在上述本地验收使用。未连生产数据库、提交/推送或部署。
 
 ## 官方协议依据
 

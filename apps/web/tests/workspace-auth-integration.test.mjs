@@ -47,7 +47,7 @@ test('existing login form refreshes authoritative identity, settings open in pla
   assert.equal(screen.queryByRole('dialog'), null);
   await user.click(account); assert.ok(screen.getByText(identity.user.email));
   await user.click(screen.getByRole('menuitem', { name: '账户设置' }));
-  assert.ok(screen.getByRole('dialog', { name: '账号与隐私' }));
+  assert.ok(await screen.findByRole('dialog', { name: '账号与隐私' }));
   assert.ok(screen.getByText(identity.user.email));
   await user.click(screen.getByRole('button', { name: '关闭账号设置' }));
   await user.click(account); await user.click(screen.getByRole('menuitem', { name: '退出登录' }));

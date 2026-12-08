@@ -1,6 +1,6 @@
 {
   "checkedAt": "2026-10-19T01:27:07.006549+00:00",
-  "root": "/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
+  "root": "<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
   "branch": "codex/tuyan-v400-workflow-20261009",
   "origin": "https://github.com/yrjmdqmmx/Tuyan.git",
   "head": "5e6989f59416e44d9f22fd26703d3830ed861ea7",
@@ -15,43 +15,43 @@
   },
   "checks": {
     "test-core-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-core-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-core-final.log",
       "sha256": "924d68c46b7a909eb35d625f975461cb032336146b352ccdaed9bd317f713826",
       "tests": 239,
       "pass": 238,
       "fail": 1
     },
     "test-weekly-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-weekly-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-weekly-final.log",
       "sha256": "47e2db76542ccaa0f82cc6a8527cf043940346079afbee3bac0f84d7b3d84606",
       "tests": 5,
       "pass": 5,
       "fail": 0
     },
     "test-tokendance.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-tokendance.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-tokendance.log",
       "sha256": "cd3cd7746a8346b1ba9e4dcda7a5c75251d6e939f7255e9421fbdb9462b76c6e",
       "tests": 23,
       "pass": 23,
       "fail": 0
     },
     "test-web-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-web-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/test-web-final.log",
       "sha256": "3ef90997a087c7dc7af303f80ac733b458f2dcf9bbc8bef79ee99fb38d859091",
       "tests": 52,
       "pass": 52,
       "fail": 0
     },
     "typecheck-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/typecheck-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/typecheck-final.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "build-web-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/build-web-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/build-web-final.log",
       "sha256": "e407c2aac690b12311e819eb9faf44f5766e04878a47750851e7d0e316d9cf4e"
     },
     "generator-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/generator-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/generator-final.log",
       "sha256": "f86f6632467072c815a8147b9172cec7c4cf6e2604277f437636a69fb71da9d4"
     }
   },
@@ -228,7 +228,7 @@
   "network": {
     "paidInferenceCalls": 0,
     "authenticatedCatalogRequests": 0,
-    "offlineGuard": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261019/offline-guard.mjs",
+    "offlineGuard": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261019/offline-guard.mjs",
     "publicDocumentationOnly": true
   },
   "limits": [

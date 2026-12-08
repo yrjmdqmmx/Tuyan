@@ -59,7 +59,7 @@
 .changelog-sources > div { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 4px; }
 .changelog-sources a { display: inline-flex; align-items: center; gap: 5px; color: var(--sage); padding: 5px 0; text-underline-offset: 3px; }
 .changelog-page :is(a, button, summary):focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; border-radius: 3px; }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .changelog-page { width: auto; margin: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right)); padding-top: 28px; }
   .changelog-intro h1 { font-size: 30px; }
   .changelog-products { gap: 8px; padding-bottom: 20px; }.changelog-products a { padding: 8px 12px; }

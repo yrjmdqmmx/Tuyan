@@ -50,7 +50,7 @@ core_image="$(read_env_value "$deploy_env" PAPERBANANA_CORE_IMAGE)"
 worker_image="$(read_env_value "$deploy_env" PAPERBANANA_BENCH_WORKER_IMAGE)"
 [[ "${core_image##*@sha256:}" == "$expected_core_digest" && "${worker_image##*@sha256:}" == "$expected_worker_digest" ]] || exit 1
 tracked_price_refresh_paths=(
-  .github/workflows/refresh-scientific-v2-price-sources.yml \
+  deploy/retired-workflows/refresh-scientific-v2-price-sources.yml \
   deploy/hk-single-host/scripts/refresh-scientific-v2-price-sources.sh \
   apps/benchmark-worker/src/scientific-v2-price-refresh.ts \
   apps/benchmark-worker/src/scientific-v2-price-refresh-entry.ts

@@ -123,3 +123,20 @@ test('cloud endpoints retain controlled egress and only Azure Images accepts the
   for(const url of ['https://my-resource.openai.azure.com/openai/v1/responses?api-version=preview','https://my-resource.openai.azure.com/openai/v1/images/edits?api-version=preview&key=hidden-secret','https://my-resource.openai.azure.com/openai/v1/images/edits?api-version=2025-04-01-preview','https://my-resource.openai.azure.com.evil.com/openai/v1/images/edits?api-version=preview'])await assert.rejects(t.request({...request,url}),state('not_sent'))
   assert.equal(urls.length,3);assert.equal(direct.length,0)
 })
+
+test('native audited hosts use the official path, custom hosts and result assets keep their DNS pin', async () => {
+  const added = ['external.api.recraft.ai','api.bfl.ai','api.eu.bfl.ai','api.us.bfl.ai','api.us1.bfl.ai','api.stability.ai','api.ideogram.ai','queue.fal.run','api.fal.ai','runware.ai','api.replicate.com','api.runware.ai','api.novita.ai']
+  let official = 0, pinned = 0
+  const transport = createUniversalTransport({resolve:async()=>publicDns,
+    officialFetch:async()=>{official++;throw new Error('proxy offline')},
+    fetch:async(_url,init)=>{assert.ok(init.dispatcher);pinned++;return new Response('{}')}})
+  for (const host of added) {
+    await assert.rejects(transport.request({...request,url:'https://'+host+'/v1'}))
+  }
+  assert.equal(official,added.length);assert.equal(pinned,0)
+  await assert.rejects(transport.request({...request, kind:'asset'}), state('not_sent'))
+  assert.equal(pinned,0)
+  await transport.request({...request,url:'https://custom.example.com/v1'})
+  await transport.request({url:'https://api.replicate.com/result',kind:'asset',method:'GET',maxResponseBytes:100})
+  assert.equal(pinned,2)
+})

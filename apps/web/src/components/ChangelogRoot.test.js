@@ -6,6 +6,7 @@ import ChangelogRoot, { ChangelogPage } from './ChangelogRoot.jsx'
 import { LeaderboardSessionProvider } from './LeaderboardRoot.jsx'
 import { BenchmarkLocaleProvider, BenchmarkLanguageSwitch } from './BenchmarkLocale.jsx'
 import changelog from '../data/changelog.json'
+import { loadLocaleMessages } from './benchmarkLocale.js'
 
 afterEach(() => { cleanup(); window.history.replaceState({}, '', '/changelog') })
 
@@ -37,7 +38,8 @@ test('topics start collapsed, open independently, and bulk controls preserve sou
   assert.equal(document.querySelector('#v3-8-1 .changelog-topic'), null)
 })
 
-test('topic controls and summaries switch languages without closing the current topic', () => {
+test('topic controls and summaries switch languages without closing the current topic', async () => {
+  await loadLocaleMessages('en')
   render(React.createElement(BenchmarkLocaleProvider, null, React.createElement(BenchmarkLanguageSwitch), React.createElement(ChangelogPage)))
   const topic = document.querySelector('#v4-0-0 .changelog-topic')
   fireEvent.click(topic.querySelector('summary'))

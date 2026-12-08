@@ -174,7 +174,10 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 0600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
       - name: Package verified files and record current production
+        env:
+          HANGZHOU_SSH_TARGET: ${{ secrets.HANGZHOU_SSH_TARGET }}
         run: |
+          test -n "$HANGZHOU_SSH_TARGET"
           python3 - <<'PY'
           import json,pathlib,os
           images={}
@@ -183,10 +186,11 @@ jobs:
           pathlib.Path('payload/manifest.json').write_text(json.dumps({'sha':os.environ['GITHUB_SHA'],'images':images}))
           PY
           tar -czf release.tar.gz -C payload manifest.json web
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes root@116.62.146.226 status > state.json
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$HANGZHOU_SSH_TARGET" status > state.json
       - name: Deploy fixed images and verify Hangzhou, preserving model routes
         env:
           GH_TOKEN: ${{ github.token }}
+          HANGZHOU_SSH_TARGET: ${{ secrets.HANGZHOU_SSH_TARGET }}
         shell: bash
         run: python3 deploy/hangzhou/ci_send.py | tee deployment-receipt.json
       - uses: actions/upload-artifact@v4

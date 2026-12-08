@@ -81,7 +81,7 @@ test('Hong Kong peer installer owns only the fixed pbhk0 tunnel and protects pri
 });
 
 test('manual Singapore delivery workflow is isolated, strict-host-keyed and fail-closed', () => {
-  const workflowPath = new URL('../../../.github/workflows/deploy-sg-egress.yml', import.meta.url);
+  const workflowPath = new URL('../../../deploy/retired-workflows/deploy-sg-egress.yml', import.meta.url);
   assert.ok(existsSync(workflowPath), 'manual Singapore delivery workflow must be committed');
   const workflow = readFileSync(workflowPath, 'utf8');
   const verifier = read('scripts/wait-and-verify-core.sh');
@@ -150,7 +150,7 @@ test('manual Singapore delivery workflow is isolated, strict-host-keyed and fail
 });
 
 test('Core delivery state verification is bounded, ordered and reused by every workflow transition', () => {
-  const workflow = readFileSync(new URL('../../../.github/workflows/deploy-sg-egress.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../../deploy/retired-workflows/deploy-sg-egress.yml', import.meta.url), 'utf8');
   const verifier = read('scripts/wait-and-verify-core.sh');
   const calls = [...workflow.matchAll(/wait-and-verify-core\.sh (disabled degraded|sg-required degraded-or-ready)/g)]
     .map((match) => ({ state: match[1], index: match.index }));
@@ -198,7 +198,7 @@ test('Core delivery state verification is bounded, ordered and reused by every w
 test('WireGuard endpoint parsers share the IPv4-or-DNS host:51820 contract and reject brackets', () => {
   const sgInstaller = read('scripts/install-egress.sh');
   const hkInstaller = read('scripts/install-hk-peer.sh');
-  const workflow = readFileSync(new URL('../../../.github/workflows/deploy-sg-egress.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../../deploy/retired-workflows/deploy-sg-egress.yml', import.meta.url), 'utf8');
   const patterns = [sgInstaller, hkInstaller, workflow].map((source) => source.match(/endpoint_pattern='([^']+)'/)?.[1]);
   assert.ok(patterns.every(Boolean), 'every delivery layer must declare the endpoint pattern');
   assert.equal(new Set(patterns).size, 1, 'workflow and both installers must use the same endpoint parser');
@@ -213,7 +213,8 @@ test('operator documentation records env semantics, secret placeholders and fail
   const hkReadme = readFileSync(new URL('../../hk-single-host/README.md', import.meta.url), 'utf8');
   const secretsReadme = readFileSync(new URL('../../hk-single-host/secrets/README.md', import.meta.url), 'utf8');
   const sgReadme = read('README.md');
-  const sync = readFileSync(new URL('../../../SYNC.md', import.meta.url), 'utf8');
+  const sync = readFileSync(new URL('../../../SYNC.md', import.meta.url), 'utf8')
+    + '\n' + readFileSync(new URL('../../../docs/archive/sync/2026-06-to-11.md', import.meta.url), 'utf8');
   const joined = [coreReadme, hkReadme, secretsReadme, sgReadme].join('\n');
 
   assert.match(coreReadme, /PAPERBANANA_PROVIDER_EGRESS_MODE/);

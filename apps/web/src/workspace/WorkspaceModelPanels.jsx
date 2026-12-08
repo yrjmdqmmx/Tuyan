@@ -14,13 +14,14 @@ import {workspaceThinking} from './workspaceThinking.js';
 import WorkspaceCustomModel, {CustomConnectionFields,cleanCustomConnection} from './WorkspaceCustomModel.jsx';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, KeyRound, Link2, RefreshCw } from 'lucide-react';
+import { Plus, KeyRound, Link2, RefreshCw, TriangleAlert } from 'lucide-react';
 import { orderModelChannels } from '../lib/modelPresentation.js';
 import { providerDefaultRoutes } from '../lib/modelRouting.js';
 import { ROLE_NAMES, modelOption, selectedModelReference, libraryModelMissingFromCatalog } from './workspaceModels.js';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WorkspaceChannelPicker, { channelLabel } from './WorkspaceChannelPicker.jsx';
+import './workspaceModels.css';
 
 export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, initialView, headerTarget }) {
   const { library, registry, summary, busy, error, ready } = models;
@@ -41,7 +42,9 @@ export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, init
     if (previous && (previous.scope !== form.scope || previous.region !== form.region || JSON.stringify(previous.custom)!==JSON.stringify(normalized.custom) || JSON.stringify(previous.bailian)!==JSON.stringify(normalized.bailian)) && !secret.trim()) { setFormError('更换保存位置、服务地区或业务空间时，请重新输入要使用的密钥。已有密钥不会自动复制。'); return; }
     if (await models.save({ ...library, connections: [...library.connections.filter(c => c.id !== form.id), { ...normalized, label: form.label.trim() }] }, { id: form.id, value: secret })) { setForm(null); setSecret(''); }
   }
-  const openConnection = (c, provider) => { setForm(c || { id: crypto.randomUUID(), provider: provider || providers.find(p => p !== 'tokendance') || 'openai', label: '', scope: 'browser', region: 'global', disabled: false }); setSecret(''); setFormError(''); };
+  // New keys default to the encrypted account store when signed in; a guest can
+  // only use this browser's local storage.
+  const openConnection = (c, provider) => { setForm(c || { id: crypto.randomUUID(), provider: provider || providers.find(p => p !== 'tokendance') || 'openai', label: '', scope: models.userId ? 'account' : 'browser', region: 'global', disabled: false }); setSecret(''); setFormError(''); };
   async function useAuthorization() {
     const existing = library.connections.find(c => c.provider === 'tokendance');
     if (existing) { setConnectionId(existing.id); return; }
@@ -76,7 +79,7 @@ export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, init
       {form.provider==='custom'?<CustomConnectionFields value={form} onChange={next=>{setForm(next);setSecret('');}}/>:<p className="tw-muted tw-connection-hint">使用该渠道的官方 API 地址。</p>}
       {form.provider === 'bailian' && <WorkspaceBailianConnection value={form} onChange={next=>{setForm(next);setSecret('');}}/>}
       {form.provider === 'minimax' && <ControlField label={<>服务区域</>}><MenuSelect value={form.region} onChange={e => setForm({ ...form, region: e.target.value })}><option value="global">国际</option><option value="cn">国内</option></MenuSelect></ControlField>}
-      <fieldset><legend>密钥保存位置</legend>{[['browser', '保存在当前浏览器', '仅此浏览器可用；清除网站数据后需重新填写。'], ['account', '绑定图研账号', models.userId ? '同一图研账号可用；密钥在服务端加密保存。' : '登录图研后可用；密钥在服务端加密保存。']].map(([value, title, description]) => <label className={`tw-storage-option ${form.scope === value ? 'is-selected' : ''}`} key={value}><input type="radio" name="scope" checked={form.scope === value} disabled={value === 'account' && !models.userId} onChange={() => { setForm({ ...form, scope: value }); setSecret(''); }}/><span><strong>{title}</strong><small>{description}</small></span></label>)}</fieldset>
+      <fieldset><legend>密钥保存位置</legend>{[['account', '绑定图研账号', models.userId ? '同一图研账号可用；密钥在服务端加密保存。' : '登录图研后可用；密钥在服务端加密保存。'], ['browser', '保存在当前浏览器', '密钥以明文存于本浏览器本地存储；公共或共享设备请勿使用，或用后清除网站数据。']].map(([value, title, description]) => <label className={`tw-storage-option ${form.scope === value ? 'is-selected' : ''}`} key={value}><input type="radio" name="scope" checked={form.scope === value} disabled={value === 'account' && !models.userId} onChange={() => { setForm({ ...form, scope: value }); setSecret(''); }}/><span><strong>{title}</strong><small className={value === 'browser' ? 'tw-storage-warning' : undefined}>{value === 'browser' && <TriangleAlert size={13} aria-hidden="true"/>}{description}</small></span></label>)}</fieldset>
       <ControlField label={<span><KeyRound size={16} aria-hidden="true"/> API 密钥</span>}><input aria-label="API 密钥" type="password" autoComplete="off" value={secret} onChange={e => setSecret(e.target.value)} placeholder="输入 API 密钥" maxLength={16384}/><small className="tw-connection-hint">留空保留同一保存位置的已有密钥。切换位置不会自动复制或上传密钥。</small></ControlField>
       <p className="tw-muted tw-connection-hint">保存仅记录连接配置，不会调用模型或验证调用权限。</p>
       </div>

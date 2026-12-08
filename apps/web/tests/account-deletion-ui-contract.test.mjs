@@ -2,15 +2,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+const account = readFileSync(new URL('../src/workspace/WorkspaceAccount.jsx', import.meta.url), 'utf8')
 const hook = readFileSync(new URL('../src/hooks/useAuthSession.js', import.meta.url), 'utf8')
 
-test('a committed account deletion signs out locally before best-effort session refresh', () => {
+test('a committed account deletion signs out locally and invalidates pending account actions', () => {
   assert.match(hook, /function clear\(\)/)
   assert.match(hook, /return \{ session, isPending, error, refresh, clear \}/)
-  const start = app.indexOf('async function handleAccountDeleted()')
-  const end = app.indexOf('\n  function ', start + 1)
-  const handler = app.slice(start, end)
-  assert.ok(handler.indexOf('authSession.clear()') < handler.indexOf('authSession.refresh()'))
-  assert.match(handler, /try \{\s*await authSession\.refresh\(\);?\s*\} catch/)
+  const handler = account.match(/onDeleted=\{\(\) => \{([^}]*)\}\}/u)?.[1] || ''
+  assert.ok(handler.indexOf('action.current++') < handler.indexOf('auth.clear()'), 'late sign-in replies cannot restore the deleted account')
+  assert.match(handler, /auth\.clear\(\);\s*setPanel\(null\)/u)
+  assert.doesNotMatch(handler, /refresh\(/u)
 })

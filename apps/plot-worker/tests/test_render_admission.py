@@ -1,0 +1,110 @@
+import asyncio
+import importlib.util
+import os
+import sys
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if importlib.util.find_spec("fastapi"):
+    import app as worker_app
+else:
+    worker_app = None
+
+
+@unittest.skipUnless(worker_app, "requires plot-worker HTTP runtime")
+class RenderAdmissionTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.admission = worker_app.RenderAdmission(2, 0.05)
+        worker_app.app.state.admission = self.admission
+        self.req = worker_app.RenderRequest(code="fixture")
+        self.auth = patch.object(worker_app, "_PLOT_WORKER_TOKEN", None)
+        self.auth.start()
+        self.addCleanup(self.auth.stop)
+
+    async def test_parallel_limit_and_bounded_queue(self):
+        started = threading.Barrier(3)
+        release = threading.Event()
+
+        def hold(*args, **kwargs):
+            started.wait(timeout=5)
+            release.wait(timeout=5)
+            return {"ok": True}
+
+        with patch.object(worker_app, "run_render", side_effect=hold) as render:
+            active = [asyncio.create_task(worker_app.render(self.req, None)) for _ in range(2)]
+            try:
+                await asyncio.to_thread(started.wait, 5)
+                pending = [asyncio.create_task(worker_app.render(self.req, None)) for _ in range(2)]
+                await asyncio.sleep(0)  # both requests have entered the bounded queue
+                self.assertEqual(self.admission.waiting, 2)
+                overflow = await worker_app.render(self.req, None)
+                self.assertEqual(overflow.status_code, 503)
+                before = time.monotonic()
+                for response in await asyncio.wait_for(asyncio.gather(*pending), 1):
+                    self.assertEqual(response.status_code, 503)
+                    self.assertEqual(response.headers["Retry-After"], "1")
+                self.assertLess(time.monotonic() - before, 1)
+                self.assertEqual(render.call_count, 2)
+                self.assertEqual(self.admission.waiting, 0)
+            finally:
+                release.set()
+                self.assertEqual(await asyncio.gather(*active), [{"ok": True}] * 2)
+
+    async def test_waiter_gets_released_slot_and_exceptions_do_not_leak_it(self):
+        self.admission = worker_app.app.state.admission = worker_app.RenderAdmission(1, 2)
+        started, release = threading.Event(), threading.Event()
+
+        def fail(*args, **kwargs):
+            started.set()
+            release.wait(timeout=5)
+            raise RuntimeError("fixture failure")
+
+        with patch.object(worker_app, "run_render", side_effect=fail):
+            active = asyncio.create_task(worker_app.render(self.req, None))
+            self.assertTrue(await asyncio.to_thread(started.wait, 5))
+            with patch.object(worker_app, "run_render", return_value={"ok": True}):
+                waiter = asyncio.create_task(worker_app.render(self.req, None))
+                await asyncio.sleep(0)
+                release.set()
+                with self.assertRaisesRegex(RuntimeError, "fixture failure"):
+                    await active
+                self.assertEqual(await waiter, {"ok": True})
+
+    async def test_cancelled_request_retains_its_slot_until_render_returns(self):
+        worker_app.app.state.admission = worker_app.RenderAdmission(1, 0)
+        started, release = threading.Event(), threading.Event()
+
+        def hold(*args, **kwargs):
+            started.set()
+            release.wait(timeout=5)
+            return {"ok": True}
+
+        with patch.object(worker_app, "run_render", side_effect=hold):
+            task = asyncio.create_task(worker_app.render(self.req, None))
+            try:
+                self.assertTrue(await asyncio.to_thread(started.wait, 5))
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+                self.assertEqual((await worker_app.render(self.req, None)).status_code, 503)
+            finally:
+                release.set()
+
+    async def test_configuration_clamps_and_defaults(self):
+        for limit, timeout, expected in [("0", "-1", (1, 0)), ("20", "200", (8, 30)),
+                                         ("bad", "nan", (2, 1))]:
+            with patch.dict(os.environ, PLOT_WORKER_MAX_CONCURRENCY=limit, PLOT_WORKER_QUEUE_TIMEOUT_SECONDS=timeout):
+                async with worker_app.lifespan(worker_app.app):
+                    gate = worker_app.app.state.admission
+                    self.assertEqual((gate.max_waiting, gate.timeout), expected)
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "requires matplotlib")
+    async def test_render_endpoint_returns_png(self):
+        request = worker_app.RenderRequest(code="import matplotlib.pyplot as plt\nplt.plot([0, 1])")
+        response = await worker_app.render(request, None)
+        self.assertTrue(response["ok"], response.get("error"))
+        self.assertTrue(response["image_base64"].startswith("iVBOR"))

@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const deployRoot = fileURLToPath(new URL('../', import.meta.url));
-const workflowPath = fileURLToPath(new URL('../../../.github/workflows/deploy-hk.yml', import.meta.url));
-const credentialWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/configure-benchmark-credentials.yml', import.meta.url));
+const workflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/deploy-hk.yml', import.meta.url));
+const credentialWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/configure-benchmark-credentials.yml', import.meta.url));
 const wrapperPath = join(deployRoot, 'scripts', 'apply-staged-deployment.sh');
 const deployScriptPath = join(deployRoot, 'scripts', 'deploy.sh');
 const credentialOperatorPath = join(deployRoot, 'scripts', 'configure-benchmark-credentials.sh');

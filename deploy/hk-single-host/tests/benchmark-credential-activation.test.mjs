@@ -21,7 +21,7 @@ import { test } from 'node:test';
 const deployRoot = fileURLToPath(new URL('../', import.meta.url));
 const operator = join(deployRoot, 'scripts', 'configure-benchmark-credentials.sh');
 const bootstrap = join(deployRoot, 'scripts', 'bootstrap-benchmark.sh');
-const workflow = fileURLToPath(new URL('../../../.github/workflows/configure-benchmark-credentials.yml', import.meta.url));
+const workflow = fileURLToPath(new URL('../../../deploy/retired-workflows/configure-benchmark-credentials.yml', import.meta.url));
 const expectedSha = 'a'.repeat(40);
 const nextSha = 'b'.repeat(40);
 const managedNames = [
@@ -416,7 +416,7 @@ test('deploy and smoke require an exact benchmark secret mode and keep configure
   const deploy = readFileSync(join(deployRoot, 'scripts', 'deploy.sh'), 'utf8');
   const smoke = readFileSync(join(deployRoot, 'scripts', 'smoke.sh'), 'utf8');
   const deployWrapper = readFileSync(join(deployRoot, 'scripts', 'apply-staged-deployment.sh'), 'utf8');
-  const deployWorkflow = readFileSync(fileURLToPath(new URL('../../../.github/workflows/deploy-hk.yml', import.meta.url)), 'utf8');
+  const deployWorkflow = readFileSync(fileURLToPath(new URL('../../../deploy/retired-workflows/deploy-hk.yml', import.meta.url)), 'utf8');
   assert.match(deployWorkflow, /benchmark_secret_mode:[\s\S]*type:\s*choice[\s\S]*options:[\s\S]*discovery-only[\s\S]*configured-disabled/);
   assert.match(deployWorkflow, /PAPERBANANA_BENCH_SECRET_MODE/);
   assert.match(deployWorkflow, /apply-staged-deployment\.sh/);

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
 
 const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const easing = 'cubic-bezier(.22,1,.36,1)';
@@ -49,7 +50,7 @@ export function useWorkspaceEntrance(shellRef, enabled) {
 export function closeWorkspaceDialog(panel, onClosed) {
   const media = window.matchMedia?.(MOTION_QUERY);
   if (!panel?.animate || !media || media.matches) { onClosed(); return () => {}; }
-  const mobile = window.matchMedia('(max-width: 767px)').matches;
+  const mobile = window.matchMedia(layout.compact).matches;
   const transform = panel.classList.contains('tw-mobile-nav-dialog') ? 'translateX(-100%)'
     : panel.classList.contains('tw-dialog-fullscreen') ? 'none'
       : mobile ? 'translateY(24px)' : 'translateY(8px) scale(.99)';

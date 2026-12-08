@@ -245,3 +245,30 @@ async def test_real_mesh_parser_rejects_empty():
         "Traceback" not in exc.value.message
         and str(Path.home()) not in exc.value.message
     )
+
+
+async def test_uploaded_mesh_decoded_once_before_renderer(client, monkeypatch):
+    import validation
+    from test_render_regressions import TWO_SCALARS
+
+    decoded = []
+    original = validation.mesh_bytes
+
+    def decode(file):
+        result = original(file)
+        decoded.append(result)
+        return result
+
+    async def inspect(folder, _request):
+        request = json.loads((folder / "request.json").read_text())
+        assert "file" not in request
+        assert Path(request["_mesh"]).read_bytes() == TWO_SCALARS.encode()
+        raise worker.RenderFailure(503, "fixture_complete", "Checked renderer input")
+
+    monkeypatch.setattr(validation, "mesh_bytes", decode)
+    monkeypatch.setattr(worker, "mesh_bytes", lambda _: pytest.fail("duplicate decode"))
+    monkeypatch.setattr(worker, "supervise", inspect)
+    payload = {"tool": "viznoir", "file": {"name": "mesh.vtk", "base64": base64.b64encode(TWO_SCALARS.encode()).decode()}}
+    response = await client.post("/render", json=payload)
+    assert response.status_code == 503
+    assert len(decoded) == 1

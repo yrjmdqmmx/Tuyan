@@ -18,13 +18,20 @@ def sha(path):
  with pathlib.Path(path).open('rb') as f:
   for b in iter(lambda:f.read(4*1024*1024),b''):h.update(b)
  return h.hexdigest()
-def state(project):
+def state(project, *, protected_keys=None):
  c=CONFIG[project];root=pathlib.Path(c['root']);configs=[]
+ containers={k:inspect(v) for k,v in c['services'].items()}
  if project=='tuyan':
   configs=list((root/'secrets').glob('*.env'))+[root/'repo/deploy/hk-single-host/.env',root/'ops-releases/icp-domains-20261015/compose.yaml']
  else:
-  current=pathlib.Path(inspect(c['services']['api'])['Config']['Labels']['com.docker.compose.project.working_dir']);configs=[current/'compose.yml',current/'release.env']
- return {'images':{k:inspect(v)['Image'] for k,v in c['services'].items()},'configHashes':{str(p):sha(p) for p in configs},'web':str((pathlib.Path(c['web'])/'current').resolve()),'runtime':str(current) if project=='openacad' else None}
+  current=pathlib.Path(containers['api']['Config']['Labels']['com.docker.compose.project.working_dir']);configs=[current/'compose.yml',current/'release.env']
+ result={'images':{k:v['Image'] for k,v in containers.items()},'configHashes':{str(p):sha(p) for p in configs},'web':str((pathlib.Path(c['web'])/'current').resolve()),'runtime':str(current) if project=='openacad' else None}
+ if protected_keys is not None:
+  result['protected'] = {}
+  for name, container in containers.items():
+   env = dict(entry.split('=', 1) for entry in container['Config']['Env'])
+   result['protected'][name] = {k: v for k, v in env.items() if protected_keys(k)}
+ return result
 def github(c,token,path):
  req=urllib.request.Request('https://api.github.com/repos/'+c['repo']+'/'+path,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','User-Agent':'hangzhou-deploy'})
  with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
@@ -56,6 +63,32 @@ def ready(url):
  with urllib.request.urlopen(url,timeout=30) as r:
   if r.status!=200:raise RuntimeError('public readiness failed')
   return json.load(r)
+def preserve_previous_assets(previous_web,dest):
+ """Carry forward only the immediately preceding release's own hashed assets to prevent 404s on open tabs."""
+ target_assets=dest/'web'/'assets'
+ if not target_assets.is_dir() or target_assets.is_symlink():return []
+ own=sorted(p.name for p in target_assets.iterdir() if p.is_file() and not p.is_symlink() and re.fullmatch(r'[A-Za-z0-9._-]+',p.name))
+ manifest=dest/'own-assets.json';manifest.write_text(json.dumps(own)+'\n');manifest.chmod(0o644)
+ prev_assets=previous_web/'assets'
+ if not prev_assets.is_dir() or prev_assets.is_symlink():return []
+ prev_manifest=previous_web.parent/'own-assets.json'
+ if prev_manifest.is_file() and not prev_manifest.is_symlink():
+  try:
+   raw=json.loads(prev_manifest.read_text())
+   candidates=[n for n in raw if isinstance(n,str) and re.fullmatch(r'[A-Za-z0-9._-]+',n)] if isinstance(raw,list) else []
+  except Exception:candidates=[]
+ else:
+  candidates=sorted(p.name for p in prev_assets.iterdir() if p.is_file() and not p.is_symlink() and re.fullmatch(r'[A-Za-z0-9._-]+',p.name))
+ copied=[];total_bytes=0;max_files=256;max_bytes=64*1024*1024
+ for name in candidates:
+  if len(copied)>=max_files:break
+  src=prev_assets/name;dst=target_assets/name
+  if dst.exists() or dst.is_symlink() or src.is_symlink() or not src.is_file():continue
+  size=src.stat().st_size
+  if total_bytes+size>max_bytes:continue
+  shutil.copy2(src,dst);dst.chmod(0o644);copied.append(name);total_bytes+=size
+ return copied
+
 def verify_web(c,h):
  b=ready(c['url']+'/version.json?release='+h['sha'])
  if b.get('revision')!=h['sha']:raise RuntimeError('web revision mismatch')
@@ -73,36 +106,40 @@ def tuy_deploy(c,h,m,dest):
  changes={k:{'image':v} for k,v in m['images'].items()};changes['cn-gateway']={'image':m['images']['gateway']}
  for k in ['core','benchmark']:changes[k]['env']={'PAPERBANANA_CODE_SHA':h['sha']}
  manifest={'version':1,'id':ident,'expected_images':h['expected']['images'],'services':changes}
- changed=False
+ def read_state():
+  return state('tuyan', protected_keys=r.protected_key)
+ baseline = {**h['expected'], 'protected': read_state()['protected']}
+ def finish(expected, target):
+  r.finish_maintenance(marker, ident, web_link, target, expected, read_state, r.check_gateways)
+
+ target = dest/'web'
+ backend_applied = False
  try:
-  r.main(manifest,apply=True,keep=True);changed=True
-  atomic_link(dest/'web',web_link);verify_web(c,h)
-  for port in [13005,13006]:
-   if not ready('http://127.0.0.1:'+str(port)+'/ready').get('ok'):raise RuntimeError('gateway not ready')
-  # Release may only change image references / source revision, never routing or OSS.
-  before=json.loads((dest/'protected-before.json').read_text());after=protected_tuyan()
-  if before!=after:raise RuntimeError('protected runtime settings changed')
-  if marker.read_text().strip()!=ident:raise RuntimeError('maintenance ownership changed')
-  marker.unlink()
+  planned_hashes = r.main(manifest, apply=True, keep=True)
+  backend_applied = True
+  with open(r.LOCK, 'a') as lock:
+   fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+   r.require_owner(marker, ident)
+   atomic_link(target, web_link)
+   verify_web(c, h)
+   candidate = {**baseline, 'images': {k: v['image'] for k, v in changes.items()},
+                'configHashes': {**baseline['configHashes'], **planned_hashes}}
+   finish(candidate, target)
  except BaseException:
-  atomic_link(previous,web_link)
-  if changed:
-   with open(r.LOCK,'a') as lock:
-    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  if not marker.exists():
+   raise
+  with open(r.LOCK, 'a') as lock:
+   fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+   r.require_owner(marker, ident)
+   if backend_applied:
+    atomic_link(previous, web_link)
     backup=r.BACKUPS/('hangzhou-'+ident);restore=json.loads((backup/'restore-map.json').read_text())
     for path,n in restore.items():shutil.copy2(backup/n,path)
     for name in ['plot','core','benchmark','gateway','cn-gateway']:r.run(r.compose(name)+['up','-d','--no-deps',r.SERVICES[name][1]])
-    r.wait_healthy(r.SERVICES)
-  if state('tuyan')['images']!=h['expected']['images']:raise RuntimeError('rollback incomplete; maintenance retained')
-  if marker.exists() and marker.read_text().strip()==ident:marker.unlink()
+   # The inner releaser may have restored every image before failing readiness.
+   # Re-prove the baseline even when r.main raised and no outer restore was needed.
+   finish(baseline, previous)
   raise
-
-def protected_tuyan():
- out={}
- for name in CONFIG['tuyan']['services'].values():
-  env=dict(x.split('=',1) for x in inspect(name)['Config']['Env'])
-  out[name]={k:v for k,v in env.items() if 'PROXY' in k or 'PROVIDER_' in k or 'OSS_' in k or k in {'PAPERBANANA_BUCKET','PAPERBANANA_BENCH_ENABLED'}}
- return out
 
 def openacad_deploy(c,h,m,dest):
  root=pathlib.Path(c['root']);old_web=pathlib.Path(h['expected']['web']);old=pathlib.Path(h['expected']['runtime'])
@@ -119,7 +156,28 @@ def openacad_deploy(c,h,m,dest):
    if all(inspect(c['services'][k])['State'].get('Health',{}).get('Status')=='healthy' for k in ['api','worker-one','worker-two']):return
    time.sleep(2)
   raise RuntimeError('OpenAcad health deadline')
- marker.write_text(ident);marker.chmod(0o644)
+ r = load_release()
+ finish_maintenance = r.finish_maintenance
+ # release.env drives the Compose runtime. Protect its live values as well as
+ # the source hashes, allowing only the reviewed worker image substitution.
+ env_names = set(re.findall(r'(?m)^([A-Za-z_][A-Za-z0-9_]*)=', text)) - {'OPENACAD_IMAGE'}
+ def read_state():
+  return state('openacad', protected_keys=env_names.__contains__)
+ baseline = {**h['expected'], 'protected': read_state()['protected']}
+ services = ('api', 'worker-one', 'worker-two')
+ candidate = {**baseline, 'runtime': str(dest),
+              'images': {**baseline['images'], **{k: m['images']['worker'] for k in services}},
+              'configHashes': {str(dest/'compose.yml'): baseline['configHashes'][str(old/'compose.yml')],
+                               str(dest/'release.env'): hashlib.sha256(new.encode()).hexdigest()}}
+ def check_health():
+  healthy()
+  if ready(c['url']+'/api/health').get('status') != 'ok':
+   raise RuntimeError('OpenAcad API unhealthy; maintenance retained')
+ def finish(expected, target):
+  finish_maintenance(marker, ident, root/'current', target, expected, read_state, check_health)
+ with marker.open('x') as f:
+  f.write(ident)
+ marker.chmod(0o644)
  try:
   for _ in range(70):
    count=co(old,['exec','-T','api','python','-c','from app.jobs import connection,queue; q=queue(connection()); print(q.count+q.started_job_registry.count)']).strip()
@@ -127,18 +185,15 @@ def openacad_deploy(c,h,m,dest):
    time.sleep(5)
   else:raise RuntimeError('OpenAcad queue not drained')
   co(dest,['config','--quiet']);changed=True
-  co(dest,['up','-d','--no-deps','api','worker-one','worker-two']);healthy()
-  atomic_link(dest,root/'current');verify_web(c,h);ready(c['url']+'/api/health')
-  expected=json.loads(command(['docker','image','inspect',m['images']['worker']]))[0]['Id']
-  if any(inspect(c['services'][k])['Image']!=expected for k in ['api','worker-one','worker-two']):raise RuntimeError('OpenAcad image mismatch')
-  if inspect(c['services']['redis'])['Image']!=h['expected']['images']['redis']:raise RuntimeError('Redis image changed')
-  if marker.read_text()!=ident:raise RuntimeError('maintenance ownership changed')
-  marker.unlink()
+  co(dest,['up','-d','--no-deps',*services]);healthy()
+  atomic_link(dest,root/'current');verify_web(c,h)
+  finish(candidate, dest)
  except BaseException:
-  atomic_link(old_web,root/'current')
-  if changed:co(old,['up','-d','--no-deps','api','worker-one','worker-two']);healthy()
-  if state('openacad')['images']!=h['expected']['images']:raise RuntimeError('OpenAcad rollback incomplete; maintenance retained')
-  if marker.exists() and marker.read_text()==ident:marker.unlink()
+  r.require_owner(marker, ident)
+  if changed:
+   atomic_link(old_web,root/'current')
+   co(old,['up','-d','--no-deps',*services])
+  finish(baseline, old_web)
   raise
 
 def _deploy(project,stream):
@@ -175,7 +230,8 @@ def _deploy(project,stream):
    dest=pathlib.Path(c['web'])/'releases'/('ci-'+h['run']+'-'+h['attempt']+'-'+h['sha'][:12]);dest.mkdir(mode=0o755);dest.chmod(0o755)
    shutil.copytree(unpack/'web',dest/'web');shutil.copy2(unpack/'manifest.json',dest/'manifest.json')
    if project=='tuyan':
-    (dest/'protected-before.json').write_text(json.dumps(protected_tuyan()));(dest/'protected-before.json').chmod(0o600);tuy_deploy(c,h,m,dest)
+    preserve_previous_assets(pathlib.Path(h['expected']['web']),dest)
+    tuy_deploy(c,h,m,dest)
    else:openacad_deploy(c,h,m,dest)
    receipt={'project':project,'source':h['sha'],'run':h['run'],'status':'healthy','target':'Hangzhou','modelCalls':0,'registrySources':registry_sources,'images':{k:inspect(v)['Image'] for k,v in c['services'].items()},'web':str(dest/'web'),'completedAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
    (dest/'receipt.json').write_text(json.dumps(receipt,indent=2));print(json.dumps(receipt),flush=True)

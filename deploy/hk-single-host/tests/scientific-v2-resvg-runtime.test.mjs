@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const workflow = readFileSync(new URL('../../../.github/workflows/configure-scientific-v2-resvg-runtime.yml', import.meta.url), 'utf8')
+const workflow = readFileSync(new URL('../../../deploy/retired-workflows/configure-scientific-v2-resvg-runtime.yml', import.meta.url), 'utf8')
 const compose = readFileSync(new URL('../compose.yaml', import.meta.url), 'utf8')
 
 test('Scientific V2 Resvg runtime configuration is digest-bound, zero-provider and shared-lock protected', () => {

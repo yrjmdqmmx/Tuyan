@@ -3,9 +3,10 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { appRelativePath } from './appPaths.js'
 import { compareVersions, groupChangesByTopic, groupPublishedUpdates, isChangelogPath, publishedVersions, publicEvents, resolveChangelogAnchor, validateChangelog, versionLabel } from './changelog.js'
-import { benchmarkText } from './components/benchmarkLocale.js'
+import { benchmarkText, loadLocaleMessages } from './components/benchmarkLocale.js'
 const data = JSON.parse(readFileSync(new URL('./data/changelog.json', import.meta.url), 'utf8'))
-test('topic grouping preserves every original update and its evidence exactly once', () => {
+test('topic grouping preserves every original update and its evidence exactly once', async () => {
+  await loadLocaleMessages('en')
   const entry = data.entries[0], before = structuredClone(entry)
   const groups = groupChangesByTopic(entry)
   const changes = groups.flatMap(group => group.changes)

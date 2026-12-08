@@ -40,12 +40,9 @@ test('reference cards separate preview and selection with article and button sem
   assert.match(source, /<ImagePreviewDialog/u);
 });
 
-test('App requests paginated bench results and CSS provides 3/2/1 responsive layouts', () => {
-  const appSource = readSource('../src/App.jsx');
+test('reference gallery CSS provides 3/2/1 responsive layouts', () => {
   const cssSource = readSource('../src/styles.css');
 
-  assert.match(appSource, /buildReferencePageRequest/u);
-  assert.match(appSource, /referenceLibraryRequest\(apiBaseNormalized, health, \{ \.\.\.request, signal:/u);
   assert.match(cssSource, /\.reference-library-grid\s*\{[\s\S]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
   assert.match(cssSource, /\.reference-library-grid\s*\{[\s\S]*grid-auto-rows:\s*max-content/u);
   assert.match(cssSource, /@media\s*\(max-width:\s*1100px\)[\s\S]*\.reference-library-grid[\s\S]*repeat\(2,/u);

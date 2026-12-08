@@ -3,6 +3,7 @@ import { useAppLocale } from './BenchmarkLocale.jsx'
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Link2, RefreshCw, Wallet, History } from 'lucide-react';
 import QRCode from 'qrcode';
+import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
 
 export function formatTokenDanceMoney(microyuan) {
   return Number.isSafeInteger(microyuan) ? (microyuan / 1_000_000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 6 }) : '—';
@@ -12,7 +13,7 @@ export function paymentStateLabel(row) {
   return ({ pending: '等待支付', paid: '已确认到账', closed: '订单已关闭', failed: '支付失败', refunded: '已退款', creating: '正在确认订单', unknown: '创建结果待核对' })[status] || '状态待查询';
 }
 function useMobilePayment() {
-  const query = '(max-width: 767px), (pointer: coarse)';
+  const query = `${layout.compact}, (pointer: coarse)`;
   const [mobile, setMobile] = useState(() => window.matchMedia?.(query).matches ?? true);
   useEffect(() => { const media = window.matchMedia?.(query); const update = () => setMobile(media?.matches ?? true); media?.addEventListener('change', update); return () => media?.removeEventListener('change', update); }, []);
   return mobile;

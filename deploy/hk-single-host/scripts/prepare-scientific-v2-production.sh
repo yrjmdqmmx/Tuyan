@@ -93,7 +93,7 @@ shopt -u nullglob
 actual_head="$(git -C "$repo_root" rev-parse --verify HEAD)"
 [[ "$actual_head" == "$expected_sha" ]] || exit 1
 git -C "$repo_root" diff --quiet "$expected_sha" -- \
-  .github/workflows/prepare-scientific-v2-production.yml \
+  deploy/retired-workflows/prepare-scientific-v2-production.yml \
   deploy/hk-single-host/scripts/prepare-scientific-v2-production.sh \
   apps/paperbanana-api/src/scientific-v2-production-bridge.ts \
   apps/benchmark-worker/src/scientific-v2-operator-runtime.ts || exit 1

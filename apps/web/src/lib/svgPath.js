@@ -142,6 +142,7 @@ export function deletePathNode(model,subpath,index){
   const last=p.nodes.length-1;
   if(!p.closed&&(index===0||index===last)){p.nodes.splice(index,1);p.segments.splice(index===0?0:index-1,1);return next;}
   const before=(index+last)%(last+1),after=(index+1)%(last+1),incoming=p.segments[before],outgoing=p.segments[index];
+  /** @type {{ type: string, implicitClose?: boolean, c1?: unknown, c2?: unknown }} */
   let merged={type:'L',...(outgoing.implicitClose?{implicitClose:true}:{})};
   if(incoming.type!=='L'||outgoing.type!=='L'){
     const a=p.nodes[before],b=p.nodes[after],removed=p.nodes[index];

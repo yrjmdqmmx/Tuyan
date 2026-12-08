@@ -2,7 +2,7 @@ import { publicExecutionFailure } from '../../../packages/api/src/execution-erro
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 import {pngGenerationPrompt,pngPlanningConstraint,PNG_REVISION_REQUIREMENTS} from '../../../packages/api/src/png-workflow.js'
 import {FIGURE_TYPES,figureContract} from '../../../packages/figure-taxonomy/src/index.js'
 

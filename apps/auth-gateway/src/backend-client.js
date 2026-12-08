@@ -63,6 +63,7 @@ export function createBackendClient({
     if (mode === 'node') {
       headers['x-paperbanana-gateway-token'] = gatewayToken;
       if (options.authUserId) headers['x-paperbanana-auth-user-id'] = safeHeader(options.authUserId, 200);
+      if (body.action === 'getJob' && options.guestOwner) headers['x-paperbanana-guest-owner'] = safeHeader(options.guestOwner, 200);
       if (options.imageStorage && body.action === 'imageLibrarySave') headers['x-paperbanana-image-storage'] = '1';
       if (options.adminAction) {
         if (!adminTransportToken) {

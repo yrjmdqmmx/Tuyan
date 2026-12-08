@@ -1,4 +1,3 @@
-import { changeControl, menuOptions, chooseMenuOption } from './menu-helpers.mjs';
 import test, {afterEach} from 'node:test'
 import assert from 'node:assert/strict'
 import React from 'react'
@@ -112,126 +111,9 @@ test('interrupted revisions, failed reviews and actual review passes retain thei
   }
 })
 
-test('App submits and restores numeric workflow settings while none keeps the vision draft and omits its credentials', async () => {
-  const {default: App}=await import('../src/App.jsx')
-  const {default:userEvent}=await import('@testing-library/user-event')
-  const {waitFor}=await import('@testing-library/react')
-  const user=userEvent.setup(), requests=[], originalFetch=globalThis.fetch
-  const routes={main:{accessProvider:'openai',modelId:'main'},image:{accessProvider:'openai',modelId:'image'},vision:{accessProvider:'ark',modelId:'saved-disabled-vision'}}
-  window.localStorage.setItem('tuyan.model-routing.v1',JSON.stringify({version:1,mode:'advanced',roles:routes}))
-  window.localStorage.setItem('tuyan.workflow-settings.v1',JSON.stringify({version:1,numCandidates:1,maxCriticRounds:1,visionMode:'none'}))
-  const registry={figureTaxonomyVersion:'2026-10-10.v1',figureExecutionVersion:1,materialWorkflowVersion:1,materialFileVersion:2,workflowContractVersion:2,routeContractVersion:1,providers:{openai:{defaults:{main:'main',image:'image',vision:'main'},models:[{id:'main',label:'Main',roles:['main','vision'],selectable:true,capabilities:{referenceImages:true}},{id:'image',label:'Image',roles:['image'],selectable:true,capabilities:{aspectRatios:['16:9'],resolutions:['1K'],outputFormats:['png']}}]}}}
-  globalThis.fetch=async(_input,init={})=>{
-    const body=init.body?JSON.parse(init.body):null
-    if(body)requests.push(body)
-    if(!body)return Response.json({code:0,runtime:'gateway'})
-    if(body.action==='modelRegistry')return Response.json({code:0,...registry})
-    if(body.action==='referenceLibrary')return Response.json({code:0,references:[]})
-    if(body.action==='createJob')return Response.json({code:0,jobId:'workflow-test',status:'queued'})
-    if(body.action==='getJob')return Response.json({code:0,job:{id:'workflow-test',status:'succeeded',resultImages:[]}})
-    throw new Error('Unexpected action '+body.action)
-  }
-  try {
-    const app=render(React.createElement(App))
-    await waitFor(()=>assert.ok(requests.some(body=>body.action==='modelRegistry')))
-    await user.click(screen.getByRole('button',{name:'打开完整设置'}))
-    assert.equal(screen.queryByText(/正常完成约 .*次模型调用/),null)
-    assert.equal(screen.queryByText(/默认 1 张 \/ 1 轮。评审为 0 时不复核结果/),null)
-    assert.equal(screen.getByRole('radio',{name:/完整生成/}).checked,true)
-    assert.equal(screen.getAllByRole('radio').filter(radio=>['full','planner_critic'].includes(radio.value)).length,2)
-    assert.equal(screen.queryByRole('radio',{name:/规划器 \+ 评审器|基础生成|完整流程/}),null)
-    await user.click(screen.getByRole('button',{name:/普通模式/}))
-    assert.equal(screen.getByRole('radio',{name:/完整生成/}).checked,true)
-    await user.click(screen.getByRole('button',{name:/专业模式/}))
-    assert.equal(screen.getByRole('radio',{name:/完整生成/}).checked,true)
-    changeControl(screen.getByLabelText('候选图数量'),{target:{value:'6'}})
-    changeControl(screen.getByLabelText('评审轮数'),{target:{value:'5'}})
-    assert.equal(screen.queryByLabelText('火山方舟 接入密钥'),null)
-    await user.type(screen.getByLabelText('OpenAI 接入密钥'),'fixture-key')
-    await user.click(screen.getByRole('button',{name:'关闭生成设置'}))
-    await user.click(screen.getAllByRole('button',{name:'生成候选图'}).find(button=>button.type==='submit'))
-    await waitFor(()=>assert.ok(requests.some(body=>body.action==='createJob')))
-    const payload=requests.find(body=>body.action==='createJob')
-    assert.equal(payload.pipelineMode,'full');assert.equal(payload.visionMode,'none');assert.equal(payload.numCandidates,6);assert.equal(payload.maxCriticRounds,5)
-    assert.equal(payload.modelRoutes.vision,undefined);assert.deepEqual(JSON.parse(window.localStorage.getItem('tuyan.model-routing.v1')).roles.vision,routes.vision);assert.deepEqual(payload.apiKeys,{openai:'fixture-key'})
-    app.unmount()
-    render(React.createElement(App))
-    await user.click(screen.getByRole('button',{name:'打开完整设置'}))
-    assert.equal(screen.getByLabelText('候选图数量').value,'6');assert.equal(screen.getByLabelText('评审轮数').value,'5')
-    assert.equal(screen.getByRole('radio',{name:/完整生成/}).checked,true)
-    assert.ok(screen.getByRole('button',{name:'视觉模型'}).textContent.includes('无'))
-    assert.doesNotMatch(window.localStorage.getItem('tuyan.workflow-settings.v1'),/fixture-key/)
-  } finally {cleanup();window.localStorage.clear();globalThis.fetch=originalFetch}
-})
-
-test('App blocks an older workflow backend before submission and preserves the input', async () => {
-  const {default:App}=await import('../src/App.jsx')
-  const {waitFor}=await import('@testing-library/react')
-  const {STATIC_MODEL_REGISTRY}=await import('../src/lib/staticModelCatalog.js')
-  const originalFetch=globalThis.fetch,requests=[]
-  globalThis.fetch=async(_input,init={})=>{const body=init.body?JSON.parse(init.body):null;if(body)requests.push(body);return Response.json(body?.action==='modelRegistry'?{code:0,providers:STATIC_MODEL_REGISTRY,routeContractVersion:1}:body?.action==='referenceLibrary'?{code:0,references:[]}:{code:0,runtime:'gateway'})}
-  try {
-    render(React.createElement(App))
-    await waitFor(()=>assert.ok(requests.some(body=>body.action==='modelRegistry')))
-    const method=screen.getByLabelText(/论文方法内容/)
-    changeControl(method,{target:{value:'保留输入：模型尚未调用，后端不支持新版工作流。'}})
-    fireEvent.click(screen.getAllByRole('button',{name:'生成候选图'}).find(button=>button.type==='submit'))
-    assert.ok(screen.getAllByRole('alert').some(alert=>alert.textContent.includes('更新后端')))
-    assert.equal(method.value,'保留输入：模型尚未调用，后端不支持新版工作流。')
-    assert.equal(requests.some(body=>body.action==='createJob'),false)
-  } finally {cleanup();window.localStorage.clear();globalThis.fetch=originalFetch}
-})
-
-
 test('failed job marks unstarted or interrupted candidates stopped instead of waiting', () => {
   render(React.createElement(JobStatus,{apiBase:'https://example.com',job:{id:'stopped',status:'failed',num_candidates:3,result_images:[],candidateProgress:[{candidateId:0,status:'failed',error:'Submission status unknown'},{candidateId:1,status:'queued'},{candidateId:2,status:'running'}]}}))
   assert.ok(screen.getByText('候选图 2 · 已停止'))
   assert.ok(screen.getByText('候选图 3 · 已停止'))
   assert.equal(screen.queryByText(/候选图.*等待中|候选图.*生成中/),null)
-})
-
-test('model-v1 SVG data figure omits an unused editing-only image route credential', async () => {
-  const {default:App}=await import('../src/App.jsx')
-  const {default:userEvent}=await import('@testing-library/user-event')
-  const {waitFor}=await import('@testing-library/react')
-  const user=userEvent.setup(),requests=[],originalFetch=globalThis.fetch
-  const routes={main:{accessProvider:'openai',modelId:'main'},image:{accessProvider:'fal',modelId:'edit-only'},vision:{accessProvider:'openai',modelId:'main'}}
-  window.localStorage.setItem('tuyan.model-routing.v1',JSON.stringify({version:1,mode:'advanced',roles:routes}))
-  window.localStorage.setItem('tuyan.workflow-settings.v1',JSON.stringify({version:1,numCandidates:1,maxCriticRounds:0,visionMode:'none'}))
-  const registry={figureTaxonomyVersion:'2026-10-10.v1',figureExecutionVersion:1,materialWorkflowVersion:1,materialFileVersion:2,workflowContractVersion:2,routeContractVersion:1,providers:{openai:{defaults:{main:'main',image:'image',vision:'main'},models:[{id:'main',label:'Main',roles:['main','vision'],selectable:true,capabilities:{referenceImages:true}}]},fal:{models:[{id:'edit-only',label:'Editing only',roles:['image'],selectable:true,capabilities:{requiresSourceImage:true,imageEditMode:'direct-edit',aspectRatios:['16:9'],resolutions:['1K'],outputFormats:['png']}}]}}}
-  globalThis.fetch=async(_input,init={})=>{
-    const body=init.body?JSON.parse(init.body):null
-    if(body)requests.push(body)
-    if(!body)return Response.json({code:0,runtime:'gateway'})
-    if(body.action==='modelRegistry')return Response.json({code:0,...registry})
-    if(body.action==='referenceLibrary')return Response.json({code:0,references:[]})
-    if(body.action==='createJob')return Response.json({code:0,jobId:'worker-plot',status:'queued'})
-    if(body.action==='getJob')return Response.json({code:0,job:{id:'worker-plot',status:'succeeded',resultImages:[]}})
-    throw new Error('Unexpected action '+body.action)
-  }
-  try {
-    render(React.createElement(App))
-    await waitFor(()=>assert.ok(requests.some(body=>body.action==='modelRegistry')))
-    await user.click(screen.getByRole('button',{name:'打开完整设置'}))
-    await user.click(document.querySelector('.figure-type-trigger'))
-    changeControl(screen.getByLabelText('搜索图类'),{target:{value:'柱形图'}})
-    await user.click(screen.getByRole('button',{name:/柱形图 Bar chart/}))
-    assert.deepEqual([...menuOptions(screen.getByLabelText('导出格式'))].map(option=>option.value),['png','svg'])
-    await chooseMenuOption(screen.getByLabelText('导出格式'),'svg')
-    await waitFor(()=>assert.equal(document.querySelector('[data-model-role="image"]'),null))
-    await user.click(screen.getByRole('button',{name:'关闭生成设置'}))
-    assert.equal(screen.queryByLabelText('柱形图数据表'),null)
-    changeControl(screen.getByLabelText(/论文方法内容/),{target:{value:'柱形图数据：A=2，B=4，单位 count；来源为模拟测试数据。'}})
-    await user.click(screen.getByRole('button',{name:'打开完整设置'}))
-    assert.equal(screen.queryByLabelText('fal 接入密钥'),null)
-    await user.type(screen.getByLabelText('OpenAI 接入密钥'),'fixture-main-only')
-    await user.click(screen.getByRole('button',{name:'关闭生成设置'}))
-    await user.click(screen.getAllByRole('button',{name:'生成候选图'}).find(button=>button.type==='submit'))
-    await waitFor(()=>assert.ok(requests.some(body=>body.action==='createJob')))
-    const payload=requests.find(body=>body.action==='createJob')
-    assert.equal(payload.taskName,'diagram');assert.equal(payload.generationPath,'model-v1');assert.equal(payload.figureTypeId,'bar');assert.equal(payload.outputFormat,'svg');assert.equal(payload.maxCriticRounds,1)
-    assert.deepEqual(payload.apiKeys,{openai:'fixture-main-only'})
-    assert.equal(payload.modelRoutes.image,undefined)
-    assert.deepEqual(JSON.parse(window.localStorage.getItem('tuyan.model-routing.v1')).roles.image,routes.image)
-  } finally {cleanup();window.localStorage.clear();globalThis.fetch=originalFetch}
 })

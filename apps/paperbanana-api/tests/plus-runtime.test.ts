@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 import {fixturePlusPricing,fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs'
 import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs'
 import {createProviderWorkflow} from '../src/provider-workflow.js'

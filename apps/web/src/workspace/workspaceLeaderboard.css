@@ -1,0 +1,4 @@
+/* Embedded leaderboard layout; loads after the benchmark styles it adjusts. */
+.tw-leaderboard{width:100%;max-width:1400px;margin:auto}.tw-leaderboard>nav{display:flex;gap:8px;margin-bottom:20px}.tw-leaderboard>nav button{padding:9px 14px;border-radius:9px}.tw-leaderboard>nav [aria-current=page]{background:#e7ebe5}.tw-leaderboard .bench-shell{width:100%;max-width:none;margin:0;padding:0}.tw-leaderboard .bench-hero{padding-top:12px}
+/* The language switch sits at the end of the leaderboard tabs. */
+.tw-leaderboard>nav{align-items:center;flex-wrap:wrap}.tw-leaderboard>nav>.site-language-switch{margin-left:auto}

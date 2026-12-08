@@ -7,7 +7,7 @@
 
 本轮已在指定 4.0 工作树实现 23 类原候选数据图、全部 63 类数据图的同场景 PNG/SVG，以及 2 类独立子图组合流程。27 类示意/领域图的双格式约束传递已逐类模拟验收。真实百炼验收完成 3 个代表场景：流程图 PNG 通过；状态转移 SVG 改稿未复审且人工检查仍有错误；混合组合 SVG 保留问题状态。不能据此声称 92 类真实模型生成质量全部通过。
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`，基线 `5e6989f59416e44d9f22fd26703d3830ed861ea7`。改动留在本地，未提交、部署。224 个小程序文件及 12 个原 SVG 渲染器/字体文件共 236 个受保护文件 hash 未变，见 [保护检查](evidence/preservation-check.json)。本轮新建独立的程序 SVG 渲染器，未覆盖邻会话的严格模型 SVG 评审实现。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`，基线 `5e6989f59416e44d9f22fd26703d3830ed861ea7`。改动留在本地，未提交、部署。224 个小程序文件及 12 个原 SVG 渲染器/字体文件共 236 个受保护文件 hash 未变，见 [保护检查](evidence/preservation-check.json)。本轮新建独立的程序 SVG 渲染器，未覆盖邻会话的严格模型 SVG 评审实现。
 
 ## 交付入口
 

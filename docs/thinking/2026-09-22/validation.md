@@ -30,17 +30,17 @@ Chrome / Playwright；桌面 1440px、移动视口 390px 与 320px。最终联�
 - 两种窄屏下三个角色可操作、无横向溢出；更多菜单顺序为工作台、排行榜、更新日志，当前项选中且可切换。
 - 更新日志能搜索、清除搜索并恢复列表。独立页面验收还覆盖直接打开/刷新、来源展开、锚点及空结果恢复。
 
-联合验收目录：[/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog)。包含可复跑 `qa.mjs`、机器可读 `checks.json` 和成功测试日志 `validation/`。
+联合验收目录：[<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog)。包含可复跑 `qa.mjs`、机器可读 `checks.json` 和成功测试日志 `validation/`。
 
 | 截图 | 证据 |
 | --- | --- |
-| [桌面三角色设置](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/desktop-three-roles.png) | 独立参数与型号提示 |
-| [非法组合提示](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/desktop-invalid-budget.png) | 自适应与固定预算冲突 |
-| [390px 设置](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-390-roles.png) / [320px 设置](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-320-roles.png) | 窄屏表单与滚动 |
-| [390px 更多](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-390-more.png) / [320px 更多](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-320-more.png) | 导航顺序与选中状态 |
-| [390px 更新日志](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-390-changelog.png) / [320px 更新日志](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-320-changelog.png) | 已发布历史列表 |
+| [桌面三角色设置](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/desktop-three-roles.png) | 独立参数与型号提示 |
+| [非法组合提示](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/desktop-invalid-budget.png) | 自适应与固定预算冲突 |
+| [390px 设置](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-390-roles.png) / [320px 设置](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-320-roles.png) | 窄屏表单与滚动 |
+| [390px 更多](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-390-more.png) / [320px 更多](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-320-more.png) | 导航顺序与选中状态 |
+| [390px 更新日志](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-390-changelog.png) / [320px 更新日志](<local-home>/.codex/visualizations/2026/09/22/tuyan-thinking-and-changelog/mobile-320-changelog.png) | 已发布历史列表 |
 
-更新日志独立验收目录：[tuyan-changelog](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-changelog)。历史来源与时间边界见 [维护说明](../../changelog-maintenance.md)，没有把当前未发布代码放进正式历史列表。
+更新日志独立验收目录：[tuyan-changelog](<local-home>/.codex/visualizations/2026/09/22/tuyan-changelog)。历史来源与时间边界见 [维护说明](../../changelog-maintenance.md)，没有把当前未发布代码放进正式历史列表。
 
 ## 限制与剩余工作
 

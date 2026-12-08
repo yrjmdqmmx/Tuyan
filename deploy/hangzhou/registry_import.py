@@ -1,9 +1,10 @@
 """Import pinned GHCR images for the Hangzhou release receiver."""
-import base64, contextlib, fcntl, hashlib, ipaddress, json, os, pathlib, re, signal, socket, stat, subprocess, sys, tempfile, time
-KEYDIR=pathlib.Path('/opt/paperbanana/operations/hangzhou/registry-tunnel')
-PROXY_CONFIG=KEYDIR.parent/'registry-proxy.json'
+import base64, contextlib, fcntl, hashlib, ipaddress, json, os, pathlib, re, signal, stat, subprocess, sys, tempfile, time
+PROXY_CONFIG=pathlib.Path('/opt/paperbanana/operations/hangzhou/registry-proxy.json')
 CACHE=pathlib.Path('/var/cache/hangzhou-ci-oci')
 LOCK='/run/lock/hangzhou-registry-import.lock'
+TUYAN_SOURCE=re.compile(r'ghcr\.io/yrjmdqmmx/tuyan-hz-(?:core|gateway|benchmark|plot)@sha256:[a-f0-9]{64}')
+OPENACAD_SOURCE=re.compile(r'ghcr\.io/yrjmdqmmx/openacad-hz-worker@sha256:[a-f0-9]{64}')
 # Four proxy-enabled images at 45 minutes each leave 30 minutes of the 210-minute
 # job for upload and release. Reconnects, direct fallback and Docker share this cap.
 PROXY_IMAGE_SECONDS=45*60
@@ -21,26 +22,6 @@ def cmd(args,**kw):
  p=subprocess.run(args,capture_output=True,**kw)
  if p.returncode:raise RuntimeError('registry import failed: '+args[0])
  return p.stdout
-
-@contextlib.contextmanager
-def tunnel():
- with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
- args=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','IdentitiesOnly=yes','-o','ExitOnForwardFailure=yes','-o','ConnectTimeout=10','-o','ServerAliveInterval=15','-o','HostKeyAlias=47.243.4.247','-o','UserKnownHostsFile='+str(KEYDIR/'known_hosts'),'-i',str(KEYDIR/'id_ed25519'),'-N','-D','127.0.0.1:'+str(port),'root@10.78.0.1']
- p=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
- try:
-  for _ in range(150):
-   if p.poll() is not None:raise RuntimeError('registry SSH tunnel failed')
-   try:
-    with socket.create_connection(('127.0.0.1',port),timeout=.2):break
-   except OSError:time.sleep(.1)
-  else:raise RuntimeError('registry SSH tunnel deadline')
-  env=dict(os.environ);env.pop('HTTP_PROXY',None);env.pop('http_proxy',None);env.pop('ALL_PROXY',None);env.pop('all_proxy',None)
-  env.update(HTTPS_PROXY='socks5://127.0.0.1:'+str(port),https_proxy='socks5://127.0.0.1:'+str(port),NO_PROXY='localhost,127.0.0.1,::1',no_proxy='localhost,127.0.0.1,::1')
-  yield env
- finally:
-  p.terminate()
-  try:p.wait(timeout=5)
-  except subprocess.TimeoutExpired:p.kill();p.wait()
 
 def blob(layout,digest):
  if not re.fullmatch(r'sha256:[a-f0-9]{64}',digest):raise ValueError('invalid OCI digest')
@@ -94,23 +75,23 @@ def registry_proxy():
   raise ValueError('registry proxy outside WireGuard network')
  return url
 
-@contextlib.contextmanager
 def registry_transport(images):
- if images and all(re.fullmatch(r'ghcr.io/yrjmdqmmx/tuyan-hz-(?:core|gateway|benchmark|plot)@sha256:[a-f0-9]{64}',source) for source in images.values()):
-  direct={key:value for key,value in os.environ.items() if key.lower() not in {'http_proxy','https_proxy','all_proxy','no_proxy'}}
-  attempts=[]
-  try:proxy=registry_proxy()
-  except (OSError,ValueError,RecursionError):
-   print('registry proxy configuration unusable; using direct',file=sys.stderr,flush=True)
-   proxy=None
-  if proxy:
-   env=dict(direct,HTTPS_PROXY=proxy,https_proxy=proxy,NO_PROXY='localhost,127.0.0.1,::1',no_proxy='localhost,127.0.0.1,::1')
-   attempts.append(('proxy',env,PROXY_IMAGE_SECONDS))
-  attempts.append(('direct',direct,7200))
-  yield attempts
- else:
-  with tunnel() as env:
-   yield [('tunnel',env,900)]
+ direct={key:value for key,value in os.environ.items() if key.lower() not in {'http_proxy','https_proxy','all_proxy','no_proxy'}}
+ sources=list(images.values())
+ if len(sources)==1 and isinstance(sources[0],str) and OPENACAD_SOURCE.fullmatch(sources[0]):
+  return [('direct',direct,900)]
+ if not sources or not all(isinstance(source,str) and TUYAN_SOURCE.fullmatch(source) for source in sources):
+  raise ValueError('unapproved registry source: expected digest-pinned Hangzhou images from one project')
+ attempts=[]
+ try:proxy=registry_proxy()
+ except (OSError,ValueError,RecursionError):
+  print('registry proxy configuration unusable; using direct',file=sys.stderr,flush=True)
+  proxy=None
+ if proxy:
+  env=dict(direct,HTTPS_PROXY=proxy,https_proxy=proxy,NO_PROXY='localhost,127.0.0.1,::1',no_proxy='localhost,127.0.0.1,::1')
+  attempts.append(('proxy',env,PROXY_IMAGE_SECONDS))
+ attempts.append(('direct',direct,7200))
+ return attempts
 
 def clean_partial_blobs():
  # Caller holds LOCK. Never traverse a link or remove an unrecognized entry.
@@ -259,7 +240,7 @@ def skopeo_copy(args,image,transport,env,timeout,lock,check):
    progress('retryable')
    raise RetryableProxyTransfer('retryable proxy transfer failure')
   progress(f'failed(exit={code})')
-  raise RuntimeError('registry import failed: skopeo')
+  raise RuntimeError(f'registry import failed for {image} via {transport} (skopeo exit {code})')
  progress('done')
 
 def time_left(deadline):
@@ -296,14 +277,14 @@ def import_images(images,token,username,parent=None):
   try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
   except BlockingIOError:
    raise RuntimeError(f'registry import lock busy; inspect fuser -v {LOCK} and holder PPID for an active import, retention or orphan skopeo') from None
-  with tempfile.TemporaryDirectory(prefix='hz-registry-',dir='/run') as td,registry_transport(images) as attempts:
+  attempts=registry_transport(images)
+  with tempfile.TemporaryDirectory(prefix='hz-registry-',dir='/run') as td:
    auth=pathlib.Path(td)/'auth.json';auth.write_text(json.dumps({'auths':{'ghcr.io':{'auth':base64.b64encode((username+':'+token).encode()).decode()}}}));auth.chmod(0o600)
    out={}
    for name,source in images.items():
     # Preserve the original direct-only and OpenAcad pull + local import limits.
     first,_,seconds=attempts[0]
     deadline=time.monotonic()+seconds+(0 if first=='proxy' else 600)
-    if not re.fullmatch(r'ghcr.io/yrjmdqmmx/(?:tuyan-hz-(?:core|gateway|benchmark|plot)|openacad-hz-worker)@sha256:[a-f0-9]{64}',source):raise ValueError('unapproved registry source')
     tag=source.split('@sha256:')[1];local='ghcr.io/yrjmdqmmx/'+source.split('/')[2].split('@')[0]+':hz-import-'+tag
     image=source.split('@')[0].rsplit('/',1)[1]
     clean_partial_blobs()

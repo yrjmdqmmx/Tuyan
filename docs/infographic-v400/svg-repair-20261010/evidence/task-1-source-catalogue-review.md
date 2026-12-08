@@ -1,6 +1,6 @@
 # Source catalogue / named identity follow-up: independent review
 
-Date: 2026-10-10. Worktree: `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`.
+Date: 2026-10-10. Worktree: `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`.
 
 ## Verdict
 

@@ -3,7 +3,6 @@ import test from 'node:test'
 import { memoryDb } from '../../../test-support/memory-db.mjs'
 import { createProviderWorkflow } from '../src/provider-workflow.js'
 import { createTokenDanceService } from '../src/tokendance-service.js'
-import { reconcileInterruptedJobs } from '../src/mongo-adapter.js'
 
 function fixture(secret: string | undefined = Buffer.alloc(32, 21).toString('base64')) {
   const db = memoryDb()
@@ -41,7 +40,6 @@ for (const kind of ['create', 'refine']) test(`${kind}: acknowledged queued snap
   assert.equal((await f.executions.findOne({ _id: original.jobId })).state, 'queued', 'live queue is not interrupted')
 
   // Discard the executor instance, keep only durable Mongo state, and boot a new one.
-  await reconcileInterruptedJobs(f.jobs as any)
   const restarted = f.restart()
   await restarted.reconcileUser(original.body.userId)
   const interrupted = await f.jobs.findOne({ _id: original.jobId })
@@ -156,7 +154,7 @@ test('cloud/tool extensions and expiring credentials survive queued crash as exa
  await f.jobs.insertOne({_id:original.jobId,userId:original.body.userId,status:'queued'})
  await f.workflow.prepare(original)
  const saved=await f.executions.findOne({_id:original.jobId});assert.equal(JSON.stringify(saved).includes('private-cloud-token'),false)
- await reconcileInterruptedJobs(f.jobs as any);const restart=f.restart();await restart.reconcileUser(original.body.userId)
+ const restart=f.restart();await restart.reconcileUser(original.body.userId)
  let restored:any;await restart.resume(original.jobId,original.body.userId,async value=>{restored=value;return {jobId:value.jobId}})
  assert.deepEqual(restored,JSON.parse(JSON.stringify(original)))
 })
@@ -166,4 +164,26 @@ test('BFL-only legacy executions also require durable workflow context before th
  let active=false
  await f.workflow.run(original,async()=>{active=f.workflow.active();await f.workflow.call(['image','bfl','flux-2-pro'],async()=>{await f.workflow.checkpoint({provider:'bfl',model:'flux-2-pro',state:{phase:'submitting'}});assert.equal((await f.workflow.pending()).state.phase,'submitting');return 'fixture-result'})})
  assert.equal(active,true);assert.equal((await f.executions.findOne({_id:original.jobId})).state,'complete')
+})
+
+test('startup on another instance respects the execution lease and only reclaims it after expiry', async () => {
+  const {reconcileInterruptedJobs} = await import('../src/mongo-adapter.js')
+  const f = fixture(), original = task()
+  await f.jobs.insertOne({_id: original.jobId, status:'running', userId:original.body.userId})
+  await f.workflow.prepare(original)
+  const started = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>()
+  const work = f.workflow.run(original, async () => { started.resolve(); await finish.promise })
+  await started.promise
+  const second = f.restart()
+  // Use the real execution CAS and a cursor over the same public job documents.
+  const jobs = {find: () => f.jobs.rows.filter((j: {status:string}) => ['queued','running'].includes(j.status)), updateOne:f.jobs.updateOne}
+  try {
+    assert.equal(await reconcileInterruptedJobs(jobs as any, second.reconcile), 0)
+    assert.equal((await f.jobs.findOne({_id:original.jobId})).status, 'running')
+    f.advance(46_000)
+    assert.equal(await reconcileInterruptedJobs(jobs as any, second.reconcile), 1)
+    assert.equal((await f.jobs.findOne({_id:original.jobId})).status, 'failed')
+    assert.equal((await f.executions.findOne({_id:original.jobId})).state, 'blocked')
+    assert.equal(await reconcileInterruptedJobs(jobs as any, second.reconcile), 0)
+  } finally { finish.resolve(); await assert.rejects(work,{executionClaimLost:true}) }
 })

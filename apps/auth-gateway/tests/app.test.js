@@ -626,7 +626,9 @@ test('getJob allows a matching guest owner and rejects missing or mismatched own
 
     job = { id: 'job-1', userId: owner };
     assert.equal((await post(baseUrl, { action: 'getJob', jobId: 'job-1' }, { cookie })).status, 200);
+    assert.deepEqual(backend.calls.at(-1).options,{guestOwner:owner});
     assert.equal((await post(baseUrl, { action: 'getJob', jobId: 'job-1' })).status, 403);
+    assert.equal(backend.calls.length,2);
 
     job = { id: 'job-1' };
     assert.equal((await post(baseUrl, { action: 'getJob', jobId: 'job-1' }, { cookie })).status, 403);
@@ -641,11 +643,13 @@ test('getJob rejects historical email-only ownership and accepts immutable-id ad
       (await post(baseUrl, { action: 'getJob' }, { 'x-test-session': 'new-id|OLD@example.com' })).status,
       403,
     );
+    assert.deepEqual(backend.calls.at(-1).options,{authUserId:'new-id'});
     job = {};
     assert.equal(
       (await post(baseUrl, { action: 'getJob' }, { 'x-test-session': 'admin-id|admin@example.com' })).status,
       200,
     );
+    assert.deepEqual(backend.calls.at(-1).options,{authUserId:'admin-id',adminUserId:'admin-id',adminAction:true});
   });
 });
 
@@ -1212,5 +1216,16 @@ test('production requires login before any task, upload, export or paid helper c
     assert.equal(backend.calls.at(-1).options.authUserId,'actual-user');
     const expired = await post(baseUrl,{action:'createJob'},{cookie:'__Host-paperbanana_guest=old-cookie; better-auth.session_token=expired'});
     assert.equal(expired.status,401);
+  });
+});
+
+test('myJobs forwards the opaque cursor and binds both owner fields to the session', async () => {
+  const backend = fakeBackend(async () => ({status:200, data:{code:0,jobs:[],nextCursor:null,hasMore:false}}));
+  await withApp({backend}, async ({baseUrl}) => {
+    const response = await post(baseUrl, {action:'myJobs',userId:'foreign',limit:12,cursor:'opaque'}, {'x-test-session':'owner'});
+    assert.equal(response.status, 200);
+    assert.deepEqual(backend.calls[0].body, {action:'userJobs', userId:'owner',limit:12,offset:0,cursor:'opaque'});
+    assert.deepEqual(backend.calls[0].options, {authUserId:'owner'});
+    assert.equal((await response.json()).nextCursor, null);
   });
 });

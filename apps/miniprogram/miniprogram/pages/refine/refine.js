@@ -36,14 +36,12 @@ Component({
     lifetimes: {
         attached() {
             var _a;
-            ;
             this.ownerId = ((_a = (0, session_1.getCurrentUser)()) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.ownerEpoch = 0;
             this.visible = true;
             this.unsubscribeRegistry = (0, model_registry_store_1.subscribeModelRegistry)((state) => this.applyRegistryState(state));
             this.unsubscribeSession = (0, session_1.subscribeSession)((user) => {
                 if (this.ownerId !== ((user === null || user === void 0 ? void 0 : user.id) || '')) {
-                    ;
                     this.ownerEpoch++;
                     this.ownerId = (user === null || user === void 0 ? void 0 : user.id) || '';
                     this.stopPolling();
@@ -127,13 +125,12 @@ Component({
         } },
         openOptimizationSettings() { this.setData({ settingsPurpose: 'optimize', showSettings: true, apiKeysForSheet: (0, api_keys_1.getApiKeys)(), settingsExecutionRoles: ['main'] }); },
         resetUpload() {
-            var _a, _b, _c, _d;
-            ;
+            var _a, _b, _c;
             this.inspectionSequence = Number(this.inspectionSequence || 0) + 1;
             this.uploadSequence = Number(this.uploadSequence || 0) + 1;
             (_b = (_a = this.uploadTask) === null || _a === void 0 ? void 0 : _a.abort) === null || _b === void 0 ? void 0 : _b.call(_a);
             this.uploadTask = undefined;
-            void ((_d = (_c = this).uploadCleanup) === null || _d === void 0 ? void 0 : _d.call(_c));
+            void ((_c = this.uploadCleanup) === null || _c === void 0 ? void 0 : _c.call(this));
             this.uploadCleanup = undefined;
             this.uploadFile = undefined;
             this.setData({ uploadBusy: false, uploadStage: '', uploadError: '', canRetryUpload: false });
@@ -215,7 +212,6 @@ Component({
                     await result.cleanup();
                     return;
                 }
-                ;
                 this.uploadCleanup = result.cleanup;
                 this.setData({ source: { ...result.source, jobId: '', label: result.source.filename } });
             }

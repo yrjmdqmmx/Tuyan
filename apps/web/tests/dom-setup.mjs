@@ -1,6 +1,11 @@
 import { afterEach } from 'node:test'
+import { registerHooks } from 'node:module'
 import { JSDOM } from 'jsdom'
 import React from 'react'
+
+// Components import their own stylesheets, which Vite bundles; tests only
+// need the module graph, so a stylesheet loads as an empty module.
+registerHooks({ load: (url, context, next) => url.endsWith('.css') ? { format: 'module', source: 'export default {}', shortCircuit: true } : next(url, context) })
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'https://paperbanana.asia/',

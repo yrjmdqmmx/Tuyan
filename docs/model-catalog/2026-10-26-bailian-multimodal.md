@@ -38,4 +38,4 @@
 
 零真实/付费模型调用；未提交、推送、PR、部署、修改生产设置或业务数据。浏览器真实账户、设备端、模型质量及生产交付未验收。
 
-唯一工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。起点HEAD、origin、分支不变。基线、公开读取结果、测试日志、增量patch和哈希在 `/Users/a1-6/.codex/artifacts/tuyan-bailian-multimodal-20261026`。此前v37文字适配报告是历史阶段，本报告覆盖其“图片待适配”状态。
+唯一工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。起点HEAD、origin、分支不变。基线、公开读取结果、测试日志、增量patch和哈希在 `<local-home>/.codex/artifacts/tuyan-bailian-multimodal-20261026`。此前v37文字适配报告是历史阶段，本报告覆盖其“图片待适配”状态。

@@ -1,6 +1,6 @@
 # Task 1 final independent review — P1 closure
 
-Date: 2026-10-10. Worktree: `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`.
+Date: 2026-10-10. Worktree: `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`.
 
 Reviewed final source: all **18** entries in `task-1-final-code-hashes.json` independently matched the working files. `diagram-topology.ts` SHA-256: `2caedee383fff3dea0d1524f4d48409a5798e4c6aac6222fd7a827bd1ad8188c`. Earlier findings and first-wave results remain in `task-1-review.md` and `task-1-review-followup.md`; neither was overwritten.
 

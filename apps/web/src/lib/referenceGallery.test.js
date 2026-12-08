@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildReferencePageRequest, toggleReferenceSelection } from './referenceGallery.js'
+import { buildReferencePageRequest, referenceThumbnailPath, toggleReferenceSelection } from './referenceGallery.js'
+
+test('only bundled reference PNGs map to their WebP grid thumbnail', () => {
+  assert.equal(referenceThumbnailPath('/reference-library/pbio.1002128.g001.png'), '/reference-library/previews/pbio.1002128.g001.webp')
+  assert.equal(referenceThumbnailPath('/reference-library/s13012-022-01192-w.g001.png'), '/reference-library/previews/s13012-022-01192-w.g001.webp')
+  for (const value of [
+    '', undefined, null,
+    'https://cdn.example.test/reference-library/pbio.1002128.g001.png',
+    '/reference-library/previews/pbio.1002128.g001.webp',
+    '/reference-library/pbio.1002128.g001.jpg',
+    '/reference-library/../secret.png',
+    '/reference-library/nested/figure.png',
+    '/other/pbio.1002128.g001.png',
+  ]) assert.equal(referenceThumbnailPath(value), '', String(value))
+})
 
 test('gallery requests the bench corpus with server pagination and no taskName filter', () => {
   const request = buildReferencePageRequest({

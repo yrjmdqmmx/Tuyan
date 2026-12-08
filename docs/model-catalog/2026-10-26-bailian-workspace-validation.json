@@ -2,7 +2,7 @@
   "finishedAt": "2026-10-26T07:09:42.567935+00:00",
   "durationMinutes": 53.95,
   "identity": {
-    "root": "/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
+    "root": "<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
     "head": "5e6989f59416e44d9f22fd26703d3830ed861ea7",
     "branch": "codex/tuyan-v400-workflow-20261009",
     "origin": "https://github.com/yrjmdqmmx/Tuyan.git"
@@ -26,43 +26,43 @@
       "tests": 5,
       "pass": 5,
       "fail": 0,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/core-new.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/core-new.log"
     },
     "core-regression": {
       "tests": 262,
       "pass": 261,
       "fail": 1,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/core-regression.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/core-regression.log"
     },
     "gateway": {
       "tests": 14,
       "pass": 14,
       "fail": 0,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/gateway.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/gateway.log"
     },
     "gateway-new": {
       "tests": 3,
       "pass": 3,
       "fail": 0,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/gateway-new.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/gateway-new.log"
     },
     "gateway-app": {
       "tests": 46,
       "pass": 46,
       "fail": 0,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/gateway-app.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/gateway-app.log"
     },
     "web-new": {
       "tests": 30,
       "pass": 30,
       "fail": 0,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/web-new.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/web-new.log"
     },
     "web-regression": {
       "tests": 35,
       "pass": 35,
       "fail": 0,
-      "log": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/web-regression.log"
+      "log": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/web-regression.log"
     }
   },
   "inheritedFailure": {
@@ -133,7 +133,7 @@
       "docs/model-catalog/2026-10-26-bailian-workspace.md"
     ]
   },
-  "offlineNetworkGuard": "/Users/a1-6/.codex/artifacts/tuyan-weekly-model-catalog-20261026/offline-guard.mjs",
+  "offlineNetworkGuard": "<local-home>/.codex/artifacts/tuyan-weekly-model-catalog-20261026/offline-guard.mjs",
   "realInferenceCalls": 0,
   "paidCalls": 0,
   "accountAccessVerified": false,
@@ -141,6 +141,6 @@
   "foreignEgressVerified": false,
   "productionPublished": false,
   "miniProgramActions": [],
-  "baseline": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/baseline.json",
-  "incrementalPatch": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/increment.patch"
+  "baseline": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/baseline.json",
+  "incrementalPatch": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/increment.patch"
 }
