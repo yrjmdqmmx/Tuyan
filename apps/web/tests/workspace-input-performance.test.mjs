@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import TaskWorkspace from '../src/workspace/TaskWorkspace.jsx';
 import { useTaskRows } from '../src/workspace/TaskSidebar.jsx';
-import { DRAFT_COMMIT_DELAY_MS } from '../src/workspace/TaskComposer.jsx';
+import TaskComposer, { DRAFT_COMMIT_DELAY_MS } from '../src/workspace/TaskComposer.jsx';
 import useWorkspaceAssetUrls from '../src/workspace/useWorkspaceAssetUrls.js';
 import { createWorkspaceAssetStore } from '../src/workspace/workspaceAssets.js';
 import { newTask, newWorkspace, workspaceReducer, currentDraft } from '../src/workspace/workspaceState.js';
@@ -144,4 +144,55 @@ test('stored result references render as object URLs and are revoked when unused
   await waitFor(() => assert.match(version(result.current).url, /^blob:fixture\//));
   unmount();
   assert.equal(revoked.length, 2, 'unmount releases the remaining URL');
+});
+
+test('tapping optimize on mobile within 200ms commits pending draft before invoking onOptimize', async () => {
+  const log = [], user = userEvent.setup();
+  let store, snapshotDuringOptimize = null;
+  function MobileOptimizeHost() {
+    const [state, setState] = React.useState(() => newWorkspace('a'));
+    const ref = React.useRef(state); ref.current = state; store = ref;
+    const dispatch = React.useCallback(action => {
+      log.push(action.type);
+      const next = reduce(ref.current, action);
+      ref.current = next;
+      setState(next);
+    }, []);
+    return React.createElement(TaskComposer, {
+      state, dispatch, mobile: true,
+      onSubmit() {}, onFiles() {},
+      onOptimize() { snapshotDuringOptimize = ref.current.tasks[0].branches.png.draft.text; },
+    });
+  }
+  render(React.createElement(MobileOptimizeHost));
+  await user.type(textarea(), '刚输入的科研图需求');
+  assert.equal(log.length, 0, 'still inside debounce window before optimize');
+  const button = screen.getByRole('button', { name: '优化输入' });
+  fireEvent.pointerDown(button);
+  fireEvent.click(button);
+  assert.equal(snapshotDuringOptimize, '刚输入的科研图需求');
+  assert.equal(store.current.tasks[0].branches.png.draft.text, '刚输入的科研图需求');
+});
+
+test('unmounting host commits pending composer edits before parent useEffect disposes controller', async () => {
+  const user = userEvent.setup();
+  let disposed = false, committedBeforeDispose = null;
+  function DisposingHost() {
+    const [state, setState] = React.useState(() => newWorkspace('a'));
+    const ref = React.useRef(state); ref.current = state;
+    React.useEffect(() => () => { disposed = true; }, []);
+    const dispatch = React.useCallback(action => {
+      if (disposed) return;
+      const next = reduce(ref.current, action);
+      ref.current = next;
+      committedBeforeDispose = next.tasks[0].branches.png.draft.text;
+    }, []);
+    return React.createElement(TaskComposer, { state, dispatch, onSubmit() {}, onFiles() {} });
+  }
+  const view = render(React.createElement(DisposingHost));
+  await user.type(textarea(), '卸载前未落盘的字');
+  assert.equal(committedBeforeDispose, null);
+  view.unmount();
+  assert.equal(disposed, true);
+  assert.equal(committedBeforeDispose, '卸载前未落盘的字');
 });

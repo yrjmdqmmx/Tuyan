@@ -70,6 +70,7 @@ function useDraftText(d, address, nav, dispatch) {
     }
     if (Object.keys(adopted).length) setValues(previous => ({ ...previous, ...adopted }));
   }, [addressKey, nav, d.text, d.caption, d.avoid, commit]);
+  useLayoutEffect(() => () => commit(), [commit]);
   useEffect(() => {
     const hide = () => { if (document.visibilityState !== 'visible') commit(); };
     window.addEventListener('pagehide', commit); document.addEventListener('visibilitychange', hide);
@@ -141,6 +142,7 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
   const statusText = uploadError || (busy ? '正在准备提交，请稍候…' : issue && text.text && !t.activeRunId ? issue : saveStatus);
   const summary = <div className="tw-composer-summary"><button className="tw-composer-settings-summary" type="button" onClick={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? '专业' : '普通'} · </span>}{settings.journalSelection && `${JOURNALS.find(j => j.id === settings.journalSelection.journalId)?.name || settings.journalSelection.journalId} · `}{settings.figureTypeId && `${getFigureType(settings.figureTypeId)?.label || settings.figureTypeId} · `}比例 {settings.ratio === 'auto' ? '自动' : settings.ratio} · {pngEditing ? '1 个结果 · 执行后评审' : <>{editing ? '版本修改' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ' · 不检索' : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ' · 快速生成' : ''}</span>{mobile && <ChevronDown size={12} />}</button></div>;
   function submit(e) { e.preventDefault(); local.commit(); if (!issue) onSubmit(); }
+  function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label="任务输入区">
     {plusUi&&<div className="tw-plus-source"><MenuSelect aria-label="模型使用方式" value={isPlus?'plus':'personal'} disabled={busy||!!run} onChange={e=>setPlus(e.target.value==='plus'?'fast':null)}><option value="personal">我的模型</option><option value="plus">Plus 积分</option></MenuSelect></div>}
     {target ? <div className="tw-target">
@@ -170,7 +172,7 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
         <div className="tw-mobile-composer-options" inert={!expanded ? true : undefined} aria-hidden={!expanded ? true : undefined}>
           {modeControl}
           <span className="tw-toolbar-spacer" />
-          {!isPlus && onOptimize && <button type="button" aria-label={optimizing ? '优化中…' : '优化输入'} title={optimizing ? '优化中…' : '优化输入'} disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={onOptimize}><Sparkles size={19} /></button>}
+          {!isPlus && onOptimize && <button type="button" aria-label={optimizing ? '优化中…' : '优化输入'} title={optimizing ? '优化中…' : '优化输入'} disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={19} /></button>}
           {!isPlus&&<button type="button" aria-label="模型配置" title="模型配置" onClick={onModels}><Boxes size={20} /></button>}
           <button type="button" aria-label="绘图设置" title="绘图设置" onClick={onSettings}><SlidersHorizontal size={20} /></button>
         </div>
@@ -180,7 +182,7 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
         {modeControl}
         <div className="tw-toolbar-spacer" />
         <div className="tw-composer-actions">
-        {!isPlus && onOptimize && <button type="button" className="tw-tool" disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={onOptimize}><Sparkles size={17} /><span>{optimizing ? '优化中…' : '优化输入'}</span></button>}
+        {!isPlus && onOptimize && <button type="button" className="tw-tool" disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={17} /><span>{optimizing ? '优化中…' : '优化输入'}</span></button>}
         {!isPlus&&<button type="button" className="tw-tool" onClick={onModels}><Boxes size={17} /><span>模型配置</span></button>}
         <button type="button" className="tw-tool" onClick={onSettings}><SlidersHorizontal size={17} /><span>绘图设置</span></button>
         {sendButton}
