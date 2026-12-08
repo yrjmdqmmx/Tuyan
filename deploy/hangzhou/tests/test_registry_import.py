@@ -25,28 +25,43 @@ class RegistryImportTests(unittest.TestCase):
    return r.os.stat_result(info)
   return mock.patch.object(r.os,'fstat',side_effect=metadata)
 
- def test_absent_config_uses_direct_and_openacad_ignores_proxy_config(self):
+ def test_absent_config_uses_direct(self):
   with mock.patch.dict(r.os.environ,{'HTTPS_PROXY':'http://unused','no_proxy':'example.org'}):
-   with r.registry_transport(self.tuyan) as attempts:
-    [(transport,env,timeout)]=attempts
-    self.assertEqual((transport,timeout),('direct',7200))
-    self.assertFalse(any(k.lower() in {'http_proxy','https_proxy','all_proxy','no_proxy'} for k in env))
-   with mock.patch.object(r,'tunnel',return_value=r.contextlib.nullcontext({'tunnel':'env'})),mock.patch.object(r,'registry_proxy',side_effect=AssertionError):
-    with r.registry_transport({'worker':'ghcr.io/yrjmdqmmx/openacad-hz-worker@sha256:'+'a'*64}) as attempts:
-     self.assertEqual(attempts,[('tunnel',{'tunnel':'env'},900)])
+   [(transport,env,timeout)]=r.registry_transport(self.tuyan)
+   self.assertEqual((transport,timeout),('direct',7200))
+   self.assertFalse(any(k.lower() in {'http_proxy','https_proxy','all_proxy','no_proxy'} for k in env))
+
+ def test_openacad_uses_direct_only_ignoring_config_and_ambient_proxies(self):
+  images={'worker':'ghcr.io/yrjmdqmmx/openacad-hz-worker@sha256:'+'a'*64}
+  ambient={'HTTPS_PROXY':'unused','http_proxy':'unused','ALL_PROXY':'unused','no_proxy':'*','PATH':'fixture'}
+  with mock.patch.dict(r.os.environ,ambient,clear=True),mock.patch.object(r,'registry_proxy') as proxy:
+   self.assertEqual(r.registry_transport(images),[('direct',{'PATH':'fixture'},900)])
+   proxy.assert_not_called()
+
+ def test_rejects_invalid_batches_before_any_pull(self):
+  worker='ghcr.io/yrjmdqmmx/openacad-hz-worker'
+  for images in ({},{'worker':None},{'worker':worker+':latest'},{'worker':worker+'@sha256:abcd'},
+                 {**self.tuyan,'worker':worker+'@sha256:'+'a'*64},
+                 {'worker':worker.replace('ghcr.io','ghcrXio')+'@sha256:'+'a'*64},
+                 {**self.tuyan,'other':'ghcr.io/yrjmdqmmx/unapproved@sha256:'+'b'*64}):
+   with self.subTest(images=images),mock.patch.object(r,'pull_image') as pull,mock.patch.object(r,'registry_proxy') as proxy:
+    with self.assertRaisesRegex(ValueError,'unapproved registry source'):
+     r.import_images(images,'fixture','fixture')
+    pull.assert_not_called()
+    proxy.assert_not_called()
 
  def test_valid_proxy_only_overrides_https_and_bypasses_loopback(self):
   url='http://10.77.0.2:3128'
   self.proxy.write_text(json.dumps({'httpsProxy':url}))
   self.proxy.chmod(0o640)
   with self.config_owner(0),mock.patch.dict(r.os.environ,{'ALL_PROXY':'bad','http_proxy':'bad','NO_PROXY':'*'}):
-   with r.registry_transport(self.tuyan) as attempts:
-    (name,env,timeout),direct=attempts
-    self.assertEqual((name,timeout,direct[0],direct[2]),('proxy',r.PROXY_IMAGE_SECONDS,'direct',7200))
-    self.assertEqual(env['HTTPS_PROXY'],url);self.assertEqual(env['https_proxy'],url)
-    self.assertEqual(env['no_proxy'],env['NO_PROXY'])
-    self.assertEqual(env['no_proxy'],'localhost,127.0.0.1,::1')
-    self.assertNotIn('ALL_PROXY',env);self.assertNotIn('http_proxy',env)
+   images={name:'ghcr.io/yrjmdqmmx/tuyan-hz-'+name+'@sha256:'+'a'*64 for name in ('core','gateway','benchmark','plot')}
+   (name,env,timeout),direct=r.registry_transport(images)
+   self.assertEqual((name,timeout,direct[0],direct[2]),('proxy',r.PROXY_IMAGE_SECONDS,'direct',7200))
+   self.assertEqual(env['HTTPS_PROXY'],url);self.assertEqual(env['https_proxy'],url)
+   self.assertEqual(env['no_proxy'],env['NO_PROXY'])
+   self.assertEqual(env['no_proxy'],'localhost,127.0.0.1,::1')
+   self.assertNotIn('ALL_PROXY',env);self.assertNotIn('http_proxy',env)
 
  def test_proxy_rejects_malformed_or_out_of_scope_config(self):
   invalid=['https://10.77.0.2:3128','http://host:3128','http://10.78.0.2:3128','http://user@10.77.0.2:3128',
@@ -74,8 +89,8 @@ class RegistryImportTests(unittest.TestCase):
 
  def test_invalid_proxy_config_uses_direct_without_disclosing_contents(self):
   self.proxy.write_text('fixture-private')
-  with self.config_owner(0),contextlib.redirect_stderr(io.StringIO()) as log,r.registry_transport(self.tuyan) as paths:
-   self.assertEqual([p[0] for p in paths],['direct'])
+  with self.config_owner(0),contextlib.redirect_stderr(io.StringIO()) as log:
+   self.assertEqual([p[0] for p in r.registry_transport(self.tuyan)],['direct'])
   self.assertIn('configuration unusable',log.getvalue())
   self.assertNotIn('fixture-private',log.getvalue())
 
@@ -220,6 +235,13 @@ class RegistryImportTests(unittest.TestCase):
    self.assertTrue(popen.call_args.kwargs['start_new_session'])
    self.assertEqual(popen.call_args.kwargs['pass_fds'],(lock.fileno(),))
    self.assertEqual(popen.call_args.kwargs['stdin'],r.subprocess.PIPE)
+
+ def test_direct_failure_names_image_and_transport_without_subprocess_arguments(self):
+  with self.simulated_writer(lambda now:1) as (copy,kill,output):
+   with self.assertRaisesRegex(RuntimeError,'tuyan-hz-core via direct .*skopeo exit 1') as caught:
+    copy('direct')
+   self.assertNotIn('fixture-private',str(caught.exception)+output.getvalue())
+   kill.assert_not_called()
 
  def test_heartbeat_counts_inflight_bytes_and_omits_subprocess_arguments(self):
   with self.simulated_writer(lambda now:0 if now>=65 else None) as (copy,kill,output):

@@ -61,7 +61,9 @@ GitHub Actions、实际镜像、线上版本与零模型验收结果见 [2026-10
 
 ### 镜像传输与失败状态
 
-图研四个固定 digest 的 GHCR 镜像默认从杭州直拉，每个镜像下载限时 120 分钟。可选的宿主文件 `/opt/paperbanana/operations/hangzhou/registry-proxy.json` 内容为 `{"httpsProxy":"http://10.77.0.2:3128"}`。文件须为 root 所有的普通文件，组和其他用户无写权限。地址须为 WireGuard 网段 `10.77.0.0/24` 内的 IPv4 和显式端口，使用 HTTP CONNECT，凭据经 TLS 发送至 GHCR。配置缺失或无效时走直连。启用代理后，每个镜像的重连、回退和 Docker 导入共用 45 分钟；作业总时限为 210 分钟。OpenAcad 沿用原 SSH 隧道。
+图研四个固定 digest 的 GHCR 镜像默认从杭州直拉，每个镜像下载限时 120 分钟。可选的宿主文件 `/opt/paperbanana/operations/hangzhou/registry-proxy.json` 内容为 `{"httpsProxy":"http://10.77.0.2:3128"}`。文件须为 root 所有的普通文件，组和其他用户无写权限。地址须为 WireGuard 网段 `10.77.0.0/24` 内的 IPv4 和显式端口，使用 HTTP CONNECT，凭据经 TLS 发送至 GHCR。配置缺失或无效时走直连。启用代理后，每个镜像的重连、回退和 Docker 导入共用 45 分钟；作业总时限为 210 分钟。
+
+OpenAcad 的固定 digest worker 镜像仅从杭州直拉，下载限时 900 秒。
 
 CI 每分钟报告临时文件字节数；代理下载还报告已落盘的 blob 数和距上次进展的秒数。连续 180 秒内临时文件增长不足 4 MiB 且没有新 blob 落盘时，发布器终止 Skopeo 进程组，清理缓存根目录下的 `oci-put-blob*` 普通文件，再经代理重连。连接重置、意外 EOF、HTTP 5xx 等传输错误会等待 15 秒再经代理重试。停滞与传输错误共用每个镜像 5 次代理尝试和 45 分钟时限，复用已落盘的 blob。次数或时间用尽即停止。清单不存在、仓库拒绝访问、摘要不匹配等永久错误立即停止。只有确认代理端口不可达或 CONNECT 被拒等代理故障才回退直连。
 
