@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
+import { createRequire, stripTypeScriptTypes } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { gzipSync } from 'node:zlib'
+import { __unpackModelCatalog } from './lib/unpack-web-model-catalog.mjs'
+import { runtimeThinkingProfile } from './lib/runtime-thinking-profile.mjs'
+import { THINKING_PROFILES as apiProfiles } from '../packages/api/src/thinking-data.ts'
+import { THINKING_PROFILES as webProfiles, thinkingProfile, selectionThinkingProfile } from '../apps/web/src/lib/thinking.js'
+import * as universal from '../apps/web/src/lib/universalContract.js'
 import { miniModelCatalog } from './lib/mini-model-catalog.mjs'
 import { packModelCatalog } from './lib/pack-model-catalog.mjs'
 
@@ -13,11 +19,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const require = createRequire(import.meta.url)
 const { unpackModelCatalog } = require('../apps/miniprogram/miniprogram/utils/unpack-model-catalog.js')
 
-function verify(value) {
-  const packed = packModelCatalog(value)
-  const restored = unpackModelCatalog(JSON.parse(JSON.stringify(packed)))
-  assert.equal(JSON.stringify(restored), JSON.stringify(value), 'field values and insertion order must round-trip exactly')
-  assert.equal(createHash('sha256').update(JSON.stringify(restored)).digest('hex'), packed.sourceDigest)
+function assertIndependentContainers(value) {
   const containers = new Set()
   function walk(value) {
     if (!value || typeof value !== 'object') return
@@ -25,7 +27,18 @@ function verify(value) {
     containers.add(value)
     Object.values(value).forEach(walk)
   }
-  walk(restored)
+  walk(value)
+}
+
+function verify(value) {
+  const packed = packModelCatalog(value)
+  const restored = unpackModelCatalog(JSON.parse(JSON.stringify(packed)))
+  assert.equal(JSON.stringify(restored), JSON.stringify(value), 'field values and insertion order must round-trip exactly')
+  assert.equal(createHash('sha256').update(JSON.stringify(restored)).digest('hex'), packed.sourceDigest)
+  assertIndependentContainers(restored)
+  const web = __unpackModelCatalog(packed)
+  assert.equal(JSON.stringify(web), JSON.stringify(value))
+  assertIndependentContainers(web)
   assert.deepEqual(packModelCatalog(value), packed, 'packing must be deterministic')
   return { packed, restored }
 }
@@ -110,5 +123,115 @@ test('Mini evidence projection preserves every execution and selection constrain
       const caps={...model.capabilities};delete caps.sizeSourceUrls;delete caps.sizeReviewedAt
       assert.deepEqual(result.capabilities,caps,channel+'/'+model.id+'/capabilities')
     })
+  }
+})
+
+test('standalone Web catalog restores the full source digest and owns every container', () => {
+  const source = fs.readFileSync(path.join(root, 'apps/web/src/lib/staticModelCatalog.js'), 'utf8')
+  assert.deepEqual([...source.matchAll(/^export const (\w+)/gm)].map(match => match[1]).sort(),
+    ['EXTENDED_MODEL_CHANNELS', 'STATIC_MODEL_REGISTRY', 'STATIC_MODEL_REGISTRY_VERSION'])
+  const catalog = vm.runInNewContext(source.replace(/export const /g, 'const ') +
+    ';({channels: EXTENDED_MODEL_CHANNELS, registry: STATIC_MODEL_REGISTRY})')
+  // The packer hashes the complete source JSON before encoding any references.
+  const digest = createHash('sha256').update(JSON.stringify(catalog)).digest('hex')
+  assert.equal(digest, source.match(/"sourceDigest":"([a-f0-9]{64})"/)[1])
+  assertIndependentContainers(catalog)
+  assert.ok(Buffer.byteLength(source) <= 320_000)
+  assert.ok(gzipSync(source).length < 135_000)
+})
+
+test('a public Web array can have the same packed index as private object keys', () => {
+  const value = [{ a: 1, b: 2 }, ['a', 'b'], ['a', 'b'], { a: 3, b: 4 }, JSON.parse('{"__proto__":{"data":true}}')]
+  const restored = __unpackModelCatalog(packModelCatalog(value))
+  assert.deepEqual(restored, value)
+  restored[1].push('changed')
+  assert.deepEqual(restored[2], ['a', 'b'])
+  assertIndependentContainers(restored)
+})
+
+test('channel audit manifest lists existing contract and refine sources exactly once', () => {
+  const dir = path.join(root, 'config/channel-audit')
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
+  const names = [...manifest.contracts, ...manifest.refineControls]
+  assert.equal(new Set(names).size, names.length)
+  for (const name of names) assert.ok(fs.statSync(path.join(dir, name)).isFile(), name)
+})
+
+test('Web and API thinking profiles reproduce the ordered audit projection with independent nested values', () => {
+  const expected = ['domestic', 'global'].flatMap(name => {
+    const audit = JSON.parse(fs.readFileSync(path.join(root, 'config/thinking-audit', name + '.json'), 'utf8'))
+    return audit.profiles.map(runtimeThinkingProfile)
+  })
+  const json = JSON.stringify(expected)
+  for (const profiles of [apiProfiles, webProfiles]) {
+    assert.equal(JSON.stringify(profiles), json)
+    assertIndependentContainers(profiles)
+  }
+  const source = fs.readFileSync(path.join(root, 'apps/web/src/lib/thinking.js'))
+  assert.ok(source.length <= 280_000)
+  assert.ok(gzipSync(source).length <= 38_000)
+})
+
+function linearLookup(profiles, provider, modelId, role, protocol, region) {
+  return profiles.find(p => p.provider === provider && p.modelIds.includes(modelId) && p.roles.includes(role) &&
+    p.protocols.includes(protocol) && (!p.regions || p.regions.includes(region || 'global')))
+}
+
+test('indexed lookup returns the same first profile as the linear scan for every audit identity', () => {
+  for (const p of webProfiles) for (const model of p.modelIds) for (const protocol of p.protocols) {
+    for (const role of [...new Set([...p.roles, 'main', 'vision', 'image'])]) {
+      for (const region of [undefined, '', 'global', 'cn-beijing', ...(p.regions || [])]) {
+        const args = [p.provider, model, role, protocol, region]
+        assert.equal(thinkingProfile(...args), linearLookup(webProfiles, ...args))
+      }
+    }
+    assert.equal(thinkingProfile(p.provider, model, 'main', 'unknown-protocol'), undefined)
+  }
+  assert.equal(thinkingProfile('missing-provider', 'missing-model', 'main', 'chat'), undefined)
+})
+
+// Run the shared implementation against injected fixtures or a linear lookup
+// without changing the public catalog or exporting test hooks.
+function isolatedRuntime(profiles, useLinear = false) {
+  const source = fs.readFileSync(path.join(root, 'packages/api/src/thinking.ts'), 'utf8')
+  const code = stripTypeScriptTypes(source.replace(/^import .*$/gm, '')).replace(/^export /gm, '')
+  const context = { ...universal, THINKING_PROFILES: profiles, linear: linearLookup.bind(null, profiles) }
+  return vm.runInNewContext(code + (useLinear ? '\nthinkingProfile = linear' : '') +
+    '\n;({ thinkingProfile, selectionThinkingProfile })', context)
+}
+
+test('overlapping regional and unrestricted profiles keep audit order and the global default', () => {
+  const common = { provider: 'test', modelIds: ['x', 'alias'], roles: ['main'], protocols: ['chat'] }
+  const profiles = [
+    { ...common, regions: ['global', 'us'] }, { ...common, regions: ['us', 'cn'] },
+    { ...common, regions: [] }, common, { ...common, regions: ['uk'] },
+  ]
+  const runtime = isolatedRuntime(profiles)
+  for (const model of common.modelIds) for (const region of [undefined, '', 'global', 'us', 'cn', 'uk']) {
+    const args = ['test', model, 'main', 'chat', region]
+    assert.equal(runtime.thinkingProfile(...args), linearLookup(profiles, ...args))
+  }
+})
+
+test('custom, Azure and Bedrock route selection agrees with the linear implementation', () => {
+  const oracle = isolatedRuntime(webProfiles, true)
+  const fixtures = [
+    ['openai-chat', 'gpt-5', 'https://api.openai.com/v1', 'bearer'],
+    ['openai-responses', 'gpt-5', 'https://example.openai.azure.com/openai/v1', 'api-key', { azure: { deploymentModel: 'gpt-5' } }],
+    ['openai-responses', 'gpt-5', 'https://api.openai.com/v1', 'bearer', { imageTool: { provider: 'openai' } }],
+    ['anthropic-messages', 'claude-sonnet-4-5-20250929', 'https://api.anthropic.com/v1', 'x-api-key'],
+    ['bedrock-converse', universal.BEDROCK_TEXT_MODEL, 'https://bedrock-runtime.us-east-1.amazonaws.com', 'bearer-expiring'],
+  ]
+  for (const [protocol, modelId, baseUrl, auth, extensions] of fixtures) {
+    const connection = { baseUrl, auth, compatibility: 'standard', extensions: JSON.stringify(extensions) }
+    const route = { provider: 'custom', protocol, modelId, connection }
+    assert.ok(oracle.selectionThinkingProfile(route, 'main'), protocol)
+    for (const role of ['main', 'vision', 'image']) for (const variant of [
+      route, { ...route, region: 'cn' }, { ...route, modelId: 'missing-model' },
+      { ...route, connection: { ...connection, baseUrl: 'https://example.org/v1' } },
+      { ...route, connection: { ...connection, extensions: '{' } },
+    ]) {
+      assert.equal(JSON.stringify(selectionThinkingProfile(variant, role)), JSON.stringify(oracle.selectionThinkingProfile(variant, role)))
+    }
   }
 })

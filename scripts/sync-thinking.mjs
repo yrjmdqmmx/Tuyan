@@ -1,42 +1,21 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { runtimeThinkingProfile } from './lib/runtime-thinking-profile.mjs'
+import { packThinkingProfiles } from './lib/pack-thinking-profiles.mjs'
 const root=path.resolve(import.meta.dirname,'..'), check=process.argv.includes('--check')
 const ts=createRequire(path.join(root,'apps/paperbanana-api/package.json'))('typescript')
 const read=p=>fs.readFileSync(path.join(root,p),'utf8')
-function write(p,s){const file=path.join(root,p);if(check){if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==s)throw Error('Thinking drift: '+p)}else fs.writeFileSync(file,s)}
+function write(relative, content) {
+  const file = path.join(root, relative)
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return
+  if (check) throw Error('Thinking drift: ' + relative)
+  fs.writeFileSync(file, content)
+}
 const dataFiles=['domestic','global'].filter(name=>fs.existsSync(path.join(root,'config/thinking-audit',name+'.json')))
 const audits=dataFiles.map(name=>JSON.parse(read('config/thinking-audit/'+name+'.json')))
 const rawProfiles=audits.flatMap(audit=>audit.profiles || [])
-const runtimeKeys=['id','sourceUrls','provider','modelIds','roles','protocols','regions','status','statusReason','controls','clearFields','checkedAt','operations','transport','exclusiveEffortBudget','requiresBudgetWhenEnabled','budgetRequiresEnabled','invalidCombinations','budgetRelation','budgetOutputField','dropSamplingWhenThinking','dropSamplingOnProviderDefault','dropSamplingAlways','allowEffortWithoutThinking']
-const profiles=rawProfiles.map(raw=>{
-  const p=Object.fromEntries(runtimeKeys.filter(k=>raw[k]!==undefined).map(k=>[k,raw[k]]))
-  const c=raw.constraints && !Array.isArray(raw.constraints) ? raw.constraints : {}
-  p.checkedAt ||= '2026-09-22'
-  p.budgetRelation ||= c.outputBudgetRelation
-  p.dropSamplingWhenThinking ||= Boolean(c.dropSamplingWhenThinking)
-  p.dropSamplingAlways ||= Boolean(c.omitSampling)
-  // Exact channel contracts can retain sampling fields that remain effective.
-  p.samplingFields=raw.samplingFields ?? [...new Set([...(Array.isArray(c.dropSamplingWhenThinking)?c.dropSamplingWhenThinking:[]),...(c.omitSampling||[]),'temperature','top_p','top_k'])]
-  p.thinkingCannotDisable=Boolean(c.thinkingCannotDisable)
-  p.effortRequiresThinking=Boolean(c.effortRequiresThinking)
-  p.effortEnableField=c.effortEnableField
-  p.budgetRequiresThinking=Boolean(c.budgetRequiresThinking)
-  p.disabledEffortValues=c.disabledEffortValues || ['none','off']
-  p.promptExtendField=c.promptExtendField
-  p.promptExtendModeField=c.promptExtendModeField
-  p.requiresNoInputImages=Boolean(c.requiresNoInputImages || raw.provider==='replicate' && raw.modelIds.some(id=>/^wan-video\/wan-2\.7-image/.test(id)))
-  p.requiresNonSequentialGeneration=Boolean(c.requiresNonSequentialGeneration || p.requiresNoInputImages)
-  p.exclusiveEffortBudget ||= Boolean(c.mutuallyExclusiveFields?.includes('reasoning_effort') || c.exclusiveEffortBudget || c.mutuallyExclusive?.includes('effort') && c.mutuallyExclusive?.includes('budget'))
-  p.operations ||= raw.roles.includes('image') ? p.requiresNoInputImages ? ['generation'] : ['generation','editing'] : ['text']
-  if (raw.roles.includes('image') && p.operations.includes('generation') && !p.operations.includes('editing')) { p.requiresNoInputImages = true; p.requiresNonSequentialGeneration = true }
-  p.transport=p.transport ? {endpointAliases:p.transport.endpointAliases,pinnedSchemaVersion:p.transport.pinnedSchemaVersion} : {}
-  p.controls=p.controls.map(control=>{
-    const mappings=raw.requestMappings?.find(m=>m.key===control.key)?.providerAliases
-    return {...control, ...(control.field==='thinking_strategy'?{label:'思考策略'}:{}), ...(mappings?{providerAliases:mappings}:{})}
-  })
-  return p
-})
+const profiles = rawProfiles.map(runtimeThinkingProfile)
 const seen=new Set()
 for(const p of profiles) for(const model of p.modelIds) for(const role of p.roles) for(const protocol of p.protocols){const key=JSON.stringify([p.provider,model,role,protocol,p.regions]);if(seen.has(key))throw Error('Duplicate thinking identity '+key);seen.add(key)}
 const csvRows=[['checked_at','channel','api_model_id','role','protocol','status','parameters','values_or_budget_limits','defaults','operations','constraints','conflicts','notes','official_sources']]
@@ -46,9 +25,18 @@ for(const p of rawProfiles)for(const model of p.modelIds)for(const role of p.rol
   JSON.stringify(p.controls.map(c=>({field:c.field,default:c.default}))),JSON.stringify(p.operations||profiles.find(v=>v.id===p.id)?.operations),JSON.stringify(p.constraints),JSON.stringify(p.conflicts),JSON.stringify(p.notes),p.sourceUrls.join(' | '),
 ])
 write('docs/thinking/2026-09-22/support.csv',csvRows.map(row=>row.map(value=>'"'+String(value??'').replaceAll('"','""')+'"').join(',')).join('\n')+'\n')
-const data='// Generated by scripts/sync-thinking.mjs. Do not edit.\nexport const THINKING_PROFILES: any[] = '+JSON.stringify(profiles)+'\n'
-write('packages/api/src/thinking-data.ts',data)
-const types=read('packages/types/src/thinking.ts'), runtime=read('packages/api/src/thinking.ts').replace(/^import .*\n/gm,'')
-const combined=types+'\n'+data+'\n'+runtime
-write('apps/web/src/lib/thinking.js',"// Generated by scripts/sync-thinking.mjs. Do not edit.\nimport { UNIVERSAL_TEXT_OUTPUT_TOKENS, universalExtensionIdentity, isAzureV1, BEDROCK_TEXT_MODEL, normalizeUniversalBaseUrl } from './universalContract.js'\n"+ts.transpileModule(combined,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
+const header = '// Generated by scripts/sync-thinking.mjs. Do not edit.\n'
+const decoder = read('scripts/lib/unpack-thinking-profiles.ts')
+const packed = JSON.stringify(packThinkingProfiles(profiles))
+const declaration = ' = unpackThinkingProfiles(' + packed + ')\n'
+write('packages/api/src/thinking-data.ts', header + decoder + '\nexport const THINKING_PROFILES: any[]' + declaration)
+
+const types = read('packages/types/src/thinking.ts')
+const runtime = read('packages/api/src/thinking.ts').replace(/^import .*\n/gm, '')
+function transpile(source) {
+  return ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText
+}
+// Keep the compact JSON literal out of the TypeScript printer.
+const webImports = "import { UNIVERSAL_TEXT_OUTPUT_TOKENS, universalExtensionIdentity, isAzureV1, BEDROCK_TEXT_MODEL, normalizeUniversalBaseUrl } from './universalContract.js'\n"
+write('apps/web/src/lib/thinking.js', header + webImports + transpile(decoder) + 'export const THINKING_PROFILES' + declaration + transpile(types + '\n' + runtime))
 console.log('Thinking profiles:',profiles.length,check?'no drift':'generated')
