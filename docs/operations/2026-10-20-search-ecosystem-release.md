@@ -14,7 +14,7 @@
 - 固定 Linux amd64 Worker 镜像 `sha256:10efc8dc911c00bf4019179ae948bfac8222ec41212843079c52ca9c0f347018`，841,061,470 字节；镜像中的六个核心源码/锁文件 SHA256 与当前树逐一相符。隔壁会话的受限 Linux 容器 45 项通过见原生态记录。
 - 之前任务彻底删除的 Core 类型检查、专项与构建证据保留，联合发布 CI 再做全量门禁。
 
-本机证据：`/Users/a1-6/.codex/artifacts/tuyan-joint-release-20261020/`。本地浏览器与 Vite 临时进程已关闭，验证保持串行和有界内存。
+本机证据：`<local-home>/.codex/artifacts/tuyan-joint-release-20261020/`。本地浏览器与 Vite 临时进程已关闭，验证保持串行和有界内存。
 
 ## 生产状态
 

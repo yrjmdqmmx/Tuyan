@@ -14,7 +14,7 @@
 - 分组完整性核对：原文、日期、来源和锚点逐项一致，71 条各出现一次；未知主题与缺失归属由校验器拒绝，运行时仍保留兜底显示。
 - Chrome 桌面验收：默认 12 组收起，SVG 主题可用 Enter 展开，期刊与 SVG 可同时展开；全部展开显示 71 条，全部收起恢复 0 个打开主题。
 - 390px 手机列表与 320px 窄屏 SVG 展开均无横向溢出，长文正常换行。此项为浏览器布局检查，不等同于物理手机验收。
-- 证据目录：`/Users/a1-6/.codex/artifacts/tuyan-changelog-groups-20261022/`。
+- 证据目录：`<local-home>/.codex/artifacts/tuyan-changelog-groups-20261022/`。
 
 ## 发布
 

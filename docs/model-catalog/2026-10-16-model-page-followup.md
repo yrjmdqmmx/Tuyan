@@ -38,7 +38,7 @@
 | TokenDance DeepSeek V4 Flash 0731 | 渠道专页明确文本输入/输出、约 1M | [精确服务页](https://tokendance.space/models/deepseek-v4-flash-0731) |
 | TokenDance UniFuncs S3 / S3 Pro / U3 / U3 Pro | 四个精确服务页均列文本输入/输出、约 200K；不使用累计研究预算推断窗口 | [S3](https://tokendance.space/models/unifuncs-s3)、[S3 Pro](https://tokendance.space/models/unifuncs-s3-pro)、[U3](https://tokendance.space/models/unifuncs-u3)、[U3 Pro](https://tokendance.space/models/unifuncs-u3-pro) |
 
-TokenDance 的模型详情是动态页面。本轮实际渲染并保存其型号、服务商、模态、窗口和精确 API 示例；仅下载 HTML 外壳不足以取得这些字段。原始来源和页面文本留存于本机 `/Users/a1-6/.codex/artifacts/tuyan-model-followup-20261016/sources/`，核查配置保存文件名及 SHA-256。
+TokenDance 的模型详情是动态页面。本轮实际渲染并保存其型号、服务商、模态、窗口和精确 API 示例；仅下载 HTML 外壳不足以取得这些字段。原始来源和页面文本留存于本机 `<local-home>/.codex/artifacts/tuyan-model-followup-20261016/sources/`，核查配置保存文件名及 SHA-256。
 
 Qwen3 Omni 使用 thinker 文本配置的 65,536 容量，未把音频解码器的 8,000 或示例请求值误作总窗口。Fireworks MiniMax M3 的介绍与规格表对图像输入有冲突，保留部分确认状态。GPT Pro 后缀、CogEvol 服务变体、Gemini Preview、Seed 日期不明的别名继续逐条留痕；不因名称相似、网页跳转或字段齐全而宣称版本映射已确认。
 

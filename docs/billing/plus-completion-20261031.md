@@ -19,7 +19,7 @@
 | 平台 62 天异常 | 19:48 原身份查询已改为 30 天，19:49 原周期恢复、2000 积分无重复发放；见修复复核记录 |
 | 真模型质量/时延/完整费用、正常沙箱退款、生产 | 尚未验证，不能据此正式收费 |
 
-工作树为 `/Users/a1-6/.codex/worktrees/session-ui-release-20261021/paperbanana（tuyan）`，分支 `codex/session-ui-release-20261021`，本地 HEAD 为 `f80ed989`。保留混合改动，未提交/推送。本轮只读核实两站仍是另一会话发布的 `ae7083ca`；远程 main 已到文档更新 `c69dd246`。正式候选必须以最新 main 为基线整合，不得直接以这个旧 HEAD 覆盖线上。见 SYNC 顶部登录发布记录。
+工作树为 `<local-home>/.codex/worktrees/session-ui-release-20261021/paperbanana（tuyan）`，分支 `codex/session-ui-release-20261021`，本地 HEAD 为 `f80ed989`。保留混合改动，未提交/推送。本轮只读核实两站仍是另一会话发布的 `ae7083ca`；远程 main 已到文档更新 `c69dd246`。正式候选必须以最新 main 为基线整合，不得直接以这个旧 HEAD 覆盖线上。见 SYNC 顶部登录发布记录。
 
 ## 已确认的商品及退款规则
 

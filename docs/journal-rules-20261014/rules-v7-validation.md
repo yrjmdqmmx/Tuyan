@@ -1,6 +1,6 @@
 # v7 本地验证 · 2026-10-14
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。桌面副本未作为开发目标。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。桌面副本未作为开发目标。
 
 ## 验证结果
 
@@ -32,7 +32,7 @@ node --import tsx --import ./tests/dom-setup.mjs --test tests/journal-rules.test
 2. 第一轮 Web 发现新数据移除旧字段时遗留 `pendingFormats:undefined`，JSON 往返会丢弃该键。修复为实际删除字段，保留深度相等断言。
 3. 第一轮 Core 发现 v6 已将 `cellSubmission` 重复加入来源。属于真实数据缺陷；在 v7 去重，不修改历史 v6。最终整组 56 项通过，未弱化唯一性断言。
 
-日志位于 `/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v7`：`core-tests-final.log`、`web-tests-final.log`、`core-typecheck.log`、`web-build-final.log`。首轮失败日志保留，不与最终通过轮次叠加计数。
+日志位于 `<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v7`：`core-tests-final.log`、`web-tests-final.log`、`core-typecheck.log`、`web-build-final.log`。首轮失败日志保留，不与最终通过轮次叠加计数。
 
 ## 脏改动与本地运行状态
 
@@ -40,6 +40,6 @@ node --import tsx --import ./tests/dom-setup.mjs --test tests/journal-rules.test
 
 仅重启已核对命令和 cwd 的 `8797` 本地合成 fixture，使注册表读取 v7；`5187` 前端经 HMR 显示新目录。没有启动生产服务、同步上游、提交、推送、部署或付费/真实模型调用；小程序继续暂停。
 
-![HSSC v7 本地页面](/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v7/hssc-desktop.png)
+![HSSC v7 本地页面](<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v7/hssc-desktop.png)
 
 这些结果证明规则传递、历史隔离与文件检查逻辑在本地回归中工作。它们不证明真实模型图像质量、出版方对未决条款的确认、实际投稿合规或生产可用性。官方证据及未决范围见 [核验记录](rules-v7-verification.md)。

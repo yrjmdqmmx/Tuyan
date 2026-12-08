@@ -1,6 +1,6 @@
 # 2026-10-14 · 期刊规则 v6 本地验证
 
-有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
+有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
 分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。在原有脏树增量修改，未创建替代仓库或切回 Desktop。
 
 ## 自动化与实际文件
@@ -42,7 +42,7 @@
 基线核对同时发现其他会话对 SVG 编辑器/对象树的修改（`SvgEditorCanvas.jsx`、`SvgObjectTree.jsx`、`svgWorkspace.css`、`svgObjects.js`）及新增 `svgLayers.js`、`svg-layers.test.mjs`。这些不属于本轮期刊工作，未回退或覆盖，也不纳入本轮功能验收结论。测试/构建结论限于对应日志运行时的代码状态。
 
 证据目录：
-`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v6/`。
+`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v6/`。
 含源码前置哈希、保留清单、初次与最终测试日志、构建/类型检查日志、来源页面文本、截图、合成后端注册表版本。
 
 本地检查证明规则进入任务链路及确定性文件检查。它不证明真实模型绘图质量、科研真实性、HSSC 的例外资格、投稿必然合规或生产通过。Cell Reports 的现行作者指南、历史规格有效性与本刊 AI 适用关系仍未核实，详见[核验记录](rules-v6-verification.md)。小程序继续暂停。

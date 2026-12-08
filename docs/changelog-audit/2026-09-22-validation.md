@@ -33,14 +33,14 @@
 
 ## 证据
 
-产物位于 [/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog)，包括可复跑 `qa.mjs`、`checks.json`、测试和构建日志，以及下列截图：
+产物位于 [<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog)，包括可复跑 `qa.mjs`、`checks.json`、测试和构建日志，以及下列截图：
 
-- [桌面3.8.0待发布区域](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog/desktop-380.png)
-- [桌面3.7.1精确搜索](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog/desktop-371-search.png)
-- [早期历史的待核实状态](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog/desktop-unverified-history.png)
-- [390px待发布版](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog/mobile-390-380.png)
-- [320px历史版本](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog/mobile-320-371.png)
-- [390px更多菜单](/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-version-changelog/mobile-390-more.png)
+- [桌面3.8.0待发布区域](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog/desktop-380.png)
+- [桌面3.7.1精确搜索](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog/desktop-371-search.png)
+- [早期历史的待核实状态](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog/desktop-unverified-history.png)
+- [390px待发布版](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog/mobile-390-380.png)
+- [320px历史版本](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog/mobile-320-371.png)
+- [390px更多菜单](<local-home>/.codex/visualizations/2026/09/22/tuyan-version-changelog/mobile-390-more.png)
 
 已查看桌面和窄屏截图，版本号、状态和正文无裁切重叠。长版本内容使用正常页面滚动。初始验收脚本把本地只读 `adminStatus` POST也当成提交而失败，后来以匿名会话重跑；这是验收脚本范围修正，未修改应用权限或隐藏实际提交。
 

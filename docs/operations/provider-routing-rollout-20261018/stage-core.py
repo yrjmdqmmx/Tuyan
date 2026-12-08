@@ -1,6 +1,6 @@
 import io,tarfile,json,subprocess,hashlib
 from remote import *
-repo=__import__('pathlib').Path('/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）')
+repo=__import__('pathlib').Path('<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）')
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()
 expected='sha256:631f11b065a9974c6f6034b4e37546ffc7e17199d2bd81ea2a9edaee775ea85d'
 base='tuyan-core-hangzhou:f15510ce1a4d'

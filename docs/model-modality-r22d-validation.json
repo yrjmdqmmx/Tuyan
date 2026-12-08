@@ -4092,7 +4092,7 @@
       "suite": "core",
       "name": "phase 2 production bundle dependencies are all included in the Core Docker build context",
       "location": "tests/model-modality-phase2.test.ts:1:512",
-      "error": "AssertionError [ERR_ASSERTION]: Docker COPY missing ../../../Users/apple/agent-tools/tuyan-dev/Tuyan-wt-modality/packages/benchmark-core/src/hash.ts",
+      "error": "AssertionError [ERR_ASSERTION]: Docker COPY missing ../../..<local-home>/agent-tools/tuyan-dev/Tuyan-wt-modality/packages/benchmark-core/src/hash.ts",
       "category": "temporary-dependency-symlink"
     }
   ],

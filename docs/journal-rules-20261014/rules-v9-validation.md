@@ -1,6 +1,6 @@
 # v9 本地验证 · 2026-10-14
 
-有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`，结束未改变。
+有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`，结束未改变。
 
 ## 测试与证据
 
@@ -28,7 +28,7 @@ node --import tsx --import ./tests/dom-setup.mjs --test tests/journal-rules.test
 npm run build
 ```
 
-日志与汇总：`/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9` 下 `core-regression.log`、`core-rules-final.log`、`web-regression.log`、`core-typecheck.log`、`web-build.log`、`regression-summary.json`。较早的 22 项定向结果是重叠覆盖，不另行累加。
+日志与汇总：`<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9` 下 `core-regression.log`、`core-rules-final.log`、`web-regression.log`、`core-typecheck.log`、`web-build.log`、`regression-summary.json`。较早的 22 项定向结果是重叠覆盖，不另行累加。
 
 ## 关键行为
 
@@ -53,6 +53,6 @@ npm run build
 
 没有付费/真实模型调用、上游同步、提交、推送或部署；小程序继续暂停。HSSC 位图单栏重叠及 AI 条款优先级、Cell 说明图生成式精修的单独许可仍未取得足以消除疑点的官方证明。上述本地通过不代表真实模型质量、科学正确性、生产或投稿通过。
 
-![国内期刊规则（桌面）](/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9/domestic-desktop.jpg)
+![国内期刊规则（桌面）](<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9/domestic-desktop.jpg)
 
-![国内期刊规则（390 px）](/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9/domestic-mobile.jpg)
+![国内期刊规则（390 px）](<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v9/domestic-mobile.jpg)

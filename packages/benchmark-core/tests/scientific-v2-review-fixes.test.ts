@@ -241,7 +241,7 @@ test('visible vector glyph paths preserve lowercase instead of hiding uppercase 
 })
 
 test('scientific dispute export accepts the exact SSH return-directory owner including root', () => {
-  const workflow = readFileSync(new URL('../../../.github/workflows/export-scientific-v2-review-disputes.yml', import.meta.url), 'utf8')
+  const workflow = readFileSync(new URL('../../../deploy/retired-workflows/export-scientific-v2-review-disputes.yml', import.meta.url), 'utf8')
   assert.match(workflow, /return_uid.*\^\[0-9\]\+\$/)
   assert.doesNotMatch(workflow, /return_uid.*\^\[1-9\]\[0-9\]\*\$/)
   assert.match(workflow, /stat -c %a.*\^0\?700\$/)

@@ -1,6 +1,6 @@
 # 期刊规则 v3 本地验证
 
-日期：2026-10-13。有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
+日期：2026-10-13。有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
 
 ## 已完成
 
@@ -17,7 +17,7 @@
 - v2 catalog SHA-256 保持：`aed74a57de5bbf7f6cd85fbc300dc0bab3cf69b311d8967ae5b9e967194d515c`。
 - 修改前对 4303 个受控/非忽略文件做哈希基线；原有脏改动和并行 SVG 工作均保留，详见证据目录的 preservation.json。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v3/`。包括 API/Web 日志、检查/构建日志、6 份官方页面读取记录、IEEE 原版 PDF 与提取文本、修改前后保留核查。
+证据目录：`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v3/`。包括 API/Web 日志、检查/构建日志、6 份官方页面读取记录、IEEE 原版 PDF 与提取文本、修改前后保留核查。
 
 ## 验证边界
 

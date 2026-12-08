@@ -59,4 +59,4 @@ CI 首轮发现共享内存 Mongo 测试夹具缺少分页 `skip`，以及旧思
 
 CI 的 `hangzhou-deployment-receipt` 保留服务器回执。恢复备份位于宿主 `/var/backups/hangzhou-ci-39129290397-1`。
 
-本机证据目录：`/Users/a1-6/.codex/visualizations/2026/10/18/01a14ce4-6069-76b0-96cb-2724404293fd/workspace-release`，包含正式 HTTP 核验、容器前后对照、CI 完整验证日志、不可变镜像信息及正式模型配置/选择器/执行详情截图。证据不含凭据。
+本机证据目录：`<local-home>/.codex/visualizations/2026/10/18/01a14ce4-6069-76b0-96cb-2724404293fd/workspace-release`，包含正式 HTTP 核验、容器前后对照、CI 完整验证日志、不可变镜像信息及正式模型配置/选择器/执行详情截图。证据不含凭据。

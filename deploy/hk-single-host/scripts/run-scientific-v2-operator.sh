@@ -226,7 +226,7 @@ if [[ -n "$test_root" ]]; then
 fi
 
 tracked_operator_paths=(
-  .github/workflows/run-scientific-v2-operator.yml
+  deploy/retired-workflows/run-scientific-v2-operator.yml
   deploy/hk-single-host/compose.yaml
   deploy/hk-single-host/scripts/run-scientific-v2-operator.sh
 )

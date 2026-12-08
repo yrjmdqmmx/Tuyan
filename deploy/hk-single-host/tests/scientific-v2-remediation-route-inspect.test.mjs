@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const workflow = readFileSync(new URL('../../../.github/workflows/inspect-scientific-v2-remediation-routes.yml', import.meta.url), 'utf8')
+const workflow = readFileSync(new URL('../../../deploy/retired-workflows/inspect-scientific-v2-remediation-routes.yml', import.meta.url), 'utf8')
 
 test('remediation route inspection is read-only and bounded to the two Seedream targets', () => {
   assert.match(workflow, /providerCalls:\s*0/u)

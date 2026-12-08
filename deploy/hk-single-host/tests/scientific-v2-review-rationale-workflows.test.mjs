@@ -14,7 +14,7 @@ const workflows = [
   ['stage-scientific-v2-review-validation-bundle.yml', 'review'],
   ['stage-scientific-v2-arbitration-bundle.yml', 'arbitration'],
 ].map(([name, kind]) => {
-  const source = readFileSync(fileURLToPath(new URL(`../../../.github/workflows/${name}`, import.meta.url)), 'utf8')
+  const source = readFileSync(fileURLToPath(new URL(`../../../deploy/retired-workflows/${name}`, import.meta.url)), 'utf8')
   const anchor = kind === 'review'
     ? 'jq -e --arg role "$ROLE" --arg manifest "$MANIFEST_HASH"'
     : 'jq -e --arg manifest "$MANIFEST_HASH"'

@@ -1,13 +1,13 @@
 # 期刊规则：研究对照、官方核验与首版范围
 
-核验日期：2026-10-13（Asia/Shanghai）。有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，起点 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。现有脏改动保留。本功能属于现有完整设置/生成/精修工作台，不新建论文画布编辑器。
+核验日期：2026-10-13（Asia/Shanghai）。有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，起点 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。现有脏改动保留。本功能属于现有完整设置/生成/精修工作台，不新建论文画布编辑器。
 
 ## 两份导出版本
 
 完整读取的输入：
 
-- `/Users/a1-6/Downloads/“Tuyan — 论文画布”首批期刊适配研究：期刊选择、绘图规则、AI 政策与工程优先级.docx`
-- `/Users/a1-6/Downloads/deep-research-report (2).md`
+- `<local-home>/Downloads/“Tuyan — 论文画布”首批期刊适配研究：期刊选择、绘图规则、AI 政策与工程优先级.docx`
+- `<local-home>/Downloads/deep-research-report (2).md`
 
 Word XML 提取覆盖 735 个段落、11 张表格；两张内嵌流程图均已打开检查。表格行数依次为 8、1、6、16、14、9、10、7、1、8、30。正文脚注式 [1]…[48] 实际在正文末列出，不是 Word 原生脚注；footnotes.xml 中无实质脚注文本。Word 包内有 50 个外链关系、25 个去重 URL，包含正文和脚注关系的重复。
 

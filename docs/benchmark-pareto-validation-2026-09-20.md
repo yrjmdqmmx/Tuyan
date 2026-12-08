@@ -38,6 +38,6 @@
 
 本地预览：<http://localhost:5196/leaderboard/?view=pareto>。
 
-本机审计目录：`/Users/a1-6/.codex/artifacts/tuyan-pareto-20260920/`，包含 46 行 CSV、逐模型 Markdown、公开榜单前后快照、一致性报告、自动化日志、浏览器验证脚本/JSON 和桌面/移动端截图。
+本机审计目录：`<local-home>/.codex/artifacts/tuyan-pareto-20260920/`，包含 46 行 CSV、逐模型 Markdown、公开榜单前后快照、一致性报告、自动化日志、浏览器验证脚本/JSON 和桌面/移动端截图。
 
 生产发布及发布后线上验证尚未执行。本地验收不代表生产已经更新。未完成官方成本核验的模型继续保留原排名，具体缺失字段及检查过的官方材料逐项列在价格表中；不为补齐价格而重新生图或调用付费推理。

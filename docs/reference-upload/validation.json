@@ -77,7 +77,7 @@
       "errors": []
     }
   ],
-  "artifactDirectory": "/Users/a1-6/.codex/visualizations/2026/09/09/01a08655-00c6-7383-b3ab-bdb46e954c2e/tuyan-reference-upload-20260910",
+  "artifactDirectory": "<local-home>/.codex/visualizations/2026/09/09/01a08655-00c6-7383-b3ab-bdb46e954c2e/tuyan-reference-upload-20260910",
   "productionProbe": {
     "serviceMutation": false,
     "network": "none",

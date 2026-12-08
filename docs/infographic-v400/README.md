@@ -1,6 +1,6 @@
 # 图研信息图分类、选择器与论文参考库交付
 
-日期：2026-10-10；本地实施，未部署。工作树 `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，基线 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。交接 lineage `lin-8d844715eaed7a33`，parent `20261009-153125-codex-tuyan-v400-workflow-catalog-ui-local-01a0e6ff-aacc-7072-831c-`。
+日期：2026-10-10；本地实施，未部署。工作树 `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，基线 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。交接 lineage `lin-8d844715eaed7a33`，parent `20261009-153125-codex-tuyan-v400-workflow-catalog-ui-local-01a0e6ff-aacc-7072-831c-`。
 
 统一分类、设置选择器、正式论文图库和阶段约束已落地；这不是“92 种图型已全面验收”。当前具体支持与缺口如下，候选仍明确阻断。
 

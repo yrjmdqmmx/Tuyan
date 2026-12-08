@@ -2,7 +2,7 @@
 
 # 本地验证记录 · 2026-09-21 · 模型目录 v21
 
-工作目录：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/model-catalog-channels-20260921`，分支 `codex/model-catalog-channels-20260921`，基线 `ec24b730282c820881e206986df1f48b7dd98215`。桌面旧主 checkout 与微信上传副本未修改。
+工作目录：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/model-catalog-channels-20260921`，分支 `codex/model-catalog-channels-20260921`，基线 `ec24b730282c820881e206986df1f48b7dd98215`。桌面旧主 checkout 与微信上传副本未修改。
 
 ## 代码与数据
 

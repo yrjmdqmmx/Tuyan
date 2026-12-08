@@ -1,6 +1,6 @@
 # v8 本地验证 · 2026-10-14
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。桌面旧副本未用于开发。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。桌面旧副本未用于开发。
 
 ## 验证结果
 
@@ -18,7 +18,7 @@ Core 最终日志为 `core-tests-final.log`。Web 命令：
 node --import tsx --import ./tests/dom-setup.mjs --test tests/journal-rules.test.mjs tests/refine-source-contract.test.mjs tests/refine-upload.test.mjs tests/figure-restore-privacy.test.mjs tests/rendered-interactions.test.mjs src/lib/refineSource.test.js
 ```
 
-日志、PDF 及图片位于 `/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8`。定向重跑与全组存在重叠，不相加计算通过数量。
+日志、PDF 及图片位于 `<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8`。定向重跑与全组存在重叠，不相加计算通过数量。
 
 ## 本轮关键覆盖
 
@@ -46,6 +46,6 @@ node --import tsx --import ./tests/dom-setup.mjs --test tests/journal-rules.test
 
 没有同步上游、提交、推送、部署或真实/付费模型调用。小程序继续暂停。以上只证明本地契约、历史和检查程序行为；真实模型质量、科研正确性、期刊接受、HSSC 未决范围和生产验证均不由本轮通过。
 
-![Cell Reports 当前 GA 规则（桌面）](/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8/cell-ga-desktop.jpg)
+![Cell Reports 当前 GA 规则（桌面）](<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8/cell-ga-desktop.jpg)
 
-![窄屏列表文字溢出修复](/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8/cell-ga-mobile.jpg)
+![窄屏列表文字溢出修复](<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v8/cell-ga-mobile.jpg)

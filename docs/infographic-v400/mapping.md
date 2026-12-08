@@ -25,7 +25,7 @@
 
 ## OpenAcad 55 项逐项映射
 
-本地来源 `/Users/a1-6/Documents/ChatGPT/OpenAcad/docs/acceptance/templates.csv`。模板映射不表示移植了它的渲染器或分析方法。
+本地来源 `<local-home>/Documents/ChatGPT/OpenAcad/docs/acceptance/templates.csv`。模板映射不表示移植了它的渲染器或分析方法。
 
 |模板|基础图型|变体或分析配置|
 |---|---|---|

@@ -4,7 +4,7 @@
 
 ## 基线与范围
 
-- 正式工作树：`/Users/a1-6/.codex/worktrees/tuyan-multitab-release-20261019/paperbanana（tuyan）`。
+- 正式工作树：`<local-home>/.codex/worktrees/tuyan-multitab-release-20261019/paperbanana（tuyan）`。
 - 基线 HEAD `fa4bc94c`，分支 `codex/multitab-sync-release-20261019`。本轮未提交、推送或部署；既有渠道布局 / Logo / 提示词建议改动保留。
 - 原有未跟踪目录 `docs/release-assets/` 未修改。未操作原任务、生产图片或真实模型。
 - 已按工作树 `AGENTS.md`、`SYNC.md` 核对；桌面旧目录不是本轮实现目录。后续交接沿用 lineage `lin-327a3c72a5d7b379`，parent handoff `20261020-132748-codex-project-01a156b9-c330-71b2-bb13-`。
@@ -62,7 +62,7 @@ pnpm --filter @paperbanana/paperbanana-api exec tsx scripts/inventory-image-libr
 
 ## 验证证据
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-account-storage-20261020/`。
+证据目录：`<local-home>/.codex/artifacts/tuyan-account-storage-20261020/`。
 
 | 检查 | 结果 | 证据 |
 | --- | --- | --- |

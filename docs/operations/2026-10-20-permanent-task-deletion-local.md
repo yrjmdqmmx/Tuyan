@@ -34,7 +34,7 @@ Core 内部动作 `deleteWorkspaceJobs` 使用网关认证头，先校验全部 
 
 本轮发现弹窗异步测试等待方式导致测试进程堆积，已用 React act 修正并终止本轮挂起进程。后续测试串行、512 MB 堆上限；完整类型检查/构建的 512 MB 限额不足，改为单项 1 GB 后通过，并设置进程组超时。临时无头浏览器、5298 验证服务和 Mongo 容器均已关闭。
 
-验收文件：`/Users/a1-6/.codex/artifacts/tuyan-permanent-delete-20261020/`，含浏览器脚本、JSON 记录、截图和测试/构建日志。
+验收文件：`<local-home>/.codex/artifacts/tuyan-permanent-delete-20261020/`，含浏览器脚本、JSON 记录、截图和测试/构建日志。
 
 ## 发布边界
 
