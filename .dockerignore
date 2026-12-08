@@ -17,3 +17,23 @@ release
 **/.env
 **/.env.local
 **/.env.*.local
+
+# The root context is shared by Core, Gateway and the benchmark worker.
+# Keep app-local scripts (including the benchmark font installer).
+.github/**
+.superpowers/**
+apps/web/**
+apps/miniprogram/**
+apps/plot-worker/**
+apps/ecosystem-worker/**
+config/**
+deploy/**
+docs/**
+scripts/**
+skills/**
+test-support/**
+tests/**
+*.md
+
+# Reference assets used by Core are the catalogued PNG renditions.
+**/*.[tT][iI][fF]
