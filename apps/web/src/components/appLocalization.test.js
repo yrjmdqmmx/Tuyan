@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import React, { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AppLocaleProvider, BenchmarkLocaleProvider, useAppLocale } from './BenchmarkLocale.jsx'
-import { APP_LANGUAGE_KEY, BENCHMARK_LANGUAGE_KEY, benchmarkText, readBenchmarkLocale } from './benchmarkLocale.js'
+import { APP_LANGUAGE_KEY, BENCHMARK_LANGUAGE_KEY, benchmarkText, loadLocaleMessages, readBenchmarkLocale } from './benchmarkLocale.js'
 import LanguageSwitch from './LanguageSwitch.jsx'
 import WorkbenchHeader from './WorkbenchHeader.jsx'
 import { ChangelogPage } from './ChangelogRoot.jsx'
@@ -23,7 +23,8 @@ function Draft() {
       h('option', { value: 'model-a' }, 'model-a'), h('option', { value: 'model-b' }, 'model-b')))
 }
 
-test('one app locale crosses legacy page boundaries without resetting drafts or model IDs', () => {
+test('one app locale crosses legacy page boundaries without resetting drafts or model IDs', async () => {
+  await loadLocaleMessages('en')
   render(h(AppLocaleProvider, { title: '图研Tuyan工作台' }, h(LanguageSwitch), h(Draft),
     h(BenchmarkLocaleProvider, null, h(ChangelogPage))))
   fireEvent.change(screen.getByLabelText('论文方法内容'), { target: { value: 'Keep 我的输入 exactly' } })

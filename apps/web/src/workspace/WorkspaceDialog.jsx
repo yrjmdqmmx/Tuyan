@@ -19,7 +19,7 @@ export default function WorkspaceDialog({ title, onClose, returnFocusRef, childr
   }
   useEffect(() => () => { closing.current?.cancel?.(); closing.current = null; }, []);
   useEffect(() => () => { requestAnimationFrame(() => {
-    if (!document.querySelector('[role="dialog"]') && document.activeElement === document.body) document.querySelector('.tw-topbar [aria-label="打开侧边栏"], .tw-rail [aria-label="展开侧边栏"]')?.focus();
+    if (!document.querySelector('[role="dialog"]') && document.activeElement === document.body) document.querySelector('.tw-topbar [data-sidebar-toggle="open"], .tw-rail [data-sidebar-toggle="expand"]')?.focus();
   }); }, []);
   return <AccessibleDialog open onClose={requestClose} returnFocusRef={returnFocusRef} labelledBy={id} backdropClassName={`tw-backdrop ${backdropClassName} ${fullscreen ? 'tw-backdrop-fullscreen' : ''}`} className={`tw-dialog ${wide ? 'tw-dialog-wide' : ''} ${fullscreen ? 'tw-dialog-fullscreen' : ''} ${className}`}>
     <header className="tw-dialog-head"><h2 id={id}>{title}</h2><button type="button" className="tw-icon" aria-label={`关闭${title}`} onClick={requestClose}><X size={20} /></button></header>

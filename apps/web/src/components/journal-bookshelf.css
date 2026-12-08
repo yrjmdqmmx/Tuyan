@@ -83,7 +83,7 @@
 .phase-opening .journal-reading-pages,.phase-closing .journal-reading-pages{will-change:opacity}
 .journal-bookshelf-dialog button:focus-visible,.journal-bookshelf-dialog :is(select, .ui-select):focus-visible,.journal-bookshelf-dialog summary:focus-visible,.journal-introduction h3:focus-visible{outline:2px solid #55775d;outline-offset:4px}
 @media(max-width:980px){.journal-shelves{grid-template-columns:repeat(5,minmax(0,1fr));gap:0 18px}.journal-bookshelf-dialog .journal-detail{padding:30px 24px 18px}.journal-introduction{padding:22px 26px}.journal-reader-actions{margin:0 24px}}
-@media(max-width:760px){.journal-shelves{grid-template-columns:repeat(4,minmax(0,1fr))}.journal-bookshelf-dialog .journal-scope{grid-template-columns:1fr}.journal-reader-cover,.journal-reader-cover .journal-book-cover img{height:auto;max-height:175px}.journal-reader-cover{height:175px}.journal-introduction{padding:20px}.journal-introduction h3{font-size:24px}}
+@media(max-width:767px){.journal-shelves{grid-template-columns:repeat(4,minmax(0,1fr))}.journal-bookshelf-dialog .journal-scope{grid-template-columns:1fr}.journal-reader-cover,.journal-reader-cover .journal-book-cover img{height:auto;max-height:175px}.journal-reader-cover{height:175px}.journal-introduction{padding:20px}.journal-introduction h3{font-size:24px}}
 @media(max-width:600px){
  .accessible-dialog.journal-bookshelf-dialog{width:calc(100vw - 24px);height:calc(100dvh - 36px);max-height:calc(100dvh - 36px);border-radius:10px}
  .journal-bookshelf-dialog .journal-header{padding:14px 17px}.journal-bookshelf-dialog .journal-header h2{font-size:19px}

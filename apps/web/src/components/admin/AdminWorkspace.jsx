@@ -7,6 +7,7 @@ import { useAdminData } from './adminApi';
 import { Badge, Identity, Pager, State } from './AdminCommon';
 import { CommunityDetail, TaskDetail, UserDetail } from './AdminDetails';
 import { adminUrl, date, duration, JOB_STATES, label, queryFor, rangeDates, readAdminLocation, REVIEW_STATES, SECTIONS } from './adminState';
+import './admin.css';
 
 const ACTIONS = { users: 'adminUserList', jobs: 'adminTaskList', community: 'adminCommunityList', feedback: 'adminFeedbackList' };
 const HEADERS = { users: ['账号', '登录方式', '验证 / 状态', '注册时间', '最近保留登录', '有效会话'], jobs: ['任务', '归属', '状态 / 跟进', '类型 / 模型', '创建时间', '完成耗时'], community: ['题目内容', '提交者', '分类', '审核状态', '提交时间'], feedback: ['反馈内容', '提交者', '联系方式', '关联任务', '状态 / 时间'] };

@@ -5,6 +5,10 @@
 - [x] Shared (`packages/types`)：区分活跃提交端 `ActiveClientPlatform`（`web | miniprogram`）与历史可读端 `HistoricalClientPlatform`（保留 `PaperBananaClientPlatform` 兼容导出）；Core/Gateway 统一脱敏规则并校验 `sync-model-catalog.mjs --check` 无漂移。
 - [x] Web / 小程序：向后兼容现有 `limit`/`offset` 与列表字段，暂无需改动；后续按需切换 `cursor` 翻页。
 
+## 2026-12-08 · Web 模型目录与思考配置压缩（未发布）
+
+- [x] Web / Shared：模型目录和思考配置采用无损表编码。思考配置按渠道和型号索引，保留字段顺序、独立对象和原有首条匹配规则。
+
 ## 2026-12-08 · 任务读取所有权前置（未发布）
 
 - [x] Gateway 只从会话和签名游客 Cookie 生成 `getJob` 主体断言。账号沿用 `x-paperbanana-auth-user-id`，游客使用 `x-paperbanana-guest-owner`，管理员代查另需管理员传输凭据和匹配的管理员 ID。

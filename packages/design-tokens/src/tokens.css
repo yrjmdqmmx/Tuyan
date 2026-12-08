@@ -1,0 +1,29 @@
+/* 图研 Tuyan shared design tokens (mirrors src/index.ts).
+   Breakpoints: compact <= 767px, wide >= 768px; media queries use these
+   literal values because they cannot read custom properties. */
+:root {
+  --tuyan-paper: #f3f2ee;
+  --tuyan-paper-soft: #fbfaf6;
+  --tuyan-surface: #fffffb;
+  --tuyan-surface-muted: #f3f2ec;
+  --tuyan-ink: #171513;
+  --tuyan-ink-soft: #343230;
+  --tuyan-muted: #68706d;
+  --tuyan-muted-2: #8a9089;
+  --tuyan-hairline: #d9d6cc;
+  --tuyan-hairline-strong: #c8c2b6;
+  --tuyan-accent: #b98518;
+  --tuyan-accent-soft: #f3dfad;
+  --tuyan-accent-wash: #fff3d2;
+  --tuyan-sage: #315f51;
+  --tuyan-blue-slate: #335c67;
+  --tuyan-danger: #9f3a2d;
+  --tuyan-workspace-bg: #fff;
+  --tuyan-workspace-side: #f5f5f4;
+  --tuyan-workspace-ink: #202322;
+  --tuyan-workspace-muted: #696f6b;
+  --tuyan-workspace-border: #e4e7e4;
+  --tuyan-workspace-accent: #315f51;
+  --tuyan-radius-panel: 14px;
+  --tuyan-radius-control: 9px;
+}

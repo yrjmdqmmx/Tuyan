@@ -21,6 +21,7 @@ import { ROLE_NAMES, modelOption, selectedModelReference, libraryModelMissingFro
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WorkspaceChannelPicker, { channelLabel } from './WorkspaceChannelPicker.jsx';
+import './workspaceModels.css';
 
 export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, initialView, headerTarget }) {
   const { library, registry, summary, busy, error, ready } = models;

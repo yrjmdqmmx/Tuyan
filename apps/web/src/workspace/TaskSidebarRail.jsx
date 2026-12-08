@@ -16,14 +16,14 @@ export default function TaskSidebarRail({ onExpand, onSearch, onCreate, onModels
   return <aside className="tw-rail" aria-label="快捷导航">
     <div className="tw-rail-brand">
       <img src={logoUrl} alt="图研" />
-      <SidebarTooltip label="展开侧边栏"><button type="button" className="tw-rail-control" onClick={onExpand} aria-label="展开侧边栏"><PanelLeft size={20} aria-hidden="true" /></button></SidebarTooltip>
+      <SidebarTooltip label="展开侧边栏"><button type="button" className="tw-rail-control" onClick={onExpand} aria-label="展开侧边栏" data-sidebar-toggle="expand"><PanelLeft size={20} aria-hidden="true" /></button></SidebarTooltip>
     </div>
     <nav className="tw-rail-navigation" aria-label="常用功能">
-      <SidebarTooltip label="搜索" shortcut={searchShortcut()}><button type="button" className="tw-rail-control" onClick={onSearch} aria-label="搜索"><Search size={20} aria-hidden="true" /></button></SidebarTooltip>
+      <SidebarTooltip label="搜索" shortcut={searchShortcut()}><button type="button" className="tw-rail-control" onClick={onSearch} aria-label="搜索" data-workspace-search><Search size={20} aria-hidden="true" /></button></SidebarTooltip>
       <SidebarTooltip label="新建任务"><button type="button" className="tw-rail-control" onClick={onCreate} aria-label="新建任务"><Plus size={21} aria-hidden="true" /></button></SidebarTooltip>
       <SidebarTooltip label="模型管理"><button type="button" className="tw-rail-control" onClick={onModels} aria-label="模型管理" aria-current={page === 'models' ? 'page' : undefined}><Boxes size={20} aria-hidden="true" /></button></SidebarTooltip>
-      <SidebarTooltip label="排行榜"><button type="button" className="tw-rail-control" onClick={() => onNavigate('排行榜')} aria-label="排行榜" aria-current={page === '排行榜' ? 'page' : undefined}><ChartNoAxesColumn size={20} aria-hidden="true" /></button></SidebarTooltip>
-      <SidebarTooltip label="他山科研生态"><button type="button" className="tw-rail-control" onClick={() => onNavigate('他山科研生态')} aria-label="他山科研生态" aria-current={page === '他山科研生态' ? 'page' : undefined}><TashanLogo /></button></SidebarTooltip>
+      <SidebarTooltip label="排行榜"><button type="button" className="tw-rail-control" onClick={() => onNavigate('leaderboard')} aria-label="排行榜" aria-current={page === 'leaderboard' ? 'page' : undefined}><ChartNoAxesColumn size={20} aria-hidden="true" /></button></SidebarTooltip>
+      <SidebarTooltip label="他山科研生态"><button type="button" className="tw-rail-control" onClick={() => onNavigate('ecosystem')} aria-label="他山科研生态" aria-current={page === 'ecosystem' ? 'page' : undefined}><TashanLogo /></button></SidebarTooltip>
       <SidebarTooltip label="资源与帮助" disabled={resourcesOpen}><button type="button" className="tw-rail-control" ref={resourcesTrigger} onClick={() => setResourcesOpen(open => !open)} aria-label="资源与帮助" aria-haspopup="menu" aria-expanded={resourcesOpen} aria-controls={resourcesOpen ? resourcesId : undefined}><BookOpen size={20} aria-hidden="true" /></button></SidebarTooltip>
     </nav>
     <SidebarAccount compact user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} accountPending={accountPending} />

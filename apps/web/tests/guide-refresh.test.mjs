@@ -36,7 +36,7 @@ test('guide derives live route data and explains the exact role and output bound
 test('guide styles are scoped and provide desktop navigation and narrow layouts', () => {
   const styles=readFileSync(new URL('../src/components/guidePanel.css',import.meta.url),'utf8')
   assert.match(styles,/\.tuyan-guide-toc\{\s*position:sticky/)
-  assert.match(styles,/@media\(max-width:760px\)/)
+  assert.match(styles,/@media\(max-width:767px\)/)
   assert.match(styles,/\.tuyan-guide-layout\{\s*grid-template-columns:minmax\(0,1fr\)/)
   assert.doesNotMatch(styles,/(?:^|\})\s*(?:body|button|header|h2|p)\s*\{/)
 })

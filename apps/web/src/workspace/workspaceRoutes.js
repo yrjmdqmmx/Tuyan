@@ -3,13 +3,10 @@ import { CHANGELOG_VIEWS, resolveChangelogAnchor } from '../changelog.js';
 import changelog from '../data/changelog.json';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
 import { resolveLeaderboardRoute } from '../leaderboardRoutes.js';
+import { PUBLIC_WORKSPACE_PAGES, workspacePageId } from './workspacePageIds.js';
 
-const views = {
-  guide: '使用教程', account: '账户设置', records: '任务记录', models: 'models',
-  ecosystem: '他山科研生态', agents: '智能体接入', feedback: '意见反馈',
-  contact: '联系作者', miniprogram: '微信小程序', changelog: '更新日志',
-};
-const publicPages = new Set(['更新日志', '排行榜', '使用教程', '智能体接入', '联系作者', '微信小程序', '页面未找到']);
+// `?view=` values are the stable page IDs that a query may open.
+const VIEW_PAGES = new Set(['guide', 'account', 'records', 'models', 'ecosystem', 'agents', 'feedback', 'contact', 'miniprogram', 'changelog']);
 const cleanPath = path => path.replace(/\/index\.html$/, '/').replace(/\/$/, '') || '/';
 
 // Interpret compatibility URLs without discarding their query or fragment. The
@@ -24,14 +21,14 @@ export function resolveWorkspaceLocation(location, base = APP_BASE_URL) {
   const view = params.get('view');
   let anchor = ''; try { anchor = decodeURIComponent((location.hash || '').slice(1)); } catch {}
   const logAnchor = Object.hasOwn(CHANGELOG_VIEWS, anchor) || resolveChangelogAnchor(changelog, anchor);
-  const page = path === '/changelog' ? '更新日志'
-    : leaderboard.isLeaderboard ? (leaderboard.promptAdmin ? '社区评估题审核' : '排行榜')
-      : path !== '/' ? '页面未找到'
-        : params.has('admin') ? '站长页'
-          : params.has('tokendance_wallet') ? '账户设置'
-            : (Object.hasOwn(views, view) ? views[view] : null) || (!view && logAnchor ? '更新日志' : !view && anchor.startsWith('guide-') ? '使用教程' : 'workspace');
+  const page = path === '/changelog' ? 'changelog'
+    : leaderboard.isLeaderboard ? (leaderboard.promptAdmin ? 'prompt-review' : 'leaderboard')
+      : path !== '/' ? 'not-found'
+        : params.has('admin') ? 'admin'
+          : params.has('tokendance_wallet') ? 'account'
+            : (VIEW_PAGES.has(view) ? view : null) || (!view && logAnchor ? 'changelog' : !view && anchor.startsWith('guide-') ? 'guide' : 'workspace');
   return {
-    page, publicPage: publicPages.has(page), leaderboardPath: path,
+    page, publicPage: PUBLIC_WORKSPACE_PAGES.has(page), leaderboardPath: path,
     accountSection: params.has('tokendance_wallet') ? 'account' : ACCOUNT_SETTINGS_SECTIONS.some(section => section.id === params.get('section')) ? params.get('section') : null,
     composerAction: path === '/' && view === 'refine' ? 'attachments' : null,
     href: `${location.pathname}${location.search || ''}${location.hash || ''}`,
@@ -39,17 +36,16 @@ export function resolveWorkspaceLocation(location, base = APP_BASE_URL) {
   };
 }
 
-export function workspacePageHref(page, location = window.location, base = APP_BASE_URL) {
+// Accepts a stable page ID or a legacy display name.
+export function workspacePageHref(target, location = window.location, base = APP_BASE_URL) {
+  const page = workspacePageId(target);
   const query = new URLSearchParams(location.search || '');
   for (const key of [...query.keys()]) if (['view', '__route', 'admin', 'tokendance_wallet', 'section', 'auth'].includes(key) || key.startsWith('a_')) query.delete(key);
   let path = '/';
-  if (page === '更新日志') path = '/changelog';
-  else if (page === '排行榜') path = '/leaderboard';
-  else if (page === '社区评估题审核') path = '/leaderboard/admin/prompt-submissions';
-  else if (page === '站长页') query.set('admin', 'overview');
-  else {
-    const view = Object.keys(views).find(key => views[key] === page);
-    if (view) query.set('view', view);
-  }
+  if (page === 'changelog') path = '/changelog';
+  else if (page === 'leaderboard') path = '/leaderboard';
+  else if (page === 'prompt-review') path = '/leaderboard/admin/prompt-submissions';
+  else if (page === 'admin') query.set('admin', 'overview');
+  else if (VIEW_PAGES.has(page)) query.set('view', page);
   return `${appPath(path, base)}${query.size ? `?${query}` : ''}`;
 }

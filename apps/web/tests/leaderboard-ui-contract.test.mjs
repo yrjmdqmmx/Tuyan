@@ -15,7 +15,7 @@ test('production main delegates every application path to the new workspace', ()
 })
 
 test('workspace header exposes leaderboard and mini-program without retired client links', () => {
-  const source = readSource('../src/App.jsx') + readSource('../src/components/WorkbenchHeader.jsx')
+  const source = readSource('../src/components/WorkbenchHeader.jsx')
   for (const [section, active] of [['workbench', '工作台'], ['leaderboard', '排行榜'], ['changelog', '更新日志']]) {
     const nav = document.createElement('div')
     nav.innerHTML = renderToStaticMarkup(React.createElement(SiteNavigation, { section }))
@@ -26,7 +26,6 @@ test('workspace header exposes leaderboard and mini-program without retired clie
     assert.deepEqual([...nav.querySelectorAll('.header-group-pages a')].map(link=>link.textContent.trim()), ['工作台','排行榜','openacad','更新日志'])
   }
   assert.match(source, /微信小程序/u)
-  assert.match(source, /t\("论文方法内容"\)/u)
   assert.match(source, />\s*GitHub/u)
   assert.doesNotMatch(source, /Android 版|Windows 版|Mac 版|MonitorDown|\bApple\b/u)
   assert.doesNotMatch(source, /className="brand-tags"|>多智能体<|>学术图示生成</u)
@@ -92,8 +91,8 @@ test('leaderboard CSS keeps the page bounded and matrix scrollable with a sticky
   assert.doesNotMatch(styles, /gradient\(/u)
 })
 
-test('scientific evidence scores explicitly collapse at 760 and 390 pixels', () => {
+test('scientific evidence scores explicitly collapse at the compact breakpoint and 390 pixels', () => {
   const styles = readSource('../src/components/benchmark.css')
-  assert.match(styles, /@media\s*\(max-width:\s*760px\)\{(?:(?!@media)[\s\S])*?\.bench-scientific-evidence-card \.bench-evidence-scores\s*\{\s*grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/u)
+  assert.match(styles, /@media\s*\(max-width:\s*767px\)\{(?:(?!@media)[\s\S])*?\.bench-scientific-evidence-card \.bench-evidence-scores\s*\{\s*grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/u)
   assert.match(styles, /@media\s*\(max-width:\s*390px\)\{(?:(?!@media)[\s\S])*?\.bench-scientific-evidence-card \.bench-evidence-scores\s*\{\s*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/u)
 })

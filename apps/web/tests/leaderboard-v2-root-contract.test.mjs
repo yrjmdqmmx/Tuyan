@@ -3,11 +3,14 @@ import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8')
+const publicEntry = readFileSync(new URL('../src/publicEntry.jsx', import.meta.url), 'utf8')
 const rootUrl = new URL('../src/components/LeaderboardRoot.jsx', import.meta.url)
 
 test('every leaderboard route boots the new workspace and reuses its account session', () => {
-  assert.match(main, /WorkspaceRoot/u)
-  assert.doesNotMatch(main, /LeaderboardRoot|LeaderboardSessionProvider/u)
+  for (const entry of [main, publicEntry]) {
+    assert.match(entry, /WorkspaceRoot/u)
+    assert.doesNotMatch(entry, /LeaderboardRoot|LeaderboardSessionProvider/u)
+  }
   const embedded = readFileSync(new URL('../src/workspace/WorkspaceLeaderboard.jsx', import.meta.url), 'utf8')
   assert.match(embedded, /LeaderboardSessionProvider/u)
   assert.match(embedded, /authEnabled=\{false\}/u)

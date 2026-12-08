@@ -1,5 +1,6 @@
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import { ArrowRight, BookOpen, KeyRound } from 'lucide-react'
+import './guidePanel.css'
 
 const DIRECTORY = [
   ['guide-start', '快速开始'], ['guide-models', '模型分工与视觉模式'], ['guide-settings', '候选数与评审轮数'],

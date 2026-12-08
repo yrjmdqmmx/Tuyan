@@ -1,3 +1,5 @@
+import './benchmark.css'
+import './leaderboard-mobile.css'
 import { useGithub } from '../hooks/useGithub.js'
 import { useWechat } from '../hooks/useWechat.js'
 import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'

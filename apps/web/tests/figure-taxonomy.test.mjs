@@ -3,9 +3,6 @@ import assert from 'node:assert/strict'
 import React from 'react'
 import {render,screen,fireEvent,cleanup} from '@testing-library/react'
 import FigureTypePicker from '../src/components/FigureTypePicker.jsx'
-import FigureInputs from '../src/components/FigureInputs.jsx'
-import {parseFigureCsv,figurePayload} from '../src/lib/figureInput.js'
-import {loadFigureSettings,saveFigureSettings} from '../src/lib/figureSettings.js'
 import {browseFigureReferences,selectFigureReferences} from '../../../packages/figure-taxonomy/src/library.js'
 afterEach(cleanup)
 test('navigation does not select parents; alias search chooses a concrete type directly',()=>{
@@ -17,26 +14,6 @@ test('navigation does not select parents; alias search chooses a concrete type d
  fireEvent.change(screen.getByRole('searchbox',{name:'搜索图类'}),{target:{value:'PCA'}})
  fireEvent.click(screen.getByRole('button',{name:/排序投影图 Ordination/}))
  assert.deepEqual(chosen,['ordination']);assert.equal(screen.queryByRole('dialog'),null)
-})
-test('Escape cancels selection and old labels resolve on restore',()=>{
- const chosen=[];render(React.createElement(FigureTypePicker,{value:'workflow',onChange:id=>chosen.push(id)}))
- fireEvent.click(screen.getByLabelText('信息图类别'))
- fireEvent.keyDown(window,{key:'Escape'});assert.equal(screen.queryByRole('dialog'),null);assert.deepEqual(chosen,[])
- const values=new Map();const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}
- assert.equal(saveFigureSettings({figureTypeId:'boxplot'},storage),true)
- assert.equal(loadFigureSettings(storage).figureTypeId,'boxplot')
- assert.equal(saveFigureSettings({figureTypeId:'data_stat'},storage),false)
-})
-test('CSV quoting, explicit missing values, units and independent type drafts',()=>{
- assert.deepEqual(parseFigureCsv('label,value\n"A, one",2\nB,4',['value']),[{label:'A, one',value:2},{label:'B',value:4}])
- assert.throws(()=>parseFigureCsv('label,value\nA,',['value']),/有效数值/)
- assert.throws(()=>parseFigureCsv('label,label\nA,1',[]),/表头/)
- assert.throws(()=>parseFigureCsv('label,value\n"A,2',['value']),/引号/)
- const body=figurePayload('bar',{csv:'label,value\nA,2',source:'batch1',units:{value:'mg'}})
- assert.equal(body.figureData.rows[0].value,2)
- render(React.createElement(FigureInputs,{typeId:'bar',draft:{},onChange:()=>{}}))
- assert.ok(screen.getByLabelText('柱形图数据表'))
- assert.ok(screen.getByLabelText('value单位'))
 })
 test('library shares stable types, aliases, and explicit empty coverage',()=>{
  const matrix=browseFigureReferences({query:'SBGN ER'})

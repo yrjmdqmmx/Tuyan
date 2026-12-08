@@ -5,10 +5,18 @@ import {LeaderboardSessionProvider} from '../components/LeaderboardRoot.jsx';
 import BenchmarkPage from '../components/BenchmarkPage.jsx';
 import BenchmarkMethodologyPage from '../components/BenchmarkMethodologyPage.jsx';
 import { API_BASE_DEFAULT, PUBLIC_LEADERBOARD_ENABLED } from '../config.js';
+import { TranslatedRegion, useAppLocale } from '../components/BenchmarkLocale.jsx';
+import LanguageSwitch from '../components/LanguageSwitch.jsx';
+import './workspaceLeaderboard.css';
 
 // Reuse the published ranking, filters and evidence views inside the workspace.
 // Same-site ranking links navigate here; outbound official sources stay links.
-export default function WorkspaceLeaderboard({account, isAdmin, onAdmin, onReturn, navigation, enabled = PUBLIC_LEADERBOARD_ENABLED}) {
+// The leaderboard is fully translated, so it alone offers the English switch.
+export default function WorkspaceLeaderboard(props) {
+  return <TranslatedRegion><LeaderboardContent {...props}/></TranslatedRegion>;
+}
+function LeaderboardContent({account, isAdmin, onAdmin, onReturn, navigation, enabled = PUBLIC_LEADERBOARD_ENABLED}) {
+  const { locale, t } = useAppLocale();
   const [localPath, setLocalPath] = useState('/leaderboard');
   const path = navigation?.route.leaderboardPath || localPath;
   function setPath(next) { if (navigation) navigation.navigateHref(appPath(next)); else setLocalPath(next); }
@@ -25,15 +33,15 @@ export default function WorkspaceLeaderboard({account, isAdmin, onAdmin, onRetur
       return;
     }
     const next = resolveWorkspaceLocation(url);
-    if (!['排行榜', '社区评估题审核'].includes(next.page)) return;
+    if (!['leaderboard', 'prompt-review'].includes(next.page)) return;
     // Hash links in the same document keep native scrolling and history.
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
     event.preventDefault();
     if (navigation) navigation.navigateHref(url.href); else setLocalPath(next.leaderboardPath);
 
   }
-  return <LeaderboardSessionProvider key={account?.user?.id||'guest'} authEnabled={false} initialSession={account?.user?{user:account.user}:null}><section className="tw-leaderboard" onClick={follow} aria-label="科研绘图排行榜">
-    <nav aria-label="排行榜页面"><button type="button" aria-current={path === '/leaderboard' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard'); }}>综合排名</button><button type="button" aria-current={path === '/leaderboard/methodology' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/methodology'); }}>评估方法</button><button type="button" aria-current={path === '/leaderboard/submit-prompt' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/submit-prompt'); }}>提交评估题</button>{isAdmin && <button type="button" onClick={onAdmin}>社区评估题审核</button>}</nav>
+  return <LeaderboardSessionProvider key={account?.user?.id||'guest'} authEnabled={false} initialSession={account?.user?{user:account.user}:null}><section className="tw-leaderboard" lang={locale} onClick={follow} aria-label={t('科研绘图排行榜')}>
+    <nav aria-label={t('排行榜页面')}><button type="button" aria-current={path === '/leaderboard' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard'); }}>{t('综合排名')}</button><button type="button" aria-current={path === '/leaderboard/methodology' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/methodology'); }}>{t('评估方法')}</button><button type="button" aria-current={path === '/leaderboard/submit-prompt' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/submit-prompt'); }}>{t('提交评估题')}</button>{isAdmin && <button type="button" onClick={onAdmin}>{t('社区评估题审核')}</button>}<LanguageSwitch compact/></nav>
     {path === '/leaderboard/methodology' ? <BenchmarkMethodologyPage apiBase={API_BASE_DEFAULT} backendMode="gateway" enabled={enabled} showNavigation={false}/> : <BenchmarkPage apiBase={API_BASE_DEFAULT} backendMode="gateway" enabled={enabled} pathname={path} showNavigation={false} embedded/>}
   </section></LeaderboardSessionProvider>;
 }

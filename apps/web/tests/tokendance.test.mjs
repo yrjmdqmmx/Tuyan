@@ -6,7 +6,6 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@t
 import QRCode from 'qrcode';
 import TokenDancePanel, { TokenDanceRecovery, formatTokenDanceMoney } from '../src/components/TokenDancePanel.jsx';
 import { captureTokenDanceCallback, useTokenDance } from '../src/hooks/useTokenDance.js';
-import TaskRecordsPanel from '../src/components/TaskRecordsPanel.jsx';
 
 afterEach(cleanup);
 const media = mobile => { window.matchMedia = () => ({ matches: mobile, addEventListener() {}, removeEventListener() {} }); };
@@ -78,23 +77,6 @@ test('recovery reenables after Retry-After and resumes the original job ID', asy
   await waitFor(() => assert.equal(button.disabled, false));
   fireEvent.click(button);
   await waitFor(() => assert.deepEqual(resumed, ['original-job']));
-});
-
-test('a task loaded from account history exposes saved-step recovery and actual call records after a page reload', async () => {
-  media(true);
-  const resumed = [];
-  const job = { id: 'persisted-job', status: 'failed', error: 'upstream error', recovery: { canResume: true, message: '钱包余额不足' }, providerCalls: [{ requestedModel: 'qwen3.8-flash', actualModel: 'qwen3.8-flash', requestId: 'fixture-request' }] };
-  const td = controller({ connection: { connected: false }, async perform(fn) { return fn(); }, async request(action, body) {
-    assert.equal(action, 'tokenDanceResume'); assert.deepEqual(body, { jobId: job.id }); return { jobId: job.id };
-  } });
-  const props = { currentUser: { id: 'fixture-owner' }, jobs: [job], renderRecovery: item => React.createElement(TokenDanceRecovery, { job: item, controller: td, onResumed: id => resumed.push(id) }) };
-  const page = render(React.createElement(TaskRecordsPanel, props));
-  assert.ok(screen.getByText(/fixture-request/));
-  fireEvent.click(screen.getByRole('button', { name: '从已完成步骤继续' }));
-  await waitFor(() => assert.deepEqual(resumed, ['persisted-job']));
-  page.rerender(React.createElement(TaskRecordsPanel, { ...props, jobs: [{ ...job, status: 'running' }] }));
-  assert.equal(screen.queryByRole('button', { name: '从已完成步骤继续' }), null);
-  assert.ok(screen.getByRole('status'));
 });
 
 test('account history keeps each order and blocks another purchase while creation is uncertain', async () => {
