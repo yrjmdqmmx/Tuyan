@@ -1,6 +1,6 @@
 # v24 本地验证记录
 
-日期：2026-09-22。隔离工作树 `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/model-catalog-channels-20260921`，分支 `codex/official-channels-v24-20260922`，基线 `61b8aabb9f2588fd3beb2684a86827d0a6ba66d0`。Desktop 旧 checkout 仍为 `68aacd8d976974209e98e92a0b09e18ab1dd61fc`，原有未跟踪 `.superpowers/` 保留。
+日期：2026-09-22。隔离工作树 `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/model-catalog-channels-20260921`，分支 `codex/official-channels-v24-20260922`，基线 `61b8aabb9f2588fd3beb2684a86827d0a6ba66d0`。Desktop 旧 checkout 仍为 `68aacd8d976974209e98e92a0b09e18ab1dd61fc`，原有未跟踪 `.superpowers/` 保留。
 
 ## 自动检查
 
@@ -34,14 +34,14 @@
 - 无 Vite 错误覆盖、控制台异常或窄屏横向溢出。
 
 本机原始日志、浏览器脚本、JSON 报告和截图目录：
-`/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/`。
+`<local-home>/.codex/artifacts/tuyan-official-v24-20260922/`。
 
-- [浏览器报告](/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/browser-report.json)
-- [Grok 4.7 选择](/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/desktop-grok-47.png)
-- [稀宇科技区域配置](/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/desktop-xiyu-region.png)
-- [商汤模拟结果](/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/desktop-sense-result.png)
-- [千帆模拟结果](/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/desktop-qianfan-result.png)
-- [窄屏保留输入与拦截](/Users/a1-6/.codex/artifacts/tuyan-official-v24-20260922/mobile-block-preserves-input.png)
+- [浏览器报告](<local-home>/.codex/artifacts/tuyan-official-v24-20260922/browser-report.json)
+- [Grok 4.7 选择](<local-home>/.codex/artifacts/tuyan-official-v24-20260922/desktop-grok-47.png)
+- [稀宇科技区域配置](<local-home>/.codex/artifacts/tuyan-official-v24-20260922/desktop-xiyu-region.png)
+- [商汤模拟结果](<local-home>/.codex/artifacts/tuyan-official-v24-20260922/desktop-sense-result.png)
+- [千帆模拟结果](<local-home>/.codex/artifacts/tuyan-official-v24-20260922/desktop-qianfan-result.png)
+- [窄屏保留输入与拦截](<local-home>/.codex/artifacts/tuyan-official-v24-20260922/mobile-block-preserves-input.png)
 
 ## 尚未验证与授权边界
 

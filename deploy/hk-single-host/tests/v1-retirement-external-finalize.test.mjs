@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const workflow = readFileSync(new URL('../../../.github/workflows/finalize-v1-external-object-retirement.yml', import.meta.url), 'utf8')
+const workflow = readFileSync(new URL('../../../deploy/retired-workflows/finalize-v1-external-object-retirement.yml', import.meta.url), 'utf8')
 
 test('externally deleted V1 objects are reverified before exact DB retirement', () => {
   assert.match(workflow, /33515513815/u)

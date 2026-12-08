@@ -213,7 +213,8 @@ test('operator documentation records env semantics, secret placeholders and fail
   const hkReadme = readFileSync(new URL('../../hk-single-host/README.md', import.meta.url), 'utf8');
   const secretsReadme = readFileSync(new URL('../../hk-single-host/secrets/README.md', import.meta.url), 'utf8');
   const sgReadme = read('README.md');
-  const sync = readFileSync(new URL('../../../SYNC.md', import.meta.url), 'utf8');
+  const sync = readFileSync(new URL('../../../SYNC.md', import.meta.url), 'utf8')
+    + '\n' + readFileSync(new URL('../../../docs/archive/sync/2026-06-to-11.md', import.meta.url), 'utf8');
   const joined = [coreReadme, hkReadme, secretsReadme, sgReadme].join('\n');
 
   assert.match(coreReadme, /PAPERBANANA_PROVIDER_EGRESS_MODE/);

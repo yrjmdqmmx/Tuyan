@@ -68,12 +68,12 @@
   ],
   "webEvidence": [
     {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/sources/web-model-pages.json",
+      "path": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/sources/web-model-pages.json",
       "sha256": "37e515ea50a615ba3a4f023caf6ea19cd0abe2348b831f2c2978e69f458dad7b",
       "bytes": 26422
     },
     {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026/sources/web-api-pages.json",
+      "path": "<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026/sources/web-api-pages.json",
       "sha256": "3d6cd24d69e7ed566f8084de59d1a207c72d6408a6ceabf8dd1b72f7a2a4552c",
       "bytes": 24461
     }

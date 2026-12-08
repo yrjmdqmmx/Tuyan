@@ -88,4 +88,4 @@ Novita 图像/私有补充接口的依据是 [Get Model](https://docs.novita.ai/
 - 实际浏览器 1440×1000 与 390×844 检查通过，覆盖 OpenRouter、fal、Runware、Novita、OpenAI、Fireworks、Ark、百炼及 Sunburst 提示词卡片；无页面错误、横向溢出或生成请求。
 - 本轮只报告定向测试；未宣称仓库全量测试通过。真实账户枚举、实际生成质量、生产部署均未验证。
 
-证据索引：[单模型页面及哈希](2026-10-16-specific-page-sources.json)、[目录接口来源及已读事实](2026-10-16-directory-sources.json)。本地原始抓取、响应与截图位于 `/Users/a1-6/.codex/artifacts/tuyan-all-channel-catalog-20261016/`，不包含账户密钥。
+证据索引：[单模型页面及哈希](2026-10-16-specific-page-sources.json)、[目录接口来源及已读事实](2026-10-16-directory-sources.json)。本地原始抓取、响应与截图位于 `<local-home>/.codex/artifacts/tuyan-all-channel-catalog-20261016/`，不包含账户密钥。

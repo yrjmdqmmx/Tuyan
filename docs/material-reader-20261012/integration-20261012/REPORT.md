@@ -4,7 +4,7 @@
 
 ## 工作边界与版本
 
-- 有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
+- 有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
 - 分支：`codex/tuyan-v400-workflow-20261009`；Git HEAD：`5e6989f59416e44d9f22fd26703d3830ed861ea7`。工作区含未提交成果，HEAD 不能单独标识此次代码。
 - r7 完整运行源清单：[source-r7.json](source-r7.json)，334 文件，SHA-256 指纹 `c0a3b0f79a7bbc4dcdd1debd80971c3a195fa9985cb678a7114b5fe76119a510`。包含 Core/Web/Gateway/共享 API、材料 worker、真实 PDF/PPTX 和执行器。
 - 开工核对并保留 4,229 个已有文件，缺失 0；其中 `apps/miniprogram` 的 224 个文件、共 360 条名称包含 miniprogram 的关联文件均无修改。18 个已有文件在授权修复范围内修改，其余已有文件字节不变；新增代码/测试/证据单独保留。[保留核查](preservation.json)
@@ -53,7 +53,7 @@
 - `research-slides.pptx`：2 页，中文、图片、形状箭头、表格、原始图表缓存/嵌入 XLSX、备注，SHA `dacf49f5b4671a6e38029becd216d5ba720422f9536e5aefee4f48e202b379c8`。
 - 用户任务没有预填 35/12 或节点颜色，模型需从原件得出。页面像素、文字、页码、备注/可见内容、数值来源分别取证。材料工具覆盖全部样本类型，真实模型按任务选择相关页；未读取页面不计为理解通过。
 
-r7 证据目录：`/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/`。含 `summary.json`、逐调用请求/响应/用量/供应商 requestId、实际请求图片及 hash、job/阶段文件、浏览器原件记录、截图、原始成图。请求中的凭据不落盘。
+r7 证据目录：`<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/`。含 `summary.json`、逐调用请求/响应/用量/供应商 requestId、实际请求图片及 hash、job/阶段文件、浏览器原件记录、截图、原始成图。请求中的凭据不落盘。
 
 ### r7 五条真实流程结果
 
@@ -71,21 +71,21 @@ r7 证据目录：`/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76
 
 ### 可复核的实际传递证据
 
-- [完整离线审计](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/integration-audit.json)核对所有保存的请求图片文件 SHA、每张原页图的文件/页码/输入顺序/规范化前后哈希、最终交付与已评审版本，以及全部 334 个冻结源文件。浏览器运行错误 0。脚本 `audit-integration-live.py` 可重跑，不产生模型请求。
-- [第 5 次材料理解](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-5-material.json)同时接收 PDF 第 1–3 页、PPTX 第 1–2 页五张完整画面，模型区分 PDF 白底直角节点与 PPTX 蓝色渐变圆角节点，指出向右箭头，并从图表缓存/正文引用 Alpha=35、Beta=12。原用户任务未给出这些数值或颜色；后续规划/成图使用了这些内容。这证明本样本相关事实及视觉信息被利用，不表示整份材料或每条理解均正确。
-- PNG 两轮终审分别在请求 9/12、30/33，均为“实际候选图 + 5 张原材料页图”。精修 [请求 19](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-19-image.json)包含用户原始修改要求全文和原图；[终审请求 21](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-21-review.json)包含“当前图 + 修改前原图 + 5 张原页图”，共 7 张，并用哈希明确顺序。精修规划请求 18 也收到原图。
-- SVG 终审 [42](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-42-review.json)/[45](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-45-review.json)包含各自版本的完整源码、实际渲染和 5 张原页图。源码修改文件的 SHA 为 `7ccdaf9a09ff0e34fd3abf0e746edea33c28e5ad1512fbd078846126b77887c5`，与前一任务交付 v2 完全相同；完整 4,505 字节源码在 47–54 各相关调用中回传，规划 51 和绘制 52 均包含全文，不仅是文件名或摘要。最终新源码 SHA 为 `a9597ca6ab6ebf73d428bc00da172b6caa597abe5d5b4f1151e08e233f5ac6d7`，请求 54 对它另做了画面和源码评审，SVG 流程未调用生图模型。
-- [浏览器恢复记录](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/restored-png-1-browser.json)及各任务 job 记录证明：PDF/PPTX 的浏览器 ID、字节数及 SHA 始终相同，每次新任务的服务器材料 ID 都不同。恢复任务重新读取的是原始 PDF/PPTX，未靠摘要补造原件。五个任务均 `materialCleanup.status=cleared`，对应完整材料及精修缓存 `chunks=0/cleared=true`；执行器同时断言原件对象已不存在。
+- [完整离线审计](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/integration-audit.json)核对所有保存的请求图片文件 SHA、每张原页图的文件/页码/输入顺序/规范化前后哈希、最终交付与已评审版本，以及全部 334 个冻结源文件。浏览器运行错误 0。脚本 `audit-integration-live.py` 可重跑，不产生模型请求。
+- [第 5 次材料理解](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-5-material.json)同时接收 PDF 第 1–3 页、PPTX 第 1–2 页五张完整画面，模型区分 PDF 白底直角节点与 PPTX 蓝色渐变圆角节点，指出向右箭头，并从图表缓存/正文引用 Alpha=35、Beta=12。原用户任务未给出这些数值或颜色；后续规划/成图使用了这些内容。这证明本样本相关事实及视觉信息被利用，不表示整份材料或每条理解均正确。
+- PNG 两轮终审分别在请求 9/12、30/33，均为“实际候选图 + 5 张原材料页图”。精修 [请求 19](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-19-image.json)包含用户原始修改要求全文和原图；[终审请求 21](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-21-review.json)包含“当前图 + 修改前原图 + 5 张原页图”，共 7 张，并用哈希明确顺序。精修规划请求 18 也收到原图。
+- SVG 终审 [42](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-42-review.json)/[45](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/call-45-review.json)包含各自版本的完整源码、实际渲染和 5 张原页图。源码修改文件的 SHA 为 `7ccdaf9a09ff0e34fd3abf0e746edea33c28e5ad1512fbd078846126b77887c5`，与前一任务交付 v2 完全相同；完整 4,505 字节源码在 47–54 各相关调用中回传，规划 51 和绘制 52 均包含全文，不仅是文件名或摘要。最终新源码 SHA 为 `a9597ca6ab6ebf73d428bc00da172b6caa597abe5d5b4f1151e08e233f5ac6d7`，请求 54 对它另做了画面和源码评审，SVG 流程未调用生图模型。
+- [浏览器恢复记录](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/restored-png-1-browser.json)及各任务 job 记录证明：PDF/PPTX 的浏览器 ID、字节数及 SHA 始终相同，每次新任务的服务器材料 ID 都不同。恢复任务重新读取的是原始 PDF/PPTX，未靠摘要补造原件。五个任务均 `materialCleanup.status=cleared`，对应完整材料及精修缓存 `chunks=0/cleared=true`；执行器同时断言原件对象已不存在。
 - 前四条流程真实模型读取 PDF 1–3、PPTX 1–2；SVG 修改阶段实际选择 PDF 1–2、PPTX 1 及完整旧源码，终审为当前成图 + 3 张原页图。其未读 PDF 3–6/PPTX 2 有明确 coverage 记录，不能宣称修改阶段重读了全部页。PDF 4–6 的复杂表格/扫描/混合页只有真实解析/渲染自动化覆盖，未证明本轮模型理解通过。
 
 ### 独立画面与源码检查
 
 下列文件都是供应商/主模型原始输出及产品真实渲染，没有人工替换图片、修改源码或程序代画。
 
-- [生成 PNG](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/generate-png-1-candidate-0.png)：轴标签为 0、5、10、15、20、30，却基本等距；35 标签所在柱顶仍在 30 刻度下方。终审正确保留问题状态，但错误描述“超过 30”。
-- [精修 PNG](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/refine-png-1-candidate-0.png)：顶部数值改成 40，轴仍为 0、5、10、15、20、40 的不等差数列配等距位置；流程顶部仅从画高的 9.54% 变到 9.28%，未明显完成上移和加大间距。模型评审却描述旧图的 30 上限。输入顺序和哈希已经排除程序送错图；错误发生在视觉判断。
-- [恢复后 PNG](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/restored-png-1-candidate-0.png)：模型抓到“检查”的中文残留，却把偏高的 Alpha 柱判为正确。按实际 0–40 轴量测约编码 37.41，而非 35；Beta 约 12.09。像素边缘量测容差约 2px，足以确认 Alpha 偏差；不是精确数据来源。[量测记录](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/independent-png-measurements.json)
-- [SVG 生成实际画面](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/restored-svg-1-stages/candidate-0-svg-v2-render.png)与[修改后画面](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/edit-svg-1-stages/candidate-0-svg-v1-render.png)：两组柱高 218.75/75，统一基线 y=800，轴范围 y=800→550 对应 0→40，因此严格编码 35/12；修改后节点从横向变纵向，柱图数据及几何保留。[源码几何量测](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/independent-svg-geometry.json)
+- [生成 PNG](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/generate-png-1-candidate-0.png)：轴标签为 0、5、10、15、20、30，却基本等距；35 标签所在柱顶仍在 30 刻度下方。终审正确保留问题状态，但错误描述“超过 30”。
+- [精修 PNG](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/refine-png-1-candidate-0.png)：顶部数值改成 40，轴仍为 0、5、10、15、20、40 的不等差数列配等距位置；流程顶部仅从画高的 9.54% 变到 9.28%，未明显完成上移和加大间距。模型评审却描述旧图的 30 上限。输入顺序和哈希已经排除程序送错图；错误发生在视觉判断。
+- [恢复后 PNG](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/restored-png-1-candidate-0.png)：模型抓到“检查”的中文残留，却把偏高的 Alpha 柱判为正确。按实际 0–40 轴量测约编码 37.41，而非 35；Beta 约 12.09。像素边缘量测容差约 2px，足以确认 Alpha 偏差；不是精确数据来源。[量测记录](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/independent-png-measurements.json)
+- [SVG 生成实际画面](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/restored-svg-1-stages/candidate-0-svg-v2-render.png)与[修改后画面](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/edit-svg-1-stages/candidate-0-svg-v1-render.png)：两组柱高 218.75/75，统一基线 y=800，轴范围 y=800→550 对应 0→40，因此严格编码 35/12；修改后节点从横向变纵向，柱图数据及几何保留。[源码几何量测](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/integration-live-r7/independent-svg-geometry.json)
 - 两个 SVG 中箭头 marker 存在，但 `refX=0` 让箭头头部向目标节点内部伸入，目标节点又在后续绘制，将箭头盖住。原模型响应、保存源码和实际渲染一致，未发现渲染器丢元素；请求 42 甚至建议进一步伸入节点，45/54 却判通过。另两份源码均使用纯色 `#4472C4`、没有渐变，虽原材料页图已直接送审，评审仍漏检。这些属于本次输出及评审质量缺陷，未用固定模板或静默源码修补掩盖。
 
 ### 状态分级与未完成项

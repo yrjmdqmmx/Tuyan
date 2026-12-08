@@ -1,6 +1,6 @@
 # 小程序 3.5.3：三级模型选择流程
 
-本轮沿用 `codex/miniprogram-mobile-ui-20260914`，代码提交 `d3f080a79e2f882aa90717108d344a85d1900b35`。工作树源码位于 `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/miniprogram-mobile-ui-20260914`，开发工具使用 `/Users/a1-6/WeChatProjects/miniprogram-9` 受控副本。
+本轮沿用 `codex/miniprogram-mobile-ui-20260914`，代码提交 `d3f080a79e2f882aa90717108d344a85d1900b35`。工作树源码位于 `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/miniprogram-mobile-ui-20260914`，开发工具使用 `<local-home>/WeChatProjects/miniprogram-9` 受控副本。
 
 ## 问题与修改
 

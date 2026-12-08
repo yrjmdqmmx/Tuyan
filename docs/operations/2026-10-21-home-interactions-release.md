@@ -33,5 +33,5 @@
 - 发布回执：`ci-39547679495-1`，状态 healthy，`modelCalls: 0`。
 - 服务器备份：`/var/backups/hangzhou-ci-39547679495-1`。
 - Web 发布目录：`/opt/tuyan-entry/releases/ci-39547679495-1-c99c2b5fe523/web`。
-- 本机证据目录：`/Users/a1-6/.codex/artifacts/tuyan-deck-settings-20261021/release/`，包含 CI 最终状态、日志、部署回执及桌面 / 手机截图。
+- 本机证据目录：`<local-home>/.codex/artifacts/tuyan-deck-settings-20261021/release/`，包含 CI 最终状态、日志、部署回执及桌面 / 手机截图。
 - 本文与 SYNC 的后续记录提交仅更新文档；生产代码版本仍为上面的 `c99c2b5f`。

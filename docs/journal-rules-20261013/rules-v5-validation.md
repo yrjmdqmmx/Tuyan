@@ -1,6 +1,6 @@
 # 2026-10-13 · 期刊规则 v5 本地验证
 
-有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
+有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
 分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。
 
 ## 结果与覆盖
@@ -40,6 +40,6 @@
 
 末轮核对另见并行 SVG 编辑器改动（`SvgEditorCanvas.jsx`、`svgWorkspace.css`、`svg-workspace.test.mjs`）及新 `SvgObjectTree.jsx`、`svgObjects.js`；这些不属于本轮期刊改动，未覆盖或回退，也不纳入本轮测试通过声明。各项测试/构建以对应日志运行时的代码为准。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v5/`，含基线与保留清单、初次失败与修复后的测试日志、最终构建日志、截图及注册表版本。
+证据目录：`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v5/`，含基线与保留清单、初次失败与修复后的测试日志、最终构建日志、截图及注册表版本。
 
 这些结果证明本地规则传递、版本追溯与确定性文件检查；不证明模型绘图质量、科研真实性、投稿必然合规或生产通过。Cell Reports 的现行作者指南与专项 AI 适用关系仍未完成核验，详见 [v5 来源记录](rules-v5-verification.md)。小程序继续暂停。

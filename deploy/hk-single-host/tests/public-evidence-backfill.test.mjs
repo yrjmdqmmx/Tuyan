@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 const script = fileURLToPath(new URL('../scripts/backfill-public-evidence.sh', import.meta.url))
-const workflow = fileURLToPath(new URL('../../../.github/workflows/backfill-public-evidence.yml', import.meta.url))
+const workflow = fileURLToPath(new URL('../../../deploy/retired-workflows/backfill-public-evidence.yml', import.meta.url))
 const entry = fileURLToPath(new URL('../../../apps/benchmark-worker/src/public-evidence-backfill-entry.ts', import.meta.url))
 const cleanupScript = fileURLToPath(new URL('../scripts/cleanup-stale-public-evidence-inspect.sh', import.meta.url))
-const cleanupWorkflow = fileURLToPath(new URL('../../../.github/workflows/cleanup-stale-public-evidence-inspect.yml', import.meta.url))
+const cleanupWorkflow = fileURLToPath(new URL('../../../deploy/retired-workflows/cleanup-stale-public-evidence-inspect.yml', import.meta.url))
 const sha = 'a'.repeat(40)
 const releaseHash = 'b'.repeat(64)
 

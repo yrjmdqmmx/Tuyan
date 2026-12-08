@@ -10,7 +10,7 @@
 
 证据根目录：
 
-`/Users/a1-6/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/svg-roundtrip-real-corpus`
+`<local-home>/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/svg-roundtrip-real-corpus`
 
 `sources.json` 保存绝对来源、原件副本及 SHA-256；`inputs/` 原件逐字节保留。本轮使用真实留存文件，不为验收重新拼造 SVG。但这些文件部分源自明确标注的合成教学材料，不能用来证明真实科研数据或生成质量。希腊字母和运算符由本轮实际手工编辑加入，不是模型本轮生成的公式。
 

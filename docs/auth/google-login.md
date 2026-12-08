@@ -41,7 +41,7 @@
 | OAuth 客户端 | Web 应用，图研 Tuyan 本地测试 |
 | 唯一本地回调 | `http://127.0.0.1:4316/api/auth/oauth2/callback/google` |
 | 必要身份范围 | `openid profile` |
-| 凭据落盘位置 | `/Users/a1-6/.codex/private/tuyan-google/credentials.local.env`，目录 700、文件 600，已创建并验证权限 |
+| 凭据落盘位置 | `<local-home>/.codex/private/tuyan-google/credentials.local.env`，目录 700、文件 600，已创建并验证权限 |
 
 已按用户授权接受《Google API 服务：用户数据政策》，创建专用 Web 客户端，保存密钥后立即关闭一次性展示，没有输出或截图密钥。仅当前 Google 账号被添加为测试用户；控制台数据访问仅声明 `openid` 和 `https://www.googleapis.com/auth/userinfo.profile`，没有邮箱、敏感或受限范围。
 
@@ -69,7 +69,7 @@ GOOGLE_CLIENT_SECRET=
 - Web 生产构建通过，保留既有大 chunk 警告。
 - Chrome 真实 Google 授权：在独立本地库完成注册、回访、原账号绑定及绑定后登录，原账号与数据摘要保持一致。证据 `real-registration.png`、`real-binding.png`、`real-bound-login.png` 和 `real-oauth-result.json` 位于下述截图目录。
 - 临时回环代理允许名单仅在测试 fixture 中增加显式指定的回环回调地址，保留 Host 校验；修改后 Google 模拟集成 5 组复验通过。
-- Chrome 真实组件、模拟请求界面验证：默认桌面、390×844 手机；手机号默认、邮箱切换、三方入口、Google 新注册确认/返回原账号和绑定反馈通过；无控制台错误或页面溢出。截图 `/Users/a1-6/.codex/visualizations/2026/10/31/tuyan-google-login/`，测试日志 `/tmp/tuyan-google-*.log`。
+- Chrome 真实组件、模拟请求界面验证：默认桌面、390×844 手机；手机号默认、邮箱切换、三方入口、Google 新注册确认/返回原账号和绑定反馈通过；无控制台错误或页面溢出。截图 `<local-home>/.codex/visualizations/2026/10/31/tuyan-google-login/`，测试日志 `/tmp/tuyan-google-*.log`。
 
 临时验收页面、4184/4316 本地服务及专属 Mongo 容器已经关闭和清理；仅保留代码、验收证据与获准保存的本机私有凭据。Google Cloud 本地测试客户端保留，生产开关仍关闭。
 

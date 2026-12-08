@@ -60,7 +60,7 @@ sha256_file() { sha256sum "$1" 2>/dev/null | awk '{print $1}' || shasum -a 256 "
 [[ "$(sha256_file "$authority_path")" == "$authority_sha256" && "$(sha256_file "$report_path")" == "$refresh_sha256" ]] || exit 1
 
 tracked_price_authorization_paths=(
-  .github/workflows/authorize-scientific-v2-price-snapshot.yml
+  deploy/retired-workflows/authorize-scientific-v2-price-snapshot.yml
   deploy/hk-single-host/scripts/authorize-scientific-v2-price-snapshot.sh
   deploy/hk-single-host/scripts/create-scientific-v2-price-snapshot.sh
   apps/benchmark-worker/package.json

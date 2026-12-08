@@ -1,7 +1,7 @@
 {
   "source_commit": "30699d3e",
   "production_code_sha": "5f15e5e0bb2e2c67f23ebe09000a9a7ec76e70ad",
-  "development_worktree": "/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
+  "development_worktree": "<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
   "source_paths": [
     "apps/paperbanana-api/src/config.ts",
     "apps/paperbanana-api/src/provider-egress.ts",

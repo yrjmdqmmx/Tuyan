@@ -4,8 +4,8 @@
 
 ## 起点与保留范围
 
-- 工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`；origin `https://github.com/yrjmdqmmx/Tuyan.git`。开工读取当前 AGENTS.md、SYNC.md 和目录维护资料。
-- 起点 Git 状态与 4887 个文件 SHA-256 保存在 `/Users/a1-6/.codex/artifacts/tuyan-catalog-layout-20261026`；每次写入前校验相关文件预期哈希。继承脏改动保留。
+- 工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`；origin `https://github.com/yrjmdqmmx/Tuyan.git`。开工读取当前 AGENTS.md、SYNC.md 和目录维护资料。
+- 起点 Git 状态与 4887 个文件 SHA-256 保存在 `<local-home>/.codex/artifacts/tuyan-catalog-layout-20261026`；每次写入前校验相关文件预期哈希。继承脏改动保留。
 - 本轮不改目录源数据、API、默认选择、请求适配器、共享契约或生成物，因此按 AGENTS 的纯 Web UI 例外不新增 SYNC 条目。未运行生成器或小程序相关命令；224 个小程序文件哈希与起点一致。
 
 ## 本地改动

@@ -66,14 +66,14 @@ Tuyan 的旧香港部署、旧 Pages 发布和 SG 出口工作流保持停用，
 
 ## 源码与维护位置
 
-- 图研发布工作树：`/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）`。
-- OpenAcad 发布工作树：`/Users/a1-6/.codex/worktrees/openacad-hangzhou-deploy`。
+- 图研发布工作树：`<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）`。
+- OpenAcad 发布工作树：`<local-home>/.codex/worktrees/openacad-hangzhou-deploy`。
 - 已把部署基础设施与测试诊断的限定补丁同步回图研正在使用的 `tuyan-v400-workflow-20261009` 工作树；保留其 TokenDance deadline clock 等其他会话改动，暂存区内容未动。
 - 杭州 SSH 受限入口和镜像导入脚本为 root-only，逐个 SHA256 与发布工作树文件一致；验证输出为 `host-receiver-integrity.json`。
 - 此次新增的 registry SSH 私钥只留杭州；CI 部署私钥保存于 GitHub environment。两份本机临时 CI 私钥副本已删除，验证记录为 `private-key-cleanup.json`；未打印或纳入仓库。
 
 ## 验证证据
 
-机器可读结果保留在本机 `/Users/a1-6/.codex/visualizations/2026/10/18/hangzhou-auto-deploy`：`tuyan-receipt.json`、`openacad-receipt.json`、`final-health.json`、`runtime-route-probe.jsonl`、`public-after.json`、`live-plot-render.json`、`browser-after.json`、`openacad-live/report.json`。公开报告不包含密钥、用户研究资料或签名 URL。源码中的历史手工发布说明仅用于追溯；后续发布优先使用本次分支工作流。
+机器可读结果保留在本机 `<local-home>/.codex/visualizations/2026/10/18/hangzhou-auto-deploy`：`tuyan-receipt.json`、`openacad-receipt.json`、`final-health.json`、`runtime-route-probe.jsonl`、`public-after.json`、`live-plot-render.json`、`browser-after.json`、`openacad-live/report.json`。公开报告不包含密钥、用户研究资料或签名 URL。源码中的历史手工发布说明仅用于追溯；后续发布优先使用本次分支工作流。
 
 本机 Python 3.14 的默认 CA 路径未配置；最终公网检查通过 `SSL_CERT_FILE=/etc/ssl/cert.pem` 指定现有系统根证书，未关闭 TLS 验证，未修改全局 Python 配置。

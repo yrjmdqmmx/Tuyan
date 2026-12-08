@@ -1,5 +1,5 @@
 
-> @paperbanana/web@0.1.0 build /Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009/apps/web
+> @paperbanana/web@0.1.0 build <local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009/apps/web
 > vite build && node scripts/publish-agent-skills.mjs
 
 vite v7.3.3 building client environment for production...

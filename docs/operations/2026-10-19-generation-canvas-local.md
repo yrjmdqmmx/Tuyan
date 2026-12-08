@@ -26,4 +26,4 @@
 
 预览：`http://127.0.0.1:5195/`，独立于个人资料预览 5194。顶部可选择阶段、模拟断线、PNG / SVG 与交付。请求拦截仅允许本地 fixture，不读取真实账号或调用外部服务。
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-generation-canvas-20261019/`。本轮证据为 `overlay-tests.log`、`overlay-build.log`、`overlay-geometry.json`、`overlay-planning.png`、`overlay-mobile.png`。旧截图中的侧栏方案已被本轮替换。
+证据目录：`<local-home>/.codex/artifacts/tuyan-generation-canvas-20261019/`。本轮证据为 `overlay-tests.log`、`overlay-build.log`、`overlay-geometry.json`、`overlay-planning.png`、`overlay-mobile.png`。旧截图中的侧栏方案已被本轮替换。

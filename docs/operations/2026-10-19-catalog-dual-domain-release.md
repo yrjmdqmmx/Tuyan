@@ -4,7 +4,7 @@
 
 ## 基准和授权
 
-- 唯一工作树：/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）；分支 codex/hangzhou-production。Desktop 旧树和小程序均未修改。
+- 唯一工作树：<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）；分支 codex/hangzhou-production。Desktop 旧树和小程序均未修改。
 - 用户明确授权目录部署、停服禁选核验、真实模型性能对照，以及保留两个域名并同步新版前端。
 - 原生产 051cf4bd4a84e2b974159c751341a50b015732bf。目录提交 4c37467b，目录审计补全 33ca3239，性能实现 3c6356ff，测试夹具类型修正 15401ee5。
 - 同一分支中另有 Nature 会话独立提交 4e60e85e，其用户已明确授权部署。保持该提交，Nature 专项线上验收由该会话记录；不覆盖或重写其改动。
@@ -37,6 +37,6 @@ www.paperbanana.asia 原本是独立 GitHub Pages 前端，杭州发布只更新
 - 线上目录总数还含动态发现；两次页面读取得到的动态数量可以不同，不能与 1103 条静态目录直接混算。
 - 打开的旧式测试页带 ?view=legacy，专用于相同生成表单的性能基线，不能当作正常首页版本证据。
 
-证据目录：/Users/a1-6/.codex/artifacts/tuyan-production-catalog-performance-20261019。关键文件包括 dual-domain-live-receipts.json、live-ready-hangzhou.json、live-catalog-summary.json、paperbanana-live-catalog-summary.json、hangzhou-browser-catalog.json、paperbanana-new-workspace.png、paperbanana-catalog-1017.png、paperbanana-catalog-beam.png、两域名 retired-disabled.png，以及 release-ci-success.log。
+证据目录：<local-home>/.codex/artifacts/tuyan-production-catalog-performance-20261019。关键文件包括 dual-domain-live-receipts.json、live-ready-hangzhou.json、live-catalog-summary.json、paperbanana-live-catalog-summary.json、hangzhou-browser-catalog.json、paperbanana-new-workspace.png、paperbanana-catalog-1017.png、paperbanana-catalog-beam.png、两域名 retired-disabled.png，以及 release-ci-success.log。
 
 性能优化的真实对照见 [分阶段对照记录](2026-10-19-generation-performance-results.md)，不把目录接入视为新模型的真实调用验证。

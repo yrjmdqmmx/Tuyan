@@ -1,6 +1,6 @@
 # Round-five structural prompt and recovery follow-up — independent review
 
-Date: 2026-10-10. Worktree: `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`.
+Date: 2026-10-10. Worktree: `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`.
 
 **Verdict: pass for the exact local freeze; no remaining blocking finding in this narrow follow-up.** Validators do not accept either captured malformed response, and no model-produced field is silently moved or wrapped. This verdict does not upgrade the round-five pipeline status or certify a future provider response/visual result. Reviewer performed no paid calls, product edits, commits, or full-suite rerun.
 

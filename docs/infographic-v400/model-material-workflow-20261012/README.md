@@ -8,7 +8,7 @@
 
 **实现和协议测试通过，不等于真实模型逐图型质量通过。** 本轮没有付费模型调用，没有部署。浏览器 `5173` 当时配置的 `8793` 是 `scripts/figures/ui-fixture.mjs` 只读服务；实际生成需要启动/连接这版 Core、可用存储和授权渠道。Web 校验 `modelRegistry.materialWorkflowVersion === 1`，不支持时明确停止，保留输入，不回退旧路径。
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，基线 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。保留既有并行改动；没有修改或发布小程序。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，基线 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。保留既有并行改动；没有修改或发布小程序。
 
 ## 调查发现与实现
 

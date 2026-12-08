@@ -28,6 +28,6 @@ Chrome/Playwright at `http://127.0.0.1:5177`, with anonymous localhost fixtures 
 - At 320px, 390px and 760px, all three pages expose a single top-level language control at least 44px high, with no horizontal overflow or duplicate in More.
 - Screenshot review covers desktop English and mobile Chinese/English. No browser page errors or external requests were recorded. No generation, recovery, paid inference, payment, deployment or WeChat publication was performed.
 
-Artifacts: `/Users/a1-6/.codex/visualizations/2026/09/22/tuyan-global-language/` (`qa.mjs`, `checks.json`, desktop and mobile screenshots).
+Artifacts: `<local-home>/.codex/visualizations/2026/09/22/tuyan-global-language/` (`qa.mjs`, `checks.json`, desktop and mobile screenshots).
 
 Validation: full Web suite 514/514 passed; final locale/changelog/thinking regression 11/11 passed; production build passed. Existing bundle-size advisory remains. No shared API/schema/backend contract changed, so no SYNC.md entry is required for this Web-only change.

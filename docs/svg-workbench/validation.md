@@ -34,7 +34,7 @@
 
 前置实测的证据：
 
-`/Users/a1-6/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/vectorcraft-roundtrip/验收记录.md`
+`<local-home>/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/vectorcraft-roundtrip/验收记录.md`
 
 ## 实现范围
 
@@ -55,7 +55,7 @@
 
 本轮证据目录（以下文件名均相对此目录）：
 
-`/Users/a1-6/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/svg-workbench-implementation`
+`<local-home>/.codex/visualizations/2026/10/13/01a1342b-d103-7102-b88e-beffa957f764/svg-workbench-implementation`
 
 专用 Vite `127.0.0.1:5189` 与模拟 API `127.0.0.1:5190`，页面有模拟标识。模拟 API 只读本地夹具，不连接模型服务。`local-server.mjs` 可复跑；`phase.json` 的 0/1/2/3/4 分别提供材料读取、规划、v1、v2、完成记录。它验证阶段传输/画布生命周期，不证明模型本身实现这些阶段。
 

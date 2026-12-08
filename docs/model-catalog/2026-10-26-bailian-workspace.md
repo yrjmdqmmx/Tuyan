@@ -39,7 +39,7 @@ MiniMax 服务页明确 1,000,000 Token 上下文，未把它当作最大输出�
 
 真实调用、账户开通、海外网络可达性、模型质量、实际账单与生产发布均未验证。小程序继续暂停，未写入、同步、构建或测试。没有提交、推送、PR、部署或生产设置修改。
 
-唯一源码工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。本轮起点哈希、Git 状态、测试日志、官方 web 读取记录、继承失败证据和局部补丁在 `/Users/a1-6/.codex/artifacts/tuyan-bailian-workspace-20261026`。同目录证据 JSON 与验收 JSON 保存机器可读边界。公开页面的 Python HTTP 抓取失败已记录，实际正文通过 web 工具核对；未将读取失败当作下架。
+唯一源码工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。本轮起点哈希、Git 状态、测试日志、官方 web 读取记录、继承失败证据和局部补丁在 `<local-home>/.codex/artifacts/tuyan-bailian-workspace-20261026`。同目录证据 JSON 与验收 JSON 保存机器可读边界。公开页面的 Python HTTP 抓取失败已记录，实际正文通过 web 工具核对；未将读取失败当作下架。
 
 ## 后续状态
 

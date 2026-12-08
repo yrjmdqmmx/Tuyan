@@ -12,6 +12,6 @@
 
 实际开发工具教程确认版本 `miniprogram-3.5.1`。iPhone 15 Pro Max 中多次往返生成与账户，显示“已连接”；两个观猹角色显示“管理授权”，Google继续显示缺少Key。方法166字、图注23字、原三个模型及PNG/1K/自动比例保留。网络失败、账号切换、解除连接和新授权通过本地可控测试验证，没有对真实账号执行这些操作。点击“管理授权”后显示已连接、无需再次授权或填写Key的说明。最终返回生成页，控制台0错误，剩余提示为灰度基础库及自动热重载。原生截图已在任务中展示。详见 [验证记录](evidence/miniprogram-3.5.1/validation.json)、[源码测试](evidence/miniprogram-3.5.1/source-tests.txt) 与 [副本测试](evidence/miniprogram-3.5.1/upload-tests.txt)。
 
-`/Users/a1-6/WeChatProjects/miniprogram-9` 已受控同步3.5.1：210个文件一致，更新17个，无新增/删除，9个本机文件保持；更新前210个受控文件已备份。见 [同步清单](evidence/miniprogram-3.5.1/local-sync.json)。
+`<local-home>/WeChatProjects/miniprogram-9` 已受控同步3.5.1：210个文件一致，更新17个，无新增/删除，9个本机文件保持；更新前210个受控文件已备份。见 [同步清单](evidence/miniprogram-3.5.1/local-sync.json)。
 
 本轮只改客户端状态展示与请求合并，没有修改共享API，因此不新增跨端SYNC待办。原mini-status 404仍是独立后端身份接续门禁；没有隐藏或修复该后端错误。没有push、后端部署、真实付费调用、微信上传或发布。

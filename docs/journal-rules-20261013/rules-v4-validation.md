@@ -1,6 +1,6 @@
 # 2026-10-13 · 期刊规则 v4 本地验证
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。
 分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7` 未改变。
 
 ## 已通过
@@ -25,6 +25,6 @@
 
 修改前记录 4308 个已跟踪/非忽略文件的 SHA-256。核对无文件丢失；本轮已有文件变化均为期刊目录、共享规则/声明、选择器日期显示、相关测试、SYNC 和文档。v1/v2/v3 目录逐字节不变，小程序及并行 SVG 文件不变。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v4/`。含前置文件清单、保留核对、测试/构建日志、注册表版本、页面文字与截图。
+证据目录：`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v4/`。含前置文件清单、保留核对、测试/构建日志、注册表版本、页面文字与截图。
 
 这些结果只证明本地规则传递与确定性检查。没有验证真实模型画质、科研真实性、编辑部接受程度或生产；没有付费调用、提交、推送、部署或小程序操作。Cell Reports 现行规格及专项 AI 条款缺口见 [核验记录](rules-v4-verification.md)。

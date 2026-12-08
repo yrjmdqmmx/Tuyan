@@ -57,10 +57,10 @@ PNG 仍为主模型规划、生图模型绘制/修改；SVG 仍为主模型源�
 当前矩阵：[task-local-evidence/gateway-model-matrix.json](task-local-evidence/gateway-model-matrix.json)。同目录 PNG/SVG 成图是模拟模型响应产物，不能作为真实模型质量证据。
 
 浏览器截图、完整日志和保留核查在当前会话附件目录：
-`/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/`：`material-v2-generation.png`、`material-v2-refine.png`、`material-v2-mobile.png`、`material-v2-browser-qa.json`、`material-v2-preservation.json` 及 `tuyan-v2-*.log`。
+`<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/`：`material-v2-generation.png`、`material-v2-refine.png`、`material-v2-mobile.png`、`material-v2-browser-qa.json`、`material-v2-preservation.json` 及 `tuyan-v2-*.log`。
 
 ## 尚未完成的验收边界
 
 本轮真实付费模型调用 0 次；用户将在真实测试时提供凭据。不能以模拟链路、HTTP 成功或模型返回格式正确声称真实理解/真实绘图质量通过。真实 Mongo/OSS/登录、Linux 容器和线上清理尚未验收。浏览器存储没有跨设备同步；服务器任务审计与已生成成图继续保留。原 PDF/PPTX 引擎能力边界未因此扩大。
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`；HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。原交接 2,954 个文件均仍存在：2,933 个字节不变，21 个在前后两轮授权材料实现范围内继续修改；小程序清单无改变。新增模块与原来干净的定向文件另见 Git 差异，未 reset/clean/stash。没有提交、推送或部署。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`；HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。原交接 2,954 个文件均仍存在：2,933 个字节不变，21 个在前后两轮授权材料实现范围内继续修改；小程序清单无改变。新增模块与原来干净的定向文件另见 Git 差异，未 reset/clean/stash。没有提交、推送或部署。

@@ -37,6 +37,6 @@
 
 发布沿用既有 `Deploy Hangzhou Production` 门禁，从固定 Git 提交构建，杭州健康后再发布相同源码的 GitHub Pages。没有把带其他会话修改的本机 dist 上传生产。
 
-本机证据：`/Users/a1-6/.codex/artifacts/tuyan-v400-changelog-release-20261020/`。
+本机证据：`<local-home>/.codex/artifacts/tuyan-v400-changelog-release-20261020/`。
 
 此次发布回执本身为后续纯文档补记，不重跑部署，不将本机其他修改带入线上。

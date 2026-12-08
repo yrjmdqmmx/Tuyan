@@ -52,7 +52,7 @@ QA 冷编译最终0错误，仅1条开发工具灰度基础库提示，无 `sele
 
 ## 同步与交付边界
 
-`/Users/a1-6/WeChatProjects/miniprogram-9` 已受控同步3.5.0：210个文件hash一致，更新40、新增1、删除0；9个本机文件保持，包含 `project.private.config.json`。旧209个受控文件已独立备份，路径见 [同步清单](evidence/miniprogram-3.5.0/local-sync.json)。本轮直接沿用3.4.0白名单偏好与正文存储，不重新迁移或重置用户选择。
+`<local-home>/WeChatProjects/miniprogram-9` 已受控同步3.5.0：210个文件hash一致，更新40、新增1、删除0；9个本机文件保持，包含 `project.private.config.json`。旧209个受控文件已独立备份，路径见 [同步清单](evidence/miniprogram-3.5.0/local-sync.json)。本轮直接沿用3.4.0白名单偏好与正文存储，不重新迁移或重置用户选择。
 
 实际开发工具已重新打开此副本，教程确认 `miniprogram-3.5.0`；原166字方法、23字图注、Google Gemini主模型、观猹Seedream Pro图像模型、观猹Qwen识图模型及PNG/1K/自动比例均保留。Google缺少Key与观猹已授权状态分别显示；原图研登录和观猹消费连接保持，只读钱包查询成功。进入身份页复现真实404和具体回退提示，返回生成页后输入/模型保持，最终停留生成页。重新打开及往返后210个受控文件和9个本机文件hash仍一致；实际控制台保留该404，其他警告为灰度基础库与开发工具自动热重载提示，无selectable弃用。
 

@@ -10,17 +10,17 @@ const deployRoot = fileURLToPath(new URL('../', import.meta.url));
 const operatorPath = fileURLToPath(new URL('../scripts/run-benchmark-paid-operator.sh', import.meta.url));
 const workerOperatorPath = fileURLToPath(new URL('../../../apps/benchmark-worker/src/operator.ts', import.meta.url));
 const calibrationRecoveryPath = fileURLToPath(new URL('../scripts/recover-benchmark-calibration.sh', import.meta.url));
-const calibrationRecoveryWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/recover-benchmark-calibration.yml', import.meta.url));
+const calibrationRecoveryWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/recover-benchmark-calibration.yml', import.meta.url));
 const adminOperatorPath = fileURLToPath(new URL('../scripts/run-benchmark-admin-operator.sh', import.meta.url));
-const adminOperatorWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/run-benchmark-admin-operator.yml', import.meta.url));
-const workflowPath = fileURLToPath(new URL('../../../.github/workflows/run-benchmark-paid-operator.yml', import.meta.url));
+const adminOperatorWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/run-benchmark-admin-operator.yml', import.meta.url));
+const workflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/run-benchmark-paid-operator.yml', import.meta.url));
 const diagnosticPath = fileURLToPath(new URL('../scripts/diagnose-benchmark-paid-operator.sh', import.meta.url));
-const diagnosticWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/diagnose-benchmark-paid-operator.yml', import.meta.url));
+const diagnosticWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/diagnose-benchmark-paid-operator.yml', import.meta.url));
 const judgeAccessDiagnosticPath = fileURLToPath(new URL('../scripts/diagnose-benchmark-judge-access.sh', import.meta.url));
-const judgeAccessWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/diagnose-benchmark-judge-access.yml', import.meta.url));
+const judgeAccessWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/diagnose-benchmark-judge-access.yml', import.meta.url));
 const openRouterJudgeProbePath = fileURLToPath(new URL('../scripts/run-openrouter-judge-probe.sh', import.meta.url));
-const openRouterJudgeProbeWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/run-openrouter-judge-probe.yml', import.meta.url));
-const openRouterGitHubProbeWorkflowPath = fileURLToPath(new URL('../../../.github/workflows/run-openrouter-github-egress-probe.yml', import.meta.url));
+const openRouterJudgeProbeWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/run-openrouter-judge-probe.yml', import.meta.url));
+const openRouterGitHubProbeWorkflowPath = fileURLToPath(new URL('../../../deploy/retired-workflows/run-openrouter-github-egress-probe.yml', import.meta.url));
 const expectedSha = 'a'.repeat(40);
 
 function makeFixture() {

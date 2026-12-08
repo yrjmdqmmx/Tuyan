@@ -16,7 +16,7 @@
 
 ## 证据与验证
 
-完整报告：`/Users/a1-6/.codex/artifacts/tuyan-official-model-specs-20261016/REPORT.md`；CSV、原始抓取、哈希、逐渠道显示值与 QA 均在同一目录。
+完整报告：`<local-home>/.codex/artifacts/tuyan-official-model-specs-20261016/REPORT.md`；CSV、原始抓取、哈希、逐渠道显示值与 QA 均在同一目录。
 
 模型卡片与交互定向测试 33/33；Web 构建通过；Chrome 1440×1000 / 390×844 搜索、选择、文档新窗口、Escape 焦点恢复通过。全量测试一次为 725/763 通过、38 失败；37 项在修改前隔离对照中同样失败，另 1 项当前和对照单独复跑均通过。不是全量验收通过。
 
@@ -56,4 +56,4 @@
 
 渠道、厂商、型号和当前已选型号显示本地 Logo；型号沿用厂商标识。自定义渠道用连接图标，开发方未确认的条目用中性问号，不把聚合渠道 Logo 当成模型厂商。所有已识别渠道和厂商均有本地素材；来源、哈希、授权说明见 `apps/web/src/data/model-brand-logos.json`，资源和 LobeHub MIT 许可位于 `apps/web/public/brand/catalog/`。没有新增运行时图片域名或 npm 依赖。
 
-本轮证据、逐条差异、剩余项与逐渠道显示值：`/Users/a1-6/.codex/artifacts/tuyan-model-card-icons-20261016/`。定向规格与交互测试 36/36 通过；桌面和手机 Chrome 搜索、选择、来源新窗口、Escape 焦点恢复与无横向溢出检查通过。构建通过，保留既有大包体积警告。没有重跑或宣称全量测试通过，也不代表真实模型质量或生产通过。
+本轮证据、逐条差异、剩余项与逐渠道显示值：`<local-home>/.codex/artifacts/tuyan-model-card-icons-20261016/`。定向规格与交互测试 36/36 通过；桌面和手机 Chrome 搜索、选择、来源新窗口、Escape 焦点恢复与无横向溢出检查通过。构建通过，保留既有大包体积警告。没有重跑或宣称全量测试通过，也不代表真实模型质量或生产通过。

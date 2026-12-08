@@ -8,7 +8,7 @@
 
 ## 工作边界
 
-有效工作树 `/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。Desktop 是旧目录。本轮开始时，交接 2,954 个 dirty 文件全部匹配；结束前仍无文件缺失，2,937 个保持原哈希，17 个在本任务范围内修改。原来 clean 的账号生命周期测试及新增实现/测试另计。未重置、清理、提交、推送或部署。小程序和其他端仍暂停。
+有效工作树 `<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。Desktop 是旧目录。本轮开始时，交接 2,954 个 dirty 文件全部匹配；结束前仍无文件缺失，2,937 个保持原哈希，17 个在本任务范围内修改。原来 clean 的账号生命周期测试及新增实现/测试另计。未重置、清理、提交、推送或部署。小程序和其他端仍暂停。
 
 ## 实际流程
 
@@ -64,7 +64,7 @@ PPTX/DOCX 使用服务端 LibreOffice，`TUYAN_SOFFICE_PATH` 仅允许运维环�
 
 额外公开论文实测保存在本会话附件目录（不纳入 repo 的再分发样本）：[Wilson 2022](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1009809)、[SciPy](https://arxiv.org/abs/1907.10121)、[BERT](https://arxiv.org/abs/1810.04805)。原件/指定页输出及哈希用于验证实际论文的文字、插图/表格与页面，不提取其结论到用户图中。
 
-浏览器截图/日志、构建日志及公开论文检查：`/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/`。
+浏览器截图/日志、构建日志及公开论文检查：`<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/`。
 
 ## 尚未完成的验收
 

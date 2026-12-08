@@ -44,6 +44,6 @@
 
 ## 原始证据与后续缺口
 
-本机证据目录：`/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v7`。包含 HSSC / Springer 正文 HTML、提取文本、HTTP 头、Cell 失败响应、开发前文件哈希、验证日志及保留核查。抓取失败保存的是错误响应，不标成已读取的 PDF。
+本机证据目录：`<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v7`。包含 HSSC / Springer 正文 HTML、提取文本、HTTP 头、Cell 失败响应、开发前文件哈希、验证日志及保留核查。抓取失败保存的是错误响应，不标成已读取的 PDF。
 
 仍需能读到的 Cell Reports 现行最终文件清单或期刊正式专项政策；HSSC 需明确单栏段落优先关系与本刊图像政策同步/取代声明。没有联系出版社或启动自动监控。验证结果见 [v7 本地回归](rules-v7-validation.md)。

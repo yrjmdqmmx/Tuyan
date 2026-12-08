@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {ProxyAgent,Agent} from 'undici';
-import {loadConfig} from '/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/src/config.ts';
-import {createProviderEgress} from '/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/src/provider-egress.ts';
+import {loadConfig} from '<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/src/config.ts';
+import {createProviderEgress} from '<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）/apps/paperbanana-api/src/provider-egress.ts';
 async function main(){
  const c=loadConfig(process.env,JSON.parse(readFileSync('/app/build-provenance.json','utf8')).codeSha);
  const manifest=JSON.parse(readFileSync('/tmp/provider-route-manifest.json','utf8'));

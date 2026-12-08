@@ -34,7 +34,7 @@
 
 尚未验证：新购买完整闭环、其他月底/闰年/时区边界、正式环境交易、平台部分退款/取消/对账能力，以及正式模型计价与任务效果。其他上线门槛继续依照 `plus-completion-20261031.md`。
 
-仓库外证据目录：`/Users/a1-6/.codex/visualizations/2026/10/26/01a176bc-826a-7b03-b0df-937a58057fc7/tuyan-plus-completion-20261031/`。
+仓库外证据目录：`<local-home>/.codex/visualizations/2026/10/26/01a176bc-826a-7b03-b0df-937a58057fc7/tuyan-plus-completion-20261031/`。
 
 - `watcha-manager-reply-20261031.png`：用户提供的聊天截图。
 - `watcha-period-recheck-20261031.json`：本次供应商响应摘要，不含密钥或支付链接。

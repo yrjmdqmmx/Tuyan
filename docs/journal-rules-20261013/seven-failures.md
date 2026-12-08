@@ -1,6 +1,6 @@
 # 七项既有失败：分类、修复与期刊链路回归
 
-日期：2026-10-13。工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。起点及结束 HEAD：`5e6989f59416e44d9f22fd26703d3830ed861ea7`。本轮从期刊规则首版全部脏改动上继续，不恢复旧副本、不整体覆盖。
+日期：2026-10-13。工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。起点及结束 HEAD：`5e6989f59416e44d9f22fd26703d3830ed861ea7`。本轮从期刊规则首版全部脏改动上继续，不恢复旧副本、不整体覆盖。
 
 ## 逐项判断
 
@@ -30,7 +30,7 @@
 
 ## 本地回归结果
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/seven-failures`。Node 24.13.0，全部提供商响应为测试桩。
+证据目录：`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/seven-failures`。Node 24.13.0，全部提供商响应为测试桩。
 
 |检查|结果|日志|
 |---|---|---|

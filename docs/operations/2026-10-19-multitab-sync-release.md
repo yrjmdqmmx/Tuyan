@@ -40,6 +40,6 @@
 
 两域名验收后各导出 67 个任务。原来两域名合计 62 个唯一任务全部在；原草稿 text / caption / avoid / mode / settings / attachments 无变化，原执行 ID 和所有结果版本 ID 无丢失，备份中 data URL 图片逐版本 SHA256 一致。新增 5 项均为本次专用 A、B、G、离线冲突副本及后台补齐任务，验收后保留便于复核。
 
-本机证据目录：`/Users/a1-6/.codex/artifacts/tuyan-multitab-release-20261019`。`preservation-report.json`、`browser-acceptance-observations.json`、`account-generation-check.json`、`deployment/deployment-receipt.json` 与 CI 日志可复核；含用户正文的 JSON 备份权限为 0600，不进入 Git。
+本机证据目录：`<local-home>/.codex/artifacts/tuyan-multitab-release-20261019`。`preservation-report.json`、`browser-acceptance-observations.json`、`account-generation-check.json`、`deployment/deployment-receipt.json` 与 CI 日志可复核；含用户正文的 JSON 备份权限为 0600，不进入 Git。
 
 截图：`production-offline-conflict.png`、`production-cross-domain-result.png`。断网模拟已恢复为 No throttling；只清理本轮临时测试 Mongo 容器。
