@@ -29,8 +29,12 @@ for identifier,review in curation.items():
   assert audit['grantUrl']==license_url and set(audit['permissionReview'])=={'storage','display','modelInput','adaptation'}, identifier
  if not reviewed and status=='verified':status='pending'
  image=d['assets']['large'];original=d['assets']['original']
- for asset in [image,original]:
-  assert hashlib.sha256((ROOT/asset['path']).read_bytes()).hexdigest()==asset['sha256']
+ assert hashlib.sha256((ROOT/image['path']).read_bytes()).hexdigest()==image['sha256']
+ original_path=ROOT/original['path']
+ if original_path.exists() or not original['path'].lower().endswith('.tif'):
+  assert hashlib.sha256(original_path.read_bytes()).hexdigest()==original['sha256']
+ else:
+  assert original.get('sha256') and original.get('url', '').startswith('https://'), identifier
  attribution=f"{', '.join(meta['authors'])}. {meta['title']}. {meta['journal']} ({meta['year']}), {d['figure']['label']}. {meta['doi']}. {license_id}."
  row={'id':'journal_'+identifier,'source':'journal-curated','corpusVersion':CORPUS_VERSION,'figureTypeId':review['type'],
   'panelTypes':[{'panel':panel,'typeId':typ} for panel,typ in review.get('panels',{}).items()],

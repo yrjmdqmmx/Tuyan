@@ -25,8 +25,16 @@ test('every new case has an individual review bound to its exact image, caption 
   assert.deepEqual(Object.keys(review.permissionReview).sort(),['adaptation','display','modelInput','storage'])
   for(const kind of ['large','original']){
    const asset=ref.assets[kind]
-   assert.equal(digest(fs.readFileSync(new URL(asset.path,root))),asset.sha256)
+   const assetUrl=new URL(asset.path,root)
+   assert.match(asset.sha256,/^[0-9a-f]{64}$/,`${item.id}:${kind}`)
    assert.equal(review[kind+'Sha256'],asset.sha256)
+   // Runtime-unused TIFF originals are pruned from git; provenance hashes and
+   // publisher URLs remain verified, while committed assets are checked on disk.
+   if(kind==='large'||!/\.tif$/i.test(asset.path)||fs.existsSync(assetUrl)){
+    assert.equal(digest(fs.readFileSync(assetUrl)),asset.sha256)
+   }else{
+    assert.match(asset.url||'',/^https:\/\//,`${item.id}:original url`)
+   }
   }
   assert.ok(ref.license.attribution.includes(ref.paper.doi))
   assert.ok(ref.originalCaption&&ref.paper.authors.length&&ref.figureNumber)
