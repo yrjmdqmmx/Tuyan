@@ -13,17 +13,17 @@ Internal Node 24 service. `src/main.ts` configures MongoDB, private OSS, control
 
 ## Models and shared contracts
 
-Use `config/model-catalog-updates.json` and `node scripts/sync-model-catalog.mjs --check` as the catalog authority, not an old count in an operations document. Current v27 contains 1,040 static identities plus live catalogs; v3.8.1 remains unreleased. Main, vision and image routes remain independent, with credentials and thinking/configuration tied to exact channel/model/protocol. See [v3.8.1 evidence](../../docs/channel-audit/2026-09-27-v381/REAUDIT.md).
+Use `config/model-catalog-updates.json`, `packages/api/src/provider-model-details.ts`, and `node scripts/sync-model-catalog.mjs --check` as the catalog authority, not a static count in a README or operations note (catalog v43+ is synced across Core, Gateway, Web, and Mini Program via `scripts/sync-model-catalog.mjs`). Main, vision and image routes remain independent, with credentials and thinking/configuration tied to exact channel/model/protocol.
 
 `PAPERBANANA_PROVIDER_EGRESS_MODE=disabled` is fail-closed for controlled overseas destinations. Set `PAPERBANANA_SG_PROXY_URL=http://10.77.0.2:3128` and enable `sg-required` only after the tunnel/proxy smoke passes.
 
-Provider routing is defined in [`src/provider-egress.ts`](src/provider-egress.ts) and the matching SG Squid ACL. MiniMax China and domestic providers retain their direct route; `api.minimax.cn/v1` and `api.minimax.io/v1` have distinct policies. `ark.cn-beijing.volces.com` and the other exact controlled overseas targets use Singapore when `sg-required`; `disabled`, an unavailable proxy or an unapproved origin never triggers direct fallback. Every newly added origin must be present at both layers before release. The 2026-09-27 live SG ACL lacks the unreleased Novita addition.
+Provider routing is defined in [`src/provider-egress.ts`](src/provider-egress.ts) and the matching SG Squid ACL. Domestic providers and approved direct-route hosts use Hangzhou direct egress; controlled overseas targets use Singapore when `sg-required`. `disabled`, an unavailable proxy, or an unapproved origin never triggers direct fallback or paid retries across routes. Every newly added overseas origin must be present in both the Core policy and SG ACL before release.
 
 The image bundle pins `jpeg-js@0.4.4`, `sharp@0.35.3`, `@resvg/resvg-wasm@2.6.2`; Docker builds run a real WebP→PNG self-test. `undici@7.29.0` implements the controlled transport. These are current Node dependencies and remain required.
 
 ## Operations and validation
 
-[Current verified architecture](../../docs/operations/current-architecture.md) · [Compose deployment, backup and monitoring](../../deploy/hk-single-host/README.md).
+[Current verified architecture](../../docs/operations/current-architecture.md) · [Hangzhou deployment & storage](../../deploy/hangzhou/README.md).
 
 Copy `.env.example` and provide secrets only through the approved local/host environment. Run `pnpm test`, `pnpm check`, `pnpm build` in this package. The CI also builds Core and Benchmark images and runs disposable-Mongo integration tests. Local validation never implies a production deployment or real model call.
 

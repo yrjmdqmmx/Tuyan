@@ -1,6 +1,6 @@
 # 杭州发布与存储
 
-业务主机 `116.62.146.226`。`paperbanana-hk` 仅是既有 Compose 项目名，不能据此去香港发布。日常代码更新通过下方杭州发布分支自动发布；SSH 清单入口保留作受保护的人工维护/恢复手段。两者都不依赖服务器 Git checkout，不恢复已停用的香港 GitHub Actions。
+业务主机目标地址通过 `HANGZHOU_SSH_TARGET`（GitHub Environment Secret 或本机环境变量）注入，不在公开仓库硬编码公网 IP。`paperbanana-hk` 仅是既有 Compose 项目名，不能据此去香港发布。日常代码更新通过下方杭州发布分支自动发布；SSH 清单入口保留作受保护的人工维护/恢复手段。两者都不依赖服务器 Git checkout，不恢复已停用的香港 GitHub Actions。
 
 ## 发布
 
@@ -53,9 +53,9 @@
 
 用户选择独立 `codex/hangzhou-production` 作为正式发布源，基线为已上线的 4.0；`main` 和其他开发分支不部署生产。推送/合并代码到该分支自动运行 `Deploy Hangzhou Production`，仅文档改动不发布。CI 全部通过后，Linux amd64 的 Core、两套 Gateway、Plot、关闭执行器的 Benchmark 和国内 Web 同批发布杭州。更新发布器自身必须由运维经现有管理 SSH 安装，发布包不能替换宿主脚本。
 
-GitHub `hangzhou-production` 环境仅允许该分支。它只有专用受限 SSH Key 与固定 known_hosts，不包含模型 Key。SSH 只开放 `status` / `deploy` 两个固定入口，不接受 shell、端口转发或任意文件上传；短期 GitHub token 仅在 `/run` 临时 registry 凭据中用于拉取本仓库镜像，结束即删除。
+GitHub `hangzhou-production` 环境仅允许该分支。它保存受限 SSH Key、固定 known_hosts 与 `HANGZHOU_SSH_TARGET`，不包含模型 Key。SSH 只开放 `status` / `deploy` 两个固定入口，不接受 shell、端口转发或任意文件上传；短期 GitHub token 仅在 `/run` 临时 registry 凭据中用于拉取本仓库镜像，结束即删除。
 
-接收器 `ci_receive.py` 与同目录的 `release.py` 需配套安装。两者共用解除维护门禁。图研发布或回滚后，门禁复核维护所有者、五个运行镜像、配置文件摘要、受保护环境变量、Web 软链、容器健康及两个 Gateway 的 `/ready`。OpenAcad 使用本项目的 Compose 配置、容器健康与 `/api/health`。即使内层回滚已经恢复旧镜像，外层也需重新通过全部检查才能解除维护。
+接收器 `ci_receive.py` 与同目录的 `release.py` 需配套安装。两者共用解除维护门禁。图研发布或回滚后，门禁复核维护所有者、五个运行镜像、配置文件摘要、受保护环境变量、Web 软链、容器健康及两个 Gateway 的 `/ready`。OpenAcad 使用本项目的 Compose 配置、容器健康与 `/api/health`。即使内层回滚已经恢复旧镜像，外层也需重新通过全部检查才能解除维护。图研发布新 Web 版本前会自动携带紧邻上一版的自有 `/assets/*` 哈希文件（受 `own-assets.json` 与数量/体积上限约束，仅保留 1 个前序版本、绝不滚雪球），避免长开标签页在发版瞬间触发旧 chunk 404。
 
 发布器验证 GitHub 仓库、当前运行、最新分支 SHA、压缩包 SHA256、固定镜像 digest、主机身份和发布前现网快照。拒绝软链接、路径穿越、配置文件及异常大包。活动任务阻止切换；失败恢复原镜像和静态目录。模型出口与 OSS 环境逐项核对，不改变数据卷、密钥、WireGuard 或 Squid。
 
@@ -91,7 +91,10 @@ CI 接收器取消、退出或失去 SSH 父进程时，其复制进程组一并
 
 ## 国内静态资源传输
 
-`nginx/` 保存当前杭州域名配置，静态 JS / CSS / SVG 启用 gzip 与 Accept-Encoding Vary；账号和任务 JSON 不加入此压缩范围。宿主配置由运维单独备份、`nginx -t` 验证后 reload；CI 只切换静态 release 目录，不覆盖 Nginx。不要用 `deploy/icp-domains-20261015` 的历史跨境 upstream 配置覆盖现网。
+`nginx/` 保存当前杭州域名配置与模板：
+- `tuyansci.cn.conf`：静态 JS / CSS / SVG 启用 gzip 与 `Vary: Accept-Encoding`（账号与任务 JSON 不压缩）；并在 `server` 与每个含 `add_header` 的静态 `location` 中显式声明完整安全头（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Content-Security-Policy`），避免 Nginx 子块覆盖继承。
+- `api.paperbanana.asia-edge.conf` / `tuyan-legacy-hk-relay.conf` 使用 `${HANGZHOU_ORIGIN_IP}` / `${LEGACY_HK_EDGE_IP}` 占位变量，安装前由运维经 `envsubst` 渲染。
+- 宿主配置由运维单独备份、`nginx -t` 验证后 reload；CI 只切换静态 release 目录，不覆盖 Nginx。历史 `deploy/icp-domains-20261015/` 已移出公开仓库，切勿再用旧跨境配置覆盖现网。
 
 ## 发布产物保留（2026-11-01）
 

@@ -46,4 +46,44 @@ class ReceiverTests(unittest.TestCase):
      self.assertEqual(json.loads(log.getvalue())['retention'],{'status':'failed','errorType':type(error).__name__,'message':message})
      cleanup.assert_called_with(apply=True,lease_held=True)
    self.assertEqual(deploy.call_count,4)
+ def test_preserve_previous_assets_keeps_exactly_one_previous_release_and_skips_symlinks(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=pathlib.Path(td)
+   r1=root/'r1';(r1/'web/assets').mkdir(parents=True)
+   (r1/'web/assets/app-v1.js').write_text('v1')
+   (r1/'web/assets/shared.js').write_text('old-shared')
+   (r1/'web/assets/evil.js').symlink_to('/etc/hosts')
+   r2=root/'r2';(r2/'web/assets').mkdir(parents=True)
+   (r2/'web/assets/app-v2.js').write_text('v2')
+   (r2/'web/assets/shared.js').write_text('new-shared')
+   copied2=r.preserve_previous_assets(r1/'web',r2)
+   self.assertEqual(copied2,['app-v1.js'])
+   self.assertEqual((r2/'web/assets/app-v1.js').read_text(),'v1')
+   self.assertEqual((r2/'web/assets/shared.js').read_text(),'new-shared')
+   self.assertFalse((r2/'web/assets/evil.js').exists())
+   self.assertEqual(json.loads((r2/'own-assets.json').read_text()),['app-v2.js','shared.js'])
+   r3=root/'r3';(r3/'web/assets').mkdir(parents=True)
+   (r3/'web/assets/app-v3.js').write_text('v3')
+   copied3=r.preserve_previous_assets(r2/'web',r3)
+   self.assertEqual(copied3,['app-v2.js','shared.js'])
+   self.assertFalse((r3/'web/assets/app-v1.js').exists())
+ def test_ci_send_requires_valid_ssh_target_env(self):
+  send_spec=importlib.util.spec_from_file_location('ci_send',pathlib.Path(__file__).parents[1]/'ci_send.py')
+  ci_send=importlib.util.module_from_spec(send_spec);send_spec.loader.exec_module(ci_send)
+  with self.assertRaises(SystemExit):ci_send.resolve_target({})
+  with self.assertRaises(SystemExit):ci_send.resolve_target({'HANGZHOU_SSH_TARGET':'bad target'})
+  self.assertEqual(ci_send.resolve_target({'HANGZHOU_SSH_TARGET':'deploy@example.invalid'}),'deploy@example.invalid')
+ def test_tuyansci_nginx_locations_with_add_header_preserve_security_headers(self):
+  import re
+  conf=(pathlib.Path(__file__).parents[1]/'nginx/tuyansci.cn.conf').read_text()
+  required=('Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Content-Security-Policy')
+  for header in required:self.assertIn(f'add_header {header} ',conf)
+  blocks=re.findall(r'location\s+[^{]+\{([^}]*)\}',conf,re.S)
+  self.assertGreaterEqual(len(blocks),4)
+  checked=0
+  for block in blocks:
+   if 'add_header ' in block:
+    checked+=1
+    for header in required:self.assertIn(f'add_header {header} ',block)
+  self.assertEqual(checked,4)
 if __name__=='__main__':unittest.main()

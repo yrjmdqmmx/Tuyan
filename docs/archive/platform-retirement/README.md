@@ -2,7 +2,7 @@
 
 以下记录保留在原路径，避免破坏既有发布/审计链接。每份已加历史标识；其中旧平台代码路径、发布方式、旧域名和回滚建议均失效，不可执行。历史 JSON/CSV 证据及 SYNC 时间线同样只说明记录时状态，哈希与实验数据不改写。旧实现可从 Git 追溯，无需在现役源树保留可执行入口。
 
-当前操作入口：[架构](../../operations/current-architecture.md)、[香港运维](../../../deploy/hk-single-host/README.md)。源码中的少量旧平台名称只用于拒绝旧配置/阻止残留回归的测试；历史任务内容和 data URL 的读取属于用户数据恢复，不依赖旧平台。
+当前操作入口：[架构基线](../../operations/current-architecture.md)、[杭州部署与存储](../../../deploy/hangzhou/README.md)。源码中的少量旧平台名称只用于拒绝旧配置/阻止残留回归的测试；历史任务内容和 data URL 的读取属于用户数据恢复，不依赖旧平台。
 
 - [docs/model-version-validation-20260921.md](../../../docs/model-version-validation-20260921.md)
 - [docs/model-catalog-repair-2026-09-07.md](../../../docs/model-catalog-repair-2026-09-07.md)

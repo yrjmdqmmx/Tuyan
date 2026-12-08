@@ -5,7 +5,7 @@ import {SPECIALIST_SCHEMAS} from '../../packages/figure-taxonomy/src/specialist-
 import {buildDeterministicPlotCode} from '../../packages/figure-taxonomy/src/plot.js'
 const out=path.resolve(import.meta.dirname,'../../docs/infographic-v400/completion/evidence/candidates/boundaries')
 fs.mkdirSync(out,{recursive:true})
-const python=process.env.TUYAN_QA_PYTHON||'/Users/a1-6/.cache/tuyan-figure-qa-20261010/bin/python'
+const python=process.env.TUYAN_QA_PYTHON||'python3'
 const cases=[]
 const add=(name,id,mutate,assertion)=>{const b=structuredClone(SPECIALIST_SCHEMAS[id].example);mutate(b.figureData.options,b.figureData.rows,b);cases.push({name,b,assertion})}
 for(const [name,members,topology] of [['equal',['a','b','c'],'equal'],['disjoint',['x'],'disjoint'],['overlap',['c','d'],'overlap']])add('euler-'+name,'euler',(o,r)=>r[1].members=members,`assert v['computations']['topology']==${JSON.stringify(topology)}`)
