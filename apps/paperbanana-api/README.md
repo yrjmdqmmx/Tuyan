@@ -17,7 +17,7 @@ Use `config/model-catalog-updates.json`, `packages/api/src/provider-model-detail
 
 `PAPERBANANA_PROVIDER_EGRESS_MODE=disabled` is fail-closed for controlled overseas destinations. Set `PAPERBANANA_SG_PROXY_URL=http://10.77.0.2:3128` and enable `sg-required` only after the tunnel/proxy smoke passes.
 
-Provider routing is defined in [`src/provider-egress.ts`](src/provider-egress.ts) and the matching SG Squid ACL. Domestic providers and approved direct-route hosts use Hangzhou direct egress; controlled overseas targets use Singapore when `sg-required`. `disabled`, an unavailable proxy, or an unapproved origin never triggers direct fallback or paid retries across routes. Every newly added overseas origin must be present in both the Core policy and SG ACL before release.
+Provider routing is defined in [`src/provider-egress.ts`](src/provider-egress.ts) and the matching SG Squid ACL. MiniMax China and domestic providers retain their direct route from Hangzhou (`api.minimax.cn/v1` and `api.minimax.io/v1` have distinct policies, and `ark.cn-beijing.volces.com` follows the configured direct/egress policy in `src/provider-route-policy.ts`); controlled overseas targets use Singapore when `sg-required`. `disabled`, an unavailable proxy, or an unapproved origin never triggers direct fallback or paid retries across routes. Every newly added overseas origin must be present in both the Core policy and SG ACL before release.
 
 The image bundle pins `jpeg-js@0.4.4`, `sharp@0.35.3`, `@resvg/resvg-wasm@2.6.2`; Docker builds run a real WebP→PNG self-test. `undici@7.29.0` implements the controlled transport. These are current Node dependencies and remain required.
 
