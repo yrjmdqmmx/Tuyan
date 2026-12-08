@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@paperbanana/api": "workspace:*",
-    "better-auth": "^1.6.11",
+    "better-auth": "^1.7.7",
     "jszip": "^3.10.1",
     "lucide-react": "^0.475.0",
     "pdfjs-dist": "5.4.624",
