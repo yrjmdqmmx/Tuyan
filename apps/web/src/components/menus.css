@@ -1,6 +1,6 @@
 /* One menu surface and one focus edge, independent of page/theme CSS. */
 @layer control-menus {
-  :root { --menu-line:#dce3dc; --menu-ink:#40564a; --menu-active:#edf2ec; --menu-shadow:0 5px 16px #23392e12; }
+  :root { --menu-line:#dce3dc; --menu-line-hover:#c2cdc5; --menu-ink:#40564a; --menu-active:#edf2ec; --menu-shadow:var(--tuyan-shadow-md, 0 5px 16px #23392e12); }
   .ui-select {
     position:relative !important; display:inline-flex !important; align-items:center !important;
     justify-content:flex-start !important; text-align:left !important; box-sizing:border-box;
@@ -11,6 +11,8 @@
   .ui-select-value { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ui-select > .ui-select-arrow { position:absolute !important; right:11px; flex:none; pointer-events:none; }
   .ui-select:disabled { cursor:not-allowed; opacity:.55; }
+  /* One hover edge for every select, whatever border its page gives it. */
+  .ui-select:hover:not(:disabled):not([aria-expanded="true"]) { border-color:var(--menu-line-hover) !important; }
   .ui-select[aria-expanded="true"] { border-color:var(--control-focus,#82918b) !important; }
   .ui-select-menu, :is(.tw-resource-popover,.tw-account-popover,.tw-task-menu-popover,.tw-channel-options) {
     border:1px solid var(--menu-line) !important; border-radius:10px !important;
@@ -37,7 +39,7 @@
   .ui-menu-option[aria-selected="true"] { color:#31594a; }
   .ui-menu-option.is-active { background:var(--menu-active); color:#31594a; }
   .ui-menu-option[aria-disabled="true"] { color:#89928d; cursor:not-allowed; }
-  .ui-menu-group { padding:9px 9px 4px; color:#78847d; font-size:11px; }
+  .ui-menu-group { padding:9px 9px 4px; color:var(--tuyan-ink-muted, #646c68); font-size:11px; }
   :is(.tw-resource-popover,.tw-account-popover,.tw-task-menu-popover) :is(button,a[role="menuitem"]):hover {
     background:var(--menu-active) !important;
   }

@@ -33,7 +33,83 @@ export const workspaceColors = Object.freeze({
   accent: "#315f51",
 });
 
-export const radii = Object.freeze({ panel: "14px", control: "9px" });
+/**
+ * Accessible text and interaction shades. `colors` above is a frozen
+ * contract with the mini program's app.wxss, so these extend it instead.
+ * Every `*Ink`, `inkMuted` and `placeholder` keeps >= 4.5:1 (WCAG AA) on
+ * paper, paperSoft, surface, surfaceMuted and white; `muted2` and `accent`
+ * stay for icons, borders and decoration only (about 3:1 as text).
+ */
+export const semanticColors = Object.freeze({
+  inkMuted: "#646c68",
+  placeholder: "#6f7672",
+  accentInk: "#825c0e",
+  sageHover: "#284f43",
+  sageActive: "#203f36",
+  sageSoft: "#e3ede7",
+  sageWash: "#f1f6f2",
+  dangerHover: "#85301f",
+  dangerSoft: "#fbeeea",
+  dangerBorder: "#e8c4bb",
+  infoInk: "#2f5866",
+  infoSoft: "#e9f1f3",
+  successInk: "#2c5e45",
+  successSoft: "#e7f2eb",
+  warningInk: "#7a5310",
+  warningSoft: "#fff4dc",
+});
+
+/** Type scale (CSS `--tuyan-text-*`). */
+export const fontSizes = Object.freeze({
+  xs: "12px",
+  sm: "13px",
+  base: "14px",
+  md: "15px",
+  lg: "18px",
+  xl: "22px",
+  "2xl": "28px",
+  "3xl": "36px",
+});
+
+export const radii = Object.freeze({
+  sm: "6px",
+  control: "9px",
+  md: "12px",
+  panel: "14px",
+  card: "16px",
+  xl: "20px",
+  pill: "999px",
+});
+
+/** Elevation scale (CSS `--tuyan-shadow-*`), warm-ink tinted. */
+export const shadows = Object.freeze({
+  xs: "0 1px 2px rgba(23, 21, 19, 0.06)",
+  sm: "0 2px 8px rgba(23, 21, 19, 0.07)",
+  md: "0 8px 24px rgba(23, 21, 19, 0.09)",
+  lg: "0 18px 48px rgba(23, 21, 19, 0.12)",
+  dialog: "0 24px 64px rgba(23, 21, 19, 0.18), 0 2px 8px rgba(23, 21, 19, 0.06)",
+});
+
+/**
+ * Semantic stacking layers (CSS `--tuyan-z-*`), matching the workspace's
+ * existing order: menus and tooltips render above dialogs they open from.
+ */
+export const zIndex = Object.freeze({
+  sticky: 10,
+  drawer: 3500,
+  dialog: 4000,
+  popover: 4500,
+  toast: 6500,
+  dropdown: 10000,
+  tooltip: 10100,
+});
+
+/** Motion (CSS `--tuyan-ease`, `--tuyan-duration-*`); reduced motion disables it. */
+export const motion = Object.freeze({
+  ease: "cubic-bezier(0.2, 0, 0, 1)",
+  durationFast: "140ms",
+  durationBase: "200ms",
+});
 
 /**
  * One layout breakpoint: compact (phone) layouts at <= 767px, wide layouts at

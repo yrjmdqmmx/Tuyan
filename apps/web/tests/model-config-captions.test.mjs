@@ -38,9 +38,16 @@ function field(menu, className = 'field', captionClass = '') {
     ? h(MenuSelect, null, h('option', { value: 'a' }, '甲'))
     : h('input')));
 }
+function resolveToken(value) {
+  const match = value.match(/^var\((--[\w-]+)\)$/);
+  if (!match) return value;
+  const tokensCss = fs.readFileSync(new URL('../../../packages/design-tokens/src/tokens.css', import.meta.url), 'utf8');
+  const found = tokensCss.match(new RegExp(`${match[1]}\\s*:\\s*([^;]+);`));
+  return found ? found[1].trim() : value;
+}
 function computed(markup, css) {
   // Resolve this source token explicitly: JSDOM does not resolve CSS var().
-  const inkSoft = rule('styles.css', ':root').style.getPropertyValue('--ink-soft').trim();
+  const inkSoft = resolveToken(rule('styles.css', ':root').style.getPropertyValue('--ink-soft').trim());
   const dom = new JSDOM(`<style>body{color:#202322;font-size:14px;font-weight:400}${css.replaceAll('var(--ink-soft)', inkSoft)}</style>${markup}`);
   try {
     const caption = dom.window.document.querySelector('.control-field-label, [data-before]');

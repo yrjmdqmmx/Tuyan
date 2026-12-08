@@ -1,3 +1,4 @@
+import AccessibleDialog from './AccessibleDialog.jsx';
 import ControlField from './ControlField.jsx';
 import { usePhoneAuth, visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import PhoneCodeForm from './PhoneCodeForm.jsx';
@@ -7,11 +8,15 @@ import { deleteAccountRequest, accountStatusRequest, accountLifecycleMessage } f
 import { formatErrorMessage } from '../utils.js'
 
 export default function AccountSettingsDialog({ apiBase, email, userId, onClose, onDeleted, productionPreview = false, watcha, wechat, github, google }) {
-  const closeButtonRef = useRef(null)
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  // Escape and backdrop presses are ignored while a deletion request runs;
+  // the ref also covers presses that land before the re-render.
+  const deletingRef = useRef(false)
+  deletingRef.current = isDeleting
+  const requestClose = () => { if (!deletingRef.current) onClose() }
   const [lifecycle, setLifecycle] = useState(null)
   const [statusLoaded, setStatusLoaded] = useState(false)
   const [code, setCode] = useState('')
@@ -50,19 +55,6 @@ export default function AccountSettingsDialog({ apiBase, email, userId, onClose,
   }
 
   useEffect(() => {
-    const previous = document.activeElement
-    closeButtonRef.current?.focus()
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !isDeleting) onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      previous?.focus?.()
-    }
-  }, [isDeleting, onClose])
-
-  useEffect(() => {
     if (productionPreview) return;
     let active = true
     async function refresh() {
@@ -80,6 +72,7 @@ export default function AccountSettingsDialog({ apiBase, email, userId, onClose,
     event.preventDefault()
     if (!canDelete) return
     setError('')
+    deletingRef.current = true
     setIsDeleting(true)
     try {
       let confirmationToken = useGoogleCode ? googleProof?.confirmationToken : useGithubCode ? githubProof?.confirmationToken : useWechatCode ? wechatProof?.confirmationToken : usePhoneCode ? phoneProof?.confirmationToken : undefined
@@ -105,9 +98,8 @@ export default function AccountSettingsDialog({ apiBase, email, userId, onClose,
   }
 
   return (
-    <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !isDeleting && onClose()}>
-      <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-dialog-title">
-        <button ref={closeButtonRef} className="dialog-close" type="button" aria-label="关闭账号设置" onClick={onClose} disabled={isDeleting}>
+    <AccessibleDialog open onClose={requestClose} labelledBy="account-dialog-title" className="account-dialog" backdropClassName="dialog-backdrop">
+        <button className="dialog-close" type="button" aria-label="关闭账号设置" onClick={requestClose} disabled={isDeleting} data-autofocus>
           <X size={18} />
         </button>
         <div className="section-head">
@@ -143,7 +135,6 @@ export default function AccountSettingsDialog({ apiBase, email, userId, onClose,
           {useEmailCode && watcha.error ? <div className="error-line" role="alert">{watcha.error}</div> : null}
         </form>
         </>}
-      </section>
-    </div>
+    </AccessibleDialog>
   )
 }

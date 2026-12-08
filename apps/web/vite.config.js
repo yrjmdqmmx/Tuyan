@@ -6,6 +6,9 @@ export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
   build: {
+    // dist/.vite/manifest.json feeds the critical-path budget; that script
+    // deletes it afterwards so it never ships with the release artifact.
+    manifest: true,
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),

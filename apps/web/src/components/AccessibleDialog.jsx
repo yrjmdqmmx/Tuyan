@@ -31,7 +31,9 @@ export function useDialogLayer(open) {
   return () => entry.current !== null && dialogStack.at(-1) === entry.current;
 }
 
-export default function AccessibleDialog({ open, onClose, labelledBy, describedBy, returnFocusRef, className = '', backdropClassName = '', children }) {
+// `onClose` runs for Escape (top dialog only) and backdrop presses; a dialog
+// that must not close mid-operation returns early from it.
+export default function AccessibleDialog({ open, onClose, labelledBy, label, describedBy, returnFocusRef, className = '', backdropClassName = '', children }) {
   const isTopDialog = useDialogLayer(open);
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -103,6 +105,7 @@ export default function AccessibleDialog({ open, onClose, labelledBy, describedB
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : label}
         aria-describedby={describedBy}
         tabIndex={-1}
       >

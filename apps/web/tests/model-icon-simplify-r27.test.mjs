@@ -12,8 +12,14 @@ import {expectedI11 as expectedR28} from '../../../test-support/source-title-his
 import {review} from '../../../test-support/image-input-r27.mjs'
 
 const css = fs.readFileSync(new URL('../src/components/ModelSpecifications.css', import.meta.url), 'utf8')
-const tokens = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
-const ink = tokens.match(/--ink: (#[a-f0-9]{6})/)[1], muted = tokens.match(/--muted: (#[a-f0-9]{6})/)[1]
+const stylesCss = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+const sharedTokensCss = fs.readFileSync(new URL('../../../packages/design-tokens/src/tokens.css', import.meta.url), 'utf8')
+const readHexToken = name => {
+  const raw = stylesCss.match(new RegExp(`${name}:\\s*([^;]+);`))[1].trim()
+  const alias = raw.match(/^var\((--[\w-]+)\)$/)
+  return alias ? sharedTokensCss.match(new RegExp(`${alias[1]}:\\s*(#[a-f0-9]{6});`))[1] : raw
+}
+const ink = readHexToken('--ink'), muted = readHexToken('--muted')
 const rgb = hex => 'rgb(' + hex.slice(1).match(/../g).map(v => parseInt(v, 16)).join(', ') + ')'
 const noDate = text => text.replace(/（(?:核实日期：)?\d{4}-\d{2}-\d{2}）/g, '')
 test('R27 I8 all 984 Web cards render identical solid grey unsupported/unknown glyphs, three short labels and exact evidence dialogs', () => {

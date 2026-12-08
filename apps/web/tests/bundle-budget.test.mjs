@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { BUDGET, checkBundleBudget, htmlAssets, staticImports } from '../scripts/check-bundle-budget.mjs'
+import { BUDGET, MANIFEST_DIR, MANIFEST_FILE, checkBundleBudget, htmlAssets, removeViteManifest, staticImports } from '../scripts/check-bundle-budget.mjs'
 
 function fixtureDist(files) {
   const dist = mkdtempSync(path.join(tmpdir(), 'tuyan-bundle-budget-'))
@@ -15,6 +15,17 @@ function fixtureDist(files) {
 }
 const page = scripts => `<!doctype html><html><head>${scripts}<link rel="stylesheet" crossorigin href="/assets/app.css"></head><body></body></html>`
 const entryTags = '<script type="module" crossorigin src="/assets/main.js"></script><link rel="modulepreload" crossorigin href="/assets/vendor.js">'
+const healthyManifest = {
+  'index.html': { file: 'assets/main.js', name: 'main', isEntry: true, imports: ['_vendor.js'], css: ['assets/app.css'] },
+  'leaderboard/index.html': { file: 'assets/public.js', name: 'leaderboard', isEntry: true, imports: ['_vendor.js', '_shared.js'], css: ['assets/app.css'] },
+  '_vendor.js': { file: 'assets/vendor.js', name: 'vendor' },
+  '_shared.js': { file: 'assets/shared.js', name: 'shared' },
+  'src/workspace/WorkspaceRoot.jsx': { file: 'assets/WorkspaceRoot-r1.js', name: 'WorkspaceRoot', imports: ['_vendor.js'], css: ['assets/workspace.css'] },
+  'src/workspace/WorkspaceHost.jsx': { file: 'assets/WorkspaceHost-h1.js', name: 'WorkspaceHost', imports: ['_exec.js'], css: ['assets/host.css'] },
+  '_exec.js': { file: 'assets/workspaceExecution-a1.js', name: 'workspaceExecution' },
+  'src/workspace/WorkspaceLeaderboard.jsx': { file: 'assets/WorkspaceLeaderboard-l1.js', name: 'WorkspaceLeaderboard', imports: ['_vendor.js'] },
+  'src/components/LeaderboardRoot.jsx': { file: 'assets/LeaderboardRoot-l2.js', name: 'LeaderboardRoot', imports: ['_shared.js'], css: ['assets/leaderboard.css'] },
+}
 const healthy = {
   'index.html': page(entryTags),
   'leaderboard/index.html': page('<script type="module" crossorigin src="/assets/public.js"></script>'),
@@ -24,9 +35,17 @@ const healthy = {
   'assets/vendor.js': 'export const a=1;',
   'assets/shared.js': 'export const b=2;',
   'assets/app.css': 'body{color:#171513}',
+  'assets/workspace.css': '.tw-shell{display:flex}',
+  'assets/host.css': '.tw-status{display:block}',
+  'assets/leaderboard.css': '.bench-shell{display:grid}',
+  'assets/WorkspaceRoot-r1.js': 'import"./vendor.js";export const root=1;',
+  'assets/WorkspaceHost-h1.js': 'import"./workspaceExecution-a1.js";export const host=1;',
+  'assets/WorkspaceLeaderboard-l1.js': 'import"./vendor.js";export const wl=1;',
+  'assets/LeaderboardRoot-l2.js': 'import"./shared.js";export const lr=1;',
   'assets/workspaceExecution-a1.js': 'export const run=1;',
   'assets/WorkspaceModelPanels-b2.js': 'export const panel=1;',
   'assets/pdf.worker.min-c3.mjs': 'x'.repeat(2048),
+  [MANIFEST_FILE]: JSON.stringify(healthyManifest),
 }
 
 test('static import parsing ignores dynamic imports and keeps re-exports', () => {
@@ -76,6 +95,55 @@ test('gzip budget is enforced on every chunk, not only the largest raw chunk', (
 test('missing entries fail instead of passing silently', () => {
   const dist = fixtureDist({ 'assets/main.js': '' })
   try { assert.ok(checkBundleBudget(dist).failures.some(item => /index\.html is missing/.test(item))) } finally { rmSync(dist, { recursive: true, force: true }) }
+})
+
+test('critical paths follow manifest imports and CSS, fail when missing or over budget, and manifest cleanup strips .vite', () => {
+  const dist = fixtureDist(healthy)
+  try {
+    const ok = checkBundleBudget(dist)
+    assert.deepEqual(ok.failures, [])
+    assert.deepEqual(ok.criticalPaths.workspace.files, [
+      'WorkspaceHost-h1.js',
+      'WorkspaceRoot-r1.js',
+      'app.css',
+      'host.css',
+      'main.js',
+      'vendor.js',
+      'workspace.css',
+      'workspaceExecution-a1.js',
+    ])
+    assert.deepEqual(ok.criticalPaths.leaderboard.files, [
+      'LeaderboardRoot-l2.js',
+      'WorkspaceLeaderboard-l1.js',
+      'WorkspaceRoot-r1.js',
+      'app.css',
+      'leaderboard.css',
+      'public.js',
+      'shared.js',
+      'vendor.js',
+      'workspace.css',
+    ])
+
+    const tight = {
+      ...BUDGET,
+      criticalPaths: {
+        ...BUDGET.criticalPaths,
+        workspace: { ...BUDGET.criticalPaths.workspace, js: { raw: 10, gzip: 10 }, css: { raw: 5, gzip: 5 } },
+      },
+    }
+    const overFailures = checkBundleBudget(dist, tight).failures
+    assert.ok(overFailures.some(item => /critical path workspace JS raw \d+ B > 10 B/.test(item)))
+    assert.ok(overFailures.some(item => /critical path workspace CSS raw \d+ B > 5 B/.test(item)))
+
+    const missingChunkManifest = { ...healthyManifest }
+    delete missingChunkManifest['src/workspace/WorkspaceHost.jsx']
+    writeFileSync(path.join(dist, MANIFEST_FILE), JSON.stringify(missingChunkManifest))
+    assert.ok(checkBundleBudget(dist).failures.some(item => /critical chunk WorkspaceHost is missing from the manifest/.test(item)))
+
+    removeViteManifest(dist)
+    assert.equal(existsSync(path.join(dist, MANIFEST_DIR)), false)
+    assert.ok(checkBundleBudget(dist).failures.some(item => /\.vite\/manifest\.json is missing/.test(item)))
+  } finally { rmSync(dist, { recursive: true, force: true }) }
 })
 
 test('web build runs the bundle budget after vite', () => {

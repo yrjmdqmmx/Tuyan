@@ -2,6 +2,7 @@ import React,{useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import WorkspaceHost from '../workspace/WorkspaceHost.jsx';
 import useWorkspaceNavigation from '../workspace/useWorkspaceNavigation.js';
+import '../../../../packages/design-tokens/src/tokens.css';
 import '../styles.css';
 import '../focus.css';
 import '../components/menus.css';
