@@ -7125,7 +7125,7 @@
           "providerMaxReferenceImages": 10
         },
         "metadata": {
-          "vendor": "kling",
+          "vendor": "klingai",
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference",
@@ -7163,7 +7163,7 @@
           "providerMaxReferenceImages": 2
         },
         "metadata": {
-          "vendor": "kling",
+          "vendor": "klingai",
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference",

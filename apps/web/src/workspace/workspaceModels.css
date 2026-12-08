@@ -106,6 +106,9 @@
 .tw-catalog-title, .model-option-heading { display:flex; align-items:flex-start; gap:6px; min-width:0; }
 .tw-catalog-title h3, .model-option-heading > button { flex:1; min-width:0; }
 .tw-catalog-title > .tw-catalog-tags, .model-option-heading > .tw-catalog-tags { flex:none; }
+/* When a lifecycle badge leaves too little room, it moves under the name instead of splitting short IDs such as GLM-5.2 at the hyphen. */
+.tw-catalog-title { flex-wrap:wrap; }
+.tw-catalog-title h3 { flex:1 1 auto; }
 .tw-catalog-tags [role=button] { cursor:pointer; }
 .tw-catalog-card-meta { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-width:0; }
 .tw-catalog-card-meta > code { flex:1 1 0; min-width:0; max-width:100%; margin:0; display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:11px; color:#7e897d; overflow-wrap:anywhere; line-height:1.5; }

@@ -4,6 +4,7 @@ import {createRequire} from 'node:module'
 import React from 'react'
 import {cleanup, render, within} from '@testing-library/react'
 import fixture from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
+import december8 from '../../../test-support/fixtures/catalog-20261208.json' with {type:'json'}
 import {STATIC_MODEL_REGISTRY as catalog} from '../src/lib/staticModelCatalog.js'
 import {modelCardSpecifications} from '../src/lib/modelCardSpecifications.js'
 import {auditedModelLifecycle, removedModel} from '../src/lib/modelAudit.js'
@@ -13,7 +14,10 @@ import {WorkspaceModelManager} from '../src/workspace/WorkspaceModelPanels.jsx'
 
 const parts = key => [key.slice(0,key.indexOf('/')),key.slice(key.indexOf('/')+1)]
 const noon = Date.parse('2026-12-07T12:00:00+08:00')
-const limits = new Map([[1048576,'≈ 1M tokens'],[1024000,'≈ 1M tokens'],[1000000,'1M tokens'],[128000,'128K tokens'],[64000,'64K tokens'],[256000,'256K tokens']])
+const limits = new Map([[1048576,'≈ 1M tokens'],[1024000,'≈ 1M tokens'],[1000000,'1M tokens'],[128000,'128K tokens'],[64000,'64K tokens'],[256000,'256K tokens'],[131072,'≈ 131K tokens']])
+// December 8 deliberately advanced these December 7 identities; every other row keeps its December 7 facts.
+const december8Replacements = new Map([['qianfan/glm-5.1','glm-5.4'],['qianfan/glm-5.2','glm-5.4']])
+const december8Retired = new Map(december8.removed.map(row => [row.key, row]))
 
 test('GLM-5.4 never inherits token limits or input support from its namesake on another channel', () => {
   const fields = provider => modelCardSpecifications(provider,catalog[provider].models.find(row=>row.id==='glm-5.4')).fields
@@ -49,10 +53,21 @@ test('December 7 cutoffs keep their timezone and exact replacement identity', ()
     const [provider,id] = parts(key)
     const model = catalog[provider].models.find(row=>row.id===id)
     const cutoff = Date.parse(date)
+    if (december8Retired.has(key)) {
+      // The passed cutoff moved this identity to the removed table with the same reviewed date and source.
+      const retired = december8Retired.get(key), tombstone = removedModel(provider,id)
+      assert.equal(model,undefined,key)
+      assert.equal(retired.date,date.slice(0,10),key)
+      assert.equal(tombstone.stopDate,date.slice(0,10),key)
+      assert.equal(tombstone.replacementApiId ?? null,replacement,key)
+      assert.equal(auditedModelLifecycle(provider,id,cutoff-1),null,key)
+      continue
+    }
     assert.equal(model.expirationDate,date.slice(0,10),key)
     assert.equal(modelRetiredFromCatalog(model,cutoff-1),false,key)
     assert.equal(modelRetiredFromCatalog(model,cutoff),true,key)
-    if (key!=='siliconflow/tencent/Hy4-preview') assert.equal(auditedModelLifecycle(provider,id,cutoff-1)?.replacement ?? null,replacement,key)
+    if (december8Replacements.has(key)) assert.equal(replacement,null,key)
+    assert.equal(auditedModelLifecycle(provider,id,cutoff-1)?.replacement ?? null,december8Replacements.get(key) ?? replacement,key)
   }
 })
 
@@ -60,14 +75,17 @@ test('December 7 renders selectable cards with channel-specific limits, evidence
   context.mock.method(Date,'now',()=>noon)
   context.after(cleanup)
   assert.equal(fixture.models.length,15)
-  for (const row of fixture.models) {
+  for (const original of fixture.models) {
+    // December 8 replaced Qwen4-35B-A3B's release-summary facts with its dedicated page.
+    const updated = december8.updated.find(next => next.provider === original.provider && next.id === original.id)
+    const row = updated || original, checkedAt = updated ? '2026-12-08' : '2026-12-07'
     const {provider,id,context:window,maxOutput} = row
     const model = catalog[provider].models.find(model=>model.id===id)
     assert.equal(model.label,provider==='tokendance'?row.label.split(': ')[1]:row.label,id)
     assert.equal(model.selectable,true,id)
     const card = modelCardSpecifications(provider,model)
-    assert.equal(card.checkedAt, '2026-12-07', id)
-    for (const fact of Object.values(card.fields)) if (fact.state === 'known') assert.equal(fact.verifiedAt, '2026-12-07', id)
+    assert.equal(card.checkedAt, checkedAt, id)
+    for (const fact of Object.values(card.fields)) if (fact.state === 'known') assert.equal(fact.verifiedAt, checkedAt, id)
     assert.deepEqual(card.fields.inputModalities.value ?? [],row.input,id)
     assert.deepEqual(card.fields.outputModalities.value ?? [],row.output,id)
     assert.equal(card.fields.totalContextTokens.value,window,id)
