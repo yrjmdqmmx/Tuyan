@@ -271,7 +271,22 @@ def pull_image(args,image,attempts,deadline,lock,check):
     print(f'registry {image} proxy unavailable; retrying direct',file=sys.stderr,flush=True)
     break
 
-def import_images(images,token,username,parent=None):
+def daemon_image(local, config, deadline):
+ timeout=min(15,time_left(deadline))
+ try:
+  found=subprocess.run(['docker','image','inspect',local],capture_output=True,timeout=timeout)
+  if found.returncode:return None
+  return validate_imported(json.loads(found.stdout)[0],config)
+ except (OSError,subprocess.TimeoutExpired,ValueError,TypeError,IndexError,KeyError,AttributeError,RecursionError):
+  return None
+
+def cached_image(local, tag, deadline):
+ try:config=blob(CACHE,config_digest(CACHE,tag))
+ except (OSError,ValueError,TypeError,IndexError,KeyError,AttributeError,RecursionError):
+  return None
+ return daemon_image(local,config,deadline)
+
+def import_images(images,token,username,parent=None,*,batch_deadline=None):
  CACHE.mkdir(mode=0o700,parents=True,exist_ok=True)
  with import_cancellation(os.getppid() if parent is None else parent) as check,open(LOCK,'a') as lock:
   try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -285,18 +300,27 @@ def import_images(images,token,username,parent=None):
     # Preserve the original direct-only and OpenAcad pull + local import limits.
     first,_,seconds=attempts[0]
     deadline=time.monotonic()+seconds+(0 if first=='proxy' else 600)
+    if batch_deadline is not None:deadline=min(deadline,batch_deadline)
+    check()
+    time_left(deadline)
     tag=source.split('@sha256:')[1];local='ghcr.io/yrjmdqmmx/'+source.split('/')[2].split('@')[0]+':hz-import-'+tag
     image=source.split('@')[0].rsplit('/',1)[1]
     clean_partial_blobs()
+    cached=cached_image(local,tag,deadline)
+    if cached is not None:
+     out[name]=cached
+     print(f'registry {image} cached digest=sha256:{tag}',file=sys.stderr,flush=True)
+     continue
     args=['--override-arch','amd64','--override-os','linux','copy','--src-tls-verify=true','--src-authfile',str(auth),'docker://'+source,'oci:'+str(CACHE)+':'+tag]
     pull_image(args,image,attempts,deadline,lock,check)
     check()
-    expected=config_digest(CACHE,tag)
-    found=subprocess.run(['docker','image','inspect',local],capture_output=True,timeout=time_left(deadline))
-    if found.returncode:
+    config=blob(CACHE,config_digest(CACHE,tag))
+    verified=daemon_image(local,config,deadline)
+    if verified is None:
      skopeo_copy(['copy','oci:'+str(CACHE)+':'+tag,'docker-daemon:'+local],image,'docker-daemon',None,min(600,time_left(deadline)),lock,check)
-    actual=json.loads(cmd(['docker','image','inspect',local],timeout=time_left(deadline)))[0]
-    out[name]=validate_imported(actual,blob(CACHE,expected))
+     actual=json.loads(cmd(['docker','image','inspect',local],timeout=time_left(deadline)))[0]
+     verified=validate_imported(actual,config)
+    out[name]=verified
     time_left(deadline)
    return out
 

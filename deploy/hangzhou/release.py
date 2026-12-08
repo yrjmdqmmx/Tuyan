@@ -169,10 +169,13 @@ def compose(name):
     if name == 'cn-gateway': return ['docker','compose','--project-name','tuyan-cn-gateway','--project-directory',str(CN),'-f',str(CN/'compose.yaml')]
     return ['docker','compose','--project-name','paperbanana-hk','--project-directory',str(COMPOSE),'--env-file',str(COMPOSE/'.env'),'-f',str(COMPOSE/'compose.yaml')]
 
+def recreate(name):
+    run(compose(name) + ['up', '-d', '--no-deps', '--force-recreate', SERVICES[name][1]])
+
 def wait_healthy(names):
-    for _ in range(60):
+    for _ in range(120):
         if all(inspect(SERVICES[n][0])['State'].get('Health',{}).get('Status') == 'healthy' for n in names): return
-        time.sleep(2)
+        time.sleep(1)
     raise RuntimeError('service health deadline exceeded')
 
 def require_owner(marker, owner):
@@ -243,6 +246,7 @@ def main(m, apply=False, keep=False):
         baseline = runtime_state(before)
         candidate_state = runtime_state(before)
         files = {}; changes = m['services']; touched = set(changes)
+        restart_targets = set()
         for name, change in changes.items():
             container, service, envfile, imagevar = SERVICES[name]
             for k, v in change.get('env', {}).items():
@@ -253,31 +257,50 @@ def main(m, apply=False, keep=False):
                         candidate_state['protected'][name][k] = v
             if change.get('env'):
                 p = ROOT/'secrets'/envfile; files[p] = patch_env(original[p], change['env'])
-                if name == 'gateway': touched.add('cn-gateway')  # shared base environment
+                live_env = dict(v.split('=', 1) for v in before[name]['Config']['Env'])
+                if files[p] != original[p] or any(live_env.get(k) != v for k, v in change['env'].items()):
+                    restart_targets.add(name)
+                if name == 'gateway':
+                    touched.add('cn-gateway')  # shared base environment
             if 'image' in change:
                 candidate = json.loads(run(['docker','image','inspect',change['image']]))[0]
                 if candidate['Id'] != change['image'] and change['image'] not in candidate.get('RepoDigests',[]): raise ValueError('image identity mismatch')
                 candidate_state['images'][name] = candidate['Id']
+                if candidate['Id'] != before[name]['Image']:
+                    restart_targets.add(name)
                 if name in {'core', 'benchmark'}:
                     sha = change.get('env',{}).get('PAPERBANANA_CODE_SHA')
                     if not sha: raise ValueError('explicit code SHA required with Core/worker image')
                     actual = json.loads(run(['docker','run','--rm','--network','none','--entrypoint','cat',change['image'],'/app/build-provenance.json']))
                     if actual.get('codeSha') != sha: raise ValueError('image provenance differs from code SHA')
                 if imagevar:
-                    p = COMPOSE/'.env'; files[p] = patch_env(files.get(p,original[p]), {imagevar:change['image']})
+                    p = COMPOSE/'.env'
+                    prior = files.get(p, original[p])
+                    files[p] = patch_env(prior, {imagevar: change['image']})
+                    if files[p] != prior:
+                        restart_targets.add(name)
                 else:
                     p = CN/'compose.yaml'; text = original[p]
                     text, n = re.subn(r'(?m)^    image: .+$', '    image: '+change['image'], text)
                     if n != 1: raise ValueError('unexpected new-domain Compose layout')
                     files[p] = text
+                    if text != original[p]:
+                        restart_targets.add(name)
             if change.get('env', {}).get('TUYAN_OPS_HOST_SNAPSHOT_FILE') == AGENT_HOST_FILE:
                 p = CN/'compose.yaml'
                 source = pathlib.Path(AGENT_HOST_MOUNT.split(':')[0])
                 if not source.is_dir() or source.is_symlink() or source.stat().st_uid != 1000: raise ValueError('aggregate snapshot directory must be prepared for the Gateway reader')
                 files[p] = with_agent_host_mount(files.get(p, original[p]))
+                if files[p] != original[p]:
+                    restart_targets.add(name)
         # Do not expose env values or full Compose output in terminal receipts.
         print(json.dumps({'id':m['id'],'services':sorted(touched),'files':[str(p) for p in files],'apply':apply}), flush=True)
         if not apply: return
+        inherited = changes.get('gateway', {}).get('env', {})
+        def cn_environment():
+            config = json.loads(run(compose('cn-gateway') + ['config', '--format', 'json']))
+            return config['services']['auth-gateway']['environment']
+        previous_cn_env = cn_environment() if inherited else {}
         expected_web = WEB_CURRENT.resolve(strict=True)
         if not WEB_CURRENT.is_symlink() or not expected_web.is_dir():
             raise ValueError('invalid Web current target')
@@ -299,13 +322,15 @@ def main(m, apply=False, keep=False):
         backup.mkdir(mode=0o700,exist_ok=False)
         for p in files:
             if digest(p) != baseline['configHashes'][p]: raise ValueError('configuration changed during preflight')
-        for i,p in enumerate(files): shutil.copy2(p,backup/str(i))
-        (backup/'restore-map.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(files)},indent=2))
+        modified = {p: text for p, text in files.items() if text != original[p]}
+        for i,p in enumerate(modified): shutil.copy2(p,backup/str(i))
+        (backup/'restore-map.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(modified)},indent=2))
         (backup/'manifest.json').write_text(json.dumps(m,indent=2))
         if not MARKER.exists():
             fd=os.open(MARKER,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o640)
             os.write(fd,m['id'].encode());os.close(fd);os.chown(MARKER,0,1000)
         changed=False
+        attempted = []
         try:
             upload_filter=json.dumps(pending_upload_filter('__CUTOFF__')).replace('"__CUTOFF__"','new Date(Date.now()-5*60*1000)')
             query="const fs=require('fs');const m=new Mongo('mongodb://paperbanana_root:'+encodeURIComponent(fs.readFileSync('/run/secrets/mongo_root_password','utf8').trim())+'@127.0.0.1:27017/admin?replicaSet=rs0');const d=m.getDB('paperbanana_business');if(d.paperbanana_jobs.countDocuments({status:{$in:['queued','running','processing']}})||d.paperbanana_reference_upload_state.countDocuments("+upload_filter+"))quit(3);print('idle');"
@@ -313,29 +338,35 @@ def main(m, apply=False, keep=False):
             for p in files:
                 if digest(p) != baseline['configHashes'][p]: raise ValueError('configuration changed during preflight')
             changed=True
-            for p,text in files.items():
+            for p,text in modified.items():
                 tmp=p.with_name(p.name+'.hangzhou-new');tmp.write_text(text);shutil.copystat(p,tmp);os.chown(tmp,p.stat().st_uid,p.stat().st_gid);os.replace(tmp,p)
             for name in touched: run(compose(name)+['config','--quiet'])
             # CN inherits gateway.env but can override individual keys in Compose.
-            inherited = {k for k in changes.get('gateway', {}).get('env', {}) if protected_key(k)}
             if inherited:
-                config = json.loads(run(compose('cn-gateway') + ['config', '--format', 'json']))
-                effective = config['services']['auth-gateway']['environment']
+                effective = cn_environment()
+                cn_live = dict(v.split('=', 1) for v in before['cn-gateway']['Config']['Env'])
                 for k in inherited:
+                    if previous_cn_env.get(k) != effective.get(k) or cn_live.get(k) != effective.get(k):
+                        restart_targets.add('cn-gateway')
+                    if not protected_key(k): continue
                     if k in effective:
                         candidate_state['protected']['cn-gateway'][k] = effective[k]
                     else:
                         candidate_state['protected']['cn-gateway'].pop(k, None)
-            for name in ['plot','core','benchmark','gateway','cn-gateway']:
-                if name in touched:
-                    run(compose(name)+['up','-d','--no-deps',SERVICES[name][1]])
-                    wait_healthy([name])
+            for group in (('plot',), ('core',), ('benchmark',), ('gateway', 'cn-gateway')):
+                pending = [name for name in group if name in restart_targets]
+                for name in pending:
+                    # Compose may have changed the container even when its command fails.
+                    attempted.append(name)
+                    recreate(name)
+                if pending:
+                    wait_healthy(pending)
             for name in touched:
                 actual=dict(v.split('=',1) for v in inspect(SERVICES[name][0])['Config']['Env'])
                 for k,v in changes.get(name,{}).get('env',{}).items():
                     if actual.get(k)!=v: raise RuntimeError('environment not applied')
             def write_receipt():
-                receipt={'id':m['id'],'status':'healthy','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'services':sorted(touched),'backup':str(backup),'model_calls':0,'maintenance_held':keep}
+                receipt={'id':m['id'],'status':'healthy','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'services':sorted(touched),'restartTargets':attempted,'backup':str(backup),'model_calls':0,'maintenance_held':keep}
                 (backup/'receipt.json').write_text(json.dumps(receipt,indent=2))
                 print(json.dumps(receipt),flush=True)
 
@@ -343,9 +374,9 @@ def main(m, apply=False, keep=False):
         except BaseException:
             require_owner(MARKER, m['id'])
             if changed:
-                for i,p in enumerate(files): shutil.copy2(backup/str(i),p)
-                for name in ['plot','core','benchmark','gateway','cn-gateway']:
-                    if name in touched: run(compose(name)+['up','-d','--no-deps',SERVICES[name][1]])
+                for i,p in enumerate(modified): shutil.copy2(backup/str(i),p)
+                for name in attempted:
+                    recreate(name)
             finish(baseline)
             raise
         # The receiver retains its preflight hashes for every untouched file.

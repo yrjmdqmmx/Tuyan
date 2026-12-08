@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-08 · 杭州发布分片、镜像预拉与参考原图共享（未安装）
+
+- [x] CI。步骤 ① 随 workflow 进入杭州发布分支立即生效。Web 与 Core 各四片，发布仍须通过全部分片、集成、构建契约与四个镜像门禁。手动发布、跳转站变化或无法确认基线时重发 Pages。
+- [x] CI / 宿主协议。步骤 ②③ 已实现。可选 `prepull` 只写镜像缓存。图研 `status.referenceLibrary` 公布已校验的原图清单摘要与数量。缺少该字段时，上传原有两字段全量包。发布与回滚按实际变动重建服务，继续验收全部五个容器及两个网关。
+- [ ] 运维。待单独授权后配套安装宿主 `package_web.py`、`registry_import.py`、`release.py`、`ci_receive.py`，激活步骤 ② 的宿主缓存与步骤 ③。首次全量建立参考图库后，后续摘要命中才使用硬链接。生产耗时待实测。
+
 ## 2026-12-08 · Plot Worker 并发限流与历史列表游标分页/轻投影（未发布）
 
 - [x] Plot Worker：新增可选环境变量 `PLOT_WORKER_MAX_CONCURRENCY`（默认 `2`，范围 `1..8`）与 `PLOT_WORKER_QUEUE_TIMEOUT_SECONDS`（默认 `1.0`，范围 `0..30`）；满载或排队超时返回 HTTP 503 与 `Retry-After: 1`，`/health` 保持 200。
