@@ -23,29 +23,29 @@
 
 ## 条目（最新在上）
 
-## 2026-12-08 · 杭州发布分片、镜像预拉与参考原图共享（已安装宿主，待实测发布）
+## 2026-12-08 · 杭州发布分片、镜像预拉与参考原图共享（已上线，杭州基线 `3a38c3e6`）
 
 - [x] CI。步骤 ① 随 workflow 进入杭州发布分支立即生效；日常 PR 的 `ci.yml` 也同步采用相同四片分片策略并保留 `node` 聚合门禁。Web 与 Core 各四片，发布仍须通过全部分片、集成、构建契约与四个镜像门禁。手动发布、跳转站变化或无法确认基线时重发 Pages。
 - [x] CI / 宿主协议。步骤 ②③ 已实现。可选 `prepull` 只写镜像缓存。图研 `status.referenceLibrary` 公布已校验的原图清单摘要与数量。缺少该字段时，上传原有两字段全量包。发布与回滚按实际变动重建服务，继续验收全部五个容器及两个网关。
-- [x] 运维。已获单独授权并在四锁保护下备份旧脚本后原子安装 `package_web.py`、`registry_import.py`、`release.py`、`ci_receive.py`（逐字节核对 `origin/main` `953fc0bc` 摘要），只读 `status` 与 `retention.py` 预览通过；首次全量发布将自动建立共享参考图库，后续摘要命中即启用硬链接去重。
+- [x] 运维。已获单独授权并在四锁保护下备份旧脚本后原子安装 `package_web.py`、`registry_import.py`、`release.py`、`ci_receive.py`（逐字节核对 `origin/main` `953fc0bc` 摘要），只读 `status` 与 `retention.py` 预览通过；已完成实测发布（杭州基线 `3a38c3e6`，run `48078959694`）：四片测试、按改动重启与全服务验收通过并建立共享参考图库，后续摘要命中即启用硬链接去重（本次可选 `prepull` 因 core 代理拉取 180s 超时未命中缓存，正式 `deploy` 正常拉取完成）。
 
-## 2026-12-08 · Plot Worker 并发限流与历史列表游标分页/轻投影（未发布）
+## 2026-12-08 · Plot Worker 并发限流与历史列表游标分页/轻投影（已上线，杭州基线 `53e21a70`）
 
 - [x] Plot Worker：新增可选环境变量 `PLOT_WORKER_MAX_CONCURRENCY`（默认 `2`，范围 `1..8`）与 `PLOT_WORKER_QUEUE_TIMEOUT_SECONDS`（默认 `1.0`，范围 `0..30`）；满载或排队超时返回 HTTP 503 与 `Retry-After: 1`，`/health` 保持 200。
 - [x] Core / Gateway：`userJobs` 与工作区历史接口新增可选 `(createdAt, _id)` 不透明游标 `cursor`（畸形游标返回 400）、响应附带 `nextCursor` 与 `hasMore`，并采用轻量列表投影（保留缩略图、阶段计数/阶段图与最近 10 条日志，完整记录走 `getJob`）；原有 `limit`/`offset` 行为完全兼容。
 - [x] Shared (`packages/types`)：区分活跃提交端 `ActiveClientPlatform`（`web | miniprogram`）与历史可读端 `HistoricalClientPlatform`（保留 `PaperBananaClientPlatform` 兼容导出）；Core/Gateway 统一脱敏规则并校验 `sync-model-catalog.mjs --check` 无漂移。
 - [x] Web / 小程序：向后兼容现有 `limit`/`offset` 与列表字段，暂无需改动；后续按需切换 `cursor` 翻页。
 
-## 2026-12-08 · Web 模型目录与思考配置压缩（未发布）
+## 2026-12-08 · Web 模型目录与思考配置压缩（已上线，杭州基线 `53e21a70`）
 
 - [x] Web / Shared：模型目录和思考配置采用无损表编码。思考配置按渠道和型号索引，保留字段顺序、独立对象和原有首条匹配规则。
 
-## 2026-12-08 · 任务读取所有权前置（未发布）
+## 2026-12-08 · 任务读取所有权前置（已上线，杭州基线 `53e21a70`）
 
 - [x] Gateway 只从会话和签名游客 Cookie 生成 `getJob` 主体断言。账号沿用 `x-paperbanana-auth-user-id`，游客使用 `x-paperbanana-guest-owner`，管理员代查另需管理员传输凭据和匹配的管理员 ID。
 - [x] Core 在工作流对账、结果投影和 OSS 签名前核对所有者，缺少主体的 HTTP 请求返回 403。客户端接口沿用现有契约。
 
-## 2026-12-08 · 杭州发布器移除香港镜像下载隧道（未安装）
+## 2026-12-08 · 杭州发布器移除香港镜像下载隧道（已安装宿主，杭州基线 `3a38c3e6`）
 
 - [x] 杭州共享发布器仅直连下载 OpenAcad 的固定摘要 worker 镜像，下载限时 900 秒。图研的四个镜像继续使用既有的新加坡代理和直连策略。
 
