@@ -178,9 +178,11 @@ apps/
   auth-gateway/        登录网关、API 转发与匿名 MCP
   paperbanana-api/     Node 核心 API
   plot-worker/         统计图渲染 Worker
+  ecosystem-worker/    他山科研生态渲染 Worker（独立于根 pnpm workspace）
   benchmark-worker/    Benchmark 执行 Worker
 packages/
   tuyan-knowledge/     MCP 与 Skill 共享的模板、规则和 Schema
+  figure-taxonomy/     科研图型分类、约束与参考图库契约
   api/                 Web 共享 API client
   benchmark-core/      Benchmark 契约与评分逻辑
   business/            复用业务逻辑
@@ -227,7 +229,7 @@ pnpm --filter @paperbanana/miniprogram build
 node --test apps/miniprogram/tests/*.test.cjs
 ```
 
-微信公众平台 request 使用 `https://api.paperbanana.asia` 与香港 OSS 精确桶域名；downloadFile 使用同一 OSS 桶域名。当前值与微信侧验收要求见[小程序配置](apps/miniprogram/README.md)。仓库配置不代表微信后台已完成发布。
+微信小程序当前暂停独立发布，源码保持与 Web 同步。恢复发布前须先在微信公众平台核实并配置杭州入口与杭州 OSS 合法域名（见[小程序配置](apps/miniprogram/README.md)），切勿沿用旧香港域名。仓库配置不代表微信后台已完成发布。
 
 ## CI 与部署
 

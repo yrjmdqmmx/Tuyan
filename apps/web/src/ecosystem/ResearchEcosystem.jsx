@@ -2,6 +2,7 @@ import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, ChartNoAxesCombined, Download, FlaskConical, Layers3, LoaderCircle, Upload } from 'lucide-react';
+import { appPath } from '../appPaths.js';
 import { API_BASE_DEFAULT } from '../config.js';
 import { exampleTable, MAX_FILE_BYTES, parseTable, readScientificFile } from './data.js';
 import { downloadResult, isolatedHtml, renderEcosystem, RESULT_MIME } from './client.js';
@@ -125,6 +126,22 @@ function ToolWorkbench({ tool, account, base, request }) {
 
 function ResultView({ result, zoom, onZoom }) {
   const html = useMemo(() => result.format === 'html' ? isolatedHtml(result) : null, [result]);
-  if (html) return <iframe className="te-html-result" title="DataViz 交互数据探索结果" srcDoc={html} sandbox="allow-scripts" referrerPolicy="no-referrer" />;
+  const frameRef = useRef(null);
+  const sendHtml = () => {
+    const target = frameRef.current?.contentWindow;
+    if (target && html) target.postMessage({ type: 'tuyan-ecosystem-render', html }, '*');
+  };
+  useEffect(() => {
+    if (!html) return undefined;
+    const onMessage = event => {
+      if (event.source !== frameRef.current?.contentWindow) return;
+      if (event.data?.type === 'tuyan-ecosystem-ready') sendHtml();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [html]);
+  // Load via an isolated HTTP document rather than srcDoc so the parent app keeps
+  // strict `script-src 'self'` while the opaque-origin sandbox executes DataViz.
+  if (html) return <iframe key={html} ref={frameRef} className="te-html-result" title="DataViz 交互数据探索结果" src={appPath('/ecosystem-preview.html')} sandbox="allow-scripts" referrerPolicy="no-referrer" onLoad={sendHtml} />;
   return <><div className="te-image-result"><img src={`data:${RESULT_MIME[result.format]};base64,${result.base64}`} alt={`${result.tool} 可视化结果`} style={{ width: `${zoom}%`, maxWidth: 'none' }} /></div><label className="te-zoom">预览缩放<input type="range" min="50" max="200" step="10" value={zoom} onChange={event => onZoom(Number(event.target.value))} />{zoom}%</label></>;
 }

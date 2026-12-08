@@ -93,3 +93,22 @@ test('successful mesh render discovers fields; switching field requests a new re
   await screen.findByRole('button',{name:'下载 PNG'});
   assert.equal(calls.length,2);assert.equal(calls[1].options.field,'temperature');
 });
+
+test('HTML DataViz preview uses isolated sandbox bridge document instead of srcDoc', async () => {
+  const htmlResult = { tool: 'dataviz', format: 'html', base64: Buffer.from('<html><head></head><body><script>window.__ok=1</script></body></html>').toString('base64'), engineVersion: '1.0.0' };
+  render(React.createElement(ResearchEcosystem, { account: { user: { id: 'A' } }, request: async () => htmlResult }));
+  fireEvent.click(screen.getByRole('button', { name: '打开交互数据探索' }));
+  fireEvent.click(screen.getByRole('button', { name: '载入示例' }));
+  fireEvent.click(screen.getByRole('button', { name: '生成可视化' }));
+  const frame = await screen.findByTitle('DataViz 交互数据探索结果');
+  assert.equal(frame.getAttribute('sandbox'), 'allow-scripts');
+  assert.equal(frame.getAttribute('srcdoc'), null);
+  assert.match(frame.getAttribute('src') || '', /\/ecosystem-preview\.html$/);
+  const posted = [];
+  Object.defineProperty(frame, 'contentWindow', { value: { postMessage: (data, origin) => posted.push({ data, origin }) }, configurable: true });
+  fireEvent.load(frame);
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].data.type, 'tuyan-ecosystem-render');
+  assert.match(posted[0].data.html, /connect-src 'none'/);
+  assert.match(posted[0].data.html, /window\.__ok=1/);
+});

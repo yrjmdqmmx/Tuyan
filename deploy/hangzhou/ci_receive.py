@@ -63,6 +63,32 @@ def ready(url):
  with urllib.request.urlopen(url,timeout=30) as r:
   if r.status!=200:raise RuntimeError('public readiness failed')
   return json.load(r)
+def preserve_previous_assets(previous_web,dest):
+ """Carry forward only the immediately preceding release's own hashed assets to prevent 404s on open tabs."""
+ target_assets=dest/'web'/'assets'
+ if not target_assets.is_dir() or target_assets.is_symlink():return []
+ own=sorted(p.name for p in target_assets.iterdir() if p.is_file() and not p.is_symlink() and re.fullmatch(r'[A-Za-z0-9._-]+',p.name))
+ manifest=dest/'own-assets.json';manifest.write_text(json.dumps(own)+'\n');manifest.chmod(0o644)
+ prev_assets=previous_web/'assets'
+ if not prev_assets.is_dir() or prev_assets.is_symlink():return []
+ prev_manifest=previous_web.parent/'own-assets.json'
+ if prev_manifest.is_file() and not prev_manifest.is_symlink():
+  try:
+   raw=json.loads(prev_manifest.read_text())
+   candidates=[n for n in raw if isinstance(n,str) and re.fullmatch(r'[A-Za-z0-9._-]+',n)] if isinstance(raw,list) else []
+  except Exception:candidates=[]
+ else:
+  candidates=sorted(p.name for p in prev_assets.iterdir() if p.is_file() and not p.is_symlink() and re.fullmatch(r'[A-Za-z0-9._-]+',p.name))
+ copied=[];total_bytes=0;max_files=256;max_bytes=64*1024*1024
+ for name in candidates:
+  if len(copied)>=max_files:break
+  src=prev_assets/name;dst=target_assets/name
+  if dst.exists() or dst.is_symlink() or src.is_symlink() or not src.is_file():continue
+  size=src.stat().st_size
+  if total_bytes+size>max_bytes:continue
+  shutil.copy2(src,dst);dst.chmod(0o644);copied.append(name);total_bytes+=size
+ return copied
+
 def verify_web(c,h):
  b=ready(c['url']+'/version.json?release='+h['sha'])
  if b.get('revision')!=h['sha']:raise RuntimeError('web revision mismatch')
@@ -203,7 +229,9 @@ def _deploy(project,stream):
    if latest['object']['sha']!=h['sha']:raise ValueError('superseded source commit')
    dest=pathlib.Path(c['web'])/'releases'/('ci-'+h['run']+'-'+h['attempt']+'-'+h['sha'][:12]);dest.mkdir(mode=0o755);dest.chmod(0o755)
    shutil.copytree(unpack/'web',dest/'web');shutil.copy2(unpack/'manifest.json',dest/'manifest.json')
-   if project=='tuyan':tuy_deploy(c,h,m,dest)
+   if project=='tuyan':
+    preserve_previous_assets(pathlib.Path(h['expected']['web']),dest)
+    tuy_deploy(c,h,m,dest)
    else:openacad_deploy(c,h,m,dest)
    receipt={'project':project,'source':h['sha'],'run':h['run'],'status':'healthy','target':'Hangzhou','modelCalls':0,'registrySources':registry_sources,'images':{k:inspect(v)['Image'] for k,v in c['services'].items()},'web':str(dest/'web'),'completedAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
    (dest/'receipt.json').write_text(json.dumps(receipt,indent=2));print(json.dumps(receipt),flush=True)

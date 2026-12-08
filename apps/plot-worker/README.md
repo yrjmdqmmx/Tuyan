@@ -97,7 +97,7 @@ no DB URL, no cloud creds. There is nothing to exfiltrate. (Implemented in
 `render_worker.run_render` — a lock-guarded `os.environ` swap around the spawn —
 and `app.py`'s `_PLOT_WORKER_TOKEN`.)
 
-**Layer 2 — Network-egress DENY.** The supported Compose deployment joins the worker only to the internal `172.29.0.0/24` bridge. `deploy/hk-single-host/scripts/install-worker-firewall.sh` installs project-scoped `DOCKER-USER` rules denying worker-initiated connections while allowing established replies. `scripts/smoke.sh` verifies this boundary. The worker needs inbound HTTP only. An internal Docker bridge alone is not proof that host services are unreachable; verify the firewall too.
+**Layer 2 — Network-egress DENY.** The production Compose deployment joins the worker only to an internal Docker bridge with host `DOCKER-USER` firewall rules denying worker-initiated outbound connections while allowing established replies. The worker needs inbound HTTP only. An internal Docker bridge alone is not proof that host services are unreachable; verify the firewall on the target host too.
 
 **Layer 3 — Read-only rootfs, non-root, dropped capabilities.** Deploy with a
 **read-only root filesystem** (`tmpfs` for `/tmp` and `/tmp/mpl`), **non-root**
@@ -157,10 +157,10 @@ escaped code tried to smuggle out through an error.
 The deployment MUST apply all of the following. Layers 1 and 4 ship in the
 code/image; layers 2 and 3 are your responsibility at deploy time:
 
-1. Use `deploy/hk-single-host/compose.yaml` with the installed `runsc` runtime and `scripts/install-worker-firewall.sh`; verify isolation before admitting jobs.
+1. Deploy on Hangzhou with the installed `runsc` runtime and worker egress-deny firewall rules; verify isolation before admitting jobs.
 2. Compose sets read-only rootfs, tmpfs, non-root UID 10001, dropped capabilities, `no-new-privileges` and bounded CPU/memory/PIDs. Keep these controls when changing the image.
 3. Require `PLOT_WORKER_TOKEN`. Open mode is for isolated local development only.
-4. Run the project deployment smoke after any runtime/firewall change. See [host operations](../../deploy/hk-single-host/README.md).
+4. Release via the Hangzhou workflow (`codex/hangzhou-production`) and run `deploy/hangzhou/plot-smoke.py` after any runtime/firewall change. See [Hangzhou deployment](../../deploy/hangzhou/README.md).
 
 ### Why a confirmed escape now yields nothing
 
