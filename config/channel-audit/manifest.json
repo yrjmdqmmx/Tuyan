@@ -1,0 +1,22 @@
+{
+  "contracts": [
+    "runware-contracts.json",
+    "cn-contracts.json",
+    "official-contracts.json",
+    "frontier-refresh-contracts.json",
+    "v381-contracts.json",
+    "catalog-20261009-contracts.json",
+    "catalog-20261016-contracts.json",
+    "catalog-20261019-contracts.json",
+    "catalog-20261026-contracts.json",
+    "catalog-20261109-contracts.json",
+    "catalog-20261130-contracts.json",
+    "catalog-20261207-contracts.json"
+  ],
+  "refineControls": [
+    "runware-refine-controls.json",
+    "cn-refine-controls.json",
+    "official-refine-controls.json",
+    "catalog-20261016-refine-controls.json"
+  ]
+}
