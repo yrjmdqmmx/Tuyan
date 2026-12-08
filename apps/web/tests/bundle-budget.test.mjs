@@ -50,7 +50,21 @@ test('budget passes healthy output and reports each regression', () => {
     const tight = { ...BUDGET, entryJs: { raw: 10, gzip: 10_000 }, chunk: { raw: 10, gzip: 10_000 } }
     const failures = checkBundleBudget(dist, tight).failures
     assert.ok(failures.some(item => /index\.html static JS raw \d+ B > 10 B/.test(item)))
-    assert.ok(failures.some(item => /largest chunk .* raw \d+ B > 10 B/.test(item)))
+    assert.ok(failures.some(item => /chunk .* raw \d+ B > 10 B/.test(item)))
+  } finally { rmSync(dist, { recursive: true, force: true }) }
+})
+
+test('gzip budget is enforced on every chunk, not only the largest raw chunk', () => {
+  const incompressible = Array.from({ length: 300 }, (_, i) => ((i * 73 + 19) % 94) + 33).map(code => String.fromCharCode(code)).join('')
+  const dist = fixtureDist({
+    ...healthy,
+    'assets/big-compressible-a1.js': `export const pad=${JSON.stringify('a'.repeat(4000))};`,
+    'assets/small-dense-b2.js': `export const dense=${JSON.stringify(incompressible)};`,
+  })
+  try {
+    const result = checkBundleBudget(dist, { ...BUDGET, chunk: { raw: 10_000, gzip: 150 } })
+    assert.equal(result.largest.name, 'big-compressible-a1.js')
+    assert.ok(result.failures.some(item => /chunk small-dense-b2\.js gzip \d+ B > 150 B/.test(item)))
   } finally { rmSync(dist, { recursive: true, force: true }) }
 })
 

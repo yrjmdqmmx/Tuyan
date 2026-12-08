@@ -91,14 +91,14 @@ export function checkBundleBudget(dist, budget = BUDGET) {
     }
   }
   const assets = path.join(dist, 'assets');
-  const chunks = fs.existsSync(assets) ? fs.readdirSync(assets).filter(name => /\.m?js$/.test(name) && !budget.chunkExclude.some(pattern => pattern.test(name))) : [];
+  const chunks = fs.existsSync(assets) ? fs.readdirSync(assets).filter(name => /\.m?js$/.test(name) && !budget.chunkExclude.some(pattern => pattern.test(name))).sort() : [];
   let largest = null;
   for (const name of chunks) {
     const size = measure([path.join(assets, name)]);
     if (!largest || size.raw > largest.raw) largest = { name, ...size };
+    failures.push(...over(`chunk ${name}`, size, budget.chunk));
   }
   if (!largest) failures.push(`no JS chunks found in ${assets}`);
-  else failures.push(...over(`largest chunk ${largest.name}`, largest, budget.chunk));
   return { entries, largest, failures };
 }
 
