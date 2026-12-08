@@ -47,6 +47,11 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
         const connection = connections.find(c => c.id === credentialChange.id);
         if (connection.scope === 'browser') localStorage.setItem(browserCredentialKey(base, userId, connection), credentialChange.value);
       }
+      // A key moved out of the browser leaves no plaintext copy behind.
+      for (const connection of connections) {
+        const previous = library.connections.find(c => c.id === connection.id);
+        if (previous?.scope === 'browser' && connection.scope !== 'browser') localStorage.removeItem(browserCredentialKey(base, userId, previous));
+      }
       if (!userId) localStorage.setItem(guestKey, JSON.stringify(data));
       if (live.current) setLibrary(decorate(data));
       return true;

@@ -1,15 +1,29 @@
 import {IMAGE_LIBRARY_MAX_BYTES} from '../../../../packages/api/src/image-library.mjs';
+import {isAssetRef,readWorkspaceAsset,workspaceAssets} from './workspaceAssets.js';
+
+// Local results are stored by reference; display copies carry it as `assetRef`.
+export const localAssetRef=version=>version?.assetRef||(isAssetRef(version?.url)?version.url:'');
 
 // Persist actual bytes before a remote/signed result URL expires. No redirects
 // with credentials, and no generated result can become an original attachment.
 export async function workspaceVersionDataUrl(version,base,userId){
  if(version.resultId)return workspaceAccountResultDataUrl(version.resultId,version.format,base,userId);
- if(version.history?.source!=='production')return workspaceResultDataUrl(version.url,version.format,base);
+ if(version.history?.source!=='production'){const ref=localAssetRef(version);return ref?workspaceAssets().dataUrl(ref):workspaceResultDataUrl(version.url,version.format,base);}
  const {jobId,index}=version.history;
  const res=await fetch(base.replace(/\/$/,'')+'/api/workspace/history/'+encodeURIComponent(jobId)+'/results/'+index,{credentials:'include',cache:'no-store',headers:{'X-Workspace-Account':userId},signal:AbortSignal.timeout(45000)});
  const data=await res.json();if(!res.ok)throw Error(data.error||'历史结果读取失败');
  if(data.format!==version.format || typeof data.base64!=='string')throw Error('历史结果格式与版本不一致');
  return `data:image/${data.format==='svg'?'svg+xml':'png'};base64,${data.base64}`;
+}
+// Bytes of a selected version for editing or refinement. Stored results never
+// touch the network; account results fall back to the server copy.
+export async function workspaceVersionBlob(version,base,userId){
+ const ref=localAssetRef(version);
+ if(ref){try{return await readWorkspaceAsset(ref);}catch(error){if(!version.resultId)throw error;return readWorkspaceAsset(await workspaceAccountResultDataUrl(version.resultId,version.format,base,userId));}}
+ const url=version.history?.source==='production'?await workspaceVersionDataUrl(version,base,userId):version.url;
+ const res=await fetch(url,{credentials:url.startsWith(base)?'include':'omit'});
+ if(!res.ok)throw Error('所选版本无法读取，未开始修改。');
+ return res.blob();
 }
 export async function workspaceResultDataUrl(url,format,base){
  if(url.startsWith('data:'))return url;
