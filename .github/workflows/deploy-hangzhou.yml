@@ -10,11 +10,39 @@ concurrency:
   group: tuyan-hangzhou-production
   cancel-in-progress: false
 jobs:
-  verify:
+  verify-web:
     if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
     runs-on: ubuntu-latest
-    # Full offline Core and serial Web regressions can exceed 30m on shared runners.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        total: [4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run Web tests including colocated source tests
+        working-directory: apps/web
+        run: node ../../scripts/run-sharded-tests.mjs --import tsx --import ./tests/dom-setup.mjs --shard ${{ matrix.shard }}/${{ matrix.total }} .
+        env:
+          NODE_OPTIONS: --max-old-space-size=1536
+  verify-core:
+    if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        total: [4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,13 +55,30 @@ jobs:
       - name: Install system plotting and Office runtimes for actual file tests
         run: bash .github/scripts/setup-core-test-runtimes.sh
       - name: Preflight actual scrubbed Python subprocess and PNG/SVG outputs
+        if: matrix.shard == 1
         run: PYTHONPATH="$PWD/apps/plot-worker" "$TUYAN_QA_PYTHON" deploy/hangzhou/plot-smoke.py
       - run: pnpm install --frozen-lockfile
-      - name: Verify complete Agent knowledge, offline runtime and provenance
-        run: |
-          node scripts/sync-agent-knowledge.mjs --check
-          node --test packages/tuyan-knowledge/tests/*.test.js skills/tuyan-scientific-figure/tests/*.test.mjs
-      - run: python3 -m unittest discover -s deploy/hangzhou/tests -v
+      - name: Run Core test shard
+        working-directory: apps/paperbanana-api
+        run: node ../../scripts/run-sharded-tests.mjs --import tsx --shard ${{ matrix.shard }}/${{ matrix.total }} 'tests/*.test.ts'
+      - run: pnpm --filter @paperbanana/paperbanana-api check
+        if: matrix.shard == 1
+  verify-gateway-integration:
+    if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install system plotting and Office runtimes for actual file tests
+        run: bash .github/scripts/setup-core-test-runtimes.sh
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @paperbanana/auth-gateway test
       - name: Verify social login and binding against isolated MongoDB and mock providers
         run: |
@@ -51,13 +96,33 @@ jobs:
         run: pnpm exec tsx --test --test-name-pattern='original mixed workflow' tests/diagram-topology-runtime.test.ts
         env:
           TUYAN_QA_DIAGNOSTICS: '1'
-      - run: pnpm --filter @paperbanana/paperbanana-api test
-      - run: pnpm --filter @paperbanana/paperbanana-api check
+  verify-build-and-contracts:
+    if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publish-redirect: ${{ steps.redirect.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --test scripts/run-sharded-tests.test.mjs
+      - name: Verify complete Agent knowledge, offline runtime and provenance
+        run: |
+          node scripts/sync-agent-knowledge.mjs --check
+          node --test packages/tuyan-knowledge/tests/*.test.js skills/tuyan-scientific-figure/tests/*.test.mjs
+      - run: python3 -m unittest discover -s deploy/hangzhou/tests -v
       - run: pnpm --filter @paperbanana/benchmark-worker test
       - run: pnpm --filter @paperbanana/benchmark-worker check
-      - run: pnpm --filter @paperbanana/web test --test-concurrency=1
-        env:
-          NODE_OPTIONS: --max-old-space-size=1536
       - run: pnpm --filter @paperbanana/web build
         env:
           VITE_API_BASE: https://tuyansci.cn
@@ -74,6 +139,23 @@ jobs:
           path: apps/web/dist
           include-hidden-files: true
           retention-days: 3
+      - name: Check redirect against the last successful production workflow
+        id: redirect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publish=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            # A failed/cancelled release may have changed the redirect without publishing it.
+            base=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-hangzhou.yml/runs" \
+              -f branch="$GITHUB_REF_NAME" -f status=success -f per_page=1 \
+              --jq '.workflow_runs[0].head_sha // empty') || base=
+            if [[ "$base" =~ ^[a-f0-9]{40}$ ]] && git fetch -q --depth=1 origin "$base" &&
+               git diff --quiet "$base" "$GITHUB_SHA" -- deploy/legacy-redirect; then
+              publish=false
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
   images:
     if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
     runs-on: ubuntu-latest
@@ -141,8 +223,43 @@ jobs:
           name: image-${{ matrix.service }}
           path: image-*.json
           retention-days: 3
+  prepull:
+    if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
+    needs: [images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    environment: hangzhou-production
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: images
+      - name: Configure restricted Hangzhou SSH identity
+        env:
+          KEY: ${{ secrets.HANGZHOU_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HANGZHOU_KNOWN_HOSTS }}
+        run: |
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+      - name: Warm verified host image caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HANGZHOU_SSH_TARGET: ${{ secrets.HANGZHOU_SSH_TARGET }}
+        run: python3 deploy/hangzhou/ci_send.py --prepull
+      - name: Remove ephemeral SSH identity
+        if: always()
+        run: rm -f "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
   deploy:
-    needs: [verify, images]
+    needs: [verify-web, verify-core, verify-gateway-integration, verify-build-and-contracts, images]
     runs-on: ubuntu-latest
     # The verified Web archive and direct GHCR imports share this job deadline.
     timeout-minutes: 210
@@ -178,15 +295,8 @@ jobs:
           HANGZHOU_SSH_TARGET: ${{ secrets.HANGZHOU_SSH_TARGET }}
         run: |
           test -n "$HANGZHOU_SSH_TARGET"
-          python3 - <<'PY'
-          import json,pathlib,os
-          images={}
-          for p in pathlib.Path('images').glob('image-*.json'):images.update(json.loads(p.read_text()))
-          assert set(images)=={'core','gateway','benchmark','plot'}
-          pathlib.Path('payload/manifest.json').write_text(json.dumps({'sha':os.environ['GITHUB_SHA'],'images':images}))
-          PY
-          tar -czf release.tar.gz -C payload manifest.json web
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$HANGZHOU_SSH_TARGET" status > state.json
+          python3 deploy/hangzhou/package_web.py
       - name: Deploy fixed images and verify Hangzhou, preserving model routes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,8 +316,8 @@ jobs:
     # www.paperbanana.asia is retired (#253): after Hangzhou is healthy, republish the
     # static redirect to tuyansci.cn instead of the full web app, so a production
     # release can never overwrite the redirect site with a duplicate of the app.
-    needs: deploy
-    if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production'
+    needs: [deploy, verify-build-and-contracts]
+    if: github.repository == 'yrjmdqmmx/Tuyan' && github.ref == 'refs/heads/codex/hangzhou-production' && needs.verify-build-and-contracts.outputs.publish-redirect != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
