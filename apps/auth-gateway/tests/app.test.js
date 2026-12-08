@@ -1218,3 +1218,14 @@ test('production requires login before any task, upload, export or paid helper c
     assert.equal(expired.status,401);
   });
 });
+
+test('myJobs forwards the opaque cursor and binds both owner fields to the session', async () => {
+  const backend = fakeBackend(async () => ({status:200, data:{code:0,jobs:[],nextCursor:null,hasMore:false}}));
+  await withApp({backend}, async ({baseUrl}) => {
+    const response = await post(baseUrl, {action:'myJobs',userId:'foreign',limit:12,cursor:'opaque'}, {'x-test-session':'owner'});
+    assert.equal(response.status, 200);
+    assert.deepEqual(backend.calls[0].body, {action:'userJobs', userId:'owner',limit:12,offset:0,cursor:'opaque'});
+    assert.deepEqual(backend.calls[0].options, {authUserId:'owner'});
+    assert.equal((await response.json()).nextCursor, null);
+  });
+});

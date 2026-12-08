@@ -13,3 +13,4 @@ port="$(docker port "$container" 27017/tcp | sed -n 's/^127\.0\.0\.1://p')"
 [[ "$port" =~ ^[0-9]+$ ]] || { echo 'Loopback Mongo port unavailable' >&2; exit 1; }
 cd "$repo_dir/apps/paperbanana-api"
 TOKENDANCE_TEST_MONGO_URI="mongodb://127.0.0.1:${port}/?directConnection=true" node --import tsx tests/integration/tokendance.mjs
+HISTORY_TEST_MONGO_URI="mongodb://127.0.0.1:${port}/?directConnection=true" node --import tsx tests/integration/job-history.mjs

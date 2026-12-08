@@ -1,3 +1,10 @@
+## 2026-12-08 · Plot Worker 并发限流与历史列表游标分页/轻投影（未发布）
+
+- [x] Plot Worker：新增可选环境变量 `PLOT_WORKER_MAX_CONCURRENCY`（默认 `2`，范围 `1..8`）与 `PLOT_WORKER_QUEUE_TIMEOUT_SECONDS`（默认 `1.0`，范围 `0..30`）；满载或排队超时返回 HTTP 503 与 `Retry-After: 1`，`/health` 保持 200。
+- [x] Core / Gateway：`userJobs` 与工作区历史接口新增可选 `(createdAt, _id)` 不透明游标 `cursor`（畸形游标返回 400）、响应附带 `nextCursor` 与 `hasMore`，并采用轻量列表投影（保留缩略图、阶段计数/阶段图与最近 10 条日志，完整记录走 `getJob`）；原有 `limit`/`offset` 行为完全兼容。
+- [x] Shared (`packages/types`)：区分活跃提交端 `ActiveClientPlatform`（`web | miniprogram`）与历史可读端 `HistoricalClientPlatform`（保留 `PaperBananaClientPlatform` 兼容导出）；Core/Gateway 统一脱敏规则并校验 `sync-model-catalog.mjs --check` 无漂移。
+- [x] Web / 小程序：向后兼容现有 `limit`/`offset` 与列表字段，暂无需改动；后续按需切换 `cursor` 翻页。
+
 ## 2026-12-08 · Web 模型目录与思考配置压缩（未发布）
 
 - [x] Web / Shared：模型目录和思考配置采用无损表编码。思考配置按渠道和型号索引，保留字段顺序、独立对象和原有首条匹配规则。

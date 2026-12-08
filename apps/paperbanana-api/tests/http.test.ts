@@ -664,3 +664,16 @@ test('large image bodies require the authenticated internal image transport',asy
     assert.equal(calls,1)
   })
 })
+
+test('invalid history cursors return HTTP 400 before the business handler', async () => {
+  let calls = 0
+  await withServer(async () => { calls++; return {code:0} }, async base => {
+    const response = await fetch(base + '/paperbanana-api', {
+      method: 'POST', headers: {'content-type':'application/json','x-paperbanana-gateway-token':config.gatewayToken},
+      body: JSON.stringify({action:'userJobs',userId:'fixture',cursor:{unexpected:true}}),
+    })
+    assert.equal(response.status,400)
+    assert.deepEqual(await response.json(),{code:400,error:'Invalid history cursor'})
+    assert.equal(calls,0)
+  })
+})
