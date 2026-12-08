@@ -15,7 +15,7 @@
     "better-auth": "^1.6.11",
     "jszip": "^3.10.1",
     "lucide-react": "^0.475.0",
-    "pdfjs-dist": "5.4.624",
+    "pdfjs-dist": "6.5.438",
     "qrcode": "1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
