@@ -145,8 +145,9 @@ jobs:
         run: >-
           docker run --rm --platform linux/amd64 --user 0
           --mount "type=bind,src=${{ github.workspace }}/apps/ecosystem-worker/tests,dst=/app/tests,readonly"
+          --mount "type=bind,src=${{ github.workspace }}/apps/ecosystem-worker/pytest.ini,dst=/app/pytest.ini,readonly"
           tuyan-ecosystem-worker:ci sh -c
-          "pip install --no-cache-dir pytest==8.3.5 pytest-asyncio==0.26.0 && su -s /bin/sh worker -c 'cd /app && pytest -q /app/tests'"
+          "pip install --no-cache-dir pytest==8.3.5 pytest-asyncio==0.26.0 && su -s /bin/sh worker -c 'cd /app && pytest -c /app/pytest.ini -q /app/tests'"
 
   hangzhou-deployer:
     runs-on: ubuntu-latest
