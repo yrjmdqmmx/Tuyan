@@ -43,8 +43,8 @@ Component({
     registryVersion: '正在读取', providerChannels: [] as Array<{id:string;label:string}>, channelsExpanded: false, registryError: '',
   },
   lifetimes: {
-    attached() { ;(this as any).unsubscribeRegistry = subscribeModelRegistry((state) => this.applyRegistry(state)); void loadModelRegistry() },
-    detached() { const unsubscribe = (this as any).unsubscribeRegistry as (() => void) | undefined; if (unsubscribe) unsubscribe() },
+    attached() { ;this.unsubscribeRegistry = subscribeModelRegistry((state) => this.applyRegistry(state)); void loadModelRegistry() },
+    detached() { const unsubscribe = this.unsubscribeRegistry as (() => void) | undefined; if (unsubscribe) unsubscribe() },
   },
   methods: {
     applyRegistry(state: ModelRegistryState) {

@@ -16,19 +16,19 @@ Component({
     visualIndex: 0, domainIndex: 0, page: 1, totalPages: 1, totalItems: 0,
     selectedCount: 0, limit: MANUAL_REFERENCE_LIMIT, detail: null as ReferenceLibraryItem | null,
   },
-  lifetimes: { attached() { this.loadLibrary() }, detached() { (this as any).loadSeq = Number((this as any).loadSeq || 0) + 1 } },
+  lifetimes: { attached() { this.loadLibrary() }, detached() { this.loadSeq = Number(this.loadSeq || 0) + 1 } },
   methods: {
     noop() {},
     resetAndLoad() { this.setData({ page: 1 }); this.loadLibrary() },
     async loadLibrary() {
-      const seq = (((this as any).loadSeq as number) || 0) + 1
-      ;(this as any).loadSeq = seq
+      const seq = ((this.loadSeq as number) || 0) + 1
+      this.loadSeq = seq
       this.setData({ isLoading: true, error: '' })
       try {
         const response = await requestJson<unknown>(buildReferenceLibraryRequest({ query: this.data.query, visualCategory: this.data.visualCategory, researchDomain: this.data.researchDomain, taskName: this.properties.taskName, page: this.data.page }), { auth: false })
-        if (seq !== (this as any).loadSeq) return
+        if (seq !== this.loadSeq) return
         const page = normalizeReferenceLibraryPage(response)
-        ;(this as any).references = page.references
+        this.references = page.references
         const visualOptions = [{ value: '', label: '全部视觉类别' }, ...page.facets.visualCategories.map(item => ({ value: item.value, label: `${item.value} (${item.count})` }))]
         const domainOptions = [{ value: '', label: '全部研究领域' }, ...page.facets.researchDomains.map(item => ({ value: item.value, label: `${item.value} (${item.count})` }))]
         if (this.data.visualCategory && !visualOptions.some(item => item.value === this.data.visualCategory)) visualOptions.push({ value: this.data.visualCategory, label: this.data.visualCategory })
@@ -40,12 +40,12 @@ Component({
         })
         this.refreshCards()
       } catch (error) {
-        if (seq !== (this as any).loadSeq) return
+        if (seq !== this.loadSeq) return
         this.setData({ error: formatError(error), isLoading: false })
       }
     },
     refreshCards() {
-      const references = ((this as any).references || []) as ReferenceLibraryItem[]
+      const references = (this.references || []) as ReferenceLibraryItem[]
       const selectedIds = this.properties.selectedIds as string[]
       this.setData({ cards: references.map((item) => ({ ...item, selected: selectedIds.includes(item.id) })), selectedCount: selectedIds.length })
     },

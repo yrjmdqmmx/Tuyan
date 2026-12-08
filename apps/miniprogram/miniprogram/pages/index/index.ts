@@ -1,69 +1,43 @@
-import { resolutionLabel } from '../../utils/aspect-ratios'
-import { MODEL_CHANNEL_LABELS } from '../../utils/model-presentation'
 import { readUiSettings, saveUiSettings } from '../../utils/ui-settings'
-import { rememberWorkPage } from '../../utils/tokendance'
-import { activeReferenceUploadPolicy, referenceUploadSelectionError, referencePolicyHint, referenceProcessingHint, referenceBytesLabel } from '../../utils/reference-upload-policy'
-import { orderModelChannels } from '../../utils/model-presentation'
-import { hasTokenDanceConnection, refreshTokenDanceConnection, openTokenDance } from '../../utils/tokendance'
-import { selectRegionApiKeys, type ProviderRegions } from '../../utils/provider-regions'
+import { hasTokenDanceConnection, openTokenDance, refreshTokenDanceConnection, rememberWorkPage } from '../../utils/tokendance'
+import { activeReferenceUploadPolicy, referenceUploadSelectionError, referencePolicyHint, referenceProcessingHint } from '../../utils/reference-upload-policy'
+import { selectRegionApiKeys } from '../../utils/provider-regions'
 import { formatError, requestHealth, requestJson, uploadReferenceFile } from '../../utils/api'
 import {
-  ASPECT_RATIO_OPTIONS,
-  CANDIDATE_OPTIONS,
-  CRITIC_ROUND_OPTIONS,
   INFOGRAPHIC_CATEGORIES,
   MANUAL_REFERENCE_LIMIT,
-  OUTPUT_FORMATS,
-  PIPELINE_OPTIONS,
-  PLOT_CATEGORY_ID,
   PLOT_NOTE,
-  PROVIDERS as CATALOG_PROVIDERS,
+  PROVIDERS,
   QUICK_START_EXAMPLES,
-  REFERENCE_IMAGE_LIMITS,
   REFERENCE_IMAGE_MODES,
-  RESOLUTION_OPTIONS,
-  RETRIEVAL_OPTIONS,
   STATUS_LABELS,
-  getModelIndex,
-  getModelLabel,
   mainModelCanReadImages,
   readDatasetBoolean,
-  readPickerIndex,
-  supportedResolutions,
-  type ConfigurationMode,
-  type ImageSize,
-  type ProviderId,
-  type RetrievalSetting,
 } from '../../utils/constants'
-import type { OutputFormat } from '../../utils/job-assets'
-import {
-  appendLocalJob,
-  normalizeJob,
-  toCurrentJobSummary,
-  type Job,
-} from '../../utils/jobs'
+import { appendLocalJob, normalizeJob, toCurrentJobSummary, type Job } from '../../utils/jobs'
 import { downloadShareFile, saveImageToAlbum } from '../../utils/media'
-import { buildCreateJobPayload, type UploadedReferenceImage } from '../../utils/payload'
+import type { UploadedReferenceImage } from '../../utils/payload'
 import { getApiKeys, replaceApiKeys } from '../../utils/api-keys'
 import { attachFeaturedTemplateImages, FEATURED_TEMPLATES, featuredTemplateRequest, type FeaturedTemplate } from '../../utils/featured-templates'
-import { findRegistryModel, type ModelRegistry, type ModelProviderId } from '../../utils/model-registry'
+import { findRegistryModel } from '../../utils/model-registry'
 import { getModelRegistryState, loadModelRegistry, subscribeModelRegistry, type ModelRegistryState } from '../../utils/model-registry-store'
-import { providerDefaultRoutes, requiredCreateRouteRoles, uniqueProvidersForRoles, type ModelRoutes } from '../../utils/model-routing'
+import { uniqueProvidersForRoles } from '../../utils/model-routing'
+import type { ReferenceImage } from '../../utils/reference-files'
+import { buildReferenceModeState, defaultReferenceImageMode, normalizeReferenceImageMode } from '../../utils/reference-mode'
+import { getCurrentUser, isSessionChecked, subscribeSession } from '../../utils/session'
 import {
-  buildReferenceImage,
-  filenameFromPath,
-  mimeTypeFromPath,
-  normalizeReferenceFileMimeType,
-  sanitizeLocalFilename,
-  type ReferenceImage,
-} from '../../utils/reference-files'
-import {
-  buildReferenceModeState,
-  defaultReferenceImageMode,
-  normalizeReferenceImageMode,
-  type ReferenceImageMode,
-} from '../../utils/reference-mode'
-import { getCurrentUser, isSessionChecked, signOut as sessionSignOut, subscribeSession } from '../../utils/session'
+  categoryState,
+  createJobPayload,
+  defaultGenerationSettings,
+  executionRoles,
+  mainModelReadsImages,
+  referenceSummary,
+  restoredDraft,
+  settingsSummary,
+  submitState,
+  type GenerationSettings,
+} from './index-helpers'
+import { acceptImage, acceptSvg, precheckImage } from './index-references'
 
 interface ReferenceUpload {
   filename?: string
@@ -76,22 +50,8 @@ interface ReferenceUpload {
   size: number
 }
 
-interface GenerationSettings {
-  providerRegions?: ProviderRegions
-  configurationMode: 'simple' | 'advanced'
-  simpleProvider: ModelProviderId
-  modelRoutes: ModelRoutes
-  outputFormat: 'png' | 'svg'
-  imageSize: string
-  aspectRatio: string
-  pipelineMode: string
-  retrievalSetting: string
-  numCandidates: number
-  maxCriticRounds: number
-}
-const DEFAULT_PROVIDER = CATALOG_PROVIDERS[0]
-const PROVIDERS = orderModelChannels(CATALOG_PROVIDERS.map(item => item.id)).map(id => CATALOG_PROVIDERS.find(item => item.id === id)!)
 const DRAFT_STORAGE_KEY = 'paperbanana_mini_draft'
+const DEFAULT_MAIN_READS_IMAGES = mainModelCanReadImages(PROVIDERS[0].id, PROVIDERS[0].mainModel)
 
 Component({
   data: {
@@ -99,56 +59,14 @@ Component({
     settingsPurpose: 'create',
     optimizationBusy: false, optimizationInputs: {} as Record<string, string>,
     logoSrc: '/images/logo.png',
-    providers: PROVIDERS,
-    providerIndex: PROVIDERS.findIndex(item => item.id === DEFAULT_PROVIDER.id),
-    providerLabel: DEFAULT_PROVIDER.label,
-    providerMainModel: DEFAULT_PROVIDER.mainModel,
-    providerImageModel: DEFAULT_PROVIDER.imageModel,
-    providerGuideSteps: DEFAULT_PROVIDER.guideSteps,
-    mainModelOptions: DEFAULT_PROVIDER.mainModels,
-    mainModelIndex: getModelIndex(DEFAULT_PROVIDER.mainModels, DEFAULT_PROVIDER.mainModel),
-    mainModelLabel: getModelLabel(DEFAULT_PROVIDER.mainModels, DEFAULT_PROVIDER.mainModel),
-    imageModelOptions: DEFAULT_PROVIDER.imageModels,
-    imageModelIndex: getModelIndex(DEFAULT_PROVIDER.imageModels, DEFAULT_PROVIDER.imageModel),
-    imageModelLabel: getModelLabel(DEFAULT_PROVIDER.imageModels, DEFAULT_PROVIDER.imageModel),
-    referenceVisionModelOptions: DEFAULT_PROVIDER.visionModels,
-    referenceVisionModelIndex: getModelIndex(DEFAULT_PROVIDER.visionModels, DEFAULT_PROVIDER.visionModel),
-    referenceVisionModelLabel: getModelLabel(DEFAULT_PROVIDER.visionModels, DEFAULT_PROVIDER.visionModel),
-    configurationMode: 'simple' as ConfigurationMode,
     isAdvancedMode: false,
-    pipelineOptions: PIPELINE_OPTIONS,
-    pipelineIndex: 0,
-    pipelineLabel: String(PIPELINE_OPTIONS[0].label),
-    aspectRatioOptions: ASPECT_RATIO_OPTIONS,
-    aspectRatioIndex: 0,
-    aspectRatioLabel: String(ASPECT_RATIO_OPTIONS[0].label),
-    candidateOptions: CANDIDATE_OPTIONS,
-    candidateIndex: 0,
-    candidateLabel: String(CANDIDATE_OPTIONS[0].label),
-    criticRoundOptions: CRITIC_ROUND_OPTIONS,
-    criticRoundIndex: 1,
-    criticRoundLabel: String(CRITIC_ROUND_OPTIONS[1].label),
-    outputFormatOptions: OUTPUT_FORMATS,
-    outputFormat: 'png' as OutputFormat,
-    outputFormatIndex: 0,
-    outputFormatLabel: OUTPUT_FORMATS[0].label,
-    // 输出清晰度：1K 仅基础渲染；2K/4K 出图后自动精修放大。选项按 provider/图像模型过滤。
-    resolutionOptions: RESOLUTION_OPTIONS.filter((option) => supportedResolutions(DEFAULT_PROVIDER.id, DEFAULT_PROVIDER.imageModel).indexOf(option.value) >= 0),
-    resolutionIndex: 0,
-    imageSize: '1K' as ImageSize,
-    imageSizeLabel: RESOLUTION_OPTIONS.find((option) => option.value === '1K')!.label,
-    // 检索设置（专业模式）：上传参考图后锁为不检索
-    retrievalOptions: RETRIEVAL_OPTIONS,
-    retrievalIndex: 0,
-    retrievalSetting: 'none' as RetrievalSetting,
-    retrievalLabel: RETRIEVAL_OPTIONS[0].label,
+    retrievalSetting: 'none',
     manualReferenceIds: [] as string[],
     showReferenceLibrary: false,
     libraryTaskName: 'diagram',
     referenceImageModeOptions: REFERENCE_IMAGE_MODES,
-    referenceImageMode: defaultReferenceImageMode(mainModelCanReadImages(DEFAULT_PROVIDER.id, DEFAULT_PROVIDER.mainModel)),
+    referenceImageMode: defaultReferenceImageMode(DEFAULT_MAIN_READS_IMAGES),
     referenceImages: [] as ReferenceImage[],
-    referenceImageCount: 0,
     referenceCanAddImage: true,
     referenceLimitHint: '', referenceSummary: '', referenceDetailsOpen: false,
     referenceProcessingHint: '',
@@ -157,15 +75,10 @@ Component({
     referenceModeCanSubmit: true,
     referenceNeedsVisionModel: false,
     shouldShowReferenceModeSelector: false,
-    canSelectMainModelDirect: mainModelCanReadImages(DEFAULT_PROVIDER.id, DEFAULT_PROVIDER.mainModel),
+    canSelectMainModelDirect: DEFAULT_MAIN_READS_IMAGES,
     referenceUploadError: '',
     isUploadingReferences: false,
     isInspectingReferences: false,
-    mainModelName: DEFAULT_PROVIDER.mainModel,
-    imageModelName: DEFAULT_PROVIDER.imageModel,
-    referenceVisionModelName: DEFAULT_PROVIDER.visionModel,
-    apiKey: '',
-    apiKeyPlaceholder: DEFAULT_PROVIDER.keyPlaceholder,
     categories: INFOGRAPHIC_CATEGORIES,
     categoryIndex: 0,
     categoryLabel: INFOGRAPHIC_CATEGORIES[0].label,
@@ -174,7 +87,6 @@ Component({
     plotNote: PLOT_NOTE,
     methodContent: QUICK_START_EXAMPLES[0].methodContent,
     caption: QUICK_START_EXAMPLES[0].caption,
-    quickStartExamples: QUICK_START_EXAMPLES,
     featuredTemplates: attachFeaturedTemplateImages([]),
     featuredTemplatesLoading: true,
     registryReady: false,
@@ -207,13 +119,13 @@ Component({
 
   lifetimes: {
     attached() {
-      ;(this as any).ownerId = getCurrentUser()?.id || ''
-      ;(this as any).ownerEpoch = 0
-      ;(this as any).isPageVisible = true
+      this.ownerId = getCurrentUser()?.id || ''
+      this.ownerEpoch = 0
+      this.isPageVisible = true
       this.restoreDraft()
-      const unsubscribe = subscribeSession((user) => {
-        if ((this as any).ownerId !== (user?.id || '')) {
-          ;(this as any).ownerId = user?.id || ''; (this as any).ownerEpoch++
+      this.unsubscribeSession = subscribeSession((user) => {
+        if (this.ownerId !== (user?.id || '')) {
+          this.ownerId = user?.id || ''; this.ownerEpoch++
           this.stopPolling()
           this.setData({ currentJobId: '', job: null, resultImages: [], statusLabel: '', error: '', referenceImages: [], referenceUploadError: '', isSubmitting: false, isUploadingReferences: false, isInspectingReferences: false, apiKeysForSheet: {}, showGenerationSettings: false })
         }
@@ -223,9 +135,8 @@ Component({
           isAuthChecking: false,
         })
         this.refreshCanSubmit()
-        if (user && (this as any).isPageVisible) void refreshTokenDanceConnection().then(() => this.refreshCanSubmit())
+        if (user && this.isPageVisible) void refreshTokenDanceConnection().then(() => this.refreshCanSubmit())
       })
-      ;(this as any).unsubscribeSession = unsubscribe
       const user = getCurrentUser()
       this.setData({
         isLoggedIn: Boolean(user),
@@ -234,37 +145,33 @@ Component({
       })
       this.refreshCanSubmit()
       this.checkHealth()
-      const unsubscribeRegistry = subscribeModelRegistry((state) => this.applyRegistryState(state))
-      ;(this as any).unsubscribeRegistry = unsubscribeRegistry
+      this.unsubscribeRegistry = subscribeModelRegistry((state) => this.applyRegistryState(state))
       void loadModelRegistry()
       void this.loadFeaturedTemplates()
     },
     detached() {
-      ;(this as any).ownerEpoch++; (this as any).detached = true
+      this.ownerEpoch++; this.detached = true
       this.stopPolling()
-      const draftTimer = (this as any).draftTimer as number | undefined
-      if (draftTimer) clearTimeout(draftTimer)
+      if (this.draftTimer) clearTimeout(this.draftTimer)
       this.persistDraft()
-      const unsubscribe = (this as any).unsubscribeSession as (() => void) | undefined
-      if (unsubscribe) unsubscribe()
-      const unsubscribeRegistry = (this as any).unsubscribeRegistry as (() => void) | undefined
-      if (unsubscribeRegistry) unsubscribeRegistry()
+      this.unsubscribeSession?.()
+      this.unsubscribeRegistry?.()
     },
   },
 
   pageLifetimes: {
     show() { rememberWorkPage('/pages/index/index');
       void refreshTokenDanceConnection().then(() => this.refreshCanSubmit())
-      ;(this as any).isPageVisible = true
+      this.isPageVisible = true
       // tabBar 页不销毁：回到本页时若任务未到终态则恢复轮询
-      if ((this as any).pollingTimer) return
+      if (this.pollingTimer) return
       const status = this.data.job ? this.data.job.status : ''
       if (this.data.currentJobId && status !== 'succeeded' && status !== 'failed') {
         this.startPolling(this.data.currentJobId)
       }
     },
     hide() {
-      ;(this as any).isPageVisible = false
+      this.isPageVisible = false
       this.stopPolling()
     },
   },
@@ -275,22 +182,12 @@ Component({
       try {
         const draft = wx.getStorageSync(DRAFT_STORAGE_KEY) as Record<string, unknown>
         if (!draft || typeof draft !== 'object') return
-        const categoryIndex = Number(draft.categoryIndex)
-        const category = INFOGRAPHIC_CATEGORIES[Number.isInteger(categoryIndex) ? categoryIndex : 0] || INFOGRAPHIC_CATEGORIES[0]
-        this.setData({
-          categoryIndex: INFOGRAPHIC_CATEGORIES.indexOf(category), categoryLabel: category.label, categoryDescription: category.description,
-          isPlotCategory: category.id === PLOT_CATEGORY_ID, libraryTaskName: category.id === PLOT_CATEGORY_ID ? 'plot' : 'diagram',
-          methodContent: typeof draft.methodContent === 'string' ? draft.methodContent.slice(0, 12000) : this.data.methodContent,
-          caption: typeof draft.caption === 'string' ? draft.caption.slice(0, 1000) : this.data.caption,
-          negativePrompt: typeof draft.negativePrompt === 'string' ? draft.negativePrompt.slice(0, 1000) : '',
-          inputDirty: draft.inputDirty === true,
-        })
+        this.setData(restoredDraft(draft, this.data))
       } catch { /* 损坏草稿忽略 */ }
     },
     schedulePersistDraft() {
-      const previous = (this as any).draftTimer as number | undefined
-      if (previous) clearTimeout(previous)
-      ;(this as any).draftTimer = setTimeout(() => this.persistDraft(), 300)
+      if (this.draftTimer) clearTimeout(this.draftTimer)
+      this.draftTimer = setTimeout(() => this.persistDraft(), 300)
     },
     persistDraft() {
       wx.setStorageSync(DRAFT_STORAGE_KEY, { categoryIndex: this.data.categoryIndex, methodContent: this.data.methodContent, caption: this.data.caption, negativePrompt: this.data.negativePrompt, inputDirty: this.data.inputDirty })
@@ -308,10 +205,9 @@ Component({
         registryVersion: state.registry.registryVersion,
         registryError: state.error,
         settings,
-        settingsSummary: formatSettingsSummary(settings),
-        settingsSummaryDetails: formatSettingsSummaryDetails(settings),
+        ...settingsSummary(settings, state.registry),
       })
-      this.syncLegacySettings(settings)
+      this.syncSettingsView(settings)
       this.refreshCanSubmit()
       this.schedulePersistDraft()
     },
@@ -334,7 +230,7 @@ Component({
         return
       }
       const settings = this.data.settings as GenerationSettings
-      this.setData({ settingsPurpose: 'create', showGenerationSettings: true, apiKeysForSheet: getApiKeys(), settingsExecutionRoles: this.createExecutionRoles(settings) })
+      this.setData({ settingsPurpose: 'create', showGenerationSettings: true, apiKeysForSheet: getApiKeys(), settingsExecutionRoles: executionRoles(getModelRegistryState().registry, settings, this.data) })
     },
 
     closeGenerationSettings() { this.setData({ showGenerationSettings: false, credentialFocusProvider: '', apiKeysForSheet: {} }) },
@@ -346,39 +242,24 @@ Component({
       if (this.data.referenceImages.length && settings.retrievalSetting !== 'none') settings.retrievalSetting = 'none'
       this.setData({
         settings,
-        settingsSummary: formatSettingsSummary(settings),
-        settingsSummaryDetails: formatSettingsSummaryDetails(settings),
+        ...settingsSummary(settings, getModelRegistryState().registry),
         manualReferenceIds: settings.retrievalSetting === 'manual' ? manualReferenceIds : [],
         showGenerationSettings: false, credentialFocusProvider: '',
         apiKeysForSheet: {},
       })
       saveUiSettings('create', settings)
-      this.syncLegacySettings(settings)
+      this.syncSettingsView(settings)
       this.refreshCanSubmit()
     },
 
     toggleReferenceDetails() { this.setData({ referenceDetailsOpen: !this.data.referenceDetailsOpen }) },
-    syncLegacySettings(settings: GenerationSettings) {
-      const main = settings.modelRoutes.main
-      const image = settings.modelRoutes.image
-      const vision = settings.modelRoutes.vision
+    syncSettingsView(settings: GenerationSettings) {
       this.setData({
-        configurationMode: settings.configurationMode,
         isAdvancedMode: settings.configurationMode === 'advanced',
-        mainModelName: main.modelId,
-        imageModelName: image.modelId,
-        referenceVisionModelName: vision.modelId,
-        outputFormat: settings.outputFormat,
-        imageSize: settings.imageSize as ImageSize,
-        retrievalSetting: settings.retrievalSetting as RetrievalSetting,
+        retrievalSetting: settings.retrievalSetting,
         showReferenceLibrary: settings.retrievalSetting === 'manual' && this.data.referenceImages.length === 0,
       })
       this.refreshReferenceModeState()
-    },
-
-    createExecutionRoles(settings: GenerationSettings) {
-      const category = INFOGRAPHIC_CATEGORIES[this.data.categoryIndex] || INFOGRAPHIC_CATEGORIES[0]
-      return requiredCreateRouteRoles({ imageRefineMode: findRegistryModel(getModelRegistryState().registry, settings.modelRoutes.image.accessProvider, settings.modelRoutes.image.modelId)?.capabilities.imageEditMode, modelRoutes: settings.modelRoutes, outputFormat: settings.outputFormat, taskName: category.id === PLOT_CATEGORY_ID ? 'plot' : 'diagram', pipelineMode: settings.pipelineMode, retrievalSetting: settings.retrievalSetting, imageSize: settings.imageSize, referenceImages: this.data.referenceImages, referenceImageMode: this.data.referenceImageMode }, settings.maxCriticRounds)
     },
 
     onFeaturedTemplateApply(event: WechatMiniprogram.CustomEvent<{ id: string }>) {
@@ -399,151 +280,14 @@ Component({
     },
 
     applyFeaturedTemplate(template: FeaturedTemplate) {
-      const categoryIndex = Math.max(0, INFOGRAPHIC_CATEGORIES.findIndex((item) => item.id === template.category))
-      const category = INFOGRAPHIC_CATEGORIES[categoryIndex]
       this.setData({
-        categoryIndex, categoryLabel: category.label, categoryDescription: category.description,
-        isPlotCategory: category.id === PLOT_CATEGORY_ID, libraryTaskName: category.id === PLOT_CATEGORY_ID ? 'plot' : 'diagram',
+        ...categoryState(INFOGRAPHIC_CATEGORIES.findIndex((item) => item.id === template.category)),
         methodContent: template.methodContent, caption: template.caption, negativePrompt: template.negativePrompt,
         inputDirty: false, manualReferenceIds: [],
       })
       this.refreshCanSubmit()
       this.persistDraft()
       wx.showToast({ title: '模板已套用', icon: 'success' })
-    },
-    onProviderChange(event: WechatMiniprogram.PickerChange) {
-      const providerIndex = readPickerIndex(event.detail.value, PROVIDERS.length)
-      const provider = PROVIDERS[providerIndex] || DEFAULT_PROVIDER
-      this.setData({
-        providerIndex,
-        providerLabel: provider.label,
-        providerMainModel: provider.mainModel,
-        providerImageModel: provider.imageModel,
-        providerGuideSteps: provider.guideSteps,
-        mainModelOptions: provider.mainModels,
-        mainModelIndex: getModelIndex(provider.mainModels, provider.mainModel),
-        mainModelLabel: getModelLabel(provider.mainModels, provider.mainModel),
-        imageModelOptions: provider.imageModels,
-        imageModelIndex: getModelIndex(provider.imageModels, provider.imageModel),
-        imageModelLabel: getModelLabel(provider.imageModels, provider.imageModel),
-        referenceVisionModelOptions: provider.visionModels,
-        referenceVisionModelIndex: getModelIndex(provider.visionModels, provider.visionModel),
-        referenceVisionModelLabel: getModelLabel(provider.visionModels, provider.visionModel),
-        mainModelName: provider.mainModel,
-        imageModelName: provider.imageModel,
-        referenceVisionModelName: provider.visionModel,
-        referenceImageMode: defaultReferenceImageMode(mainModelCanReadImages(provider.id, provider.mainModel)),
-        apiKeyPlaceholder: provider.keyPlaceholder,
-      })
-      this.refreshResolutionOptions()
-      this.refreshReferenceModeState()
-      this.refreshCanSubmit()
-    },
-
-    switchConfigurationMode(event: WechatMiniprogram.TouchEvent) {
-      const requestedMode = String(event.currentTarget.dataset.mode || 'simple')
-      const configurationMode: ConfigurationMode = requestedMode === 'advanced' ? 'advanced' : 'simple'
-      const isAdvancedMode = configurationMode === 'advanced'
-      this.setData({
-        configurationMode,
-        isAdvancedMode,
-      })
-      this.refreshResolutionOptions()
-      this.refreshReferenceModeState()
-      this.refreshRetrievalState()
-      this.refreshCanSubmit()
-    },
-
-    onPipelineChange(event: WechatMiniprogram.PickerChange) {
-      const pipelineIndex = readPickerIndex(event.detail.value, PIPELINE_OPTIONS.length)
-      const option = PIPELINE_OPTIONS[pipelineIndex]
-      this.setData({
-        pipelineIndex,
-        pipelineLabel: option.label,
-      })
-    },
-
-    onAspectRatioChange(event: WechatMiniprogram.PickerChange) {
-      const aspectRatioIndex = readPickerIndex(event.detail.value, ASPECT_RATIO_OPTIONS.length)
-      const option = ASPECT_RATIO_OPTIONS[aspectRatioIndex]
-      this.setData({
-        aspectRatioIndex,
-        aspectRatioLabel: option.label,
-      })
-    },
-
-    onCandidateChange(event: WechatMiniprogram.PickerChange) {
-      const candidateIndex = readPickerIndex(event.detail.value, CANDIDATE_OPTIONS.length)
-      const option = CANDIDATE_OPTIONS[candidateIndex]
-      this.setData({
-        candidateIndex,
-        candidateLabel: option.label,
-      })
-    },
-
-    onCriticRoundChange(event: WechatMiniprogram.PickerChange) {
-      const criticRoundIndex = readPickerIndex(event.detail.value, CRITIC_ROUND_OPTIONS.length)
-      const option = CRITIC_ROUND_OPTIONS[criticRoundIndex]
-      this.setData({
-        criticRoundIndex,
-        criticRoundLabel: option.label,
-      })
-    },
-
-    onOutputFormatChange(event: WechatMiniprogram.PickerChange) {
-      const outputFormatIndex = readPickerIndex(event.detail.value, OUTPUT_FORMATS.length)
-      const option = OUTPUT_FORMATS[outputFormatIndex] || OUTPUT_FORMATS[0]
-      this.setData({
-        outputFormatIndex,
-        outputFormat: option.value,
-        outputFormatLabel: option.label,
-      })
-    },
-
-    onResolutionChange(event: WechatMiniprogram.PickerChange) {
-      const options = this.data.resolutionOptions
-      const resolutionIndex = readPickerIndex(event.detail.value, options.length)
-      const option = options[resolutionIndex] || options[0]
-      this.setData({
-        resolutionIndex,
-        imageSize: option.value,
-        imageSizeLabel: option.label,
-      })
-    },
-
-    // provider / 图像生成模型 / 模式切换时重算清晰度可选项；当前档位不被支持时收敛到第一档
-    refreshResolutionOptions() {
-      const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER
-      const activeImageModel = this.data.isAdvancedMode
-        ? this.data.imageModelName.trim() || provider.imageModel
-        : provider.imageModel
-      const supported = supportedResolutions(provider.id, activeImageModel)
-      const resolutionOptions = RESOLUTION_OPTIONS.filter((option) => supported.indexOf(option.value) >= 0)
-      let imageSize = this.data.imageSize
-      if (supported.indexOf(imageSize) < 0) {
-        imageSize = supported[0]
-      }
-      const resolutionIndex = Math.max(0, resolutionOptions.findIndex((option) => option.value === imageSize))
-      const option = resolutionOptions[resolutionIndex] || resolutionOptions[0]
-      this.setData({
-        resolutionOptions,
-        resolutionIndex,
-        imageSize: option.value,
-        imageSizeLabel: option.label,
-      })
-    },
-
-    onRetrievalChange(event: WechatMiniprogram.PickerChange) {
-      if (this.data.referenceImageCount > 0) return
-      const retrievalIndex = readPickerIndex(event.detail.value, RETRIEVAL_OPTIONS.length)
-      const option = RETRIEVAL_OPTIONS[retrievalIndex] || RETRIEVAL_OPTIONS[0]
-      this.setData({
-        retrievalIndex,
-        retrievalSetting: option.value,
-        retrievalLabel: option.label,
-      })
-      this.refreshRetrievalState()
-      this.refreshCanSubmit()
     },
 
     refreshRetrievalState() {
@@ -572,65 +316,12 @@ Component({
       this.refreshCanSubmit()
     },
 
-    onMainModelChange(event: WechatMiniprogram.PickerChange) {
-      const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER
-      const mainModelIndex = readPickerIndex(event.detail.value, provider.mainModels.length)
-      const option = provider.mainModels[mainModelIndex] || provider.mainModels[0]
-      this.setData({
-        mainModelIndex,
-        mainModelLabel: option.label,
-        mainModelName: option.value,
-        // 参考图模式按固定能力重新派生（与 web 行为一致），之后仍可手动切换
-        referenceImageMode: defaultReferenceImageMode(mainModelCanReadImages(provider.id, option.value)),
-      })
-      this.refreshReferenceModeState()
-      this.refreshCanSubmit()
-    },
-
-    onImageModelChange(event: WechatMiniprogram.PickerChange) {
-      const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER
-      const imageModelIndex = readPickerIndex(event.detail.value, provider.imageModels.length)
-      const option = provider.imageModels[imageModelIndex] || provider.imageModels[0]
-      this.setData({
-        imageModelIndex,
-        imageModelLabel: option.label,
-        imageModelName: option.value,
-      })
-      this.refreshResolutionOptions()
-      this.refreshCanSubmit()
-    },
-
-    onReferenceVisionModelChange(event: WechatMiniprogram.PickerChange) {
-      const provider = PROVIDERS[this.data.providerIndex] || DEFAULT_PROVIDER
-      const referenceVisionModelIndex = readPickerIndex(event.detail.value, provider.visionModels.length)
-      const option = provider.visionModels[referenceVisionModelIndex] || provider.visionModels[0]
-      this.setData({
-        referenceVisionModelIndex,
-        referenceVisionModelLabel: option.label,
-        referenceVisionModelName: option.value,
-      })
-      this.refreshCanSubmit()
-      this.schedulePersistDraft()
-    },
-
-    onApiKeyInput(event: WechatMiniprogram.Input) {
-      this.setData({ apiKey: event.detail.value })
-      this.refreshCanSubmit()
-    },
-
     onCategoryChange(event: WechatMiniprogram.PickerChange) {
-      const categoryIndex = Number(event.detail.value || 0)
-      const category = INFOGRAPHIC_CATEGORIES[categoryIndex] || INFOGRAPHIC_CATEGORIES[0]
-      const isPlotCategory = category.id === PLOT_CATEGORY_ID
-      const libraryTaskName = isPlotCategory ? 'plot' : 'diagram'
+      const category = categoryState(Number(event.detail.value || 0))
       this.setData({
-        categoryIndex,
-        categoryLabel: category.label,
-        categoryDescription: category.description,
-        isPlotCategory,
-        libraryTaskName,
+        ...category,
         // diagram/plot 是两个不同参考库，类别切换后清空已选，避免把错库的 id 发给后端
-        manualReferenceIds: libraryTaskName === this.data.libraryTaskName ? this.data.manualReferenceIds : [],
+        manualReferenceIds: category.libraryTaskName === this.data.libraryTaskName ? this.data.manualReferenceIds : [],
         inputDirty: true,
       })
       this.refreshCanSubmit()
@@ -655,31 +346,6 @@ Component({
       this.schedulePersistDraft()
     },
 
-    applyExample(event: WechatMiniprogram.TouchEvent) {
-      const exampleId = String(event.currentTarget.dataset.id || '')
-      const example = QUICK_START_EXAMPLES.find((item) => item.id === exampleId)
-      if (!example) return
-
-      const categoryIndex = INFOGRAPHIC_CATEGORIES.findIndex((item) => item.id === example.category)
-      const normalizedCategoryIndex = categoryIndex >= 0 ? categoryIndex : 0
-      const category = INFOGRAPHIC_CATEGORIES[normalizedCategoryIndex]
-      const isPlotCategory = category.id === PLOT_CATEGORY_ID
-      const libraryTaskName = isPlotCategory ? 'plot' : 'diagram'
-      this.setData({
-        categoryIndex: normalizedCategoryIndex,
-        categoryLabel: category.label,
-        categoryDescription: category.description,
-        isPlotCategory,
-        libraryTaskName,
-        manualReferenceIds: libraryTaskName === this.data.libraryTaskName ? this.data.manualReferenceIds : [],
-        methodContent: example.methodContent,
-        caption: example.caption,
-      })
-      this.refreshCanSubmit()
-      this.persistDraft()
-      wx.showToast({ title: '已填入案例', icon: 'success' })
-    },
-
     chooseReferenceFile() {
       if (!this.data.referenceCanAddImage || this.data.isSubmitting || this.data.isUploadingReferences || this.data.isInspectingReferences) return
       wx.showActionSheet({
@@ -696,15 +362,20 @@ Component({
       })
     },
 
+    // Remaining slots, or 0 after surfacing the limit.
+    remainingReferenceSlots(): number {
+      const maxCount = this.activeReferencePolicy().platform.maxCount
+      const remaining = maxCount - this.data.referenceImages.length
+      if (remaining <= 0) this.setData({ referenceUploadError: `最多只能上传 ${maxCount} 张参考图。` })
+      return Math.max(0, remaining)
+    },
+
     chooseReferenceImages() {
-      const epoch = (this as any).ownerEpoch
-      const current = () => epoch === (this as any).ownerEpoch && !(this as any).detached
+      const epoch = this.ownerEpoch
+      const current = () => epoch === this.ownerEpoch && !this.detached
       if (this.data.isSubmitting || this.data.isUploadingReferences || this.data.isInspectingReferences) return
-      const remaining = this.activeReferencePolicy().platform.maxCount - this.data.referenceImages.length
-      if (remaining <= 0) {
-        this.setData({ referenceUploadError: `最多只能上传 ${this.activeReferencePolicy().platform.maxCount} 张参考图。` })
-        return
-      }
+      const remaining = this.remainingReferenceSlots()
+      if (!remaining) return
 
       wx.chooseMedia({
         count: remaining,
@@ -721,79 +392,46 @@ Component({
             for (const [index, file] of res.tempFiles.entries()) {
               const path = file.tempFilePath
               const size = Number(file.size || 0)
-              let mimeType = mimeTypeFromPath(path)
-              if (REFERENCE_IMAGE_LIMITS.mimeTypes.indexOf(mimeType) < 0) {
-                error = '参考图仅支持 PNG、JPG、WebP 或 SVG。'
-                continue
-              }
-              if (!size || size > this.activeReferencePolicy().platform.maxBytes) {
-                error = `单张参考图不能超过 ${this.activeReferencePolicy().platform.maxBytes / 1024 / 1024}MiB。`
-                continue
-              }
-              let dimensions: { width?: number; height?: number } = {}
+              const checked = precheckImage(path, size, this.activeReferencePolicy().platform.maxBytes)
+              if (checked.error !== undefined) { error = checked.error; continue }
+              let info: { width?: number; height?: number; type?: string }
               try {
-                dimensions = await new Promise<WechatMiniprogram.GetImageInfoSuccessCallbackResult>((resolve, reject) => wx.getImageInfo({ src: path, success: resolve, fail: reject }))
+                info = await new Promise<WechatMiniprogram.GetImageInfoSuccessCallbackResult>((resolve, reject) => wx.getImageInfo({ src: path, success: resolve, fail: reject }))
               } catch { error = '无法读取图片尺寸，请重新导出静态图片。'; continue }
-              const type = String((dimensions as any).type || '').toLowerCase()
-              if (type) mimeType = type === 'jpg' || type === 'jpeg' ? 'image/jpeg' : `image/${type}`
-              if (!['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) { error = '请使用 PNG、JPG 或 WebP 静态图片。'; continue }
-              accepted.push(buildReferenceImage({
-                width: dimensions.width, height: dimensions.height,
-                id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
-                path,
-                filename: filenameFromPath(path, accepted.length + this.data.referenceImages.length + 1, mimeType),
-                mimeType,
-                size,
-              }))
+              const picked = acceptImage(path, size, checked.mimeType, info, index, accepted.length + this.data.referenceImages.length + 1)
+              if (picked.image) accepted.push(picked.image)
+              else error = picked.error
             }
 
             if (current()) this.appendReferenceImages(accepted, error)
           } finally {
-            if (!current()) return
-            this.setData({ isInspectingReferences: false })
-            this.refreshCanSubmit()
+            if (current()) {
+              this.setData({ isInspectingReferences: false })
+              this.refreshCanSubmit()
+            }
           }
         },
       })
     },
 
     chooseReferenceSvgFile() {
-      const epoch = (this as any).ownerEpoch
+      const epoch = this.ownerEpoch
       if (this.data.isSubmitting || this.data.isUploadingReferences || this.data.isInspectingReferences) return
-      const remaining = this.activeReferencePolicy().platform.maxCount - this.data.referenceImages.length
-      if (remaining <= 0) {
-        this.setData({ referenceUploadError: `最多只能上传 ${this.activeReferencePolicy().platform.maxCount} 张参考图。` })
-        return
-      }
+      const remaining = this.remainingReferenceSlots()
+      if (!remaining) return
 
       wx.chooseMessageFile({
         count: remaining,
         type: 'file',
         extension: ['svg'],
         success: (res) => {
-          if (epoch !== (this as any).ownerEpoch || (this as any).detached) return
+          if (epoch !== this.ownerEpoch || this.detached) return
           const accepted: ReferenceImage[] = []
           let error = ''
           res.tempFiles.forEach((file, index) => {
-            const path = String(file.path || '')
-            const size = Number(file.size || 0)
-            const filename = sanitizeLocalFilename(String(file.name || ''), path, accepted.length + this.data.referenceImages.length + 1, 'image/svg+xml')
-            const mimeType = normalizeReferenceFileMimeType('image/svg+xml', filename)
-            if (!path || mimeType !== 'image/svg+xml') {
-              error = '请选择 .svg 文件。'
-              return
-            }
-            if (!size || size > this.activeReferencePolicy().platform.maxSvgBytes) {
-              error = `单张参考图不能超过 ${this.activeReferencePolicy().platform.maxSvgBytes / 1024 / 1024}MiB。`
-              return
-            }
-            accepted.push(buildReferenceImage({
-              id: `${Date.now()}-svg-${index}-${Math.random().toString(36).slice(2, 8)}`,
-              path,
-              filename,
-              mimeType,
-              size,
-            }))
+            const picked = acceptSvg(file, index, accepted.length + this.data.referenceImages.length + 1, this.activeReferencePolicy().platform.maxSvgBytes)
+            if (picked.image) accepted.push(picked.image)
+            else error = picked.error
           })
 
           this.appendReferenceImages(accepted, error)
@@ -801,35 +439,25 @@ Component({
       })
     },
 
-    appendReferenceImages(accepted: ReferenceImage[], error: string) {
-      if (accepted.length) {
-        const referenceImages = [...this.data.referenceImages, ...accepted].slice(0, this.activeReferencePolicy().platform.maxCount)
-        this.setData({
-          referenceImages,
-          referenceImageCount: referenceImages.length,
-          referenceCanAddImage: referenceImages.length < this.activeReferencePolicy().platform.maxCount,
-          referenceUploadError: error,
-        })
-        this.refreshReferenceModeState()
-        this.refreshRetrievalState()
-        this.refreshCanSubmit()
-      } else if (error) {
-        this.setData({ referenceUploadError: error })
-      }
-    },
-
-    removeReferenceImage(event: WechatMiniprogram.TouchEvent) {
-      const id = String(event.currentTarget.dataset.id || '')
-      const referenceImages = this.data.referenceImages.filter((image) => image.id !== id)
+    setReferenceImages(referenceImages: ReferenceImage[], referenceUploadError: string) {
       this.setData({
         referenceImages,
-        referenceImageCount: referenceImages.length,
         referenceCanAddImage: referenceImages.length < this.activeReferencePolicy().platform.maxCount,
-        referenceUploadError: '',
+        referenceUploadError,
       })
       this.refreshReferenceModeState()
       this.refreshRetrievalState()
       this.refreshCanSubmit()
+    },
+
+    appendReferenceImages(accepted: ReferenceImage[], error: string) {
+      if (accepted.length) this.setReferenceImages([...this.data.referenceImages, ...accepted].slice(0, this.activeReferencePolicy().platform.maxCount), error)
+      else if (error) this.setData({ referenceUploadError: error })
+    },
+
+    removeReferenceImage(event: WechatMiniprogram.TouchEvent) {
+      const id = String(event.currentTarget.dataset.id || '')
+      this.setReferenceImages(this.data.referenceImages.filter((image) => image.id !== id), '')
     },
 
     previewReferenceImage(event: WechatMiniprogram.TouchEvent) {
@@ -858,33 +486,28 @@ Component({
     activeReferencePolicy() {
       const settings = this.data.settings as GenerationSettings
       const mode = this.data.referenceNeedsVisionModel ? 'vision' : 'main'
-      const registry: any = getModelRegistryState().registry
-      return activeReferenceUploadPolicy(registry?.referenceUpload, settings.modelRoutes?.[mode])
+      return activeReferenceUploadPolicy(getModelRegistryState().registry?.referenceUpload, settings.modelRoutes?.[mode])
     },
 
     refreshReferenceModeState() {
       const settings = this.data.settings as GenerationSettings
-      const mainRoute = settings.modelRoutes?.main
-      const mainEntry = mainRoute && this.data.registryReady
-        ? findRegistryModel(getModelRegistryState().registry, mainRoute.accessProvider, mainRoute.modelId)
-        : null
-      const mainCanRead = Boolean(mainEntry && (mainEntry.inputModalities.includes('image') || mainEntry.capabilities.referenceImages === true))
+      const hasReferenceImages = this.data.referenceImages.length > 0
       const modeState = buildReferenceModeState({
-        hasReferenceImages: this.data.referenceImages.length > 0,
+        hasReferenceImages,
         isAdvancedMode: this.data.isAdvancedMode,
         requestedMode: this.data.referenceImageMode,
-        mainModelCanRead: mainCanRead,
+        mainModelCanRead: mainModelReadsImages(this.data.registryReady ? getModelRegistryState().registry : null, settings),
       })
       this.setData({
         referenceModeCanSubmit: modeState.referenceModeCanSubmit,
-        referenceModeNote: this.data.referenceImages.length ? modeState.referenceModeNote : '',
-        shouldShowReferenceModeSelector: this.data.referenceImages.length > 0 && modeState.shouldShowReferenceModeSelector,
+        referenceModeNote: hasReferenceImages ? modeState.referenceModeNote : '',
+        shouldShowReferenceModeSelector: hasReferenceImages && modeState.shouldShowReferenceModeSelector,
         canSelectMainModelDirect: modeState.canSelectMainModelDirect,
         referenceNeedsVisionModel: modeState.needsVisionModel,
       })
       const policy = this.activeReferencePolicy()
       this.setData({
-        referenceSummary: `PNG / JPG / WebP / SVG · 最多 ${policy.maxCount} 张 · 单张 ${referenceBytesLabel(policy.platform.maxBytes)}（SVG ${referenceBytesLabel(policy.platform.maxSvgBytes)}）· 合计 ${referenceBytesLabel(policy.platform.maxTotalBytes)}`,
+        referenceSummary: referenceSummary(policy),
         referenceLimitHint: referencePolicyHint(policy),
         referenceProcessingHint: referenceProcessingHint(policy),
         referenceSelectionIssue: referenceUploadSelectionError(this.data.referenceImages, policy),
@@ -895,10 +518,10 @@ Component({
       if (!this.data.referenceImages.length) return []
       const issue = referenceUploadSelectionError(this.data.referenceImages, this.activeReferencePolicy())
       if (issue) throw new Error(issue)
-      const epoch = (this as any).ownerEpoch
+      const epoch = this.ownerEpoch
       const owner = getCurrentUser()?.id || ''
-      const sameOwner = () => owner === (getCurrentUser()?.id || '') && epoch === (this as any).ownerEpoch
-      const check = () => { if (!sameOwner() || (this as any).detached) throw new Error('账号已切换，已停止本次上传。') }
+      const sameOwner = () => owner === (getCurrentUser()?.id || '') && epoch === this.ownerEpoch
+      const check = () => { if (!sameOwner() || this.detached) throw new Error('账号已切换，已停止本次上传。') }
       const references = [...this.data.referenceImages]
 
       this.setData({
@@ -909,17 +532,8 @@ Component({
 
       let preparedUploads: ReferenceUpload[] = []
       try {
-        const files = references.map((image) => ({
-          clientId: `${image.id}:original`,
-          role: 'original',
-          filename: image.filename,
-          mimeType: image.mimeType,
-          size: image.size,
-        }))
-        const prepared = await requestJson<{ uploads?: ReferenceUpload[] }>({
-          action: 'prepareReferenceUpload',
-          files,
-        })
+        const files = references.map((image) => ({ clientId: `${image.id}:original`, role: 'original', filename: image.filename, mimeType: image.mimeType, size: image.size }))
+        const prepared = await requestJson<{ uploads?: ReferenceUpload[] }>({ action: 'prepareReferenceUpload', files })
         preparedUploads = prepared.uploads || []
         check()
         const uploadMap = new Map(preparedUploads.map((upload) => [upload.clientId, upload]))
@@ -935,13 +549,7 @@ Component({
         const uploaded = references.map((image) => {
           const upload = uploadMap.get(`${image.id}:original`)
           if (!upload) throw new Error('参考图上传结果缺少原图记录。')
-          return {
-            filename: image.filename,
-            mimeType: image.mimeType,
-            size: image.size,
-            objectKey: upload.objectKey,
-            uploadToken: upload.uploadToken,
-          }
+          return { filename: image.filename, mimeType: image.mimeType, size: image.size, objectKey: upload.objectKey, uploadToken: upload.uploadToken }
         })
         await requestJson({ action: 'finalizeReferenceUpload', uploads: uploaded })
         check()
@@ -981,8 +589,8 @@ Component({
     async submitJob() {
       if (!this.data.canSubmit || this.data.isSubmitting || this.data.isInspectingReferences) return
       if (!getCurrentUser()) { this.openAuthPanel(); return }
-      const epoch = (this as any).ownerEpoch
-      const current = () => epoch === (this as any).ownerEpoch && !(this as any).detached
+      const epoch = this.ownerEpoch
+      const current = () => epoch === this.ownerEpoch && !this.detached
 
       // 生产目录是每次付费任务的唯一真相。提交前强制重新读取，失败时在任何上传或任务写入前停止。
       this.setData({ isSubmitting: true, error: '' })
@@ -1009,13 +617,6 @@ Component({
         this.setData({ isSubmitting: false, error: '当前型号仅支持图像编辑，请在精修中使用或更换生图模型。' })
         return
       }
-      const category = INFOGRAPHIC_CATEGORIES[this.data.categoryIndex] || INFOGRAPHIC_CATEGORIES[0]
-      const mainRoute = settings.modelRoutes.main
-      const mainEntry = findRegistryModel(registry, mainRoute.accessProvider, mainRoute.modelId)
-      const mainCanRead = Boolean(mainEntry && (mainEntry.inputModalities.includes('image') || mainEntry.capabilities.referenceImages === true))
-      const activeReferenceImageMode: ReferenceImageMode = settings.configurationMode === 'advanced'
-        ? this.data.referenceImageMode
-        : defaultReferenceImageMode(mainCanRead)
       this.setData({
         isSubmitting: true,
         error: '',
@@ -1029,31 +630,7 @@ Component({
       const finishLoading = () => { if (loadingShown) { loadingShown = false; wx.hideLoading() } }
       try {
         // Validate the complete selection before creating any upload. Replace descriptors with server-issued ones below.
-        const uploadedReferenceImages = this.data.referenceImages.map(image => ({ filename: image.filename, mimeType: image.mimeType, size: image.size, objectKey: '', uploadToken: '' }))
-        const payload = buildCreateJobPayload({
-          configurationMode: settings.configurationMode,
-          providerRegions: settings.providerRegions,
-          provider: mainRoute.accessProvider as ProviderId,
-          registry,
-          modelRoutes: settings.modelRoutes,
-          apiKeys: getApiKeys(),
-          categoryId: category.id,
-          categoryLabel: category.label,
-          methodContent: this.data.methodContent,
-          caption: this.data.caption,
-          negativePrompt: this.data.negativePrompt,
-          outputFormat: settings.outputFormat,
-          imageSize: settings.imageSize as ImageSize,
-          referenceImageMode: activeReferenceImageMode,
-          uploadedReferenceImages,
-          pipelineMode: settings.pipelineMode,
-          retrievalSetting: settings.retrievalSetting as RetrievalSetting,
-          manualReferenceIds: this.data.manualReferenceIds,
-          aspectRatio: settings.aspectRatio,
-          numCandidates: settings.numCandidates,
-          maxCriticRounds: settings.maxCriticRounds,
-        })
-
+        const payload = createJobPayload(registry, settings, getApiKeys(), this.data)
         payload.referenceImages = await this.uploadReferencesForJob()
         if (!current()) return
         const data = await requestJson<{ jobId?: string; id?: string; status?: string }>(payload)
@@ -1069,7 +646,7 @@ Component({
         finishLoading()
         wx.showToast({ title: '任务已提交', icon: 'success' })
         // 提交等待期间用户可能已切到别的 tab：隐藏时不起 timer，回到本页由 pageLifetimes.show 恢复
-        if ((this as any).isPageVisible !== false) {
+        if (this.isPageVisible !== false) {
           this.startPolling(jobId)
         }
       } catch (error) {
@@ -1086,17 +663,18 @@ Component({
     },
 
     async loadJob(jobId: string) {
-      const epoch = (this as any).ownerEpoch
+      const epoch = this.ownerEpoch
       const key = `${epoch}:${jobId}`
-      if ((this as any).pollingRequest === key) return
-      ;(this as any).pollingRequest = key
+      if (this.pollingRequest === key) return
+      this.pollingRequest = key
+      const stale = () => jobId !== this.data.currentJobId || epoch !== this.ownerEpoch || this.detached
       try {
         const data = await requestJson<{ job?: unknown }>({
           action: 'getJob',
           jobId,
         })
         // 在途响应可能晚于新任务提交落地：只接受当前任务的响应，避免旧任务覆盖状态/误停新轮询
-        if (jobId !== this.data.currentJobId || epoch !== (this as any).ownerEpoch || (this as any).detached) return
+        if (stale()) return
         const job = normalizeJob(data.job)
         this.setData({
           job: toCurrentJobSummary(job),
@@ -1110,24 +688,22 @@ Component({
           this.stopPolling()
         }
       } catch (error) {
-        if (jobId !== this.data.currentJobId || epoch !== (this as any).ownerEpoch || (this as any).detached) return
+        if (stale()) return
         this.setData({ error: formatError(error) })
-      } finally { if ((this as any).pollingRequest === key) (this as any).pollingRequest = undefined }
+      } finally { if (this.pollingRequest === key) this.pollingRequest = undefined }
     },
 
     startPolling(jobId: string) {
       this.stopPolling()
       this.loadJob(jobId)
-      const timer = setInterval(() => {
+      this.pollingTimer = setInterval(() => {
         this.loadJob(jobId)
       }, 3000)
-      ;(this as any).pollingTimer = timer
     },
 
     stopPolling() {
-      const timer = (this as any).pollingTimer as number | undefined
-      if (timer) clearInterval(timer)
-      ;(this as any).pollingTimer = undefined
+      if (this.pollingTimer) clearInterval(this.pollingTimer)
+      this.pollingTimer = undefined
     },
 
     previewImage(event: WechatMiniprogram.TouchEvent) {
@@ -1156,11 +732,6 @@ Component({
       saveImageToAlbum(url)
     },
 
-    copyJobId() {
-      if (!this.data.currentJobId) return
-      wx.setClipboardData({ data: this.data.currentJobId })
-    },
-
     openJobDetail() {
       if (!this.data.currentJobId) return
       wx.navigateTo({ url: `/pages/job-detail/job-detail?jobId=${this.data.currentJobId}` })
@@ -1178,47 +749,20 @@ Component({
       this.setData({ settingsPurpose: 'optimize', showGenerationSettings: true, apiKeysForSheet: getApiKeys(), settingsExecutionRoles: ['main'] })
     },
     refreshCanSubmit() {
-      this.setData({ optimizationInputs: { methodContent: this.data.methodContent, caption: this.data.caption, negativePrompt: this.data.negativePrompt } })
-      const settings = this.data.settings as GenerationSettings
-      if (!this.data.registryReady || !settings.modelRoutes) {
+      const data = this.data
+      this.setData({ optimizationInputs: { methodContent: data.methodContent, caption: data.caption, negativePrompt: data.negativePrompt } })
+      const settings = data.settings as GenerationSettings
+      if (!data.registryReady || !settings.modelRoutes) {
         this.setData({ canSubmit: false, submitHint: '模型目录尚未就绪，请重试读取目录。', missingCredentialProvider: '' })
         return
       }
-      const hasManualReferences =
-        settings.configurationMode !== 'advanced' ||
-        this.data.referenceImages.length > 0 ||
-        settings.retrievalSetting !== 'manual' ||
-        this.data.manualReferenceIds.length > 0
-      const category = INFOGRAPHIC_CATEGORIES[this.data.categoryIndex] || INFOGRAPHIC_CATEGORIES[0]
-      const roles = requiredCreateRouteRoles({
-        modelRoutes: settings.modelRoutes,
-        imageRefineMode: findRegistryModel(getModelRegistryState().registry, settings.modelRoutes.image.accessProvider, settings.modelRoutes.image.modelId)?.capabilities.imageEditMode,
-        outputFormat: settings.outputFormat,
-        taskName: category.id === PLOT_CATEGORY_ID ? 'plot' : 'diagram',
-        pipelineMode: settings.pipelineMode,
-        retrievalSetting: settings.retrievalSetting,
-        imageSize: settings.imageSize,
-        referenceImages: this.data.referenceImages,
-        referenceImageMode: this.data.referenceImageMode,
-      }, settings.maxCriticRounds)
+      const roles = executionRoles(getModelRegistryState().registry, settings, data)
       const apiKeys = selectRegionApiKeys(getApiKeys(), settings.providerRegions)
       const missingProviders = uniqueProvidersForRoles(settings.modelRoutes, roles).filter(provider => provider === 'tokendance' ? !hasTokenDanceConnection() : !apiKeys[provider]?.trim())
-      const hasRequiredKeys = missingProviders.length === 0
-      const canSubmit = Boolean(
-        hasRequiredKeys &&
-          this.data.methodContent.trim().length >= 20 &&
-          this.data.caption.trim().length >= 3 &&
-          this.data.negativePrompt.length <= 1000 &&
-          (settings.outputFormat === 'svg' || Boolean(settings.imageSize)) &&
-          hasManualReferences &&
-          this.data.referenceModeCanSubmit &&
-          !this.data.referenceSelectionIssue &&
-          !this.data.isUploadingReferences &&
-          !this.data.isInspectingReferences &&
-          !this.data.isSubmitting && !this.data.optimizationBusy,
-      )
-      const submitHint = missingProviders.length ? missingProviders.map(provider => (MODEL_CHANNEL_LABELS[provider] || provider) + (provider === 'tokendance' ? ' 未连接账户授权' : ' 缺少 API Key')).join('；') : !hasManualReferences ? '请至少选择一个手动参考案例。' : this.data.methodContent.trim().length < 20 ? '请填写至少 20 字研究方法。' : this.data.caption.trim().length < 3 ? '请填写至少 3 字目标图注。' : this.data.referenceSelectionIssue || (!this.data.referenceModeCanSubmit ? '请检查参考图处理方式。' : '请等待当前操作完成，并检查输出参数。')
-      this.setData({ canSubmit, submitHint, missingCredentialProvider: missingProviders[0] || '' })
+      this.setData(submitState(settings, missingProviders, {
+        ...data,
+        busy: data.isUploadingReferences || data.isInspectingReferences || data.isSubmitting || data.optimizationBusy,
+      }))
     },
 
     onOptimizerVisibility(event: WechatMiniprogram.CustomEvent<{open:boolean}>) { this.setData({optimizationOpen:event.detail.open}) },
@@ -1238,11 +782,6 @@ Component({
       this.setData({ showAuthPanel: false })
     },
 
-    async signOut() {
-      await sessionSignOut()
-      wx.showToast({ title: '已退出', icon: 'success' })
-    },
-
     openFeedbackPanel() {
       this.setData({ showFeedbackPanel: true })
     },
@@ -1256,40 +795,3 @@ Component({
     },
   },
 })
-
-function defaultGenerationSettings(registry: ModelRegistry): GenerationSettings {
-  const simpleProvider: ModelProviderId = registry.providers.tokendance ? 'tokendance' : 'bailian'
-  const routes = providerDefaultRoutes(simpleProvider, registry)
-  if (simpleProvider === 'tokendance' && registry.providers.tokendance?.models.some(model => model.id === 'seedream-5.0-pro' && model.selectable && model.roles.includes('image'))) routes.image = { accessProvider: simpleProvider, modelId: 'seedream-5.0-pro' }
-  const resolutions = findRegistryModel(registry, routes.image.accessProvider, routes.image.modelId)?.capabilities.resolutions as string[] | undefined
-  return {
-    configurationMode: 'simple',
-    simpleProvider,
-    modelRoutes: routes,
-    outputFormat: 'png',
-    imageSize: resolutions?.includes('1K') ? '1K' : resolutions?.[0] || '',
-    aspectRatio: 'auto',
-    pipelineMode: 'planner_critic',
-    retrievalSetting: 'none',
-    numCandidates: 1,
-    maxCriticRounds: 1,
-  }
-}
-
-function formatSettingsSummary(settings: GenerationSettings): string {
-  const routes = settings.modelRoutes
-  const registry = getModelRegistryState().registry
-  const label = (role: 'main' | 'image' | 'vision') => findRegistryModel(registry, routes[role].accessProvider, routes[role].modelId)?.label || routes[role].modelId
-  const textRoute = routes.main.accessProvider === routes.vision.accessProvider && routes.main.modelId === routes.vision.modelId ? `主 / 识图 ${label('main')}` : `主 ${label('main')} · 识图 ${label('vision')}`
-  return `图像 ${label('image')} · ${textRoute}`
-}
-
-function formatSettingsSummaryDetails(settings: GenerationSettings): string[] {
-  const pipelineLabels: Record<string, string> = { planner_critic: '规划器 + 评审器', full: '完整流程', vanilla: '基础生成' }
-  const retrievalLabels: Record<string, string> = { none: '不检索', auto: '自动检索', random: '随机参考', manual: '手动参考' }
-  return [
-    `${settings.aspectRatio === 'auto' ? '自动比例' : settings.aspectRatio} · ${settings.outputFormat.toUpperCase()}${settings.outputFormat === 'png' ? ` · ${resolutionLabel(settings.imageSize)}` : ''}`,
-    `${pipelineLabels[settings.pipelineMode] || settings.pipelineMode} · ${retrievalLabels[settings.retrievalSetting] || settings.retrievalSetting}`,
-    `${settings.numCandidates} 张候选 · ${settings.maxCriticRounds} 轮评审`,
-  ]
-}

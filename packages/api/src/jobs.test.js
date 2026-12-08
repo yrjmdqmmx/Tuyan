@@ -741,7 +741,10 @@ test('admin and user task normalization retain both platform aliases without bac
 test('unsupported transport fails before a network request', async () => {
   const fetchMock = mockJsonFetch(() => ({ body: {} }));
   try {
-    for (const backendMode of ['fastapi', 'laf', 'direct']) await assert.rejects(createJobRequest('https://retired.example', { backendMode }, {}), /认证网关/);
+    for (const backendMode of ['fastapi', 'laf', 'direct']) {
+      await assert.rejects(createJobRequest('https://retired.example', { backendMode }, {}), /认证网关/);
+      await assert.rejects(userJobsRequest('https://retired.example', { backendMode }), /登录网关/);
+    }
     assert.equal(fetchMock.calls.length, 0);
   } finally { fetchMock.restore(); }
 });

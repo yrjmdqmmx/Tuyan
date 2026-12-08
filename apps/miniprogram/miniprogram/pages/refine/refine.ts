@@ -43,35 +43,35 @@ Component({
   },
   lifetimes: {
     attached() {
-      ;(this as any).ownerId = getCurrentUser()?.id || ''
-      ;(this as any).ownerEpoch = 0
-      ;(this as any).visible = true
-      ;(this as any).unsubscribeRegistry = subscribeModelRegistry((state) => this.applyRegistryState(state))
-      ;(this as any).unsubscribeSession = subscribeSession((user) => {
-        if ((this as any).ownerId !== (user?.id || '')) {
-          ;(this as any).ownerEpoch++
-          ;(this as any).ownerId = user?.id || ''
+      this.ownerId = getCurrentUser()?.id || ''
+      this.ownerEpoch = 0
+      this.visible = true
+      this.unsubscribeRegistry = subscribeModelRegistry((state) => this.applyRegistryState(state))
+      this.unsubscribeSession = subscribeSession((user) => {
+        if (this.ownerId !== (user?.id || '')) {
+          this.ownerEpoch++
+          this.ownerId = user?.id || ''
           this.stopPolling(); this.resetUpload()
           this.setData({ sourceOptions: [], source: null, currentJobId: '', job: null, error: '', instruction: '', isSubmitting: false, apiKeysForSheet: {}, showSettings: false })
         }
         this.setData({ isLoggedIn: Boolean(user), isAuthChecking: false })
         this.loadSources()
-        if (user && (this as any).visible) void refreshTokenDanceConnection().then(() => this.refreshCanSubmit())
+        if (user && this.visible) void refreshTokenDanceConnection().then(() => this.refreshCanSubmit())
       })
       this.setData({ isLoggedIn: Boolean(getCurrentUser()), isAuthChecking: !isSessionChecked() })
       void loadModelRegistry()
       this.loadSources()
     },
     detached() {
-      const registry = (this as any).unsubscribeRegistry as (() => void) | undefined; if (registry) registry()
-      const session = (this as any).unsubscribeSession as (() => void) | undefined; if (session) session()
-      ;(this as any).detached = true
+      const registry = this.unsubscribeRegistry as (() => void) | undefined; if (registry) registry()
+      const session = this.unsubscribeSession as (() => void) | undefined; if (session) session()
+      this.detached = true
       this.stopPolling(); this.resetUpload()
     },
   },
   pageLifetimes: {
-    show() { rememberWorkPage('/pages/refine/refine'); void refreshTokenDanceConnection().then(() => this.refreshCanSubmit()); (this as any).visible = true; this.loadSources(); if (this.data.currentJobId && !['succeeded', 'failed'].includes(this.data.job?.status || '')) this.startPolling(this.data.currentJobId) },
-    hide() { (this as any).visible = false; this.stopPolling() },
+    show() { rememberWorkPage('/pages/refine/refine'); void refreshTokenDanceConnection().then(() => this.refreshCanSubmit()); this.visible = true; this.loadSources(); if (this.data.currentJobId && !['succeeded', 'failed'].includes(this.data.job?.status || '')) this.startPolling(this.data.currentJobId) },
+    hide() { this.visible = false; this.stopPolling() },
   },
   methods: {
     openTokenDance,
@@ -87,8 +87,8 @@ Component({
     async retryRegistry() { await loadModelRegistry(true) },
     async loadSources() {
       const owner = getCurrentUser()?.id || ''
-      const epoch = (this as any).ownerEpoch
-      const sequence = (this as any).sourcesSequence = Number((this as any).sourcesSequence || 0) + 1
+      const epoch = this.ownerEpoch
+      const sequence = this.sourcesSequence = Number(this.sourcesSequence || 0) + 1
       let jobs = readLocalJobs()
       if (this.data.isLoggedIn) {
         try {
@@ -97,7 +97,7 @@ Component({
           const known = new Set(jobs.map((job) => job.id)); jobs = [...jobs, ...accountJobs.filter((job) => !known.has(job.id))]
         } catch { /* 本机来源仍可用 */ }
       }
-      if (owner !== (getCurrentUser()?.id || '') || epoch !== (this as any).ownerEpoch || sequence !== (this as any).sourcesSequence || (this as any).detached) return
+      if (owner !== (getCurrentUser()?.id || '') || epoch !== this.ownerEpoch || sequence !== this.sourcesSequence || this.detached) return
       const sourceOptions = jobs.flatMap((job) => job.result_images.filter(image => image.can_preview).map((image, index) => sourceOption(job, image, index))).filter((item) => Boolean(item.url || item.objectKey))
       const previous = this.data.source
       const sourceIndex = Math.max(0, sourceOptions.findIndex((item) => item.jobId === previous?.jobId && item.objectKey === previous?.objectKey))
@@ -110,10 +110,10 @@ Component({
     onOptimizationApply(event: WechatMiniprogram.CustomEvent<{ target: string; value: string }>) { if (event.detail.target === 'editInstruction') { this.setData({ instruction: event.detail.value, optimizationInputs: { editInstruction: event.detail.value } }); this.refreshCanSubmit() } },
     openOptimizationSettings() { this.setData({ settingsPurpose: 'optimize', showSettings: true, apiKeysForSheet: getApiKeys(), settingsExecutionRoles: ['main'] }) },
     resetUpload() {
-      ;(this as any).inspectionSequence = Number((this as any).inspectionSequence || 0) + 1
-      ;(this as any).uploadSequence = Number((this as any).uploadSequence || 0) + 1
-      ;(this as any).uploadTask?.abort?.(); (this as any).uploadTask = undefined
-      void (this as any).uploadCleanup?.(); (this as any).uploadCleanup = undefined; (this as any).uploadFile = undefined
+      this.inspectionSequence = Number(this.inspectionSequence || 0) + 1
+      this.uploadSequence = Number(this.uploadSequence || 0) + 1
+      this.uploadTask?.abort?.(); this.uploadTask = undefined
+      void this.uploadCleanup?.(); this.uploadCleanup = undefined; this.uploadFile = undefined
       this.setData({ uploadBusy: false, uploadStage: '', uploadError: '', canRetryUpload: false })
     },
     removeSource() { this.resetUpload(); this.setData({ source: null }); this.refreshCanSubmit() },
@@ -130,9 +130,9 @@ Component({
       } })
     },
     async inspectSourceFile(path: string, size: number, filename?: string) {
-      const epoch = (this as any).ownerEpoch
-      const inspection = (this as any).inspectionSequence = Number((this as any).inspectionSequence || 0) + 1
-      const current = () => epoch === (this as any).ownerEpoch && inspection === (this as any).inspectionSequence && !(this as any).detached
+      const epoch = this.ownerEpoch
+      const inspection = this.inspectionSequence = Number(this.inspectionSequence || 0) + 1
+      const current = () => epoch === this.ownerEpoch && inspection === this.inspectionSequence && !this.detached
       this.setData({ uploadBusy: true, uploadStage: '检查原图尺寸', uploadError: '' }); this.refreshCanSubmit()
       try {
         const info = await new Promise<WechatMiniprogram.GetImageInfoSuccessCallbackResult>((resolve, reject) => wx.getImageInfo({ src: path, success: resolve, fail: reject }))
@@ -147,12 +147,12 @@ Component({
     },
     async uploadSource(file: RefineFile) {
       this.resetUpload()
-      const sequence = (this as any).uploadSequence
-      const epoch = (this as any).ownerEpoch
+      const sequence = this.uploadSequence
+      const epoch = this.ownerEpoch
       const owner = getCurrentUser()?.id || ''
-      const sameOwner = () => Boolean(owner && owner === (getCurrentUser()?.id || '') && epoch === (this as any).ownerEpoch)
-      const isCurrent = () => sameOwner() && sequence === (this as any).uploadSequence && !(this as any).detached
-      ;(this as any).uploadFile = file
+      const sameOwner = () => Boolean(owner && owner === (getCurrentUser()?.id || '') && epoch === this.ownerEpoch)
+      const isCurrent = () => sameOwner() && sequence === this.uploadSequence && !this.detached
+      this.uploadFile = file
       this.setData({ source: null, uploadBusy: true, uploadError: '', canRetryUpload: false })
       this.refreshCanSubmit()
       try {
@@ -160,15 +160,15 @@ Component({
           limits: getModelRegistryState().registry?.refineUpload, route: (this.data.settings as RefineSettings).modelRoutes.image,
           isCurrent, canCleanup: sameOwner,
           onStage: stage => { if (isCurrent()) this.setData({ uploadStage: { preparing: '准备上传', uploading: '正在上传原图', checking: '校验图片', ready: '原图已就绪' }[stage] }) },
-          put: (path, url, mime, expiresAt) => uploadReferenceFile(path, url, mime, expiresAt, task => { if (isCurrent()) (this as any).uploadTask = task; else task.abort?.() }),
+          put: (path, url, mime, expiresAt) => uploadReferenceFile(path, url, mime, expiresAt, task => { if (isCurrent()) this.uploadTask = task; else task.abort?.() }),
         })
         if (!isCurrent()) { await result.cleanup(); return }
-        ;(this as any).uploadCleanup = result.cleanup
+        this.uploadCleanup = result.cleanup
         this.setData({ source: { ...result.source, jobId: '', label: result.source.filename } })
       } catch (error) { if (isCurrent()) this.setData({ uploadError: formatError(error), canRetryUpload: true, uploadStage: '上传未完成' }) }
-      finally { if (isCurrent()) { (this as any).uploadTask = undefined; this.setData({ uploadBusy: false }); this.refreshCanSubmit() } }
+      finally { if (isCurrent()) { this.uploadTask = undefined; this.setData({ uploadBusy: false }); this.refreshCanSubmit() } }
     },
-    retryUpload() { const file = (this as any).uploadFile as RefineFile | undefined; if (file && !this.data.uploadBusy) void this.uploadSource(file) },
+    retryUpload() { const file = this.uploadFile as RefineFile | undefined; if (file && !this.data.uploadBusy) void this.uploadSource(file) },
     selectRatio(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
       const index = this.data.ratioOptions.findIndex(item => item.value === event.detail.value)
       if (index >= 0) this.onRatioChange({ detail: { value: String(index) } } as WechatMiniprogram.PickerChange)
@@ -230,13 +230,13 @@ Component({
     },
     async submitRefine() {
       if (!this.data.canSubmit || this.data.isSubmitting || !this.data.source) return
-      const epoch = (this as any).ownerEpoch
+      const epoch = this.ownerEpoch
       const source = this.data.source
       this.setData({ isSubmitting: true, error: '', currentJobId: '', job: null })
       this.stopPolling()
       const registryState = await loadModelRegistry(true)
       const registry = registryState.registry
-      if (epoch !== (this as any).ownerEpoch || (this as any).detached) return
+      if (epoch !== this.ownerEpoch || this.detached) return
       if (!registry) {
         this.setData({ isSubmitting: false, error: '模型目录不可用，已禁止精修任务。' })
         this.refreshCanSubmit()
@@ -250,20 +250,20 @@ Component({
         }
         const payload = buildRefineJobPayload({ providerRegions: settings.providerRegions, configurationMode: settings.configurationMode, modelRoutes: settings.modelRoutes, registry, apiKeys: getApiKeys(), source, editInstruction: this.data.instruction, aspectRatio: settings.aspectRatio, imageSize: settings.imageSize, refineMode: this.data.refineMode === 'direct-edit' ? 'direct-edit' : 'analyze-redraw' })
         const response = await requestJson<{ jobId?: string; id?: string }>(payload)
-        if (epoch !== (this as any).ownerEpoch || (this as any).detached) return
+        if (epoch !== this.ownerEpoch || this.detached) return
         // The accepted task owns the uploaded object now; removal must not abort it.
-        if (source.uploaded) { (this as any).uploadCleanup = undefined; (this as any).uploadFile = undefined; this.setData({ source: null, uploadStage: '' }) }
+        if (source.uploaded) { this.uploadCleanup = undefined; this.uploadFile = undefined; this.setData({ source: null, uploadStage: '' }) }
         const jobId = response.jobId || response.id || ''; if (!jobId) throw new Error('后端没有返回精修任务 ID')
-        this.setData({ currentJobId: jobId }); if ((this as any).visible !== false) this.startPolling(jobId); wx.showToast({ title: '精修已提交', icon: 'success' })
-      } catch (error) { if (epoch === (this as any).ownerEpoch) this.setData({ error: formatError(error) }) }
-      finally { if (epoch === (this as any).ownerEpoch) { this.setData({ isSubmitting: false }); this.refreshCanSubmit() } }
+        this.setData({ currentJobId: jobId }); if (this.visible !== false) this.startPolling(jobId); wx.showToast({ title: '精修已提交', icon: 'success' })
+      } catch (error) { if (epoch === this.ownerEpoch) this.setData({ error: formatError(error) }) }
+      finally { if (epoch === this.ownerEpoch) { this.setData({ isSubmitting: false }); this.refreshCanSubmit() } }
     },
     async loadJob(jobId: string) {
-      const epoch = (this as any).ownerEpoch
+      const epoch = this.ownerEpoch
       const key = `${epoch}:${jobId}`
-      if ((this as any).pollingRequest === key) return
-      ;(this as any).pollingRequest = key
-      const current = () => epoch === (this as any).ownerEpoch && jobId === this.data.currentJobId && !(this as any).detached
+      if (this.pollingRequest === key) return
+      this.pollingRequest = key
+      const current = () => epoch === this.ownerEpoch && jobId === this.data.currentJobId && !this.detached
       try {
         const response = await requestJson<{ job?: unknown }>({ action: 'getJob', jobId })
         if (!current()) return
@@ -271,15 +271,15 @@ Component({
         this.setData({ job, error: job.status === 'failed' ? formatError(job.business_code || job.error) : '' })
         if (job.status === 'succeeded' || job.status === 'failed') this.stopPolling()
       } catch (error) { if (current()) this.setData({ error: formatError(error) }) }
-      finally { if ((this as any).pollingRequest === key) (this as any).pollingRequest = undefined }
+      finally { if (this.pollingRequest === key) this.pollingRequest = undefined }
     },
     refreshCurrentJob() { if (this.data.currentJobId) void this.loadJob(this.data.currentJobId) },
     openJobDetail() { if (this.data.currentJobId) wx.navigateTo({ url: `/pages/job-detail/job-detail?jobId=${this.data.currentJobId}` }) },
     previewImage(event: WechatMiniprogram.TouchEvent) { const url = String(event.currentTarget.dataset.url || ''); if (url) wx.previewImage({ current: url, urls: this.data.job?.result_images.filter(image => image.can_preview).map(image => image.url) || [url] }) },
     saveImage(event: WechatMiniprogram.TouchEvent) { const url = String(event.currentTarget.dataset.url || ''); if (url) void saveImageToAlbum(url) },
     shareImage(event: WechatMiniprogram.TouchEvent) { const url = String(event.currentTarget.dataset.url || ''); if (url) void downloadShareFile(url) },
-    startPolling(jobId: string) { this.stopPolling(); void this.loadJob(jobId); (this as any).pollingTimer = setInterval(() => { void this.loadJob(jobId) }, 3000) },
-    stopPolling() { const timer = (this as any).pollingTimer as number | undefined; if (timer) clearInterval(timer); (this as any).pollingTimer = undefined },
+    startPolling(jobId: string) { this.stopPolling(); void this.loadJob(jobId); this.pollingTimer = setInterval(() => { void this.loadJob(jobId) }, 3000) },
+    stopPolling() { const timer = this.pollingTimer as number | undefined; if (timer) clearInterval(timer); this.pollingTimer = undefined },
     openAuthPanel() { this.setData({ showAuthPanel: true }) }, closeAuthPanel() { this.setData({ showAuthPanel: false }) }, onAuthed() { void refreshTokenDanceConnection().then(() => this.refreshCanSubmit()); this.setData({ showAuthPanel: false }); this.loadSources() },
     onShareAppMessage() { return { title: '图研Tuyan · 独立精修', path: '/pages/refine/refine' } },
   },

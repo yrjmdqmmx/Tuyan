@@ -315,7 +315,7 @@ function stabilizeRemoteUrl(url: string): string {
 }
 
 function userDataPath(): string {
-  const env = (wx as any).env
+  const env: { USER_DATA_PATH?: string } | undefined = wx.env
   return env && env.USER_DATA_PATH ? String(env.USER_DATA_PATH) : ''
 }
 

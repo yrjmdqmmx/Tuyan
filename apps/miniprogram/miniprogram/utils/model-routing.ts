@@ -7,12 +7,12 @@ export interface ModelRoute { accessProvider: string; modelId: string; custom?: 
 export type ModelRoutes = Record<ModelRole, ModelRoute>
 
 export function providerDefaultRoutes(provider: string, registry: ModelRegistry | { providers?: Record<string, { defaults?: Record<string, string> }> } | null): ModelRoutes {
-  const providers = registry?.providers as Record<string, { defaults?: Record<string, string> }> | undefined
+  const providers = registry?.providers as Record<string, { defaults?: Record<string, string>; models?: Array<{ id: string; selectable?: boolean; roles?: string[] }> }> | undefined
   const defaults = providers?.[provider]?.defaults
   if (!defaults?.main || !defaults.image || !defaults.vision) throw new Error('当前 API 渠道没有完整默认路由。')
   return {
     main: { accessProvider: provider, modelId: defaults.main },
-    image: { accessProvider: provider, modelId: provider === 'tokendance' && (providers?.[provider] as any)?.models?.some((model: any) => model.id === 'seedream-5.0-pro' && model.selectable && model.roles?.includes('image')) ? 'seedream-5.0-pro' : defaults.image },
+    image: { accessProvider: provider, modelId: provider === 'tokendance' && providers?.[provider]?.models?.some((model) => model.id === 'seedream-5.0-pro' && model.selectable && model.roles?.includes('image')) ? 'seedream-5.0-pro' : defaults.image },
     vision: { accessProvider: provider, modelId: defaults.vision },
   }
 }

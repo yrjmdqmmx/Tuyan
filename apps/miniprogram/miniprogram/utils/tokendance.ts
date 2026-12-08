@@ -36,7 +36,7 @@ export function openTokenDance() {
   if (typeof getCurrentPages === 'function') {
     const pages = getCurrentPages(), page = pages.slice(-1)[0]
     if (page && page.route !== 'pages/tokendance/tokendance') {
-      const jobId = (page as any).options?.jobId
+      const jobId = page.options?.jobId
       rememberWorkPage('/' + page.route + (page.route === 'pages/job-detail/job-detail' && jobId ? `?jobId=${encodeURIComponent(jobId)}` : ''))
     }
     const accountIndex = pages.findIndex(item => item.route === 'pages/tokendance/tokendance')

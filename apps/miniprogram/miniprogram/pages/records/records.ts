@@ -28,12 +28,12 @@ Component({
 
   lifetimes: {
     attached() {
-      ;(this as any).ownerId = getCurrentUser()?.id || ''
-      ;(this as any).requestSequence = 0
+      this.ownerId = getCurrentUser()?.id || ''
+      this.requestSequence = 0
       const unsubscribe = subscribeSession((user) => {
-        const changed = (this as any).ownerId !== (user?.id || '')
-        ;(this as any).ownerId = user?.id || ''
-        if (changed) { (this as any).requestSequence++; this.setData({ accountJobs: [], accountJobsError: '', accountJobsLoading: false, localJobs: readLocalJobs() }) }
+        const changed = this.ownerId !== (user?.id || '')
+        this.ownerId = user?.id || ''
+        if (changed) { this.requestSequence++; this.setData({ accountJobs: [], accountJobsError: '', accountJobsLoading: false, localJobs: readLocalJobs() }) }
         this.setData({
           isLoggedIn: Boolean(user),
           currentUserEmail: user ? user.email : '',
@@ -47,7 +47,7 @@ Component({
           this.setData({ accountJobs: [] })
         }
       })
-      ;(this as any).unsubscribeSession = unsubscribe
+      this.unsubscribeSession = unsubscribe
       const user = getCurrentUser()
       this.setData({
         isLoggedIn: Boolean(user),
@@ -57,8 +57,8 @@ Component({
       })
     },
     detached() {
-      ;(this as any).requestSequence++
-      const unsubscribe = (this as any).unsubscribeSession as (() => void) | undefined
+      this.requestSequence++
+      const unsubscribe = this.unsubscribeSession as (() => void) | undefined
       if (unsubscribe) unsubscribe()
     },
   },
@@ -78,16 +78,16 @@ Component({
       // 在途响应只对发起请求时的账号有效：登出/换号后丢弃，避免旧账号任务列表跨账号泄露
       const requestUser = getCurrentUser()
       const requestUserId = requestUser ? requestUser.id : ''
-      const sequence = (this as any).requestSequence = Number((this as any).requestSequence || 0) + 1
+      const sequence = this.requestSequence = Number(this.requestSequence || 0) + 1
       if (!options || !options.silent) {
         this.setData({ accountJobsLoading: true, accountJobsError: '' })
       }
       try {
         const data = await requestJson<{ jobs?: unknown[] }>({ action: 'myJobs', limit: 50 })
-        if ((getCurrentUser()?.id || '') !== requestUserId || sequence !== (this as any).requestSequence) return
-        const jobs = await hydrateRecordJobs((data.jobs || []).map(normalizeJob), () => (getCurrentUser()?.id || '') === requestUserId && sequence === (this as any).requestSequence)
+        if ((getCurrentUser()?.id || '') !== requestUserId || sequence !== this.requestSequence) return
+        const jobs = await hydrateRecordJobs((data.jobs || []).map(normalizeJob), () => (getCurrentUser()?.id || '') === requestUserId && sequence === this.requestSequence)
         const currentUser = getCurrentUser()
-        if ((currentUser ? currentUser.id : '') !== requestUserId || sequence !== (this as any).requestSequence) return
+        if ((currentUser ? currentUser.id : '') !== requestUserId || sequence !== this.requestSequence) return
         this.setData({
           accountJobs: jobs.map(toRecordJobSummary),
           accountJobsError: '',
@@ -95,7 +95,7 @@ Component({
         })
       } catch (error) {
         const currentUser = getCurrentUser()
-        if ((currentUser ? currentUser.id : '') !== requestUserId || sequence !== (this as any).requestSequence) return
+        if ((currentUser ? currentUser.id : '') !== requestUserId || sequence !== this.requestSequence) return
         this.setData({
           accountJobsError: formatError(error),
           accountJobsLoading: false,

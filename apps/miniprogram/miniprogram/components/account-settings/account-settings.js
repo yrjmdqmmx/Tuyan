@@ -67,7 +67,7 @@ Component({
                 }
             });
         },
-        detached() { var _a, _b; (_b = (_a = this).unsubscribeSecurity) === null || _b === void 0 ? void 0 : _b.call(_a); this.reset(); },
+        detached() { var _a; (_a = this.unsubscribeSecurity) === null || _a === void 0 ? void 0 : _a.call(this); this.reset(); },
     },
     methods: {
         noop() { },
@@ -164,7 +164,6 @@ Component({
             this.changePasswordCooldownTimer = undefined;
         },
         reset() {
-            ;
             this.securityOperationEpoch = Number(this.securityOperationEpoch || 0) + 1;
             this.clearResendCooldown();
             this.clearChangePasswordCooldown();

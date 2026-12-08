@@ -9,7 +9,6 @@ Component({
     lifetimes: {
         attached() {
             var _a;
-            ;
             this.epoch = 0;
             this.owner = ((_a = (0, session_1.getCurrentUser)()) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.unsubscribe = (0, session_1.subscribeSession)(user => {
@@ -22,7 +21,7 @@ Component({
                     void this.refresh();
             });
         },
-        detached() { var _a, _b; (_b = (_a = this).unsubscribe) === null || _b === void 0 ? void 0 : _b.call(_a); this.reset(); },
+        detached() { var _a; (_a = this.unsubscribe) === null || _a === void 0 ? void 0 : _a.call(this); this.reset(); },
     },
     pageLifetimes: {
         show() { this.visible = true; void this.refresh(); },
@@ -32,7 +31,6 @@ Component({
         current(epoch) { var _a; return epoch === this.epoch && (((_a = (0, session_1.getCurrentUser)()) === null || _a === void 0 ? void 0 : _a.id) || '') === this.owner; },
         clearCodes() { this.oneUseCode = ''; this.emailCode = ''; this.setData({ code: '', mailCode: '', hasCode: false, hasMailCode: false }); },
         reset() {
-            ;
             this.epoch = Number(this.epoch || 0) + 1;
             this.flow = undefined;
             clearInterval(this.timer);
@@ -53,8 +51,7 @@ Component({
                 if (valid())
                     this.setData({ loaded: true, error: error.message });
             }
-            if (valid() && ((_b = this.flow) === null || _b === void 0 ? void 0 : _b.expiresAt) <= Date.now()) {
-                ;
+            if (valid() && Number((_b = this.flow) === null || _b === void 0 ? void 0 : _b.expiresAt) <= Date.now()) {
                 this.flow = undefined;
                 this.clearCodes();
                 this.setData({ awaitingCode: false, notice: '授权链接已过期，请重新发起。' });

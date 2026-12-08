@@ -6,7 +6,7 @@ Component({
     value: { type: String, value: 'auto' },
     disabled: { type: Boolean, value: false },
   },
-  data: { expanded: false, visibleOptions: [] as any[], total: 0, hasMore: false },
+  data: { expanded: false, visibleOptions: [] as Array<Ratio & { auto: boolean; width: number; height: number }>, total: 0, hasMore: false },
   observers: { 'options, value, expanded'() { this.present() } },
   methods: {
     present() {

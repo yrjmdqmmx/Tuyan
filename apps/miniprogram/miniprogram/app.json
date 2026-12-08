@@ -4,18 +4,21 @@
     "pages/records/records",
     "pages/refine/refine",
     "pages/guide/guide",
-    "pages/job-detail/job-detail",
-    "pages/tokendance/tokendance",
-    "pages/watcha/watcha"
+    "pages/tokendance/tokendance"
   ],
+  "subPackages": [
+    { "root": "pages/job-detail", "name": "job-detail", "pages": ["job-detail"] },
+    { "root": "pages/watcha", "name": "watcha", "pages": ["watcha"] }
+  ],
+  "preloadRule": { "pages/records/records": { "network": "all", "packages": ["job-detail"] } },
   "window": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "图研Tuyan",
-    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarBackgroundColor": "#fffffb",
     "backgroundColor": "#f3f2ee"
   },
   "tabBar": {
-    "color": "#87827a",
+    "color": "#8a9089",
     "selectedColor": "#315f51",
     "backgroundColor": "#fffffb",
     "borderStyle": "black",

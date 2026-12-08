@@ -425,11 +425,6 @@ export async function userJobsRequest(apiBase, health) {
     const jobs = (data.jobs || []).map(normalizeJob);
     return { jobs };
   }
-  if (!shouldUseLaf(apiBase, health)) {
-    const data = await fetchJson(`${apiBase}/api/jobs?scope=mine&limit=50`);
-    const jobs = (data.jobs || []).map(normalizeJob);
-    return { jobs };
-  }
   throw new Error('任务记录需要先启用登录网关。');
 }
 

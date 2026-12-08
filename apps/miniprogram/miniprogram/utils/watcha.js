@@ -32,7 +32,8 @@ async function watchaRequest(action, body, isCurrent = () => true) {
             throw new Error('WATCHA_INVALID_RESPONSE');
         return result;
     }
-    catch (error) {
+    catch (caught) {
+        const error = caught;
         if (action === 'mini-status' && (error === null || error === void 0 ? void 0 : error.httpStatus) === 404) {
             const unavailable = new Error('当前网关尚未部署小程序观猹身份接续接口（404）。可继续使用邮箱登录；已连接的观猹消费授权不受此接口影响。');
             unavailable.code = 'WATCHA_MINI_NOT_DEPLOYED';

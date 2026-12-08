@@ -64,7 +64,7 @@ function shareLocalFile(filePath: string, fileName: string, fallbackUrl: string)
     wx.showToast({ title: '文件分享需在真机上使用', icon: 'none' })
   }
 
-  const shareFileMessage = (wx as any).shareFileMessage
+  const shareFileMessage = wx.shareFileMessage
   if (typeof shareFileMessage !== 'function') {
     fallback()
     return
