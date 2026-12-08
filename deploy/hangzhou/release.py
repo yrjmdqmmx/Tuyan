@@ -5,9 +5,11 @@ No git checkout, secret replacement, model call, image pull, database migration,
 provider retry or benchmark enablement is performed by this operator command.
 """
 import argparse, datetime, fcntl, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time, urllib.request
+HANGZHOU_ADDRESS = '172.25.63.224'
 ROOT = pathlib.Path('/opt/paperbanana')
 COMPOSE = ROOT / 'repo/deploy/hk-single-host'
 CN = ROOT / 'ops-releases/icp-domains-20261015'
+WEB_CURRENT = pathlib.Path('/opt/tuyan-entry/current')
 MARKER = ROOT / 'control/maintenance'
 BACKUPS = pathlib.Path('/var/backups')
 LOCK = '/run/lock/paperbanana-hk-production.lock'
@@ -173,11 +175,57 @@ def wait_healthy(names):
         time.sleep(2)
     raise RuntimeError('service health deadline exceeded')
 
+def require_owner(marker, owner):
+    if marker.is_symlink() or not marker.is_file() or marker.read_text().strip() != owner:
+        raise RuntimeError('maintenance ownership changed')
+
+
+def finish_maintenance(marker, owner, web_link, expected_web, expected, read_state, check_health, *, keep=False, write_receipt=None):
+    """Call under the release lock, for both the candidate and the restored release."""
+    require_owner(marker, owner)
+    check_health()
+    actual = read_state()
+    for key in ('images', 'protected', 'configHashes'):
+        if actual[key] != expected[key]:
+            raise RuntimeError(f'{key} mismatch; maintenance retained')
+    if actual.get('runtime') != expected.get('runtime'):
+        raise RuntimeError('runtime directory mismatch; maintenance retained')
+    if (not web_link.is_symlink() or not expected_web.is_dir()
+            or web_link.resolve(strict=True) != expected_web):
+        raise RuntimeError('Web target mismatch; maintenance retained')
+    if write_receipt is not None:
+        write_receipt()
+    require_owner(marker, owner)
+    if not keep:
+        marker.unlink()
+
+
+def protected_key(key):
+    return ('PROXY' in key or 'PROVIDER_' in key or 'OSS_' in key
+            or key in {'PAPERBANANA_BUCKET', 'PAPERBANANA_BENCH_ENABLED'})
+
+
+def runtime_state(containers):
+    protected = {}
+    for name, container in containers.items():
+        env = dict(entry.split('=', 1) for entry in container['Config']['Env'])
+        protected[name] = {k: v for k, v in env.items() if protected_key(k)}
+    return {'images': {n: c['Image'] for n, c in containers.items()}, 'protected': protected}
+
+
+def check_gateways():
+    wait_healthy(SERVICES)
+    for port in (13005, 13006):
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/ready', timeout=30) as response:
+            if response.status != 200 or json.load(response).get('ok') is not True:
+                raise RuntimeError('gateway readiness failed; maintenance retained')
+
+
 def main(m, apply=False, keep=False):
     validate(m)
     if os.geteuid() != 0: raise ValueError('root required on Hangzhou')
     addresses = run(['hostname', '-I']).split()
-    if '172.25.63.224' not in addresses: raise ValueError('not the verified Hangzhou host')
+    if HANGZHOU_ADDRESS not in addresses: raise ValueError('not the verified Hangzhou host')
     lock = open(LOCK, 'a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     try:
@@ -191,16 +239,25 @@ def main(m, apply=False, keep=False):
         bench_env = dict(v.split('=',1) for v in before['benchmark']['Config']['Env'])
         if bench_env.get('PAPERBANANA_BENCH_ENABLED') != 'false': raise ValueError('benchmark executor must remain disabled')
         paths = {ROOT/'secrets'/s[2] for s in SERVICES.values() if s[2]} | {COMPOSE/'.env', CN/'compose.yaml'}
-        original = {p: p.read_text() for p in paths}
+        original = {p: p.read_bytes().decode('utf-8') for p in paths}
+        baseline = runtime_state(before)
+        candidate_state = runtime_state(before)
         files = {}; changes = m['services']; touched = set(changes)
         for name, change in changes.items():
             container, service, envfile, imagevar = SERVICES[name]
+            for k, v in change.get('env', {}).items():
+                if protected_key(k):
+                    if v is None:
+                        candidate_state['protected'][name].pop(k, None)
+                    else:
+                        candidate_state['protected'][name][k] = v
             if change.get('env'):
                 p = ROOT/'secrets'/envfile; files[p] = patch_env(original[p], change['env'])
                 if name == 'gateway': touched.add('cn-gateway')  # shared base environment
             if 'image' in change:
                 candidate = json.loads(run(['docker','image','inspect',change['image']]))[0]
                 if candidate['Id'] != change['image'] and change['image'] not in candidate.get('RepoDigests',[]): raise ValueError('image identity mismatch')
+                candidate_state['images'][name] = candidate['Id']
                 if name in {'core', 'benchmark'}:
                     sha = change.get('env',{}).get('PAPERBANANA_CODE_SHA')
                     if not sha: raise ValueError('explicit code SHA required with Core/worker image')
@@ -221,12 +278,27 @@ def main(m, apply=False, keep=False):
         # Do not expose env values or full Compose output in terminal receipts.
         print(json.dumps({'id':m['id'],'services':sorted(touched),'files':[str(p) for p in files],'apply':apply}), flush=True)
         if not apply: return
-        if MARKER.exists() and MARKER.read_text().strip() != m['id']: raise ValueError('another maintenance owner')
+        expected_web = WEB_CURRENT.resolve(strict=True)
+        if not WEB_CURRENT.is_symlink() or not expected_web.is_dir():
+            raise ValueError('invalid Web current target')
+        if MARKER.exists(): require_owner(MARKER, m['id'])
+        baseline['configHashes'] = {p: hashlib.sha256(text.encode()).hexdigest() for p, text in original.items()}
+        candidate_state['configHashes'] = {**baseline['configHashes'],
+                                           **{p: hashlib.sha256(t.encode()).hexdigest() for p, t in files.items()}}
+
+        def read_state():
+            snapshot = runtime_state({n: inspect(info[0]) for n, info in SERVICES.items()})
+            snapshot['configHashes'] = {p: digest(p) for p in paths}
+            return snapshot
+
+        def finish(expected, *, write_receipt=None):
+            finish_maintenance(MARKER, m['id'], WEB_CURRENT, expected_web, expected,
+                               read_state, check_gateways, keep=keep, write_receipt=write_receipt)
+
         backup = BACKUPS/('hangzhou-'+m['id'])
         backup.mkdir(mode=0o700,exist_ok=False)
-        before_hashes = {str(p):hashlib.sha256(original[p].encode()).hexdigest() for p in files}
         for p in files:
-            if digest(p) != before_hashes[str(p)]: raise ValueError('configuration changed during preflight')
+            if digest(p) != baseline['configHashes'][p]: raise ValueError('configuration changed during preflight')
         for i,p in enumerate(files): shutil.copy2(p,backup/str(i))
         (backup/'restore-map.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(files)},indent=2))
         (backup/'manifest.json').write_text(json.dumps(m,indent=2))
@@ -239,37 +311,45 @@ def main(m, apply=False, keep=False):
             query="const fs=require('fs');const m=new Mongo('mongodb://paperbanana_root:'+encodeURIComponent(fs.readFileSync('/run/secrets/mongo_root_password','utf8').trim())+'@127.0.0.1:27017/admin?replicaSet=rs0');const d=m.getDB('paperbanana_business');if(d.paperbanana_jobs.countDocuments({status:{$in:['queued','running','processing']}})||d.paperbanana_reference_upload_state.countDocuments("+upload_filter+"))quit(3);print('idle');"
             run(['docker','exec','paperbanana-hk-mongodb-1','mongosh','--quiet','--nodb','--eval',query])
             for p in files:
-                if digest(p) != before_hashes[str(p)]: raise ValueError('configuration changed during preflight')
+                if digest(p) != baseline['configHashes'][p]: raise ValueError('configuration changed during preflight')
             changed=True
             for p,text in files.items():
                 tmp=p.with_name(p.name+'.hangzhou-new');tmp.write_text(text);shutil.copystat(p,tmp);os.chown(tmp,p.stat().st_uid,p.stat().st_gid);os.replace(tmp,p)
             for name in touched: run(compose(name)+['config','--quiet'])
+            # CN inherits gateway.env but can override individual keys in Compose.
+            inherited = {k for k in changes.get('gateway', {}).get('env', {}) if protected_key(k)}
+            if inherited:
+                config = json.loads(run(compose('cn-gateway') + ['config', '--format', 'json']))
+                effective = config['services']['auth-gateway']['environment']
+                for k in inherited:
+                    if k in effective:
+                        candidate_state['protected']['cn-gateway'][k] = effective[k]
+                    else:
+                        candidate_state['protected']['cn-gateway'].pop(k, None)
             for name in ['plot','core','benchmark','gateway','cn-gateway']:
                 if name in touched:
                     run(compose(name)+['up','-d','--no-deps',SERVICES[name][1]])
                     wait_healthy([name])
             for name in touched:
-                state=inspect(SERVICES[name][0]);expected=changes.get(name,{}).get('image',before[name]['Image'])
-                candidate=json.loads(run(['docker','image','inspect',expected]))[0]['Id']
-                if state['Image'] != candidate: raise RuntimeError('unexpected running image')
-                actual=dict(v.split('=',1) for v in state['Config']['Env'])
+                actual=dict(v.split('=',1) for v in inspect(SERVICES[name][0])['Config']['Env'])
                 for k,v in changes.get(name,{}).get('env',{}).items():
                     if actual.get(k)!=v: raise RuntimeError('environment not applied')
-            for port in [13005,13006]:
-                with urllib.request.urlopen('http://127.0.0.1:'+str(port)+'/ready',timeout=30) as response:
-                    if response.status!=200 or not json.load(response).get('ok'): raise RuntimeError('gateway readiness')
-            receipt={'id':m['id'],'status':'healthy','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'services':sorted(touched),'backup':str(backup),'model_calls':0,'maintenance_held':keep}
-            (backup/'receipt.json').write_text(json.dumps(receipt,indent=2));print(json.dumps(receipt),flush=True)
-            if not keep: MARKER.unlink()
+            def write_receipt():
+                receipt={'id':m['id'],'status':'healthy','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'services':sorted(touched),'backup':str(backup),'model_calls':0,'maintenance_held':keep}
+                (backup/'receipt.json').write_text(json.dumps(receipt,indent=2))
+                print(json.dumps(receipt),flush=True)
+
+            finish(candidate_state, write_receipt=write_receipt)
         except BaseException:
+            require_owner(MARKER, m['id'])
             if changed:
                 for i,p in enumerate(files): shutil.copy2(backup/str(i),p)
                 for name in ['plot','core','benchmark','gateway','cn-gateway']:
                     if name in touched: run(compose(name)+['up','-d','--no-deps',SERVICES[name][1]])
-                wait_healthy(touched)
-                if any(inspect(SERVICES[n][0])['Image']!=before[n]['Image'] for n in touched): raise RuntimeError('rollback failed; maintenance retained')
-            if not keep: MARKER.unlink(missing_ok=True)
+            finish(baseline)
             raise
+        # The receiver retains its preflight hashes for every untouched file.
+        return {str(p): candidate_state['configHashes'][p] for p in files}
     finally:
         lock.close()
 

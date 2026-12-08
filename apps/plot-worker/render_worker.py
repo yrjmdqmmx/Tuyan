@@ -49,15 +49,15 @@ Residual risk and the full deploy checklist are documented in README.md.
 
 from __future__ import annotations
 
-import base64
 import io
 import multiprocessing as mp
 import os
-import queue as _queue
 import re
 import threading
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict
+
+from result_protocol import MAX_ERROR, read_result, write_frame
 
 # Wall-clock timeout the PARENT enforces by killing the child (seconds).
 WALL_CLOCK_TIMEOUT_S = 20
@@ -364,217 +364,160 @@ def _sanitize_error(name: str, detail: str) -> str:
         return name
 
 
-def _child_render(code_text: str, result_q, vector_output: bool = False) -> None:
-    """Runs in the CHILD process. Puts a dict on result_q and returns.
+def _render(code_text: str, vector_output: bool):
+    _apply_resource_limits()
 
-    Never raises out of the process: any failure is captured as an error
-    string so the caller (and the Core critic loop) can revise the code.
-    """
-    try:
-        _apply_resource_limits()
+    # Force headless backend BEFORE pyplot is configured for display.
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
 
-        # Force headless backend BEFORE pyplot is configured for display.
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
+    plt.close("all")
+    plt.rcdefaults()
+    # The packaged Noto family keeps Chinese scientific labels readable.
+    from matplotlib import font_manager
+    from pathlib import Path
+    local_cjk = Path(__file__).resolve().parents[1] / "paperbanana-api/assets/svg-review/fonts/NotoSansCJKsc-Regular.otf"
+    if local_cjk.is_file():
+        font_manager.fontManager.addfont(str(local_cjk))
+    installed_families = {font.name for font in font_manager.fontManager.ttflist}
+    plt.rcParams["font.family"] = [family for family in ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"] if family in installed_families]
+    plt.rcParams["axes.unicode_minus"] = False
 
-        plt.close("all")
-        plt.rcdefaults()
-        # The packaged Noto family keeps Chinese scientific labels readable.
-        from matplotlib import font_manager
-        from pathlib import Path
-        local_cjk = Path(__file__).resolve().parents[1] / "paperbanana-api/assets/svg-review/fonts/NotoSansCJKsc-Regular.otf"
-        if local_cjk.is_file():
-            font_manager.fontManager.addfont(str(local_cjk))
-        installed_families = {font.name for font in font_manager.fontManager.ttflist}
-        plt.rcParams["font.family"] = [family for family in ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"] if family in installed_families]
-        plt.rcParams["axes.unicode_minus"] = False
+    code_clean = _extract_code(code_text)
 
+    exec_globals: Dict[str, Any] = {
+        "__builtins__": _build_safe_builtins(),
+        "__name__": "__plot__",
+    }
 
-        code_clean = _extract_code(code_text)
+    # compile/exec of the user code is performed by US here in the already
+    # untrusted child. exec/eval/compile are absent from exec_globals, which
+    # only makes a *casual* escape harder — it is NOT what keeps us safe.
+    # Safety comes from this child having a secret-free env, no network
+    # egress, a read-only/non-root container, and resource limits (see the
+    # module docstring). We assume hostile code may fully escape this exec.
+    compiled = compile(code_clean, "<plot-code>", "exec")
+    exec(compiled, exec_globals)  # noqa: S102 — runs in the scrubbed child.
 
-        exec_globals: Dict[str, Any] = {
-            "__builtins__": _build_safe_builtins(),
-            "__name__": "__plot__",
+    if not plt.get_fignums():
+        return {"ok": False, "error": "code produced no matplotlib figure"}, b"", b""
+
+    buf = io.BytesIO()
+    fig = plt.gcf()
+    # Typed plots export both formats from this exact scene. Freeze layout
+    # after Agg's measurement so a different backend cannot reflow labels.
+    if vector_output:
+        plt.rcParams["svg.fonttype"] = "none"
+        plt.rcParams["svg.hashsalt"] = "tuyan-typed-figure-v2"
+        # Colorbars otherwise auto-rasterize a dense QuadMesh in SVG.
+        for artist in fig.findobj():
+            if artist.get_rasterized():
+                artist.set_rasterized(False)
+        fig.canvas.draw()
+        fig.set_layout_engine("none")
+    target = getattr(fig, "_tuyan_target_pixels", None)
+    if target is not None:
+        if type(target) is not int or target not in (1024, 1536, 2048, 3072, 4096):
+            raise ValueError("Unsupported Tuyan plot resolution")
+        dpi = target / max(fig.get_size_inches())
+        fig.savefig(buf, format="png", dpi=dpi)
+    else:
+        plt.savefig(buf, format="png", bbox_inches="tight", dpi=RENDER_DPI)
+    metadata = {"ok": True}
+    svg_bytes = b""
+    if vector_output:
+        import json
+        import hashlib
+        import xml.etree.ElementTree as ET
+        svg_buf = io.BytesIO()
+        fig.savefig(svg_buf, format="svg", metadata={"Date": None})
+        svg_bytes = svg_buf.getvalue()
+        tree = ET.fromstring(svg_bytes)
+        # Strip Matplotlib's RDF metadata and DTD by reserializing the tree.
+        for child in list(tree):
+            if child.tag.split("}")[-1] == "metadata":
+                tree.remove(child)
+        ET.register_namespace("", "http://www.w3.org/2000/svg")
+        ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+        svg_bytes = ET.tostring(tree, encoding="utf-8")
+        if any(el.tag.split("}")[-1] in ("image", "foreignObject", "script") for el in tree.iter()):
+            raise ValueError("Typed SVG contains raster or active content; vector export refused")
+        if not any(el.tag.split("}")[-1] == "text" for el in tree.iter()):
+            raise ValueError("Typed SVG must contain editable text")
+        if len(svg_bytes) > FSIZE_LIMIT_BYTES:
+            raise ValueError("Typed SVG exceeds output size limit")
+        checks = getattr(fig, "_tuyan_validation", {})
+        # A numpy scalar is fine; nonfinite results and unserialisable objects
+        # are not silently converted into successful validation evidence.
+        checks = json.loads(json.dumps(checks, allow_nan=False, default=lambda value: value.tolist()))
+        metadata["render_validation"] = {
+            "vector": True, "editableText": True, "sameScene": True,
+            "figureCount": len(plt.get_fignums()), "numeric": checks,
+            "codeHash": hashlib.sha256(code_clean.encode()).hexdigest(),
+            "pngHash": hashlib.sha256(buf.getbuffer()).hexdigest(),
+            "svgHash": hashlib.sha256(svg_bytes).hexdigest(),
         }
+    plt.close("all")
+    return metadata, buf.getvalue(), svg_bytes
 
-        # compile/exec of the user code is performed by US here in the already
-        # untrusted child. exec/eval/compile are absent from exec_globals, which
-        # only makes a *casual* escape harder — it is NOT what keeps us safe.
-        # Safety comes from this child having a secret-free env, no network
-        # egress, a read-only/non-root container, and resource limits (see the
-        # module docstring). We assume hostile code may fully escape this exec.
-        compiled = compile(code_clean, "<plot-code>", "exec")
-        exec(compiled, exec_globals)  # noqa: S102 — runs in the scrubbed child.
 
-        if not plt.get_fignums():
-            result_q.put({"ok": False, "error": "code produced no matplotlib figure"})
-            return
-
-        buf = io.BytesIO()
-        fig = plt.gcf()
-        # Typed plots export both formats from this exact scene. Freeze layout
-        # after Agg's measurement so a different backend cannot reflow labels.
-        if vector_output:
-            plt.rcParams["svg.fonttype"] = "none"
-            plt.rcParams["svg.hashsalt"] = "tuyan-typed-figure-v2"
-            # Colorbars otherwise auto-rasterize a dense QuadMesh in SVG.
-            for artist in fig.findobj():
-                if artist.get_rasterized():
-                    artist.set_rasterized(False)
-            fig.canvas.draw()
-            fig.set_layout_engine("none")
-        target = getattr(fig, "_tuyan_target_pixels", None)
-        if target is not None:
-            if type(target) is not int or target not in (1024, 1536, 2048, 3072, 4096):
-                raise ValueError("Unsupported Tuyan plot resolution")
-            dpi = target / max(fig.get_size_inches())
-            fig.savefig(buf, format="png", dpi=dpi)
-        else:
-            plt.savefig(buf, format="png", bbox_inches="tight", dpi=RENDER_DPI)
-        buf.seek(0)
-        b64 = base64.b64encode(buf.read()).decode("utf-8")
-        result = {"ok": True, "image_base64": b64}
-        if vector_output:
-            import json
-            import hashlib
-            import xml.etree.ElementTree as ET
-            svg_buf = io.BytesIO()
-            fig.savefig(svg_buf, format="svg", metadata={"Date": None})
-            svg_bytes = svg_buf.getvalue()
-            tree = ET.fromstring(svg_bytes)
-            # Strip Matplotlib's RDF metadata and DTD by reserializing the tree.
-            for child in list(tree):
-                if child.tag.split("}")[-1] == "metadata":
-                    tree.remove(child)
-            ET.register_namespace("", "http://www.w3.org/2000/svg")
-            ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-            svg_bytes = ET.tostring(tree, encoding="utf-8")
-            if any(el.tag.split("}")[-1] in ("image", "foreignObject", "script") for el in tree.iter()):
-                raise ValueError("Typed SVG contains raster or active content; vector export refused")
-            if not any(el.tag.split("}")[-1] == "text" for el in tree.iter()):
-                raise ValueError("Typed SVG must contain editable text")
-            if len(svg_bytes) > FSIZE_LIMIT_BYTES:
-                raise ValueError("Typed SVG exceeds output size limit")
-            checks = getattr(fig, "_tuyan_validation", {})
-            # A numpy scalar is fine; nonfinite results and unserialisable objects
-            # are not silently converted into successful validation evidence.
-            checks = json.loads(json.dumps(checks, allow_nan=False, default=lambda value: value.tolist()))
-            result.update({"svg_base64": base64.b64encode(svg_bytes).decode("ascii"),
-                           "render_validation": {"vector": True, "editableText": True,
-                               "sameScene": True, "figureCount": len(plt.get_fignums()),
-                               "codeHash": hashlib.sha256(code_clean.encode()).hexdigest(),
-                               "pngHash": hashlib.sha256(buf.getvalue()).hexdigest(),
-                               "svgHash": hashlib.sha256(svg_bytes).hexdigest(), "numeric": checks}})
-        plt.close("all")
-        result_q.put(result)
-    except BaseException as e:  # noqa: BLE001 — must never escape the child.
-        # Single line, no full traceback; scrub host paths + secret-like blobs.
-        result_q.put({"ok": False, "error": _sanitize_error(type(e).__name__, e)})
+def _child_render(code_text, writer, vector_output):
+    with writer:
+        try:
+            metadata, png, svg = _render(code_text, vector_output)
+            write_frame(writer.fileno(), metadata, png, svg)
+        except BaseException as error:
+            detail = _sanitize_error(type(error).__name__, error)[:MAX_ERROR]
+            write_frame(writer.fileno(), {"ok": False, "error": detail})
 
 
 def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_output: bool = False) -> Dict[str, Any]:
-    """Render `code_text` in a hardened child process with a wall-clock kill.
-
-    Returns {"ok": True, "image_base64": "..."} or
-            {"ok": False, "error": "..."}.
-    """
+    """Spawn a secret-free interpreter and accept one bounded byte frame."""
     if not isinstance(code_text, str) or not code_text.strip():
         return {"ok": False, "error": "empty code"}
 
-    # 'spawn' gives a clean interpreter (no inherited file descriptors / state
-    # from the API process) — important so untrusted code cannot reach an
-    # already-open socket or DB handle from the parent.
     ctx = mp.get_context("spawn")
-    result_q = ctx.Queue()
-    proc = ctx.Process(target=_child_render, args=(code_text, result_q, vector_output), daemon=True)
+    # On POSIX a simplex Pipe is os.pipe(). Spawn transfers only the write
+    # descriptor to the child. Neither end uses Connection.send/recv.
+    reader, writer = ctx.Pipe(duplex=False)
+    proc = ctx.Process(target=_child_render, args=(code_text, writer, vector_output), daemon=True)
+    with reader, writer:
+        with _SPAWN_ENV_LOCK:
+            saved_env = dict(os.environ)
+            child_env = _build_child_env()
+            try:
+                os.environ.clear()
+                os.environ.update(child_env)
+                proc.start()
+            finally:
+                os.environ.clear()
+                os.environ.update(saved_env)
 
-    # BOUNDARY LAYER #1: hand the child a SECRET-FREE env. multiprocessing has
-    # no per-Process env kwarg and 'spawn' snapshots os.environ at start() time,
-    # so we briefly swap in the minimal env under a lock (the FastAPI endpoint
-    # runs in a threadpool, so /render can overlap). The lock only serialises
-    # the microseconds of start(); the children then render concurrently.
-    #
-    # After this swap the child's os.environ contains ONLY _build_child_env()
-    # plus whatever the platform's spawn launcher injects — never
-    # PLOT_WORKER_TOKEN or any other inherited secret. So a full Python escape
-    # that reaches os.environ finds nothing worth stealing.
-    child_env = _build_child_env()
-    with _SPAWN_ENV_LOCK:
-        saved_env = dict(os.environ)
         try:
-            os.environ.clear()
-            os.environ.update(child_env)
-            proc.start()
+            writer.close()  # EOF now reflects the child's writer only.
+            deadline = time.monotonic() + timeout_s
+            try:
+                result = read_result(reader.fileno(), deadline, vector_output)
+            except EOFError:
+                result = None  # A child killed by a signal may have written nothing.
+            proc.join(max(0, deadline - time.monotonic()))
+            if proc.is_alive():
+                raise TimeoutError
+            if proc.exitcode != 0:
+                return {"ok": False, "error": f"render process exited abnormally (exitcode={proc.exitcode})"}
+            if result is None:
+                return {"ok": False, "error": "render produced no result"}
+            return result
+        except TimeoutError:
+            return {"ok": False, "error": f"render timed out after {timeout_s}s"}
+        except (ValueError, RecursionError, OSError):
+            return {"ok": False, "error": "invalid render result"}
         finally:
-            # Restore the parent's env no matter what — the parent still needs
-            # its normal environment (the token already lives only in app.py's
-            # private variable, not here).
-            os.environ.clear()
-            os.environ.update(saved_env)
-
-    # Read the result FIRST (before join). This is critical: a rendered PNG is
-    # tens-to-hundreds of KB, larger than the OS pipe buffer behind the Queue.
-    # If we joined before draining, the child would block mid-write to the pipe
-    # (nobody reading) and we would mis-report a successful render as a hang.
-    # Draining here lets the child finish its write and exit cleanly.
-    #
-    # We poll with short gets rather than one long blocking get so that a child
-    # killed early by a signal (RLIMIT_CPU SIGXCPU, cgroup OOM, segfault)
-    # is reported promptly instead of after the full wall-clock window. The
-    # overall deadline still bounds sleep()/blocking code that RLIMIT_CPU can't
-    # catch — that is the wall-clock backstop.
-    deadline = time.monotonic() + timeout_s
-    result: Optional[Dict[str, Any]] = None
-    while True:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        try:
-            result = result_q.get(timeout=min(0.2, remaining))
-            break  # got the result
-        except _queue.Empty:
-            # Nothing yet. If the child has exited, give the queue one short
-            # grace get to drain any payload still in flight from the feeder
-            # thread, then stop — it died without (fully) reporting.
-            if not proc.is_alive():
-                try:
-                    result = result_q.get(timeout=0.5)
-                except (_queue.Empty, Exception):
-                    result = None
-                break
-        except Exception:
-            result = None  # Defensive: never let queue internals escape.
-            break
-
-    # Reap the child. If it overran (or wedged), terminate then SIGKILL.
-    remaining = max(0.0, deadline - time.monotonic())
-    proc.join(remaining if result is None else 2)
-    timed_out = False
-    if proc.is_alive():
-        # Still running after the deadline (or after we got a result and gave
-        # it 2s to exit). If we never got a result, this is a wall-clock
-        # overrun (sleep()/blocking/CPU spin) that we are now force-killing.
-        timed_out = result is None
-        proc.terminate()
-        proc.join(2)
-        if proc.is_alive():  # still stuck — SIGKILL.
-            proc.kill()
-            proc.join(2)
-
-    if result is not None:
-        return result
-
-    if timed_out:
-        # We force-killed a child that produced nothing within the wall clock.
-        return {"ok": False, "error": f"render timed out after {timeout_s}s"}
-    if proc.exitcode == 0:
-        # Exited cleanly but produced nothing — should not happen; do not claim
-        # a timeout. Treat as an empty render.
-        return {"ok": False, "error": "render produced no result"}
-    # Negative exitcode == killed by signal (e.g. SIGXCPU from RLIMIT_CPU, OOM
-    # from the container cgroup, or a C-level segfault in numpy/matplotlib).
-    return {"ok": False, "error": f"render process exited abnormally (exitcode={proc.exitcode})"}
+            if proc.is_alive():
+                proc.kill()
+            proc.join()
+            proc.close()
 
 
 if __name__ == "__main__":

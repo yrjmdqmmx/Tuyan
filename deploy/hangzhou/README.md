@@ -55,6 +55,8 @@
 
 GitHub `hangzhou-production` 环境仅允许该分支。它只有专用受限 SSH Key 与固定 known_hosts，不包含模型 Key。SSH 只开放 `status` / `deploy` 两个固定入口，不接受 shell、端口转发或任意文件上传；短期 GitHub token 仅在 `/run` 临时 registry 凭据中用于拉取本仓库镜像，结束即删除。
 
+接收器 `ci_receive.py` 与同目录的 `release.py` 需配套安装。两者共用解除维护门禁。图研发布或回滚后，门禁复核维护所有者、五个运行镜像、配置文件摘要、受保护环境变量、Web 软链、容器健康及两个 Gateway 的 `/ready`。OpenAcad 使用本项目的 Compose 配置、容器健康与 `/api/health`。即使内层回滚已经恢复旧镜像，外层也需重新通过全部检查才能解除维护。
+
 发布器验证 GitHub 仓库、当前运行、最新分支 SHA、压缩包 SHA256、固定镜像 digest、主机身份和发布前现网快照。拒绝软链接、路径穿越、配置文件及异常大包。活动任务阻止切换；失败恢复原镜像和静态目录。模型出口与 OSS 环境逐项核对，不改变数据卷、密钥、WireGuard 或 Squid。
 
 GitHub Actions、实际镜像、线上版本与零模型验收结果见 [2026-10-18 自动发布验收](../../docs/operations/2026-10-18-hangzhou-auto-deploy.md)。无需模型调用；不保证 CI / 存储 / 网络本身在所有额度条件下永久免费，不启用额外付费资源。
