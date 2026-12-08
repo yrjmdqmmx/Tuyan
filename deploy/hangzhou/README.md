@@ -6,7 +6,7 @@
 
 1. 在独立工作树完成测试和构建，把候选镜像预先载入杭州。镜像引用必须是本机不可变 `sha256:<64 hex>` 或已存在的仓库 digest。Core/Benchmark 镜像必须带 `/app/build-provenance.json`，其中 `codeSha` 与清单一致。
 2. 读取五个现有容器的 `.Image`，写入清单 `expected_images`。`core`、`gateway`、`cn-gateway`、`benchmark`、`plot` 五项都必须提供，以阻止覆盖其他会话刚发布的版本。
-3. 使用 `./deploy/hangzhou/release.sh manifest.json` 预检；复核后执行同一命令加 `--apply`。只更新清单指定服务；更新共享 gateway.env 时也重建新域名网关。保留其他变量、渠道线路、密钥、数据库和 OpenAcad；只有清单显式列出的服务会更新。
+3. 使用 `./deploy/hangzhou/release.sh manifest.json` 预检；复核后执行同一命令加 `--apply`。只更新清单指定服务；共享 gateway.env 的有效值变化时也重建新域名网关。保留其他变量、渠道线路、密钥、数据库和 OpenAcad；只有清单显式列出的服务会更新。
 4. 查看双入口 `/ready`、历史图片和公开评测详情；记录源码 SHA、镜像 ID、测试和回执。每次发布在 `/var/backups/hangzhou-<id>` 保存原文件和恢复映射。健康检查失败自动恢复配置和镜像；恢复失败保留维护状态。
 
 清单结构（值需现场填写，不可直接执行）：
@@ -53,13 +53,21 @@
 
 用户选择独立 `codex/hangzhou-production` 作为正式发布源，基线为已上线的 4.0；`main` 和其他开发分支不部署生产。推送/合并代码到该分支自动运行 `Deploy Hangzhou Production`，仅文档改动不发布。CI 全部通过后，Linux amd64 的 Core、两套 Gateway、Plot、关闭执行器的 Benchmark 和国内 Web 同批发布杭州。更新发布器自身必须由运维经现有管理 SSH 安装，发布包不能替换宿主脚本。
 
-GitHub `hangzhou-production` 环境仅允许该分支。它保存受限 SSH Key、固定 known_hosts 与 `HANGZHOU_SSH_TARGET`，不包含模型 Key。SSH 只开放 `status` / `deploy` 两个固定入口，不接受 shell、端口转发或任意文件上传；短期 GitHub token 仅在 `/run` 临时 registry 凭据中用于拉取本仓库镜像，结束即删除。
+GitHub `hangzhou-production` 环境仅允许该分支。它保存受限 SSH Key、固定 known_hosts 与 `HANGZHOU_SSH_TARGET`，不包含模型 Key。SSH 通过强制命令接收 `status`、`deploy`，新版图研接收器还支持 `prepull`。该身份禁用 shell、端口转发与任意文件上传；短期 GitHub token 仅在 `/run` 临时 registry 凭据中用于拉取本仓库镜像，结束即删除。
 
 接收器 `ci_receive.py` 与同目录的 `release.py` 需配套安装。两者共用解除维护门禁。图研发布或回滚后，门禁复核维护所有者、五个运行镜像、配置文件摘要、受保护环境变量、Web 软链、容器健康及两个 Gateway 的 `/ready`。OpenAcad 使用本项目的 Compose 配置、容器健康与 `/api/health`。即使内层回滚已经恢复旧镜像，外层也需重新通过全部检查才能解除维护。图研发布新 Web 版本前会自动携带紧邻上一版的自有 `/assets/*` 哈希文件（受 `own-assets.json` 与数量/体积上限约束，仅保留 1 个前序版本、绝不滚雪球），避免长开标签页在发版瞬间触发旧 chunk 404。
 
 发布器验证 GitHub 仓库、当前运行、最新分支 SHA、压缩包 SHA256、固定镜像 digest、主机身份和发布前现网快照。拒绝软链接、路径穿越、配置文件及异常大包。活动任务阻止切换；失败恢复原镜像和静态目录。模型出口与 OSS 环境逐项核对，不改变数据卷、密钥、WireGuard 或 Squid。
 
 GitHub Actions、实际镜像、线上版本与零模型验收结果见 [2026-10-18 自动发布验收](../../docs/operations/2026-10-18-hangzhou-auto-deploy.md)。无需模型调用；不保证 CI / 存储 / 网络本身在所有额度条件下永久免费，不启用额外付费资源。
+
+### 发布提速与宿主升级
+
+1. **并行验收。** 步骤 ① 在 workflow 合入杭州发布分支后立即生效。Web 和 Core 各运行四片，另有网关集成、构建与契约两项作业，同时构建四个镜像，最多并行 14 项。四组验收和镜像组全部成功后才能部署。Pages 使用最近一次成功的杭州 workflow 作为比较基线，手动触发、跳转站目录变化或无法可靠比较时重发。
+2. **镜像传输。** Core 与 Benchmark 先用依赖清单生成生产依赖，再叠加工作区包与编译代码。Core 的参考资产独立成层。四个镜像通过测试后，可选的 `prepull` 与剩余验收并行。接收器用相同的仓库、运行、分支、工作流与不可变镜像白名单鉴权，在发布共享锁内检查磁盘空间、写入镜像缓存。预拉等锁上限 30 秒，整批导入限时 180 秒。正式部署在相同的锁内独立校验 OCI 配置、平台、Docker 运行设置和层标识。缺失或不匹配时走完整的固定摘要拉取和校验。旧接收器拒绝预拉时，正式部署仍走原流程。
+3. **Web 与容器切换。** 图研状态新增 `referenceLibrary`。首次或原图集合变化时发全量包，接收器将 PNG 与校验清单写入同盘独立目录，原子切换 `/opt/tuyan-entry/shared/reference-library` 指向的版本。摘要匹配后仅省略图库根目录原图，预览与其余文件继续随包传输。接收器逐图校验 SHA-256，在候选 Web 内创建硬链接，遇到跨设备错误才复制。旧发布版本持有自己的文件，保留清理只选择受管 `releases/` 下的版本。镜像 ID、相关配置或期望环境发生变化时重建对应服务。两个网关启动后统一等待健康，解除维护前仍全量核对五个容器、两个就绪探针、配置与 Web 指针。新源码 SHA 会更新 Core 与 Benchmark 的镜像溯源及环境变量，这两个服务在正常跨提交发布时仍会重建。
+
+宿主部分须单独授权安装。发布空窗内按现有运维程序核对锁、备份旧脚本并核验审查提交。先放置同目录依赖 `package_web.py`、`registry_import.py`、`release.py`，最后启用 `ci_receive.py`。沿用现有 `retention.py`、强制命令身份和 Nginx 配置。CI 端的 `ci_send.py` 随工作流使用。宿主升级前，CI 看到状态缺少 `referenceLibrary` 会携带全部 PNG，并保持原有 `sha` 与 `images` 两字段清单。升级后先核实全量发布建立图库，再通过下一次发布的缓存命中日志、上传字节数、重建清单及健康回执验收。耗时以 GitHub 作业和宿主回执实测为准。
 
 ### 镜像传输与失败状态
 
@@ -92,7 +100,7 @@ CI 接收器取消、退出或失去 SSH 父进程时，其复制进程组一并
 ## 国内静态资源传输
 
 `nginx/` 保存当前杭州域名配置与模板：
-- `tuyansci.cn.conf`：静态 JS / CSS / SVG 启用 gzip 与 `Vary: Accept-Encoding`（账号与任务 JSON 不压缩）；并在 `server` 与每个含 `add_header` 的静态 `location` 中显式声明完整安全头（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Content-Security-Policy`），避免 Nginx 子块覆盖继承。
+- `tuyansci.cn.conf`：静态 JS / CSS / SVG 启用 gzip 与 `Vary: Accept-Encoding`（账号与任务 JSON 不压缩）；`server` 层声明通用安全头（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`），不覆盖后端 `/api/*` 响应自身的动态 nonce CSP（如观猹小程序回调页）；5 个静态 `location`（`/`、`/assets/`、`/fonts/`、`/account/`、`/ecosystem-preview.html`）均显式声明含 `Content-Security-Policy` 在内的完整 5 项安全头，避免 Nginx 子块覆盖继承。
 - `api.paperbanana.asia-edge.conf` / `tuyan-legacy-hk-relay.conf` 使用 `${HANGZHOU_ORIGIN_IP}` / `${LEGACY_HK_EDGE_IP}` 占位变量，安装前由运维经 `envsubst` 渲染。
 - 宿主配置由运维单独备份、`nginx -t` 验证后 reload；CI 只切换静态 release 目录，不覆盖 Nginx。历史 `deploy/icp-domains-20261015/` 已移出公开仓库，切勿再用旧跨境配置覆盖现网。
 

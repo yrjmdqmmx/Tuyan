@@ -2,13 +2,13 @@
 
 ## Comparison target
 
-- Source visual truth: `/var/folders/j9/mr21v8tx3nqf_yd0sfxvvrk80000gn/T/codex-clipboard-a5fe7d3f-f242-4fda-b1f7-7eb0cb2b7ba8.png`
+- Source visual truth: local reference capture (archived QA artifact; not bundled in repo)
 - Source size: `2786 × 1386` px.
 - Rendered implementation: `http://localhost:5173/leaderboard`
-- Desktop screenshot: `/tmp/paperbanana-leaderboard-desktop-viewport-real.png` (PNG, `1440 × 1000` px, CSS viewport `1440 × 1000`, device scale factor 1).
-- Matrix screenshot: `/tmp/paperbanana-leaderboard-matrix-real.png` (PNG, `1440 × 1000` px, same viewport after scrolling to the matrix).
-- Mobile screenshots: `/tmp/paperbanana-leaderboard-430-real.png` (PNG, `430 × 932`) and `/tmp/paperbanana-leaderboard-390-real.png` (PNG, `390 × 844`).
-- Combined focused comparison: `/tmp/paperbanana-design-compare.png` (`2424 × 597`). The reference was normalized to `1200 × 597`; the implementation matrix region was cropped from `y=175`, `1440 × 716`, then normalized to `1200 × 597` and placed beside it.
+- Desktop screenshot: local QA viewport capture (PNG, `1440 × 1000` px, CSS viewport `1440 × 1000`, device scale factor 1).
+- Matrix screenshot: local QA matrix capture (PNG, `1440 × 1000` px, same viewport after scrolling to the matrix).
+- Mobile screenshots: local QA mobile captures (`430 × 932` and `390 × 844`).
+- Combined focused comparison: local QA side-by-side comparison (`2424 × 597`). The reference was normalized to `1200 × 597`; the implementation matrix region was cropped from `y=175`, `1440 × 716`, then normalized to `1200 × 597` and placed beside it.
 - State: published `codex_single` leaderboard projection rendered with the 31 successful models from the final reviewed result source; no paid provider or Judge request was made.
 
 ## Full-view comparison evidence
@@ -44,10 +44,8 @@
 ## Standalone methodology page evidence
 
 - Route: `http://localhost:5173/leaderboard/methodology`; title: `PaperBanana 排行榜方法说明`.
-- Desktop overview screenshot: `/tmp/paperbanana-methodology-top.png` (PNG, `1440 × 1000`).
-- Desktop case detail screenshot: `/tmp/paperbanana-methodology-case.png` (PNG, `1440 × 1000`).
-- Desktop scoring and ranking-contract screenshot: `/tmp/paperbanana-methodology-scoring.png` (PNG, `1440 × 1000`).
-- Mobile screenshots: `/tmp/paperbanana-methodology-430.png` (PNG, `430 × 932`) and `/tmp/paperbanana-methodology-390.png` (PNG, `390 × 844`).
+- Desktop overview / case detail / scoring screenshots: local QA captures (PNG, `1440 × 1000`).
+- Mobile screenshots: local QA captures (`430 × 932` and `390 × 844`).
 - Browser-rendered evidence showed 4 case cards, 4 positive prompts, 4 negative prompts, 4 rubric tables, 28 rubric rows, 8 copy buttons, the authoritative suite hash, and no console errors or warnings.
 - Copying the first positive prompt produced the accessible status `已复制正向提示词`; returning through `返回综合总榜` restored the leaderboard and the old inline methodology count remained zero.
 - At `430px`, document `scrollWidth=430`, prompt `clientWidth=378`, prompt `scrollWidth=378`, and page overflow false.

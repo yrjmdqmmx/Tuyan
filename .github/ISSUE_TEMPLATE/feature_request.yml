@@ -1,0 +1,23 @@
+name: Feature Request / 功能建议
+description: 提出新能力、模型支持、工作流或界面体验改进建议
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景与痛点 / Problem statement
+      description: 你希望解决什么科研作图或协作问题？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案 / Proposed solution
+      description: 简述你期望的交互方式、接口或产出形态。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息 / Additional context
+      description: 可附参考论文图型、开源协议说明或其他上下文。

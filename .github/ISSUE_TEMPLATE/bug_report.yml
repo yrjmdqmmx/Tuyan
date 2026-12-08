@@ -1,0 +1,40 @@
+name: Bug Report / 问题反馈
+description: 报告 Web 工作台、微信小程序、后端、Worker 或 MCP / Skill 中的缺陷
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: 影响模块 / Component
+      options:
+        - Web 工作台 (apps/web)
+        - 微信小程序 (apps/miniprogram)
+        - 认证网关 / 匿名 MCP (apps/auth-gateway)
+        - 核心 API (apps/paperbanana-api)
+        - 统计图 / 生态 Worker (plot-worker / ecosystem-worker)
+        - Agent Skill / 知识库 (skills / packages)
+        - 其他 / Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述 / What happened?
+      description: 清晰描述实际现象与预期行为。请勿粘贴 API Key、Cookie 或未脱敏凭据。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: |
+        1. 打开 ...
+        2. 执行 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境信息 / Environment
+      placeholder: 例如：Chrome 132 / macOS 15 / Node 24

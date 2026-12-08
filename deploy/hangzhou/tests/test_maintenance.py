@@ -49,6 +49,8 @@ class TuyanMaintenanceTests(unittest.TestCase):
         self.fail_candidate = False
         self.fault = None
         self.probes = []
+        self.recreated = []
+        self.inspected = []
         for k, v in dict(ROOT=root, COMPOSE=self.compose, CN=self.cn, WEB_CURRENT=self.link,
                          MARKER=self.marker, BACKUPS=root / 'backups', LOCK=root / 'local.lock').items():
             stack.enter_context(mock.patch.object(self.r, k, v))
@@ -73,10 +75,15 @@ class TuyanMaintenanceTests(unittest.TestCase):
         else:
             image = (self.cn / 'compose.yaml').read_text().split()[-1]
         env = (self.secrets / envfile).read_text().splitlines() if envfile else []
+        if name == 'cn-gateway':
+            base = (self.secrets / self.services['gateway'][2]).read_text().splitlines()
+            combined = dict(v.split('=', 1) for v in base + env)
+            env = [key + '=' + value for key, value in combined.items()]
         return {'Image': image, 'Config': {'Env': env}, 'State': {'Health': {'Status': 'healthy'}}}
 
     def inspect(self, container):
         name = self.by_container[container]
+        self.inspected.append(name)
         value = copy.deepcopy(self.live[name])
         if self.fail_candidate and value['Image'] == NEW:
             value['State']['Health']['Status'] = 'unhealthy'
@@ -96,8 +103,12 @@ class TuyanMaintenanceTests(unittest.TestCase):
             return json.dumps([{'Id': args[-1]}])
         if args[:2] == ['docker', 'run']:
             return json.dumps({'codeSha': self.sha})
+        if args[-3:] == ['config', '--format', 'json']:
+            env = dict(v.split('=', 1) for v in self.configured('cn-gateway')['Config']['Env'])
+            return json.dumps({'services': {'auth-gateway': {'environment': env}}})
         if 'up' in args:
             name = 'cn-gateway' if 'tuyan-cn-gateway' in args else self.by_service[args[-1]]
+            self.recreated.append(name)
             self.live[name] = self.configured(name)
             if self.live[name]['Image'] == NEW:
                 self.applied = True
@@ -118,6 +129,86 @@ class TuyanMaintenanceTests(unittest.TestCase):
 
     def deploy(self):
         receiver.tuy_deploy(self.c, self.header, self.manifest, self.dest)
+
+    def configure_unchanged_deploy(self):
+        self.manifest['images'] = dict.fromkeys(self.c['images'], OLD)
+        for name in ('benchmark', 'core'):
+            with (self.secrets / self.services[name][2]).open('a') as f:
+                f.write('PAPERBANANA_CODE_SHA=' + self.sha + '\n')
+            self.live[name] = self.configured(name)
+        self.header['expected'] = receiver.state('tuyan')
+        self.inspected.clear()
+
+    def test_web_only_checks_every_container_and_both_gateways_without_recreation(self):
+        self.configure_unchanged_deploy()
+        self.deploy()
+        self.assertEqual(self.recreated, [])
+        self.assertEqual(set(self.inspected), set(self.services))
+        self.assertEqual([url.rsplit(':', 1)[1] for _, url in self.probes], ['13005/ready', '13006/ready'] * 2)
+        self.assertEqual(self.link.resolve(), self.dest / 'web')
+        self.assertFalse(self.marker.exists())
+
+    def test_single_image_and_shared_compose_env_only_restart_affected_service(self):
+        self.configure_unchanged_deploy()
+        self.manifest['images']['plot'] = NEW
+        self.deploy()
+        self.assertEqual(self.recreated, ['plot'])
+        self.assertEqual(self.live['plot']['Image'], NEW)
+        self.assertEqual(set(self.inspected), set(self.services))
+
+    def test_running_patch_drift_forces_recreation_even_if_file_already_matches(self):
+        self.configure_unchanged_deploy()
+        self.live['core']['Config']['Env'] = [v for v in self.live['core']['Config']['Env']
+                                             if not v.startswith('PAPERBANANA_CODE_SHA=')]
+        self.deploy()
+        self.assertEqual(self.recreated, ['core'])
+        self.assertIn('PAPERBANANA_CODE_SHA=' + self.sha, self.live['core']['Config']['Env'])
+
+    def test_config_only_on_disk_forces_recreation_even_if_running_patch_matches(self):
+        self.configure_unchanged_deploy()
+        path = self.secrets / 'core.env'
+        path.write_text(path.read_text().replace(self.sha, 'e' * 40))
+        self.header['expected'] = receiver.state('tuyan')
+        self.deploy()
+        self.assertEqual(self.recreated, ['core'])
+        self.assertIn(self.sha, path.read_text())
+
+    def apply_shared_gateway_patch(self):
+        self.r.main({'version': 1, 'id': 'gateway-config-test', 'expected_images': self.header['expected']['images'],
+                     'services': {'gateway': {'env': {'GITHUB_OAUTH_ENABLED': 'true'}}}}, apply=True)
+
+    def test_gateway_patch_recreates_both_only_when_inherited(self):
+        with mock.patch.object(self.r, 'wait_healthy', wraps=self.r.wait_healthy) as wait:
+            self.apply_shared_gateway_patch()
+        self.assertEqual(self.recreated, ['gateway', 'cn-gateway'])
+        wait.assert_any_call(['gateway', 'cn-gateway'])
+        wait.assert_any_call(self.services)
+
+    def test_gateway_patch_preserves_cn_with_effective_override(self):
+        with (self.secrets / self.services['cn-gateway'][2]).open('a') as f:
+            f.write('GITHUB_OAUTH_ENABLED=false\n')
+        self.live['cn-gateway'] = self.configured('cn-gateway')
+        self.apply_shared_gateway_patch()
+        self.assertEqual(self.recreated, ['gateway'])
+        self.assertIn('GITHUB_OAUTH_ENABLED=false', self.live['cn-gateway']['Config']['Env'])
+
+    def test_outer_rollback_recreates_only_affected_service(self):
+        self.configure_unchanged_deploy()
+        self.manifest['images']['plot'] = NEW
+        self.verify.side_effect = RuntimeError('bad revision')
+        with self.assertRaisesRegex(RuntimeError, 'bad revision'):
+            self.deploy()
+        self.assertEqual(self.recreated, ['plot', 'plot'])
+        self.assertEqual(receiver.state('tuyan'), self.header['expected'])
+        self.assertFalse(self.marker.exists())
+
+    def test_untouched_unhealthy_service_retains_maintenance(self):
+        self.configure_unchanged_deploy()
+        self.live['plot']['State']['Health']['Status'] = 'unhealthy'
+        with self.assertRaisesRegex(RuntimeError, 'health deadline'):
+            self.deploy()
+        self.assertEqual(self.recreated, [])
+        self.assertTrue(self.marker.exists())
 
     def test_inner_restores_images_but_remains_unhealthy(self):
         self.fail_candidate = True

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Forced-command CI receiver. Installed by an operator; never replaced by a bundle."""
-import contextlib, fcntl, hashlib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.request
+import contextlib, errno, fcntl, hashlib, importlib.util, json, os, pathlib, re, shutil, signal, subprocess, sys, tarfile, tempfile, time, urllib.request
 BRANCH='codex/hangzhou-production'
 # Capture the SSH parent before preflight/upload, while its identity is still known.
 RECEIVER_PARENT=os.getppid()
@@ -8,6 +8,15 @@ CONFIG={
  'tuyan': {'repo':'yrjmdqmmx/Tuyan','root':'/opt/paperbanana','web':'/opt/tuyan-entry','services':{'core':'paperbanana-hk-paperbanana-api-1','gateway':'paperbanana-hk-auth-gateway-1','cn-gateway':'tuyan-cn-gateway-auth-gateway-1','benchmark':'paperbanana-hk-benchmark-worker-1','plot':'paperbanana-hk-plot-worker-1'},'images':{'core':'tuyan-hz-core','gateway':'tuyan-hz-gateway','benchmark':'tuyan-hz-benchmark','plot':'tuyan-hz-plot'},'url':'https://tuyansci.cn'},
  'openacad': {'repo':'yrjmdqmmx/OpenAcad','root':'/opt/openacad','web':'/opt/openacad','services':{'api':'openacad-api-1','worker-one':'openacad-worker-one-1','worker-two':'openacad-worker-two-1','redis':'openacad-redis-1'},'images':{'worker':'openacad-hz-worker'},'url':'https://openacad.xyz'},
 }
+def load_sibling(name):
+ p=pathlib.Path(__file__).with_name(name+'.py')
+ spec=importlib.util.spec_from_file_location('hz_'+name,p)
+ module=importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(module)
+ return module
+
+web_package=load_sibling('package_web')
+
 def command(args,**kwargs):
  p=subprocess.run(args,capture_output=True,**kwargs)
  if p.returncode: raise RuntimeError('command failed: '+args[0])
@@ -26,6 +35,7 @@ def state(project, *, protected_keys=None):
  else:
   current=pathlib.Path(containers['api']['Config']['Labels']['com.docker.compose.project.working_dir']);configs=[current/'compose.yml',current/'release.env']
  result={'images':{k:v['Image'] for k,v in containers.items()},'configHashes':{str(p):sha(p) for p in configs},'web':str((pathlib.Path(c['web'])/'current').resolve()),'runtime':str(current) if project=='openacad' else None}
+ if project=='tuyan':result['referenceLibrary']=reference_state(pathlib.Path(c['web']))
  if protected_keys is not None:
   result['protected'] = {}
   for name, container in containers.items():
@@ -35,11 +45,41 @@ def state(project, *, protected_keys=None):
 def github(c,token,path):
  req=urllib.request.Request('https://api.github.com/repos/'+c['repo']+'/'+path,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','User-Agent':'hangzhou-deploy'})
  with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
-def validate_header(h,c):
- if set(h)!={'sha','run','attempt','branch','repository','token','username','size','sha256','expected'}:raise ValueError('unexpected header')
+def validate_images(images,c):
+ if not isinstance(images,dict) or set(images)!=set(c['images']):raise ValueError('unexpected image set')
+ for name,repo in c['images'].items():
+  if not isinstance(images[name],str) or not re.fullmatch(re.escape('ghcr.io/yrjmdqmmx/'+repo)+r'@sha256:[a-f0-9]{64}',images[name]):
+   raise ValueError('unapproved image')
+
+def validate_header(h,c,*,prepull=False):
+ common={'sha','run','attempt','branch','repository','token','username'}
+ if not isinstance(h,dict) or set(h)!=common|({'images'} if prepull else {'size','sha256','expected'}):
+  raise ValueError('unexpected header')
  if h['branch']!=BRANCH or h['repository']!=c['repo']:raise ValueError('wrong repository or branch')
- if not re.fullmatch('[a-f0-9]{40}',h['sha']) or not re.fullmatch('[0-9]{1,14}',h['run']) or not re.fullmatch('[0-9]{1,3}',h['attempt']):raise ValueError('invalid provenance')
- if not isinstance(h['size'],int) or not 1<=h['size']<=1024**3 or not re.fullmatch('[a-f0-9]{64}',h['sha256']):raise ValueError('invalid payload size or digest')
+ patterns={'sha':'[a-f0-9]{40}','run':'[0-9]{1,14}','attempt':'[0-9]{1,3}',
+           'token':r'[!-~]{1,16384}','username':r'[a-zA-Z0-9_.\[\]-]{1,100}'}
+ if any(not isinstance(h[k],str) or not re.fullmatch(pattern,h[k]) for k,pattern in patterns.items()):
+  raise ValueError('invalid provenance or credentials')
+ if prepull:
+  validate_images(h['images'],c)
+ elif type(h['size']) is not int or not 1<=h['size']<=1024**3 or not isinstance(h['sha256'],str) or not re.fullmatch('[a-f0-9]{64}',h['sha256']) or not isinstance(h['expected'],dict):
+  raise ValueError('invalid payload size, digest or expectation')
+
+def verify_branch(c,h):
+ branch=github(c,h['token'],'git/ref/heads/'+BRANCH)
+ if branch['object']['sha']!=h['sha']:raise ValueError('superseded source commit')
+
+def read_header(stream,c,*,prepull=False):
+ line=stream.readline(32769)
+ if len(line)>32768:raise ValueError('header too large')
+ h=json.loads(line)
+ validate_header(h,c,prepull=prepull)
+ run=github(c,h['token'],'actions/runs/'+h['run'])
+ if run['head_sha']!=h['sha'] or run['head_branch']!=BRANCH or run['path']!='.github/workflows/deploy-hangzhou.yml' or run['event'] not in ['push','workflow_dispatch'] or run['status'] not in ['in_progress','queued']:
+  raise ValueError('untrusted CI run')
+ verify_branch(c,h)
+ return h
+
 def extract(archive,dest):
  total=0;seen=set()
  with tarfile.open(archive,'r:gz') as tf:
@@ -63,6 +103,105 @@ def ready(url):
  with urllib.request.urlopen(url,timeout=30) as r:
   if r.status!=200:raise RuntimeError('public readiness failed')
   return json.load(r)
+def reference_generation(entry):
+    shared = entry / 'shared'
+    pointer = shared / 'reference-library'
+    if shared.is_symlink():
+        raise ValueError('linked shared root')
+    if not pointer.is_symlink():
+        if pointer.exists() and (not pointer.is_dir() or any(pointer.iterdir())):
+            raise ValueError('unexpected reference cache layout')
+        return None
+    name = os.readlink(pointer)
+    if not re.fullmatch(r'\.reference-library-[a-z0-9_]+', name):
+        raise ValueError('invalid reference generation')
+    folder = shared / name
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError('invalid reference generation directory')
+    return folder
+
+
+def reference_state(entry):
+    folder = reference_generation(entry)
+    if folder is None:
+        return None
+    try:
+        manifest = folder / 'manifest.json'
+        if manifest.is_symlink() or not manifest.is_file():
+            return None
+        files = json.loads(manifest.read_text())
+        if not files or web_package.reference_files(folder) != files:
+            return None
+    except (ValueError, OSError):
+        return None
+    return {'sha256': web_package.manifest_digest(files), 'count': len(files)}
+
+
+def link_original(source, target):
+    if source.is_symlink() or not source.is_file() or source.stat().st_mode & 0o777 != 0o644:
+        raise ValueError('unsafe reference original')
+    if target.exists() or target.is_symlink():
+        raise ValueError('reference original already present')
+    try:
+        os.link(source, target)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        shutil.copy2(source, target)
+
+
+def seed_references(entry, originals):
+    files = web_package.reference_files(originals)
+    old = reference_generation(entry)
+    if not files and old is None:
+        return
+    shared = entry / 'shared'
+    shared.mkdir(mode=0o755, exist_ok=True)
+    stage = pathlib.Path(tempfile.mkdtemp(dir=shared, prefix='.reference-library-'))
+    pointer = shared / 'reference-library'
+    # Staging and pointer replacement share a filesystem. Previous releases keep their inodes.
+    temporary = stage.with_name(stage.name + '.link')
+    try:
+        for name in files:
+            link_original(originals / name, stage / name)
+        manifest = stage / 'manifest.json'
+        manifest.write_text(json.dumps(files, sort_keys=True))
+        manifest.chmod(0o644)
+        stage.chmod(0o755)
+        temporary.symlink_to(stage.name)
+        if pointer.is_dir() and not pointer.is_symlink():
+            pointer.rmdir()  # An empty operator-prepared directory has no advertised generation.
+        os.replace(temporary, pointer)
+    finally:
+        temporary.unlink(missing_ok=True)
+        if not pointer.is_symlink() or os.readlink(pointer) != stage.name:
+            shutil.rmtree(stage)
+    if old is not None:
+        shutil.rmtree(old)
+
+
+def prepare_references(entry, originals, manifest, expected):
+    if 'referenceLibrary' not in manifest:
+        return
+    ref = manifest['referenceLibrary']
+    if not isinstance(ref, dict) or set(ref) != {'mode', 'sha256', 'files'} or ref['mode'] != 'shared':
+        raise ValueError('invalid shared reference manifest')
+    files = ref['files']
+    web_package.validate_files(files)
+    digest = web_package.manifest_digest(files)
+    if not files or ref['sha256'] != digest or expected.get('referenceLibrary') != {'sha256': digest, 'count': len(files)}:
+        raise ValueError('shared reference manifest mismatch')
+    folder = reference_generation(entry)
+    if folder is None or web_package.reference_files(folder) != files:
+        raise ValueError('shared reference integrity mismatch')
+    if originals.is_symlink() or any(originals.glob('*.png')):
+        raise ValueError('unexpected originals in shared release')
+    originals.mkdir(mode=0o755, parents=True, exist_ok=True)
+    originals.chmod(0o755)
+    for name in files:
+        link_original(folder / name, originals / name)
+
+
 def preserve_previous_assets(previous_web,dest):
  """Carry forward only the immediately preceding release's own hashed assets to prevent 404s on open tabs."""
  target_assets=dest/'web'/'assets'
@@ -93,7 +232,7 @@ def verify_web(c,h):
  b=ready(c['url']+'/version.json?release='+h['sha'])
  if b.get('revision')!=h['sha']:raise RuntimeError('web revision mismatch')
 def load_release():
- p=pathlib.Path(__file__).with_name('release.py');spec=importlib.util.spec_from_file_location('hz_release',p);r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r);return r
+ return load_sibling('release')
 @contextlib.contextmanager
 def registry(token,username):
  with tempfile.TemporaryDirectory(prefix='hz-registry-',dir='/run') as tmp:
@@ -135,7 +274,9 @@ def tuy_deploy(c,h,m,dest):
     atomic_link(previous, web_link)
     backup=r.BACKUPS/('hangzhou-'+ident);restore=json.loads((backup/'restore-map.json').read_text())
     for path,n in restore.items():shutil.copy2(backup/n,path)
-    for name in ['plot','core','benchmark','gateway','cn-gateway']:r.run(r.compose(name)+['up','-d','--no-deps',r.SERVICES[name][1]])
+    receipt=json.loads((backup/'receipt.json').read_text())
+    for name in receipt.get('restartTargets',['plot','core','benchmark','gateway','cn-gateway']):
+     r.run(r.compose(name)+['up','-d','--no-deps','--force-recreate',r.SERVICES[name][1]])
    # The inner releaser may have restored every image before failing readiness.
    # Re-prove the baseline even when r.main raised and no outer restore was needed.
    finish(baseline, previous)
@@ -197,13 +338,8 @@ def openacad_deploy(c,h,m,dest):
   raise
 
 def _deploy(project,stream):
- c=CONFIG[project];line=stream.readline(32769)
- if len(line)>32768:raise ValueError('header too large')
- h=json.loads(line);validate_header(h,c)
- run=github(c,h['token'],'actions/runs/'+h['run'])
- if run['head_sha']!=h['sha'] or run['head_branch']!=BRANCH or run['path']!='.github/workflows/deploy-hangzhou.yml' or run['event'] not in ['push','workflow_dispatch'] or run['status'] not in ['in_progress','queued']:raise ValueError('untrusted CI run')
- branch=github(c,h['token'],'git/ref/heads/'+BRANCH)
- if branch['object']['sha']!=h['sha']:raise ValueError('superseded source commit')
+ c=CONFIG[project]
+ h=read_header(stream,c)
  with tempfile.TemporaryDirectory(prefix='hz-upload-',dir='/var/tmp') as td:
   tmp=pathlib.Path(td);archive=tmp/'web.tar.gz';remaining=h['size']
   with archive.open('wb') as f:
@@ -215,9 +351,10 @@ def _deploy(project,stream):
   if sha(archive)!=h['sha256']:raise ValueError('payload hash mismatch')
   unpack=tmp/'unpack';unpack.mkdir();extract(archive,unpack)
   m=json.loads((unpack/'manifest.json').read_text())
-  if set(m)!={'sha','images'} or m['sha']!=h['sha'] or set(m['images'])!=set(c['images']):raise ValueError('manifest mismatch')
-  for name,image in m['images'].items():
-   if not re.fullmatch('ghcr.io/yrjmdqmmx/'+c['images'][name]+r'@sha256:[a-f0-9]{64}',image):raise ValueError('unapproved image')
+  keys={'sha','images'}
+  if 'referenceLibrary' in m and project=='tuyan':keys.add('referenceLibrary')
+  if set(m)!=keys or m['sha']!=h['sha']:raise ValueError('manifest mismatch')
+  validate_images(m['images'],c)
   # Registry transport is selected per project, separately from model routing.
   from registry_import import import_images
   registry_sources=dict(m['images'])
@@ -225,19 +362,45 @@ def _deploy(project,stream):
   with open('/run/lock/hangzhou-ci-production.lock','a') as lock:
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
    if state(project)!=h['expected']:raise ValueError('production changed after CI preflight')
-   latest=github(c,h['token'],'git/ref/heads/'+BRANCH)
-   if latest['object']['sha']!=h['sha']:raise ValueError('superseded source commit')
+   verify_branch(c,h)
    dest=pathlib.Path(c['web'])/'releases'/('ci-'+h['run']+'-'+h['attempt']+'-'+h['sha'][:12]);dest.mkdir(mode=0o755);dest.chmod(0o755)
    shutil.copytree(unpack/'web',dest/'web');shutil.copy2(unpack/'manifest.json',dest/'manifest.json')
    if project=='tuyan':
+    prepare_references(pathlib.Path(c['web']),dest/'web/reference-library',m,h['expected'])
     preserve_previous_assets(pathlib.Path(h['expected']['web']),dest)
     tuy_deploy(c,h,m,dest)
+    if 'referenceLibrary' not in m:
+     try:seed_references(pathlib.Path(c['web']),dest/'web/reference-library')
+     except Exception as error:print(f'reference cache seed skipped: {type(error).__name__}: {error}',file=sys.stderr,flush=True)
    else:openacad_deploy(c,h,m,dest)
    receipt={'project':project,'source':h['sha'],'run':h['run'],'status':'healthy','target':'Hangzhou','modelCalls':0,'registrySources':registry_sources,'images':{k:inspect(v)['Image'] for k,v in c['services'].items()},'web':str(dest/'web'),'completedAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
    (dest/'receipt.json').write_text(json.dumps(receipt,indent=2));print(json.dumps(receipt),flush=True)
 
 def load_retention():
- p=pathlib.Path(__file__).with_name('retention.py');spec=importlib.util.spec_from_file_location('hz_retention',p);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+ return load_sibling('retention')
+
+def prepull(project,stream):
+ if project!='tuyan':raise ValueError('prepull only enabled for Tuyan')
+ c=CONFIG[project]
+ h=read_header(stream,c,prepull=True)
+ if stream.read(1):raise ValueError('unexpected prepull payload')
+ retention=load_retention()
+ def lock_timeout(_signum,_frame):
+  raise TimeoutError('prepull lease wait exceeded')
+ with contextlib.ExitStack() as stack:
+  previous=signal.signal(signal.SIGALRM,lock_timeout)
+  try:
+   signal.alarm(30)
+   stack.enter_context(retention.locks(retention.LOCKS[:1],blocking=True))
+  finally:
+   signal.alarm(0)
+   signal.signal(signal.SIGALRM,previous)
+  verify_branch(c,h)
+  retention.require_space()
+  from registry_import import import_images
+  images=import_images(h['images'],h['token'],h['username'],parent=RECEIVER_PARENT,
+                       batch_deadline=time.monotonic()+180)
+  print(json.dumps({'project':project,'source':h['sha'],'prepull':'ok','images':images}),flush=True)
 
 def deploy(project,stream):
  retention=load_retention()
@@ -260,7 +423,8 @@ def main():
  cmd=os.environ.get('SSH_ORIGINAL_COMMAND','')
  if cmd=='status':print(json.dumps(state(project)))
  elif cmd=='deploy':deploy(project,sys.stdin.buffer)
- else:raise ValueError('only status/deploy commands permitted')
+ elif cmd=='prepull':prepull(project,sys.stdin.buffer)
+ else:raise ValueError('only status/deploy/prepull commands permitted')
 if __name__=='__main__':
  try:main()
  except Exception as e:print('Hangzhou deployment stopped: '+type(e).__name__+': '+str(e),file=sys.stderr);sys.exit(1)

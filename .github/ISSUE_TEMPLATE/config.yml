@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability / 安全漏洞私密报告
+    url: https://github.com/yrjmdqmmx/Tuyan/blob/main/SECURITY.md
+    about: 请勿在公开 Issue 中披露安全漏洞，点击查看私密报告渠道。
+  - name: Discussions / 社区讨论与提问
+    url: https://github.com/yrjmdqmmx/Tuyan/discussions
+    about: 使用咨询、模型对比讨论或开源想法交流。

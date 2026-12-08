@@ -22,8 +22,67 @@ jobs:
       - name: Test MongoDB 8 benchmark index migration
         run: deploy/hk-single-host/tests/run-mongo-index-migration-integration.sh
 
-  node:
+  node-web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        total: [4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Run Web test shard
+        working-directory: apps/web
+        run: node ../../scripts/run-sharded-tests.mjs --import tsx --import ./tests/dom-setup.mjs --shard ${{ matrix.shard }}/${{ matrix.total }} .
+        env:
+          NODE_OPTIONS: --max-old-space-size=1536
+      - run: pnpm --filter @paperbanana/web check
+        if: matrix.shard == 1
+      - run: pnpm --filter @paperbanana/web build
+        if: matrix.shard == 1
+
+  node-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        total: [4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Install real plot and Office runtimes for Core tests
+        run: bash .github/scripts/setup-core-test-runtimes.sh
+      - name: Run Core test shard
+        working-directory: apps/paperbanana-api
+        run: node ../../scripts/run-sharded-tests.mjs --import tsx --shard ${{ matrix.shard }}/${{ matrix.total }} 'tests/*.test.ts'
+      - run: pnpm --filter @paperbanana/paperbanana-api check
+        if: matrix.shard == 1
+      - run: pnpm --filter @paperbanana/paperbanana-api build
+        if: matrix.shard == 1
+
+  node-contracts-and-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -46,7 +105,7 @@ jobs:
           node scripts/sync-reference-upload.mjs --check
           node scripts/sync-workflow.mjs --check
           node scripts/sync-card-display.mjs --check
-          node --test scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs scripts/live-model-registry.test.mjs scripts/mini-build-budget-r24.test.mjs scripts/card-presentation-r22b.test.mjs
+          node --test scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs scripts/live-model-registry.test.mjs scripts/mini-build-budget-r24.test.mjs scripts/card-presentation-r22b.test.mjs scripts/run-sharded-tests.test.mjs
           node --test packages/figure-taxonomy/tests/*.test.mjs
       - run: pnpm --filter @paperbanana/auth-gateway test
       - name: Account lifecycle with disposable Mongo replica set
@@ -63,20 +122,12 @@ jobs:
         run: bash apps/auth-gateway/tests/integration/run-plus.sh
       - name: Concurrent generation task isolation with disposable Mongo
         run: bash apps/paperbanana-api/tests/integration/run-concurrent-tasks.sh
-      - name: Install real plot and Office runtimes for Core tests
-        run: bash .github/scripts/setup-core-test-runtimes.sh
-      - run: pnpm --filter @paperbanana/paperbanana-api test
-      - run: pnpm --filter @paperbanana/paperbanana-api check
-      - run: pnpm --filter @paperbanana/paperbanana-api build
       - run: pnpm --filter @paperbanana/benchmark-core test
       - run: pnpm --filter @paperbanana/benchmark-core check
       - run: pnpm --filter @paperbanana/benchmark-worker test
       - run: pnpm --filter @paperbanana/benchmark-worker check
       - run: pnpm --filter @paperbanana/benchmark-worker build
       - run: node --test packages/api/src/*.test.js
-      - run: pnpm --filter @paperbanana/web check
-      - run: pnpm --filter @paperbanana/web test
-      - run: pnpm --filter @paperbanana/web build
       - run: pnpm --filter @paperbanana/miniprogram check
       - run: node --test apps/miniprogram/tests/*.test.cjs
       - name: Run retained client-platform contracts
@@ -87,6 +138,24 @@ jobs:
       - run: node --test deploy/hk-single-host/tests/*.test.mjs
       - run: python3 deploy/hk-single-host/tests/backup-network.test.py
       - run: node --test deploy/sg-egress/tests/*.test.mjs
+
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [node-web, node-core, node-contracts-and-integration]
+    if: always()
+    steps:
+      - name: Verify all sharded Node CI jobs passed
+        env:
+          WEB_RESULT: ${{ needs.node-web.result }}
+          CORE_RESULT: ${{ needs.node-core.result }}
+          CONTRACTS_RESULT: ${{ needs.node-contracts-and-integration.result }}
+        run: |
+          if [ "$WEB_RESULT" != "success" ] || [ "$CORE_RESULT" != "success" ] || [ "$CONTRACTS_RESULT" != "success" ]; then
+            echo "Node CI gate failed: web=$WEB_RESULT core=$CORE_RESULT contracts=$CONTRACTS_RESULT" >&2
+            exit 1
+          fi
+          echo "All sharded Node CI jobs succeeded."
 
   images:
     runs-on: ubuntu-latest

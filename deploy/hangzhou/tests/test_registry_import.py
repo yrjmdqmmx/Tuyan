@@ -371,6 +371,41 @@ else:
    data=json.dumps(value).encode();digest='sha256:'+hashlib.sha256(data).hexdigest();p=root/'blobs/sha256'/digest.split(':')[1];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data);return digest
   config=save({'architecture':arch,'os':'linux'});manifest=save({'config':{'digest':config}})
   (root/'index.json').write_text(json.dumps({'manifests':[{'digest':manifest,'annotations':{'org.opencontainers.image.ref.name':'fixture'}}]}));return config
+ def test_cache_requires_both_verified_oci_and_matching_daemon(self):
+  tag='a'*64
+  config={'architecture':'amd64','os':'linux','config':{'Cmd':['core']},'rootfs':{'diff_ids':['sha256:'+'b'*64]}}
+  actual={'Id':'sha256:'+'c'*64,'Architecture':'amd64','Os':'linux','Config':config['config'],'RootFS':{'Layers':config['rootfs']['diff_ids']}}
+  def write_blob(value):
+   data=json.dumps(value).encode();digest='sha256:'+hashlib.sha256(data).hexdigest()
+   path=r.CACHE/'blobs/sha256'/digest[7:];path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
+   return digest
+  def seed(*_args):
+   digest=write_blob(config)
+   manifest=write_blob({'config':{'digest':digest}})
+   (r.CACHE/'index.json').write_text(json.dumps({'manifests':[{'digest':manifest,'annotations':{'org.opencontainers.image.ref.name':tag}}]}))
+   return r.CACHE/'blobs/sha256'/digest[7:]
+  make_temp=tempfile.TemporaryDirectory
+  for failure in ('none','missing','corrupt','bad-index','wrong-daemon','no-daemon'):
+   with self.subTest(failure=failure),contextlib.ExitStack() as stack:
+    path=seed()
+    if failure=='missing':path.unlink()
+    if failure=='corrupt':path.write_text('{}')
+    if failure=='bad-index':(r.CACHE/'index.json').write_text('[]')
+    current=mock.Mock(stdout=json.dumps([actual]),returncode=0)
+    if failure=='wrong-daemon':current.stdout=json.dumps([{**actual,'Config':{}}])
+    if failure=='no-daemon':current.returncode=1
+    def refresh(*_args):current.stdout=json.dumps([actual]);current.returncode=0
+    inspect=stack.enter_context(mock.patch.object(r.subprocess,'run',return_value=current))
+    pull=stack.enter_context(mock.patch.object(r,'pull_image',side_effect=seed))
+    copy=stack.enter_context(mock.patch.object(r,'skopeo_copy',side_effect=refresh))
+    stack.enter_context(mock.patch.object(r.tempfile,'TemporaryDirectory',side_effect=lambda **kw:make_temp(dir=self.root)))
+    log=stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+    self.assertEqual(r.import_images(self.tuyan,'fixture','fixture'),{'core':actual['Id']})
+    self.assertEqual(pull.call_count,int(failure!='none'))
+    self.assertEqual(copy.call_count,int(failure in ('wrong-daemon','no-daemon')))
+    self.assertTrue(all(call.args[0]==['docker','image','inspect','ghcr.io/yrjmdqmmx/tuyan-hz-core:hz-import-'+tag] for call in inspect.call_args_list))
+    self.assertEqual('cached digest=sha256:'+tag in log.getvalue(),failure=='none')
+
  def test_exact_config_identity(self):
   with tempfile.TemporaryDirectory() as td:
    root=pathlib.Path(td);expected=self.fixture(root);self.assertEqual(r.config_digest(root,'fixture'),expected)

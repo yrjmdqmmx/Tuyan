@@ -67,6 +67,144 @@ class ReceiverTests(unittest.TestCase):
    copied3=r.preserve_previous_assets(r2/'web',r3)
    self.assertEqual(copied3,['app-v2.js','shared.js'])
    self.assertFalse((r3/'web/assets/app-v1.js').exists())
+ def prepull_header(self):
+  h=self.header()
+  for k in ('size','sha256','expected'):del h[k]
+  h['images']={name:'ghcr.io/yrjmdqmmx/'+repo+'@sha256:'+'b'*64 for name,repo in r.CONFIG['tuyan']['images'].items()}
+  return h
+
+ def test_prepull_proves_ci_source_under_lease_without_deployment_side_effects(self):
+  h=self.prepull_header()
+  maintenance=mock.Mock(LOCKS=['lease','other']);events=[]
+  @contextlib.contextmanager
+  def lock(paths,blocking):
+   self.assertEqual((paths,blocking),(['lease'],True));events.append('locked')
+   yield
+   events.append('released')
+  maintenance.locks.side_effect=lock
+  maintenance.require_space.side_effect=lambda:events.append('space')
+  importer=mock.Mock()
+  def pull(images,token,username,**kwargs):
+   self.assertEqual((images,token,username),(h['images'],h['token'],h['username']))
+   self.assertEqual(kwargs['parent'],r.RECEIVER_PARENT)
+   self.assertLessEqual(kwargs['batch_deadline'],r.time.monotonic()+180)
+   events.append('import');return dict.fromkeys(images,'fixture-id')
+  importer.import_images.side_effect=pull
+  run={'head_sha':h['sha'],'head_branch':r.BRANCH,'path':'.github/workflows/deploy-hangzhou.yml','event':'push','status':'in_progress'}
+  def github(_c,_token,path):
+   events.append(path)
+   return run if path.startswith('actions/') else {'object':{'sha':h['sha']}}
+  with contextlib.ExitStack() as stack:
+   stack.enter_context(mock.patch.dict(r.sys.modules,registry_import=importer))
+   stack.enter_context(mock.patch.object(r,'github',side_effect=github))
+   stack.enter_context(mock.patch.object(r,'load_retention',return_value=maintenance))
+   for name in ('state','tuy_deploy','_deploy','load_release','atomic_link','command'):
+    stack.enter_context(mock.patch.object(r,name,side_effect=AssertionError(name)))
+   log=stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+   r.prepull('tuyan',io.BytesIO(json.dumps(h).encode()+b'\n'))
+   self.assertEqual(json.loads(log.getvalue())['prepull'],'ok')
+   maintenance.cleanup.assert_not_called()
+  ref='git/ref/heads/'+r.BRANCH
+  self.assertEqual(events,['actions/runs/123',ref,'locked',ref,'space','import','released'])
+
+ def test_prepull_rejects_invalid_header_project_images_or_run(self):
+  h=self.prepull_header()
+  run={'head_sha':h['sha'],'head_branch':r.BRANCH,'path':'.github/workflows/deploy-hangzhou.yml','event':'workflow_dispatch','status':'queued'}
+  branch={'object':{'sha':h['sha']}}
+  def attempt(header,run_info=run,ref=branch,project='tuyan',trailing=b''):
+   with mock.patch.object(r,'github',side_effect=[run_info,ref]),mock.patch.object(r,'load_retention') as retention:
+    with self.assertRaises(ValueError):r.prepull(project,io.BytesIO(json.dumps(header).encode()+b'\n'+trailing))
+    retention.assert_not_called()
+  for change in ({'token':''},{'branch':'main'},{'attempt':'0x1'},{'repository':'owner/other'},{'username':'bad\nname'},
+                 {'extra':True},{'images':{}},{'images':{**h['images'],'plot':h['images']['gateway']}},
+                 {'images':{**h['images'],'plot':h['images']['plot'].replace('ghcr.io','ghcrXio')}}):
+   with self.subTest(fields=list(change)):attempt({**h,**change})
+  for change in ({'head_sha':'c'*40},{'head_branch':'main'},{'path':'other.yml'},{'event':'pull_request'},{'status':'completed'}):
+   with self.subTest(fields=list(change)):attempt(h,{**run,**change})
+  attempt(h,ref={'object':{'sha':'c'*40}})
+  attempt(h,project='openacad')
+  attempt(h,trailing=b'web')
+
+ def test_prepull_rechecks_branch_after_wait_and_respects_space_check(self):
+  h=self.prepull_header()
+  branch={'object':{'sha':h['sha']}}
+  run={'head_sha':h['sha'],'head_branch':r.BRANCH,'path':'.github/workflows/deploy-hangzhou.yml','event':'workflow_dispatch','status':'queued'}
+  for superseded in (True,False):
+   maintenance=mock.Mock(LOCKS=['lease']);maintenance.locks.return_value=contextlib.nullcontext()
+   maintenance.require_space.side_effect=ValueError('insufficient space')
+   importer=mock.Mock()
+   final={'object':{'sha':'b'*40}} if superseded else branch
+   with mock.patch.object(r,'github',side_effect=[run,branch,final]),mock.patch.object(r,'load_retention',return_value=maintenance),mock.patch.dict(r.sys.modules,registry_import=importer):
+    with self.assertRaisesRegex(ValueError,'superseded' if superseded else 'space'):
+     r.prepull('tuyan',io.BytesIO(json.dumps(h).encode()+b'\n'))
+   self.assertEqual(maintenance.require_space.call_count,int(not superseded))
+   importer.import_images.assert_not_called()
+
+ def test_sender_prepull_uses_only_pinned_manifest_and_header_stream(self):
+  spec=importlib.util.spec_from_file_location('sender',pathlib.Path(r.__file__).with_name('ci_send.py'))
+  sender=importlib.util.module_from_spec(spec);spec.loader.exec_module(sender)
+  h=self.prepull_header()
+  env={name:h[key] for name,key in [('GITHUB_SHA','sha'),('GITHUB_RUN_ID','run'),('GITHUB_RUN_ATTEMPT','attempt'),('GITHUB_REF_NAME','branch'),('GITHUB_REPOSITORY','repository'),('GH_TOKEN','token'),('GITHUB_ACTOR','username')]}
+  with mock.patch.dict(sender.os.environ,{**env,'HANGZHOU_SSH_TARGET':'ci@fixture'}),mock.patch.object(r.sys,'argv',['ci_send.py','--prepull']),mock.patch.dict(r.sys.modules,package_web=r.web_package),mock.patch.object(r.web_package,'image_manifest',return_value=h['images']),mock.patch.object(sender.subprocess,'run') as send:
+   sender.main()
+  args,kwargs=send.call_args
+  self.assertEqual(args[0][-2:],['ci@fixture','prepull'])
+  self.assertEqual(json.loads(kwargs['input']),h)
+  self.assertTrue(kwargs['check'])
+
+ def test_reference_cache_links_only_validated_originals_and_replaces_generations(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=pathlib.Path(td)
+   full=root/'releases/full/web/reference-library';full.mkdir(parents=True)
+   (full/'previews').mkdir();(full/'previews/a.webp').write_bytes(b'preview')
+   original=full/'a.png';original.write_bytes(b'first');original.chmod(0o644)
+   self.assertIsNone(r.reference_state(root))
+   r.prepare_references(root,full,{}, {})
+   self.assertIsNone(r.reference_state(root))
+   r.seed_references(root,full)
+   cache=root/'shared/reference-library'
+   self.assertEqual({p.name for p in cache.iterdir()},{'manifest.json','a.png'})
+   state={'referenceLibrary':r.reference_state(root)}
+   ref={'mode':'shared','files':{'a.png':r.sha(original)},'sha256':state['referenceLibrary']['sha256']}
+   shared=root/'releases/shared/web/reference-library'
+   r.prepare_references(root,shared,{'referenceLibrary':ref},state)
+   self.assertTrue((shared/'a.png').samefile(cache/'a.png'))
+   self.assertEqual((shared/'a.png').stat().st_mode & 0o777,0o644)
+   copied=root/'releases/copy/web/reference-library'
+   with mock.patch.object(r.os,'link',side_effect=OSError(r.errno.EXDEV,'cross-device')):
+    r.prepare_references(root,copied,{'referenceLibrary':ref},state)
+   self.assertFalse((copied/'a.png').samefile(cache/'a.png'))
+   self.assertEqual(r.sha(copied/'a.png'),r.sha(original))
+   changed=root/'releases/changed/web/reference-library';changed.mkdir(parents=True)
+   (changed/'b.png').write_bytes(b'next');(changed/'b.png').chmod(0o644)
+   r.prepare_references(root,changed,{},state)
+   self.assertEqual(r.reference_state(root),state['referenceLibrary'])
+   r.seed_references(root,changed)
+   self.assertEqual({p.name for p in cache.iterdir()},{'manifest.json','b.png'})
+   self.assertEqual((shared/'a.png').read_bytes(),b'first')
+   self.assertNotEqual(r.reference_state(root),state['referenceLibrary'])
+   with self.assertRaisesRegex(ValueError,'outside approved directory'):
+    r.load_retention().assert_deletable_release(cache,{'tuyan':root},[])
+
+ def test_shared_manifest_and_cache_tampering_fail_before_web_switch(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=pathlib.Path(td);full=root/'full';full.mkdir()
+   original=full/'a.png';original.write_bytes(b'expected');original.chmod(0o644)
+   r.seed_references(root,full)
+   expected={'referenceLibrary':r.reference_state(root)}
+   ref={'mode':'shared','files':{'a.png':r.sha(original)},'sha256':expected['referenceLibrary']['sha256']}
+   dest=root/'candidate'
+   def reject(manifest):
+    with self.assertRaises(ValueError):r.prepare_references(root,dest,{'referenceLibrary':manifest},expected)
+    self.assertFalse(dest.exists())
+   for change in ({'mode':'other'},{'extra':True},{'sha256':'b'*64},{'files':{'../a.png':r.sha(original)}},{'files':{}}):
+    reject({**ref,**change})
+   cache=root/'shared/reference-library/a.png'
+   cache.write_bytes(b'tampered');reject(ref)
+   self.assertIsNone(r.reference_state(root))
+   cache.unlink();reject(ref)
+   cache.symlink_to(original);reject(ref)
+
  def test_ci_send_requires_valid_ssh_target_env(self):
   send_spec=importlib.util.spec_from_file_location('ci_send',pathlib.Path(__file__).parents[1]/'ci_send.py')
   ci_send=importlib.util.module_from_spec(send_spec);send_spec.loader.exec_module(ci_send)
@@ -86,6 +224,10 @@ class ReceiverTests(unittest.TestCase):
     checked+=1
     for header in required:self.assertIn(f'add_header {header} ',block)
   self.assertEqual(checked,5)
+  # Keep server-level CSP unset so proxied auth-gateway HTML callbacks (e.g. watcha-mini nonced CSP) are not intersected with script-src 'self'.
+  server_prefix=conf.split('location = /api/ecosystem/render',1)[0]
+  self.assertNotIn('add_header Content-Security-Policy ',server_prefix)
+  for header in required[:-1]:self.assertIn(f'add_header {header} ',server_prefix)
   self.assertIn('location = /ecosystem-preview.html {',conf)
   self.assertIn("frame-src 'self'",conf)
   self.assertIn("frame-ancestors 'self'",conf)

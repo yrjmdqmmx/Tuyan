@@ -97,6 +97,11 @@ class SafetyTests(unittest.TestCase):
   for value in ['$(id)','a\nb','${SECRET}','a`id`','a b']:
    m=manifest();m['services']['core']['env']['OSS_REGION']=value
    with self.assertRaises(ValueError):r.validate(m)
+ def test_health_poll_uses_one_second_for_up_to_two_minutes(self):
+  with patch.object(r,'inspect',return_value={'State':{'Health':{'Status':'starting'}}}),patch.object(r.time,'sleep') as sleep:
+   with self.assertRaisesRegex(RuntimeError,'health deadline'):r.wait_healthy(['gateway','cn-gateway'])
+   self.assertEqual(sleep.call_args_list,[unittest.mock.call(1)]*120)
+
  def test_failed_restart_restores_config_and_preserves_unrelated_values(self):
   with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
    root=pathlib.Path(tmp);co=root/'compose';cn=root/'cn';back=root/'backups'
