@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, readFile, writeFile, symlink, rename } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readFile, realpath, rm, writeFile, symlink, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -64,6 +64,29 @@ test('standalone runtime matches its complete snapshot and needs no repo imports
     const bundle = getWorkflowBundle({ ...input, visualCategory: id });
     assert.equal(bundle.knowledge.sha256, manifest.knowledgeHash);
   }
+});
+
+test('an isolated Skill CLI uses its sibling snapshot and rejects an altered copy', async t => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'tuyan-isolated-skill-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'scripts'));
+  await mkdir(join(root, 'references'));
+  const snapshot = 'references/offline-snapshot.v1.json';
+  for (const path of ['scripts/prepare-knowledge.mjs', 'scripts/knowledge-runtime.mjs', snapshot]) {
+    await copyFile(new URL('../' + path, import.meta.url), join(root, path));
+  }
+  const prepare = () => execFileSync(process.execPath, [join(root, 'scripts/prepare-knowledge.mjs'), root,
+    '--source', 'offline', '--operation', input.operation, '--category', input.visualCategory,
+    '--format', input.outputFormat, '--locale', input.locale], { cwd: tmpdir(), stdio: 'pipe' });
+  prepare();
+  const evidence = join(root, 'knowledge-used.json');
+  assert.deepEqual(JSON.parse(await readFile(evidence, 'utf8')), captureKnowledge({ source: 'offline', input }));
+  await rm(evidence);
+  const altered = JSON.parse(await readFile(join(root, snapshot), 'utf8'));
+  altered.journals.archives[altered.journals.version].journals[0].rules[0].text += 'changed';
+  await writeFile(join(root, snapshot), JSON.stringify(altered) + '\n');
+  assert.throws(prepare, /KNOWLEDGE_INVALID: offline snapshot and runtime differ/);
+  await assert.rejects(readFile(evidence), { code: 'ENOENT' });
 });
 
 test('finalizer records the actual captured online version instead of the installed snapshot', async () => {
