@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { createApp } from '../src/app.js';
 import { postInMemory } from '../../paperbanana-api/tests/helpers/in-memory-http.ts';
 
 // Run the shared Core producer, then the actual Gateway JSON relay, without sockets.
-const bundle = await build({entryPoints:[new URL('../../../packages/api/src/tokendance-catalog.ts',import.meta.url).pathname],bundle:true,format:'cjs',platform:'node',write:false});
+const bundle = await build({entryPoints:[fileURLToPath(new URL('../../../packages/api/src/tokendance-catalog.ts',import.meta.url))],bundle:true,format:'cjs',platform:'node',write:false});
 const module = {exports:{}};
 new Function('module','exports',bundle.outputFiles[0].text)(module,module.exports);
 const {createTokenDanceCatalogCache,tokenDanceCatalogPresence,tokenDanceCatalogModelReason,tokenDanceCatalogMessage}=module.exports;

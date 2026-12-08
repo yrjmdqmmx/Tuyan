@@ -1,3 +1,4 @@
+import { createUniversalTransport } from './universal-transport.js'
 import { configureCoreServices } from './core-services.js'
 import { normalizeAuthoritativeImageRuntimeError } from './image-runtime-error.js'
 import { enableScientificBenchmarkRasterDecoders } from './image-runtime-sharp-policy.js'
@@ -30,6 +31,7 @@ core.configureRuntimeFetch(async (input: string | URL | Request, init?: RequestI
     throw new Error('UNKNOWN_PROVIDER_OUTCOME_AFTER_DISPATCH', { cause: error })
   }
 })
+core.configureAssetTransport(createUniversalTransport())
 
 export const callImageModel: typeof core.callImageModel = async (...args: Parameters<typeof core.callImageModel>) => {
   try {

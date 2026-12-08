@@ -10,7 +10,7 @@ test('full/refine repair matrix: actual gateway/Core with synthetic provider res
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const out=await mkdtemp(path.join(tmpdir(),'tuyan-full-refine-fixes-'));
 console.log('FULL_REFINE_FIXES_EVIDENCE='+out);
-const {createRefineRuntime}=await import(root+'/test-support/refine-runtime.mjs');
+const {createRefineRuntime}=await import('./helpers/native-asset-fixture.js');
 const {createUniversalRuntime}=await import(root+'/apps/paperbanana-api/src/universal-adapters.ts');
 const req=createRequire(root+'/apps/paperbanana-api/package.json'),sharp=req('sharp');
 const r=await createRefineRuntime({tokenDance:true});

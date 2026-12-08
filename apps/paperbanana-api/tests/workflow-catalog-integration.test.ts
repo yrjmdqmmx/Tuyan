@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 import { auditedChannelContract } from '../../../packages/api/src/audited-channel-contracts.js'
 import { pngFixtureDecision, pngFixtureHash, pngFixtureObservation } from './helpers/png-review-fixture.js'
 

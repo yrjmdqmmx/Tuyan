@@ -48,3 +48,31 @@ test('presets retain approved budgets; pricing stays simulation-only',()=>{
   assert.equal(PLUS_PRESETS.extreme.svgThinkingBudgets.code,8192);assert.equal(PLUS_PRESETS.balanced.pngThinkingBudget,1024);
   assert.equal(plusSimulationQuote({path:'svg',mode:'fast'}).simulation,true);assert.throws(()=>plusSimulationQuote({candidates:1.5}));assert.throws(()=>plusSimulationQuote({reviews:0}));
 });
+
+test('a rollover between quote validation and reservation cannot debit either cycle', async () => {
+  const {memoryDb} = await import('../../../test-support/memory-db.mjs');
+  const {createPlusStore} = await import('../src/plus-store.js');
+  const {createPlusService} = await import('../src/plus-service.js');
+  const db = memoryDb(), user = 'cycle-owner';
+  let time = 999_000, afterRollover;
+  const store = createPlusStore({db, assertActive:async()=>{}, now:()=>time});
+  const oldPeriod = {access:'granted',startsAt:900,expiresAt:1000};
+  const service = createPlusService({
+    config:{executionMode:'simulation',newTasksEnabled:true}, secret:'fixture',
+    payment:{access:async()=>oldPeriod}, now:()=>time,
+    executor:{submit:()=>assert.fail('stale quote dispatched')},
+    store:{...store, async reserve(owner, input) {
+      time = 1000_000;
+      await store.reconcile(owner,{access:'granted',startsAt:1000,expiresAt:2000});
+      afterRollover = await db.collection('plusCycles').find({}).toArray();
+      return store.reserve(owner,input);
+    }},
+  });
+  const spec = {path:'svg',mode:'fast'};
+  const quote = await service.quote(user,spec);
+  await assert.rejects(service.submit(user,{key:'race-key',quote:quote.token,spec}), {code:'PLUS_PERIOD_CHANGED_REVIEW_REQUIRED'});
+  assert.equal(afterRollover.length,2);
+  assert.deepEqual(await db.collection('plusCycles').find({}).toArray(),afterRollover);
+  assert.equal(await db.collection('plusOperations').countDocuments({}),0);
+  assert.equal(await db.collection('plusLedger').countDocuments({kind:'reserve'}),0);
+});

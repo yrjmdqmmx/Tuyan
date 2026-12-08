@@ -1,3 +1,4 @@
+import type { UniversalTransport } from '../src/universal-transport.js'
 import { operationalMetrics } from '../src/operational-metrics.js'
 import { parsePngReviewDecision } from '../src/png-review.js'
 export { operationalMetrics } from '../src/operational-metrics.js'
@@ -36,7 +37,7 @@ import { referenceGenerationSupport } from '../../../packages/api/src/reference-
 import { WORKFLOW_CONTRACT_VERSION, WORKFLOW_LIMITS, normalizeVisionMode, validateWorkflowCounts, workflowVisionRequirements, workflowVisionError, workflowRequiredRoles, workflowModelVisionStatus } from '../../../packages/api/src/workflow.js'
 import type { VisionMode, CandidateReview, CandidateProgress } from '../../../packages/types/src/workflow.js'
 import { database as db, objectStorage } from '../src/core-services.js'
-import type { CoreContext } from '../src/server.js'
+import type { CoreContext, JobReadPrincipal } from '../src/server.js'
 import type { ModelSpecifications } from '../../../packages/types/src/model-specifications.js'
 import { unzipSync } from 'fflate'
 import * as resvgWasm from '@resvg/resvg-wasm'
@@ -63,12 +64,16 @@ import { REFERENCE_UPLOAD_VERSION, REFERENCE_UPLOAD_PLATFORM, ReferenceSubmissio
 export * from '../../../packages/api/src/reference-upload.js'
 
 
+let assetTransport: Pick<UniversalTransport, 'request'> | undefined
 let configuredRuntimeFetch: typeof fetch | undefined
 const providerEgressUnavailableCode = 'PROVIDER_EGRESS_UNAVAILABLE'
 const providerEgressUnavailableMessage = '海外模型出口暂不可用，请稍后重试。'
 
 // The Node Core injects a controlled transport before invoking this handler.
 // Core and the isolated image worker each inject their controlled transport.
+export function configureAssetTransport(assets: Pick<UniversalTransport, 'request'>) {
+  assetTransport = assets
+}
 export function configureRuntimeFetch(fetchImpl?: typeof fetch) {
   configuredRuntimeFetch = fetchImpl
   // A transport replacement represents a new runtime boundary (or a test
@@ -287,6 +292,7 @@ type JobAdmissionConfig = {
 }
 type JobPrincipal = { ownerKey: string; ipKey: string }
 type AdmittedJobTask = {
+  bailianAsync?: boolean
   admissionVersion?: 1
   sourceProtocol?: SourceProtocolSnapshot
   jobId: string
@@ -4170,6 +4176,7 @@ async function universalApiCheck(body: any) {
 }
 
 type ProviderWorkflowHooks = {
+  reconcile?(jobId: string): Promise<unknown>
   transportNotSent?():Promise<void>
   plusManagedAvailable?():boolean
   plusOperation?(userId:string,operationKey:string):Promise<string|null>
@@ -4320,7 +4327,7 @@ export default async function (ctx: CoreContext) {
     if(materialActions.has(action))return await materialAction(body as any)
     if(action==='getPlusOperation'){
       if(typeof body.userId!=='string'||typeof body.operationKey!=='string'||!providerWorkflow.plusOperation)return badRequest('Plus 查询不可用');
-      const id=await providerWorkflow.plusOperation(body.userId,body.operationKey);return id?getJob(id):ok({job:null});
+      const id=await providerWorkflow.plusOperation(body.userId,body.operationKey);return id?getJob(id, {userId: body.userId}):ok({job:null});
     }
     if (action === 'createJob') {
       return await createJob(body as CreateJobBody, ctx)
@@ -4358,7 +4365,7 @@ export default async function (ctx: CoreContext) {
     }
     if (action === 'journalFigureExport') return await exportJournalFigure(body as any)
     if (action === 'getJob') {
-      return await getJob((body as GetJobBody).jobId)
+      return await getJob((body as GetJobBody).jobId, ctx.jobReadPrincipal)
     }
     if (action === 'adminJobs') {
       return await adminJobs(body as AdminJobsBody)
@@ -5873,10 +5880,24 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
   }
 }
 
-async function getJob(jobId: string) {
-  if (!jobId) return fail('jobId is required', 400)
-  const job = await jobs.findOne({ _id: jobId })
+async function getJob(jobId: string, principal?: JobReadPrincipal) {
+  if (typeof jobId !== 'string' || !jobId) return fail('jobId is required', 400)
+  let job = await jobs.findOne({ _id: jobId })
   if (!job || await db.collection('paperbanana_task_deletions').findOne({jobId})) return fail('Job not found', 404)
+  // HTTP reads always carry an asserted principal. In-process maintenance
+  // calls retain the existing requireTrustedCaller boundary.
+  if (principal) {
+    const owner = String(job.userId || job.user_id || '').trim()
+    if (!principal.isAdmin && (!owner || owner !== principal.userId && owner !== principal.guestOwner)) return fail('Job access denied', 403)
+    if (providerWorkflow.reconcile) {
+      await providerWorkflow.reconcile(jobId)
+      // Bind the signed view to the same persisted owner, even if a legacy
+      // record was replaced while reconciliation was running.
+      const ownerFilter = principal.isAdmin ? {} : job.userId ? {userId:job.userId} : {user_id:job.user_id, userId:job.userId ?? null}
+      job = await jobs.findOne({ _id: jobId, ...ownerFilter })
+      if (!job || await db.collection('paperbanana_task_deletions').findOne({jobId})) return fail('Job not found', 404)
+    }
+  }
   return ok({ job: await publicJob(job) })
 }
 
@@ -6284,6 +6305,8 @@ export async function resolveReferenceImageMode(body: CreateExecutionBody & { re
 async function prepareAndCommitJob(reservation: { ok: true; id: number }, task: AdmittedJobTask) {
   try {
     if(task.kind==='create'){task.sourceProtocol=buildSourceProtocolSnapshot(task.body,task.jobId);if(task.sourceProtocol)await jobs.updateOne({_id:task.jobId},{$set:{sourceProtocol:task.sourceProtocol}})}
+    const image = task.body.modelRoutes?.image
+    if (image?.accessProvider === 'bailian' && staticModelRegistry.bailian.models.find(model => model.id === image.modelId)?.protocol === 'bailian-async-images') task.bailianAsync = true
     await providerWorkflow.prepare?.(task)
     if (!(await ensureAccountAcceptingWork(task.body)) || !jobAdmission.commit(reservation, task)) {
       throw new TokenDanceError(409, '账号当前不可接收任务，未发起模型请求。', undefined, 0, false, 'not_sent')
@@ -7150,7 +7173,8 @@ async function renderPlotViaWorker(code: string, vectorOutput=false): Promise<{ 
   }
   let data: any
   try {
-    data = await parseModelResponse(response)
+    // Two base64 assets (including a vector up to 16 MiB) and validation metadata.
+    data = await parseBoundedModelResponse(response, 48 * 1024 * 1024, 'Plot worker response')
   } catch (error: any) {
     return { base64: '', error: error?.message || String(error) }
   }
@@ -9317,6 +9341,26 @@ function viduImageSize(model: string, ratio: AspectRatio, resolution: string) {
 }
 
 async function callBailianAsyncImage(model: string, apiKey: string, prompt: string, ratio: AspectRatio, resolution: string, source: NormalizedSourceImage | null, origin = 'https://dashscope.aliyuncs.com'): Promise<string> {
+  const journal = providerWorkflow.active?.() ? providerWorkflow : undefined
+  if (!journal?.pending || !journal.checkpoint) throw Object.assign(new Error('缺少百炼任务恢复能力，未提交生图请求。'), {localInputFailure:true, requestState:'not_sent'})
+  const previous = await journal.pending()
+  if (previous && (previous.provider !== 'bailian' || previous.model !== model || previous.failed || !previous.taskId || !/^[a-zA-Z0-9_-]{1,160}$/.test(previous.taskId))) {
+    throw Object.assign(new Error('百炼任务检查点无效，请核对原调用。'), {uncertain:true, requestState:'unknown'})
+  }
+  const taskId = previous?.taskId || await submitBailianImageTask(model, apiKey, prompt, ratio, resolution, source, origin)
+  if (!previous) await journal.checkpoint({provider:'bailian', model, taskId})
+  try {
+    const result = await pollBailianImageTask(taskId, apiKey, undefined, origin)
+    const imageUrl = extractDashScopeImageUrl(result) || result.output?.results?.find((item: any) => item.url)?.url
+    if (!imageUrl) throw new Error(`Bailian task ${taskId} succeeded without an image`)
+    return await fetchImageAsBase64(imageUrl, 'Bailian generated image download', maxProviderImageBytes)
+  } catch (error: any) {
+    if (error?.terminal) throw error
+    throw Object.assign(new Error(error.message, {cause:error}), {pollOnly:true, recoveryAction:'resume', requestState:'unknown', uncertain:false})
+  }
+}
+
+async function submitBailianImageTask(model: string, apiKey: string, prompt: string, ratio: AspectRatio, resolution: string, source: NormalizedSourceImage | null, origin: string): Promise<string> {
   let endpoint = 'image-generation/generation'
   let input: any
   const parameters: any = { n: 1, watermark: false }
@@ -9373,10 +9417,7 @@ async function callBailianAsyncImage(model: string, apiKey: string, prompt: stri
   const submitted = await parseDashScopeResponse(response, 1024 * 1024, 'Bailian task submission')
   const taskId = submitted.output?.task_id
   if (typeof taskId !== 'string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(taskId)) throw new Error('Bailian did not return a valid task ID')
-  const result = await pollBailianImageTask(taskId, apiKey, undefined, origin)
-  const imageUrl = extractDashScopeImageUrl(result) || result.output?.results?.find((item: any) => item.url)?.url
-  if (!imageUrl) throw new Error(`Bailian task ${taskId} succeeded without an image`)
-  return fetchImageAsBase64(imageUrl, 'Bailian generated image download', maxProviderImageBytes)
+  return taskId
 }
 
 export async function pollBailianImageTask(taskId: string, apiKey: string, policy = { intervalMs: 5000, timeoutMs: 600000 }, origin = 'https://dashscope.aliyuncs.com'): Promise<any> {
@@ -9389,7 +9430,7 @@ export async function pollBailianImageTask(taskId: string, apiKey: string, polic
     const data = await parseDashScopeResponse(response, 1024 * 1024, 'Bailian task response')
     const status = data.output?.task_status
     if (status === 'SUCCEEDED') return data
-    if (status !== 'PENDING' && status !== 'RUNNING') throw new Error(`Bailian task ${taskId}: ${status || 'missing status'} ${data.output?.message || data.output?.code || ''}`)
+    if (status !== 'PENDING' && status !== 'RUNNING') throw Object.assign(new Error(`Bailian task ${taskId}: ${status || 'missing status'} ${data.output?.message || data.output?.code || ''}`), {terminal: true})
     await sleep(Math.min(policy.intervalMs, Math.max(0, deadline - Date.now())))
   }
   throw new Error(`Bailian task ${taskId} timed out; do not submit a duplicate task`)
@@ -9493,19 +9534,18 @@ export async function readResponseWithLimit(response: Response, maxBytes: number
   if (!response.body) throw new Error(`${label} returned no response body`)
 
   const reader = response.body.getReader()
-  const chunks: Buffer[] = []
+  const chunks: Uint8Array[] = []
   let total = 0
   try {
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
-      const chunk = Buffer.from(value)
-      total += chunk.byteLength
+      total += value.byteLength
       if (total > maxBytes) {
         await reader.cancel().catch(() => {})
         throw new Error(`${label} exceeds ${maxBytes} byte limit`)
       }
-      chunks.push(chunk)
+      chunks.push(value)
     }
   } finally {
     reader.releaseLock()
@@ -9556,9 +9596,20 @@ export function validateProviderImageBase64(value: string, maxBytes: number, lab
 }
 
 async function fetchImageAsBase64(url: string, label = 'image download', maxBytes = maxProviderImageBytes) {
-  const response = await fetchWithRetry(url, undefined, label)
-  if (!response.ok) throw new Error(`${label} failed: HTTP ${response.status}`)
-  return (await readResponseWithLimit(response, maxBytes, label)).toString('base64')
+  try {
+    if (!assetTransport) throw new Error('Asset transport is not configured')
+    const { bytes } = await assetTransport.request({ url, method: 'GET', kind: 'asset', maxResponseBytes: maxBytes })
+    if (!bytes.length) throw new Error('Empty response body')
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')
+  } catch (cause: any) {
+    if (cause?.code === 'RESPONSE_LIMIT') throw new Error(`${label} exceeds ${maxBytes} byte limit`, {cause})
+    if (['UPSTREAM_FAILURE', 'UPSTREAM_REJECTED', 'ENDPOINT_NOT_FOUND', 'MODEL_NOT_FOUND'].includes(cause?.code)) {
+      throw new Error(`${label} failed: HTTP ${cause.status}`, {cause})
+    }
+    // Download failures occur after submission. A provider's asset HTTP
+    // rejection cannot turn the original paid call into a safe retry.
+    throw new Error(`${label} failed: ${cause instanceof Error ? cause.message : 'download unavailable'}`, { cause })
+  }
 }
 
 export async function saveResult(

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeBailianWorkspace, bailianTextBaseUrl, bailianRouteFields, BAILIAN_WORKSPACE_REGIONS } from '../../../packages/api/src/bailian-workspace.js'
 import { readProviderCatalog } from '../../../packages/api/src/provider-catalog.js'
-import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 const ids=['deepseek-v4.1-flash-1017','MiniMax/MiniMax-M3.1-Flash','xiaomi/mimo-v2.6-pro-ultraspeed']
 const bailian={workspaceId:'fixture-workspace',region:'cn-beijing'}
 const route=(modelId=ids[0],config:any=bailian)=>({accessProvider:'bailian',modelId,bailian:config})

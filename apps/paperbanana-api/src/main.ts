@@ -1,3 +1,4 @@
+import { createUniversalTransport } from './universal-transport.js'
 import { createUniversalRuntime } from './universal-adapters.js'
 import { createImageLibrary } from './image-library.js'
 import { createTokenDanceService } from './tokendance-service.js'
@@ -49,15 +50,20 @@ async function main(): Promise<void> {
     stop() {},
     async drain() {},
   }
+  const tokenDance = createTokenDanceService({ db: mongo.db, fetcher: providerEgress.fetch, secret: process.env.TOKENDANCE_ENCRYPTION_KEY, callbackUrl: process.env.TOKENDANCE_CALLBACK_URL, managementKey: process.env.TOKENDANCE_MANAGEMENT_KEY, applicationId: process.env.TOKENDANCE_APPLICATION_ID })
+  const providerWorkflow = createProviderWorkflow({ db: mongo.db, service: tokenDance })
   const runtime = await prepareRuntime({
+    reconcileExecution: providerWorkflow.reconcile,
     mongo,
     oss,
     providerEgress,
     configureServices: configureCoreServices,
     async loadHandler() {
       const core = await import('./core-entry.mjs')
+      const transport = createUniversalTransport({officialFetch: providerEgress.fetch})
+      core.configureAssetTransport(transport)
       core.configureRuntimeFetch(providerEgress.fetch)
-      core.configureUniversalRuntime(createUniversalRuntime({officialFetch: providerEgress.fetch}))
+      core.configureUniversalRuntime(createUniversalRuntime({transport}))
       core.configureJobAdmission(config.admission)
       core.configureImageLibrary(imageLibrary, imageLibraryEnabled)
       await imageLibrary.ensureIndexes()
@@ -76,8 +82,6 @@ async function main(): Promise<void> {
     readinessProbeTimeoutMs: config.readinessProbeTimeoutMs,
   })
 
-  const tokenDance = createTokenDanceService({ db: mongo.db, fetcher: providerEgress.fetch, secret: process.env.TOKENDANCE_ENCRYPTION_KEY, callbackUrl: process.env.TOKENDANCE_CALLBACK_URL, managementKey: process.env.TOKENDANCE_MANAGEMENT_KEY, applicationId: process.env.TOKENDANCE_APPLICATION_ID })
-  const providerWorkflow = createProviderWorkflow({ db: mongo.db, service: tokenDance })
   const core = await import('./core-entry.mjs')
   core.configureProviderWorkflow(providerWorkflow)
   await tokenDance.ensureIndexes()

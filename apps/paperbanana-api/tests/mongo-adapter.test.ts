@@ -11,20 +11,17 @@ test('reconciliation idempotently fails only queued and running jobs without sug
     { _id: 'failed', status: 'failed', errorCode: 'OLD_ERROR' },
   ]
   const collection = {
-    async updateMany(filter: any, update: any) {
-      let modifiedCount = 0
-      for (const job of jobs) {
-        if (!filter.status.$in.includes(job.status)) continue
-        Object.assign(job, update.$set)
-        modifiedCount += 1
-      }
-      return { modifiedCount }
+    find: () => jobs.filter(job => ['queued', 'running'].includes(job.status)),
+    async updateOne(filter: any, update: any) {
+      const job = jobs.find(row => row._id === filter._id && filter.status.$in.includes(row.status))
+      if (job) Object.assign(job, update.$set)
+      return { modifiedCount: job ? 1 : 0 }
     },
   }
   const now = new Date('2026-08-14T01:02:03.000Z')
 
-  const first = await reconcileInterruptedJobs(collection, now)
-  const second = await reconcileInterruptedJobs(collection, new Date('2026-08-14T02:00:00.000Z'))
+  const first = await reconcileInterruptedJobs(collection as any, async () => 'missing', now)
+  const second = await reconcileInterruptedJobs(collection as any, async () => 'missing', new Date('2026-08-14T02:00:00.000Z'))
 
   assert.equal(first, 2)
   assert.equal(second, 0)

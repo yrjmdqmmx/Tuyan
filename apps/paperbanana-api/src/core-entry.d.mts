@@ -3,6 +3,7 @@ import type { CoreHandler } from './server.js'
 
 declare const handler: CoreHandler
 export function configureUniversalRuntime(runtime?: ReturnType<typeof createUniversalRuntime>): void
+export function configureAssetTransport(assets: Pick<import('./universal-transport.js').UniversalTransport, 'request'>): void
 export function configureRuntimeFetch(fetchImpl?: typeof fetch): void
 export function callImageModel(
   provider: 'openrouter' | 'gemini' | 'openai' | 'bailian' | 'ark' | 'deepseek' | 'kimi' | 'zhipu' | 'siliconflow' | 'anthropic' | 'recraft' | 'xai' | 'bfl' | 'stability' | 'ideogram' | 'minimax' | 'mistral' | 'together' | 'fireworks' | 'fal' | 'replicate' | 'runware' | 'tokenhub' | 'xiaomi' | 'sensenova' | 'stepfun' | 'qianfan' | 'iflytek' | 'longcat' | 'antling' | 'novita' | 'tokendance' | 'custom',

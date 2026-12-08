@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import {pngFixtureDecision} from './helpers/png-review-fixture.js'
 import {readFileSync} from 'node:fs'
 import {tokenDanceCatalogResponse} from '../../../test-support/tokendance-catalog.mjs'
-import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 
 const cases = JSON.parse(readFileSync(new URL('../../../test-support/fixtures/new-models-20261130.json',import.meta.url),'utf8'))
 const workspace = {workspaceId:'offline',region:'cn-beijing'}

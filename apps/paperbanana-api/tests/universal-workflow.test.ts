@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 import {createUniversalRuntime} from '../src/universal-adapters.js'
 import {normalizeUniversalRoute,UniversalApiError} from '../../../packages/api/src/universal-api.js'
 import {universalThinkingIdentity} from '../../../packages/api/src/thinking.js'

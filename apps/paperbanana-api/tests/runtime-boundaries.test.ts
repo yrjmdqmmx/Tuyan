@@ -26,7 +26,10 @@ for (const phase of ['request', 'response body']) {
       process: { env: { PLOT_WORKER_URL: 'http://plot-worker:8000' } },
       AbortSignal: { timeout(ms: number) { assert.equal(ms, 28000); return controller.signal } },
       runtimeFetch: async (_url: string, init: RequestInit) => { observedSignal = init.signal!; return phase === 'request' ? awaitAbort() : {} },
-      parseModelResponse: awaitAbort,
+      parseBoundedModelResponse(_response: Response, maxBytes: number) {
+        assert.equal(maxBytes, 48 * 1024 * 1024)
+        return awaitAbort()
+      },
     })
     vm.runInContext(stripTypeScriptTypes(code), context)
     const pending = context.renderPlotViaWorker('print(1)')

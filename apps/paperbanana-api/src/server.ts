@@ -10,7 +10,9 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { redactLogValue } from './redaction.js'
 import { parseOpsQuery, OpsQueryError } from '../../../packages/api/src/ops-read-contract.mjs'
 
+export type JobReadPrincipal = { userId?: string; guestOwner?: string; isAdmin?: boolean }
 export type CoreContext = {
+  jobReadPrincipal?: JobReadPrincipal
   request: { method: string }
   body: Record<string, unknown>
   headers: Request['headers']
@@ -296,7 +298,14 @@ export function createApp({
         return response.status(status).json({ code: status, error: ['TokenDanceError','UniversalApiError'].includes(error?.name) ? error.message : '渠道连接或任务恢复服务暂不可用。', recoveryAction: error?.recoveryAction, retryAfterSeconds: error?.retryAfterSeconds || 0, uncertain: Boolean(error?.uncertain) })
       }
     }
-    if (action === 'getJob' && providerWorkflow) await providerWorkflow.reconcile(String(body.jobId || ''))
+    let jobReadPrincipal: JobReadPrincipal | undefined
+    if (action === 'getJob') {
+      const userId = safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200)
+      const guestOwner = safeLegacyHeader(request.get('x-paperbanana-guest-owner'), 200)
+      const isAdmin = Boolean(userId && isAdminTransport && request.get('x-paperbanana-admin-user-id') === userId)
+      jobReadPrincipal = { userId, guestOwner: guestOwner?.startsWith('guest:') ? guestOwner : undefined, isAdmin }
+      if (!userId && !jobReadPrincipal.guestOwner) return response.status(403).json({ code: 403, error: 'Job access denied' })
+    }
     if (action === 'userJobs' && providerWorkflow) await providerWorkflow.reconcileUser(safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200) || '')
     const declaredScientificV2AdminOperation = request.get(scientificV2AdminOperationHeader) || ''
     const isScientificV2Freeze = action === 'adminBenchmarkControl'
@@ -368,6 +377,7 @@ export function createApp({
       request: { method: request.method },
       body,
       headers: handlerHeaders(request),
+      ...(jobReadPrincipal ? { jobReadPrincipal } : {}),
       response: {
         setHeader(name, value) { response.setHeader(name, value) },
         status(code) { response.status(code) },
@@ -376,6 +386,7 @@ export function createApp({
 
     try {
       const result = await handler(ctx)
+      if (action === 'getJob' && (result as any)?.code === 403) return response.status(403).send(result)
       return response.status(200).send(result)
     } catch (error) {
       logger.error('Core handler failed', redactLogValue(error))

@@ -19,33 +19,50 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
   let time=1000_000;const access={access:'granted',startsAt:900,expiresAt:2000};
   const factory=(maxConcurrent=1)=>accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace:'sandbox:test',now:()=>time,maxConcurrent}),mutations:PLUS_MUTATIONS});
   const store=factory(),many=factory(10),seed=async user=>{await db.collection('user').insertOne({_id:user,email:user+'@example.test'});await store.reconcile(user,access);};
-  const reservation=(key,credits=300)=>({key,credits,pricingVersion:'test-v1',fingerprint:'a'.repeat(64),spec:{path:'svg',mode:'fast'}});
+  const reservation=async(user,key,credits=300,namespace='sandbox:test')=>({expectedCycleId:(await db.collection('plusAccounts').findOne({userId:String(user),namespace}))?.cycleId,key,credits,pricingVersion:'test-v1',fingerprint:'a'.repeat(64),spec:{path:'svg',mode:'fast'}});
   try{
     await t.test('parallel duplicate checks grant exactly once',async()=>{
       await db.collection('user').insertOne({_id:'grant'});await Promise.all(Array.from({length:12},()=>store.reconcile('grant',access)));
       assert.equal((await store.summary('grant')).available,2000);assert.equal(await db.collection('plusLedger').countDocuments({userId:'grant',kind:'grant'}),1);
     });
     await t.test('parallel reservations cannot overdraw and duplicate keys reserve once',async()=>{
-      await seed('race');const results=await Promise.allSettled([many.reserve('race',reservation('op-a',1500)),many.reserve('race',reservation('op-b',1500))]);
+      await seed('race');const results=await Promise.allSettled([many.reserve('race',await reservation('race','op-a',1500)),many.reserve('race',await reservation('race','op-b',1500))]);
       assert.equal(results.filter(x=>x.status==='fulfilled').length,1);const key=results[0].status==='fulfilled'?'op-a':'op-b';
-      const repeats=await Promise.all(Array.from({length:6},()=>many.reserve('race',reservation(key,1500))));assert.ok(repeats.every(r=>!r.created));
-      assert.equal((await store.summary('race')).available,500);assert.equal((await store.summary('race')).held,1500);await assert.rejects(many.reserve('race',reservation(key,1400)),/IDEMPOTENCY/);
+      const repeats=await Promise.all(Array.from({length:6},async()=>many.reserve('race',await reservation('race',key,1500))));assert.ok(repeats.every(r=>!r.created));
+      assert.equal((await store.summary('race')).available,500);assert.equal((await store.summary('race')).held,1500);await assert.rejects(many.reserve('race',await reservation('race',key,1400)),/IDEMPOTENCY/);
+    });
+    await t.test('a stale cycle quote cannot reserve after renewal and an existing key still resolves', async () => {
+      const user = 'renewal-race', previousTime = time;
+      await seed(user);
+      const existing = await reservation(user,'existing'), stale = await reservation(user,'stale');
+      await store.reserve(user,existing);
+      try {
+        time = access.expiresAt * 1000;
+        await store.reconcile(user,{access:'granted',startsAt:access.expiresAt,expiresAt:access.expiresAt+1000});
+        const cycles = () => db.collection('plusCycles').find({userId:user}).sort({_id:1}).toArray();
+        const before = await cycles();
+        assert.equal(before.length,2);
+        await assert.rejects(store.reserve(user,stale),{code:'PLUS_PERIOD_CHANGED_REVIEW_REQUIRED'});
+        assert.equal((await store.reserve(user,existing)).created,false);
+        assert.deepEqual(await cycles(),before);
+        assert.equal(await db.collection('plusLedger').countDocuments({userId:user,kind:'reserve'}),1);
+      } finally { time = previousTime; }
     });
     await t.test('unknown requests retain holds and cannot redispatch',async()=>{
-      await seed('unknown');await store.reserve('unknown',reservation('original'));assert.equal(await store.claimDispatch('unknown','original'),true);await store.markUnknown('unknown','original');
+      await seed('unknown');await store.reserve('unknown',await reservation('unknown','original'));assert.equal(await store.claimDispatch('unknown','original'),true);await store.markUnknown('unknown','original');
       assert.equal(await store.claimDispatch('unknown','original'),false);await assert.rejects(store.settle('unknown','original',{kind:'not_sent',evidenceId:'wrong'}),/MAY_HAVE_OCCURRED/);
-      await assert.rejects(store.reserve('unknown',reservation('new-key')),/CONCURRENCY/);assert.equal((await store.summary('unknown')).held,300);
+      await assert.rejects(store.reserve('unknown',await reservation('unknown','new-key')),/CONCURRENCY/);assert.equal((await store.summary('unknown')).held,300);
     });
     await t.test('settlement and compensation conserve credits and repeat safely',async()=>{
-      await seed('settle');await store.reserve('settle',reservation('success'));await store.claimDispatch('settle','success');await store.acceptJob('settle','success','job-1');
+      await seed('settle');await store.reserve('settle',await reservation('settle','success'));await store.claimDispatch('settle','success');await store.acceptJob('settle','success','job-1');
       await Promise.all(Array.from({length:5},()=>store.settle('settle','success',{kind:'success',actualCredits:200,evidenceId:'job-1'})));
       let s=await store.summary('settle');assert.deepEqual([s.available,s.held,s.spent],[1800,0,200]);
-      await store.reserve('settle',reservation('not-sent'));await store.settle('settle','not-sent',{kind:'not_sent',evidenceId:'admission'});
+      await store.reserve('settle',await reservation('settle','not-sent'));await store.settle('settle','not-sent',{kind:'not_sent',evidenceId:'admission'});
       s=await store.summary('settle');assert.deepEqual([s.available,s.held,s.spent],[1800,0,200]);await assert.rejects(store.settle('settle','success',{kind:'success',actualCredits:0,evidenceId:'job-1'}),/CONFLICT/);
     });
     await t.test('expired holds do not roll into the new cycle',async()=>{
-      await seed('expiry');await store.reserve('expiry',reservation('late'));await store.claimDispatch('expiry','late');await store.acceptJob('expiry','late','late-job');
-      time=2000_000;await assert.rejects(store.reserve('expiry',reservation('after-expiry')),/MEMBERSHIP/);await store.reconcile('expiry',{access:'granted',startsAt:2000,expiresAt:3000});
+      await seed('expiry');await store.reserve('expiry',await reservation('expiry','late'));await store.claimDispatch('expiry','late');await store.acceptJob('expiry','late','late-job');
+      time=2000_000;await assert.rejects(store.reserve('expiry',await reservation('expiry','after-expiry')),/MEMBERSHIP/);await store.reconcile('expiry',{access:'granted',startsAt:2000,expiresAt:3000});
       // The new cycle has no hold, but an unresolved old-cycle task must still
       // be reconciled before accepting this account's refund request.
       await assert.rejects(store.requestRefund('expiry'),/RECONCILIATION/);
@@ -53,12 +70,12 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       await assert.rejects(store.reconcile('expiry',{access:'granted',startsAt:1900,expiresAt:3100}),/OVERLAPPING/);time=1000_000;
     });
     await t.test('failed tasks charge confirmed usage only; refund follows unused credit proportion',async()=>{
-      await seed('partial');await store.reserve('partial',reservation('failed-task',1500));await store.claimDispatch('partial','failed-task');await store.acceptJob('partial','failed-task','partial-job');
+      await seed('partial');await store.reserve('partial',await reservation('partial','failed-task',1500));await store.claimDispatch('partial','failed-task');await store.acceptJob('partial','failed-task','partial-job');
       await assert.rejects(store.requestRefund('partial'),/RECONCILIATION/);
       await store.settle('partial','failed-task',{kind:'partial_failure',actualCredits:1000,evidenceId:'verified-usage'});
       const summary=await store.summary('partial');assert.deepEqual([summary.available,summary.held,summary.spent],[1000,0,1000]);
       const refund=await store.requestRefund('partial');assert.equal(refund.refundFen,1950);assert.deepEqual(await store.requestRefund('partial'),refund);
-      await assert.rejects(store.reserve('partial',reservation('after-refund-request')),/MEMBERSHIP/);
+      await assert.rejects(store.reserve('partial',await reservation('partial','after-refund-request')),/MEMBERSHIP/);
       await assert.rejects(store.refundConfirmed('partial',{cycleId:refund.cycleId,evidenceId:'wrong-amount',refundFen:3900}),/NOT_RECONCILED/);
       await store.refundConfirmed('partial',{cycleId:refund.cycleId,evidenceId:'owner-verified-refund',refundFen:1950});assert.equal((await store.summary('partial')).status,'refunded');
     });
@@ -66,13 +83,13 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       await seed('refund');const c=await store.summary('refund');const refund=await store.requestRefund('refund');assert.equal(refund.refundFen,3900);await store.refundConfirmed('refund',{cycleId:c.cycleId,evidenceId:'verified-refund',refundFen:3900});await store.reconcile('refund',access);
       assert.equal((await store.summary('refund')).status,'refunded');assert.equal((await store.summary('refund')).available,0);
       await seed('suspended');await store.reconcile('suspended',{access:'purchase_required'});await store.reconcile('suspended',access);assert.equal((await store.summary('suspended')).status,'suspended');
-      await db.collection('accountDeletionOperations').insertOne({_id:'suspended'});await assert.rejects(store.reserve('suspended',reservation('delete-race')),/LIFECYCLE/);
+      await db.collection('accountDeletionOperations').insertOne({_id:'suspended'});await assert.rejects(store.reserve('suspended',await reservation('suspended','delete-race')),/LIFECYCLE/);
     });
     await t.test('period anomaly freezes usage without deleting the grant; checks are rate limited',async()=>{
-      await seed('period-review');await store.reserve('period-review',reservation('before-review'));await store.claimDispatch('period-review','before-review');await store.acceptJob('period-review','before-review','review-job');
+      await seed('period-review');await store.reserve('period-review',await reservation('period-review','before-review'));await store.claimDispatch('period-review','before-review');await store.acceptJob('period-review','before-review','review-job');
       await store.flagPeriodReview('period-review',access);await store.flagPeriodReview('period-review',access);
       assert.equal((await store.summary('period-review')).status,'review_required');assert.equal((await store.summary('period-review')).available,0);
-      await assert.rejects(store.reserve('period-review',reservation('blocked')),/MEMBERSHIP/);
+      await assert.rejects(store.reserve('period-review',await reservation('period-review','blocked')),/MEMBERSHIP/);
       await store.settle('period-review','before-review',{kind:'partial_failure',actualCredits:100,evidenceId:'review-job-usage'});
       const quarantined=await db.collection('plusCycles').findOne({userId:'period-review'});assert.deepEqual([quarantined.available,quarantined.held,quarantined.spent],[1900,0,100]);
       assert.equal((await store.summary('period-review')).lockedCredits,1900);
@@ -83,13 +100,13 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
 
     await t.test('cancel before admission leaves a tombstone, and cancellation cannot release a sent call',async()=>{
       await seed('cancel-race');await store.cancelUnclaimed('cancel-race','late-request');
-      await assert.rejects(store.reserve('cancel-race',reservation('late-request')),e=>e.code==='PLUS_IDEMPOTENCY_CONFLICT');
-      await store.reserve('cancel-race',reservation('reserved-request'));await store.cancelUnclaimed('cancel-race','reserved-request');assert.equal((await store.summary('cancel-race')).held,0);
-      await store.reserve('cancel-race',reservation('sent-request'));await store.claimDispatch('cancel-race','sent-request');await assert.rejects(store.cancelUnclaimed('cancel-race','sent-request'));assert.equal((await store.summary('cancel-race')).held,300);
+      await assert.rejects(store.reserve('cancel-race',await reservation('cancel-race','late-request')),e=>e.code==='PLUS_IDEMPOTENCY_CONFLICT');
+      await store.reserve('cancel-race',await reservation('cancel-race','reserved-request'));await store.cancelUnclaimed('cancel-race','reserved-request');assert.equal((await store.summary('cancel-race')).held,0);
+      await store.reserve('cancel-race',await reservation('cancel-race','sent-request'));await store.claimDispatch('cancel-race','sent-request');await assert.rejects(store.cancelUnclaimed('cancel-race','sent-request'));assert.equal((await store.summary('cancel-race')).held,300);
     });
     await t.test('platform period correction preserves spent credits and never issues another grant',async()=>{
       const oldTime=time;time=1793435000*1000;const user='period-correction',period={access:'granted',startsAt:1793434822,expiresAt:1798791622};
-      await db.collection('user').insertOne({_id:user});await store.reconcile(user,period);await store.reserve(user,reservation('used-before-freeze'));await store.claimDispatch(user,'used-before-freeze');await store.acceptJob(user,'used-before-freeze','corrected-job');await store.settle(user,'used-before-freeze',{kind:'success',actualCredits:90,evidenceId:'corrected-job'});
+      await db.collection('user').insertOne({_id:user});await store.reconcile(user,period);await store.reserve(user,await reservation(user,'used-before-freeze'));await store.claimDispatch(user,'used-before-freeze');await store.acceptJob(user,'used-before-freeze','corrected-job');await store.settle(user,'used-before-freeze',{kind:'success',actualCredits:90,evidenceId:'corrected-job'});
       await store.flagPeriodReview(user,period);const original=await store.summary(user);
       const corrected={...period,expiresAt:1796026822};await store.reconcile(user,corrected);await store.reconcile(user,corrected);
       const after=await store.summary(user);assert.equal(after.cycleId,original.cycleId);assert.equal(after.available,1910);assert.equal(after.spent,90);assert.equal(after.status,'active');assert.equal(await db.collection('plusLedger').countDocuments({userId:user,kind:'grant'}),1);assert.equal(await db.collection('plusLedger').countDocuments({userId:user,kind:'period_corrected'}),1);time=oldTime;
@@ -128,13 +145,13 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     });
     await t.test('manual settlement can recover a late original result without a second charge',async()=>{
       const user='late-manual';await db.collection('user').insertOne({_id:user});await store.reconcile(user,access);
-      await store.reserve(user,{key:'manual-late-run',fingerprint:'f'.repeat(64),credits:120,pricingVersion:'fixture',spec:{path:'svg',mode:'balanced',kind:'generate',candidates:1,reviews:1}});await store.claimDispatch(user,'manual-late-run');await store.markUnknown(user,'manual-late-run');
+      await store.reserve(user,{expectedCycleId:(await store.summary(user)).cycleId,key:'manual-late-run',fingerprint:'f'.repeat(64),credits:120,pricingVersion:'fixture',spec:{path:'svg',mode:'balanced',kind:'generate',candidates:1,reviews:1}});await store.claimDispatch(user,'manual-late-run');await store.markUnknown(user,'manual-late-run');
       await store.manualSettle(user,'manual-late-run',{kind:'success',actualCredits:60,evidenceId:'audited-terminal-provider-bill',actor:'fixture-reviewer',pricingVersion:'fixture'});
       const service=createPlusService({config:{environment:'sandbox',executionMode:'simulation'},store,payment:{},secret:'fixture',executor:{find:async()=> 'late-original-job',get:async()=>({status:'completed',billing:'confirmed_usage',actualCredits:60,result_images:[]})}});
       const result=await service.poll(user,'manual-late-run');assert.equal(result.operation.status,'settled');assert.equal(result.operation.jobId,'late-original-job');assert.equal(result.operation.settlement.evidenceId,'audited-terminal-provider-bill');assert.equal((await store.summary(user)).spent,60);assert.equal(await db.collection('plusLedger').countDocuments({userId:user,kind:'settle'}),1);
     });
     await t.test('operator reconciliation and refund confirmation are auditable and repeat safely',async()=>{
-      const user='operator';await seed(user);await store.reserve(user,reservation('review-task'));await store.claimDispatch(user,'review-task');await store.markUnknown(user,'review-task');
+      const user='operator';await seed(user);await store.reserve(user,await reservation(user,'review-task'));await store.claimDispatch(user,'review-task');await store.markUnknown(user,'review-task');
       const plan=await planPlusReconciliation(store,{action:'settle',userId:user,key:'review-task',actor:'local-fixture-operator',evidenceId:'fixture-provider-unbilled-confirmation',confirmedUnbilled:true});await applyPlusReconciliation(store,plan);await applyPlusReconciliation(store,plan);assert.equal((await store.summary(user)).available,2000);
       const request=await store.requestRefund(user);const refund=await planPlusReconciliation(store,{action:'refund_confirmed',userId:user,actor:'local-fixture-operator',evidenceId:'fixture-refund-proof',cycleId:request.cycleId,refundFen:3900,confirmedMoneyReturned:true});await applyPlusReconciliation(store,refund);await applyPlusReconciliation(store,refund);assert.equal((await store.summary(user)).status,'refunded');assert.equal(await db.collection('plusLedger').countDocuments({userId:user,kind:'refund_confirmed'}),1);
     });
@@ -174,7 +191,7 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       const namespace='sandbox:inspection',inspector=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace,now:()=>time}),mutations:PLUS_MUTATIONS});
       await db.collection('user').insertOne({_id:'inspect'});await inspector.reconcile('inspect',access);
       let report=await inspectPlusLedger(db,namespace,{now:time});assert.deepEqual(report.alerts,[]);assert.equal(report.cycles,1);
-      await inspector.reserve('inspect',reservation('inspection'));await inspector.claimDispatch('inspect','inspection');await inspector.markUnknown('inspect','inspection');
+      await inspector.reserve('inspect',await reservation('inspect','inspection',300,namespace));await inspector.claimDispatch('inspect','inspection');await inspector.markUnknown('inspect','inspection');
       report=await inspectPlusLedger(db,namespace,{now:time});assert.ok(report.alerts.includes('task_reconciliation_required'));assert.equal(report.holdMismatches,0);
       await db.collection('plusCycles').updateOne({namespace},{$inc:{available:1}});
       const before=await inspector.summary('inspect');report=await inspectPlusLedger(db,namespace,{now:time});assert.equal(report.balanceMismatches,1);assert.ok(report.alerts.includes('ledger_inconsistent'));assert.deepEqual(await inspector.summary('inspect'),before);
