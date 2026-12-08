@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createUniversalTransport } from './universal-transport.js'
 import { configureCoreServices } from './core-services.js'
 import { normalizeAuthoritativeImageRuntimeError } from './image-runtime-error.js'
@@ -33,10 +34,29 @@ core.configureRuntimeFetch(async (input: string | URL | Request, init?: RequestI
 })
 core.configureAssetTransport(createUniversalTransport())
 
+// Isolated benchmark image calls have no Core MongoDB workflow journal; provide
+// a per-call in-memory checkpoint scope so async Bailian models work without DB.
+const isolatedCheckpoints = new AsyncLocalStorage<{ current?: unknown }>()
+core.configureProviderWorkflow({
+  active: () => Boolean(isolatedCheckpoints.getStore()),
+  run: (_task: unknown, operation: () => Promise<void>) => operation(),
+  call: <T,>(_descriptor: unknown, operation: () => Promise<T>) => operation(),
+  scope: <T,>(_name: string, operation: () => Promise<T>) => operation(),
+  key: async (key: string) => key,
+  record: async () => {},
+  pending: async () => isolatedCheckpoints.getStore()?.current,
+  checkpoint: async (value: unknown) => {
+    const store = isolatedCheckpoints.getStore()
+    if (store) store.current = value
+  },
+})
+
 export const callImageModel: typeof core.callImageModel = async (...args: Parameters<typeof core.callImageModel>) => {
-  try {
-    return await core.callImageModel(...args)
-  } catch (error) {
-    throw normalizeAuthoritativeImageRuntimeError(error)
-  }
+  return isolatedCheckpoints.run({}, async () => {
+    try {
+      return await core.callImageModel(...args)
+    } catch (error) {
+      throw normalizeAuthoritativeImageRuntimeError(error)
+    }
+  })
 }

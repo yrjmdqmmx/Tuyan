@@ -210,8 +210,14 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
       refunded: ['pending', 'expired', 'paid', 'refunded'],
     }[String(session.status)]!
     const state = session.status
+    const strictPredecessors = predecessors.filter(prev => prev !== state)
+    // Strictly monotonic forward transitions (e.g. pending -> paid) must succeed
+    // even if a newer poll started and failed; same-state refreshes stay fenced.
+    const stateFilter = strictPredecessors.length
+      ? { $or: [{ state: { $in: strictPredecessors } }, { state, queryVersion: row.queryVersion }] }
+      : { state, queryVersion: row.queryVersion }
     const updated = await payments.updateOne(
-      { _id: id, userId, queryVersion: row.queryVersion, state: { $in: predecessors } },
+      { _id: id, userId, ...stateFilter },
       { $set: { session: orderEvidence(session), state, active: state === 'pending' } },
     )
     if (!updated.matchedCount) return latest()

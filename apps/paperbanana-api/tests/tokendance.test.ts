@@ -173,6 +173,33 @@ test('late polls and later stale upstream observations cannot roll back a settle
   assert.equal((await f.request('tokenDancePaymentStatus', body)).session.status, 'refunded')
 })
 
+test('confirmed settlement from an earlier poll is preserved even when a newer overlapping poll fails', async () => {
+  let releaseFirst!: () => void
+  let polls = 0
+  const f = fixture(async () => {
+    polls++
+    if (polls === 1) {
+      await new Promise<void>(resolve => { releaseFirst = resolve })
+      return Response.json({session:{id:'order-fixture', status:'paid', paid_at:1770000100}})
+    }
+    return new Response('upstream unavailable', {status:503})
+  })
+  const flow = await f.request('tokenDanceAuthorize')
+  await f.request('tokenDanceExchange', {state:flow.state, code:'fixture'})
+  const body = {amount:10, attemptId:'overlap-fail-0001'}
+  await f.request('tokenDancePaymentCreate', body)
+  const first = f.request('tokenDancePaymentStatus', body)
+  await new Promise(resolve => setTimeout(resolve, 10))
+  f.advance(3001)
+  await assert.rejects(f.request('tokenDancePaymentStatus', body))
+  releaseFirst()
+  const settled = await first
+  assert.equal(settled.session.status, 'paid')
+  const stored = await f.db.collection('paperbanana_tokendance_payments').findOne({userId:'user-one'})
+  assert.equal(stored.state, 'paid')
+  assert.equal(stored.active, false)
+})
+
 test('refreshed checkout links remain available only through the short-lived snapshot', async () => {
   const paymentUrl = 'https://pay.example.com/refreshed'
   const f = fixture(() => Response.json({session:{id:'order-fixture', status:'pending', payment_url:paymentUrl}}))
