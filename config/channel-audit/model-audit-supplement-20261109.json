@@ -268,27 +268,29 @@
       "verifiedAt": "2026-12-07"
     },
     "bailian/qwen4-35b-a3b": {
-      "inputModalities": null,
-      "outputModalities": null,
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
       "totalContextTokens": 1000000,
-      "maxOutputTokens": null,
+      "maxOutputTokens": 131072,
       "fieldSources": {
-        "inputModalities": "https://help.aliyun.com/zh/model-studio/newly-released-models",
-        "outputModalities": "https://help.aliyun.com/zh/model-studio/newly-released-models",
-        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/newly-released-models",
-        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
       },
       "sourceUrls": [
-        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
       ],
       "unknownInputModalities": [],
       "note": "",
-      "suppressFallback": [
-        "inputModalities",
-        "outputModalities",
-        "maxOutputTokens"
-      ],
-      "verifiedAt": "2026-12-07"
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
     },
     "together/stepfun-ai/Step-5": {
       "inputModalities": [
@@ -501,6 +503,326 @@
         "maxOutputTokens"
       ],
       "verifiedAt": "2026-12-07"
+    },
+    "antling/Ling-3.2-air": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "outputModalities": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "totalContextTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+      },
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "qianfan/glm-5.4": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 131072,
+      "fieldSources": {
+        "inputModalities": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "outputModalities": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "totalContextTokens": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "maxOutputTokens": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      },
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "qianfan/minimax-m4": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "outputModalities": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "totalContextTokens": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "maxOutputTokens": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      },
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/glm-5.4": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 131072,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/glm-5-4",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/glm-5-4",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/glm-5-4",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/ZHIPU/GLM-5.4": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 131072,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/MiniMax/MiniMax-M4": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/minimax-m4",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/minimax-m4",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/minimax-m4",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      ],
+      "unknownInputModalities": [],
+      "note": "始终开启思考，默认 max；支持 low、medium、high、xhigh、max。",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/stepfun/step-5": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/step-5",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/step-5",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/step-5",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/step-5"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/step-5"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/kimi-k3.1-pro": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 1048576,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/antdigital/Ling-3.1-flash": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/vidu/vidu-i2.5-fos_reference2image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "unknownInputModalities": [],
+      "note": "北京业务空间，图研每次生成一张图片，精修可传一张原图。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/vidu/vidu-i2.5-solis_reference2image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "unknownInputModalities": [],
+      "note": "北京业务空间，图研每次生成一张图片，精修可传一张原图。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/kling/kling-v4-image-generation": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      ],
+      "unknownInputModalities": [],
+      "note": "北京业务空间，图研每次生成一张图片，精修可传一张原图。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
+    },
+    "bailian/kling/kling-v4-long-image-generation": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+      ],
+      "unknownInputModalities": [],
+      "note": "北京业务空间，图研每次生成一张图片，精修可传一张原图。使用网页设计场景，原图作为主体参考。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-08"
     }
   },
   "fireworksServerless": {
@@ -1340,8 +1662,8 @@
       {
         "scope": "channel",
         "kind": "model-page",
-        "checkedAt": "2026-12-07",
-        "url": "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
       }
     ],
     "together/stepfun-ai/Step-5": [
@@ -1432,6 +1754,134 @@
         "kind": "documentation",
         "checkedAt": "2026-12-07",
         "url": "https://tokendance.space/docs/changelog"
+      }
+    ],
+    "antling/Ling-3.2-air": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://developer.ant-ling.com/zh-CN/docs/models/price/"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/"
+      }
+    ],
+    "qianfan/glm-5.4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      }
+    ],
+    "qianfan/minimax-m4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      }
+    ],
+    "bailian/glm-5.4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      }
+    ],
+    "bailian/ZHIPU/GLM-5.4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      }
+    ],
+    "bailian/MiniMax/MiniMax-M4": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      }
+    ],
+    "bailian/stepfun/step-5": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/step-5"
+      }
+    ],
+    "bailian/kimi-k3.1-pro": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      }
+    ],
+    "bailian/antdigital/Ling-3.1-flash": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      }
+    ],
+    "bailian/vidu/vidu-i2.5-fos_reference2image": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      }
+    ],
+    "bailian/vidu/vidu-i2.5-solis_reference2image": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image"
+      },
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      }
+    ],
+    "bailian/kling/kling-v4-image-generation": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      }
+    ],
+    "bailian/kling/kling-v4-long-image-generation": [
+      {
+        "scope": "channel",
+        "kind": "model-page",
+        "checkedAt": "2026-12-08",
+        "url": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
       }
     ]
   },

@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const mini = require('../apps/miniprogram/miniprogram/utils/card-presentation.js')
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 
-test('R22C shared and generated Mini presentation agree across all 984 identities and preserve captured quotes', () => {
+test('R22C shared and generated Mini presentation agree across all 996 identities and preserve captured quotes', () => {
   const snapshot = JSON.parse(read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json'))
   for (const row of JSON.parse(read('config/channel-audit/tokendance-rendered-pages-20261130.json')).pages) {
     assert.equal(row.verified, true)
@@ -38,7 +38,7 @@ test('R22C shared and generated Mini presentation agree across all 984 identitie
     }
     count++
   }
-  assert.equal(count, 984)
+  assert.equal(count, 996)
 })
 
 test('R22C solid grey glyphs exceed 3:1 on active card/dialog backgrounds', () => {

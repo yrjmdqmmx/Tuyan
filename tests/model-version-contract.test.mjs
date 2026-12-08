@@ -17,10 +17,12 @@ const audit = JSON.parse(fs.readFileSync(new URL('../config/model-version-audit.
 const get = (p,id) => registry[p].models.find(m => m.id === id)
 import november30Retirements from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
 import december7Catalog from '../test-support/fixtures/catalog-20261207.json' with {type:'json'}
+import december8Catalog from '../test-support/fixtures/catalog-20261208.json' with {type:'json'}
 const november24Removed = new Set(november24Retirements.remove.map(({provider, id}) => provider+'/'+id))
 const removedSinceSnapshot = new Set([
   ...november24Removed,
   ...november30Retirements.remove.map(({provider, id}) => provider+'/'+id),
+  ...december8Catalog.removed.map(row => row.key),
   ...december7Catalog.removed.map(row => row.key),
 ])
 

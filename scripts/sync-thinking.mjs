@@ -34,7 +34,7 @@ write('packages/api/src/thinking-data.ts', header + decoder + '\nexport const TH
 const types = read('packages/types/src/thinking.ts')
 const runtime = read('packages/api/src/thinking.ts').replace(/^import .*\n/gm, '')
 function transpile(source) {
-  return ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText
+  return ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022,removeComments:true}}).outputText
 }
 // Keep the compact JSON literal out of the TypeScript printer.
 const webImports = "import { UNIVERSAL_TEXT_OUTPUT_TOKENS, universalExtensionIdentity, isAzureV1, BEDROCK_TEXT_MODEL, normalizeUniversalBaseUrl } from './universalContract.js'\n"

@@ -9065,36 +9065,6 @@
       "statusReason": "channel-contract-missing"
     },
     {
-      "id": "domestic-siliconflow-125:sf-followup:tencent/Hy4-preview",
-      "provider": "siliconflow",
-      "modelIds": [
-        "tencent/Hy4-preview"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "clearFields": [],
-      "requestMappings": [],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "notes": [
-        "逐 ID 对照当前渠道目录；模型介绍或名称不能证明该渠道的思考开关、预算或档位。通用参数表仅称适用于大多数推理模型，未列本 ID 的完整契约。"
-      ],
-      "sourceUrls": [
-        "https://www.siliconflow.cn/models",
-        "https://docs.siliconflow.cn/docs/api/chat-completions-post"
-      ],
-      "checkedAt": "2026-10-17",
-      "statusReason": "channel-contract-missing"
-    },
-    {
       "id": "domestic-siliconflow-125:sf-followup:Pro/Qwen/Qwen2.5-7B-Instruct",
       "provider": "siliconflow",
       "modelIds": [
@@ -14291,13 +14261,14 @@
       "checkedAt": "2026-12-07"
     },
     {
-      "id": "domestic:20261207:bailian:qwen4-35b-a3b",
+      "id": "domestic:20261208:bailian:qwen4-35b-a3b",
       "provider": "bailian",
       "modelIds": [
         "qwen4-35b-a3b"
       ],
       "roles": [
-        "main"
+        "main",
+        "vision"
       ],
       "protocols": [
         "bailian-openai-chat"
@@ -14315,9 +14286,9 @@
         "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
       ],
       "sourceUrls": [
-        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
       ],
-      "checkedAt": "2026-12-07"
+      "checkedAt": "2026-12-08"
     },
     {
       "id": "domestic:20261207:tokenhub:glm-5.4",
@@ -14492,6 +14463,418 @@
         "https://tokendance.space/gateway/v1/models"
       ],
       "checkedAt": "2026-12-07"
+    },
+    {
+      "id": "domestic:20261208:antling:Ling-3.2-air",
+      "provider": "antling",
+      "modelIds": [
+        "Ling-3.2-air"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:qianfan:glm-5.4",
+      "provider": "qianfan",
+      "modelIds": [
+        "glm-5.4"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:qianfan:minimax-m4",
+      "provider": "qianfan",
+      "modelIds": [
+        "minimax-m4"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:glm-5.4",
+      "provider": "bailian",
+      "modelIds": [
+        "glm-5.4"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:ZHIPU/GLM-5.4",
+      "provider": "bailian",
+      "modelIds": [
+        "ZHIPU/GLM-5.4"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "provider": "bailian",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "checkedAt": "2026-12-08",
+      "constraints": {
+        "thinkingCannotDisable": true,
+        "neverIncreaseOutputBudget": true,
+        "omitSampling": [
+          "temperature",
+          "top_p"
+        ]
+      },
+      "conflicts": [],
+      "id": "domestic:20261208:bailian:MiniMax/MiniMax-M4",
+      "modelIds": [
+        "MiniMax/MiniMax-M4"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "field": "reasoning_effort",
+          "default": "max"
+        }
+      ],
+      "clearFields": [
+        "reasoning_effort",
+        "thinking",
+        "enable_thinking",
+        "thinking_budget",
+        "reasoning_split",
+        "stop",
+        "n"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      ],
+      "notes": [
+        "始终思考，不接受关闭；显式强度才写入请求，空选项保持服务默认。思考和回答共用输出预算。"
+      ]
+    },
+    {
+      "id": "domestic:20261208:bailian:stepfun/step-5",
+      "provider": "bailian",
+      "modelIds": [
+        "stepfun/step-5"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/step-5"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:kimi-k3.1-pro",
+      "provider": "bailian",
+      "modelIds": [
+        "kimi-k3.1-pro"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:antdigital/Ling-3.1-flash",
+      "provider": "bailian",
+      "modelIds": [
+        "antdigital/Ling-3.1-flash"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "bailian-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:vidu/vidu-i2.5-fos_reference2image",
+      "provider": "bailian",
+      "modelIds": [
+        "vidu/vidu-i2.5-fos_reference2image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "bailian-async-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:vidu/vidu-i2.5-solis_reference2image",
+      "provider": "bailian",
+      "modelIds": [
+        "vidu/vidu-i2.5-solis_reference2image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "bailian-async-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:kling/kling-v4-image-generation",
+      "provider": "bailian",
+      "modelIds": [
+        "kling/kling-v4-image-generation"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "bailian-async-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261208:bailian:kling/kling-v4-long-image-generation",
+      "provider": "bailian",
+      "modelIds": [
+        "kling/kling-v4-long-image-generation"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "bailian-async-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08"
     }
   ],
   "excluded": [

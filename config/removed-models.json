@@ -1434,5 +1434,12 @@
     "displayName": "Gemini 2.5 Pro",
     "replacementDisplayName": "Gemini 3.8 Flash",
     "developer": "google"
+  },
+  "siliconflow/tencent/Hy4-preview": {
+    "stopDate": "2026-12-07",
+    "replacementApiId": null,
+    "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+    "displayName": "Hy4-preview",
+    "replacementDisplayName": null
   }
 }

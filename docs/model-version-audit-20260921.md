@@ -4,9 +4,9 @@
 
 展示名称校准 69 项，见 [展示名称变更表](model-version-label-changes.csv)；API ID 更名 0 项。
 
-完整对照表：[全部 1026 行](model-version-mapping.csv)；[待确认 828 行](model-version-unconfirmed.csv)；[机器可读证据与来源哈希](../config/model-version-audit.json)。表中同时列出保存的配置 ID 和实际 API model ID / 端点 / version 参数，避免把展示名称当作调用 ID。
+完整对照表：[全部 1025 行](model-version-mapping.csv)；[待确认 827 行](model-version-unconfirmed.csv)；[机器可读证据与来源哈希](../config/model-version-audit.json)。表中同时列出保存的配置 ID 和实际 API model ID / 端点 / version 参数，避免把展示名称当作调用 ID。
 
-核对结果分为固定版本 96 行、滚动别名 127 行、固定性或版本待确认 803 行。滚动别名中 25 行尚无已确认的当前目标。固定性未知不等于型号不存在，也不等于停用；1 行仍有精确 ID 或历史版本证据缺口，详见独立 CSV。尝试读取 400 个官方 URL，其中 16 个返回 404；应用外壳、404、目录缺失均不作为下架依据。
+核对结果分为固定版本 96 行、滚动别名 127 行、固定性或版本待确认 802 行。滚动别名中 25 行尚无已确认的当前目标。固定性未知不等于型号不存在，也不等于停用；1 行仍有精确 ID 或历史版本证据缺口，详见独立 CSV。尝试读取 400 个官方 URL，其中 16 个返回 404；应用外壳、404、目录缺失均不作为下架依据。
 
 | 渠道 | 展示名称 | API model ID | 性质 | 已核对版本 | 依据 |
 |---|---|---|---|---|---|

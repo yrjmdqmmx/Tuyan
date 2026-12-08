@@ -5,7 +5,7 @@ import test from 'node:test'
 import {STATIC_MODEL_REGISTRY as web} from '../apps/web/src/lib/staticModelCatalog.js'
 import mini from '../apps/miniprogram/miniprogram/utils/static-model-catalog.js'
 
-test('only the two approved Kling identities add 8K to the 982-model d531111b baseline', () => {
+test('only the three approved Kling identities add 8K to the 982-model d531111b baseline', () => {
   // Hash of sorted [channel, exact model, generation tiers, refine tiers] at the reviewed HEAD.
   const baseline = '01544219114a703c5fbb0633835a4982ef6551388f5ed754d63cc43369afa9d6'
   for (const registry of [web, mini.STATIC_MODEL_REGISTRY]) {
@@ -21,9 +21,10 @@ test('only the two approved Kling identities add 8K to the 982-model d531111b ba
         const {resolutions = [], refineResolutions = []} = capabilities
         const runware = channel === 'runware' && id === 'klingai:kling-image@4.0'
         const tokenDance = channel === 'tokendance' && id === 'kling-image-4.0'
-        if (runware || tokenDance) {
+        const bailian = channel === 'bailian' && id === 'kling/kling-v4-image-generation'
+        if (runware || tokenDance || bailian) {
           assert.deepEqual(resolutions, ['2K', '4K', '8K'])
-          assert.deepEqual(refineResolutions, runware ? resolutions : [])
+          assert.deepEqual(refineResolutions, runware || bailian ? resolutions : [])
         } else {
           assert.ok(![...resolutions, ...refineResolutions].includes('8K'), channel + '/' + id)
         }

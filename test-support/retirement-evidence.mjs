@@ -6,6 +6,7 @@ import additions from './fixtures/catalog-additions-20261124.json' with {type:'j
 import november24 from '../config/channel-audit/retirements-20261124.json' with {type:'json'}
 import november30 from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
 import december from './fixtures/catalog-20261207.json' with {type:'json'}
+import december8 from './fixtures/catalog-20261208.json' with {type:'json'}
 import prior from '../config/channel-audit/review-r26-20261110.json' with {type:'json'}
 import {verifiedRetirement as verifiedCapture} from '../scripts/lib/model-evidence-r26.mjs'
 import addendum from '../config/channel-audit/deprecations-addendum-20261109.json' with {type:'json'}
@@ -13,7 +14,7 @@ import {modelRows, readExecutionFixture} from './execution-capability.mjs'
 import {correctedVersions} from './catalog-version-review.mjs'
 const keyOf = row => row.provider+'/'+row.id
 const priorRetired = new Set([...batch.remove.map(keyOf), ...november24.remove.map(keyOf), ...november30.remove.map(keyOf)])
-export const retiredKeys = new Set([...priorRetired, ...december.removed.map(row => row.key)])
+export const retiredKeys = new Set([...priorRetired, ...december.removed.map(row => row.key), ...december8.removed.map(row => row.key)])
 export function verifiedRetirement(key, source, stopDate) {
   const current = december.lifecycle.find(row => row.key === key)
   if (current) {
@@ -33,6 +34,11 @@ export function verifiedRetirement(key, source, stopDate) {
 export function batchExecutionFixture(includeDecember = true) {
   const fixture = readExecutionFixture()
   const notices = new Map(addendum.scheduledDeprecations.map(({channel,apiModelId,stopDate,replacement,sourceUrl,displayName,replacementDisplayName}) => {
+    // Build the previous batch's input before applying its reviewed December changes.
+    if (channel === 'qianfan' && ['glm-5.1','glm-5.2'].includes(apiModelId)) {
+      replacement = null
+      replacementDisplayName = null
+    }
     const deadline = stopDate.replace('T',' ').replace(':00+08:00',' (UTC+8)')
     return [channel+'/'+apiModelId, {stopDate,scope:'full',replacement,sourceUrl,displayName,replacementDisplayName,
       state:'scheduled',label:'将下线',blocked:false,message:'将于'+deadline+'下线'+(replacement ? '；可改选 '+replacementDisplayName : '')}]
@@ -72,8 +78,8 @@ export function batchExecutionFixture(includeDecember = true) {
       for (const {provider,index,model} of rows) fixture[name][provider].models.splice(index,0,structuredClone(model))
     } else Object.assign(fixture[name], structuredClone(rows))
   }
-  if (includeDecember) {
-    const delta = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-execution-20261207.json.gz', import.meta.url))))
+  for (const date of includeDecember ? ['20261207','20261208'] : []) {
+    const delta = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-execution-'+date+'.json.gz', import.meta.url))))
     for (const [scope, patches] of Object.entries(delta)) {
       for (const patch of patches) {
         if (patch.provider) {
