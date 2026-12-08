@@ -29,7 +29,7 @@
 - DataViz 730px / 300px 布局经 CUA 核验无横向溢出，实际 390px 图研 iframe 筛选成功且浏览器错误日志为空。三份 Nginx 配置经隔离 Nginx 容器语法检查通过，Compose 配置检查通过。
 - 最终 Linux amd64 镜像的测试层仅增加固定测试依赖，在 2 GiB / 1.5 CPU / 96 PID / 非 root / 只读 root / 256 MiB tmpfs / 无网络下 45 项全部通过（32.92 秒）。先前真实 HTTP smoke 也完成三引擎、四种图型、上传 VTK、变化对照与鉴权检查。生产运行层镜像 ID 为 `sha256:10efc8dc911c00bf4019179ae948bfac8222ec41212843079c52ca9c0f347018`，大小 841,061,470 字节。此为本机 Linux 容器验证，目标生产宿主验收仍待发布时执行。
 
-本机证据位于 `/Users/a1-6/.codex/visualizations/2026/10/20/tuyan-tashan-ecosystem/`：`overview-desktop.png`、`overview-mobile.png`、`viznoir-upload-temperature.png`、`dataviz-final.png`、`linux-tests-final.log`、`gateway-tests-final.log` 与 `web-build-final.log`。预览保持在 loopback 验收页，使用合成账号和合成数据。
+本机证据位于 `<local-home>/.codex/visualizations/2026/10/20/tuyan-tashan-ecosystem/`：`overview-desktop.png`、`overview-mobile.png`、`viznoir-upload-temperature.png`、`dataviz-final.png`、`linux-tests-final.log`、`gateway-tests-final.log` 与 `web-build-final.log`。预览保持在 loopback 验收页，使用合成账号和合成数据。
 
 ## 边界
 

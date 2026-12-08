@@ -1,6 +1,6 @@
 # 期刊规则 v2 本地验证
 
-日期：2026-10-13；工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。这是未发布的开发状态，没有线上用户迁移。
+日期：2026-10-13；工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`，分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。这是未发布的开发状态，没有线上用户迁移。
 
 ## 已通过
 
@@ -26,7 +26,7 @@
 
 本轮开始对 4295 个已跟踪及非忽略文件记录哈希。没有基线文件丢失；`apps/miniprogram/` 全部哈希不变。另一个任务同时修改 SVG 编辑器、结果工作区、文档处理和测试，并新增 SVG 验证文档；这些改动没有回退、重写或纳入本轮期刊实现的完成声明。`SYNC.md` 只追加本轮条目，保留其 SVG 条目。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v2/`。
+证据目录：`<local-home>/.codex/visualizations/2026/10/13/01a1331a-22f1-70d0-bbcc-0190e8bdab9f/journal-adaptation/rules-v2/`。
 
 - `baseline-sha256.json` / `preservation.json`：前后差异与小程序保留结果。
 - `journal-catalog-v1.original.js`：修改前原件。

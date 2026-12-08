@@ -1,6 +1,6 @@
 # 本地验收 — 2026-09-28
 
-工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v381-20260927`，分支 `codex/universal-api-ux-phase1`。基线 `6ff4018`；交付前远端 `main` 再次只读核实仍为 `6b99a6f58e09b8e843c7442a9db177fc28f1f9ad`。未推送、部署或付费调用。
+工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v381-20260927`，分支 `codex/universal-api-ux-phase1`。基线 `6ff4018`；交付前远端 `main` 再次只读核实仍为 `6b99a6f58e09b8e843c7442a9db177fc28f1f9ad`。未推送、部署或付费调用。
 
 ## 自动验证
 
@@ -29,7 +29,7 @@
 
 Playwright Chromium，1440×1000、390×844、320×844；没有控制台错误，检查的弹框/字段容器无横向溢出。实际操作包括：三角色分别配置 Azure 部署、Bedrock 视觉和 OpenAI 图像工具；图像思考参数；xAI 隐藏不支持字段；SD3.5 强度；到期时间；模拟配置检查；保存/刷新排除 Key/expiry；关闭重开草稿；Tab 焦点圈定、Escape 回到角色卡片。沿用既有滚动容器与返回逻辑；浏览器检查不代表实体手机软键盘或原生微信。
 
-证据目录（本地，不提交仓库）：`/Users/a1-6/.codex/artifacts/tuyan-cloud-tools-20260928/`
+证据目录（本地，不提交仓库）：`<local-home>/.codex/artifacts/tuyan-cloud-tools-20260928/`
 
 - `browser-cloud.mjs` / `browser-cloud-result.json`：操作脚本、各步检查、实际 action 清单；只出现 modelRegistry/referenceLibrary/universalApiCheck，没有付费 action。最后一次重复运行同样通过。
 - `desktop-openai-tool.png`、`desktop-azure.png`、`desktop-bedrock-expiry.png`。

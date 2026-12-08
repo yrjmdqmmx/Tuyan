@@ -31,4 +31,4 @@
 - 发布后仍为 1 个工作区、72 个任务、108 条执行、9 份 workspace result、0 条永久删除操作。本次未发起任务删除、生成或优化输入。完整任务哈希变为 `1e762c7ee091d8f484348abcea743d2eebf3b35ae3c6fd64174f64dc222964d6`，因此不能把计数一致表述为全部任务字段逐字节不变；未采集发布前逐任务快照，变化来源未进一步归因，也未覆盖或回滚当前用户状态。
 - 发现并保留其他会话新增的未跟踪目录 `docs/release-assets/`；本次发布记录单独提交，文档提交不触发再次部署。
 
-本机证据：`/Users/a1-6/.codex/artifacts/tuyan-prompt-channel-release-20261020/`；前序本地截图位于 `tuyan-prompt-guide-20261020` 与 `tuyan-channel-connections-20261020`。
+本机证据：`<local-home>/.codex/artifacts/tuyan-prompt-channel-release-20261020/`；前序本地截图位于 `tuyan-prompt-guide-20261020` 与 `tuyan-channel-connections-20261020`。

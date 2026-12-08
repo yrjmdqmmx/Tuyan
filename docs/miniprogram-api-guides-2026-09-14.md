@@ -12,6 +12,6 @@
 
 开发者工具实际检查：430px 账户页顶部按钮已删除；430px 和 320px 的 Google 指南、观猹已连接说明、弹层滚动和固定保存按钮显示正常，320px 官方链接点击后出现正确复制提示。390px 首页显示正常，但该次工具会话没有完成其指南点击验收，不算第三档指南验收通过。已恢复原 iPhone 15 Pro Max；末次读取确认方法 166 字、图注 23 字、Google 主模型及两个观猹角色、PNG/1K/自动比例均保留，控制台 0 错误、1 条灰度基础库提示。原生账户、两档指南和复制提示截图已在任务中展示。
 
-本地副本 `/Users/a1-6/WeChatProjects/miniprogram-9` 同步到 3.5.2：210 个受控文件逐项一致，更新 17 个，无新增或删除；9 个本机文件哈希保持。同步前完整备份旧受控文件，结束后再次校验。见 [同步清单](evidence/miniprogram-3.5.2/local-sync.json)、[验证记录](evidence/miniprogram-3.5.2/validation.json)、[源码测试](evidence/miniprogram-3.5.2/source-tests.txt)、[副本测试](evidence/miniprogram-3.5.2/upload-tests.txt)。
+本地副本 `<local-home>/WeChatProjects/miniprogram-9` 同步到 3.5.2：210 个受控文件逐项一致，更新 17 个，无新增或删除；9 个本机文件哈希保持。同步前完整备份旧受控文件，结束后再次校验。见 [同步清单](evidence/miniprogram-3.5.2/local-sync.json)、[验证记录](evidence/miniprogram-3.5.2/validation.json)、[源码测试](evidence/miniprogram-3.5.2/source-tests.txt)、[副本测试](evidence/miniprogram-3.5.2/upload-tests.txt)。
 
 真机键盘和复制后跨浏览器打开仍需真机确认；本轮未申请真实 Key、填写真实凭据、变更授权、支付或调用付费模型。原 mini-status 后端部署门禁保持，不以当前无错误日志宣称后端问题已解决。没有 push、部署、微信上传、审核或发布。

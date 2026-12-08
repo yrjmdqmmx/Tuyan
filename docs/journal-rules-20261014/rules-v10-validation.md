@@ -1,6 +1,6 @@
 # v10 本地验证 · 2026-10-14
 
-有效工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`；没有改变提交。
+有效工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`。分支 `codex/tuyan-v400-workflow-20261009`，HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`；没有改变提交。
 
 ## 结果
 
@@ -33,7 +33,7 @@
 
 ## 运行、保留与证据
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/14/tuyan-journal-rules-v10`。
+证据目录：`<local-home>/.codex/visualizations/2026/10/14/tuyan-journal-rules-v10`。
 
 - 日志：`core-tests.log`、`core-rules-final.log`、`core-typecheck-final.log`、`web-tests.log`、`web-tests-final.log`、`web-build-final.log`。
 - 官方附件及完整提取文本 10 份的哈希见 `download-sha256.json`。

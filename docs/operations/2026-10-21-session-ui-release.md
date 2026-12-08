@@ -14,7 +14,7 @@
 
 ## 验证
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-session-ui-release-20261021`。
+证据目录：`<local-home>/.codex/artifacts/tuyan-session-ui-release-20261021`。
 
 - 生产构建通过，仍有既有的大包体积提示。
 - 隔离浏览器：PNG 四轮、SVG 五轮，切候选/历史版本、刷新重开、手工改色后立即提交均通过；仅合成数据，没有模型调用或外部请求。

@@ -38,4 +38,4 @@
 
 服务器备份目录：`/opt/paperbanana/ops-releases/icp-domains-20261015/watcha-config-backup-20261016T045318Z`，含旧 Compose、变更前容器元数据与旧 env 指纹、变更后脱敏验证。回退仅恢复该 Compose 并用原镜像重新创建新站网关；不改旧网关或 Core，不删除新凭据文件。实际恢复操作需明确授权。
 
-本地浏览器证据：`/Users/a1-6/.codex/visualizations/2026/10/16/tuyan-dual-domain-auth/`。截图不含 Client Secret。
+本地浏览器证据：`<local-home>/.codex/visualizations/2026/10/16/tuyan-dual-domain-auth/`。截图不含 Client Secret。

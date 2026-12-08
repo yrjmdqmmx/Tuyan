@@ -31,6 +31,7 @@ function isPrivateOrDocIpv4(ip) {
 
 const TEXT_EXT = /\.(?:[cm]?js|[cm]?ts|jsx|tsx|py|sh|ya?ml|json|conf|md|html|css|wxml|wxss)$/i
 const ACTIVE_PREFIXES = ['.github/workflows', 'deploy/hangzhou', 'apps', 'packages', 'scripts']
+const DOC_LOCAL_PATH_PREFIXES = ['docs', 'SYNC.md']
 const LOCAL_PATH_RE = /(?:\/Users\/[A-Za-z0-9._-]+\/|[A-Z]:\\Users\\[A-Za-z0-9._-]+\\)/
 const ROOT_PUBLIC_SSH_RE = /\broot@([0-9]{1,3}(?:\.[0-9]{1,3}){3})\b/g
 
@@ -54,5 +55,23 @@ test('active repository code, scripts, and workflows contain no local home paths
       }
     }
   }
+  for (const rel of trackedFiles(DOC_LOCAL_PATH_PREFIXES)) {
+    if (!TEXT_EXT.test(rel)) continue
+    const text = readFileSync(path.join(repoRoot, rel), 'utf8')
+    const lines = text.split('\n')
+    for (let i = 0; i < lines.length; i += 1) {
+      if (LOCAL_PATH_RE.test(lines[i])) {
+        violations.push(`${rel}:${i + 1}: hardcoded local user path in docs`)
+      }
+    }
+  }
   assert.deepEqual(violations, [], `Public repository hygiene violations:\n${violations.join('\n')}`)
+})
+
+test('active GitHub workflows remain lean without retired HK or one-off operator workflows', () => {
+  const workflows = trackedFiles(['.github/workflows']).map((rel) => path.basename(rel)).sort()
+  assert.ok(workflows.length <= 10, `unexpectedly many active workflows (${workflows.length}): ${workflows.join(', ')}`)
+  for (const retired of ['deploy-hk.yml', 'deploy-sg-egress.yml', 'deploy-pages.yml', 'retire-v1-benchmark.yml']) {
+    assert.ok(!workflows.includes(retired), `retired workflow ${retired} must stay in deploy/retired-workflows/`)
+  }
 })

@@ -25,7 +25,7 @@ const summary={date:'2026-10-10',runName,realProvider:true,localInfrastructure:t
 const save=()=>writeFile(path.join(out,'summary.json'),JSON.stringify(redact(summary),null,2)+'\n');
 process.env.PLOT_WORKER_URL='http://local-program-worker.invalid';
 async function worker(wire){return new Promise((resolve,reject)=>{
- const child=spawn('/Users/a1-6/.cache/tuyan-figure-qa-20261010/bin/python',[path.join(root,'scripts/figures/render-json.py')]),chunks=[],errors=[];
+ const child=spawn('<local-home>/.cache/tuyan-figure-qa-20261010/bin/python',[path.join(root,'scripts/figures/render-json.py')]),chunks=[],errors=[];
  child.stdout.on('data',x=>chunks.push(x));child.stderr.on('data',x=>errors.push(x));child.on('error',reject);child.on('close',code=>{try{if(code)throw Error(Buffer.concat(errors).toString());resolve(JSON.parse(Buffer.concat(chunks).toString()))}catch(e){reject(e)}});child.stdin.end(JSON.stringify(wire));
 })}
 function normalizedWire(wire){return JSON.parse(JSON.stringify(wire,(_k,x)=>{

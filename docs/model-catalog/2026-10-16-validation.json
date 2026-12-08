@@ -1,6 +1,6 @@
 {
   "checkedAt": "2026-10-16",
-  "root": "/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
+  "root": "<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009",
   "branch": "codex/tuyan-v400-workflow-20261009",
   "head": "5e6989f59416e44d9f22fd26703d3830ed861ea7",
   "registryVersion": "2026-10-16.v32",
@@ -11,29 +11,29 @@
   "publicEvidenceIndex": "2026-10-16-evidence.json",
   "checks": {
     "test-core-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261016/test-core-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261016/test-core-final.log",
       "sha256": "8d6d06d3fbba30388c2dd6fe975252185e0f27d2f4cbf4da14f17b0c0f812453",
       "tests": 317,
       "pass": 317,
       "fail": 0
     },
     "test-web-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261016/test-web-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261016/test-web-final.log",
       "sha256": "51dbcaac928dc9e803f0b8e152ffbd55d2e17818b52338fa66ae476c70502b07",
       "tests": 38,
       "pass": 38,
       "fail": 0
     },
     "typecheck-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261016/typecheck-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261016/typecheck-final.log",
       "sha256": "6572c49e35a000561ad5739d51dcad9f143b1624720b91f1f834d362084d5cc6"
     },
     "build-web-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261016/build-web-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261016/build-web-final.log",
       "sha256": "a84e17d9bf434e1e3edceaf5f1e82be8e7da24bb5834965d1ba3af0d0bfbbfc4"
     },
     "build-core-final.log": {
-      "path": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261016/build-core-final.log",
+      "path": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261016/build-core-final.log",
       "sha256": "f644e02eb0018eb835f75da4d0fb93a52f2786fe8b9ed2c897074ed0844a3c67"
     }
   },
@@ -90,7 +90,7 @@
     "miniProgramFilesUnchanged": 224,
     "indexEmpty": true,
     "preexistingDirtyStatusLines": 356,
-    "taskOnlyDiff": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261016/task-only.diff"
+    "taskOnlyDiff": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261016/task-only.diff"
   },
   "providerState": {
     "realInferenceCalls": 0,

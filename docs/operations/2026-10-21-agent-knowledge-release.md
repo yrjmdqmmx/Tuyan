@@ -45,11 +45,11 @@
 
 ## 本机、离线包和保留边界
 
-- 本机：`/Users/a1-6/.agents/skills/tuyan-scientific-figure`。升级前完整备份，更新 11 个发布文件，保留额外文件；安装后已实际执行离线准备命令，确认 1.2.1、英文流程及 bar / SVG 的代码路由。
-- 最新安装前备份：`/Users/a1-6/.codex/artifacts/tuyan-agent-sync-release-20261021/installed-skill-before-20261021-165856`；最早原安装备份 `installed-skill-before-20261021-164114` 同样保留在证据目录。
-- ZIP：`/Users/a1-6/.codex/artifacts/tuyan-agent-sync-release-20261021/tuyan-scientific-figure-1.2.1.zip`，540,629 字节；SHA-256 `02972aaa0a8817f8ffbd3990dcf4bc6b477468d7558e5c50a72c05a6cb63c107`。包含 11 个 Skill 文件和清单，解包摘要核验通过。
+- 本机：`<local-home>/.agents/skills/tuyan-scientific-figure`。升级前完整备份，更新 11 个发布文件，保留额外文件；安装后已实际执行离线准备命令，确认 1.2.1、英文流程及 bar / SVG 的代码路由。
+- 最新安装前备份：`<local-home>/.codex/artifacts/tuyan-agent-sync-release-20261021/installed-skill-before-20261021-165856`；最早原安装备份 `installed-skill-before-20261021-164114` 同样保留在证据目录。
+- ZIP：`<local-home>/.codex/artifacts/tuyan-agent-sync-release-20261021/tuyan-scientific-figure-1.2.1.zip`，540,629 字节；SHA-256 `02972aaa0a8817f8ffbd3990dcf4bc6b477468d7558e5c50a72c05a6cb63c107`。包含 11 个 Skill 文件和清单，解包摘要核验通过。
 - 旧工作树 `tuyan-multitab-release-20261019` 未写入，仍为 53 项已跟踪改动、24 项未跟踪内容；状态摘要与开工时相同。没有删除用户数据、修改生产模型路由或部署中间版本。
 - 本轮同步的是现有已维护的期刊规则库，没有重新逐条核验出版社现行政策；格式及评审记录不等于科学正确或投稿许可。原始详细规则的完整英文翻译、真实模型生成质量、已登录账号全流程和真实 iPhone 验收均未在本轮执行。
 - 已打开的 Agent 会话可能缓存旧 Skill 说明，新会话应重新读取已安装 Skill；本机文件更新与当前原生 MCP 返回已分别验证。
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-agent-sync-release-20261021`。主要文件为 `live-verification.json`、`native-mcp-verification.json`、`browser-verification.json`、`ci-final-run.json`、`ci-final-jobs.json`、`ci-test-summary.json`、`production-final/deployment-receipt.json`、`installed-skill-receipt.json`、`offline-package.json` 和 `protected-worktree-final.json`。
+证据目录：`<local-home>/.codex/artifacts/tuyan-agent-sync-release-20261021`。主要文件为 `live-verification.json`、`native-mcp-verification.json`、`browser-verification.json`、`ci-final-run.json`、`ci-final-jobs.json`、`ci-test-summary.json`、`production-final/deployment-receipt.json`、`installed-skill-receipt.json`、`offline-package.json` 和 `protected-worktree-final.json`。

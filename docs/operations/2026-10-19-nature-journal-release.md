@@ -4,7 +4,7 @@
 
 ## 发布范围与版本
 
-- 工作树：`/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）`；分支 `codex/hangzhou-production`。
+- 工作树：`<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）`；分支 `codex/hangzhou-production`。
 - Nature 独立提交：`4e60e85edc5c740d015f2cbe57b9feb6ddb8484b`，14 个文件。
 - 实际生产提交：`15401ee5dc2b2295a79bcb943650c86433183593`。同批次包含另一已获授权会话的模型目录、双域名与性能改动，仍保留独立提交；本记录只验收 Nature。
 - [发布流水线 39191450905](https://github.com/yrjmdqmmx/Tuyan/actions/runs/39191450905)：verify、4 个镜像、Hangzhou deploy、Pages 全部成功。
@@ -40,5 +40,5 @@
 - 封面采用 2024-10-10、Volume 634 Issue 8033 的官方历史期次识别图，非最新一期；保留 Emily Geyman credit、原图来源及哈希。独立再分发授权仍未确认，不把网页公开访问视为开放许可。
 - 官方来源冲突、未确认要求、人工判断项继续显示；选择期刊不代表图片获准投稿。
 - 小程序继续暂停；桌面旧仓库及另一开发工作树未修改。其他会话的现有改动保留。
-- 本机证据目录：`/Users/a1-6/.codex/visualizations/2026/10/19/01a151da-1fe0-79d1-a2a4-50b9e48c319f/nature-deployment/`。
+- 本机证据目录：`<local-home>/.codex/visualizations/2026/10/19/01a151da-1fe0-79d1-a2a4-50b9e48c319f/nature-deployment/`。
 - 证据包括 `commit-verification.json`、`ci-test-evidence.json`、`ci-receipt/deployment-receipt.json`、`host-before.json`、`host-after.json`、`production-verification.json`、`official-links.json`、`ui-link-evidence.json`、`ui-scope-evidence.json`，以及 `nature-production-overview.png`、`nature-production-source-conflicts.png`、`nature-production-cover-warning.png`。

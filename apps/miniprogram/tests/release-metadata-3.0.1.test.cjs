@@ -55,7 +55,9 @@ assert.match(changelogRelease, /无需用户、数据库或本地存储迁移/)
 assert.match(changelogRelease, /既有会话保持有效/)
 
 if (isMonorepo && fs.existsSync(syncPath)) {
+  const archivedSyncPath = path.join(candidateRepositoryRoot, 'docs', 'archive', 'sync', '2026-06-to-11.md')
   const sync = fs.readFileSync(syncPath, 'utf8')
+    + (fs.existsSync(archivedSyncPath) ? '\n' + fs.readFileSync(archivedSyncPath, 'utf8') : '')
   const heading = '### [2026-08-23] 标准账号安全与邮件恢复契约'
   const start = sync.indexOf(heading)
   assert.notEqual(start, -1, 'missing standard account-security SYNC entry')

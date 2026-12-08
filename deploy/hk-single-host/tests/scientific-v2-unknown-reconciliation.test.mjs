@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const workflow = readFileSync(new URL('../../../.github/workflows/reconcile-and-continue-scientific-v2-unknown.yml', import.meta.url), 'utf8')
+const workflow = readFileSync(new URL('../../../deploy/retired-workflows/reconcile-and-continue-scientific-v2-unknown.yml', import.meta.url), 'utf8')
 const entry = readFileSync(new URL('../../../apps/benchmark-worker/src/scientific-v2-unknown-reconciliation-entry.ts', import.meta.url), 'utf8')
 const reconciler = readFileSync(new URL('../../../apps/benchmark-worker/src/scientific-v2-unknown-reconciliation.ts', import.meta.url), 'utf8')
 

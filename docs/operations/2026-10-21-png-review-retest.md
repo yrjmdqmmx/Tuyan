@@ -49,6 +49,6 @@ Core 新增固定类别计数 `review.png_passed` / `review.png_issues_found` / 
 
 本轮测试认证为合成身份，结果存储是独立文件适配器及真实工作区 Mongo；不等价于生产 OAuth / OSS 账号图片库全链路。进入灰度前应补最小生产身份、OSS 保存/刷新/下载核验，不应迁移数据库或启动第二个 Core。
 
-证据：`/Users/a1-6/.codex/artifacts/tuyan-review-retest-20261021/`，主要文件为 source-manifest、runtime-receipt、targeted/workflow/concurrency 测试日志、unknown-dedup-offline、review-evidence、result-ownership、duplicate-*、wallet-*、summary、cleanup 与两张 review-*-passed 截图。记录不含明文模型凭据。
+证据：`<local-home>/.codex/artifacts/tuyan-review-retest-20261021/`，主要文件为 source-manifest、runtime-receipt、targeted/workflow/concurrency 测试日志、unknown-dedup-offline、review-evidence、result-ownership、duplicate-*、wallet-*、summary、cleanup 与两张 review-*-passed 截图。记录不含明文模型凭据。
 
 交接 lineage `lin-327a3c72a5d7b379`，parent `20261020-132748-codex-project-01a156b9-c330-71b2-bb13-`。

@@ -8,7 +8,7 @@
 - 2026-09-09 拉取主线：`27aa954d168e7e0ed05d6b2251965161f8d66e30`。
 - 实施分支：`codex/miniprogram-parity-20260909`，同名隔离 worktree。
 - 保留历史：`codex/miniprogram-account-security-3.0.1@8fe6b8d` 的 16 个提交；共同祖先 `eb31b2b`。主线在此之后有 308 个提交，不能以任一目录整体覆盖另一目录。
-- 上传副本：`/Users/a1-6/WeChatProjects/miniprogram-9`，非 Git。私有配置、登录态及额外本机文件保留。
+- 上传副本：`<local-home>/WeChatProjects/miniprogram-9`，非 Git。私有配置、登录态及额外本机文件保留。
 - 本轮只做源码、本地原生验收和受控同步；不上传、不提审、不发布、不改变生产后端、不执行付费供应商请求。
 
 ## 初始缺口清单（先审计，后实施）
@@ -73,8 +73,8 @@
 
 - 源码提交：`b9e2ab938f091033554b92b786bfd0893a88f5e5`；分支 `codex/miniprogram-parity-20260909`。主实现 `590fe9b`，另含原生属性默认值与组件样式修复，以及保留合并 `947b0bd`。本轮提交仅在本机，未推送 GitHub、未创建 PR。
 - 同步前逐文件对照最新主线、旧 3.0.1、当前源码与上传副本，确认副本未出现本轮检查之后的额外改动；先备份 77 个既有差异文件，再复制 105 个差异文件（其中新增 28 个）。只使用 Git 跟踪的白名单，没有删除文件。原生终验额外发现的空对象绑定和组件标签选择器问题已修复，11 个受影响文件在独立复验后再次受控同步。
-- 同步目标：`/Users/a1-6/WeChatProjects/miniprogram-9`；181/181 个受控文件 SHA-256 与上述源码提交一致。43 个生成 JS 已经验证重复构建无变化。完整路径与 checksum 见 [local-sync.json](evidence/miniprogram-3.1.0/local-sync.json)。
+- 同步目标：`<local-home>/WeChatProjects/miniprogram-9`；181/181 个受控文件 SHA-256 与上述源码提交一致。43 个生成 JS 已经验证重复构建无变化。完整路径与 checksum 见 [local-sync.json](evidence/miniprogram-3.1.0/local-sync.json)。
 - 9 个不受控本机文件保持原样，其中 `project.private.config.json`、`.claude/settings.local.json`、`sealos-signin.png` 在重新打开开发者工具后仍与初始 checksum 一致；同步脚本不读取或清除登录 Storage。
-- 差异备份：`/Users/a1-6/.codex/tmp/tuyan-miniprogram-parity-20260909/upload-backup-20260909`，含原文件与 manifest，可追溯恢复。
+- 差异备份：`<local-home>/.codex/tmp/tuyan-miniprogram-parity-20260909/upload-backup-20260909`，含原文件与 manifest，可追溯恢复。
 - 上传副本独立执行全部测试：70 项通过、0 失败。开发者工具重新编译该路径后，实际逻辑层返回 `miniprogram-3.1.0`、`2026-09-09.v16`、目录无错误，教程页亦展示相同版本；见 [原生副本复核](evidence/miniprogram-3.1.0/native-synced-copy.json)。完整主要流程验收使用前述同 checksum 的隔离源码。最终重新编译后，空对象属性、组件选择器和 WXML 编译告警均未再出现；基础库 timeout 诊断仍单独保留。
 - 状态：源码完成、本地验证完成、本地副本同步完成；微信上传未执行、审核未提交、正式发布未执行，生产后端未改动。真实供应商、邮件与真机平台能力的验证边界仍按上一节记录。

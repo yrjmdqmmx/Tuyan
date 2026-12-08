@@ -38,7 +38,7 @@
 
 本地预览：`http://127.0.0.1:5192/__plus_preview`。测试身份 `plus-prelaunch-20261031-recheck`，数据库 `tuyan_plus_sandbox_prelaunch_20261031`，复用原沙箱商品但独立本地账本。其余原有预览、原 62 天异常审计与修复记录均保留。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/26/01a176bc-826a-7b03-b0df-937a58057fc7/tuyan-plus-prelaunch-audit-20261031/`。主要文件为 `fresh-sandbox-final-evidence.json`、`fresh-sandbox-final.png`、`watcha-sandbox-only.png`、`candidate-*-tests*.log`、`integration-report.json` 和 `release-manifest.json`。
+证据目录：`<local-home>/.codex/visualizations/2026/10/26/01a176bc-826a-7b03-b0df-937a58057fc7/tuyan-plus-prelaunch-audit-20261031/`。主要文件为 `fresh-sandbox-final-evidence.json`、`fresh-sandbox-final.png`、`watcha-sandbox-only.png`、`candidate-*-tests*.log`、`integration-report.json` 和 `release-manifest.json`。
 
 ## 收款账户和平台待办
 

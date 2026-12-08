@@ -240,7 +240,7 @@ test('Core and Worker images bake non-overridable commit provenance and publishi
 });
 
 test('Hong Kong deploy makes the disabled benchmark credential mode explicit with an immutable image', () => {
-  const workflow = read('../../.github/workflows/deploy-hk.yml');
+  const workflow = read('../../deploy/retired-workflows/deploy-hk.yml');
   const bootstrapUrl = new URL('scripts/bootstrap-benchmark.sh', root);
   assert.equal(existsSync(bootstrapUrl), true, 'benchmark bootstrap script must exist');
   const bootstrap = read('scripts/bootstrap-benchmark.sh');

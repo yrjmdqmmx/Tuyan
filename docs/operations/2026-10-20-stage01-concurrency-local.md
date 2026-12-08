@@ -80,7 +80,7 @@ Gateway 丢失接收确认时，系统会保守保留“已接收但尚未确认
 
 ## 4. 验证记录与隔离范围
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-stage01-concurrency-20261020/`。
+证据目录：`<local-home>/.codex/artifacts/tuyan-stage01-concurrency-20261020/`。
 
 - `concurrency-receipt.json`：正式工作树隔离集成，12 场景通过。
 - `candidate-concurrency-receipt.json`：仅本轮改动的发布基线副本，12 场景通过；含重叠时间、模拟调用账本、对象摘要与槽峰值。

@@ -3657,7 +3657,7 @@
       "bytes": 296807,
       "textChars": 15914,
       "checkedAt": "2026-10-09T04:11:16.784898+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-releases-current.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-releases-current.raw"
     },
     {
       "key": "kimi-thinking",
@@ -3667,7 +3667,7 @@
       "bytes": 633529,
       "textChars": 16337,
       "checkedAt": "2026-10-09T04:07:06.201537+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/kimi-thinking.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/kimi-thinking.raw"
     },
     {
       "key": "kimi-models",
@@ -3677,7 +3677,7 @@
       "bytes": 418601,
       "textChars": 4226,
       "checkedAt": "2026-10-09T04:07:06.201413+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/kimi-models.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/kimi-models.raw"
     },
     {
       "key": "qwen-ocr-model",
@@ -3687,7 +3687,7 @@
       "bytes": 48297,
       "textChars": 1550,
       "checkedAt": "2026-10-09T04:07:05.801659+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/qwen-ocr-model.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/qwen-ocr-model.raw"
     },
     {
       "key": "kimi-effort",
@@ -3697,7 +3697,7 @@
       "bytes": 326389,
       "textChars": 2569,
       "checkedAt": "2026-10-09T04:07:05.801189+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/kimi-effort.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/kimi-effort.raw"
     },
     {
       "key": "qwen-ocr-guide",
@@ -3707,7 +3707,7 @@
       "bytes": 414234,
       "textChars": 147320,
       "checkedAt": "2026-10-09T04:02:25.324981+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/qwen-ocr-guide.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/qwen-ocr-guide.raw"
     },
     {
       "key": "qwen-ocr-api",
@@ -3717,7 +3717,7 @@
       "bytes": 227724,
       "textChars": 70234,
       "checkedAt": "2026-10-09T04:02:25.221513+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/qwen-ocr-api.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/qwen-ocr-api.raw"
     },
     {
       "key": "rep-flare-page",
@@ -3727,7 +3727,7 @@
       "bytes": 115905,
       "textChars": 7621,
       "checkedAt": "2026-10-09T03:57:55.465745+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flare-page.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flare-page.raw"
     },
     {
       "key": "rep-wan-3",
@@ -3737,7 +3737,7 @@
       "bytes": 153986,
       "textChars": 3302,
       "checkedAt": "2026-10-09T03:57:55.371052+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-wan-3.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-wan-3.raw"
     },
     {
       "key": "rep-sunburst-page",
@@ -3747,7 +3747,7 @@
       "bytes": 117057,
       "textChars": 7923,
       "checkedAt": "2026-10-09T03:57:55.322670+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-sunburst-page.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-sunburst-page.raw"
     },
     {
       "key": "rep-wan-3-page",
@@ -3757,7 +3757,7 @@
       "bytes": 93361,
       "textChars": 5676,
       "checkedAt": "2026-10-09T03:57:54.929190+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-wan-3-page.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-wan-3-page.raw"
     },
     {
       "key": "rep-gpt-image-2.5-sunburst",
@@ -3767,7 +3767,7 @@
       "bytes": 167614,
       "textChars": 3339,
       "checkedAt": "2026-10-09T03:57:27.733688+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gpt-image-2.5-sunburst.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gpt-image-2.5-sunburst.raw"
     },
     {
       "key": "rep-gpt-image-2.5-flare",
@@ -3777,7 +3777,7 @@
       "bytes": 167170,
       "textChars": 3291,
       "checkedAt": "2026-10-09T03:57:27.505398+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gpt-image-2.5-flare.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gpt-image-2.5-flare.raw"
     },
     {
       "key": "rep-flux-fast",
@@ -3787,7 +3787,7 @@
       "bytes": 164362,
       "textChars": 3843,
       "checkedAt": "2026-10-09T03:57:27.350435+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flux-fast.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flux-fast.raw"
     },
     {
       "key": "rep-flux-kontext-fast",
@@ -3797,7 +3797,7 @@
       "bytes": 168675,
       "textChars": 3714,
       "checkedAt": "2026-10-09T03:57:27.126814+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flux-kontext-fast.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flux-kontext-fast.raw"
     },
     {
       "key": "rep-expand-image",
@@ -3807,7 +3807,7 @@
       "bytes": 169716,
       "textChars": 3525,
       "checkedAt": "2026-10-09T03:57:26.375589+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-expand-image.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-expand-image.raw"
     },
     {
       "key": "rep-p-image-upscale",
@@ -3817,7 +3817,7 @@
       "bytes": 172436,
       "textChars": 3456,
       "checkedAt": "2026-10-09T03:57:25.975156+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-p-image-upscale.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-p-image-upscale.raw"
     },
     {
       "key": "rep-p-image-ideogram",
@@ -3827,7 +3827,7 @@
       "bytes": 162835,
       "textChars": 3162,
       "checkedAt": "2026-10-09T03:57:25.852657+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-p-image-ideogram.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-p-image-ideogram.raw"
     },
     {
       "key": "rep-imagen-3",
@@ -3837,7 +3837,7 @@
       "bytes": 151460,
       "textChars": 3646,
       "checkedAt": "2026-10-09T03:57:25.820257+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-3.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-3.raw"
     },
     {
       "key": "rep-imagen-4",
@@ -3847,7 +3847,7 @@
       "bytes": 151123,
       "textChars": 3439,
       "checkedAt": "2026-10-09T03:57:24.707046+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-4.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-4.raw"
     },
     {
       "key": "rep-imagen-4-fast",
@@ -3857,7 +3857,7 @@
       "bytes": 151189,
       "textChars": 3505,
       "checkedAt": "2026-10-09T03:57:24.697397+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-4-fast.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-4-fast.raw"
     },
     {
       "key": "rep-imagen-3-fast",
@@ -3867,7 +3867,7 @@
       "bytes": 151052,
       "textChars": 3655,
       "checkedAt": "2026-10-09T03:57:24.616470+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-3-fast.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-3-fast.raw"
     },
     {
       "key": "rep-imagen-4-ultra",
@@ -3877,7 +3877,7 @@
       "bytes": 152983,
       "textChars": 3505,
       "checkedAt": "2026-10-09T03:57:24.588367+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-4-ultra.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-imagen-4-ultra.raw"
     },
     {
       "key": "rep-qwen3-235b-a22b-instruct-2507",
@@ -3887,7 +3887,7 @@
       "bytes": 160331,
       "textChars": 3632,
       "checkedAt": "2026-10-09T03:56:21.667515+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-qwen3-235b-a22b-instruct-2507.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-qwen3-235b-a22b-instruct-2507.raw"
     },
     {
       "key": "rep-kimi-k2-thinking",
@@ -3897,7 +3897,7 @@
       "bytes": 147039,
       "textChars": 3168,
       "checkedAt": "2026-10-09T03:56:20.692104+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-kimi-k2-thinking.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-kimi-k2-thinking.raw"
     },
     {
       "key": "rep-deepseek-v3.1",
@@ -3907,7 +3907,7 @@
       "bytes": 155743,
       "textChars": 3119,
       "checkedAt": "2026-10-09T03:56:20.441269+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-deepseek-v3.1.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-deepseek-v3.1.raw"
     },
     {
       "key": "rep-gemini-2.5-flash",
@@ -3917,7 +3917,7 @@
       "bytes": 169978,
       "textChars": 3495,
       "checkedAt": "2026-10-09T03:56:20.414824+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gemini-2.5-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gemini-2.5-flash.raw"
     },
     {
       "key": "rep-input-files",
@@ -3927,7 +3927,7 @@
       "bytes": 200100,
       "textChars": 4896,
       "checkedAt": "2026-10-09T03:56:20.301384+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-input-files.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-input-files.raw"
     },
     {
       "key": "sf-current-models-api",
@@ -3937,7 +3937,7 @@
       "bytes": 214671,
       "textChars": 1877,
       "checkedAt": "2026-10-09T03:56:19.258693+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-current-models-api.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-current-models-api.raw"
     },
     {
       "key": "mimo-thinking",
@@ -3947,7 +3947,7 @@
       "bytes": 13020,
       "textChars": 156,
       "checkedAt": "2026-10-09T03:53:53.463678+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-thinking.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-thinking.raw"
     },
     {
       "key": "td-detail-minimax-h3",
@@ -3957,7 +3957,7 @@
       "bytes": 1715,
       "textChars": 1561,
       "checkedAt": "2026-10-09T03:53:51.718732+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-minimax-h3.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-minimax-h3.raw"
     },
     {
       "key": "td-detail-kimi-k3",
@@ -3967,7 +3967,7 @@
       "bytes": 1354,
       "textChars": 1116,
       "checkedAt": "2026-10-09T03:53:51.707313+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-kimi-k3.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-kimi-k3.raw"
     },
     {
       "key": "td-detail-glm-5.3-flash",
@@ -3977,7 +3977,7 @@
       "bytes": 1370,
       "textChars": 1284,
       "checkedAt": "2026-10-09T03:53:51.613642+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-glm-5.3-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-glm-5.3-flash.raw"
     },
     {
       "key": "td-detail-deepseek-v4.1-flash",
@@ -3987,7 +3987,7 @@
       "bytes": 6662,
       "textChars": 6592,
       "checkedAt": "2026-10-09T03:53:51.498930+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-deepseek-v4.1-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-deepseek-v4.1-flash.raw"
     },
     {
       "key": "td-detail-deepseek-v4-pro-0813",
@@ -3997,7 +3997,7 @@
       "bytes": 4894,
       "textChars": 4550,
       "checkedAt": "2026-10-09T03:53:51.334766+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-deepseek-v4-pro-0813.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-deepseek-v4-pro-0813.raw"
     },
     {
       "key": "td-kimi",
@@ -4007,7 +4007,7 @@
       "bytes": 4612,
       "textChars": 3144,
       "checkedAt": "2026-10-09T03:53:51.306107+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-kimi.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-kimi.raw"
     },
     {
       "key": "rep-qwen3-7-plus",
@@ -4017,7 +4017,7 @@
       "bytes": 155749,
       "textChars": 3327,
       "checkedAt": "2026-10-09T03:53:38.892994+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-qwen3-7-plus.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-qwen3-7-plus.raw"
     },
     {
       "key": "rep-p-image",
@@ -4027,7 +4027,7 @@
       "bytes": 174378,
       "textChars": 3612,
       "checkedAt": "2026-10-09T03:53:38.892683+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-p-image.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-p-image.raw"
     },
     {
       "key": "rep-gemini-3-flash",
@@ -4037,7 +4037,7 @@
       "bytes": 175463,
       "textChars": 3408,
       "checkedAt": "2026-10-09T03:53:38.737242+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gemini-3-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gemini-3-flash.raw"
     },
     {
       "key": "rep-ideogram-4-5-precise-edit",
@@ -4047,7 +4047,7 @@
       "bytes": 147406,
       "textChars": 3147,
       "checkedAt": "2026-10-09T03:53:37.688471+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-ideogram-4-5-precise-edit.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-ideogram-4-5-precise-edit.raw"
     },
     {
       "key": "rep-flux-3-image",
@@ -4057,7 +4057,7 @@
       "bytes": 161920,
       "textChars": 3250,
       "checkedAt": "2026-10-09T03:53:37.605756+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flux-3-image.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-flux-3-image.raw"
     },
     {
       "key": "rep-gemini-3.5-flash",
@@ -4067,7 +4067,7 @@
       "bytes": 161747,
       "textChars": 3176,
       "checkedAt": "2026-10-09T03:53:37.437838+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gemini-3.5-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-gemini-3.5-flash.raw"
     },
     {
       "key": "rep-ideogram-4-5",
@@ -4077,7 +4077,7 @@
       "bytes": 154889,
       "textChars": 3174,
       "checkedAt": "2026-10-09T03:53:37.074113+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-ideogram-4-5.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-ideogram-4-5.raw"
     },
     {
       "key": "rep-nano-banana-2.1",
@@ -4087,7 +4087,7 @@
       "bytes": 152801,
       "textChars": 3350,
       "checkedAt": "2026-10-09T03:53:36.194279+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-nano-banana-2.1.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-nano-banana-2.1.raw"
     },
     {
       "key": "fal-seedream5-flash-edit",
@@ -4097,7 +4097,7 @@
       "bytes": 382353,
       "textChars": 9645,
       "checkedAt": "2026-10-09T03:53:36.106948+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash-edit.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash-edit.raw"
     },
     {
       "key": "fal-seedream5-flash-edit-schema",
@@ -4107,7 +4107,7 @@
       "bytes": 7277,
       "textChars": 7277,
       "checkedAt": "2026-10-09T03:53:35.876821+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash-edit-schema.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash-edit-schema.raw"
     },
     {
       "key": "fal-seedream5-flash",
@@ -4117,7 +4117,7 @@
       "bytes": 378810,
       "textChars": 8859,
       "checkedAt": "2026-10-09T03:53:35.794298+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash.raw"
     },
     {
       "key": "fal-ideogram45-edit",
@@ -4127,7 +4127,7 @@
       "bytes": 381424,
       "textChars": 8505,
       "checkedAt": "2026-10-09T03:53:35.010386+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45-edit.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45-edit.raw"
     },
     {
       "key": "fal-seedream5-flash-schema",
@@ -4137,7 +4137,7 @@
       "bytes": 6930,
       "textChars": 6930,
       "checkedAt": "2026-10-09T03:53:34.812572+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash-schema.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-seedream5-flash-schema.raw"
     },
     {
       "key": "fal-ideogram45",
@@ -4147,7 +4147,7 @@
       "bytes": 375481,
       "textChars": 8190,
       "checkedAt": "2026-10-09T03:53:34.695988+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45.raw"
     },
     {
       "key": "fal-ideogram45-edit-schema",
@@ -4157,7 +4157,7 @@
       "bytes": 7038,
       "textChars": 7038,
       "checkedAt": "2026-10-09T03:53:34.290240+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45-edit-schema.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45-edit-schema.raw"
     },
     {
       "key": "fal-flux3-edit",
@@ -4167,7 +4167,7 @@
       "bytes": 375775,
       "textChars": 8667,
       "checkedAt": "2026-10-09T03:53:33.599505+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-edit.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-edit.raw"
     },
     {
       "key": "fal-ideogram45-schema",
@@ -4177,7 +4177,7 @@
       "bytes": 6547,
       "textChars": 6547,
       "checkedAt": "2026-10-09T03:53:33.441869+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45-schema.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-ideogram45-schema.raw"
     },
     {
       "key": "fal-flux3-edit-schema",
@@ -4187,7 +4187,7 @@
       "bytes": 6398,
       "textChars": 6398,
       "checkedAt": "2026-10-09T03:53:33.134280+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-edit-schema.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-edit-schema.raw"
     },
     {
       "key": "fal-explore-2",
@@ -4197,7 +4197,7 @@
       "bytes": 847854,
       "textChars": 8148,
       "checkedAt": "2026-10-09T03:53:33.017799+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-explore-2.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-explore-2.raw"
     },
     {
       "key": "fal-flux3-t2i",
@@ -4207,7 +4207,7 @@
       "bytes": 372443,
       "textChars": 8070,
       "checkedAt": "2026-10-09T03:53:32.354003+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-t2i.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-t2i.raw"
     },
     {
       "key": "fal-flux3-t2i-schema",
@@ -4217,7 +4217,7 @@
       "bytes": 5932,
       "textChars": 5932,
       "checkedAt": "2026-10-09T03:53:31.997084+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-t2i-schema.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-flux3-t2i-schema.raw"
     },
     {
       "key": "mimo-sitemap",
@@ -4227,7 +4227,7 @@
       "bytes": 62615,
       "textChars": 62615,
       "checkedAt": "2026-10-09T03:53:30.887504+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-sitemap.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-sitemap.raw"
     },
     {
       "key": "fal-explore",
@@ -4237,7 +4237,7 @@
       "bytes": 871801,
       "textChars": 7929,
       "checkedAt": "2026-10-09T03:53:30.791657+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-explore.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/fal-explore.raw"
     },
     {
       "key": "mimo-docs",
@@ -4247,7 +4247,7 @@
       "bytes": 13020,
       "textChars": 156,
       "checkedAt": "2026-10-09T03:53:30.627299+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-docs.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-docs.raw"
     },
     {
       "key": "mimo-llms",
@@ -4257,7 +4257,7 @@
       "bytes": 8843,
       "textChars": 160,
       "checkedAt": "2026-10-09T03:53:30.419985+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-llms.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-llms.raw"
     },
     {
       "key": "td-full",
@@ -4267,7 +4267,7 @@
       "bytes": 282886,
       "textChars": 205194,
       "checkedAt": "2026-10-09T03:52:08.258870+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-full.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-full.raw"
     },
     {
       "key": "sf-guide-images",
@@ -4277,7 +4277,7 @@
       "bytes": 5518,
       "textChars": 3280,
       "checkedAt": "2026-10-09T03:51:32.622477+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-images.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-images.raw"
     },
     {
       "key": "sf-guide-text-generation",
@@ -4287,7 +4287,7 @@
       "bytes": 10051,
       "textChars": 6895,
       "checkedAt": "2026-10-09T03:51:32.574909+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-text-generation.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-text-generation.raw"
     },
     {
       "key": "sf-guide-reasoning",
@@ -4297,7 +4297,7 @@
       "bytes": 6085,
       "textChars": 4281,
       "checkedAt": "2026-10-09T03:51:32.553236+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-reasoning.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-reasoning.raw"
     },
     {
       "key": "sf-guide-vision",
@@ -4307,7 +4307,7 @@
       "bytes": 10961,
       "textChars": 8019,
       "checkedAt": "2026-10-09T03:51:32.468759+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-vision.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-guide-vision.raw"
     },
     {
       "key": "td-protocol-qwen-text-rerank",
@@ -4317,7 +4317,7 @@
       "bytes": 4947,
       "textChars": 3568,
       "checkedAt": "2026-10-09T03:51:32.026588+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-qwen-text-rerank.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-qwen-text-rerank.raw"
     },
     {
       "key": "td-endpoints-cogevol-interactive-0828",
@@ -4327,7 +4327,7 @@
       "bytes": 766,
       "textChars": 766,
       "checkedAt": "2026-10-09T03:51:31.908058+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-cogevol-interactive-0828.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-cogevol-interactive-0828.raw"
     },
     {
       "key": "td-protocol-typesafe-systemone",
@@ -4337,7 +4337,7 @@
       "bytes": 1168,
       "textChars": 1168,
       "checkedAt": "2026-10-09T03:51:31.908019+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-typesafe-systemone.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-typesafe-systemone.raw"
     },
     {
       "key": "td-endpoints-cogevol-slide-0828",
@@ -4347,7 +4347,7 @@
       "bytes": 766,
       "textChars": 766,
       "checkedAt": "2026-10-09T03:51:31.897237+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-cogevol-slide-0828.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-cogevol-slide-0828.raw"
     },
     {
       "key": "td-endpoints-qwen3.5-ocr",
@@ -4357,7 +4357,7 @@
       "bytes": 560,
       "textChars": 554,
       "checkedAt": "2026-10-09T03:51:31.858771+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-qwen3.5-ocr.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-qwen3.5-ocr.raw"
     },
     {
       "key": "td-endpoints-cogevol-base",
@@ -4367,7 +4367,7 @@
       "bytes": 766,
       "textChars": 766,
       "checkedAt": "2026-10-09T03:51:31.779820+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-cogevol-base.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-cogevol-base.raw"
     },
     {
       "key": "sf-cloud",
@@ -4377,7 +4377,7 @@
       "bytes": 487725,
       "textChars": 233,
       "checkedAt": "2026-10-09T03:51:31.586447+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cloud.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cloud.raw"
     },
     {
       "key": "td-endpoints-mimo-v2.6-ultraspeed",
@@ -4387,7 +4387,7 @@
       "bytes": 1342,
       "textChars": 1338,
       "checkedAt": "2026-10-09T03:51:31.582496+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-mimo-v2.6-ultraspeed.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-mimo-v2.6-ultraspeed.raw"
     },
     {
       "key": "td-endpoints-mimo-v2.6-flash",
@@ -4397,7 +4397,7 @@
       "bytes": 1388,
       "textChars": 1384,
       "checkedAt": "2026-10-09T03:51:31.530711+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-mimo-v2.6-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-mimo-v2.6-flash.raw"
     },
     {
       "key": "td-endpoints-mimo-v2.6-pro",
@@ -4407,7 +4407,7 @@
       "bytes": 1392,
       "textChars": 1388,
       "checkedAt": "2026-10-09T03:51:31.519858+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-mimo-v2.6-pro.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-mimo-v2.6-pro.raw"
     },
     {
       "key": "sf-chat-current",
@@ -4417,7 +4417,7 @@
       "bytes": 628559,
       "textChars": 9681,
       "checkedAt": "2026-10-09T03:51:31.388925+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-chat-current.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-chat-current.raw"
     },
     {
       "key": "sf-chat-completions",
@@ -4427,7 +4427,7 @@
       "bytes": 628559,
       "textChars": 9681,
       "checkedAt": "2026-10-09T03:51:31.332975+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-chat-completions.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-chat-completions.raw"
     },
     {
       "key": "ling-zh-multimodal-understanding",
@@ -4437,7 +4437,7 @@
       "bytes": 161163,
       "textChars": 4079,
       "checkedAt": "2026-10-09T03:51:31.292839+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-multimodal-understanding.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-multimodal-understanding.raw"
     },
     {
       "key": "td-endpoints-ling-3.1-flash",
@@ -4447,7 +4447,7 @@
       "bytes": 1828,
       "textChars": 1820,
       "checkedAt": "2026-10-09T03:51:31.269997+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-ling-3.1-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-endpoints-ling-3.1-flash.raw"
     },
     {
       "key": "sf-images-current",
@@ -4457,7 +4457,7 @@
       "bytes": 287814,
       "textChars": 5156,
       "checkedAt": "2026-10-09T03:51:31.255789+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-images-current.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-images-current.raw"
     },
     {
       "key": "ling-zh-effort",
@@ -4467,7 +4467,7 @@
       "bytes": 201463,
       "textChars": 4131,
       "checkedAt": "2026-10-09T03:51:31.114178+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-effort.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-effort.raw"
     },
     {
       "key": "td-root-index",
@@ -4477,7 +4477,7 @@
       "bytes": 10795,
       "textChars": 8197,
       "checkedAt": "2026-10-09T03:51:31.066584+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-root-index.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-root-index.raw"
     },
     {
       "key": "ling-zh-changelog",
@@ -4487,7 +4487,7 @@
       "bytes": 118896,
       "textChars": 1997,
       "checkedAt": "2026-10-09T03:51:31.018756+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-changelog.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-changelog.raw"
     },
     {
       "key": "ling-zh-quickstart",
@@ -4497,7 +4497,7 @@
       "bytes": 205423,
       "textChars": 3650,
       "checkedAt": "2026-10-09T03:51:30.832199+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-quickstart.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-quickstart.raw"
     },
     {
       "key": "ling-zh-anthropic",
@@ -4507,7 +4507,7 @@
       "bytes": 332080,
       "textChars": 8557,
       "checkedAt": "2026-10-09T03:51:30.670372+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-anthropic.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-anthropic.raw"
     },
     {
       "key": "ling-zh-openai",
@@ -4517,7 +4517,7 @@
       "bytes": 317313,
       "textChars": 8529,
       "checkedAt": "2026-10-09T03:51:30.503415+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-openai.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-openai.raw"
     },
     {
       "key": "ling-zh-deprecation",
@@ -4527,7 +4527,7 @@
       "bytes": 149192,
       "textChars": 2125,
       "checkedAt": "2026-10-09T03:51:30.393904+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-deprecation.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-deprecation.raw"
     },
     {
       "key": "ling-zh-price",
@@ -4537,7 +4537,7 @@
       "bytes": 165425,
       "textChars": 2426,
       "checkedAt": "2026-10-09T03:51:30.240710+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-price.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-price.raw"
     },
     {
       "key": "ling-zh-ling",
@@ -4547,7 +4547,7 @@
       "bytes": 178086,
       "textChars": 6332,
       "checkedAt": "2026-10-09T03:51:30.011332+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-ling.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-zh-ling.raw"
     },
     {
       "key": "td-detail-bocha-jev-v1",
@@ -4557,7 +4557,7 @@
       "bytes": 1086,
       "textChars": 794,
       "checkedAt": "2026-10-09T03:50:37.556210+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-bocha-jev-v1.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-bocha-jev-v1.raw"
     },
     {
       "key": "td-detail-ateve-jev-v1",
@@ -4567,7 +4567,7 @@
       "bytes": 1442,
       "textChars": 1042,
       "checkedAt": "2026-10-09T03:50:37.529075+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-ateve-jev-v1.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-ateve-jev-v1.raw"
     },
     {
       "key": "td-detail-cogevol-slide-0828",
@@ -4577,7 +4577,7 @@
       "bytes": 1104,
       "textChars": 1026,
       "checkedAt": "2026-10-09T03:50:37.526913+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-cogevol-slide-0828.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-cogevol-slide-0828.raw"
     },
     {
       "key": "td-detail-cogevol-interactive-0828",
@@ -4587,7 +4587,7 @@
       "bytes": 1110,
       "textChars": 1036,
       "checkedAt": "2026-10-09T03:50:37.424818+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-cogevol-interactive-0828.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-cogevol-interactive-0828.raw"
     },
     {
       "key": "td-detail-cogevol-base",
@@ -4597,7 +4597,7 @@
       "bytes": 1083,
       "textChars": 1011,
       "checkedAt": "2026-10-09T03:50:37.408416+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-cogevol-base.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-cogevol-base.raw"
     },
     {
       "key": "td-detail-qwen3.5-ocr",
@@ -4607,7 +4607,7 @@
       "bytes": 996,
       "textChars": 848,
       "checkedAt": "2026-10-09T03:50:37.339939+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-qwen3.5-ocr.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-qwen3.5-ocr.raw"
     },
     {
       "key": "td-detail-mimo-v2.6-ultraspeed",
@@ -4617,7 +4617,7 @@
       "bytes": 1740,
       "textChars": 1654,
       "checkedAt": "2026-10-09T03:50:37.337197+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-mimo-v2.6-ultraspeed.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-mimo-v2.6-ultraspeed.raw"
     },
     {
       "key": "td-detail-ling-3.1-flash",
@@ -4627,7 +4627,7 @@
       "bytes": 2435,
       "textChars": 2155,
       "checkedAt": "2026-10-09T03:50:37.256071+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-ling-3.1-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-ling-3.1-flash.raw"
     },
     {
       "key": "td-detail-mimo-v2.6-flash",
@@ -4637,7 +4637,7 @@
       "bytes": 1727,
       "textChars": 1627,
       "checkedAt": "2026-10-09T03:50:37.246461+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-mimo-v2.6-flash.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-mimo-v2.6-flash.raw"
     },
     {
       "key": "td-live",
@@ -4647,7 +4647,7 @@
       "bytes": 58278,
       "textChars": 35481,
       "checkedAt": "2026-10-09T03:50:37.137352+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-live.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-live.raw"
     },
     {
       "key": "td-detail-mimo-v2.6-pro",
@@ -4657,7 +4657,7 @@
       "bytes": 1777,
       "textChars": 1643,
       "checkedAt": "2026-10-09T03:50:37.137039+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-mimo-v2.6-pro.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-detail-mimo-v2.6-pro.raw"
     },
     {
       "key": "td-protocol-openai-chat-completions",
@@ -4667,7 +4667,7 @@
       "bytes": 1576,
       "textChars": 1554,
       "checkedAt": "2026-10-09T03:50:36.981050+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-openai-chat-completions.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-openai-chat-completions.raw"
     },
     {
       "key": "td-protocol-anthropic-messages",
@@ -4677,7 +4677,7 @@
       "bytes": 1360,
       "textChars": 1258,
       "checkedAt": "2026-10-09T03:50:36.980868+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-anthropic-messages.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-anthropic-messages.raw"
     },
     {
       "key": "td-open-api",
@@ -4687,7 +4687,7 @@
       "bytes": 9332,
       "textChars": 6950,
       "checkedAt": "2026-10-09T03:50:36.972500+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-open-api.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-open-api.raw"
     },
     {
       "key": "td-protocol-openai-responses",
@@ -4697,7 +4697,7 @@
       "bytes": 2106,
       "textChars": 1926,
       "checkedAt": "2026-10-09T03:50:36.967394+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-openai-responses.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-protocol-openai-responses.raw"
     },
     {
       "key": "td-provider-routing",
@@ -4707,7 +4707,7 @@
       "bytes": 5379,
       "textChars": 2807,
       "checkedAt": "2026-10-09T03:50:36.829464+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-provider-routing.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-provider-routing.raw"
     },
     {
       "key": "td-models",
@@ -4717,7 +4717,7 @@
       "bytes": 3117,
       "textChars": 2093,
       "checkedAt": "2026-10-09T03:50:36.829354+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-models.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-models.raw"
     },
     {
       "key": "td-multi-protocol",
@@ -4727,7 +4727,7 @@
       "bytes": 5977,
       "textChars": 4069,
       "checkedAt": "2026-10-09T03:50:36.829184+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-multi-protocol.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-multi-protocol.raw"
     },
     {
       "key": "td-ai-integration",
@@ -4737,7 +4737,7 @@
       "bytes": 3170,
       "textChars": 1958,
       "checkedAt": "2026-10-09T03:50:36.828896+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-ai-integration.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-ai-integration.raw"
     },
     {
       "key": "replicate-explore",
@@ -4747,7 +4747,7 @@
       "bytes": 323660,
       "textChars": 15975,
       "checkedAt": "2026-10-09T03:49:48.281332+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/replicate-explore.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/replicate-explore.raw"
     },
     {
       "key": "replicate-official",
@@ -4757,7 +4757,7 @@
       "bytes": 2035661,
       "textChars": 83391,
       "checkedAt": "2026-10-09T03:49:48.279487+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/replicate-official.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/replicate-official.raw"
     },
     {
       "key": "sf-index-en",
@@ -4767,7 +4767,7 @@
       "bytes": 14439,
       "textChars": 13873,
       "checkedAt": "2026-10-09T03:49:44.573100+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-index-en.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-index-en.raw"
     },
     {
       "key": "sf-releases",
@@ -4777,7 +4777,7 @@
       "bytes": 296807,
       "textChars": 15914,
       "checkedAt": "2026-10-09T03:49:44.377430+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-releases.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-releases.raw"
     },
     {
       "key": "sf-models",
@@ -4787,7 +4787,7 @@
       "bytes": 528065,
       "textChars": 9563,
       "checkedAt": "2026-10-09T03:49:43.899683+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-models.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-models.raw"
     },
     {
       "key": "ling-effort",
@@ -4797,7 +4797,7 @@
       "bytes": 202772,
       "textChars": 6918,
       "checkedAt": "2026-10-09T03:49:43.663307+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-effort.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-effort.raw"
     },
     {
       "key": "td-changelog",
@@ -4807,7 +4807,7 @@
       "bytes": 43999,
       "textChars": 30887,
       "checkedAt": "2026-10-09T03:49:43.388309+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-changelog.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-changelog.raw"
     },
     {
       "key": "ling-api",
@@ -4817,7 +4817,7 @@
       "bytes": 321877,
       "textChars": 12613,
       "checkedAt": "2026-10-09T03:49:43.319389+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-api.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-api.raw"
     },
     {
       "key": "td-index",
@@ -4827,7 +4827,7 @@
       "bytes": 2122,
       "textChars": 128,
       "checkedAt": "2026-10-09T03:49:43.183910+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/td-index.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/td-index.raw"
     },
     {
       "key": "ling-sitemap",
@@ -4837,12 +4837,12 @@
       "bytes": 24615,
       "textChars": 24615,
       "checkedAt": "2026-10-09T03:49:43.041332+00:00",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-sitemap.raw"
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/ling-sitemap.raw"
     },
     {
       "key": "mimo-api-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/api/chat/openai-api",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-api-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-api-rendered.txt",
       "sha256": "8736c18886706385cd96c3c3c30f2b32bae044f654c68c66348c726835d0f8f1",
       "checkedAt": "2026-10-09T03:54:33.663992+00:00",
       "capture": "anonymous browser rendered text"
@@ -4850,7 +4850,7 @@
     {
       "key": "mimo-model-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/quick-start/model",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-model-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-model-rendered.txt",
       "sha256": "ca23ff5e314147fbd80eae1a0dc22dd4adc7a403564f8c9a2cdecd996abdd0e0",
       "checkedAt": "2026-10-09T03:54:37.988460+00:00",
       "capture": "anonymous browser rendered text"
@@ -4858,7 +4858,7 @@
     {
       "key": "mimo-image-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/usage-guide/multimodal-understanding/image-understanding",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-image-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-image-rendered.txt",
       "sha256": "ba43f7ded6232afd0cd3285d35ab9cf761291a688eb0b15f6d65aaa1931aebd6",
       "checkedAt": "2026-10-09T03:54:42.228616+00:00",
       "capture": "anonymous browser rendered text"
@@ -4866,7 +4866,7 @@
     {
       "key": "mimo-thinking-current-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/quick-start/usage-guide/text-generation/deep-thinking",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-thinking-current-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-thinking-current-rendered.txt",
       "sha256": "1ce2983c7b53a4dd6b1fab1e269cccc7ee3550d15f405b5351387661d60658ca",
       "checkedAt": "2026-10-09T03:55:41.252924+00:00",
       "capture": "anonymous browser rendered text"
@@ -4874,7 +4874,7 @@
     {
       "key": "mimo-hyper-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/quick-start/model-hyperparameters",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-hyper-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-hyper-rendered.txt",
       "sha256": "00bf139abd89d0b7830606c403882e0beb1dc377a24c4ba456164be66085ddf0",
       "checkedAt": "2026-10-09T03:54:46.609735+00:00",
       "capture": "anonymous browser rendered text"
@@ -4882,7 +4882,7 @@
     {
       "key": "mimo-deprecate-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/updates/deprecate",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-deprecate-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-deprecate-rendered.txt",
       "sha256": "a24fd0c285072fa78c40d8e078dcad1ee5aaffba14d0db5497441f2f62264564",
       "checkedAt": "2026-10-09T03:55:44.418743+00:00",
       "capture": "anonymous browser rendered text"
@@ -4890,7 +4890,7 @@
     {
       "key": "mimo-release-rendered",
       "url": "https://mimo.mi.com/docs/zh-CN/news/latest/v2-6",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-release-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/mimo-release-rendered.txt",
       "sha256": "2139205e3ce3094b977db2d90a118835fbb738d7ce2e6a5e922fc2a30f88c7c6",
       "checkedAt": "2026-10-09T03:57:28.048681+00:00",
       "capture": "anonymous browser rendered text"
@@ -4898,7 +4898,7 @@
     {
       "key": "rep-official-rendered",
       "url": "https://replicate.com/collections/official",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-official-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/rep-official-rendered.txt",
       "sha256": "7a572ab5c5ff3343bb31ed347843c5da589b319b8805bcc7a16346c1c41dea9a",
       "checkedAt": "2026-10-09T03:55:38.280571+00:00",
       "capture": "anonymous browser rendered text"
@@ -4906,7 +4906,7 @@
     {
       "key": "sf-cloud-rendered",
       "url": "https://cloud.siliconflow.cn/models",
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cloud-rendered.txt",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cloud-rendered.txt",
       "sha256": "9479000eaeaa6ea152427328c481d1664b4273987fb4f01cb00fb5e97db75865",
       "checkedAt": "2026-10-09T03:51:50.804209+00:00",
       "capture": "anonymous browser rendered text"
@@ -4915,7 +4915,7 @@
       "key": "sf-cards-1",
       "url": "https://www.siliconflow.cn/models",
       "page": 1,
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-1.json",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-1.json",
       "sha256": "3a2f229bea39634c0fb18544512e748d6e2a773fb8a3abb18617af8ea6640a04",
       "checkedAt": "2026-10-09T03:54:17.632047+00:00",
       "capture": "anonymous rendered card text; page navigation awaited"
@@ -4924,7 +4924,7 @@
       "key": "sf-cards-2",
       "url": "https://www.siliconflow.cn/models",
       "page": 2,
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-2.json",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-2.json",
       "sha256": "0f9d11652e0b97a2cb5c7d00efe731f868d97664afbf2d46e79f9627825f77df",
       "checkedAt": "2026-10-09T03:54:18.878648+00:00",
       "capture": "anonymous rendered card text; page navigation awaited"
@@ -4933,7 +4933,7 @@
       "key": "sf-cards-3",
       "url": "https://www.siliconflow.cn/models",
       "page": 3,
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-3.json",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-3.json",
       "sha256": "deb6dd0367c1d38fa2407468bc6eacb5b05f5d48d51cf9ca498ac86a12043c75",
       "checkedAt": "2026-10-09T03:54:20.124820+00:00",
       "capture": "anonymous rendered card text; page navigation awaited"
@@ -4942,7 +4942,7 @@
       "key": "sf-cards-4",
       "url": "https://www.siliconflow.cn/models",
       "page": 4,
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-4.json",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-4.json",
       "sha256": "d898d992023ead69597dbdb53b8b28b42fc24f08ddf20ca2b78825a9ee5f2ed6",
       "checkedAt": "2026-10-09T03:54:21.377295+00:00",
       "capture": "anonymous rendered card text; page navigation awaited"
@@ -4951,7 +4951,7 @@
       "key": "sf-cards-5",
       "url": "https://www.siliconflow.cn/models",
       "page": 5,
-      "artifact": "/Users/a1-6/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-5.json",
+      "artifact": "<local-home>/.codex/artifacts/tuyan-model-catalog-20261009/research/sf-cards-5.json",
       "sha256": "3a6a508a7bfc4918fdb4ede0adfe753086c7c160132e9f16069a002837f36714",
       "checkedAt": "2026-10-09T03:54:22.624045+00:00",
       "capture": "anonymous rendered card text; page navigation awaited"

@@ -1,6 +1,6 @@
 import json,pathlib,re,urllib.parse
 root=pathlib.Path(__file__).parent
-repo=pathlib.Path('/Users/a1-6/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）')
+repo=pathlib.Path('<local-home>/.codex/worktrees/tuyan-hangzhou-oss-migration/paperbanana（tuyan）')
 s=(repo/'packages/api/src/provider-catalog.ts').read_text()
 rows=[]
 for line in s.splitlines():

@@ -15,4 +15,4 @@
 - `pnpm --filter @paperbanana/web build` 通过；现有大 bundle 警告仍在。
 - Chrome 中验证 390 px 本地预览：收起/展开两种布局、滑块切换不收起输入框及摘要同步、键盘展开时一次点击打开绘图设置/模型配置、关闭弹窗后保留草稿与输入焦点。此前任务导航、新建任务及账户菜单验收保留。VisualViewport 的弹出、收起、失焦及缩放分支通过组件测试；未验证 iPhone Safari 真机软键盘。
 - 预览：`http://127.0.0.1:5195/?mobile=1`。使用真实组件和本地模拟阶段/结果；不发模型请求。
-- 证据与日志：`/Users/a1-6/.codex/artifacts/tuyan-mobile-composer-20261019/`。`*-detail.png` 是按 iframe DOM 边界裁出的原始截图，不改变页面内容。
+- 证据与日志：`<local-home>/.codex/artifacts/tuyan-mobile-composer-20261019/`。`*-detail.png` 是按 iframe DOM 边界裁出的原始截图，不改变页面内容。

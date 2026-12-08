@@ -1,6 +1,6 @@
 # 小程序 3.5.4 包体积优化与验收
 
-2026-09-14；源码 `codex/miniprogram-mobile-ui-20260914@e44212455718ff20921e580ba453bd490a142217`。实际开发工具项目为 `/Users/a1-6/WeChatProjects/miniprogram-9`。
+2026-09-14；源码 `codex/miniprogram-mobile-ui-20260914@e44212455718ff20921e580ba453bd490a142217`。实际开发工具项目为 `<local-home>/WeChatProjects/miniprogram-9`。
 
 ## 问题与改动
 

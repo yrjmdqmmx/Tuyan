@@ -18,7 +18,7 @@ Render code must produce fig (and optionally ax) for existing worker; do not sav
 
 Dedicated schemas export stable fields/help/example body so frontend and fixtures reuse them; complete synthetic examples for each type, including options. Test invalid/missing/boundary inputs. Use supported explicit base variants (e.g. 2-set Euler, rooted length tree) with precise limits; do not silently call unimplemented variants supported. Preserve analysis metadata and state supplied vs calculated. Keep capability states conservative until actual render tests pass; send controller ready IDs and exact evidence. No subagents, no commit. Browse primary scientific/docs sources when resolving unfamiliar algorithms.
 
-Run actual Python renders for all 23 using /Users/a1-6/.cache/tuyan-figure-qa/bin/python if available (locate existing runtime otherwise); retain sample outputs and numeric checks under docs/infographic-v400/completion/evidence/candidates. Coordinate interface with controller, who implements worker dual outputs and composition independently. Full report to task-1-report path, brief return with counts/tests/concerns.
+Run actual Python renders for all 23 using <local-home>/.cache/tuyan-figure-qa/bin/python if available (locate existing runtime otherwise); retain sample outputs and numeric checks under docs/infographic-v400/completion/evidence/candidates. Coordinate interface with controller, who implements worker dual outputs and composition independently. Full report to task-1-report path, brief return with counts/tests/concerns.
 
 ## Task 2: Same-scene PNG/SVG and runtime integration
 

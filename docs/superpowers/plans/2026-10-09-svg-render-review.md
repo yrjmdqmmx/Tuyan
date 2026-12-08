@@ -30,7 +30,7 @@
 
 ## Validation commands
 
-Use `PATH=/Library/Developer/CommandLineTools/usr/bin:/Users/a1-6/.nvm/versions/node/v24.15.0/bin:$PATH`.
+Use `PATH=/Library/Developer/CommandLineTools/usr/bin:<local-home>/.nvm/versions/node/v24.15.0/bin:$PATH`.
 
 ```sh
 pnpm --filter @paperbanana/paperbanana-api check

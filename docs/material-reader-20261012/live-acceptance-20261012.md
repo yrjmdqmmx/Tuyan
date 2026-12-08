@@ -4,14 +4,14 @@
 
 ## 范围与原始证据
 
-- 工作树：`/Users/a1-6/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`；基线 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。保留原有改动；小程序继续暂停。
+- 工作树：`<local-home>/.config/superpowers/worktrees/paperbanana-tuyan/tuyan-v400-workflow-20261009`；分支 `codex/tuyan-v400-workflow-20261009`；基线 HEAD `5e6989f59416e44d9f22fd26703d3830ed861ea7`。保留原有改动；小程序继续暂停。
 - 浏览器：独立 Chromium 持久配置，Web `127.0.0.1:5175` → Gateway/Core `127.0.0.1:8795`。原 `5174/8794` 模拟预览未作为真实调用证据。
 - 模型：百炼 `qwen3.7-plus` 主模型直接看页图；`wan2.7-image-pro` 生成/精修 PNG；未配置独立视觉模型。SVG 由主模型写源码、产品渲染器渲染。没有改为程序绘图或模板。
 - 读取协议为 `application-json-v1`，即应用层 JSON 工具循环，不冒充供应商原生工具调用。只接收当前任务授权文件 ID。
 - 凭据仅留在验收进程内存，通过关闭终端回显后的 stdin 传入；浏览器仅持占位凭据。传输层将占位符换成真实 Authorization，未更改实际模型请求参数；保留供应商默认思考。请求日志不含 Authorization 或密钥。
 - `live-runner.mjs` 驱动实际 Web 上传、生成、任务记录恢复、精修；`audit-live.mjs` 汇总请求、材料送模、原件复用与清理证据。
 
-证据目录：`/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live`。`summary.json` 和 `call-N-*.json` 保留实际响应、请求 ID、模型/usage/耗时；图片在 JSON 中用 MIME、字节数、SHA-256 与本地文件名表示，原像素另存。失败轮次没有覆盖。
+证据目录：`<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live`。`summary.json` 和 `call-N-*.json` 保留实际响应、请求 ID、模型/usage/耗时；图片在 JSON 中用 MIME、字节数、SHA-256 与本地文件名表示，原像素另存。失败轮次没有覆盖。
 
 ## 真实二进制样本与独立已知答案
 
@@ -79,12 +79,12 @@ PDF 共 6 页，本轮模型按任务选择相关页，没有全读扫描页；�
 
 ## 主要本地交付
 
-- [调用与生命周期审计](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/acceptance-audit.json)
-- [成图人工/像素核查](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/human-visual-audit.json)
-- [精修最终 PNG（有待修问题）](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/refine-fixed-2-candidate-0.png)
-- [精修任务与真实评审](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/refine-fixed-2-job.json)
-- [SVG 最终源码（未通过）](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/generate-svg-1-candidate-0.svg)
-- [SVG 实际渲染（未通过）](/Users/a1-6/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/generate-svg-1-rendered.png)
+- [调用与生命周期审计](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/acceptance-audit.json)
+- [成图人工/像素核查](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/human-visual-audit.json)
+- [精修最终 PNG（有待修问题）](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/refine-fixed-2-candidate-0.png)
+- [精修任务与真实评审](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/refine-fixed-2-job.json)
+- [SVG 最终源码（未通过）](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/generate-svg-1-candidate-0.svg)
+- [SVG 实际渲染（未通过）](<local-home>/.codex/visualizations/2026/10/12/01a12e7b-3a96-76f3-a717-3f85b95c73aa/material-live/generate-svg-1-rendered.png)
 
 未提交、推送或部署；全部已有工作保留，小程序未改动/同步/构建/测试。
 

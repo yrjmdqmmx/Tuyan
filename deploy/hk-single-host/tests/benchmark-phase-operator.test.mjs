@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 const script = fileURLToPath(new URL('../scripts/run-benchmark-phase-operator.sh', import.meta.url))
 const batchScript = fileURLToPath(new URL('../scripts/run-benchmark-standard-batch.sh', import.meta.url))
 const verifier = fileURLToPath(new URL('../scripts/verify-benchmark-phase-attestation.mjs', import.meta.url))
-const workflow = fileURLToPath(new URL('../../../.github/workflows/run-benchmark-phase-operator.yml', import.meta.url))
+const workflow = fileURLToPath(new URL('../../../deploy/retired-workflows/run-benchmark-phase-operator.yml', import.meta.url))
 const sha = 'a'.repeat(40)
 const hash = 'b'.repeat(64)
 const normalize = (value) => Array.isArray(value) ? value.map(normalize) : value && typeof value === 'object'

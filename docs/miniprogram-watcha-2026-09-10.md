@@ -32,7 +32,7 @@
 
 ## 验证与交付记录
 
-[结构化验证证据](evidence/miniprogram-3.3.0/validation.json)、[同步清单](evidence/miniprogram-3.3.0/local-sync.json) 与注明模拟的原生截图已保存到仓库；详细日志和自动化脚本暂存于 `/Users/a1-6/.codex/tmp/tuyan-miniprogram-watcha-20260910/`；所有原生截图文件名包含 `mocked`。上游观猹、邮件、支付及账号删除在本地测试使用替身，不操作真实用户身份。
+[结构化验证证据](evidence/miniprogram-3.3.0/validation.json)、[同步清单](evidence/miniprogram-3.3.0/local-sync.json) 与注明模拟的原生截图已保存到仓库；详细日志和自动化脚本暂存于 `<local-home>/.codex/tmp/tuyan-miniprogram-watcha-20260910/`；所有原生截图文件名包含 `mocked`。上游观猹、邮件、支付及账号删除在本地测试使用替身，不操作真实用户身份。
 
 - 小程序全量回归 91/91；包含新身份请求、重复提交、接续码不进入视图状态、旧响应 Cookie 保护、A-B-A 账号切换及注销证明；原 3.2.0 测试保留。
 - Gateway 原有 148 项回归，以及隔离 Mongo 中原 Web 14 组和新增小程序 7 组流程；覆盖不同浏览器/小程序 Cookie 容器、原 ID 登录、并发兑换、已有邮箱显式绑定、取消/过期、原会话贯穿兑换与最终确认的绑定、生命周期恢复、唯一登录方式与注销证明。

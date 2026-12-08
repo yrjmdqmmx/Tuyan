@@ -4,7 +4,7 @@
 
 ## 发布范围与版本
 
-- 工作树：`/Users/a1-6/.codex/worktrees/session-ui-release-20261021/paperbanana（tuyan）`。
+- 工作树：`<local-home>/.codex/worktrees/session-ui-release-20261021/paperbanana（tuyan）`。
 - 父提交 `364fbde341628b4b2dff162a50d93db0ed905ef9` 为文档提交；此前两站实际运行 `c99c2b5fe5237ddbd30bf5b72ccf012d594ae746`。
 - 本次修复及双站运行版本：`860206c6f68e6651d6b53e604a31410d47b23c23`。
 - 只修改 Web 输入框、视口处理、样式及对应测试夹具，没有 API、模型、共享契约或数据迁移变更。按 SYNC 协议无需新增跨端待办。
@@ -34,6 +34,6 @@
 - 两站实际应用入口加载的 WorkspaceRoot JS/CSS 均包含本次多行输入修复。两站 CSS 的 SHA-256 均为 `37045f40b0c803c6984b33c0d8a8ab75a975b350d26c1b183815ee998dd5ff50`，与本地已验证构建逐字节一致。
 - `https://tuyansci.cn/ready` 与 `https://api.paperbanana.asia/ready` 均返回 `code: 0`、`ok: true`、`authReady: true`，MongoDB、OSS、providerEgress、Benchmark 依赖均 ready。
 
-证据目录：`/Users/a1-6/.codex/artifacts/tuyan-mobile-composer-20261021`。浏览器截图及脚本位于目录根部；发布回执、CI 状态、测试统计及线上资源核验位于 `release/`。
+证据目录：`<local-home>/.codex/artifacts/tuyan-mobile-composer-20261021`。浏览器截图及脚本位于目录根部；发布回执、CI 状态、测试统计及线上资源核验位于 `release/`。
 
 本记录为发布后的文档提交，符合部署工作流的文档路径排除规则，不触发重复部署。真实模型调用为 0，未删除数据或清理旧工作树。

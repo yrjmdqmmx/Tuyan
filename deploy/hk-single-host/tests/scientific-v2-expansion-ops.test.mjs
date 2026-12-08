@@ -107,7 +107,7 @@ test('price and prepare wrappers pass the same protected expansion descriptor to
   }
   const admin = source('run-scientific-v2-admin-operator.sh')
   assert.match(admin, /operation==="expansion-freeze"[\s\S]*?command:"freezeExpansionBatch"/)
-  const workflow = readFileSync(fileURLToPath(new URL('../../../.github/workflows/inspect-scientific-v2-expansion-preflight.yml', import.meta.url)), 'utf8')
+  const workflow = readFileSync(fileURLToPath(new URL('../../../deploy/retired-workflows/inspect-scientific-v2-expansion-preflight.yml', import.meta.url)), 'utf8')
   assert.match(workflow, /environment: paperbanana-production/)
   assert.match(workflow, /"\$GITHUB_SHA" == "\$CONTROL_SHA"/)
   assert.match(workflow, /actions\/checkout@[a-f0-9]{40}/)

@@ -259,7 +259,7 @@
       ]
     }
   },
-  "rawPublicReads": "/Users/a1-6/.codex/artifacts/tuyan-bailian-multimodal-20261026/sources/web-results.json",
+  "rawPublicReads": "<local-home>/.codex/artifacts/tuyan-bailian-multimodal-20261026/sources/web-results.json",
   "imageEvidence": "Exact model visual input declarations plus Alibaba OpenAI Chat image_url.url Base64 Data URL schema; MiniMax additionally states 10MB and four formats in exact shared M3/M3.1 guide.",
   "unknowns": [
     "DeepSeek1017 exact max input, image limits, adjustable thinking enum/switch/default",
