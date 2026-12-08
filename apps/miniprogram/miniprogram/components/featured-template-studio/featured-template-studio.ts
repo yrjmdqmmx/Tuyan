@@ -7,19 +7,19 @@ Component({
   },
   data: { current: 0, autoplay: false, touching: false },
   lifetimes: {
-    attached() { (this as any).pageVisible = true; this.updateAutoplay() },
-    detached() { (this as any).pageVisible = false; this.setData({autoplay: false}) },
+    attached() { this.pageVisible = true; this.updateAutoplay() },
+    detached() { this.pageVisible = false; this.setData({autoplay: false}) },
   },
   pageLifetimes: {
-    show() { (this as any).pageVisible = true; this.updateAutoplay() },
-    hide() { (this as any).pageVisible = false; this.setData({touching: false}); this.updateAutoplay() },
+    show() { this.pageVisible = true; this.updateAutoplay() },
+    hide() { this.pageVisible = false; this.setData({touching: false}); this.updateAutoplay() },
   },
   methods: {
     // Native swiper owns the interval and cancels it whenever autoplay is false.
     // No page-level timer can accumulate across show/hide or modal cycles.
     updateAutoplay() {
       const count = this.properties.templates.length
-      this.setData({ current: Math.min(this.data.current, Math.max(0, count - 1)), autoplay: Boolean((this as any).pageVisible && !this.properties.paused && !this.data.touching && count > 1) })
+      this.setData({ current: Math.min(this.data.current, Math.max(0, count - 1)), autoplay: Boolean(this.pageVisible && !this.properties.paused && !this.data.touching && count > 1) })
     },
     touchStart() { this.setData({touching: true}); this.updateAutoplay() },
     touchEnd() { this.setData({touching: false}); this.updateAutoplay() },

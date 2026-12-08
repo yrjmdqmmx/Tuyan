@@ -21,7 +21,6 @@ Component({
             this.epoch = 0;
             this.unsubscribeSession = (0, session_1.subscribeSession)(user => {
                 if (owner !== ((user === null || user === void 0 ? void 0 : user.id) || '')) {
-                    ;
                     this.epoch++;
                     owner = (user === null || user === void 0 ? void 0 : user.id) || '';
                     this.stopPolling();
@@ -31,10 +30,9 @@ Component({
             });
         },
         detached() {
-            var _a, _b;
-            ;
+            var _a;
             this.epoch++;
-            (_b = (_a = this).unsubscribeSession) === null || _b === void 0 ? void 0 : _b.call(_a);
+            (_a = this.unsubscribeSession) === null || _a === void 0 ? void 0 : _a.call(this);
             this.stopPolling();
             this.stopRecoveryCountdown();
         },

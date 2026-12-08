@@ -25,22 +25,24 @@ const messages: Record<string, string> = {
   WATCHA_INVALID_ORIGIN: '当前登录服务尚未支持小程序接续，可先使用邮箱登录。',
   WATCHA_INVALID_EMAIL: '请输入有效邮箱。',
 }
+type WatchaError = Error & { code?: string; httpStatus?: number; businessCode?: string }
 type Action = 'mini-status' | 'mini-start' | 'mini-exchange' | 'mini-cancel' | 'email-code' | 'complete' | 'link' | 'unlink' | 'delete-confirmation'
 export async function watchaRequest<T = any>(action: Action, body?: WechatMiniprogram.IAnyObject, isCurrent: () => boolean = () => true): Promise<T> {
   try {
     const result = await authRequest<any>(`/watcha/${action}`, action === 'mini-status' ? 'GET' : 'POST', body || {}, { timeout: 30000, isCurrent })
     if (!result || (action === 'mini-status' ? result.miniProgramSupported !== true : action === 'mini-start' ? typeof result.url !== 'string' : action === 'delete-confirmation' ? typeof result.confirmationToken !== 'string' : result.ok !== true)) throw new Error('WATCHA_INVALID_RESPONSE')
     return result
-  } catch (error) {
-    if (action === 'mini-status' && (error as any)?.httpStatus === 404) {
-      const unavailable = new Error('当前网关尚未部署小程序观猹身份接续接口（404）。可继续使用邮箱登录；已连接的观猹消费授权不受此接口影响。')
-      ;(unavailable as any).code = 'WATCHA_MINI_NOT_DEPLOYED'
+  } catch (caught) {
+    const error = caught as WatchaError | undefined
+    if (action === 'mini-status' && error?.httpStatus === 404) {
+      const unavailable: WatchaError = new Error('当前网关尚未部署小程序观猹身份接续接口（404）。可继续使用邮箱登录；已连接的观猹消费授权不受此接口影响。')
+      unavailable.code = 'WATCHA_MINI_NOT_DEPLOYED'
       throw unavailable
     }
-    const raw = String((error as any)?.businessCode || '') + ' ' + String((error as any)?.message || '')
+    const raw = String(error?.businessCode || '') + ' ' + String(error?.message || '')
     const key = Object.keys(messages).find(code => raw.includes(code))
-    const mapped = new Error(key ? messages[key] : '观猹账号操作暂未完成，请刷新状态重试；也可使用邮箱登录。')
-    ;(mapped as any).code = key || 'WATCHA_UNAVAILABLE'
+    const mapped: WatchaError = new Error(key ? messages[key] : '观猹账号操作暂未完成，请刷新状态重试；也可使用邮箱登录。')
+    mapped.code = key || 'WATCHA_UNAVAILABLE'
     throw mapped
   }
 }

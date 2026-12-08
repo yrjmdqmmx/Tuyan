@@ -56,6 +56,7 @@ export function buildModelSubmission({ configurationMode, modelRoutes, registry,
   if (configurationMode === 'advanced' && !explicitRoutesSupported) {
     throw new Error('当前后端不支持专业模式的多渠道模型路由，请切回普通模式。')
   }
+  /** @type {{ configurationMode: string, provider: string, mainModelName: string, imageGenModelName?: string, referenceVisionModelName?: string, providerRegions?: Record<string, string>, modelRoutes?: Record<string, { accessProvider: string, modelId: string }> }} */
   const submission = {
     configurationMode,
     provider: modelRoutes.main.accessProvider,

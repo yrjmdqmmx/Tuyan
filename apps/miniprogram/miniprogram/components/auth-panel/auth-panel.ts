@@ -87,8 +87,8 @@ Component({
     },
   },
   pageLifetimes: {
-    hide() { (this as any).verificationObserver?.pause() },
-    show() { if (this.properties.show) void (this as any).verificationObserver?.resume() },
+    hide() { this.verificationObserver?.pause() },
+    show() { if (this.properties.show) void this.verificationObserver?.resume() },
   },
 
   methods: {
@@ -100,8 +100,8 @@ Component({
     // 拦截点击冒泡，避免点对话框内容触发遮罩层的 close
     noop() {},
     stopVerificationObserver() {
-      ;(this as any).verificationObserver?.stop()
-      ;(this as any).verificationObserver = undefined
+      this.verificationObserver?.stop()
+      this.verificationObserver = undefined
     },
     observeVerification(token: string) {
       this.stopVerificationObserver()
@@ -116,20 +116,20 @@ Component({
         else if (status === 'expired') this.setData({ authError: '本次状态查询已过期，请返回登录；如仍未验证可重新发起。' })
         else this.setData({ authError: '' })
       } })
-      ;(this as any).verificationObserver = observer
+      this.verificationObserver = observer
       void observer.resume()
     },
-    refreshVerification() { void (this as any).verificationObserver?.refresh() },
+    refreshVerification() { void this.verificationObserver?.refresh() },
 
     clearAuthCooldown() {
-      const timer = (this as any).authCooldownTimer as ReturnType<typeof setInterval> | undefined
+      const timer = this.authCooldownTimer as ReturnType<typeof setInterval> | undefined
       if (timer !== undefined) clearInterval(timer)
-      ;(this as any).authCooldownTimer = undefined
+      this.authCooldownTimer = undefined
     },
 
     resetAuthPanel() {
       this.stopVerificationObserver()
-      ;(this as any).authOperationEpoch = Number((this as any).authOperationEpoch || 0) + 1
+      this.authOperationEpoch = Number(this.authOperationEpoch || 0) + 1
       this.clearAuthCooldown()
       const content = AUTH_MODE_CONTENT['sign-in']
       this.setData({
@@ -154,7 +154,7 @@ Component({
 
     setAuthMode(mode: AuthMode) {
       this.stopVerificationObserver()
-      ;(this as any).authOperationEpoch = Number((this as any).authOperationEpoch || 0) + 1
+      this.authOperationEpoch = Number(this.authOperationEpoch || 0) + 1
       this.clearAuthCooldown()
       const content = AUTH_MODE_CONTENT[mode]
       this.setData({
@@ -215,7 +215,7 @@ Component({
       const cooldown = Math.max(1, Math.ceil(seconds))
       this.setData({ authCooldownSeconds: cooldown, authResendDisabled: true })
       this.refreshAuthCanSubmit()
-      ;(this as any).authCooldownTimer = setInterval(() => {
+      this.authCooldownTimer = setInterval(() => {
         const next = Math.max(0, this.data.authCooldownSeconds - 1)
         this.setData({ authCooldownSeconds: next, authResendDisabled: next > 0 })
         if (next === 0) this.clearAuthCooldown()
@@ -237,7 +237,7 @@ Component({
 
     async submitAuth() {
       if (!this.data.authCanSubmit || this.data.authSubmitting) return
-      const operationEpoch = Number((this as any).authOperationEpoch || 0)
+      const operationEpoch = Number(this.authOperationEpoch || 0)
       const mode = this.data.authMode
       this.setData({ authSubmitting: true, authError: '', authStatus: '' })
       this.refreshAuthCanSubmit()
@@ -245,7 +245,7 @@ Component({
         const email = this.data.authEmail.trim()
         if (mode === 'forgot-password') {
           await requestPasswordReset(email)
-          if (operationEpoch !== Number((this as any).authOperationEpoch || 0)) return
+          if (operationEpoch !== Number(this.authOperationEpoch || 0)) return
           this.setAuthMode('recovery-sent')
           return
         }
@@ -256,7 +256,7 @@ Component({
               | { status: 'verification-required'; email: string; verificationStatusToken?: string }
               | { status: 'authenticated'; user: unknown }
           : await signIn(email, password)
-        if (operationEpoch !== Number((this as any).authOperationEpoch || 0)) return
+        if (operationEpoch !== Number(this.authOperationEpoch || 0)) return
         if (result.status === 'verification-required') {
           this.enterPendingVerification(VERIFICATION_REQUEST_STATUS)
           if (result.verificationStatusToken) this.observeVerification(result.verificationStatusToken)
@@ -267,7 +267,7 @@ Component({
         wx.showToast({ title: '已登录', icon: 'success' })
         this.triggerEvent('authed', { user: result.user })
       } catch (error) {
-        if (operationEpoch !== Number((this as any).authOperationEpoch || 0)) return
+        if (operationEpoch !== Number(this.authOperationEpoch || 0)) return
         const mapped = mapAuthError(error)
         if (mode === 'sign-in' && mapped.code === 'EMAIL_NOT_VERIFIED') {
           this.enterPendingVerification('邮箱尚未验证，请在 1 小时内完成验证后再登录。')
@@ -276,7 +276,7 @@ Component({
         this.setData({ authPassword: '', authError: mapped.message })
         if (mapped.code === 'RATE_LIMITED') this.startAuthCooldown(mapped.retryAfterSeconds || 60)
       } finally {
-        if (operationEpoch === Number((this as any).authOperationEpoch || 0)) {
+        if (operationEpoch === Number(this.authOperationEpoch || 0)) {
           this.setData({ authSubmitting: false })
           this.refreshAuthCanSubmit()
         }
@@ -286,20 +286,20 @@ Component({
     async resendVerification() {
       if (this.data.verificationConfirmed) return
       if (!this.data.authEmail.trim() || this.data.authResendDisabled || this.data.authSubmitting) return
-      const operationEpoch = Number((this as any).authOperationEpoch || 0)
+      const operationEpoch = Number(this.authOperationEpoch || 0)
       this.setData({ authSubmitting: true, authError: '', authStatus: '' })
       try {
         await sendVerificationEmail(this.data.authEmail.trim())
-        if (operationEpoch !== Number((this as any).authOperationEpoch || 0)) return
+        if (operationEpoch !== Number(this.authOperationEpoch || 0)) return
         this.setData({ authStatus: VERIFICATION_REQUEST_STATUS })
         this.startAuthCooldown(60)
       } catch (error) {
-        if (operationEpoch !== Number((this as any).authOperationEpoch || 0)) return
+        if (operationEpoch !== Number(this.authOperationEpoch || 0)) return
         const mapped = mapAuthError(error)
         this.setData({ authError: mapped.message })
         if (mapped.code === 'RATE_LIMITED') this.startAuthCooldown(mapped.retryAfterSeconds || 60)
       } finally {
-        if (operationEpoch === Number((this as any).authOperationEpoch || 0)) this.setData({ authSubmitting: false })
+        if (operationEpoch === Number(this.authOperationEpoch || 0)) this.setData({ authSubmitting: false })
       }
     },
   },

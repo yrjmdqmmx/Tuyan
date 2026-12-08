@@ -34,7 +34,7 @@ Component({
       this.epoch = Number(this.epoch || 0) + 1
       if (show) {
         this.resetDraft()
-        const measure = () => { this.baseHeight = (wx as any).getWindowInfo?.().windowHeight || 0 }
+        const measure = () => { this.baseHeight = wx.getWindowInfo?.().windowHeight || 0 }
         measure(); wx.hideTabBar?.({ animation: false, success: measure })
       } else {
         wx.showTabBar?.({ animation: false }); this.focusedProvider = ''
@@ -90,15 +90,15 @@ Component({
     attached() {
       const listener = (event: { height: number }) => {
         if (!this.properties.show) return
-        const currentHeight = (wx as any).getWindowInfo?.().windowHeight || (this as any).baseHeight
-        const shrink = Math.max(0, ((this as any).baseHeight || currentHeight) - currentHeight)
+        const currentHeight = wx.getWindowInfo?.().windowHeight || this.baseHeight
+        const shrink = Math.max(0, (this.baseHeight || currentHeight) - currentHeight)
         this.setData({ keyboardHeight: Math.max(0, event.height - shrink), keyboardOpen: event.height > 0, focusedKeyId: '' }, () => {
-          if (event.height > 0 && (this as any).focusedProvider) this.setData({ focusedKeyId: 'credential-' + (this as any).focusedProvider })
+          if (event.height > 0 && this.focusedProvider) this.setData({ focusedKeyId: 'credential-' + this.focusedProvider })
         })
       }
-      ;(this as any).keyboardListener = listener; wx.onKeyboardHeightChange?.(listener)
+      this.keyboardListener = listener; wx.onKeyboardHeightChange?.(listener)
     },
-    detached() { wx.offKeyboardHeightChange?.((this as any).keyboardListener); if (this.properties.show) wx.showTabBar?.({ animation: false }) },
+    detached() { wx.offKeyboardHeightChange?.(this.keyboardListener); if (this.properties.show) wx.showTabBar?.({ animation: false }) },
   },
   methods: {
     openTokenDance,
@@ -112,7 +112,7 @@ Component({
     toggleAdvanced() { this.setData({ advancedExpanded: !this.data.advancedExpanded }) },
     toggleCredentials() { this.setData({ credentialsExpanded: !this.data.credentialsExpanded }) },
     noop() {},
-    onKeyFocus(event: WechatMiniprogram.InputFocus) { (this as any).focusedProvider = String(event.currentTarget.dataset.provider || ''); this.setData({ focusedKeyId: 'credential-' + (this as any).focusedProvider }) },
+    onKeyFocus(event: WechatMiniprogram.InputFocus) { this.focusedProvider = String(event.currentTarget.dataset.provider || ''); this.setData({ focusedKeyId: 'credential-' + this.focusedProvider }) },
     // Keep capabilities outside setData.
     getRegistry(): ModelRegistry | null { return registryForRegions(getModelRegistryState().registry, this.data.draft?.providerRegions) },
     effectiveRoles(): ModelRole[] {
@@ -375,16 +375,16 @@ Component({
       wx.showModal({ title: '确认付费图像验证', content: '图像路线 probe 会调用一次图片生成接口，可能产生费用。仅在你明确确认后执行。', confirmText: '确认验证', success: (result) => { if (result.confirm) void this.runArkProbeBatch(paidBatch.probes, true) } })
     },
     async runArkProbeBatch(probes: Array<{ role: ModelRole; modelId: string }>, confirmPaidImageProbe: boolean) {
-      const epoch = (this as any).epoch
+      const epoch = this.epoch
       this.setData({ verifyingArk: true, error: '' })
       try {
         const response = await requestJson<{ probeResults?: Array<{ role?: string; modelId?: string; state?: string }> }>({ action: 'providerAccountCatalog', provider: 'ark', apiKeys: { ark: String(this.data.draftKeys.ark || '').trim() }, probes, confirmPaidImageProbe })
-        if (epoch !== (this as any).epoch) return
+        if (epoch !== this.epoch) return
         setArkProbeResults(response.probeResults || [])
         this.refreshPresentation()
         wx.showToast({ title: confirmPaidImageProbe ? '图像路线已验证' : '免费路线已验证', icon: 'success' })
-      } catch (error) { if (epoch === (this as any).epoch) this.setData({ error: formatError(error) }) }
-      finally { if (epoch === (this as any).epoch) this.setData({ verifyingArk: false }) }
+      } catch (error) { if (epoch === this.epoch) this.setData({ error: formatError(error) }) }
+      finally { if (epoch === this.epoch) this.setData({ verifyingArk: false }) }
     },
     cancel() { wx.hideKeyboard?.(); this.setData({ showModelPicker: false }); this.triggerEvent('close') },
     save() {

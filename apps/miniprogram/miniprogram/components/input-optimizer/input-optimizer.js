@@ -31,7 +31,7 @@ Component({
             this.unsubscribe = (0, model_registry_store_1.subscribeModelRegistry)(state => this.setData({ supported: (0, input_optimization_1.supportsOptimization)(state.registry, this.properties.target) }));
             this.setData({ supported: (0, input_optimization_1.supportsOptimization)((0, model_registry_store_1.getModelRegistryState)().registry, this.properties.target) });
         },
-        detached() { var _a, _b, _c, _d; this.cancel(); (_b = (_a = this).unsubscribe) === null || _b === void 0 ? void 0 : _b.call(_a); (_d = (_c = this).unsubscribeSession) === null || _d === void 0 ? void 0 : _d.call(_c); this.undo = undefined; },
+        detached() { var _a, _b; this.cancel(); (_a = this.unsubscribe) === null || _a === void 0 ? void 0 : _a.call(this); (_b = this.unsubscribeSession) === null || _b === void 0 ? void 0 : _b.call(this); this.undo = undefined; },
     },
     pageLifetimes: { hide() { this.cancel(); } },
     methods: {
@@ -70,7 +70,6 @@ Component({
                     this.setData({ error: (0, api_1.formatError)(error) });
             }
             finally {
-                ;
                 this.requestInFlight = false;
                 if (sequence === this.sequence) {
                     this.setData({ busy: false });
@@ -79,7 +78,6 @@ Component({
             }
         },
         cancel() {
-            ;
             this.sequence = Number(this.sequence || 0) + 1;
             this.setData({ open: false, busy: false, candidate: '', original: '', error: '' });
             this.triggerEvent('visibility', { open: false });
@@ -93,7 +91,6 @@ Component({
                 this.setData({ error: '原文已修改，请取消后重新优化。' });
                 return;
             }
-            ;
             this.undo = { original: this.data.original, applied: this.data.candidate };
             this.triggerEvent('apply', { target, value: this.data.candidate });
             this.cancel();

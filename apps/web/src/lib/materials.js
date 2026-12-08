@@ -14,10 +14,12 @@ const nodes=(root,name)=>Array.from(root.getElementsByTagNameNS('*',name));
 function xml(text){if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('文件含不支持的 XML 实体声明。');const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('文件 XML 损坏。');return doc;}
 async function officeZip(bytes) {
  const {default:JSZip}=await import('jszip');const zip=await JSZip.loadAsync(bytes);let expanded=0;
- for(const f of Object.values(zip.files)){expanded+=f._data?.uncompressedSize||0;if(expanded>20*1024*1024)throw Error('文档解压内容超过 20 MiB，请精简文件。');}
+ // `_data` is JSZip's undocumented entry metadata; it is absent once an entry is read.
+ for(const f of Object.values(zip.files)){expanded+=/** @type {{ _data?: { uncompressedSize?: number } }} */ (/** @type {unknown} */ (f))._data?.uncompressedSize||0;if(expanded>20*1024*1024)throw Error('文档解压内容超过 20 MiB，请精简文件。');}
  return zip;
 }
 async function readXml(zip,path){const file=zip.file(path);if(!file)throw Error(`文件结构缺失：${path}`);const s=await file.async('string');if(s.length>5000000)throw Error('文档 XML 超过读取上限。');return xml(s);}
+/** @param {File} file @param {{ pdfLoader?: () => Promise<any> }} [options] */
 export async function parseMaterial(file,{pdfLoader}={}) {
  const format=file.name.split('.').pop().toLowerCase();
  if(!['txt','md','csv','tsv','json','xlsx','docx','pdf'].includes(format))throw Error('不支持该格式。请使用列出的文件格式，旧版 DOC / XLS 请另存为 DOCX / XLSX。');

@@ -1,8 +1,25 @@
 /** app.wxss — 图研Tuyan 微信端设计系统；PaperBanana 技术标识保持不变。 **/
+/* Brand palette mirrors packages/design-tokens (tests/design-tokens.test.cjs). */
 page {
+  --tuyan-paper: #f3f2ee;
+  --tuyan-paper-soft: #fbfaf6;
+  --tuyan-surface: #fffffb;
+  --tuyan-surface-muted: #f3f2ec;
+  --tuyan-ink: #171513;
+  --tuyan-ink-soft: #343230;
+  --tuyan-muted: #68706d;
+  --tuyan-muted-2: #8a9089;
+  --tuyan-hairline: #d9d6cc;
+  --tuyan-hairline-strong: #c8c2b6;
+  --tuyan-accent: #b98518;
+  --tuyan-accent-soft: #f3dfad;
+  --tuyan-accent-wash: #fff3d2;
+  --tuyan-sage: #315f51;
+  --tuyan-blue-slate: #335c67;
+  --tuyan-danger: #9f3a2d;
   min-height: 100vh;
-  background: #f3f2ee;
-  color: #171513;
+  background: var(--tuyan-paper);
+  color: var(--tuyan-ink);
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 }
 
@@ -13,7 +30,7 @@ button::after {
 .page {
   height: 100vh;
   box-sizing: border-box;
-  background: linear-gradient(180deg, #fffffb 0%, #f3f2ee 360rpx);
+  background: linear-gradient(180deg, var(--tuyan-surface) 0%, var(--tuyan-paper) 360rpx);
 }
 
 .paper-header {
@@ -23,7 +40,7 @@ button::after {
   align-items: center;
   margin: 24rpx 24rpx 0;
   padding: 28rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 22rpx;
   background: rgba(255, 255, 251, 0.94);
   box-shadow: 0 18rpx 48rpx rgba(55, 46, 31, 0.08);
@@ -40,9 +57,9 @@ button::after {
   flex: none;
   width: 92rpx;
   height: 92rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 26rpx;
-  background: #fffffb;
+  background: var(--tuyan-surface);
   box-shadow: 0 10rpx 26rpx rgba(55, 46, 31, 0.1);
 }
 
@@ -51,7 +68,7 @@ button::after {
 }
 
 .brand-title {
-  color: #171513;
+  color: var(--tuyan-ink);
   font-size: 34rpx;
   line-height: 1.18;
   font-weight: 800;
@@ -75,10 +92,10 @@ button::after {
   height: 64rpx;
   margin: 0;
   padding: 0 22rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 999rpx;
-  background: #fffffb;
-  color: #343230;
+  background: var(--tuyan-surface);
+  color: var(--tuyan-ink-soft);
   font-size: 23rpx;
   font-weight: 760;
   line-height: 64rpx;
@@ -86,7 +103,7 @@ button::after {
 }
 
 .auth-chip.logged {
-  color: #315f51;
+  color: var(--tuyan-sage);
   background: #edf6ef;
   border-color: #c8ddcd;
 }
@@ -96,7 +113,7 @@ button::after {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #315f51;
+  background: var(--tuyan-sage);
 }
 
 .auth-email {
@@ -125,7 +142,7 @@ button::after {
   padding: 16rpx 20rpx;
   border: 1rpx solid #ead28d;
   border-radius: 14rpx;
-  background: #fff3d2;
+  background: var(--tuyan-accent-wash);
   color: #8b5d08;
   font-size: 23rpx;
   line-height: 1.5;
@@ -135,27 +152,27 @@ button::after {
   padding: 9rpx 16rpx;
   border-radius: 999rpx;
   background: rgba(255, 255, 251, 0.86);
-  color: #68706d;
-  border: 1rpx solid #d9d6cc;
+  color: var(--tuyan-muted);
+  border: 1rpx solid var(--tuyan-hairline);
   font-size: 22rpx;
 }
 
 .status-pill.ok {
-  color: #315f51;
+  color: var(--tuyan-sage);
   background: #e6f0e6;
   border-color: #c8d8cc;
 }
 
 .status-pill.warn {
   color: #8b5d08;
-  background: #fff3d2;
+  background: var(--tuyan-accent-wash);
   border-color: #ead28d;
 }
 
 .section {
   margin: 24rpx 24rpx 0;
   padding: 28rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 22rpx;
   background: rgba(255, 255, 251, 0.94);
   box-shadow: 0 18rpx 48rpx rgba(55, 46, 31, 0.07);
@@ -171,7 +188,7 @@ button::after {
 }
 
 .section-title {
-  color: #171513;
+  color: var(--tuyan-ink);
   font-size: 31rpx;
   font-weight: 800;
   line-height: 1.25;
@@ -179,7 +196,7 @@ button::after {
 
 .section-note {
   margin-top: 8rpx;
-  color: #68706d;
+  color: var(--tuyan-muted);
   font-size: 23rpx;
   line-height: 1.5;
 }
@@ -190,14 +207,14 @@ button::after {
 
 .field-label {
   margin-bottom: 12rpx;
-  color: #343230;
+  color: var(--tuyan-ink-soft);
   font-size: 24rpx;
   font-weight: 720;
 }
 
 .field-tip {
   margin-top: 10rpx;
-  color: #68706d;
+  color: var(--tuyan-muted);
   font-size: 22rpx;
   line-height: 1.5;
 }
@@ -207,10 +224,10 @@ button::after {
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 14rpx;
-  background: #fffffb;
-  color: #171513;
+  background: var(--tuyan-surface);
+  color: var(--tuyan-ink);
   font-size: 26rpx;
 }
 
@@ -273,7 +290,7 @@ button::after {
   min-height: 82rpx;
   border-radius: 16rpx;
   color: #ffffff;
-  background: #315f51;
+  background: var(--tuyan-sage);
   font-size: 27rpx;
   font-weight: 780;
   line-height: 82rpx;
@@ -294,7 +311,7 @@ button::after {
   margin-top: 16rpx;
   border: 1rpx solid #c8ddcd;
   background: #edf6ef;
-  color: #315f51;
+  color: var(--tuyan-sage);
   font-size: 24rpx;
   line-height: 64rpx;
   box-shadow: none;
@@ -318,16 +335,16 @@ button::after {
   min-width: 96rpx;
   height: 58rpx;
   border-radius: 12rpx;
-  border: 1rpx solid #d9d6cc;
-  background: #fffffb;
-  color: #343230;
+  border: 1rpx solid var(--tuyan-hairline);
+  background: var(--tuyan-surface);
+  color: var(--tuyan-ink-soft);
   font-size: 23rpx;
   line-height: 58rpx;
 }
 
 .submit-tip {
   margin-top: 14rpx;
-  color: #68706d;
+  color: var(--tuyan-muted);
   font-size: 23rpx;
   text-align: center;
 }
@@ -339,7 +356,7 @@ button::after {
   min-height: 36rpx;
   padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: #fff3d2;
+  background: var(--tuyan-accent-wash);
   color: #77510b;
   font-size: 22rpx;
   font-weight: 760;
@@ -347,13 +364,13 @@ button::after {
 
 .status-badge.succeeded,
 .history-status.succeeded {
-  color: #315f51;
+  color: var(--tuyan-sage);
   background: #e6f0e6;
 }
 
 .status-badge.failed,
 .history-status.failed {
-  color: #9f3a2d;
+  color: var(--tuyan-danger);
   background: #f5e4df;
 }
 
@@ -362,7 +379,7 @@ button::after {
   padding: 18rpx;
   border-radius: 12rpx;
   background: #f5e4df;
-  color: #9f3a2d;
+  color: var(--tuyan-danger);
   font-size: 24rpx;
   line-height: 1.5;
 }
@@ -372,7 +389,7 @@ button::after {
   padding: 18rpx;
   border-radius: 12rpx;
   background: #e6f0e6;
-  color: #315f51;
+  color: var(--tuyan-sage);
   font-size: 24rpx;
   line-height: 1.5;
 }
@@ -389,17 +406,17 @@ button::after {
   display: grid;
   gap: 10rpx;
   padding: 12rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 16rpx;
-  background: #fffffb;
+  background: var(--tuyan-surface);
 }
 
 .result-image,
 .record-images image {
   width: 100%;
   border-radius: 14rpx;
-  background: #f3f2ec;
-  border: 1rpx solid #d9d6cc;
+  background: var(--tuyan-surface-muted);
+  border: 1rpx solid var(--tuyan-hairline);
 }
 
 .record-reference-image {
@@ -416,9 +433,9 @@ button::after {
   gap: 10rpx;
   min-height: 180rpx;
   padding: 22rpx;
-  border: 1rpx dashed #c8c2b6;
+  border: 1rpx dashed var(--tuyan-hairline-strong);
   border-radius: 14rpx;
-  background: #f3f2ec;
+  background: var(--tuyan-surface-muted);
   box-sizing: border-box;
 }
 
@@ -432,13 +449,13 @@ button::after {
   padding: 5rpx 12rpx;
   border-radius: 8rpx;
   background: #edf6ef;
-  color: #315f51;
+  color: var(--tuyan-sage);
   font-size: 20rpx;
   font-weight: 760;
 }
 
 .file-asset-name {
-  color: #343230;
+  color: var(--tuyan-ink-soft);
   font-size: 23rpx;
   font-weight: 720;
   line-height: 1.35;
@@ -454,7 +471,7 @@ button::after {
 
 .asset-actions text {
   min-width: 0;
-  color: #68706d;
+  color: var(--tuyan-muted);
   font-size: 21rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -471,7 +488,7 @@ button::after {
   border: 1rpx solid #c8ddcd;
   border-radius: 10rpx;
   background: #edf6ef;
-  color: #315f51;
+  color: var(--tuyan-sage);
   font-size: 21rpx;
   font-weight: 720;
   line-height: 52rpx;
@@ -484,10 +501,10 @@ button::after {
   min-height: 180rpx;
   margin-top: 18rpx;
   padding: 22rpx;
-  border: 1rpx dashed #c8c2b6;
+  border: 1rpx dashed var(--tuyan-hairline-strong);
   border-radius: 14rpx;
-  background: #f3f2ec;
-  color: #68706d;
+  background: var(--tuyan-surface-muted);
+  color: var(--tuyan-muted);
   font-size: 25rpx;
   text-align: center;
 }
@@ -500,9 +517,9 @@ button::after {
 .job-record-card {
   margin-top: 18rpx;
   padding: 20rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 16rpx;
-  background: #fffffb;
+  background: var(--tuyan-surface);
 }
 
 .history-item {
@@ -518,7 +535,7 @@ button::after {
 
 .history-title,
 .job-record-title {
-  color: #171513;
+  color: var(--tuyan-ink);
   font-size: 25rpx;
   font-weight: 760;
   line-height: 1.38;
@@ -527,7 +544,7 @@ button::after {
 .history-meta,
 .job-record-time {
   margin-top: 7rpx;
-  color: #68706d;
+  color: var(--tuyan-muted);
   font-size: 22rpx;
 }
 
@@ -559,7 +576,7 @@ button::after {
 .job-record-meta text,
 .job-models text {
   min-width: 0;
-  color: #68706d;
+  color: var(--tuyan-muted);
   font-size: 21rpx;
   line-height: 1.35;
   overflow: hidden;
@@ -570,9 +587,9 @@ button::after {
 .job-models {
   grid-template-columns: 1fr;
   padding: 16rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 14rpx;
-  background: #f3f2ec;
+  background: var(--tuyan-surface-muted);
 }
 
 .job-models view {
@@ -581,12 +598,12 @@ button::after {
 }
 
 .job-models text:first-child {
-  color: #8a9089;
+  color: var(--tuyan-muted-2);
   font-weight: 760;
 }
 
 .job-models text:last-child {
-  color: #343230;
+  color: var(--tuyan-ink-soft);
 }
 
 .job-record-error {
@@ -595,7 +612,7 @@ button::after {
   border: 1rpx solid #ead1ca;
   border-radius: 12rpx;
   background: #f8ebe7;
-  color: #9f3a2d;
+  color: var(--tuyan-danger);
   font-size: 22rpx;
   line-height: 1.45;
   word-break: break-all;
@@ -605,9 +622,9 @@ button::after {
   max-height: 156rpx;
   overflow: hidden;
   padding: 16rpx;
-  color: #343230;
-  background: #f3f2ec;
-  border: 1rpx solid #d9d6cc;
+  color: var(--tuyan-ink-soft);
+  background: var(--tuyan-surface-muted);
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 14rpx;
   font-size: 22rpx;
   line-height: 1.6;
@@ -619,7 +636,7 @@ button::after {
 }
 
 .record-asset-title {
-  color: #343230;
+  color: var(--tuyan-ink-soft);
   font-size: 23rpx;
   font-weight: 760;
 }
@@ -630,23 +647,16 @@ button::after {
 
 .login-required-card {
   padding: 22rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-left: 6rpx solid #c5a14e;
   border-radius: 16rpx;
   background: rgba(255, 255, 251, 0.78);
 }
 
 .login-card-title {
-  color: #171513;
+  color: var(--tuyan-ink);
   font-size: 27rpx;
   font-weight: 780;
-}
-
-.login-card-note {
-  margin-top: 10rpx;
-  color: #68706d;
-  font-size: 23rpx;
-  line-height: 1.5;
 }
 
 .login-card-button {
@@ -669,7 +679,7 @@ button::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #315f51;
+  color: var(--tuyan-sage);
   font-size: 24rpx;
   font-weight: 760;
 }
@@ -697,9 +707,9 @@ button::after {
   max-height: 82vh;
   overflow-y: auto;
   padding: 30rpx;
-  border: 1rpx solid #d9d6cc;
+  border: 1rpx solid var(--tuyan-hairline);
   border-radius: 24rpx;
-  background: #fffffb;
+  background: var(--tuyan-surface);
   box-shadow: 0 24rpx 64rpx rgba(23, 21, 19, 0.22);
   box-sizing: border-box;
 }

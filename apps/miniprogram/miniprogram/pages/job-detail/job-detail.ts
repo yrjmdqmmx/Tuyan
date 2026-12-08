@@ -17,17 +17,17 @@ Component({
   lifetimes: {
     attached() {
       let owner = getCurrentUser()?.id || ''
-      ;(this as any).epoch = 0
-      ;(this as any).unsubscribeSession = subscribeSession(user => {
+      this.epoch = 0
+      this.unsubscribeSession = subscribeSession(user => {
         if (owner !== (user?.id || '')) {
-          ;(this as any).epoch++
+          this.epoch++
           owner = user?.id || ''
           this.stopPolling(); this.stopRecoveryCountdown(); this.setData({ retrySeconds: 0, job: null, jobId: '', error: '账号已切换，请从任务记录重新打开。', isLoading: false })
         }
       })
     },
     detached() {
-      ;(this as any).epoch++; (this as any).unsubscribeSession?.()
+      this.epoch++; this.unsubscribeSession?.()
       this.stopPolling()
       this.stopRecoveryCountdown()
     },
@@ -36,7 +36,7 @@ Component({
   pageLifetimes: {
     show() {
       this.startRecoveryCountdown()
-      if ((this as any).pollingTimer) return
+      if (this.pollingTimer) return
       const status = this.data.job ? this.data.job.status : ''
       if (this.data.jobId && ['succeeded', 'failed'].includes(status)) void this.loadJob()
       if (this.data.jobId && status !== 'succeeded' && status !== 'failed') {
@@ -52,14 +52,14 @@ Component({
   methods: {
     openTokenDance,
     async resumeJob() {
-      if (!this.data.job?.recovery?.canResume || (this as any).resuming) return
+      if (!this.data.job?.recovery?.canResume || this.resuming) return
       this.startRecoveryCountdown()
       if (this.data.retrySeconds > 0) { this.setData({ error: `请等待 ${this.data.retrySeconds} 秒后恢复原任务。` }); return }
-      const epoch = (this as any).epoch, jobId = this.data.jobId
-      const current = () => epoch === (this as any).epoch && jobId === this.data.jobId
-      ;(this as any).resuming = true
+      const epoch = this.epoch, jobId = this.data.jobId
+      const current = () => epoch === this.epoch && jobId === this.data.jobId
+      this.resuming = true
       this.setData({ error: '' })
-      try { await requestJson({ action: (!this.data.job?.recovery?.channel || this.data.job.recovery.channel === 'tokendance') ? 'tokenDanceResume' : 'providerResume', jobId }); if (current()) this.startPolling() } catch (error) { if (current()) this.setData({ error: formatError(error) }) } finally { (this as any).resuming = false }
+      try { await requestJson({ action: (!this.data.job?.recovery?.channel || this.data.job.recovery.channel === 'tokendance') ? 'tokenDanceResume' : 'providerResume', jobId }); if (current()) this.startPolling() } catch (error) { if (current()) this.setData({ error: formatError(error) }) } finally { this.resuming = false }
     },
     startRecoveryCountdown() {
       this.stopRecoveryCountdown()
@@ -71,12 +71,12 @@ Component({
         if (!retrySeconds) this.stopRecoveryCountdown()
       }
       update()
-      if (this.data.retrySeconds > 0) (this as any).recoveryTimer = setInterval(update, 1000)
+      if (this.data.retrySeconds > 0) this.recoveryTimer = setInterval(update, 1000)
     },
     stopRecoveryCountdown() {
-      const timer = (this as any).recoveryTimer as number | undefined
+      const timer = this.recoveryTimer as number | undefined
       if (timer) clearInterval(timer)
-      ;(this as any).recoveryTimer = undefined
+      this.recoveryTimer = undefined
     },
     onLoad(options: Record<string, string | undefined>) {
       const jobId = String(options.jobId || '')
@@ -95,10 +95,10 @@ Component({
 
     async loadJob() {
       const jobId = this.data.jobId
-      if (!jobId || (this as any).loadingRequest) return
-      const epoch = (this as any).epoch
-      ;(this as any).loadingRequest = true
-      const current = () => epoch === (this as any).epoch && jobId === this.data.jobId
+      if (!jobId || this.loadingRequest) return
+      const epoch = this.epoch
+      this.loadingRequest = true
+      const current = () => epoch === this.epoch && jobId === this.data.jobId
       try {
         const data = await requestJson<{ job?: unknown }>({ action: 'getJob', jobId })
         if (!current()) return
@@ -118,7 +118,7 @@ Component({
           error: formatError(error),
           isLoading: false,
         })
-      } finally { (this as any).loadingRequest = false }
+      } finally { this.loadingRequest = false }
     },
 
     startPolling() {
@@ -127,13 +127,13 @@ Component({
       const timer = setInterval(() => {
         this.loadJob()
       }, 3000)
-      ;(this as any).pollingTimer = timer
+      this.pollingTimer = timer
     },
 
     stopPolling() {
-      const timer = (this as any).pollingTimer as number | undefined
+      const timer = this.pollingTimer as number | undefined
       if (timer) clearInterval(timer)
-      ;(this as any).pollingTimer = undefined
+      this.pollingTimer = undefined
     },
 
     refresh() {

@@ -3,21 +3,16 @@
 
   <view class="section records-panel">
     <view class="section-head">
-      <view>
-        <view class="section-title">我的任务记录</view>
-        <view class="section-note">任务记录与账号绑定，登录后可以查看自己提交过的任务。</view>
-      </view>
+      <view class="section-title">我的任务记录</view>
       <view class="records-head-actions" wx:if="{{isLoggedIn}}"><button class="ghost-button" size="mini" bindtap="openAccountSettings">账户设置</button><button class="ghost-button" size="mini" bindtap="refreshAccountJobs">刷新</button></view>
     </view>
 
     <view class="login-required-card" wx:if="{{isAuthChecking}}">
       <view class="login-card-title">正在检查登录状态</view>
-      <view class="login-card-note">请稍候。</view>
     </view>
 
     <view class="login-required-card" wx:elif="{{!isLoggedIn}}">
-      <view class="login-card-title">任务记录需要登录后使用</view>
-      <view class="login-card-note">不登录也可以正常生成候选图；登录后，新提交的任务会保存到你的账号记录里。</view>
+      <view class="login-card-title">登录后查看任务记录</view>
       <button class="login-card-button" bindtap="openAuthPanel">登录 / 注册</button>
     </view>
 

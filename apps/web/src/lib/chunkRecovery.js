@@ -30,6 +30,7 @@ function storageOf(storage) {
   try { return globalThis.sessionStorage; } catch { return null; }
 }
 // Returns true when a reload was started; false means the guard already used it.
+/** @param {{ storage?: Pick<Storage, 'getItem' | 'setItem'> | null, now?: number, reload?: () => void }} [options] */
 export function reloadOnce({ storage, now = Date.now(), reload } = {}) {
   const store = storageOf(storage);
   if (!store) return false;

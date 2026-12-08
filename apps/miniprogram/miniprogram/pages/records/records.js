@@ -22,7 +22,6 @@ Component({
     lifetimes: {
         attached() {
             var _a;
-            ;
             this.ownerId = ((_a = (0, session_1.getCurrentUser)()) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.requestSequence = 0;
             const unsubscribe = (0, session_1.subscribeSession)((user) => {
@@ -55,7 +54,6 @@ Component({
             });
         },
         detached() {
-            ;
             this.requestSequence++;
             const unsubscribe = this.unsubscribeSession;
             if (unsubscribe)

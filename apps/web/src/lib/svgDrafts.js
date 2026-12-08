@@ -27,6 +27,7 @@ export async function readSvgDraft(key) {
     return stored||null;
   } catch(error) { if(recovery)return {...recovery,recovered:true};throw error; }
 }
+/** @param {any} api @param {string} owner @param {{ taskId?: string }} [filter] */
 export async function listSvgDrafts(api,owner,{taskId}={}) {
   let found=[],databaseError;
   try { const db=await openDatabase();
