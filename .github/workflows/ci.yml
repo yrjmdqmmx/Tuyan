@@ -130,9 +130,16 @@ jobs:
           tags: paperbanana-plot-worker:ci
       - name: Verify plot-worker unit tests inside image without network
         run: >-
-          docker run --rm --platform linux/amd64 --network none
+          docker run --rm --init --platform linux/amd64 --network none
           --mount "type=bind,src=${{ github.workspace }}/apps/plot-worker/tests,dst=/app/tests,readonly"
           paperbanana-plot-worker:ci python -m unittest discover -s /app/tests -p 'test_*.py'
+
+  ecosystem-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
           context: apps/ecosystem-worker
@@ -143,11 +150,11 @@ jobs:
           tags: tuyan-ecosystem-worker:ci
       - name: Verify ecosystem-worker pytest suite inside image
         run: >-
-          docker run --rm --platform linux/amd64 --user 0
+          docker run --rm --init --platform linux/amd64
           --mount "type=bind,src=${{ github.workspace }}/apps/ecosystem-worker/tests,dst=/app/tests,readonly"
           --mount "type=bind,src=${{ github.workspace }}/apps/ecosystem-worker/pytest.ini,dst=/app/pytest.ini,readonly"
           tuyan-ecosystem-worker:ci sh -c
-          "pip install --no-cache-dir pytest==8.3.5 pytest-asyncio==0.26.0 && su -s /bin/sh worker -c 'cd /app && pytest -c /app/pytest.ini -q /app/tests'"
+          "pip install --no-cache-dir --target /tmp/pytest-deps pytest==8.3.5 pytest-asyncio==0.26.0 && PYTHONPATH=/tmp/pytest-deps:/app timeout -k 5 180 python -m pytest -c /app/pytest.ini -o cache_dir=/tmp/pytest-cache -v /app/tests"
 
   hangzhou-deployer:
     runs-on: ubuntu-latest

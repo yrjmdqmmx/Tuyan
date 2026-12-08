@@ -7,6 +7,7 @@ import http from 'node:http'
 
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 
+import { historyPosition } from './job-history.js'
 import { redactLogValue } from './redaction.js'
 import { parseOpsQuery, OpsQueryError } from '../../../packages/api/src/ops-read-contract.mjs'
 
@@ -305,6 +306,10 @@ export function createApp({
       const isAdmin = Boolean(userId && isAdminTransport && request.get('x-paperbanana-admin-user-id') === userId)
       jobReadPrincipal = { userId, guestOwner: guestOwner?.startsWith('guest:') ? guestOwner : undefined, isAdmin }
       if (!userId && !jobReadPrincipal.guestOwner) return response.status(403).json({ code: 403, error: 'Job access denied' })
+    }
+    if (action === 'userJobs' && body.cursor !== undefined) {
+      const position = historyPosition(body)
+      if ('error' in position) return response.status(400).json({ code: 400, error: position.error })
     }
     if (action === 'userJobs' && providerWorkflow) await providerWorkflow.reconcileUser(safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200) || '')
     const declaredScientificV2AdminOperation = request.get(scientificV2AdminOperationHeader) || ''
