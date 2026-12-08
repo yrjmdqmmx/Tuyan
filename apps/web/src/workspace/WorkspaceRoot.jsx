@@ -3,6 +3,8 @@ import PlusTaskConfirm from '../plus/PlusTaskConfirm.jsx';
 import {prepareWorkspaceInput} from './workspaceSubmission.js';
 import {TokenDanceRecovery} from '../components/TokenDancePanel.jsx';
 import useImageAvailability from './useImageAvailability.js';
+import useWorkspaceAssetUrls from './useWorkspaceAssetUrls.js';
+import { inlineWorkspaceAssets } from './workspaceAssets.js';
 import {resumeWorkspaceRun} from './workspaceExecution.js';
 import {journalFigureContent} from '../../../../packages/api/src/journal-rules.js';
 import useWorkspaceExecution from './useWorkspaceExecution.js';
@@ -54,6 +56,9 @@ function PublicWorkspaceHost({account, navigation}) {
     onSubmit={account.onSignIn} onFiles={account.onSignIn}
     renderPage={(page,onClose,onNavigate,options) => <WorkspacePages {...options} key={page} page={page} onClose={onClose} onNavigate={onNavigate} account={account} models={{}}/>}/>;
 }
+// Typing-frequency edits write local storage after a short pause; pagehide,
+// visibility changes, submit and exit flush them immediately.
+const DEFERRED_PERSIST = new Set(['EDIT_DRAFT', 'INTERACT']);
 export function WorkspaceHost({ account, beforeExit, preview, navigation }) {
   const sync = useWorkspaceSync(account.user?.id);
   const models = useWorkspaceModels(account.user?.id);
@@ -65,9 +70,9 @@ export function WorkspaceHost({ account, beforeExit, preview, navigation }) {
   const [missingOriginal,setMissingOriginal]=useState(null);
   const [statusOpen,setStatusOpen]=useState(false);
   const alive = useRef(true), lock = useRef(false), timers = useRef(new Set());
-  const dispatch = useCallback(action => setState(s => {const next=workspaceReducer(s, action);stateRef.current=next;return next;}), [setState]);
+  const dispatch = useCallback(action => setState(s => {const next=workspaceReducer(s, action);stateRef.current=next;return next;}, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState]);
   const execution=useWorkspaceExecution({stateRef,dispatch,sync,models,userId:account.user?.id});
-  const displayState=useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT);
+  const displayState=useWorkspaceAssetUrls(useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT));
   const isAdmin=useWorkspaceAdmin(account.user?.id,execution.health);
   const plusEnabled=usePlusAvailability(account.user?.id,isAdmin,API_BASE_DEFAULT);
   useEffect(() => { alive.current = true; return () => { alive.current = false; for (const timer of timers.current) clearTimeout(timer); }; }, []);
@@ -125,8 +130,10 @@ export function WorkspaceHost({ account, beforeExit, preview, navigation }) {
     try { const url=await workspaceVersionDataUrl(v,API_BASE_DEFAULT,account.user?.id);const a=document.createElement('a');a.href=url;a.download=`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`;a.click();setUploadError(''); }
     catch(error){setUploadError(error.message);}
   }
-  function exportDraft() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(stateRef.current, null, 2)], { type: 'application/json' }));
+  async function exportDraft() {
+    // Stored result references are inlined so the backup stays self-contained.
+    const snapshot = await inlineWorkspaceAssets(stateRef.current);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'tuyan-workspace-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   if (!state) return <div className="tw-sync-loading" role="status">{sync.error || '正在恢复本机草稿…'}</div>;

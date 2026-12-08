@@ -1,6 +1,6 @@
 import {workspaceImageResolution} from './workspaceImageSize.js';
 import {workspaceThinkingSubmission} from './workspaceThinking.js';
-import {workspaceVersionDataUrl} from './workspaceResultAsset.js';
+import {workspaceVersionBlob} from './workspaceResultAsset.js';
 import { createJobRequest, refineImageRequest, getJobRequest, materialFileRequest, uploadMaterialFileRequest, prepareReferenceUploadRequest, finalizeReferenceUploadRequest, abortReferenceUploadRequest } from '@paperbanana/api';
 import { uploadReferenceFiles } from '../lib/referenceUpload.js';
 import { refineControlsFor, refineInputIssue } from '../lib/refineControls.js';
@@ -71,7 +71,7 @@ export async function startWorkspaceRun({base,userId,task,run,models,simulation,
   let dispatched=false;
   try {
     for(const a of run.input.attachments)files.push({file:await browserFile(ORIGINAL_SCOPE,a),purpose:a.purpose,referencePurpose:a.referencePurpose});
-    if(target){const url=target.history?.source==='production'?await workspaceVersionDataUrl(target,base,userId):target.url;const res=await fetch(url,{credentials:url.startsWith(base)?'include':'omit'});if(!res.ok)throw Error('所选版本无法读取，未开始修改。');const blob=await res.blob();if(blob.size>10_000_000)throw Error('所选结果超过 10 MB');files.push({file:new File([blob],target.format==='svg'?'待修改SVG源码.txt':'待修改原图.png',{type:target.format==='svg'?'text/plain':'image/png'}),purpose:'source'});}
+    if(target){const blob=await workspaceVersionBlob(target,base,userId);if(blob.size>10_000_000)throw Error('所选结果超过 10 MB');files.push({file:new File([blob],target.format==='svg'?'待修改SVG源码.txt':'待修改原图.png',{type:target.format==='svg'?'text/plain':'image/png'}),purpose:'source'});}
     const materialFiles=[],purposes=[];
     const savedSettings=run.input.settings[run.input.mode];
     const maskFile=request.action==='refineImage'&&savedSettings.refineMask?await browserFile(ORIGINAL_SCOPE,savedSettings.refineMask):null;

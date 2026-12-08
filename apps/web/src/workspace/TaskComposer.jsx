@@ -1,6 +1,6 @@
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, Plus, SlidersHorizontal, Boxes, Sparkles, Lightbulb, X, FileText, ChevronDown } from 'lucide-react';
 import { getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
 import { JOURNALS } from '../../../../packages/api/src/journal-rules.js';
@@ -9,13 +9,84 @@ import { MATERIAL_ACCEPT } from '../lib/materials.js';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
 import { currentTask, currentBranch, currentDraft, refinementTarget, locateVersion, activeRun, versionLabel, PATHS, submitIssue } from './workspaceState.js';
 
+const TEXT_FIELDS = ['text', 'caption', 'avoid'];
+export const DRAFT_COMMIT_DELAY_MS = 200;
+const textOf = d => ({ text: d.text, caption: d.caption, avoid: d.avoid });
+// Admission checks see the characters on screen, not only committed ones.
+function withLocalText(state, values) {
+  const t = currentTask(state), b = t.branches[t.path], d = currentDraft(state);
+  if (TEXT_FIELDS.every(field => values[field] === d[field])) return state;
+  const next = { ...d, ...values }, key = Object.keys(b.refinements).find(id => b.refinements[id] === d);
+  const branch = key ? { ...b, refinements: { ...b.refinements, [key]: next } } : { ...b, draft: next };
+  return { ...state, tasks: state.tasks.map(task => task === t ? { ...t, branches: { ...t.branches, [t.path]: branch } } : task) };
+}
+// Typing stays in local state and reaches the workspace store after a short
+// pause, on blur, before submit, on task/version change, unmount or page hide.
+// Edits made while the field is not focused commit immediately. An external
+// store change replaces a field only when no local edit to it is pending.
+function useDraftText(d, address, nav, dispatch) {
+  const [values, setValues] = useState(() => textOf(d));
+  const committed = useRef(textOf(d)), pending = useRef(null), timer = useRef(null);
+  const addressRef = useRef(address); addressRef.current = address;
+  // A host may pass a new dispatch each render; commit must stay stable so the
+  // cleanup below does not flush on every keystroke.
+  const dispatchRef = useRef(dispatch); dispatchRef.current = dispatch;
+  const addressKey = `${address.taskId}:${address.path}:${address.draftTargetId || ''}`;
+  const last = useRef({ key: addressKey, nav });
+  // Always addressed: a late commit must not follow a newly selected task.
+  const commit = useCallback(() => {
+    clearTimeout(timer.current); timer.current = null;
+    const edit = pending.current; if (!edit) return;
+    pending.current = null;
+    dispatchRef.current({ type: 'EDIT_DRAFT', ...edit.address, patch: edit.patch });
+  }, []);
+  const change = useCallback((field, value, focused) => {
+    setValues(previous => ({ ...previous, [field]: value }));
+    committed.current = { ...committed.current, [field]: value };
+    pending.current = { address: { ...addressRef.current }, patch: { ...pending.current?.patch, [field]: value } };
+    clearTimeout(timer.current);
+    if (focused) timer.current = setTimeout(commit, DRAFT_COMMIT_DELAY_MS);
+    else commit();
+  }, [commit]);
+  useLayoutEffect(() => {
+    if (last.current.key !== addressKey) {
+      // A result the composer follows automatically (no navigation by the
+      // user) carries unsaved typing into the new source draft.
+      const automatic = last.current.nav === nav, edit = pending.current;
+      last.current = { key: addressKey, nav };
+      if (edit && automatic) {
+        edit.address = { ...addressRef.current };
+        const next = { ...textOf(d), ...edit.patch };
+        committed.current = next; setValues(next); commit(); return;
+      }
+      commit(); committed.current = textOf(d); setValues(textOf(d)); return;
+    }
+    last.current.nav = nav;
+    const patch = pending.current?.patch || {}, adopted = {};
+    for (const field of TEXT_FIELDS) {
+      if (d[field] === committed.current[field]) continue;
+      committed.current = { ...committed.current, [field]: d[field] };
+      if (!(field in patch)) adopted[field] = d[field];
+    }
+    if (Object.keys(adopted).length) setValues(previous => ({ ...previous, ...adopted }));
+  }, [addressKey, nav, d.text, d.caption, d.avoid, commit]);
+  useLayoutEffect(() => () => commit(), [commit]);
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState !== 'visible') commit(); };
+    window.addEventListener('pagehide', commit); document.addEventListener('visibilitychange', hide);
+    return () => { window.removeEventListener('pagehide', commit); document.removeEventListener('visibilitychange', hide); commit(); };
+  }, [commit]);
+  return { values, change, commit };
+}
+
 export default function TaskComposer({ plusEnabled=false, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef();
   const [expanded, setExpanded] = useState(false);
+  const local = useDraftText(d, { taskId: t.id, path: t.path, draftTargetId: b.versionId || null }, b.navRevision, dispatch), text = local.values;
   // A saved or blurred draft still needs a readable, scrollable text area.
   // Only an empty, inactive composer uses the compact single-line layout.
-  const multiline = expanded || Boolean(d.text);
+  const multiline = expanded || Boolean(text.text);
   useEffect(() => {
     if (!mobile || !expanded) return;
     // A touch blur may have no relatedTarget, even when the user is tapping a
@@ -34,12 +105,10 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
   const source=d.attachments.find(a=>a.purpose==='source'), editing=!!(target||source), pngEditing=editing&&t.path==='png';
   const targets = b.groups.flatMap(g => g.candidates.flatMap(c => [...c.versions].reverse().map(v => locateVersion(t, v.id))));
   const blockedMode=Boolean(d.settings[d.mode].plusMode)&&!(plusEnabled||(import.meta.env?.DEV&&import.meta.env?.VITE_PLUS_PREPARATION_UI==='true'));
-  const issue = blockedMode ? '此任务使用的模式暂不可用' : busy ? '正在准备提交，请稍候' : submitIssue(state);
+  const issue = blockedMode ? '此任务使用的模式暂不可用' : busy ? '正在准备提交，请稍候' : submitIssue(withLocalText(state, text));
   const sendLabel = target ? `修改 ${target.candidateLabel} · v${target.number}` : source ? '修改原图' : t.path === 'png' ? '生成图像' : '生成矢量图';
-  const edit = patch => {
-    if ('text' in patch || 'caption' in patch || 'avoid' in patch) onInputStart?.();
-    dispatch({ type: 'EDIT_DRAFT', patch });
-  };
+  const edit = patch => dispatch({ type: 'EDIT_DRAFT', patch });
+  const editText = (field, event) => { onInputStart?.(); local.change(field, event.target.value, document.activeElement === event.target); };
   const settings = d.settings[d.mode],plusUi=plusEnabled||(import.meta.env?.DEV&&import.meta.env?.VITE_PLUS_PREPARATION_UI==='true'),isPlus=plusUi&&Boolean(settings.plusMode);
   const setPlus=plusMode=>edit({settings:{...d.settings,[d.mode]:{...settings,plusMode:plusMode||undefined}}});
   useLayoutEffect(() => {
@@ -67,12 +136,13 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
     const observer = new ResizeObserver(() => { if (input.clientWidth !== width) { width = input.clientWidth; resize(); } });
     observer.observe(input);
     return () => observer.disconnect();
-  }, [mobile, d.text, multiline]);
+  }, [mobile, text.text, multiline]);
   const modeControl = isPlus?<WorkspaceSegments className="tw-mode" label="Plus 模式" value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:'快速'},{value:'balanced',label:'均衡'},{value:'extreme',label:'极致'}]}/>:<WorkspaceSegments className="tw-mode" label="设置深度" value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: '普通' }, { value: 'advanced', label: '专业' }]} />;
   const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{sendLabel}</span></button>;
-  const statusText = uploadError || (busy ? '正在准备提交，请稍候…' : issue && d.text && !t.activeRunId ? issue : saveStatus);
+  const statusText = uploadError || (busy ? '正在准备提交，请稍候…' : issue && text.text && !t.activeRunId ? issue : saveStatus);
   const summary = <div className="tw-composer-summary"><button className="tw-composer-settings-summary" type="button" onClick={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? '专业' : '普通'} · </span>}{settings.journalSelection && `${JOURNALS.find(j => j.id === settings.journalSelection.journalId)?.name || settings.journalSelection.journalId} · `}{settings.figureTypeId && `${getFigureType(settings.figureTypeId)?.label || settings.figureTypeId} · `}比例 {settings.ratio === 'auto' ? '自动' : settings.ratio} · {pngEditing ? '1 个结果 · 执行后评审' : <>{editing ? '版本修改' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ' · 不检索' : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ' · 快速生成' : ''}</span>{mobile && <ChevronDown size={12} />}</button></div>;
-  function submit(e) { e.preventDefault(); if (!issue) onSubmit(); }
+  function submit(e) { e.preventDefault(); local.commit(); if (!issue) onSubmit(); }
+  function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label="任务输入区">
     {plusUi&&<div className="tw-plus-source"><MenuSelect aria-label="模型使用方式" value={isPlus?'plus':'personal'} disabled={busy||!!run} onChange={e=>setPlus(e.target.value==='plus'?'fast':null)}><option value="personal">我的模型</option><option value="plus">Plus 积分</option></MenuSelect></div>}
     {target ? <div className="tw-target">
@@ -87,13 +157,13 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
     <form className="tw-composer" onSubmit={submit}>
       <label className="tw-sr" htmlFor={inputId}>{target ? '修改要求' : '绘图要求'}</label>
       <input className="tw-sr" type="file" tabIndex={-1} ref={fileRef} accept={MATERIAL_ACCEPT} multiple onChange={e => { const files = [...e.target.files]; e.target.value = ''; onFiles(files); }} />
-      <textarea onBeforeInput={onInputStart} onCompositionStart={onInputStart} onFocus={() => setExpanded(true)} wrap="soft" ref={textRef} id={inputId} value={d.text} maxLength={100000} rows={mobile ? 1 : 3} placeholder={mobile ? target ? '描述修改要求…' : '描述你想绘制的图…' : target ? '说明希望修改什么，以及哪些内容需要保持…' : '描述研究内容、绘图目标，以及需要保留或避免的细节…'} onChange={e => edit({ text: e.target.value })} onKeyDown={e => {
+      <textarea onBeforeInput={onInputStart} onCompositionStart={onInputStart} onFocus={() => setExpanded(true)} onBlur={local.commit} wrap="soft" ref={textRef} id={inputId} value={text.text} maxLength={100000} rows={mobile ? 1 : 3} placeholder={mobile ? target ? '描述修改要求…' : '描述你想绘制的图…' : target ? '说明希望修改什么，以及哪些内容需要保持…' : '描述研究内容、绘图目标，以及需要保留或避免的细节…'} onChange={e => editText('text', e)} onKeyDown={e => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && e.keyCode !== 229) submit(e);
       }} />
       {!!d.attachments.length && <div className="tw-attachments">{d.attachments.map(a => <div className="tw-attachment" key={a.id}><FileText size={17} /><span title={a.filename}>{a.filename}</span><MenuSelect aria-label={`${a.filename} 的用途`} value={a.purpose || ''} onChange={e => edit({ attachments: d.attachments.map(item => item.id === a.id ? { ...item, purpose: e.target.value } : item) })}>
         <option value="">确认用途</option><option value="research">研究材料</option><option value="reference">参考图片</option><option value="source">待修改原图</option>
       </MenuSelect>{pngEditing && a.purpose === 'reference' && <MenuSelect aria-label={`${a.filename} 的参考目的`} value={a.referencePurpose || ''} onChange={e => edit({attachments:d.attachments.map(item => item.id===a.id ? {...item,referencePurpose:e.target.value} : item)})}><option value="">确认参考目的</option><option value="content">内容</option><option value="layout">布局</option><option value="color">配色</option><option value="style">风格</option></MenuSelect>}<button type="button" className="tw-icon" aria-label={`移除 ${a.filename}`} onClick={() => edit({ attachments: d.attachments.filter(item => item.id !== a.id) })}><X size={15} /></button></div>)}</div>}
-      {(d.caption || d.avoid) && <div className="tw-supplements"><ControlField label={<>指定图注</>}><input value={d.caption} onChange={e => edit({ caption: e.target.value })} /></ControlField><ControlField label={<>避免出现</>}><input value={d.avoid} onChange={e => edit({ avoid: e.target.value })} /></ControlField></div>}
+      {(text.caption || text.avoid) && <div className="tw-supplements"><ControlField label={<>指定图注</>}><input value={text.caption} onBlur={local.commit} onChange={e => editText('caption', e)} /></ControlField><ControlField label={<>避免出现</>}><input value={text.avoid} onBlur={local.commit} onChange={e => editText('avoid', e)} /></ControlField></div>}
       {mobile ? <div className="tw-mobile-composer-toolbar" role="group" aria-label="绘图工具" onPointerDown={e => {
         // Keep the keyboard and toolbar still until the button's click fires.
         if (e.target.closest('button') && document.activeElement === textRef.current) e.preventDefault();
@@ -102,7 +172,7 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
         <div className="tw-mobile-composer-options" inert={!expanded ? true : undefined} aria-hidden={!expanded ? true : undefined}>
           {modeControl}
           <span className="tw-toolbar-spacer" />
-          {!isPlus && onOptimize && <button type="button" aria-label={optimizing ? '优化中…' : '优化输入'} title={optimizing ? '优化中…' : '优化输入'} disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={onOptimize}><Sparkles size={19} /></button>}
+          {!isPlus && onOptimize && <button type="button" aria-label={optimizing ? '优化中…' : '优化输入'} title={optimizing ? '优化中…' : '优化输入'} disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={19} /></button>}
           {!isPlus&&<button type="button" aria-label="模型配置" title="模型配置" onClick={onModels}><Boxes size={20} /></button>}
           <button type="button" aria-label="绘图设置" title="绘图设置" onClick={onSettings}><SlidersHorizontal size={20} /></button>
         </div>
@@ -112,7 +182,7 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
         {modeControl}
         <div className="tw-toolbar-spacer" />
         <div className="tw-composer-actions">
-        {!isPlus && onOptimize && <button type="button" className="tw-tool" disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={onOptimize}><Sparkles size={17} /><span>{optimizing ? '优化中…' : '优化输入'}</span></button>}
+        {!isPlus && onOptimize && <button type="button" className="tw-tool" disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={17} /><span>{optimizing ? '优化中…' : '优化输入'}</span></button>}
         {!isPlus&&<button type="button" className="tw-tool" onClick={onModels}><Boxes size={17} /><span>模型配置</span></button>}
         <button type="button" className="tw-tool" onClick={onSettings}><SlidersHorizontal size={17} /><span>绘图设置</span></button>
         {sendButton}

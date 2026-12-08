@@ -1,0 +1,52 @@
+/* Root loading and error-recovery states load with the entry, before lazy pages. */
+.app-route-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40vh;
+  height: 100%;
+  padding: 24px 16px;
+  color: var(--muted, #68706d);
+  font-size: 14px;
+}
+.app-route-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--hairline, #d9d6cc);
+  border-top-color: var(--sage, #315f51);
+  border-radius: 50%;
+  animation: app-route-spin .8s linear infinite;
+}
+@keyframes app-route-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .app-route-spinner { animation-duration: 2.4s; } }
+
+.app-error {
+  box-sizing: border-box;
+  max-width: 420px;
+  margin: 12vh auto 0;
+  padding: 28px 24px;
+  border: 1px solid var(--hairline, #d9d6cc);
+  border-radius: var(--radius-panel, 14px);
+  background: var(--surface, #fffffb);
+  color: var(--ink, #171513);
+  text-align: center;
+}
+.app-error.is-inline { margin: 24px auto; }
+.app-error h2 { margin: 0 0 8px; font-size: 18px; }
+.app-error p { margin: 0 0 20px; color: var(--muted, #68706d); font-size: 14px; line-height: 1.6; }
+.app-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.app-error-actions button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline-strong, #c8c2b6);
+  border-radius: var(--radius-control, 9px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.app-error-actions .app-error-primary { border-color: var(--ink, #171513); background: var(--ink, #171513); color: var(--surface, #fffffb); }
+.app-error-actions button:disabled { opacity: .6; cursor: default; }
+.app-error-actions button:focus-visible { outline: 2px solid var(--accent, #b98518); outline-offset: 2px; }
+@media (max-width: 480px) { .app-error { margin: 8vh 16px 0; } }

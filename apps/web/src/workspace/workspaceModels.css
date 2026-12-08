@@ -20,6 +20,8 @@
 .tw-connection-dialog .tw-storage-option > input[type=radio] { appearance:auto; width:16px; height:16px; min-height:0; max-width:16px; padding:0; margin:2px 0 0; border:0; border-radius:50%; box-shadow:none; accent-color:var(--tw-accent); }
 .tw-connection-form .tw-storage-option strong { font-size:13px; font-weight:550; line-height:1.5; }
 .tw-connection-form .tw-storage-option small { font-size:12px; line-height:1.6; margin-top:3px; }
+.tw-connection-form .tw-storage-option small.tw-storage-warning { color:#8a5a12; }
+.tw-connection-form .tw-storage-option small.tw-storage-warning svg { display:inline-block; vertical-align:-2px; margin-right:4px; }
 .tw-connection-footer { flex:none; padding:16px 24px; border-top:1px solid var(--tw-border); background:white; border-radius:0 0 18px 18px; }
 .tw-connection-footer > div { display:flex; justify-content:flex-end; gap:10px; }
 .tw-connection-footer button { min-width:84px; min-height:40px; }

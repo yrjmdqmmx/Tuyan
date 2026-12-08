@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
+import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
 import { adminStatusRequest, submitFeedbackRequest } from '@paperbanana/api';
 import { API_BASE_DEFAULT, CLIENT_VERSION, LOCAL_CONSUMPTION_TEST } from '../config.js';
 import GuidePanel from '../components/GuidePanel.jsx';
@@ -21,7 +23,12 @@ export function useWorkspaceAdmin(userId, health) {
   },[userId,health?.runtime]);
   return !!userId && identity===userId;
 }
-export default function WorkspacePages({page,initialTool,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin}) {
+// A failing page or stale page chunk stays inside the page area; the task
+// sidebar and composer remain usable.
+export default function WorkspacePages(props) {
+  return <ErrorBoundary className="is-inline" resetKey={props.page} onReset={props.onClose}><WorkspacePageContent {...props}/></ErrorBoundary>;
+}
+function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin}) {
   const [feedback,setFeedback]=useState({busy:false,error:'',success:false});
   async function submit(payload){setFeedback({busy:true,error:'',success:false});try{await submitFeedbackRequest(API_BASE_DEFAULT,health,{...payload,platform:'web',clientVersion:CLIENT_VERSION});setFeedback({busy:false,error:'',success:true});return true;}catch(error){setFeedback({busy:false,error:error.message,success:false});return false;}}
   const dialogs={'智能体接入':AgentConnectionDialog,'联系作者':ContactDialog,'微信小程序':MiniProgramDialog};
