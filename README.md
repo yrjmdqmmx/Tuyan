@@ -18,6 +18,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/yrjmdqmmx/Tuyan/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yrjmdqmmx/Tuyan/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Web" src="https://img.shields.io/badge/client-Web-245741">
   <img alt="WeChat Mini Program" src="https://img.shields.io/badge/client-WeChat_Mini_Program-07C160">
   <img alt="Agent Skill" src="https://img.shields.io/badge/Agent-Skill-C98A14">
@@ -31,7 +32,7 @@ Agent 能力已拆分为两个可独立使用的开源仓库：[Tuyan-Skill](htt
 
 ![图研 Tuyan 工作台](docs/readme/workbench-2026-10-09.png)
 
-> 本页界面截图采集于 2026-10-09，来自[线上工作台](https://www.paperbanana.asia/)与公开排行榜。
+> 本页界面截图采集于 2026-10-09，来自[线上工作台](https://tuyansci.cn/)与公开排行榜。
 
 ## 功能特点
 
@@ -215,6 +216,8 @@ pnpm --filter @paperbanana/web dev
 默认访问 `http://localhost:5173`。`.env.local` 只用于本地开发，不要提交；所有 `VITE_*` 变量都会进入前端构建，不能存放密钥、Token 或数据库连接串。
 
 ```bash
+pnpm run sync:check
+pnpm --filter @paperbanana/web check
 pnpm --filter @paperbanana/web test
 pnpm --filter @paperbanana/web build
 ```
@@ -238,7 +241,9 @@ node --test apps/miniprogram/tests/*.test.cjs
 - 业务、数据库和私有 OSS 使用杭州部署；模型请求按渠道使用杭州直连或新加坡受控出口。历史 HK / Pages 工作流不是日常发布入口，不应因主分支合并而手动启用。
 - Sealos / Sealaf 已退役，不能作为回滚目标。当前入口：[架构与实机证据](docs/operations/current-architecture.md)、[杭州部署](deploy/hangzhou/README.md)、[新加坡出口](deploy/sg-egress/README.md)。
 
-## 贡献约定
+## 贡献与安全
+
+完整协作规范与本地验证清单见 [CONTRIBUTING.md](CONTRIBUTING.md)；如发现安全漏洞或隐私隐患，请勿公开提交 Issue，请参阅 [SECURITY.md](SECURITY.md) 私下报告。
 
 1. 从仓库根目录运行 pnpm 命令，避免在子目录混用 npm 或 yarn。
 2. Web 与小程序专属代码放在对应 `apps/*` 目录，共享逻辑放在 `packages/*`。
