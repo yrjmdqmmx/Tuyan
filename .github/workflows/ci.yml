@@ -74,6 +74,7 @@ jobs:
       - run: pnpm --filter @paperbanana/benchmark-worker check
       - run: pnpm --filter @paperbanana/benchmark-worker build
       - run: node --test packages/api/src/*.test.js
+      - run: pnpm --filter @paperbanana/web check
       - run: pnpm --filter @paperbanana/web test
       - run: pnpm --filter @paperbanana/web build
       - run: pnpm --filter @paperbanana/miniprogram check
