@@ -1,20 +1,17 @@
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronRight, Languages, LogIn, LogOut, MoreHorizontal, Settings, ShieldCheck } from 'lucide-react';
+import { ChevronRight, LogIn, LogOut, MoreHorizontal, Settings, ShieldCheck } from 'lucide-react';
 import { appPath } from '../appPaths.js';
 import { defaultAvatarUrl } from '../config.js';
-import { useAppLocale } from '../components/BenchmarkLocale.jsx';
 import SidebarTooltip from './SidebarTooltip.jsx';
 
-const ITEM_SELECTOR = '[role="menuitem"]:not(:disabled), [role="menuitemradio"]';
+const ITEM_SELECTOR = '[role="menuitem"]:not(:disabled)';
 
 function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSignOut, onAccountSettings, onAdmin, accountPending = false }) {
-  const panel = useRef(null), closeRef = useRef(onClose), languageTrigger = useRef(null);
+  const panel = useRef(null), closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const [languagesOpen, setLanguagesOpen] = useState(false);
-  const { locale, setLocale } = useAppLocale();
-  const languageId = useId(), noticeId = useId();
+  const noticeId = useId();
   const authAction = user ? onSignOut : onSignIn;
   useLayoutEffect(() => {
     function position() {
@@ -32,7 +29,7 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
     window.addEventListener('resize', position);
     document.addEventListener('scroll', position, true);
     return () => { observer.disconnect(); window.removeEventListener('resize', position); document.removeEventListener('scroll', position, true); };
-  }, [triggerRef, compact, languagesOpen]);
+  }, [triggerRef, compact]);
   useLayoutEffect(() => { panel.current.querySelector(ITEM_SELECTOR)?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     const outside = event => {
@@ -74,10 +71,6 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
       {onAccountSettings ? <button type="button" role="menuitem" tabIndex={-1} disabled={accountPending} onClick={() => run(onAccountSettings)}>{settingsContent}</button>
         : <a role="menuitem" tabIndex={-1} href={appPath('/?view=account')} onClick={() => onClose(true)}>{settingsContent}</a>}
       {user && onAdmin && <button type="button" role="menuitem" tabIndex={-1} onClick={() => run(onAdmin)}><ShieldCheck size={20} aria-hidden="true"/><span>站长页</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
-      <button type="button" role="menuitem" tabIndex={-1} ref={languageTrigger} aria-expanded={languagesOpen} aria-controls={languagesOpen ? languageId : undefined} onClick={() => setLanguagesOpen(open => !open)}><Languages size={20} aria-hidden="true" /><span>语言</span><small>{locale === 'en' ? 'English' : '简体中文'}</small><ChevronRight size={16} className={`tw-account-chevron ${languagesOpen ? 'is-open' : ''}`} aria-hidden="true" /></button>
-      {languagesOpen && <div className="tw-account-languages" role="group" aria-label="界面语言" id={languageId}>
-        {[['zh-CN', '简体中文'], ['en', 'English']].map(([value, label]) => <button type="button" key={value} role="menuitemradio" aria-checked={locale === value} tabIndex={-1} lang={value} onClick={() => { setLocale(value); setLanguagesOpen(false); languageTrigger.current?.focus(); }}><span>{label}</span>{locale === value && <Check size={16} aria-hidden="true" />}</button>)}
-      </div>}
       <div className="tw-account-separator" role="separator" />
       <button type="button" role="menuitem" tabIndex={-1} disabled={!authAction || accountPending} aria-describedby={!authAction ? noticeId : undefined} onClick={() => run(authAction)}>{user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}<span>{user ? '退出登录' : '登录 / 注册'}</span></button>
     </div>

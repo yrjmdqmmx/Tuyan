@@ -1,7 +1,8 @@
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
-import WorkspaceExecutionDetails from './WorkspaceExecutionDetails.jsx';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+import { RouteLoading } from '../components/ErrorBoundary.jsx';
 import { History, Columns2, Download, LoaderCircle, FileImage, AlertCircle, ArrowRight } from 'lucide-react';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import RatioCanvas from './RatioCanvas.jsx';
@@ -9,6 +10,9 @@ import FigureViewport from './FigureViewport.jsx';
 import GenerationCanvas from './GenerationCanvas.jsx';
 import GenerationProgressPanel from './GenerationProgressPanel.jsx';
 import { currentTask, currentBranch, selectedVersion, groupLabel, versionLabel, locateVersion, activeRun, currentDraft, canRestoreRun, PATHS } from './workspaceState.js';
+
+// Execution details pull the model catalog and run evidence; load them when the dialog opens.
+const WorkspaceExecutionDetails = lazyWithRetry(() => import('./WorkspaceExecutionDetails.jsx'));
 
 function Preview({ version, className = '' }) {
   const [failed, setFailed] = useState(false);
@@ -67,6 +71,6 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, onDo
     {panel === 'versions' && v && <WorkspaceDialog title="版本记录" onClose={() => setPanel(null)}><p className="tw-muted">{groupLabel(t, group)} · 候选 {candidate.label}。选择版本后，下方输入将基于该版本继续修改。</p><div className="tw-version-list">{[...candidate.versions].reverse().map(item => <button type="button" key={item.id} aria-pressed={item.id === v.id} onClick={() => showVersion(item.id)}><strong>v{item.number} · {item.origin}</strong><span>{item.parentId ? `基于 v${locateVersion(t, item.parentId)?.number}` : '初始版本'} · {item.review}</span></button>)}</div></WorkspaceDialog>}
     {panel === 'fullscreen' && v && <WorkspaceDialog fullscreen title={versionLabel(v, true)} onClose={() => setPanel(null)}>{v.loadError?<p role="status">{v.loadError}</p>:<FigureViewport key={v.id} version={v} fullscreen onFullscreen={() => setPanel(null)} />}</WorkspaceDialog>}
     {panel === 'compare' && v && compare && <WorkspaceDialog wide title="版本比较" onClose={() => setPanel(null)}><ControlField className="tw-compare-picker" label={<>与哪个版本比较</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><div className="tw-compare"><figure><figcaption>{versionLabel(v, true)}</figcaption><Preview version={v} /></figure><figure><figcaption>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div><p className="tw-muted">比较仅用于查看，底部输入区的修改对象保持不变。</p></WorkspaceDialog>}
-    {panel === 'execution' && <WorkspaceDialog className="tw-execution-dialog" title="执行详情" onClose={() => setPanel(null)}><WorkspaceExecutionDetails task={t} dispatch={dispatch} userId={userId} renderRecovery={renderRecovery} onShowVersion={showVersion}/></WorkspaceDialog>}
+    {panel === 'execution' && <WorkspaceDialog className="tw-execution-dialog" title="执行详情" onClose={() => setPanel(null)}><Suspense fallback={<RouteLoading />}><WorkspaceExecutionDetails task={t} dispatch={dispatch} userId={userId} renderRecovery={renderRecovery} onShowVersion={showVersion}/></Suspense></WorkspaceDialog>}
   </section>;
 }

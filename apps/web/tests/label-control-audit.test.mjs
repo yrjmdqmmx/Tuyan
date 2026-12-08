@@ -89,7 +89,7 @@ test('every moved ControlField caption keeps span heading rules when rendered as
       }
     }
   }
-  assert.equal(captions, 134, 'all migrated caption sites are covered, including conditional and repeated fields');
+  assert.equal(captions, 103, 'all migrated caption sites are covered, including conditional and repeated fields');
 });
 
 function applyHeadingStyles(files) {

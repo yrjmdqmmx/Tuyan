@@ -4,6 +4,7 @@ import { ChevronDown, ExternalLink } from 'lucide-react'
 import changelog from '../data/changelog.json'
 import { CHANGE_KINDS, CHANGELOG_VIEWS, groupChangesByTopic, groupPublishedUpdates, publishedVersions, publicEvents, resolveChangelogAnchor, versionLabel } from '../changelog.js'
 import { SitePageShell } from './LeaderboardRoot.jsx'
+import './changelog.css'
 
 function Sources({ entry }) {
   const { t } = useAppLocale()

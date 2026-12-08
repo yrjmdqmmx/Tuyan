@@ -16,7 +16,7 @@ function Harness(props) {
   return React.createElement(AppLocaleProvider, null, React.createElement(TaskWorkspace, { state, dispatch, onFiles() {}, onSubmit() {}, ...props }));
 }
 
-test('signed-out preview shows settings destination and persists language choice', async () => {
+test('signed-out preview shows settings destination and no language entry', async () => {
   const user = userEvent.setup(); render(React.createElement(Harness));
   await user.click(screen.getByRole('button', { name: '登录图研', exact: true }));
   const menu = screen.getByRole('menu', { name: '账户菜单' });
@@ -25,14 +25,10 @@ test('signed-out preview shows settings destination and persists language choice
   assert.equal(within(menu).getByRole('menuitem', { name: '登录 / 注册' }).disabled, true);
   assert.ok(screen.getByText('本地预览未连接账号服务，登录暂不可用。'));
   assert.equal(within(menu).getByRole('menuitem', { name: '账户设置' }).getAttribute('href'), '/?view=account');
-  await user.click(within(menu).getByRole('menuitem', { name: /语言\s*简体中文/ }));
-  assert.equal(within(menu).getByRole('menuitemradio', { name: '简体中文' }).getAttribute('aria-checked'), 'true');
-  await user.click(within(menu).getByRole('menuitemradio', { name: 'English' }));
-  assert.equal(window.localStorage.getItem(APP_LANGUAGE_KEY), 'en');
-  assert.equal(screen.queryByRole('menuitemradio'), null);
-  assert.equal(document.activeElement === within(menu).getByRole('menuitem', { name: /语言\s*English/ }), true);
-  await user.click(within(menu).getByRole('menuitem', { name: /语言\s*English/ }));
-  assert.equal(within(menu).getByRole('menuitemradio', { name: 'English' }).getAttribute('aria-checked'), 'true');
+  // English lives on the fully translated leaderboard; the account menu has no language entry.
+  assert.equal(within(menu).queryByRole('menuitem', { name: /语言/ }), null);
+  assert.equal(within(menu).queryByRole('menuitemradio'), null);
+  assert.equal(window.localStorage.getItem(APP_LANGUAGE_KEY), null);
 });
 
 test('signed-in identity exposes settings and sign-out host callbacks', async () => {
@@ -69,8 +65,9 @@ test('both sidebar widths support account menu keyboard, outside and Tab dismiss
     assert.equal(trigger.getAttribute('aria-haspopup'), 'menu');
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
     assert.equal(document.activeElement === screen.getByRole('menuitem', { name: '账户设置' }), true);
+    // The disabled login item is skipped, so arrow keys wrap to the only enabled item.
     await user.keyboard('{ArrowDown}');
-    assert.equal(document.activeElement === screen.getByRole('menuitem', { name: /语言\s*简体中文/ }), true);
+    assert.equal(document.activeElement === screen.getByRole('menuitem', { name: '账户设置' }), true);
     await user.keyboard('{Escape}');
     assert.equal(screen.queryByRole('menu'), null); assert.equal(document.activeElement === trigger, true);
     await user.click(trigger); fireEvent.pointerDown(container.querySelector('main'));

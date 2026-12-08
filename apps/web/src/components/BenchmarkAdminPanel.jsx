@@ -1,3 +1,4 @@
+import './benchmark.css'
 import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import { useEffect, useState } from 'react'

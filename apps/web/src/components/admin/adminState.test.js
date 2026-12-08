@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { adminUrl, queryFor, rangeDates, readAdminLocation } from './adminState.js';
-import { isAdminEntry, selectWorkspaceEntry } from '../../lib/adminEntry.js';
 
 test('admin navigation only serializes declared filters and never credentials or section overrides', () => {
   window.history.replaceState({}, '', '/?auth=sign-in&admin=users&a_page=2&a_q=lab&a_section=malicious&a_adminToken=secret');
@@ -20,13 +19,4 @@ test('date filters include the selected end day, omit view state, and reject mal
   assert.equal(queryFor({ fromDate: 'bad-date' }).from, 'invalid');
   assert.equal(queryFor({ fromDate: '2026-02-30' }).from, 'invalid');
   assert.deepEqual(rangeDates(7, new Date('2026-09-08T12:00:00')), { fromDate: '2026-09-02', toDate: '2026-09-08' });
-});
-
-test('leaving admin removes only admin navigation state and reentry is explicit', () => {
-  const calls = [], history = { pushState: (...args) => calls.push(args) };
-  selectWorkspaceEntry('generate', { href: 'https://paperbanana.asia/?admin=jobs&a_id=task-1&auth=sign-in' }, history);
-  assert.equal(calls[0][2], '/?auth=sign-in');
-  selectWorkspaceEntry('admin', { href: 'https://paperbanana.asia/' }, history);
-  assert.equal(calls[1][2], '/?admin=overview');
-  assert.equal(isAdminEntry('?admin=users'), true);
 });

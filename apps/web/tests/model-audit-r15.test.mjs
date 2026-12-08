@@ -38,7 +38,6 @@ const current = { libraryModelId: 'm0', connectionId: 'c', accessProvider: 'xiao
 const keepFiles = [
   "components/ControlField.jsx",
   "components/ModelPicker.jsx",
-  "components/ModelRoutingSettings.jsx",
   "components/ModelUnavailableText.jsx",
   "components/TokenDancePanel.jsx",
   "components/UniversalApiSettings.jsx",

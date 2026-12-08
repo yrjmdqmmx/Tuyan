@@ -8,6 +8,7 @@ import { benchmarkRecordKey, benchmarkDeveloperName } from './benchmarkDeveloper
 import { metricScore } from './benchmarkParetoMath.js'
 import { clamp, clampView, clusterPoints, costDomain, costTicks, displayCost, focusView, linearTicks, pinchView, tickCost, zoomView } from './benchmarkParetoDisplay.js'
 import { Brand, brand, brandIcon, CostInfo, profileHref, Sources } from './BenchmarkParetoDetails.jsx'
+import { breakpoints } from '../../../../packages/design-tokens/src/index.ts'
 
 function Popup({ points, position, metric, label, selectedId, onSelect, onClose, onEnter, onLeave, mobile }) {
   const { t, locale } = useBenchmarkLocale()
@@ -79,7 +80,7 @@ export default function BenchmarkParetoScatter({ active = true, rows, frontier, 
     const update = () => {
       const rect = canvas.current?.getBoundingClientRect()
       if (rect?.width && rect?.height) setSize({ width: rect.width, height: rect.height })
-      setTouchLayout(window.innerWidth <= 760 || !!window.matchMedia?.('(pointer: coarse)').matches)
+      setTouchLayout(window.innerWidth <= breakpoints.compactMax || !!window.matchMedia?.('(pointer: coarse)').matches)
     }
     update()
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)

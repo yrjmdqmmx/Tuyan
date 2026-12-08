@@ -23,15 +23,15 @@ test('all published paths, index documents and query entries resolve to workspac
   for (const base of ['/', '/Tuyan/']) {
     for (const [path, page, publicPage] of [
       ['', 'workspace', false], ['?view=legacy', 'workspace', false], ['?view=generate', 'workspace', false],
-      ['?view=records', '任务记录', false], ['?view=refine', 'workspace', false],
-      ['?view=account', '账户设置', false], ['?tokendance_wallet=1', '账户设置', false],
-      ['?view=guide', '使用教程', true], ['?admin=users&a_id=42', '站长页', false],
-      ['changelog', '更新日志', true], ['changelog/index.html', '更新日志', true],
-      ['leaderboard/', '排行榜', true], ['leaderboard/index.html', '排行榜', true],
-      ['leaderboard/methodology/index.html', '排行榜', true],
-      ['leaderboard/submit-prompt', '排行榜', true],
-      ['leaderboard/admin/prompt-submissions/', '社区评估题审核', false],
-      ['unknown', '页面未找到', true],
+      ['?view=records', 'records', false], ['?view=refine', 'workspace', false],
+      ['?view=account', 'account', false], ['?tokendance_wallet=1', 'account', false],
+      ['?view=guide', 'guide', true], ['?admin=users&a_id=42', 'admin', false],
+      ['changelog', 'changelog', true], ['changelog/index.html', 'changelog', true],
+      ['leaderboard/', 'leaderboard', true], ['leaderboard/index.html', 'leaderboard', true],
+      ['leaderboard/methodology/index.html', 'leaderboard', true],
+      ['leaderboard/submit-prompt', 'leaderboard', true],
+      ['leaderboard/admin/prompt-submissions/', 'prompt-review', false],
+      ['unknown', 'not-found', true],
     ]) {
       const location = url(base + path), before = location.href;
       const route = resolveWorkspaceLocation(location, base);
@@ -54,11 +54,11 @@ test('every current and legacy version/event anchor reopens the changelog from b
   for (const entry of [...changelog.entries, ...changelog.events]) for (const anchor of [entry.id, ...(entry.legacyAnchors || [])]) {
     for (const prefix of ['/', '/changelog', '/changelog/', '/changelog/index.html']) {
       const route = resolveWorkspaceLocation(url(`${prefix}#${anchor}`));
-      assert.equal(route.page, '更新日志', `${prefix}#${anchor}`);
+      assert.equal(route.page, 'changelog', `${prefix}#${anchor}`);
       assert.equal(route.hash, `#${anchor}`);
     }
   }
-  for (const filter of ['all', 'tuyan', 'benchmark', 'openacad', 'ecosystem']) assert.equal(resolveWorkspaceLocation(url(`/#${filter}`)).page, '更新日志');
+  for (const filter of ['all', 'tuyan', 'benchmark', 'openacad', 'ecosystem']) assert.equal(resolveWorkspaceLocation(url(`/#${filter}`)).page, 'changelog');
   assert.equal(resolveWorkspaceLocation(url('/#token=private')).page, 'workspace');
   for (const view of ['constructor', '__proto__', 'toString']) assert.equal(resolveWorkspaceLocation(url('/?view=' + view)).page, 'workspace');
 });
@@ -68,6 +68,10 @@ test('page navigation clears only obsolete route hints and keeps project-base UR
   assert.equal(workspacePageHref('排行榜', from, '/Tuyan/'), '/Tuyan/leaderboard?keep=1');
   assert.equal(workspacePageHref('workspace', from, '/Tuyan/'), '/Tuyan/?keep=1');
   assert.equal(workspacePageHref('账户设置', from, '/Tuyan/'), '/Tuyan/?keep=1&view=account');
+  // Stable English IDs and legacy display names resolve to the same URLs.
+  assert.equal(workspacePageHref('leaderboard', from, '/Tuyan/'), '/Tuyan/leaderboard?keep=1');
+  assert.equal(workspacePageHref('account', from, '/Tuyan/'), '/Tuyan/?keep=1&view=account');
+  assert.equal(workspacePageHref('prompt-review', from, '/Tuyan/'), '/Tuyan/leaderboard/admin/prompt-submissions?keep=1');
 });
 
 const client = {getSession: async () => ({data:null})};

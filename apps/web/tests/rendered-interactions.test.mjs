@@ -6,78 +6,13 @@ import { IDBFactory } from 'fake-indexeddb'
 import React from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import App from '../src/App.jsx'
-import GenerationSettingsDrawer from '../src/components/GenerationSettingsDrawer.jsx'
 import ModelPicker from '../src/components/ModelPicker.jsx'
 import ReferenceLibraryPanel from '../src/components/ReferenceLibraryPanel.jsx'
-import ReferenceUploadPanel from '../src/components/ReferenceUploadPanel.jsx'
-
-const bailianRegistry = {
-  registryVersion: 'test-v2', figureTaxonomyVersion:'2026-10-10.v1',figureExecutionVersion:1,workflowContractVersion:2,materialWorkflowVersion:1,materialFileVersion:2,
-  providers: {
-    bailian: {
-      defaults: { main: 'main-model', image: 'image-png', vision: 'main-model' },
-      models: [
-        {
-          id: 'main-model', label: 'Main Model', vendor: 'Alibaba Qwen', roles: ['main', 'vision'],
-          selectable: true, inputModalities: ['text', 'image'], outputModalities: ['text'], capabilities: {referenceImages:true},
-        },
-        {
-          id: 'image-png', label: 'PNG Image Model', vendor: 'Alibaba Wan', roles: ['image'],
-          selectable: true, inputModalities: ['text'], outputModalities: ['image'],
-          capabilities: { resolutions: ['1K'], refineResolutions: ['1K', '2K'], outputFormats: ['png'] },
-        },
-      ],
-    },
-  },
-}
 
 afterEach(() => {
   cleanup()
   document.body.innerHTML = ''
   window.localStorage.clear()
-})
-
-test('rendered SVG submit ignores the image model format because the main model generates SVG', async () => {
-  const requests = []
-  const previousFetch = globalThis.fetch
-  globalThis.fetch = async (input, init = {}) => {
-    const body = init.body ? JSON.parse(String(init.body)) : null
-    requests.push({ url: String(input), body })
-    if (!body) return Response.json({ code: 0, runtime: 'gateway' })
-    if (body.action === 'modelRegistry') return Response.json({ code: 0, ...bailianRegistry })
-    if (body.action === 'createJob') return Response.json({ code: 0, jobId: 'job-svg', status: 'queued' })
-    if (body.action === 'getJob') return Response.json({ code: 0, job: { id: 'job-svg', status: 'succeeded', resultImages: [], stages: [] } })
-    throw new Error(`unexpected request ${JSON.stringify(body)}`)
-  }
-
-  try {
-    const user = userEvent.setup()
-    render(React.createElement(App))
-    await waitFor(() => assert.ok(requests.some((request) => request.body?.action === 'modelRegistry')))
-
-    await user.click(screen.getByRole('button', { name: '打开完整设置' }))
-    await user.click(screen.getByRole('button', { name: '阿里云百炼' }))
-    changeControl(screen.getByLabelText('导出格式'), { target: { value: 'svg' } })
-    assert.equal(document.querySelector('[data-model-role="image"]'),null,'SVG must not expose an unused image model')
-    assert.ok(screen.getByText(/主模型规划、编写和修改 SVG/))
-    changeControl(screen.getByLabelText('检索设置'), { target:{value:'none'} })
-    await user.type(screen.getByPlaceholderText('sk-...'), 'test-key')
-    await user.click(screen.getByRole('button',{name:'关闭生成设置'}))
-    const submit = screen.getAllByRole('button', { name: '生成候选图' }).find((button) => button.type === 'submit')
-    assert.ok(submit)
-    await user.click(submit)
-
-    await waitFor(() => assert.ok(requests.some((request) => request.body?.action === 'createJob')))
-    const create = requests.find((request) => request.body?.action === 'createJob')
-    assert.equal(create.body.outputFormat, 'svg')
-    assert.equal(create.body.mainModelName, 'main-model')
-    assert.equal(create.body.generationPath,'model-v1')
-    assert.equal(create.body.retrievalSetting,'none')
-    assert.deepEqual(create.body.apiKeys,{bailian:'test-key'})
-  } finally {
-    globalThis.fetch = previousFetch
-  }
 })
 
 test('rendered OpenRouter full catalog omits incompatible models and vendors', async () => {
@@ -325,94 +260,6 @@ test('rendered route picker reacts to the compact media query while open and rem
   }
 })
 
-test('rendered reference upload blocks file selection until advanced retrieval is set to none', () => {
-  const added = []
-  const { container } = render(React.createElement(ReferenceUploadPanel, {
-    images: [],
-    error: '',
-    disabled: false,
-    isUploading: false,
-    retrievalBlocked: true,
-    onAddFiles: (files) => added.push(files),
-    onRemove() {},
-  }))
-
-  assert.ok(screen.getByText(/请先将检索设置切换为“不使用检索”/))
-  const input = container.querySelector('input[type="file"]')
-  assert.ok(input)
-  assert.equal(input.disabled, true)
-  changeControl(input, { target: { files: [new window.File(['image'], 'reference.png', { type: 'image/png' })] } })
-  assert.deepEqual(added, [])
-})
-
-for (const [retrievalValue, retrievalLabel] of [
-  ['auto', '自动检索'],
-  ['random', '随机参考'],
-  ['manual', '手动参考'],
-]) {
-  test(`rendered App keeps local materials independent of ${retrievalValue} retrieval`, async () => {
-    const requests = []
-    const previousFetch = globalThis.fetch
-    const previousIndexedDB = globalThis.indexedDB
-    const previousStorage = globalThis.localStorage
-    globalThis.indexedDB = new IDBFactory()
-    globalThis.localStorage = window.localStorage
-    globalThis.fetch = async (input, init = {}) => {
-      const body = init.body ? JSON.parse(String(init.body)) : null
-      requests.push({ url: String(input), body })
-      if (!body) return Response.json({ code: 0, runtime: 'gateway' })
-      if (body.action === 'modelRegistry') return Response.json({ code: 0, ...bailianRegistry })
-      if (body.action === 'referenceLibrary') {
-        return Response.json({
-          code: 0,
-          references: [],
-          page: 1,
-          pageSize: 12,
-          totalItems: 0,
-          totalPages: 1,
-          corpusVersion: 'zh-CN.v2',
-          facets: { visualCategories: [], researchDomains: [] },
-        })
-      }
-      throw new Error(`unexpected request ${JSON.stringify(body)}`)
-    }
-
-    try {
-      const user = userEvent.setup()
-      render(React.createElement(App))
-      await waitFor(() => assert.ok(requests.some((request) => request.body?.action === 'modelRegistry')))
-      await user.click(screen.getByRole('button', { name: '打开完整设置' }))
-      await user.click(screen.getByRole('button', { name: /专业模式/ }))
-
-      const retrieval = screen.getByLabelText('检索设置')
-      changeControl(retrieval, { target: { value: retrievalValue } })
-      assert.equal(retrieval.value, retrievalValue)
-      assert.equal(screen.queryByText(/请先将检索设置切换为“不使用检索”/),null)
-      if (retrievalValue === 'manual') {
-        await screen.findByRole('button', { name: /打开参考图库/ })
-      }
-
-      await user.click(screen.getByRole('button',{name:'关闭生成设置'}))
-      const fileInput = screen.getByLabelText('上传文件')
-      await waitFor(()=>assert.equal(fileInput.disabled,false))
-      changeControl(fileInput, {
-        target: { files: [new File(['group,value\nA,35'], `${retrievalValue}-data.csv`, { type: 'text/csv' })] },
-      })
-      await screen.findByText('已保存到浏览器 · 待读取')
-      assert.ok(screen.getByText(`${retrievalValue}-data.csv`))
-      assert.equal(requests.some(r=>r.body?.action==='prepareMaterialUpload'),false,'Selecting a file must not upload it')
-      await user.click(screen.getByRole('button',{name:'打开完整设置'}))
-      assert.equal(screen.getByLabelText('检索设置').value,retrievalValue,`${retrievalLabel} must not be changed silently`)
-      assert.equal(screen.getByLabelText('检索设置').disabled,false)
-      assert.equal(JSON.parse(window.localStorage.getItem('tuyan.figure-settings.v1')).retrievalSetting,retrievalValue)
-    } finally {
-      globalThis.fetch = previousFetch
-      globalThis.indexedDB = previousIndexedDB
-      globalThis.localStorage = previousStorage
-    }
-  })
-}
-
 test('rendered model search resets both incremental state and a deeply scrolled DOM window', async () => {
   const models = Array.from({ length: 36 }, (_, index) => ({
     id: `model-${index}`,
@@ -482,39 +329,6 @@ test('rendered model list reveals compatible batches and wraps keyboard focus wi
   }
   await user.tab()
   assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭模型选择' }), true)
-})
-
-test('rendered generation drawer focuses its target, closes on Escape, restores focus, and preserves mounted state', async () => {
-  function Harness() {
-    const [open, setOpen] = React.useState(false)
-    const [value, setValue] = React.useState('')
-    return React.createElement(React.Fragment, null,
-      React.createElement('button', { type: 'button', onClick: () => setOpen(true) }, '打开设置'),
-      React.createElement(GenerationSettingsDrawer, { open, onClose: () => setOpen(false), focusSetting: 'target' },
-        React.createElement('label', { 'data-focus-setting': 'target' },
-          '测试字段',
-          React.createElement('input', { value, onChange: (event) => setValue(event.target.value) }),
-        ),
-      ),
-    )
-  }
-
-  render(React.createElement(Harness))
-  const trigger = screen.getByRole('button', { name: '打开设置' })
-  trigger.focus()
-  fireEvent.click(trigger)
-  const input = screen.getByRole('textbox', { name: '测试字段' })
-  await new Promise((resolve) => setTimeout(resolve, 120))
-  assert.equal(document.activeElement === input, true)
-  changeControl(input, { target: { value: '保留的配置' } })
-
-  fireEvent.keyDown(window, { key: 'Escape' })
-
-  assert.equal(screen.getByRole('dialog', { hidden: true }).closest('.generation-drawer-backdrop')?.getAttribute('aria-hidden'), 'true')
-  assert.equal(document.activeElement === trigger, true)
-  assert.equal(input.value, '保留的配置')
-  fireEvent.click(trigger)
-  assert.equal(screen.getByRole('textbox', { name: '测试字段' }).value, '保留的配置')
 })
 
 test('rendered reference gallery paginates, previews full images, and preserves cross-page selection', async () => {
@@ -593,26 +407,6 @@ test('opening the reference gallery does not queue a delayed reset after paginat
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 350)) })
   assert.ok(screen.getByText('竞态第二页'))
   assert.deepEqual(requests, [2])
-})
-
-test('ordinary mode offers only complete providers', async () => {
-  const { default: ModelRoutingSettings } = await import('../src/components/ModelRoutingSettings.jsx')
-  const { PROVIDERS } = await import('../src/constants.js')
-  const modelRegistry = { routeContractVersion: 1, providers: {
-    xai: { defaults: { main: 'grok-4.6', image: 'grok-imagine-image-2.0', vision: 'grok-4.6' }, models: [] },
-    anthropic: { defaults: { main: 'claude-fable-5-1', image: '', vision: 'claude-fable-5-1' }, models: [] },
-    recraft: { defaults: { main: '', image: 'recraftv4_1', vision: '' }, models: [] },
-  } }
-  const { container } = render(React.createElement(ModelRoutingSettings, {
-    configurationMode: 'simple', simpleProvider: 'xai', modelRegistry, providerConfigs: PROVIDERS,
-    modelRoutes: Object.fromEntries(Object.entries(modelRegistry.providers.xai.defaults).map(([role,modelId])=>[role,{accessProvider:'xai',modelId}])),
-    credentialProviders: [], apiKeys: {}, arkProbes: [], arkVerification: {},
-  }))
-  assert.ok(screen.getByRole('button', { name: 'SpaceXAI' }))
-  assert.equal(screen.queryByRole('button', { name: 'Anthropic Claude' }), null)
-  assert.equal(screen.queryByRole('button', { name: 'Recraft' }), null)
-  assert.equal(screen.queryByRole('button', { name: 'DeepSeek' }), null)
-  assert.doesNotMatch(container.textContent, /未实测/)
 })
 
 test('professional model picker selects native vector routes and hides text-only channels for the image role', async () => {

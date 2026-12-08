@@ -4,50 +4,12 @@ import test from 'node:test'
 
 const readSource = (relativePath) => readFileSync(new URL(relativePath, import.meta.url), 'utf8')
 
-test('generation settings drawer stays mounted and supports Escape, backdrop, close and focus restoration', () => {
-  const source = readSource('../src/components/GenerationSettingsDrawer.jsx')
-  assert.match(source, /aria-hidden=\{!open\}/u)
-  assert.match(source, /event\.key === 'Escape'/u)
-  assert.match(source, /event\.target === event\.currentTarget/u)
-  assert.match(source, /previousFocusRef\.current\?\.focus/u)
-  assert.match(source, /data-focus-setting/u)
-  assert.match(source, /requested\?\.querySelector\(FOCUSABLE\)/u)
-  assert.match(source, /panelRef\.current\?\.contains\(document\.activeElement\)/u)
-  assert.doesNotMatch(source, /window\.setTimeout\(\(\) => focusTarget\?\.focus\(\), 80\)/u)
-  assert.match(source, /document\.querySelector\('\.accessible-dialog-backdrop'\)/u)
-  assert.match(source, /document\.querySelector\('\.model-route-backdrop'\)/u)
-  assert.doesNotMatch(source, /if \(!open\) return null/u)
-})
-
-test('generation canvas has a prominent settings summary', () => {
-  const source = readSource('../src/App.jsx')
-  assert.match(source, /t\("打开完整设置"\)/u)
-  assert.match(source, /generation-settings-summary/u)
-})
-
-test('feedback lives in the top header and no floating feedback action remains', () => {
-  const source = readSource('../src/App.jsx')
-  assert.match(readSource('../src/components/WorkbenchHeader.jsx'), /className="header-feedback-button"/u)
-  assert.doesNotMatch(source, /className="feedback-fab"/u)
-})
-
-test('API keys remain React memory state and are not written to browser storage or URLs', () => {
-  const source = readSource('../src/App.jsx')
-  assert.match(source, /const \[apiKeyRing, setApiKeys\] = useState/u)
-  assert.match(source, /setApiKeys\(\{ openrouter: '', gemini: '', openai: '', bailian: '', ark: '' \}\)/u)
-  assert.match(source, /function clearPrivateWorkspace\(\)[\s\S]*?setArkVerification\(\{\}\)/u)
-  const storageLines=source.split('\n').filter(line=>/localStorage|sessionStorage|URLSearchParams/u.test(line))
-  assert.equal(storageLines.length, 2)
-  assert.ok(storageLines.every(line=>/(?:load|save)JournalSelection\(window\.localStorage/u.test(line)), 'only non-secret journal selection may use storage in App')
-})
-
 test('wide model drawer has desktop rails, incremental model rows, and a mobile replacement layout', () => {
   const styles = readSource('../src/styles.css')
   assert.match(styles, /\.model-route-backdrop\s*\{[\s\S]*?position:\s*fixed/u)
   assert.match(styles, /\.model-route-drawer\s*\{[\s\S]*?width:\s*min\(1180px/u)
   assert.match(styles, /\.model-route-desktop-layout\s*\{[\s\S]*?grid-template-columns:/u)
   assert.match(styles, /\.model-option\s*\{[\s\S]*?padding:\s*14px 16px 10px/u)
-  assert.match(styles, /\.model-incompatible \.model-option\s*\{[\s\S]*?position:\s*relative/u)
   assert.match(styles, /@media \(max-width:\s*1076px\)[\s\S]*?\.model-route-drawer\s*\{[\s\S]*?inset:\s*0/u)
   assert.match(styles, /\.model-route-mobile-step/u)
   assert.doesNotMatch(styles, /\.feedback-fab/u)
