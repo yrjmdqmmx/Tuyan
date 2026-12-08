@@ -92,7 +92,7 @@ CI 接收器取消、退出或失去 SSH 父进程时，其复制进程组一并
 ## 国内静态资源传输
 
 `nginx/` 保存当前杭州域名配置与模板：
-- `tuyansci.cn.conf`：静态 JS / CSS / SVG 启用 gzip 与 `Vary: Accept-Encoding`（账号与任务 JSON 不压缩）；并在 `server` 与每个含 `add_header` 的静态 `location` 中显式声明完整安全头（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Content-Security-Policy`），避免 Nginx 子块覆盖继承。
+- `tuyansci.cn.conf`：静态 JS / CSS / SVG 启用 gzip 与 `Vary: Accept-Encoding`（账号与任务 JSON 不压缩）；`server` 层声明通用安全头（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`），不覆盖后端 `/api/*` 响应自身的动态 nonce CSP（如观猹小程序回调页）；5 个静态 `location`（`/`、`/assets/`、`/fonts/`、`/account/`、`/ecosystem-preview.html`）均显式声明含 `Content-Security-Policy` 在内的完整 5 项安全头，避免 Nginx 子块覆盖继承。
 - `api.paperbanana.asia-edge.conf` / `tuyan-legacy-hk-relay.conf` 使用 `${HANGZHOU_ORIGIN_IP}` / `${LEGACY_HK_EDGE_IP}` 占位变量，安装前由运维经 `envsubst` 渲染。
 - 宿主配置由运维单独备份、`nginx -t` 验证后 reload；CI 只切换静态 release 目录，不覆盖 Nginx。历史 `deploy/icp-domains-20261015/` 已移出公开仓库，切勿再用旧跨境配置覆盖现网。
 

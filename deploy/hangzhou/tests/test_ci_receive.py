@@ -86,6 +86,10 @@ class ReceiverTests(unittest.TestCase):
     checked+=1
     for header in required:self.assertIn(f'add_header {header} ',block)
   self.assertEqual(checked,5)
+  # Keep server-level CSP unset so proxied auth-gateway HTML callbacks (e.g. watcha-mini nonced CSP) are not intersected with script-src 'self'.
+  server_prefix=conf.split('location = /api/ecosystem/render',1)[0]
+  self.assertNotIn('add_header Content-Security-Policy ',server_prefix)
+  for header in required[:-1]:self.assertIn(f'add_header {header} ',server_prefix)
   self.assertIn('location = /ecosystem-preview.html {',conf)
   self.assertIn("frame-src 'self'",conf)
   self.assertIn("frame-ancestors 'self'",conf)
