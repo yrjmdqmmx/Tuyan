@@ -27,7 +27,7 @@ const officialContracts = JSON.parse(fs.readFileSync(path.join(root, 'config/cha
 const refreshContracts = { ...JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/frontier-refresh-contracts.json'), 'utf8')), ...JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/v381-contracts.json'), 'utf8')) }
 const officialAudits = Object.fromEntries(['xai', 'sensenova', 'stepfun', 'qianfan', 'iflytek', 'longcat'].map(provider => [provider, JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/v24/${provider}.json`), 'utf8'))]))
 
-const laterContracts = Object.assign({}, ...['20261009','20261016','20261019','20261026','20261109','20261130','20261207'].map(date =>
+const laterContracts = Object.assign({}, ...['20261009','20261016','20261019','20261026','20261109','20261130','20261207','20261208'].map(date =>
   JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/catalog-${date}-contracts.json`), 'utf8'))))
 
 function assertLaterAddition(provider, model) {

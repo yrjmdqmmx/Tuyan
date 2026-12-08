@@ -1727,6 +1727,10 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
       'qwen-image-2.0-pro': ['1K', '2K'],
       'qwen-image-2.0': ['1K', '2K'],
       'z-image-turbo': ['1K', '2K'],
+      'kling/kling-v4-image-generation': ['2K', '4K', '8K'],
+      'kling/kling-v4-long-image-generation': ['1K', '2K'],
+      'vidu/vidu-i2.5-fos_reference2image': ['1K', '2K', '4K'],
+      'vidu/vidu-i2.5-solis_reference2image': ['1K', '2K', '4K'],
     },
     openai: {
       'gpt-image-2': ['1K', '2K', '4K'],
@@ -1747,7 +1751,7 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
     for (const model of imageModels) {
       assert.ok(Array.isArray(model.capabilities.refineResolutions), `${provider}/${model.id}`)
       assert.equal(
-        model.capabilities.refineResolutions.every((value: string) => ['512', '1K', '2K', '4K', 'auto'].includes(value)),
+        model.capabilities.refineResolutions.every((value: string) => ['512', '1K', '2K', '4K', 'auto'].includes(value) || value === '8K' && provider === 'bailian' && model.id === 'kling/kling-v4-image-generation'),
         true,
         `${provider}/${model.id}`,
       )
@@ -6276,7 +6280,12 @@ test('catalog repair: every native image model dispatches generation or edit wit
             assert.equal(body.parameters.resolution, '4K')
             assert.ok(body.parameters.aspect_ratio && !body.parameters.size)
           } else if (model.id.startsWith('vidu/')) assert.match(body.parameters.size, /^\d+\*\d+$/)
-          if (model.id.startsWith('kling/')) assert.match(body.parameters.resolution, /^[124]k$/)
+          if (model.id === 'kling/kling-v4-image-generation') assert.equal(body.parameters.resolution,'8k')
+          else if (model.id === 'kling/kling-v4-long-image-generation') {
+            assert.equal(body.parameters.resolution,'2k')
+            assert.equal(body.parameters.skill,'webpage')
+            assert.equal(Object.hasOwn(body.parameters,'aspect_ratio'),false)
+          } else if (model.id.startsWith('kling/')) assert.match(body.parameters.resolution, /^[124]k$/)
           if (model.id === 'wan2.6-image') { assert.equal(body.parameters.enable_interleave, !editing); if (!editing) assert.equal(body.parameters.max_images, 1) }
         } else { assert.ok(url.endsWith('/text2image/image-synthesis')); assert.match(body.parameters.size, /^\d+\*\d+$/) }
         assert.equal(body.parameters.n, 1)

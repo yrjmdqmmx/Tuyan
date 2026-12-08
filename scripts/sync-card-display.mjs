@@ -129,6 +129,11 @@ for (const url of Object.keys(sourceTitles)) sourceTitles[url] = sourceTitles[ur
 // sibling disambiguation. Existing captured evidence remains unchanged.
 for (const [url, title] of Object.entries(unifiedPageTitles())) sourceTitles[url] = [title]
 for (const page of Object.values(read('packages/api/src/card-data/primary-pages-r31.json'))) sourceTitles[page.url] = [page.title]
+for (const page of read('config/channel-audit/source-titles-20261208.json').captures) {
+  assert.equal(page.httpStatus, 200)
+  assert.match(page.sha256, /^[a-f0-9]{64}$/)
+  for (const url of page.aliases) sourceTitles[url] = [page.displayTitle]
+}
 const bonsai = read('config/channel-audit/review-r31-20261110.json').bonsai
 sourceTitles['https://platform.claude.com/docs/en/about-claude/models/overview'] = ['模型规格总览']
 sourceTitles[bonsai.url] = [bonsai.displayTitle]

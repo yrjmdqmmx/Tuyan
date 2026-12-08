@@ -1,0 +1,134 @@
+{
+  "captures": [
+    {
+      "url": "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+      "aliases": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/price"
+      ],
+      "checkedAt": "2026-12-08T22:57:04+08:00",
+      "httpStatus": 200,
+      "sha256": "e5b9bb14173d344191d79f68d910d5d6bbb416a26cfdb864df765dd5d8705232",
+      "displayTitle": "定价"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08T22:57:05+08:00",
+      "httpStatus": 200,
+      "sha256": "898d885bda210cf78851c4ed7f4264b97b9df3fa075168d6491285adf4c5f0bc",
+      "displayTitle": "可灵图像生成 API 参考"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08T22:57:59+08:00",
+      "httpStatus": 200,
+      "sha256": "233d5b5fa8668abc05c8d218b3b2db38094d17f6ddf8e2d0e2c1b4802ee760bb",
+      "displayTitle": "可灵长图生成 API 参考"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/minimax-m4.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      ],
+      "checkedAt": "2026-12-08T22:57:59+08:00",
+      "httpStatus": 200,
+      "sha256": "84cb370874c00c3a06204fe0cd14bd54bb76a1464daafe7d808ee5d2c75eea6e",
+      "displayTitle": "MiniMax M4"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
+      ],
+      "checkedAt": "2026-12-08T22:58:00+08:00",
+      "httpStatus": 200,
+      "sha256": "c02a299178c689064a6364f0b4912f2f2e0c8b455e559795f4e1333b1c985bd9",
+      "displayTitle": "Qwen4-35B-A3B"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/glm-5-4.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      ],
+      "checkedAt": "2026-12-08T22:58:00+08:00",
+      "httpStatus": 200,
+      "sha256": "c27d21df558371af98612fb621a8c8838d837c6f850adb465a7f8d278c98609a",
+      "displayTitle": "GLM-5.4"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      ],
+      "checkedAt": "2026-12-08T22:58:00+08:00",
+      "httpStatus": 200,
+      "sha256": "0b209bae3bc076774238499b52c5c949b8ea8fd99a518a0dce23a7ced5fa019d",
+      "displayTitle": "GLM-5.4（智谱直供）"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image"
+      ],
+      "checkedAt": "2026-12-08T22:58:01+08:00",
+      "httpStatus": 200,
+      "sha256": "a491a6dd024bfb84adfaca9081be8b2f0976ec08f184426c3633ae878d024786",
+      "displayTitle": "Vidu i2.5 Fos 参考生图"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image"
+      ],
+      "checkedAt": "2026-12-08T22:58:01+08:00",
+      "httpStatus": 200,
+      "sha256": "02538ff8ba61955ee332d28a46b742ea9d99e7b842d0627b93775bf069867bf6",
+      "displayTitle": "Vidu i2.5 Solis 参考生图"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/step-5.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/step-5"
+      ],
+      "checkedAt": "2026-12-08T22:58:01+08:00",
+      "httpStatus": 200,
+      "sha256": "7dbbc7f43fb2211abf415e94180f7abc4eabfa3d0244199c96496efd14595797",
+      "displayTitle": "Step 5"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      ],
+      "checkedAt": "2026-12-08T22:59:05+08:00",
+      "httpStatus": 200,
+      "sha256": "f67160cfc54e4db7d72df3f317da65997337bcabe3eb92c2504b7387995836e5",
+      "displayTitle": "Kimi-K3.1-Pro"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      ],
+      "checkedAt": "2026-12-08T22:59:06+08:00",
+      "httpStatus": 200,
+      "sha256": "93ac2edd613acd02556a58faf2db5fcd038c5d4fbad6fb2fbfa1681a0f1b082f",
+      "displayTitle": "Ling 3.1 Flash（蚂蚁数科）"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference.md",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ],
+      "checkedAt": "2026-12-08T22:59:06+08:00",
+      "httpStatus": 200,
+      "sha256": "18e62028f862bfb0754d57cf718cd831a24148a20f8fc9684adcb7849e56978e",
+      "displayTitle": "Vidu 图像生成 API 参考"
+    }
+  ]
+}

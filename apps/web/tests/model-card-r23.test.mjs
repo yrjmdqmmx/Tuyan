@@ -25,7 +25,7 @@ test('R23 machine endpoints are filtered while human API documentation remains v
 })
 
 import {expectedTokenDanceSources} from '../../../test-support/card-review-r22.mjs'
-test('R23 every vendor field on all 984 Web cards has its vendor href in the dialog; every visible source is human', t => {
+test('R23 every vendor field on all 996 Web cards has its vendor href in the dialog; every visible source is human', t => {
   let cards=0, vendorFields=0
   const offending=[], apiLinks=[]
   for (const [provider, entry] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of entry.models) {
@@ -53,7 +53,7 @@ test('R23 every vendor field on all 984 Web cards has its vendor href in the dia
     }
     cards++;cleanup()
   }
-  assert.equal(cards,984);assert.ok(vendorFields>20)
+  assert.equal(cards,996);assert.ok(vendorFields>20)
   assert.deepEqual(offending,[]);assert.deepEqual(apiLinks,[])
   t.diagnostic(JSON.stringify({cards,vendorFields,offendingCards:new Set(offending).size,visibleApiLinks:apiLinks.length}))
 })

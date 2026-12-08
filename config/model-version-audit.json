@@ -3716,20 +3716,6 @@
     },
     {
       "channel": "siliconflow",
-      "apiModelId": "tencent/Hy4-preview",
-      "displayName": "Hy4-preview",
-      "kind": "unconfirmed",
-      "versionId": "tencent/Hy4-preview",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://www.siliconflow.cn/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Hy4-preview"
-    },
-    {
-      "channel": "siliconflow",
       "apiModelId": "Qwen/Qwen3.8-27B",
       "displayName": "Qwen3.8-27B",
       "kind": "unconfirmed",
@@ -26387,9 +26373,9 @@
       "displayName": "Qwen4-35B-A3B",
       "kind": "unconfirmed",
       "versionId": "",
-      "checkedAt": "2026-12-07",
+      "checkedAt": "2026-12-08",
       "sourceUrls": [
-        "https://help.aliyun.com/zh/model-studio/newly-released-models"
+        "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b"
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份；未确认权重快照。"
@@ -26510,6 +26496,175 @@
       "checkedAt": "2026-12-07",
       "sourceUrls": [
         "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "antling",
+      "apiModelId": "Ling-3.2-air",
+      "displayName": "Ling-3.2-air",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "glm-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "minimax-m4",
+      "displayName": "MiniMax-M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "glm-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "ZHIPU/GLM-5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "MiniMax/MiniMax-M4",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/minimax-m4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "stepfun/step-5",
+      "displayName": "Step 5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/step-5"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "kimi-k3.1-pro",
+      "displayName": "Kimi-K3.1-Pro",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "antdigital/Ling-3.1-flash",
+      "displayName": "Ling-3.1-flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "vidu/vidu-i2.5-fos_reference2image",
+      "displayName": "Vidu i2.5 Fos",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "vidu/vidu-i2.5-solis_reference2image",
+      "displayName": "Vidu i2.5 Solis",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "kling/kling-v4-image-generation",
+      "displayName": "Kling V4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "kling/kling-v4-long-image-generation",
+      "displayName": "Kling V4 长图",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-08",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份；未确认权重快照。"

@@ -226,23 +226,23 @@
       "channel": "qianfan",
       "apiModelId": "glm-5.2",
       "stopDate": "2026-12-31",
-      "replacement": null,
+      "replacement": "glm-5.4",
       "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
       "scheduled": true,
       "inTuyanCatalog": true,
       "displayName": "GLM-5.2",
-      "replacementDisplayName": null
+      "replacementDisplayName": "GLM-5.4"
     },
     {
       "channel": "qianfan",
       "apiModelId": "glm-5.1",
       "stopDate": "2026-12-31",
-      "replacement": null,
+      "replacement": "glm-5.4",
       "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
       "scheduled": true,
       "inTuyanCatalog": true,
       "displayName": "GLM-5.1",
-      "replacementDisplayName": null
+      "replacementDisplayName": "GLM-5.4"
     },
     {
       "channel": "qianfan",

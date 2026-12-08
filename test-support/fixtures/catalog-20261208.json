@@ -1,0 +1,241 @@
+{
+  "models": [
+    {
+      "provider": "antling",
+      "id": "Ling-3.2-air",
+      "label": "Ling-3.2-air",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+      "selectable": true
+    },
+    {
+      "provider": "qianfan",
+      "id": "glm-5.4",
+      "label": "GLM-5.4",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 131072,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "selectable": true
+    },
+    {
+      "provider": "qianfan",
+      "id": "minimax-m4",
+      "label": "MiniMax-M4",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "glm-5.4",
+      "label": "GLM-5.4",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 131072,
+      "source": "https://help.aliyun.com/zh/model-studio/glm-5-4",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "ZHIPU/GLM-5.4",
+      "label": "GLM-5.4",
+      "input": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 131072,
+      "source": "https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "MiniMax/MiniMax-M4",
+      "label": "MiniMax M4",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/minimax-m4",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "stepfun/step-5",
+      "label": "Step 5",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 65536,
+      "source": "https://help.aliyun.com/zh/model-studio/step-5",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "kimi-k3.1-pro",
+      "label": "Kimi-K3.1-Pro",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 1048576,
+      "source": "https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "antdigital/Ling-3.1-flash",
+      "label": "Ling-3.1-flash",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 262144,
+      "source": "https://help.aliyun.com/zh/model-studio/ling-3-1-flash-by-antdigital",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "vidu/vidu-i2.5-fos_reference2image",
+      "label": "Vidu i2.5 Fos",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "vidu/vidu-i2.5-solis_reference2image",
+      "label": "Vidu i2.5 Solis",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "kling/kling-v4-image-generation",
+      "label": "Kling V4",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference",
+      "selectable": true
+    },
+    {
+      "provider": "bailian",
+      "id": "kling/kling-v4-long-image-generation",
+      "label": "Kling V4 长图",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference",
+      "selectable": true
+    }
+  ],
+  "updated": [
+    {
+      "provider": "bailian",
+      "id": "qwen4-35b-a3b",
+      "label": "Qwen4-35B-A3B",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 131072,
+      "source": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+      "selectable": true
+    }
+  ],
+  "removed": [
+    {
+      "key": "siliconflow/tencent/Hy4-preview",
+      "date": "2026-12-07",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    }
+  ]
+}
