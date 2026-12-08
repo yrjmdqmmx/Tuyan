@@ -5,11 +5,22 @@ import {FIGURE_GROUPS, getFigureType, figureTypePath} from '../../../../packages
 import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, Loader2, RefreshCcw, Search, Trash2, X } from 'lucide-react'
 import { localizeReferences } from '../referenceLocalization'
-import { paginationItems, toggleReferenceSelection } from '../lib/referenceGallery'
+import { paginationItems, referenceThumbnailPath, toggleReferenceSelection } from '../lib/referenceGallery'
 import AccessibleDialog from './AccessibleDialog'
 import ImagePreviewDialog from './ImagePreviewDialog'
 
+// Full-resolution original, used by the large preview only.
 const imageUrlFor = (item) => (item.localPreviewUrl ? appPath(item.localPreviewUrl) : '') || item.image_url || item.imageUrl || ''
+const thumbnailUrlFor = (item) => {
+  const path = referenceThumbnailPath(item.localPreviewUrl)
+  return path ? appPath(path) : ''
+}
+const withId = (set, id) => new Set([...set, id])
+const withoutId = (set, id) => {
+  const next = new Set(set)
+  next.delete(id)
+  return next
+}
 
 export default function ReferenceLibraryPanel({ references, selectedIds, pageInfo, isLoading, error, onToggle, onClear, onRequest, backdropClassName }) {
   const [showGallery, setShowGallery] = useState(false)
@@ -20,6 +31,7 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
   const [researchDomain, setResearchDomain] = useState('')
   const [selectedItems, setSelectedItems] = useState([])
   const [failedImages, setFailedImages] = useState(() => new Set())
+  const [failedThumbnails, setFailedThumbnails] = useState(() => new Set())
   const requestRef = useRef(onRequest)
   const galleryWasOpenRef = useRef(false)
   const gridRef = useRef(null)
@@ -100,11 +112,22 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
           {isLoading && !localizedReferences.length ? Array.from({ length: 6 }, (_, index) => <div key={index} className="reference-card-skeleton" aria-hidden="true" />) : null}
           {localizedReferences.map((item, index) => {
             const imageUrl = imageUrlFor(item)
+            // Cards load the small WebP first; if it is missing or broken the
+            // same <img> falls back to the original before showing retry.
+            const thumbnailUrl = imageUrl && !failedThumbnails.has(item.id) ? thumbnailUrlFor(item) : ''
             const isSelected = selected.has(item.id)
             const imageFailed = failedImages.has(item.id)
+            const handleImageError = () => thumbnailUrl
+              ? setFailedThumbnails((current) => withId(current, item.id))
+              : setFailedImages((current) => withId(current, item.id))
+            const retryImage = () => {
+              setFailedThumbnails((current) => withoutId(current, item.id))
+              setFailedImages((current) => withoutId(current, item.id))
+              requestPage(pageInfo?.page || 1)
+            }
             return (
               <article key={item.id} className={isSelected ? 'reference-library-card active' : 'reference-library-card'}>
-                {imageUrl && !imageFailed ? <button type="button" className="reference-card-image-button" aria-label={`预览 ${item.titleZh} 大图`} onClick={() => setPreviewIndex(index)}><img src={imageUrl} alt={item.titleZh} loading="lazy" onError={() => setFailedImages((current) => new Set([...current, item.id]))} /><span className="sr-only">预览大图</span></button> : <button type="button" className="reference-card-placeholder" onClick={() => { setFailedImages((current) => { const next = new Set(current); next.delete(item.id); return next }); requestPage(pageInfo?.page || 1) }}><RefreshCcw size={17} /> 图片加载失败，重试</button>}
+                {imageUrl && !imageFailed ? <button type="button" className="reference-card-image-button" aria-label={`预览 ${item.titleZh} 大图`} onClick={() => setPreviewIndex(index)}><img src={thumbnailUrl || imageUrl} alt={item.titleZh} loading="lazy" decoding="async" onError={handleImageError} /><span className="sr-only">预览大图</span></button> : <button type="button" className="reference-card-placeholder" onClick={retryImage}><RefreshCcw size={17} /> 图片加载失败，重试</button>}
                 <div className="reference-card-copy"><strong>{item.titleZh}</strong>{(item.shortIntroZh || item.introZh) !== item.titleZh ? <p>{item.shortIntroZh || item.introZh}</p> : null}{item.paper?.journal ? <small className="reference-card-source">{[item.paper.journal, item.paper.year].filter(Boolean).join(' · ')}</small> : null}<div className="reference-card-tags"><span>{figureTypePath(item.figureTypeId || item.visualCategory) || '未分类'}</span><span>{item.researchDomain || '通用研究'}</span></div>{item.license?.status === 'verified' ? <p className="reference-license-tag">{item.license.id} · 逐图许可已核验</p> : null}</div>
                 <button type="button" className="reference-card-select" aria-pressed={isSelected} disabled={!isSelected && selected.size >= 10} onClick={() => toggleItem(item)}>{isSelected ? <><Check size={16} /> 已选用，点击取消</> : <>选用</>}</button>
               </article>
