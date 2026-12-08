@@ -18,7 +18,7 @@
     "@better-auth/mongo-adapter": "^1.6.0",
     "@modelcontextprotocol/express": "2.0.0",
     "@modelcontextprotocol/node": "2.0.0",
-    "@modelcontextprotocol/server": "2.0.0",
+    "@modelcontextprotocol/server": "2.3.0",
     "@paperbanana/tuyan-knowledge": "workspace:*",
     "better-auth": "^1.6.0",
     "cors": "^2.8.5",
