@@ -60,7 +60,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
         const {membership}=await check(user,{exposePurchase:false});
         if(membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
       }
-      const reservation=await store.reserve(user,{key,fingerprint,credits:quoted.credits,pricingVersion:quoted.pricingVersion,spec:plusTaskSpec(spec),workspace,...(!quoted.simulation?{pricing}:{})});
+      const reservation=await store.reserve(user,{key,expectedCycleId:quoted.cycleId,fingerprint,credits:quoted.credits,pricingVersion:quoted.pricingVersion,spec:plusTaskSpec(spec),workspace,...(!quoted.simulation?{pricing}:{})});
       // Existing reservation/submission is queried; never resubmitted, even if
       // the first worker crashed before it could persist a returned job ID.
       if(!reservation.created)return store.operation(user,key);

@@ -184,7 +184,7 @@ def validate(payload):
         if "field" in options:
             text(options["field"], "Field", 128)
         if "file" in payload:
-            mesh_bytes(payload["file"])
+            return {**payload, "file": mesh_bytes(payload["file"])}
         return payload
     require("file" not in payload, "Tabular tools accept data rows, not mesh files.")
     data = payload.get("data")

@@ -110,16 +110,17 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       await audit(user,id,`${id}:grant`,'grant',PLUS_PRODUCT.credits,0);
       return publicCycle(cycle);
     },
-    async reserve(user,{key,fingerprint,credits,pricingVersion,spec,pricing,workspace}){
+    async reserve(user,{key,expectedCycleId,fingerprint,credits,pricingVersion,spec,pricing,workspace}){
       await assertActive(user);
       if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>PLUS_PRODUCT.credits)throw fail('PLUS_INVALID_RESERVATION',400);
       const id=operationId(user,key),old=await operations.findOne({_id:id});
       if(old){if(old.fingerprint!==fingerprint||old.credits!==credits||old.pricingVersion!==pricingVersion)throw fail('PLUS_IDEMPOTENCY_CONFLICT');return {created:false,operation:old};}
       const cycle=await current(user);
       if(!cycle||publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
+      if(cycle._id!==expectedCycleId)throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
       if(await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>=maxConcurrent)throw fail('PLUS_CONCURRENCY_LIMIT');
       if(cycle.available<credits)throw fail('PLUS_INSUFFICIENT_CREDITS');
-      const changed=await cycles.updateOne({_id:cycle._id,status:'active',available:{$gte:credits}},{$inc:{available:-credits,held:credits}});
+      const changed=await cycles.updateOne({_id:expectedCycleId,status:'active',expiresAt:{$gt:now()/1000},available:{$gte:credits}},{$inc:{available:-credits,held:credits}});
       if(changed.modifiedCount!==1)throw fail('PLUS_INSUFFICIENT_CREDITS');
       const operation={_id:id,userId:String(user),namespace,key,fingerprint,credits,pricingVersion,spec,...(pricing?{pricing}:{}),...(workspace?{workspace:{taskId:workspace.taskId,runId:workspace.runId}}:{}),cycleId:cycle._id,status:'reserved',createdAt:now()};
       await operations.insertOne(operation);await audit(user,cycle._id,`${id}:reserve`,'reserve',-credits,credits,{operationKey:key});

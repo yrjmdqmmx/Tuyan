@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 import { pngFixtureContext, pngFixtureDecision, pngFixtureHash, pngFixtureObservation } from './helpers/png-review-fixture.js'
 
 function imageUrls(wire: any): string[] {

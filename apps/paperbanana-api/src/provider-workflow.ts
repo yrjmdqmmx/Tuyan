@@ -12,7 +12,7 @@ import { auditedChannelContract } from '../../../packages/api/src/audited-channe
 import type { createTokenDanceService } from './tokendance-service.js'
 
 type ConnectionService = ReturnType<typeof createTokenDanceService>
-type Task = { sourceProtocol?: SourceProtocolSnapshot; admissionVersion?: 1; jobId: string; kind: string; body: any; routeSecrets: Record<string, string>; numCandidates?: number; maxCriticRounds?: number }
+type Task = { bailianAsync?: boolean; sourceProtocol?: SourceProtocolSnapshot; admissionVersion?: 1; jobId: string; kind: string; body: any; routeSecrets: Record<string, string>; numCandidates?: number; maxCriticRounds?: number }
 type FatalState = { error?: unknown; onFatal?: (error: unknown) => void }
 type Context = { task: Task; scope: string; counts: Map<string, number>; fatal: FatalState; stepId?: string; thinkingRole?: 'main' | 'vision' | 'image'; plusPhase?:PlusPhase }
 const version = 'tokendance-workflow-v2-reference-budget'
@@ -53,7 +53,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     const model = route?.modelId || task.body[role === 'main' ? 'mainModelName' : 'referenceVisionModelName']
     return auditedChannelContract(provider, model)?.refreshAccounting ? provider : undefined
   }).find(Boolean)
-  const managedChannel = (task: Task) => ['runware','tokenhub','xiaomi','sensenova','stepfun','qianfan','iflytek','longcat', 'antling','novita','xai','fal','replicate','bfl','custom','tokendance'].find(channel => Boolean(task.routeSecrets[channel])) || refreshedChannel(task) || (task.body.thinkingSnapshot ? Object.keys(task.routeSecrets).find(channel => Boolean(task.routeSecrets[channel])) : undefined)
+  const managedChannel = (task: Task) => ['runware','tokenhub','xiaomi','sensenova','stepfun','qianfan','iflytek','longcat', 'antling','novita','xai','fal','replicate','bfl','custom','tokendance'].find(channel => Boolean(task.routeSecrets[channel])) || (task.bailianAsync ? 'bailian' : undefined) || refreshedChannel(task) || (task.body.thinkingSnapshot ? Object.keys(task.routeSecrets).find(channel => Boolean(task.routeSecrets[channel])) : undefined)
   const isManaged = (task: Task) => Boolean(managedChannel(task) || task.body.thinkingSnapshot)
   const expires = () => new Date(now() + 7 * 86400_000)
   async function acceptingData(userId: string) {
@@ -181,12 +181,13 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
   async function cancelPrepared(task: Task) {
     await executions.deleteOne({ _id: task.jobId, userId: task.body.userId, instanceId, admissionVersion: 1, state: 'queued' })
   }
-  async function blockSourceProtocol(task: Task) {
+  async function blockSourceProtocol(task: Task, claim?: Record<string, any>) {
     if(!sourceProtocolMismatch(task))return
     const message='原任务来源协议版本或原文快照不匹配，成功调用已保留；为避免重复付费，不能自动跨版本恢复，未发起新的模型请求。'
     const prior=await executions.findOne({_id:task.jobId})
     const recovery={channel:prior?.channel||task.body.provider||'unknown',canResume:false,action:'review_request',message,...(prior?.recovery?.requestState==='unknown'?{requestState:'unknown',billingStatus:'unknown'}:{requestState:'not_sent'}),billingMessage:'本次恢复未发起新调用；原调用结果与费用记录保持不变。'}
-    await executions.updateOne({_id:task.jobId},{$set:{state:'blocked',recovery}})
+    const changed = await executions.updateOne(claim || {_id:task.jobId}, {$set:{state:'blocked',recovery}})
+    if (claim && !changed.matchedCount) return
     await jobs.updateOne({_id:task.jobId},{$set:{status:'failed',error:message,recovery,updatedAt:new Date(now())}})
     assertSourceProtocolTask(task)
   }
@@ -219,9 +220,11 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       if (await steps.countDocuments({ jobId: task.jobId, state: { $in: ['running', 'unknown'] } })) {
         throw uncertainCallError(new Error('存在结果未确认的模型调用，任务不能认定为完成；请核对渠道调用记录。'))
       }
-      await executions.updateOne({ _id: task.jobId, owner }, { $set: { state: 'complete' }, $unset: { secret: '' } })
+      const finished = await executions.updateOne({ _id: task.jobId, owner, state: 'running' }, { $set: { state: 'complete' }, $unset: { secret: '' } })
+      if (!finished.matchedCount) throw Object.assign(new Error('任务租约已失效。'), {executionClaimLost:true})
       await jobs.updateOne({ _id: task.jobId }, { $unset: { recovery: '' } })
     } catch (error: any) {
+      if (error?.executionClaimLost) throw error
       await acceptingData(userId)
       const unknown = await steps.countDocuments({ jobId: task.jobId, state: { $in: ['running', 'unknown'] } }) > 0
       const local = isLocalInputFailure(error) && !unknown
@@ -238,36 +241,46 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
           : unsafe ? '调用结果及费用尚未确认，请核对渠道记录；自动重试已停止，成功步骤已保留。' : failure.message,
         requestState: failure.requestState, billingStatus: failure.billingStatus, billingMessage: failure.billingMessage,
         retryAt: new Date(now() + (error.retryAfterSeconds || 0) * 1000), expiresAt: expires() }
-      await executions.updateOne({ _id: task.jobId, owner }, { $set: { state: 'blocked', recovery } })
+      const blocked = await executions.updateOne({ _id: task.jobId, owner, state: 'running' }, { $set: { state: 'blocked', recovery } })
+      if (!blocked.matchedCount) throw Object.assign(new Error('任务租约已失效。'), {executionClaimLost:true})
       await jobs.updateOne({ _id: task.jobId }, { $set: { recovery } })
       throw error
     } finally { clearInterval(heartbeat) }
   }
-  async function reconcile(jobId: string) {
-    const row = await executions.findOne({ _id: jobId, state: { $in: ['running', 'queued', 'blocked'] } })
-    if (!row) return
-    if (row.version !== version && !(row.state === 'running' && (row.leaseUntil?.getTime() || 0) > now())) {
+  async function reconcile(jobId: string, userId?: string): Promise<'missing' | 'unchanged' | 'interrupted'> {
+    const row = await executions.findOne({ _id: jobId, ...(userId ? {userId} : {}) })
+    if (!row) return 'missing'
+    if (!['running','queued','blocked'].includes(row.state) || row.state === 'running' && row.leaseUntil?.getTime() > now()) return 'unchanged'
+    const claim = { _id: jobId, state: row.state, instanceId: row.instanceId, leaseUntil: row.leaseUntil }
+    if (row.version !== version) {
       // Request descriptors changed when URLs became budgeted inline images.
       // Never mistake an old paid checkpoint for a new, uncalled request.
       const recovery = { channel: row.channel || 'tokendance', canResume: false, action: 'review_request', requestState: 'unknown', billingStatus: 'unknown',
         message: '该任务使用旧执行版本，已保留成功步骤。升级后不能安全自动重放，请先核对原调用记录及费用。', expiresAt: row.expiresAt }
-      const changed = await executions.updateOne({ _id: jobId, version: row.version, state: row.state }, { $set: { state: 'blocked', recovery } })
-      if (changed.modifiedCount) await jobs.updateOne({ _id: jobId }, { $set: { status: 'failed', error: recovery.message, recovery, updatedAt: new Date(now()) } })
-      return
+      const changed = await executions.updateOne(claim, { $set: { state: 'blocked', recovery } })
+      if (changed.modifiedCount) await jobs.updateOne({ _id: jobId }, { $set: { status: 'failed', retryable: false, error: recovery.message, recovery, updatedAt: new Date(now()) } })
+      return changed.modifiedCount ? 'interrupted' : 'unchanged'
     }
-    if ((!row.secret || row.expiresAt?.getTime() <= now()) && !(row.state === 'running' && (row.leaseUntil?.getTime() || 0) > now())) {
+    if (!row.secret || row.expiresAt?.getTime() <= now()) {
       const recovery = { channel: row.channel || 'tokendance', canResume: false, action: 'review_request',
         message: '原任务恢复快照已过期或缺失，不能继续执行；请核对已有结果及调用记录。', expiresAt: row.expiresAt }
-      const changed = await executions.updateOne({ _id: jobId, state: row.state, instanceId: row.instanceId }, { $set: { state: 'blocked', recovery } })
-      if (changed.modifiedCount) await jobs.updateOne({ _id: jobId }, { $set: { status: 'failed', error: recovery.message, recovery, updatedAt: new Date(now()) } })
-      return
+      const changed = await executions.updateOne(claim, { $set: { state: 'blocked', recovery } })
+      if (changed.modifiedCount) await jobs.updateOne({ _id: jobId }, { $set: { status: 'failed', retryable: false, error: recovery.message, recovery, updatedAt: new Date(now()) } })
+      return changed.modifiedCount ? 'interrupted' : 'unchanged'
     }
-    if(row.secret&&service.cipher&&!(row.state==='running'&&(row.leaseUntil?.getTime()||0)>now())){
+    if(row.secret&&service.cipher){
       const snapshot=service.cipher.open(row.secret,jobId)
-      if(sourceProtocolMismatch(snapshot.task)){await blockSourceProtocol(snapshot.task).catch(error=>{if(error?.name!=='SourceProtocolVersionError')throw error});return}
+      if (sourceProtocolMismatch(snapshot.task)) {
+        try { await blockSourceProtocol(snapshot.task, claim) }
+        catch (error: any) {
+          if (error?.name === 'SourceProtocolVersionError') return 'interrupted'
+          throw error
+        }
+        return 'unchanged'
+      }
     }
-    if (row.state === 'blocked') return
-    if (row.state === 'queued' ? row.instanceId === instanceId : (row.leaseUntil?.getTime() || 0) > now()) return
+    if (row.state === 'blocked') return 'unchanged'
+    if (row.state === 'queued' && row.instanceId === instanceId) return 'unchanged'
     const uncertain = await steps.countDocuments({ jobId, state: { $in: ['running', 'unknown'] } })
     const neverStarted = row.admissionVersion === 1 && !row.startedAt && await steps.countDocuments({ jobId }) === 0
     const recovery = { channel: row.channel || 'tokendance', canResume: uncertain === 0, action: uncertain ? 'review_request' : 'resume',
@@ -275,8 +288,9 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
         : neverStarted ? '服务中断时原任务尚未开始；可继续原任务，无需重新提交。' : '服务曾中断，可从已保存步骤恢复。',
       ...(uncertain ? { requestState: 'unknown', billingStatus: 'unknown' }
         : neverStarted ? { requestState: 'not_sent', billingStatus: 'not_called', billingMessage: '此任务尚未发起模型调用。' } : {}), expiresAt: row.expiresAt }
-    const updated = await executions.updateOne({ _id: jobId, state: row.state, instanceId: row.instanceId, leaseUntil: row.leaseUntil }, { $set: { state: 'blocked', recovery } })
-    if (updated.modifiedCount) await jobs.updateOne({ _id: jobId }, { $set: { status: 'failed', error: recovery.message, recovery } })
+    const updated = await executions.updateOne(claim, { $set: { state: 'blocked', recovery } })
+    if (updated.modifiedCount) await jobs.updateOne({ _id: jobId }, { $set: { status: 'failed', retryable: false, error: recovery.message, recovery } })
+    return updated.modifiedCount ? 'interrupted' : 'unchanged'
   }
   return {
     plusManagedAvailable:()=>plusEnabled,
@@ -300,7 +314,8 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       if (!current?.stepId || !service.cipher) throw new Error('任务恢复服务未配置，不能安全提交该渠道任务。')
       if (JSON.stringify(value).length > 256000) throw new Error('渠道恢复元数据超限。')
       await acceptingData(current.task.body.userId)
-      await steps.updateOne({_id:current.stepId}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}})
+      const saved = await steps.updateOne({_id:current.stepId}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
+      if (!saved.matchedCount) throw new Error('渠道任务检查点已失效。')
     },
     async reconcileUser(userId: string) {
       if (!userId) return
@@ -320,7 +335,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     } },
     async resume(jobId: string, userId: string, enqueue: (task: any) => Promise<any>, customKeys?: string) {
       if(await db.collection('paperbanana_task_deletions').findOne({userId,jobId}))throw new TokenDanceError(409,'任务已彻底删除，无法恢复。')
-      await reconcile(jobId); await service.accepting(userId)
+      await service.accepting(userId); await reconcile(jobId, userId)
       const existing = await executions.findOne({ _id: jobId, userId })
       if (existing && existing.version !== version) throw new TokenDanceError(409, '原任务使用旧执行版本，成功步骤已保留；请核对原调用记录后处理，不能自动重放。', 'review_request', 0, true)
       if(existing?.secret&&service.cipher)await blockSourceProtocol(service.cipher.open(existing.secret,jobId).task)

@@ -2,7 +2,7 @@ import { assertRemoved } from './helpers/catalog-retirements.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import sharp from 'sharp'
-import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 import { refineControlsFor, refineInputIssue } from '../../../packages/api/src/refine-controls.js'
 
 async function upload(f: Awaited<ReturnType<typeof createRefineRuntime>>, bytes=f.image, owner='refine-owner') {

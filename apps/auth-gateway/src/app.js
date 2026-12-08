@@ -406,7 +406,7 @@ export function createApp({
           publicEndpoint: config.oss.publicEndpoint,
         });
         if (source.jobId) {
-          const sourceJob = await backend.call({ action: 'getJob', jobId: source.jobId }, context);
+          const sourceJob = await backend.call({ action: 'getJob', jobId: source.jobId }, context, jobReadOptions(principal));
           if (
             sourceJob.status < 200 ||
             sourceJob.status >= 300 ||
@@ -438,7 +438,7 @@ export function createApp({
 
       if (action === 'journalFigureExport') {
         const principal = await writePrincipal(config, auth, request, response, nowSeconds, randomBytes);
-        const result = await backend.call({action:'getJob',jobId:request.body.jobId},context);
+        const result = await backend.call({action:'getJob',jobId:request.body.jobId},context,jobReadOptions(principal));
         if (result.status < 200 || result.status >= 300 || Number(result.data?.code || 0) !== 0) return relay(response,result);
         if (!authorizeJobOwner(result.data?.job,principal)) return forbidden(response);
         return relay(response,await backend.call({action:'journalFigureExport',jobId:request.body.jobId,candidateId:request.body.candidateId,format:request.body.format,flattenWhite:request.body.flattenWhite,download:request.body.download,userId:principal.userId},context));
@@ -446,30 +446,20 @@ export function createApp({
 
       if (action === 'getJob') {
         const session = await auth.optionalSession(request);
-        const result = await backend.call(request.body, context);
-        if (
-          result.status < 200 ||
-          result.status >= 300 ||
-          Number(result.data?.code || 0) !== 0
-        ) {
-          return relay(response, result);
-        }
         const guest = readGuestIdentity({
           cookieHeader: request.get('cookie'),
           config: config.guestCookie,
           nowSeconds: nowSeconds(),
         });
         if (guest?.setCookie) response.append('Set-Cookie', guest.setCookie);
-        if (
-          !authorizeJobOwner(result.data?.job, {
-            userId: session?.user?.id,
-            email: session?.user?.email,
-            guestOwner: guest?.owner,
-            isAdmin: isAdminUser(config, session?.user),
-          })
-        ) {
-          return forbidden(response);
-        }
+        const principal = {
+          userId: session?.user?.id,
+          guestOwner: guest?.owner,
+          isAdmin: isAdminUser(config, session?.user),
+        };
+        if (!principal.userId && !principal.guestOwner) return forbidden(response);
+        const result = await backend.call({ action, jobId: request.body.jobId }, context, jobReadOptions(principal));
+        if (result.status >= 200 && result.status < 300 && !result.data?.code && !authorizeJobOwner(result.data?.job, principal)) return forbidden(response);
         return relay(response, result);
       }
 
@@ -566,6 +556,14 @@ function requestContext(request) {
 
 function safeHeader(value, maxLength) {
   return String(value || '').replace(/[\r\n]/g, '').trim().slice(0, maxLength);
+}
+
+function jobReadOptions({userId, guestOwner, isAdmin}) {
+  return {
+    ...(userId && userId !== guestOwner ? {authUserId: String(userId)} : {}),
+    ...(guestOwner ? {guestOwner} : {}),
+    ...(isAdmin ? {adminAction: true, adminUserId: String(userId)} : {}),
+  };
 }
 
 async function writePrincipal(config, auth, request, response, nowSeconds, randomBytes) {

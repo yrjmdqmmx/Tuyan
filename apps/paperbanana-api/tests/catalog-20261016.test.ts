@@ -2,7 +2,7 @@ import { assertCatalogDelta, assertSurvivingDefaults } from './helpers/catalog-r
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 import { compileThinkingSelection, applyThinkingSnapshot } from '../../../packages/api/src/thinking.js'
 import { callExtendedImageChannel, buildAuditedRunwareImage } from '../../../packages/api/src/image-channel-adapters.js'
 import { channelSchemaAccepts } from '../../../packages/api/src/audited-channel-contracts.js'

@@ -201,10 +201,10 @@ async def render_payload(payload, request=None):
             folder = Path(temporary)
             safe_request = dict(payload)
             if "file" in payload:
-                suffix, raw = mesh_bytes(payload["file"])
+                file = safe_request.pop("file")
+                suffix, raw = file if isinstance(file, tuple) else mesh_bytes(file)
                 mesh = folder / ("input" + suffix)
                 mesh.write_bytes(raw)
-                safe_request.pop("file")
                 safe_request["_mesh"] = str(mesh)
             (folder / "request.json").write_text(
                 json.dumps(safe_request, ensure_ascii=True)
@@ -294,7 +294,8 @@ async def render(request: Request):
                 "invalid_json",
                 "Request must contain strict JSON without duplicate properties or nonfinite numbers.",
             )
-        validate(payload)
+        del content
+        payload = validate(payload)
         result = await render_payload(payload, request)
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
     except InvalidInput as exc:

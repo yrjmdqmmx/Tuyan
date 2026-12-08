@@ -30,6 +30,7 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
   const connections = db.collection<any>('paperbanana_tokendance_connections')
   const flows = db.collection<any>('paperbanana_tokendance_flows')
   const payments = db.collection<any>('paperbanana_tokendance_payments')
+  const paymentKeys = db.collection<any>('paperbanana_tokendance_payment_keys')
   const callback = new URL(callbackUrl)
   if (callback.origin !== 'https://tuyansci.cn' && callback.origin !== new URL(TOKENDANCE_APP_URL).origin && !['localhost', '127.0.0.1'].includes(callback.hostname)) throw new Error('观猹 TokenDance callback must be first party or explicit local test URL')
   if (callback.hash || callback.username || callback.password) throw new Error('Invalid TokenDance callback URL')
@@ -97,13 +98,30 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
       throw new TokenDanceError(502, '授权未完成，请重新授权。', 'reauthorize_api_key')
     }
   }
-  function validateSession(session: any, expectedAmount: number, expectedId?: string) {
-    if (!session || typeof session.id !== 'string' || !idPattern.test(session.id) || (expectedId && session.id !== expectedId) || session.amount !== expectedAmount || !['pending', 'paid', 'failed', 'closed', 'refunded'].includes(session.status) || !Number.isSafeInteger(session.expired_at) || session.expired_at <= 0 || !Number.isSafeInteger(session.created_at) || session.created_at <= 0) throw new TokenDanceError(502, '支付状态格式无效，请核对观猹 TokenDance 订单。', 'review_request', 0, true)
+  function validateSession(session: any, expectedAmount: number, expectedId?: string): Record<string, any> {
+    if (!session || typeof session.id !== 'string' || !idPattern.test(session.id) || (expectedId && session.id !== expectedId) || session.amount !== expectedAmount || !['pending', 'paid', 'failed', 'closed', 'expired', 'refunded'].includes(session.status) || !Number.isSafeInteger(session.expired_at) || session.expired_at <= 0 || !Number.isSafeInteger(session.created_at) || session.created_at <= 0) throw new TokenDanceError(502, '支付状态格式无效，请核对观猹 TokenDance 订单。', 'review_request', 0, true)
     if (session.status_url !== `${TOKENDANCE_ORIGIN}/portal/api/v1/payment/sessions/${session.id}`) throw new TokenDanceError(502, '支付查询地址无效。', 'review_request', 0, true)
     if (session.payment_url && !/^https:\/\//.test(session.payment_url)) throw new TokenDanceError(502, '支付二维码内容无效。')
     if (session.alipay_url && !/^alipays:\/\/platformapi\/startapp\?/.test(session.alipay_url)) throw new TokenDanceError(502, '支付宝地址无效。')
     if (session.status === 'paid' && !Number.isSafeInteger(session.paid_at)) throw new TokenDanceError(502, '支付到账时间尚未确认。')
-    return session
+    const status = session.status === 'pending' && session.expired_at * 1000 <= now() ? 'expired' : session.status
+    return { ...publicSession(session), status, status_url: session.status_url }
+  }
+  // Checkout links are short-lived bearer material. Keep only status, amount,
+  // timestamps and the upstream ID on the durable attempt.
+  function orderEvidence(session: Record<string, any>) {
+    const { payment_url, alipay_url, ...evidence } = publicSession(session)
+    return { ...evidence, status_url: session.status_url }
+  }
+  async function capturedKey(row: any) {
+    const captured = await paymentKeys.findOne({ _id: row._id, userId: row.userId, expiresAt: { $gt: new Date(now()) } })
+    return captured?.legacyKeyId && captured.legacyKeyId !== row.legacyKeyId ? null : captured
+  }
+  async function visibleSession(row: any) {
+    if (row.state !== 'pending') return publicSession(row.session)
+    if (row.session.expired_at * 1000 <= now()) return publicSession({ ...row.session, status: 'expired' })
+    const checkout = await capturedKey(row)
+    return publicSession({ ...row.session, ...checkout?.links })
   }
   async function createPayment(userId: string, value: unknown, attemptId: unknown) {
     const amount = tokenDanceAmount(value)
@@ -112,38 +130,64 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
     const existing = await payments.findOne({ _id: id })
     if (existing) {
       if (existing.amount !== amount) throw new TokenDanceError(409, '支付请求编号与金额不匹配。')
-      if (existing.session) return { session: publicSession(existing.session), attemptId }
+      if (existing.session) return { session: await visibleSession(existing), attemptId }
       throw new TokenDanceError(409, '支付创建结果尚未确认，请在观猹 TokenDance 核对订单后再操作。', 'review_request', 0, true)
     }
-    await payments.updateMany({ userId, active: true, expiresAt: { $lte: new Date(now()) } }, { $set: { active: false } })
-    const pending = await payments.countDocuments({ userId, active: true, expiresAt: { $gt: new Date(now()) } })
+    await payments.updateMany(
+      { userId, state: 'pending', 'session.expired_at': { $lte: Math.floor(now() / 1000) } },
+      { $set: { active: false, state: 'expired', 'session.status': 'expired' } },
+    )
+    const pending = await payments.findOne({ userId, $or: [{ active: true }, { state: { $in: ['creating', 'unknown'] } }] })
     if (pending) throw new TokenDanceError(409, '已有待支付或待核对的订单，请先查看充值记录。')
-    try { await payments.insertOne({ _id: id, userId, amount, active: true, state: 'creating', createdAt: new Date(now()), expiresAt: new Date(now() + 86400_000), secret: cipher!.seal({ key }, id) }) }
+    try { await payments.insertOne({ _id: id, userId, amount, active: true, state: 'creating', createdAt: new Date(now()) }) }
     catch { throw new TokenDanceError(409, '该支付请求正在处理。') }
+    const checkAccount = async () => {
+      try { await accepting(userId) }
+      catch (error) {
+        // Account erasure may have completed between the credential read and
+        // this insert. Do not leave a new attempt behind its deletion fence.
+        if (error instanceof TokenDanceError && error.status === 409) await payments.deleteOne({ _id: id, userId, state: 'creating' })
+        throw error
+      }
+    }
     try {
-      await accepting(userId)
+      await paymentKeys.insertOne({ _id: id, userId, expiresAt: new Date(now() + 86400_000), secret: cipher!.seal({ key }, id) })
+      await checkAccount()
       if (!(await connections.findOne({ _id: userId, version }))) throw new TokenDanceError(401, '连接已变更，请重新操作。', 'reauthorize_api_key')
       const data = await request('/portal/api/v1/payment/sessions', key, { amount })
-      await accepting(userId)
+      await checkAccount()
       const session = validateSession(data.session, amount)
-      await payments.updateOne({ _id: id }, { $set: { session, state: session.status, active: session.status === 'pending' && session.expired_at * 1000 > now() } })
+      if (session.status === 'pending') {
+        const links = { payment_url: session.payment_url, alipay_url: session.alipay_url }
+        await paymentKeys.updateOne({ _id: id }, { $set: { links } })
+      }
+      await payments.updateOne({ _id: id }, { $set: { session: orderEvidence(session), state: session.status, active: session.status === 'pending' } })
       return { session: publicSession(session), attemptId }
     } catch (error) {
       // A malformed 2xx reply or a failed DB write can still mean the order was
       // created upstream. Only an explicit non-5xx rejection allows a new POST.
       const uncertain = !(error instanceof TokenDanceError) || error.uncertain || error.status >= 500
-      await payments.updateOne({ _id: id }, { $set: { state: uncertain ? 'unknown' : 'failed', active: uncertain }, $unset: { secret: '' } })
+      await paymentKeys.deleteOne({ _id: id })
+      await payments.updateOne({ _id: id, state: 'creating' }, { $set: { state: uncertain ? 'unknown' : 'failed', active: uncertain } })
       throw error
     }
   }
   async function paymentStatus(userId: string, attemptId: unknown) {
     enabled(); await accepting(userId)
     const id = userId + ':' + String(attemptId || '')
-    const row = await payments.findOne({ _id: id, userId })
-    if (!row?.session) throw new TokenDanceError(404, '未找到可查询的充值订单。')
-    const poll = await payments.updateOne({ _id: id, userId, $or: [{ checkedAt: { $exists: false } }, { checkedAt: { $lte: new Date(now() - 3000) } }] }, { $set: { checkedAt: new Date(now()) } })
-    if (!poll.modifiedCount) return { session: publicSession(row.session), attemptId }
-    const { key } = row.secret ? cipher!.open(row.secret, id) : await credential(userId)
+    async function latest() {
+      const row = await payments.findOne({ _id: id, userId })
+      if (!row?.session) throw new TokenDanceError(404, '未找到可查询的充值订单。')
+      return { session: await visibleSession(row), attemptId }
+    }
+    const checkedAt = new Date(now())
+    const row = await payments.findOneAndUpdate(
+      { _id: id, userId, session: { $exists: true }, $or: [{ checkedAt: { $exists: false } }, { checkedAt: { $lte: new Date(now() - 3000) } }] },
+      { $set: { checkedAt }, $inc: { queryVersion: 1 } }, { returnDocument: 'after' },
+    )
+    if (!row) return latest()
+    const captured = await capturedKey(row)
+    const { key } = captured ? cipher!.open(captured.secret, id) : await credential(userId)
     // Never accept a status URL from a client or append their arbitrary path.
     const path = new URL(row.session.status_url).pathname
     let data
@@ -157,14 +201,77 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
       data = await request(path, current.key)
     }
     if (!data.session?.id || typeof data.session.status !== 'string') throw new TokenDanceError(502, '支付状态尚未确认。')
-    const session = validateSession({ ...row.session, ...data.session }, row.amount, row.session.id)
-    await payments.updateOne({ _id: id, userId }, { $set: { session, state: session.status, active: session.status === 'pending' && session.expired_at * 1000 > now(), checkedAt: new Date(now()) } })
+    const session = validateSession({ ...row.session, ...captured?.links, ...data.session }, row.amount, row.session.id)
+    // A locally expired QR code can still settle upstream. A confirmed final
+    // state can only advance from paid to refunded, never back to pending.
+    const predecessors = {
+      pending: ['pending'], expired: ['pending', 'expired'], closed: ['pending', 'expired', 'closed'],
+      failed: ['pending', 'expired', 'failed'], paid: ['pending', 'expired', 'paid'],
+      refunded: ['pending', 'expired', 'paid', 'refunded'],
+    }[String(session.status)]!
+    const state = session.status
+    const strictPredecessors = predecessors.filter(prev => prev !== state)
+    // Strictly monotonic forward transitions (e.g. pending -> paid) must succeed
+    // even if a newer poll started and failed; same-state refreshes stay fenced.
+    const stateFilter = strictPredecessors.length
+      ? { $or: [{ state: { $in: strictPredecessors } }, { state, queryVersion: row.queryVersion }] }
+      : { state, queryVersion: row.queryVersion }
+    const updated = await payments.updateOne(
+      { _id: id, userId, ...stateFilter },
+      { $set: { session: orderEvidence(session), state, active: state === 'pending' } },
+    )
+    if (!updated.matchedCount) return latest()
+    if (state === 'pending' && captured && (data.session.payment_url || data.session.alipay_url)) {
+      // A poll may refresh a checkout link. Fence this short-lived projection
+      // as well, without recreating a disconnected or expired key.
+      await paymentKeys.updateOne({
+        _id: id, userId,
+        $or: [{ linksVersion: { $exists: false } }, { linksVersion: { $lt: row.queryVersion } }],
+      }, { $set: { linksVersion: row.queryVersion, links: { payment_url: session.payment_url, alipay_url: session.alipay_url } } })
+    }
     return { session: publicSession(session), attemptId }
+  }
+  async function migrateLegacyAttempts() {
+    // Stop the original TTL monitor before inspecting live orders. Fresh
+    // databases and concurrent starters may already lack this index.
+    try {
+      await payments.dropIndex('expiresAt_1')
+    } catch (error: any) {
+      if (error.code !== 26 && error.code !== 27) throw error
+    }
+    for (;;) {
+      const batch = await payments.find({ expiresAt: { $exists: true } }).limit(100).toArray()
+      if (!batch.length) return
+      for (const row of batch) {
+        const canTransfer = row.expiresAt > new Date(now()) && !['unknown', 'creating'].includes(row.state)
+        const legacyKeyId = canTransfer ? row.secret?.iv : undefined
+        // Copy before detaching the old ciphertext, preserving its original
+        // expiry. The IV fences an overlapping disconnect or second migration.
+        if (legacyKeyId) {
+          const links = { payment_url: row.session?.payment_url, alipay_url: row.session?.alipay_url }
+          await paymentKeys.updateOne({ _id: row._id }, { $setOnInsert: {
+            userId: row.userId, secret: row.secret, expiresAt: row.expiresAt, legacyKeyId, links,
+          } }, { upsert: true })
+        }
+        const moved = await payments.updateOne({
+          _id: row._id, expiresAt: row.expiresAt, state: row.state, checkedAt: row.checkedAt ?? null,
+          ...(legacyKeyId ? { 'secret.iv': legacyKeyId } : {}),
+        }, {
+          $unset: { secret: '', expiresAt: '' },
+          $set: { ...(legacyKeyId ? { legacyKeyId } : {}), ...(row.session ? { session: orderEvidence(row.session) } : {}) },
+        })
+        if (legacyKeyId && !moved.matchedCount) {
+          const stillGranted = await payments.findOne({ _id: row._id, $or: [{legacyKeyId}, {'secret.iv':legacyKeyId}] })
+          if (!stillGranted) await paymentKeys.deleteOne({ _id: row._id, legacyKeyId })
+        }
+      }
+    }
   }
   async function remove(userId: string) {
     await flows.updateMany({ userId }, { $set: { status: 'cancelled' }, $unset: { secret: '' } })
     await connections.deleteOne({ _id: userId })
-    await payments.updateMany({ userId }, { $unset: { secret: '' } })
+    await payments.updateMany({ userId }, { $unset: { secret: '', legacyKeyId: '' } })
+    await paymentKeys.deleteMany({ userId })
   }
   return {
     cipher, credential, remove, accepting,
@@ -176,7 +283,9 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
     async ensureIndexes() {
       await flows.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
       await flows.createIndex({ userId: 1, createdAt: -1 })
-      await payments.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      await paymentKeys.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      await paymentKeys.createIndex({ userId: 1 })
+      await migrateLegacyAttempts()
       await payments.createIndex({ userId: 1, createdAt: -1 })
       await payments.createIndex({ userId: 1 }, { unique: true, partialFilterExpression: { active: true } })
     },
@@ -205,7 +314,14 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
         case 'tokenDanceBalance': return { code: 0, wallet: tokenDanceBalance(await request('/portal/api/v1/user/balance', (await credential(userId)).key)) }
         case 'tokenDancePaymentCreate': return { code: 0, ...await createPayment(userId, body.amount, body.attemptId) }
         case 'tokenDancePaymentStatus': return { code: 0, ...await paymentStatus(userId, body.attemptId) }
-        case 'tokenDancePayments': return { code: 0, payments: (await payments.find({ userId }).sort({ createdAt: -1 }).limit(10).toArray()).map(row => ({ attemptId: row._id.slice(userId.length + 1), amount: row.amount, state: row.state, createdAt: row.createdAt?.toISOString(), checkedAt: row.checkedAt?.toISOString(), ...(row.session ? { session: publicSession(row.session) } : {}) })) }
+        case 'tokenDancePayments': {
+          const rows = await payments.find({ userId }).sort({ createdAt: -1 }).limit(10).toArray()
+          return { code: 0, payments: await Promise.all(rows.map(async row => ({
+            attemptId: row._id.slice(userId.length + 1), amount: row.amount, state: row.state,
+            createdAt: row.createdAt?.toISOString(), checkedAt: row.checkedAt?.toISOString(),
+            ...(row.session ? { session: await visibleSession(row) } : {}),
+          }))) }
+        }
         default: throw new TokenDanceError(400, '不受支持的观猹 TokenDance 操作。')
       }
     },

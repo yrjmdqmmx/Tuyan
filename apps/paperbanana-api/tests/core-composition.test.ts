@@ -1,3 +1,4 @@
+import {installFixtureAssets} from './helpers/native-asset-fixture.js'
 import {CURATED_REFERENCES} from '../../../packages/figure-taxonomy/src/library.js'
 import {FIGURE_TYPES} from '../../../packages/figure-taxonomy/src/index.js'
 import assert from 'node:assert/strict'
@@ -87,6 +88,7 @@ type LegacyPolicyModule = {
   readStoredObject(bucket: Record<string, any>, key: string, maxBytes: number, label: string): Promise<Buffer>
   verifyUploadedReferenceObjects(images: Array<Record<string, unknown>>, bucket?: Record<string, unknown>): Promise<void>
   configureProviderWorkflow(hooks: any): void
+  configureAssetTransport(transport: Pick<import('../src/universal-transport.js').UniversalTransport, 'request'>): void
   configureRuntimeFetch(fetchImpl?: typeof fetch): void
   fetchWithRetry(url: string, options: RequestInit | undefined, label: string, attempts?: number): Promise<Response>
   callTextModel(provider: string, model: string, apiKey: string, system: string, user: string, images?: Array<Record<string, string>>, policy?: { attempts?: number; signal?: AbortSignal; region?: 'cn' | 'global'; bailian?: import('../../../packages/api/src/bailian-workspace.js').BailianWorkspace }): Promise<string>
@@ -4093,6 +4095,16 @@ const legacyBridgePath = path.resolve(packageRoot, 'src/core-entry.mjs')
 
 let legacyPromise: Promise<LegacyPolicyModule> | undefined
 
+function installBailianFixtureJournal(core: LegacyPolicyModule) {
+  let pending: unknown
+  core.configureProviderWorkflow({
+    active: () => true, pending: async () => pending, checkpoint: async (value: unknown) => { pending = value },
+    run: (_task: unknown, run: Function) => run(), scope: (_name: string, run: Function) => run(),
+    call: (_descriptor: unknown, run: Function) => { pending = undefined; return run() },
+    record: async () => {}, key: async (key: string) => key,
+  })
+}
+
 async function loadLegacy(): Promise<LegacyPolicyModule> {
   if (!legacyPromise) {
     legacyPromise = (async () => {
@@ -4207,7 +4219,9 @@ async function loadLegacy(): Promise<LegacyPolicyModule> {
       const bundlePath = path.join(directory, 'core-entry.mjs')
       try {
         await fs.promises.writeFile(bundlePath, result.outputFiles[0].contents)
-        return await import(pathToFileURL(bundlePath).href) as LegacyPolicyModule
+        const core = await import(pathToFileURL(bundlePath).href) as LegacyPolicyModule
+        installFixtureAssets(core)
+        return core
       } finally {
         await fs.promises.rm(directory, { recursive: true, force: true })
       }
@@ -6235,6 +6249,7 @@ test('catalog repair: every native image model dispatches generation or edit wit
   const nativeFixtureBase64 = nativeFixturePng.toString('base64')
   const source = `data:image/png;base64,${nativeFixtureBase64}`
   let current: any
+  installBailianFixtureJournal(legacy)
   let editing = false
   let submissions = 0
   legacy.configureRuntimeFetch(async (input, init) => {
@@ -6310,6 +6325,7 @@ test('catalog repair: every native image model dispatches generation or edit wit
 
 test('catalog repair: Bailian tasks poll without resubmission and fail on terminal states or missing images', async () => {
   const legacy = await loadLegacy()
+  installBailianFixtureJournal(legacy)
   try {
     let index = 0
     legacy.configureRuntimeFetch(async (_url, init) => {
@@ -6337,6 +6353,7 @@ test('catalog repair: Bailian tasks poll without resubmission and fail on termin
 
 test('catalog repair: Vidu families use documented pixel tables and keep unsupported tiers closed', async () => {
   const legacy = await loadLegacy()
+  installBailianFixtureJournal(legacy)
   const bodies: any[] = []
   legacy.configureRuntimeFetch(async (input, init) => {
     if (init?.method === 'POST') { bodies.push(JSON.parse(String(init.body))); return Response.json({ output: { task_id: 'fixture-task' } }) }

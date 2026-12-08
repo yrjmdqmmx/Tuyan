@@ -626,7 +626,9 @@ test('getJob allows a matching guest owner and rejects missing or mismatched own
 
     job = { id: 'job-1', userId: owner };
     assert.equal((await post(baseUrl, { action: 'getJob', jobId: 'job-1' }, { cookie })).status, 200);
+    assert.deepEqual(backend.calls.at(-1).options,{guestOwner:owner});
     assert.equal((await post(baseUrl, { action: 'getJob', jobId: 'job-1' })).status, 403);
+    assert.equal(backend.calls.length,2);
 
     job = { id: 'job-1' };
     assert.equal((await post(baseUrl, { action: 'getJob', jobId: 'job-1' }, { cookie })).status, 403);
@@ -641,11 +643,13 @@ test('getJob rejects historical email-only ownership and accepts immutable-id ad
       (await post(baseUrl, { action: 'getJob' }, { 'x-test-session': 'new-id|OLD@example.com' })).status,
       403,
     );
+    assert.deepEqual(backend.calls.at(-1).options,{authUserId:'new-id'});
     job = {};
     assert.equal(
       (await post(baseUrl, { action: 'getJob' }, { 'x-test-session': 'admin-id|admin@example.com' })).status,
       200,
     );
+    assert.deepEqual(backend.calls.at(-1).options,{authUserId:'admin-id',adminUserId:'admin-id',adminAction:true});
   });
 });
 

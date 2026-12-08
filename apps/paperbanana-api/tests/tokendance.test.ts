@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { memoryDb } from '../../../test-support/memory-db.mjs'
-import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
+import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 import { assertRemoved } from './helpers/catalog-retirements.js'
 import { createTokenDanceService, tokenDanceCipher } from '../src/tokendance-service.js'
 import { createProviderWorkflow } from '../src/provider-workflow.js'
@@ -79,8 +79,10 @@ test('streaming decodes split Chinese text, records actual model, never retries 
   assert.equal(calls, 1)
 })
 
-function fixture(statusResponse?: (authorization: string) => Response | undefined) {
+function fixture(statusResponse?: (authorization: string) => Response | Promise<Response> | undefined) {
   const db = memoryDb(), calls: any[] = []
+  // The in-memory collection has no Mongo TTL monitor.
+  Object.assign(db.collection('paperbanana_tokendance_payments'), { async dropIndex() {} })
   let time = Date.now(), paid = false, lostPayment = false, nextKey = 'fixture-user-key'
   const service = createTokenDanceService({ db: db as any, secret, now: () => time, fetcher: (async (url: any, init: any) => {
     calls.push({ url: String(url), init })
@@ -146,6 +148,95 @@ test('payment units, local idempotency, owner isolation, authoritative paid stat
   const count = f.calls.length
   await assert.rejects(f.request('tokenDancePaymentCreate', { ...body, attemptId: 'attempt-fixture-0002' }))
   assert.equal(f.calls.length, count)
+})
+
+test('late polls and later stale upstream observations cannot roll back a settled order', async () => {
+  const started = Promise.withResolvers<void>(), delayed = Promise.withResolvers<Response>()
+  let polls = 0
+  const f = fixture(() => {
+    if (++polls === 1) { started.resolve(); return delayed.promise }
+    return Response.json({session: {id:'order-fixture',status:polls === 2 ? 'paid' : polls === 3 ? 'refunded' : 'pending',paid_at:100}})
+  })
+  const flow = await f.request('tokenDanceAuthorize')
+  await f.request('tokenDanceExchange', {state:flow.state, code:'fixture'})
+  const body = {amount:10, attemptId:'delayed-order-0001'}
+  await f.request('tokenDancePaymentCreate', body)
+  const slow = f.request('tokenDancePaymentStatus', body)
+  await started.promise
+  f.advance(3001)
+  assert.equal((await f.request('tokenDancePaymentStatus', body)).session.status, 'paid')
+  delayed.resolve(Response.json({session:{id:'order-fixture',status:'pending'}}))
+  assert.equal((await slow).session.status, 'paid')
+  f.advance(3001)
+  assert.equal((await f.request('tokenDancePaymentStatus', body)).session.status, 'refunded')
+  f.advance(3001)
+  assert.equal((await f.request('tokenDancePaymentStatus', body)).session.status, 'refunded')
+})
+
+test('confirmed settlement from an earlier poll is preserved even when a newer overlapping poll fails', async () => {
+  let releaseFirst!: () => void
+  let polls = 0
+  const f = fixture(async () => {
+    polls++
+    if (polls === 1) {
+      await new Promise<void>(resolve => { releaseFirst = resolve })
+      return Response.json({session:{id:'order-fixture', status:'paid', paid_at:1770000100}})
+    }
+    return new Response('upstream unavailable', {status:503})
+  })
+  const flow = await f.request('tokenDanceAuthorize')
+  await f.request('tokenDanceExchange', {state:flow.state, code:'fixture'})
+  const body = {amount:10, attemptId:'overlap-fail-0001'}
+  await f.request('tokenDancePaymentCreate', body)
+  const first = f.request('tokenDancePaymentStatus', body)
+  await new Promise(resolve => setTimeout(resolve, 10))
+  f.advance(3001)
+  await assert.rejects(f.request('tokenDancePaymentStatus', body))
+  releaseFirst()
+  const settled = await first
+  assert.equal(settled.session.status, 'paid')
+  const stored = await f.db.collection('paperbanana_tokendance_payments').findOne({userId:'user-one'})
+  assert.equal(stored.state, 'paid')
+  assert.equal(stored.active, false)
+})
+
+test('refreshed checkout links remain available only through the short-lived snapshot', async () => {
+  const paymentUrl = 'https://pay.example.com/refreshed'
+  const f = fixture(() => Response.json({session:{id:'order-fixture', status:'pending', payment_url:paymentUrl}}))
+  const flow = await f.request('tokenDanceAuthorize')
+  await f.request('tokenDanceExchange', {state:flow.state, code:'fixture'})
+  const body = {amount:10, attemptId:'refresh-links-0001'}
+  await f.request('tokenDancePaymentCreate', body)
+  await f.request('tokenDancePaymentStatus', body)
+  assert.equal((await f.request('tokenDancePayments')).payments[0].session.payment_url, paymentUrl)
+  const order = await f.db.collection('paperbanana_tokendance_payments').findOne({userId:'user-one'})
+  assert.equal(order.session.payment_url, undefined)
+  await f.service.remove('user-one')
+  assert.equal((await f.request('tokenDancePayments')).payments[0].session.payment_url, undefined)
+})
+
+test('unknown attempts survive credential TTL, legacy migration and disconnect until account erasure', async () => {
+  const f = fixture(), userId = 'user-one'
+  const flow = await f.request('tokenDanceAuthorize')
+  await f.request('tokenDanceExchange', {state:flow.state, code:'fixture'})
+  f.losePayment()
+  const body = {amount:10, attemptId:'unknown-order-0001'}
+  await assert.rejects(f.request('tokenDancePaymentCreate', body))
+  const orders = f.db.collection('paperbanana_tokendance_payments')
+  await orders.updateOne({userId}, {$set:{active:false, expiresAt:new Date(f.now()+86400000), secret:'legacy-ciphertext'}})
+  await f.service.ensureIndexes()
+  f.advance(86400001)
+  assert.equal((await orders.deleteMany({expiresAt:{$lte:new Date(f.now())}})).deletedCount, 0)
+  const row = await orders.findOne({userId})
+  assert.equal(row.state,'unknown')
+  assert.equal(row.secret, undefined)
+  await assert.rejects(f.request('tokenDancePaymentCreate', {...body, attemptId:'unknown-order-0002'}))
+  assert.equal(f.calls.filter(call => call.url.endsWith('/payment/sessions')).length, 1)
+  await f.service.remove(userId)
+  assert.equal((await f.request('tokenDancePayments')).payments[0].state,'unknown')
+  await f.service.eraseUserData(userId)
+  assert.equal(await orders.countDocuments({userId}),0)
+  assert.equal(await f.db.collection('paperbanana_tokendance_payment_keys').countDocuments({userId}),0)
 })
 
 test('task recovery reuses paid steps across service restart and rejects foreign resume and ambiguous calls', async () => {

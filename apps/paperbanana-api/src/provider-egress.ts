@@ -8,27 +8,12 @@ import {
 import type { BodyInit as UndiciBodyInit } from 'undici'
 
 import type { ServiceConfig } from './config.js'
-import { DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS } from './provider-route-policy.js'
+import { DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS, isOfficialEgressHost } from './provider-route-policy.js'
 
 export const PROVIDER_EGRESS_UNAVAILABLE_MESSAGE = '海外模型出口暂不可用，请稍后重试。'
 
 type ProviderEgressConfig = ServiceConfig['providerEgress']
 type CompatibleRequest = string | URL | globalThis.Request | UndiciRequest
-
-const targetHosts = new Set([
-  'bedrock-runtime.us-east-1.amazonaws.com', 'bedrock-runtime.us-east-2.amazonaws.com', 'bedrock-runtime.us-west-2.amazonaws.com',
-  'api.openai.com',
-  'api.anthropic.com',
-  'api.x.ai',
-  'external.api.recraft.ai',
-  'api.bfl.ai', 'api.eu.bfl.ai', 'api.us.bfl.ai',
-  'api.stability.ai', 'api.ideogram.ai', 'api.minimax.io', 'api.mistral.ai',
-  'api.together.ai', 'api.fireworks.ai', 'queue.fal.run', 'api.fal.ai', 'runware.ai', 'api.replicate.com', 'api.runware.ai', 'api.novita.ai',
-  'generativelanguage.googleapis.com',
-  'openrouter.ai',
-  'tokendance.space',
-  'ark.cn-beijing.volces.com',
-])
 
 function unavailableError(): Error & { code: string } {
   const error = new Error(PROVIDER_EGRESS_UNAVAILABLE_MESSAGE) as Error & { code: string }
@@ -69,9 +54,7 @@ function normalizedTargetOrigin(origin: string | URL | undefined, directHosts: r
   if (url.protocol === 'https:' && (!url.port || url.port === '443')
     && DIRECT_ELIGIBLE_HOSTS.includes(hostname)
     && directHosts.includes(hostname)) return false
-  // Azure resource names vary. Classify them for REQUIRED proxy routing only;
-  // the proxy still requires an operator-added exact resource hostname ACL. No wildcard egress grant.
-  return targetHosts.has(hostname) || /^[a-z0-9][a-z0-9-]{1,62}\.(?:openai\.azure\.com|services\.ai\.azure\.com)$/.test(hostname) || /^api\.[a-z0-9.-]+\.bfl\.ai$/.test(hostname)
+  return isOfficialEgressHost(hostname)
 }
 
 function usesHongKong(origin: string | URL | undefined, hosts: readonly string[]): boolean {

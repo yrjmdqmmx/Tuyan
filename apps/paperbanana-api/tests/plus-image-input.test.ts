@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
+import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 test('Qwen 3.0 edit sends the exact source bytes inline and rejects bad dimensions before dispatch',async()=>{
  const r:any=await createRefineRuntime();try{
   const source=await sharp({create:{width:512,height:512,channels:4,background:{r:10,g:30,b:80,alpha:0.5}}}).png().toBuffer();let calls=0;

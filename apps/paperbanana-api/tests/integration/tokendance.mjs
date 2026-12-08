@@ -13,6 +13,10 @@ let client = new MongoClient(uri), paymentPosts = 0
 const fetcher = async (url, init) => {
   assert.equal(init.headers['X-App-URL'], TOKENDANCE_APP_URL)
   if (url.endsWith('/auth/keys')) return Response.json({ key: 'fixture-user-key' })
+  if (url.endsWith('/payment/sessions/legacy-order') && init.method === 'GET') {
+    assert.equal(init.headers.Authorization, 'Bearer fixture-original-order-key')
+    return Response.json({ session: { id: 'legacy-order', status: 'paid', paid_at: Math.floor(Date.now() / 1000) } })
+  }
   if (url.endsWith('/payment/sessions') && init.method === 'POST') {
     paymentPosts++
     return Response.json({ session: { id: 'fixture-order', amount: 10, status: 'pending', created_at: Math.floor(Date.now() / 1000), expired_at: Math.floor(Date.now() / 1000) + 600, status_url: 'https://tokendance.space/portal/api/v1/payment/sessions/fixture-order', payment_url: 'https://pay.example.com/fixture', alipay_url: 'alipays://platformapi/startapp?appId=fixture' } })
@@ -24,7 +28,28 @@ try {
   let db = client.db(database)
   let service = createTokenDanceService({ db, secret, fetcher })
   let workflow = createProviderWorkflow({ db, service })
+  const orders = db.collection('paperbanana_tokendance_payments')
+  const keys = db.collection('paperbanana_tokendance_payment_keys')
+  const legacyId = 'legacy-owner:legacy-attempt-001'
+  const expiry = new Date(Date.now() + 3_600_000)
+  const legacySession = { id: 'legacy-order', amount: 10, status: 'pending', created_at: Math.floor(Date.now() / 1000),
+    expired_at: Math.floor(expiry.getTime() / 1000), payment_url: 'https://pay.example.com/legacy',
+    status_url: 'https://tokendance.space/portal/api/v1/payment/sessions/legacy-order', unused_upstream_field:'not-order-evidence' }
+  await orders.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+  await orders.insertOne({ _id: legacyId, userId: 'legacy-owner', amount: 10, state: 'pending', active: true,
+    session: legacySession, expiresAt: expiry, secret: service.cipher.seal({ key: 'fixture-original-order-key' }, legacyId) })
   await service.ensureIndexes(); await workflow.ensureIndexes()
+  assert.equal((await orders.indexes()).some(index => index.expireAfterSeconds !== undefined), false)
+  const migrated = await orders.findOne({ _id: legacyId })
+  assert.equal(migrated.secret, undefined); assert.equal(migrated.expiresAt, undefined)
+  assert.equal(migrated.session.payment_url, undefined)
+  assert.equal(migrated.session.unused_upstream_field, undefined)
+  assert.deepEqual((await keys.findOne({ _id: legacyId })).expiresAt, expiry)
+  const history = await service.handle({action:'tokenDancePayments'}, 'legacy-owner')
+  assert.equal(history.payments[0].session.payment_url, legacySession.payment_url)
+  const settled = await service.handle({action:'tokenDancePaymentStatus', attemptId:'legacy-attempt-001'}, 'legacy-owner')
+  assert.equal(settled.session.status, 'paid')
+  await service.eraseUserData('legacy-owner')
   const flow = await service.handle({ action: 'tokenDanceAuthorize' }, 'test-owner')
   await service.handle({ action: 'tokenDanceExchange', state: flow.state, code: 'fixture-code' }, 'test-owner')
   await assert.rejects(service.handle({ action: 'tokenDanceExchange', state: flow.state, code: 'fixture-code' }, 'test-owner'))
@@ -34,7 +59,9 @@ try {
   assert.equal(attempts.filter(row => row.status === 'fulfilled').length, 1); assert.equal(paymentPosts, 1)
   const indexes = await db.collection('paperbanana_tokendance_payments').listIndexes().toArray()
   assert.ok(indexes.some(row => row.unique && row.partialFilterExpression?.active === true))
-  assert.ok(indexes.some(row => row.expireAfterSeconds === 0))
+  const keyIndexes = await db.collection('paperbanana_tokendance_payment_keys').indexes()
+  assert.ok(keyIndexes.some(row => row.expireAfterSeconds === 0))
+  assert.equal(await db.collection('paperbanana_tokendance_payments').countDocuments({expiresAt: {$exists:true}}), 0)
 
   const task = { jobId: 'mongo-recovery', kind: 'create', body: { userId: 'test-owner', prompt: 'private-test-prompt' }, routeSecrets: { tokendance: 'fixture-user-key', openai: 'fixture-other-key' } }
   await db.collection('paperbanana_jobs').insertOne({ _id: task.jobId, userId: 'test-owner' })
@@ -80,7 +107,7 @@ try {
   assert.equal(await db.collection('paperbanana_provider_steps').countDocuments({ jobId: local.jobId, state: 'unknown' }), 0)
   await assert.rejects(workflow.resume(local.jobId, 'test-owner', () => assert.fail('invalid inputs must not be replayed')))
   await service.eraseUserData('test-owner'); await workflow.remove('test-owner')
-  for (const name of ['paperbanana_tokendance_connections', 'paperbanana_tokendance_flows', 'paperbanana_tokendance_payments', 'paperbanana_provider_executions', 'paperbanana_provider_steps', 'paperbanana_provider_step_chunks']) assert.equal(await db.collection(name).countDocuments({}), 0)
+  for (const name of ['paperbanana_tokendance_connections', 'paperbanana_tokendance_flows', 'paperbanana_tokendance_payments', 'paperbanana_tokendance_payment_keys', 'paperbanana_provider_executions', 'paperbanana_provider_steps', 'paperbanana_provider_step_chunks']) assert.equal(await db.collection(name).countDocuments({}), 0)
   console.log(JSON.stringify({ mongo: 'real isolated MongoDB', provider: 'fixtures only', passed: ['one-use exchange', 'encrypted storage', 'unique active order', 'TTL indexes', 'fresh-client nested-step recovery', 'concurrent resume CAS', 'retryAt gate before enqueue', 'local validation preserves checkpoints without unknown charge or replay', 'account erasure'], planned, rendered, paymentPosts }))
 } finally {
   await client.db(database).dropDatabase().catch(() => {})

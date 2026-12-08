@@ -1,9 +1,10 @@
-import type { MongoAdapter } from './mongo-adapter.js'
+import type { MongoAdapter, ReconcileExecution } from './mongo-adapter.js'
 import type { OssAdapter } from './oss-adapter.js'
 import type { CoreHandler, Readiness, ReadinessProbe, ServiceLogger } from './server.js'
 
 type RuntimeDependencies = {
   mongo: MongoAdapter
+  reconcileExecution: ReconcileExecution
   oss: OssAdapter
   providerEgress?: {
     snapshot(): 'ready' | 'degraded'
@@ -110,7 +111,7 @@ async function withinDeadline<T>(promise: Promise<T>, timeoutMs: number, label: 
 }
 
 export async function prepareRuntime({
-  mongo,
+  mongo, reconcileExecution,
   oss,
   providerEgress,
   configureServices,
@@ -140,13 +141,13 @@ export async function prepareRuntime({
   let handler: CoreHandler
   try {
     await mongo.connect()
-    const reconciledJobs = await mongo.reconcileInterruptedJobs()
-    logger.info('startup reconciliation completed', { reconciledJobs })
     await withinDeadline(
       Promise.all([mongo.probe(), oss.probe()]),
       readinessProbeTimeoutMs,
       'Startup dependency readiness probe',
     )
+    const reconciledJobs = await mongo.reconcileInterruptedJobs(reconcileExecution)
+    logger.info('startup reconciliation completed', { reconciledJobs })
     configureServices({ mongo, storage: oss })
     handler = await loadHandler()
   } catch (error) {
