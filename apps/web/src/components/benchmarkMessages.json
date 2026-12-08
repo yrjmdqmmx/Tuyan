@@ -670,5 +670,10 @@
   "此型号的 Agent 提示词改写不支持带图编辑，请使用 Direct 模式。": "Agent prompt rewriting does not support image editing for this model. Use Direct mode.",
   "渠道已公告此型号下线，不再补充其思考设置。": "The provider has announced retirement of this model; no new thinking controls will be added.",
   "最少思考": "Minimal reasoning",
-  "“最少思考”会省略思考块，不代表完全关闭思考。": "Minimal reasoning omits the thinking chunk; it does not mean reasoning is completely disabled."
+  "“最少思考”会省略思考块，不代表完全关闭思考。": "Minimal reasoning omits the thinking chunk; it does not mean reasoning is completely disabled.",
+  "综合排名": "Overall ranking",
+  "评估方法": "Methodology",
+  "科研绘图排行榜": "Scientific figure leaderboard",
+  "排行榜页面": "Leaderboard pages",
+  "正在加载排行榜…": "Loading leaderboard…"
 }

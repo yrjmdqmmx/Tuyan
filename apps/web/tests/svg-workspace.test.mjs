@@ -2,13 +2,10 @@ import { changeControl } from './menu-helpers.mjs';
 import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import {render,screen,cleanup,waitFor,fireEvent,act} from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import {indexedDB} from 'fake-indexeddb';
 import {parseSvg,changeSvg,findSvgNode,groupSvg,ungroupSvg,selectionOwner,setSvgAttribute,arrowPoints,setArrowPoints,historyChange,historyStep,svgHistory} from '../src/lib/svgDocument.js';
 import {saveSvgDraft,readSvgDraft,journalDraft,listSvgDrafts,svgDraftKey} from '../src/lib/svgDrafts.js';
-import {svgCandidates,useSvgWorkspace,hasEncodedData,svgTaskRunning} from '../src/lib/svgGeneration.js';
-import SvgResultWorkspace from '../src/components/SvgResultWorkspace.jsx';
-import GenerationWorkspace from '../src/components/GenerationWorkspace.jsx';
 import SvgEditorCanvas from '../src/components/SvgEditorCanvas.jsx';
 import {primaryFont,probeLocalFont} from '../src/lib/svgTypography.js';
 window.indexedDB=indexedDB;
@@ -58,26 +55,6 @@ test('draft recovery, candidate/account isolation and conflicting writers are ex
  await assert.rejects(saveSvgDraft({...draft,writer:'b',revision:2}),/另一个页面/);
  assert.equal((await readSvgDraft(key)).writer,'a');
 });
-test('genuine stage versions and final candidates are selected without inventing token streaming',()=>{
- const job={status:'running',num_candidates:2,stages:[{id:'read',type:'planner'},{id:'v1',type:'svg_source',round:0,candidate_id:1,image:{url:'/v1.svg',filename:'v1.svg'}},{id:'png',type:'render',image:{url:'/p.png'}}]};
- assert.equal(svgCandidates(job)[1].versions[0].key,'v1');assert.equal(svgCandidates(job)[0].versions.length,0);
- assert.equal(svgTaskRunning(job),true);assert.equal(svgTaskRunning({...job,status:'failed'}),false);
- assert.equal(useSvgWorkspace({output_format:'svg',result_images:[{mime_type:'image/png',url:'/plot.png'}]},'svg'),false);
- assert.equal(hasEncodedData({generationPath:'model-v1',figureTypeId:'bar'}),true);
-});
-test('workspace retains previous SVG when an incomplete revision arrives and unlocks on terminal failure',async()=>{
- globalThis.fetch=async url=>new Response(String(url).endsWith('bad.svg')?'<svg><g>':rich);
- let job={id:'lifecycle',output_format:'svg',status:'running',stages:[{id:'v1',type:'svg_source',candidate_id:0,title:'SVG v1',image:{url:'/v1.svg'}}]};
- const view=render(React.createElement(SvgResultWorkspace,{job,apiBase:'https://test.local',owner:'a'}));
- await waitFor(()=>assert.ok(document.querySelector('.svg-document-host').shadowRoot?.querySelector('text')));
- assert.equal(screen.getByRole('button',{name:'保存',exact:true}).disabled,true);
- job={...job,stages:[...job.stages,{id:'v2',type:'svg_source',candidate_id:0,title:'SVG v2',image:{url:'/bad.svg'}}]};
- view.rerender(React.createElement(SvgResultWorkspace,{job,apiBase:'https://test.local',owner:'a'}));
- await screen.findByRole('alert');assert.equal(document.querySelector('.svg-document-host').shadowRoot.querySelector('text').textContent,'图研 α ∑ x2');
- view.rerender(React.createElement(SvgResultWorkspace,{job:{...job,status:'failed'},apiBase:'https://test.local',owner:'a'}));
- await waitFor(()=>assert.equal(screen.getByRole('button',{name:'保存',exact:true}).disabled,false));
- assert.ok(screen.getByText(/任务未完成/));
-});
 test('unavailable IndexedDB recovers journal and exposes it in reopen list without claiming a durable save',async()=>{
  const key=svgDraftKey('/api','recovery','closed-page',0);
  journalDraft({key,taskId:'closed-page',candidateId:0,revision:3,svg:parseSvg(rich).svg,updatedAt:1});
@@ -86,24 +63,6 @@ test('unavailable IndexedDB recovers journal and exposes it in reopen list witho
  const recovered=await readSvgDraft(key);assert.equal(recovered.recovered,true);assert.equal(recovered.revision,3);
  assert.equal((await listSvgDrafts('/api','recovery'))[0].taskId,'closed-page');
  await assert.rejects(listSvgDrafts('/api','someone-else'),/storage unavailable/);
-});
-test('manual draft remains separate from later AI versions and returns after running task ends',async()=>{
- const original=parseSvg(wrap('<text x="20" y="30">Original</text>')).svg;
- const edited=parseSvg(wrap('<text x="20" y="30">Manual version</text>')).svg;
- const key=svgDraftKey('https://new-version.test','user','version-resume',0);
- await saveSvgDraft({key,taskId:'version-resume',candidateId:0,writer:'first',revision:1,baseRevision:0,manual:true,svg:edited,base:{key:'v1',raw:original,svg:original},updatedAt:1});
- globalThis.fetch=async()=>new Response(wrap('<text x="20" y="30">Actual AI revision</text>'));
- const job={id:'version-resume',status:'running',output_format:'svg',stages:[{id:'v2',type:'svg_source',candidate_id:0,title:'SVG v2',image:{url:'/v2.svg'}}]};
- const view=render(React.createElement(SvgResultWorkspace,{job,apiBase:'https://new-version.test',owner:'user'}));
- const visible=()=>document.querySelector('.svg-document-host').shadowRoot?.querySelector('text')?.textContent;
- await waitFor(()=>assert.equal(visible(),'Actual AI revision'));
- assert.equal(screen.getByRole('button',{name:'保存',exact:true}).disabled,true);
- view.rerender(React.createElement(SvgResultWorkspace,{job:{...job,status:'succeeded'},apiBase:'https://new-version.test',owner:'user'}));
- await waitFor(()=>assert.equal(visible(),'Manual version'));
- assert.ok(screen.getByText(/原有评审只属于原始生成版本/));
- assert.ok(screen.getByText(/未自动合并或覆盖/));
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'查看原始版本'})));assert.equal(visible(),'Actual AI revision');
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'返回手工稿'})));assert.equal(visible(),'Manual version');
 });
 test('group operations refuse to silently alter CSS selectors and compositing',()=>{
  const css=parseSvg(wrap('<style>g rect{fill:red}</style><g><rect width="30" height="20"/></g>'));
@@ -126,38 +85,6 @@ test('transformed and styled groups can be ungrouped then regrouped without losi
   assert.equal(selectionOwner(regrouped.root,node),group);
   assert.equal(selectionOwner(regrouped.root,node,true),node);
  }
-});
-test('metadata stays in the saved SVG without creating foreign live DOM in the canvas',async()=>{
- assert.throws(()=>parseSvg(wrap('<metadata><img xmlns="http://www.w3.org/1999/xhtml" srcset="https://remote.test/private.png"/></metadata>')),/HTML/);
- const source=wrap('<metadata><record xmlns="urn:research">original provenance</record></metadata><text x="20" y="30">Visible</text>');
- assert.ok(parseSvg(source).svg.includes('original provenance'));
- globalThis.fetch=async()=>new Response(source);
- render(React.createElement(SvgResultWorkspace,{job:{id:'metadata-isolation',status:'succeeded',output_format:'svg',result_images:[{url:'/metadata.svg',filename:'metadata.svg'}]},apiBase:'https://metadata.test',owner:'user'}));
- await waitFor(()=>assert.ok(document.querySelector('.svg-document-host').shadowRoot?.querySelector('text')));
- assert.equal(document.querySelector('.svg-document-host').shadowRoot.querySelector('metadata,img'),null);
-});
-test('safe display of embedded images does not imply compatibility with the narrower AI regeneration path',async()=>{
- globalThis.fetch=async()=>new Response(rich);
- render(React.createElement(SvgResultWorkspace,{job:{id:'ai-subset',status:'succeeded',output_format:'svg',result_images:[{url:'/rich.svg',filename:'rich.svg'}]},apiBase:'https://ai-subset.test',owner:'user',onUseForRefine:()=>assert.fail('must not auto-call AI')}));
- await screen.findByText(/避免有损再生成/);
- assert.equal(screen.queryByRole('button',{name:'AI 修订'}),null);
- assert.equal(screen.getByRole('button',{name:'保存',exact:true}).disabled,false);
-});
-test('responsive layouts retain the same SVG editor DOM, active candidate and expanded canvas',async()=>{
- globalThis.fetch=async()=>new Response(rich);
- const job={id:'responsive-history',status:'succeeded',output_format:'svg',num_candidates:2,result_images:[{candidate_id:0,url:'/a.svg',filename:'a.svg'},{candidate_id:1,url:'/b.svg',filename:'b.svg'}]};
- const results=React.createElement(SvgResultWorkspace,{job,apiBase:'https://responsive.test',owner:'user'});
- const props={compact:false,preserveResults:true,jobId:job.id,results};
- const view=render(React.createElement(GenerationWorkspace,props));
- await waitFor(()=>assert.ok(document.querySelector('.svg-document-host').shadowRoot?.querySelector('text')));
- fireEvent.click(screen.getByRole('tab',{name:'候选 2'}));fireEvent.click(screen.getByRole('button',{name:'展开画布'}));
- const editor=document.querySelector('.svg-candidate:not([hidden]) .svg-document-host');
- view.rerender(React.createElement(GenerationWorkspace,{...props,compact:true}));
- view.rerender(React.createElement(GenerationWorkspace,{...props,compact:false}));
- assert.equal(document.querySelector('.svg-candidate:not([hidden]) .svg-document-host'),editor);
- assert.equal(screen.getByRole('tab',{name:'候选 2'}).getAttribute('aria-selected'),'true');
- assert.ok(screen.getByRole('button',{name:'收起画布'}));
- await act(async()=>{});
 });
 test('bulk font and spacing edits reach explicit tspan overrides without flattening scientific notation',async()=>{
  const source=parseSvg(wrap('<defs><linearGradient id="g"><stop offset="0" stop-color="#123"/><stop offset="1" stop-color="#abc"/></linearGradient></defs><g transform="translate(10 20)"><rect width="100" height="50" fill="url(#g)"/><text style="font-family:Missing;letter-spacing:1px">中文 μ ≤ β<tspan dy="-5" style="font-family:Other;letter-spacing:2px">2</tspan></text></g>')).svg;

@@ -33,6 +33,13 @@ export default defineConfig({
         'leaderboard-submit-prompt': resolve(import.meta.dirname, 'leaderboard/submit-prompt/index.html'),
         'leaderboard-prompt-admin': resolve(import.meta.dirname, 'leaderboard/admin/prompt-submissions/index.html'),
       },
+      output: {
+        // The React runtime changes far less often than app code; a separate
+        // chunk stays cached across releases and is shared by every entry.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
+        },
+      },
     },
   },
   server: {

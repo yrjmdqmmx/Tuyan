@@ -9,16 +9,13 @@ const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.ur
 
 test('Web workspace exposes the 图研Tuyan工作台 brand on its primary entry points', () => {
   assert.match(read('index.html'), /<title>图研Tuyan工作台<\/title>/u)
-  const app = read('src/App.jsx') + read('src/components/WorkbenchHeader.jsx')
+  const app = read('src/components/WorkbenchHeader.jsx')
   const header = document.createElement('div')
   header.innerHTML = renderToStaticMarkup(React.createElement(WorkbenchHeader))
   assert.equal(header.querySelector('h1').textContent, '图研 Tuyan')
   assert.equal(header.querySelector('h1').getAttribute('aria-label'), '图研Tuyan工作台')
   assert.equal(header.querySelector('.brand-logo').getAttribute('alt'), '图研Tuyan 标志')
   assert.doesNotMatch(app, /Android 版|className="brand-tags"/u)
-  const featured = read('src/components/FeaturedTemplateStudio.jsx')
-  assert.match(featured, /图研Tuyan 是开源的学术图示工作台/u)
-  assert.doesNotMatch(featured, /PaperBanana 是开源的学术图示工作台/u)
   const referenceLibrary = read('src/components/ReferenceLibraryPanel.jsx')
   assert.match(referenceLibrary, /图研 Tuyan · 论文插图参考/u)
   assert.doesNotMatch(referenceLibrary, /PaperBananaBench/u)

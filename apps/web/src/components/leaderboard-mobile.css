@@ -1,5 +1,5 @@
 /* Phone styling shared by ranking, Pareto, and public evidence routes. */
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   body:has(.benchmark-site-shell) { background: #fcfbf7; }
   .benchmark-site-shell { --bench-bg: #fcfbf7; --bench-paper: #fffefa; --bench-line: #dfe5d9; --bench-ink: #203c2f; --bench-muted: #6b776f; --bench-blue: #467560; }
   .benchmark-site-shell > .auth-panel { width: auto; margin: 24px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding: 0 0 24px; border-bottom: 1px solid var(--bench-line); }

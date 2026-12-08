@@ -33,7 +33,7 @@
 .header-group-items .auth-user-email span { overflow: hidden; text-overflow: ellipsis; }
 .header-group-items .auth-user .auth-sign-out { border-left: 1px solid #d4dfd3; border-radius: 0 10px 10px 0; color: #85603a; }
 .header-group-items .auth-entry-button { border-color: #d4dfd3; background: #fafcf7; }
-@media (max-width: 1200px) and (min-width: 761px) {
+@media (max-width: 1200px) and (min-width: 768px) {
   .paper-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; }
   .paper-header .brand-logo { width: 84px; height: 84px; }
   .paper-header .header-navigation { display: contents; }
@@ -42,13 +42,13 @@
   .header-group-support { grid-area: 3 / 2; }
   .header-group-account { grid-area: 1 / 2; }
 }
-@media (max-width: 930px) and (min-width: 761px) {
+@media (max-width: 930px) and (min-width: 768px) {
   .header-group-pages { grid-column: 1 / -1; }
   .header-group-tools { grid-column: 1 / -1; }
   .header-group-support { grid-area: 4 / 1 / auto / -1; border-top: 0; padding-top: 0; }
   .header-group-support .header-group-items { border: 0; padding: 0; justify-content: flex-start; }
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .paper-header { display: flex; padding: 8px 0; gap: 8px; }
   .paper-header .brand { flex: 1; gap: 8px; }
   .paper-header .brand-logo { width: 48px; height: 48px; }

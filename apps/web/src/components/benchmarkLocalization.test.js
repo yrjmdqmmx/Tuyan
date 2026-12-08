@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import React from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { BenchmarkLocaleProvider, BenchmarkLanguageSwitch } from './BenchmarkLocale.jsx'
-import { BENCHMARK_LANGUAGE_KEY, benchmarkText, readBenchmarkLocale } from './benchmarkLocale.js'
+import { BENCHMARK_LANGUAGE_KEY, benchmarkText, loadLocaleMessages, readBenchmarkLocale } from './benchmarkLocale.js'
 import { BenchmarkObservatory } from './BenchmarkPage.jsx'
 import { benchmarkDeveloper, benchmarkDeveloperName, benchmarkRecordKey, matchesBenchmarkModel } from './benchmarkDevelopers.js'
 import { OFFICIAL_PRICES, TEST_COSTS, comparisonPrice } from './benchmarkParetoMath.js'
@@ -32,7 +32,8 @@ const rankingFilters = () => within(screen.getByRole('region', { name: /排名�
 const matrixRows = () => [...screen.getByRole('table', { name: /生图模型综合排行榜|Image model overall ranking/ }).querySelectorAll('tbody tr')]
 const en = () => fireEvent.click(screen.getByRole('button', { name: 'English', exact: true }))
 
-test('default Chinese, persisted English, storage failure and language changes preserve ranking state and data', () => {
+test('default Chinese, persisted English, storage failure and language changes preserve ranking state and data', async () => {
+  await loadLocaleMessages('en')
   const original = structuredClone(release)
   const rendered = render(React.createElement(App))
   assert.equal(document.documentElement.lang, 'zh-CN')

@@ -1,6 +1,6 @@
 import React,{useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import {WorkspaceHost} from '../workspace/WorkspaceRoot.jsx';
+import WorkspaceHost from '../workspace/WorkspaceHost.jsx';
 import useWorkspaceNavigation from '../workspace/useWorkspaceNavigation.js';
 import '../styles.css';
 import '../focus.css';
@@ -9,6 +9,9 @@ import '../components/figureTypePicker.css';
 import '../components/journal-rules.css';
 import '../components/workflowOptions.css';
 import '../mobile-workbench.css';
+import '../workspace/workspace.css';
+import '../workspace/workspacePages.css';
+import '../workspace/workspaceMotion.css';
 const pilotPreview=Boolean(document.getElementById('root').dataset.role);
 const userId=document.getElementById('root').dataset.user;
 function Preview(){

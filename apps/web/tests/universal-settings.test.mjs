@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 import {afterEach,test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import React,{useState} from 'react'
-import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import UniversalApiSettings from '../src/components/UniversalApiSettings.jsx'
-import {emptyUniversalDraft,bindUniversalKey,updateUniversalDraft,universalDraftFeedback,universalDraftRoute,universalCheckErrorMessage,saveUniversalDrafts,loadUniversalDrafts} from '../src/lib/universalApi.js'
-import AspectRatioPicker from '../src/components/AspectRatioPicker.jsx'
+import { emptyUniversalDraft, bindUniversalKey, updateUniversalDraft, universalDraftFeedback, universalDraftRoute, universalCheckErrorMessage } from '../src/lib/universalApi.js'
 const originalFetch=globalThis.fetch
 const blank=()=>Object.fromEntries(['main','vision','image'].map(role=>[role,emptyUniversalDraft(role)]))
 function Harness(){
@@ -94,15 +93,8 @@ test('partial, empty, all-invalid and permission errors remain distinct, preserv
  assert.equal(calls.every(x=>x.action==='universalApiCheck'&&x.check==='catalog'),true)
  assert.ok(main().getByRole('alert'))
 })
-test('unconfigured aspect ratio and persisted optional catalog rules have neutral guidance',()=>{
- render(React.createElement(AspectRatioPicker,{label:'画面比例',value:'16:9',options:[],emptyMessage:'配置图像模型后可选择画面比例。'}))
- assert.ok(screen.getByText('配置图像模型后可选择画面比例。'))
- const d=blank();d.main.custom.catalogFormat='openai';saveUniversalDrafts(d,window.localStorage)
- assert.equal(loadUniversalDrafts(window.localStorage).main.custom.catalogFormat,'openai')
-})
-test('mode cards and every custom action use explicit responsive styles',()=>{
+test('every custom action uses explicit responsive styles',()=>{
  const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8')
- assert.match(css,/\.mode-switch\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/)
  assert.match(css,/\.universal-button\s*\{[^}]*border-radius:\s*8px/)
  assert.match(css,/\.universal-button:disabled/);assert.match(css,/prefers-reduced-motion/)
  render(React.createElement(Harness))

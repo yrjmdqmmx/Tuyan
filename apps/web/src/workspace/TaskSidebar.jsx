@@ -52,15 +52,15 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
   return <aside className="tw-sidebar" aria-label="任务侧边栏">
     <div className="tw-brand">
       <img src={logoUrl} alt="图研" /><span>图研 <small>Tuyan</small></span>
-      <SidebarTooltip label="搜索" shortcut={searchShortcut()} side="bottom"><button type="button" className="tw-icon" onClick={onSearch} aria-label="搜索"><Search size={20} aria-hidden="true" /></button></SidebarTooltip>
-      {!mobile && <SidebarTooltip label="收起侧边栏" side="bottom"><button type="button" className="tw-icon" onClick={onClose} aria-label="收起侧边栏"><PanelLeftClose size={20} aria-hidden="true" /></button></SidebarTooltip>}
+      <SidebarTooltip label="搜索" shortcut={searchShortcut()} side="bottom"><button type="button" className="tw-icon" onClick={onSearch} aria-label="搜索" data-workspace-search><Search size={20} aria-hidden="true" /></button></SidebarTooltip>
+      {!mobile && <SidebarTooltip label="收起侧边栏" side="bottom"><button type="button" className="tw-icon" onClick={onClose} aria-label="收起侧边栏" data-sidebar-toggle="collapse"><PanelLeftClose size={20} aria-hidden="true" /></button></SidebarTooltip>}
     </div>
     <div className="tw-sidebar-content">
       <nav className="tw-navigation" aria-label="常用功能">
         {!mobile && <button type="button" onClick={create}><Plus size={20} />新建任务</button>}
         <button type="button" aria-current={page === 'models' ? 'page' : undefined} onClick={() => { onNavigate('models'); if (mobile) onClose(); }}><Boxes size={19} />模型管理</button>
-        <button type="button" aria-current={page === '排行榜' ? 'page' : undefined} onClick={() => onNavigate('排行榜')}><ChartNoAxesColumn size={19} />排行榜</button>
-        <button type="button" aria-current={page === '他山科研生态' ? 'page' : undefined} onClick={() => { onNavigate('他山科研生态'); if (mobile) onClose(); }}><TashanLogo size={19} />他山科研生态</button>
+        <button type="button" aria-current={page === 'leaderboard' ? 'page' : undefined} onClick={() => onNavigate('leaderboard')}><ChartNoAxesColumn size={19} />排行榜</button>
+        <button type="button" aria-current={page === 'ecosystem' ? 'page' : undefined} onClick={() => { onNavigate('ecosystem'); if (mobile) onClose(); }}><TashanLogo size={19} />他山科研生态</button>
       </nav>
       <div className="tw-resources"><button type="button" onClick={() => setResources(!resources)} aria-expanded={resources}><BookOpen size={19} aria-hidden="true" /><span>资源与帮助</span><ChevronDown size={15} className="tw-resources-chevron" aria-hidden="true" /></button>
         {resources && <ResourceLinks onNavigate={onNavigate} page={page} />}

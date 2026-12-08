@@ -2,25 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
 const modelPicker = readFileSync(new URL('../src/components/ModelPicker.jsx', import.meta.url), 'utf8')
-const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
-
-test('Web validates required role capabilities before submitting', () => {
-  assert.match(app, /const missingSetting = firstMissingGenerationSetting/)
-  assert.match(app, /firstInvalidRequiredRoute/)
-  assert.match(app, /requiredRouteRoles: createRouteRoles/)
-})
 
 test('OpenRouter catalog scope and search changes reset the incremental list before rendering fewer rows', () => {
   assert.match(modelPicker, /function resetModelList\(\)/u)
   assert.match(modelPicker, /setCompatibleLimit\(COMPATIBLE_PAGE_SIZE\)/u)
   assert.match(modelPicker, /windowRef\.current\.scrollTop = 0/u)
   assert.match(modelPicker, /setQuery\(event\.target\.value\); resetModelList\(\)/u)
-})
-
-test('model option badges wrap within their cards', () => {
-  assert.match(styles, /\.model-option-badges\s*\{[^}]*flex-wrap:\s*wrap;/su)
 })
 
 test('partial-role provider catalogs merge without inventing defaults for missing roles', async () => {

@@ -4,6 +4,7 @@ import React, { useReducer } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import ResearchEcosystem from '../src/ecosystem/ResearchEcosystem.jsx';
 import { ECOSYSTEM_TOOLS } from '../src/ecosystem/catalog.js';
+import { workspacePageLabel } from '../src/workspace/workspacePageIds.js';
 import TaskWorkspace from '../src/workspace/TaskWorkspace.jsx';
 import WorkspaceDrawingSettings from '../src/workspace/WorkspaceDrawingSettings.jsx';
 import { WorkspaceModelManager } from '../src/workspace/WorkspaceModelPanels.jsx';
@@ -98,7 +99,7 @@ for (const entry of SEARCH_ENTRIES) test(`search destination ${entry.name} opens
     assert.ok(screen.getByRole('dialog',{name:target.panel === 'models' ? '模型配置' : '绘图设置'}));
     if(target.section)assert.equal(destinations.section,target.section);
   } else if (target.page === 'models') assert.deepEqual(destinations.models,{management:true,initialView:target.view || null});
-  else if (target.page) assert.ok(screen.getByRole('heading',{level:1,name:target.page}));
+  else if (target.page) assert.ok(screen.getByRole('heading',{level:1,name:workspacePageLabel(target.page)}));
   if(target.path) {
     assert.equal(latest.tasks[0].path,target.path);
     for(const path of ['png','svg']) {

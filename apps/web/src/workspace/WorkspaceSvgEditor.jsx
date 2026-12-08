@@ -6,6 +6,8 @@ import {readSvgDraft,listSvgDrafts,svgDraftKey,downloadSvg} from '../lib/svgDraf
 import {workspaceVersionDataUrl,localAssetRef} from './workspaceResultAsset.js';
 import {readWorkspaceAsset} from './workspaceAssets.js';
 import {SvgTaskAutosave} from './svgTaskAutosave.js';
+import '../components/svgWorkspace.css';
+import './workspaceSvg.css';
 
 function blankSvg(ratio){
   const match=/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(ratio||'');

@@ -1,6 +1,5 @@
 {
   "files": [
-    "App.jsx",
     "components/AccountSettingsDialog.jsx",
     "components/AuthPanel.jsx",
     "components/BenchmarkAdminPanel.jsx",
@@ -9,7 +8,6 @@
     "components/BenchmarkParetoScatter.jsx",
     "components/BenchmarkRankingFilters.jsx",
     "components/FeedbackDialog.jsx",
-    "components/FigureInputs.jsx",
     "components/FigureReferencePreferences.jsx",
     "components/FigureTypePicker.jsx",
     "components/JournalBookshelf.jsx",
@@ -17,12 +15,7 @@
     "components/PhoneCodeForm.jsx",
     "components/PlusPanel.jsx",
     "components/ReferenceLibraryPanel.jsx",
-    "components/ReferenceUploadPanel.jsx",
-    "components/RefinePanel.jsx",
-    "components/RefineSourceContext.jsx",
-    "components/Select.jsx",
     "components/SvgEditorCanvas.jsx",
-    "components/SvgResultWorkspace.jsx",
     "components/WatchaIdentityPanel.jsx",
     "components/admin/AdminCommon.jsx",
     "components/admin/AdminDetails.jsx",
@@ -47,27 +40,12 @@
   ],
   "allowedWrappers": [
     {
-      "file": "App.jsx",
-      "type": "checkbox",
-      "reason": "文字与复选框共用点击区域，切换意图一致"
-    },
-    {
       "file": "components/BenchmarkAdminPanel.jsx",
       "type": "file",
       "reason": "上传文字有意触发隐藏的文件输入"
     },
     {
       "file": "components/BenchmarkPareto.jsx",
-      "type": "checkbox",
-      "reason": "文字与复选框共用点击区域，切换意图一致"
-    },
-    {
-      "file": "components/ReferenceUploadPanel.jsx",
-      "type": "file",
-      "reason": "上传文字有意触发隐藏的文件输入"
-    },
-    {
-      "file": "components/RefinePanel.jsx",
       "type": "checkbox",
       "reason": "文字与复选框共用点击区域，切换意图一致"
     },

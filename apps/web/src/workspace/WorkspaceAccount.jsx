@@ -1,15 +1,19 @@
 import { useGoogle } from '../hooks/useGoogle.js';
 import { useGithub } from '../hooks/useGithub.js';
 import { useWechat } from '../hooks/useWechat.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AUTH_BASE_DEFAULT, AUTH_ENABLED, AUTH_REQUIRED, LOCAL_CONSUMPTION_TEST, authClient } from '../config.js';
 import { useAuthSession } from '../hooks/useAuthSession.js';
 import { useWatcha } from '../hooks/useWatcha.js';
 import AuthPanel from '../components/AuthPanel.jsx';
-import AccountSettingsDialog from '../components/AccountSettingsDialog.jsx';
 import AccessibleDialog from '../components/AccessibleDialog.jsx';
 import { X } from 'lucide-react';
 import WorkspaceLogin from './WorkspaceLogin.jsx';
+import { RouteLoading } from '../components/ErrorBoundary.jsx';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+
+// Account settings (identity bindings, deletion) open on demand only.
+const AccountSettingsDialog = lazyWithRetry(() => import('../components/AccountSettingsDialog.jsx'));
 
 // UI adapter only: the host uses the existing Better Auth client and account components.
 // Session data never enters task drafts, snapshots, exports or browser task storage.
@@ -72,6 +76,6 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
       <button type="button" className="tw-auth-close" aria-label="关闭登录" onClick={() => setPanel(null)}><X size={20} /></button>
       {enabled ? <AuthPanel apiBase={apiBase} client={client} watcha={watcha} wechat={wechat} github={github} google={google} onAuthenticated={authenticated} onCancel={() => setPanel(null)} /> : <section className="auth-panel"><h2>账号服务尚未连接</h2><p>请使用已配置现有图研账号服务的本地入口。当前任务仍保留在浏览器。</p></section>}
     </AccessibleDialog>}
-    {panel === 'settings' && user && <div className="tw-account-settings-host"><AccountSettingsDialog userId={user.id} apiBase={apiBase} email={user.email || ''} watcha={watcha} wechat={wechat} github={github} google={google} productionPreview={productionPreview} onClose={closeSettings} onDeleted={() => { action.current++; auth.clear(); setPanel(null); }} /></div>}
+    {panel === 'settings' && user && <div className="tw-account-settings-host"><Suspense fallback={<RouteLoading />}><AccountSettingsDialog userId={user.id} apiBase={apiBase} email={user.email || ''} watcha={watcha} wechat={wechat} github={github} google={google} productionPreview={productionPreview} onClose={closeSettings} onDeleted={() => { action.current++; auth.clear(); setPanel(null); }} /></Suspense></div>}
   </>;
 }

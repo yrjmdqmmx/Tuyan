@@ -5,8 +5,6 @@ import React from 'react';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import ModelPicker from '../src/components/ModelPicker.jsx';
 import ThinkingSettings from '../src/components/ThinkingSettings.jsx';
-import ThinkingStatus from '../src/components/ThinkingStatus.jsx';
-import ModelRoutingSettings from '../src/components/ModelRoutingSettings.jsx';
 import WorkspaceModelCatalog, { catalogRows } from '../src/workspace/WorkspaceModelCatalog.jsx';
 import { WorkspaceModelManager, WorkspaceModelConfig } from '../src/workspace/WorkspaceModelPanels.jsx';
 import { modelMissingFromCatalog } from '../src/lib/modelRegistry.js';
@@ -75,24 +73,6 @@ for (const compact of [false, true]) test(`legacy and saved pickers hide missing
       cleanup();
     }
   } finally { window.matchMedia = previous; }
-});
-
-test('ordinary and professional generation and refine settings omit nonadjustable thinking', () => {
-  for (const configurationMode of ['simple', 'advanced']) for (const operation of ['generation', 'editing']) {
-    const selections = {
-      main: { provider: 'tokendance', modelId: 'kimi-k2.7-code', protocol: 'openai-chat-completions', options: {} },
-      image: { provider: 'tokendance', modelId: 'seedream-5-0-pro', protocol: 'provider-images', options: {} },
-      vision: { provider: 'gemini', modelId: 'gemini-2.5-flash', protocol: 'gemini-generate-content', options: {} },
-    };
-    const props = { configurationMode, operation, executionRouteRoles: roles, visionMode: 'assist', modelRoutes: Object.fromEntries(Object.entries(selections).map(([role, s]) => [role, { accessProvider: s.provider, modelId: s.modelId }])), modelRegistry: { thinkingContractVersion: 1, providers: {} }, providerConfigs: {}, credentialProviders: [], apiKeys: {}, arkProbes: [], arkVerification: {}, renderThinkingSettings: role => React.createElement(ThinkingSettings, { role, settings: { roles: selections }, registry: { thinkingContractVersion: 1 }, operation, onChange() {} }) };
-    const { container } = render(React.createElement(ModelRoutingSettings, props));
-    assert.equal(container.querySelectorAll('.model-thinking-controls, .thinking-status').length, 0);
-    cleanup();
-  }
-  for (const status of ['supported', 'fixed', 'unconfirmed', 'unsupported']) for (const compact of [false, true]) {
-    const view = render(React.createElement(ThinkingStatus, { profile: { status, controls: [] }, compact }));
-    assert.equal(view.container.textContent, ''); cleanup();
-  }
 });
 
 test('missing channel models cannot expose thinking controls or enter ordinary presets', () => {

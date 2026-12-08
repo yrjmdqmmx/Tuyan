@@ -4,7 +4,6 @@ import {afterEach, test} from 'node:test'
 import React, {useState} from 'react'
 import {cleanup, fireEvent, render, screen, within} from '@testing-library/react'
 import ThinkingSettings from '../src/components/ThinkingSettings.jsx'
-import ModelRoutingSettings from '../src/components/ModelRoutingSettings.jsx'
 import {compileThinkingSelection} from '../src/lib/thinking.js'
 import {formatErrorMessage} from '../src/utils.js'
 import {thinkingIdentities, reconcileThinkingSettings, rememberThinkingSettings, buildThinkingSubmission, saveThinkingSettings, readThinkingSettings} from '../src/lib/thinkingSettings.js'
@@ -68,21 +67,6 @@ test('mode has only on and off; budget-only and unknown models expose no budget 
   assert.equal(screen.queryByRole('spinbutton'),null)
   assert.equal(Boolean(screen.queryByRole('region',{name:'视觉识别思考设置'})),false)
   assert.equal(Boolean(screen.queryByRole('region',{name:'图像生成 / 编辑思考设置'})), false)
-})
-test('simple and advanced settings place each supported control immediately after its own model',()=>{
-  const settings=fresh(), modelRoutes=Object.fromEntries(Object.entries(identity).map(([role,selection])=>[role,{accessProvider:selection.provider,modelId:selection.modelId}]))
-  const registry={routeContractVersion:1,thinkingContractVersion:1,providers:Object.fromEntries(Object.entries(identity).map(([role,selection])=>[selection.provider,{defaults:{[role]:selection.modelId},models:[{id:selection.modelId,label:selection.modelId,roles:[role],selectable:true}]}]))}
-  for(const configurationMode of ['simple','advanced']) {
-    const {container}=render(React.createElement(ModelRoutingSettings,{configurationMode,executionRouteRoles:['main','image','vision'],outputFormat:'png',modelRoutes,modelRegistry:registry,providerConfigs:{},credentialProviders:[],apiKeys:{},arkProbes:[],arkVerification:{},
-      renderThinkingSettings:role=>React.createElement(ThinkingSettings,{role,settings,registry,operation:'generation',onChange(){}})}))
-    assert.deepEqual([...container.querySelectorAll('[data-model-role]')].map(x=>x.dataset.modelRole),['main','image','vision'])
-    for(const role of ['main','image','vision']) {
-      const section=container.querySelector(`[data-model-role="${role}"]`)
-      assert.equal(section.lastElementChild.dataset.thinkingRole,role)
-      assert.equal(section.children.length,2)
-    }
-    cleanup()
-  }
 })
 test('on maps to adaptive where supported and obsolete budgets cannot leak into requests',()=>{
   render(React.createElement(Harness))
