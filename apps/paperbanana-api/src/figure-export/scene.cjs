@@ -107,7 +107,7 @@ async function compose(input) {
   const names=new Set(),children=[]
   if(d.background && d.background!=='transparent'){
     if(!/^(?:#[\da-f]{3,8}|[a-z]{1,24})$/i.test(d.background))invalid('Invalid background color')
-    children.push(node('rect',{width:w,height:h,fill:d.background,'data-tuyan-layer':'background'}))
+    children.push(node('rect',{width:w,height:h,fill:d.background,'data-tuyan-layer':'background','data-tuyan-document-background':'true'}))
   }
   if(d.layers.some(l=>!l||typeof l!=='object'))invalid('Invalid layer')
   for(const [i,l] of [...d.layers].sort((a,b)=>a.zIndex-b.zIndex).entries()){

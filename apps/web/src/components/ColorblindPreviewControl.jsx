@@ -1,0 +1,42 @@
+import { useId } from 'react';
+import { Eye, X } from 'lucide-react';
+import MenuSelect from './MenuSelect.jsx';
+import { COLORBLIND_MODES, COLORBLIND_MATRICES } from '../../../../packages/api/src/colorblind.mjs';
+import './colorblindPreview.css';
+
+export const COLORBLIND_LABELS = Object.freeze({
+  normal: '正常色觉',
+  protanopia: '红色盲',
+  deuteranopia: '绿色盲',
+  tritanopia: '蓝黄色盲',
+  achromatopsia: '全色盲',
+});
+
+/**
+ * Color vision simulation for a preview. Renders a hidden SVG filter (Machado
+ * 2009 matrices, which are defined in linear RGB) and the mode selector. The
+ * caller applies `vision.filter` as a CSS filter to its preview element only;
+ * figure bytes, the editor document and exports never change.
+ * `onChange(null)` returns to normal vision.
+ */
+export default function ColorblindPreviewControl({ vision, onChange, disabled = false }) {
+  const filterId = `tuyan-cvd-${useId().replace(/[^\w-]/g, '')}`;
+  const mode = vision?.mode || 'normal';
+  return <span className="tw-cvd-control">
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
+      <defs><filter id={filterId} colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={COLORBLIND_MATRICES[mode].join(' ')} /></filter></defs>
+    </svg>
+    <Eye size={15} aria-hidden="true" />
+    <MenuSelect aria-label="色觉模拟" className="tw-cvd-select" value={mode} disabled={disabled}
+      onChange={e => onChange(e.target.value === 'normal' ? null : { mode: e.target.value, label: COLORBLIND_LABELS[e.target.value], filter: `url(#${filterId})` })}>
+      {COLORBLIND_MODES.map(id => <option key={id} value={id}>{COLORBLIND_LABELS[id]}</option>)}
+    </MenuSelect>
+  </span>;
+}
+
+/** Shown over a simulated preview; a click returns to normal vision. */
+export function ColorblindPill({ vision, onReset }) {
+  if (!vision) return null;
+  return <button type="button" className="tw-cvd-pill" aria-label={`退出${vision.label}模拟`} title="退出色觉模拟"
+    onPointerDown={e => e.stopPropagation()} onClick={onReset}>{vision.label}模拟<X size={12} aria-hidden="true" /></button>;
+}

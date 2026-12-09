@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
-import type { ExportFigureRequest, ExportFigureResponse, FigureExportSource } from '../../../packages/types/src/index.js'
+import type { ExportFigureRequest, ExportFigureResponse, FigureSourceRequest, FigureExportSource } from '../../../packages/types/src/index.js'
 import type { JobReadPrincipal } from './server.js'
 
 export class FigureExportError extends Error {
@@ -29,7 +29,7 @@ function directSource(source: FigureExportSource) {
   return { [key]: (source as any)[key] }
 }
 
-export async function resolveSource(input: ExportFigureRequest, principal: JobReadPrincipal, storage: FigureStorage) {
+export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage) {
   const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
   if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
   const library = async (owner: string, id: string) => {
@@ -84,10 +84,20 @@ function workerPath() {
 let active = 0
 export async function exportFigure(input: ExportFigureRequest, principal: JobReadPrincipal | undefined, storage: FigureStorage): Promise<ExportFigureResponse> {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
+  return runExport(() => resolveSource(input, principal, storage), input)
+}
+
+// This entry point has no storage or account principal.
+type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'>
+export function exportInlineFigure(source: Record<string,unknown>, input: ExportOptions) {
+  return runExport(() => source, input)
+}
+
+async function runExport(loadSource:()=>Record<string,unknown>|Promise<Record<string,unknown>>, input:ExportOptions):Promise<ExportFigureResponse> {
   if (active >= 2) throw new FigureExportError('Figure export busy', 429)
   active++
   try {
-    const source = await resolveSource(input, principal, storage)
+    const source = await loadSource()
     const {format, widthMm, heightMm, dpi, background, slideLayout} = input
     const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout},
       execArgv:[], resourceLimits:{maxOldGenerationSizeMb:320, stackSizeMb:4}})

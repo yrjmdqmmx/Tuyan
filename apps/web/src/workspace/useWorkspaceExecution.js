@@ -1,5 +1,4 @@
 import {createPlusClient} from '../plus/plusClient.js';
-import {submitPlusWorkspace} from '../plus/plusWorkspace.js';
 import {workspaceProgress} from './workspaceProgress.js';
 import {generationProgressSnapshot} from './generationProgress.js';
 import { historyJob } from '../../../../packages/api/src/workspace-history.mjs';
@@ -153,7 +152,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
       await sync.ensureSynced();if(!live.current)return;
       if(stateRef.current.tasks.find(t=>t.id===task.id)?.activeRunId!==runId)throw Error('另一标签页已更新本任务的执行，请查看当前进度。');
       requestStarted=true;
-      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,isCurrent:()=>live.current,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})})}:{})});if(!live.current)return;
+      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:async prepared=>{const {submitPlusWorkspace}=await import('../plus/plusWorkspace.js');return submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,isCurrent:()=>live.current,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})});}}:{})});if(!live.current)return;
       dispatch({type:'EXECUTION',taskId:task.id,runId,execution:{jobId:result.id}});dispatch({type:'ACCEPT',taskId:task.id,runId});
     }catch(e){if(live.current){if(begun&&(!requestStarted||e.beforeDispatch||!plus&&e.status>=400&&e.status<500))dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});else if(begun)dispatch({type:'EXECUTION',taskId:task.id,runId,stage:'提交状态待核对；不重复发送。'});setError(e.message);}}
     finally{submitting.current.delete(runId);if(live.current)setBusy(false);void refreshRef.current();}

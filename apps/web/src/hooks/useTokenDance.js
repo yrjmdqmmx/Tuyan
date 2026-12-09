@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchJson } from '@paperbanana/api';
+import { fetchJson } from '../../../../packages/api/src/client.js';
 import { focusRefreshGate } from '../lib/focusRefresh.js';
 
 export function captureTokenDanceCallback(location, history) {

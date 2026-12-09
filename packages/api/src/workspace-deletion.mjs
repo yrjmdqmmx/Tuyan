@@ -26,7 +26,9 @@ export function applyTaskDeletions(state, markers = state?.purgedTasks || []) {
     let n=purgedTasks.length,id=`empty-after-delete-${n}`;while(ids.has(id))id=`empty-after-delete-${++n}`;
     tasks.push(newTask(id));
   }
-  return {...state,purgedTasks,tasks,selectedTaskId:tasks.some(t=>t.id===state.selectedTaskId)?state.selectedTaskId:tasks[0].id};
+  const liveIds = new Set(tasks.map(t=>t.id));
+  const projects = state.projects?.map(p=>p.figureOrder ? {...p,figureOrder:p.figureOrder.filter(id=>liveIds.has(id))} : p);
+  return {...state,...(projects ? {projects} : {}),purgedTasks,tasks,selectedTaskId:tasks.some(t=>t.id===state.selectedTaskId)?state.selectedTaskId:tasks[0].id};
 }
 export function permanentlyRemoveTask(state, taskId) {
   const task=state.tasks.find(t=>t.id===taskId);

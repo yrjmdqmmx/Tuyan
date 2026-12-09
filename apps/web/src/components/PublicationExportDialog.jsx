@@ -29,12 +29,21 @@ export function exportPayload({ format, width, customWidth, dpi, background, sli
   };
 }
 
+/** Width menu value and custom field for a preset width (10–500 mm), else the 85 mm default. */
+export function widthChoice(widthMm) {
+  const mm = Number(widthMm);
+  if (!(mm >= 10 && mm <= 500)) return ['85', '120'];
+  return [85, 175].includes(mm) ? [String(mm), '120'] : ['custom', String(mm)];
+}
+
 /**
  * Publication export of a saved result version or of the canvas as a layered
  * document. Loaded only when opened; downloads the returned file directly.
+ * `initialFormat` / `initialWidthMm` preselect a format handed over by preflight.
  */
-export default function PublicationExportDialog({ target, subject, base, userId, onClose, request = exportFigureRequest, download = downloadBase64File }) {
-  const [format, setFormat] = useState('pdf'), [width, setWidth] = useState('85'), [customWidth, setCustomWidth] = useState('120');
+export default function PublicationExportDialog({ target, subject, base, userId, onClose, initialFormat, initialWidthMm, request = exportFigureRequest, download = downloadBase64File }) {
+  const [initialWidth] = useState(() => widthChoice(initialWidthMm));
+  const [format, setFormat] = useState(EXPORT_FORMATS.some(item => item.id === initialFormat) ? initialFormat : 'pdf'), [width, setWidth] = useState(initialWidth[0]), [customWidth, setCustomWidth] = useState(initialWidth[1]);
   const [dpi, setDpi] = useState('300'), [background, setBackground] = useState('white'), [slideLayout, setSlideLayout] = useState('fit');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [result, setResult] = useState(null);
   const controller = useRef(null);

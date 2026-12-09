@@ -20,6 +20,7 @@ import { promisify } from 'node:util';
 
 import { createBoundedAuthHandler } from './auth-http.js';
 import { readGuestIdentity, resolveGuestIdentity } from './guest-identity.js';
+import { createTuyanMcpToolsRouter } from './mcp-tools.js';
 import { createTuyanMcpRouter } from './mcp.js';
 import { createOpsRouter } from './ops-router.js';
 import { authorizeJobOwner, normalizeRefineSource } from './ownership.js';
@@ -86,6 +87,7 @@ export function createApp({
   randomBytes,
   logger = console,
   accountDeletion,
+  verifyMcpCredential,
 }) {
   const app = express();
   const registryCache = new Map();
@@ -94,6 +96,7 @@ export function createApp({
   app.set('trust proxy', config.trustProxy);
   app.use('/api/agent-ops', createOpsRouter({ config: config.opsAgent, accounts: auth.adminAccounts,
     coreUrl: config.backend?.url, logger, nowMs: () => nowSeconds() * 1000 }));
+  app.use('/mcp/tools',createTuyanMcpToolsRouter({backend,verifyMcpCredential,logger,nowMs:()=>nowSeconds()*1000}));
   app.use('/mcp', createTuyanMcpRouter({ logger, nowMs: () => nowSeconds() * 1000 }));
 
   const origins = new Set(config.frontendOrigins);
@@ -155,7 +158,7 @@ export function createApp({
     } catch (error) { if (!controller.signal.aborted && !response.headersSent) throw error; }
     finally { abort(); response.off('close',abort); }
   }));
-  const figureActions = new Set(['exportFigure','decomposeImageLayers','patchSvgElements']);
+  const figureActions = new Set(['preflightFigure','exportFigure','decomposeImageLayers','patchSvgElements']);
   const exportParser = express.json({ limit: '20mb' });
   async function exportPrincipal(request, response) {
     response.set('Cache-Control', 'no-store');
@@ -182,6 +185,7 @@ export function createApp({
   // Enforce account access before either workspace execution or the legacy action router.
   app.use('/paperbanana-api', asyncRoute(async (request, _response, next) => {
     if (figureActions.has(request.body?.action)) { await exportPrincipal(request, _response); return next(); }
+    if (request.body?.action==='mcpExecuteTool') return _response.sendStatus(403);
     if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
     if (request.body) {
@@ -505,7 +509,7 @@ export function createApp({
       if (figureActions.has(action)) {
         const principal = await exportPrincipal(request, response);
         const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
-          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix']:action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
         await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
         if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
           if (!principal.userId) return forbidden(response);

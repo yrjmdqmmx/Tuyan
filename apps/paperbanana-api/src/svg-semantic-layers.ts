@@ -6,9 +6,10 @@ export type SvgElement = {
   start: number
   openEnd: number
   end: number
+  directText?: string
   parent?: SvgElement
 }
-export function svgElements(svg: string, allowPublicDoctype = false): SvgElement[] {
+export function svgElements(svg: string, allowPublicDoctype = false, collectText = false): SvgElement[] {
   const parser = new SaxesParser(),
     elements: SvgElement[] = [],
     stack: SvgElement[] = []
@@ -40,6 +41,10 @@ export function svgElements(svg: string, allowPublicDoctype = false): SvgElement
     }
     elements.push(el)
     stack.push(el)
+  })
+  if (collectText) for (const event of ['text','cdata'] as const) parser.on(event, text => {
+    const el = stack.at(-1)
+    if (el && ['text','tspan','textPath'].includes(el.name)) el.directText = (el.directText || '') + text
   })
   parser.on('closetag', () => {
     stack.pop()!.end = parser.position
