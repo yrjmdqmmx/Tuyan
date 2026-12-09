@@ -3616,7 +3616,10 @@ figcaption {
   height: auto;
 }
 
-.watcha-product-badge:focus-visible,
+.watcha-product-badge:focus-visible {
+  outline: 2px solid var(--tuyan-sage);
+  outline-offset: 3px;
+}
 
 @media (max-width: 767px) {
   .paper-header { gap: 18px; }
