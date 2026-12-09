@@ -27,7 +27,8 @@
 
 /* ── Layer 2 · plan comparison ──────────────────────────────── */
 /* Cards share row tracks (subgrid), so prices, actions and lists line up. */
-.tw-plus-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; max-width: 900px; margin: 0 auto; }
+.tw-plus-plan-switch { display: none; }
+.tw-plus-plans { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; max-width: 900px; margin: 0 auto; }
 .tw-plus-plan { position: relative; display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; align-content: start; min-width: 0; padding: 28px 28px 24px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-xl); background: var(--tuyan-surface); box-shadow: var(--tuyan-shadow-xs); }
 @supports not (grid-template-rows: subgrid) { .tw-plus-plan { display: flex; flex-direction: column; } .tw-plus-plan-foot { margin-top: auto; } }
 .tw-plus-plan.is-featured { border: 1.5px solid var(--tuyan-sage); background: linear-gradient(180deg, var(--tuyan-sage-wash) 0%, var(--tuyan-surface) 46%); box-shadow: var(--tuyan-shadow-md); }
@@ -153,28 +154,34 @@
 .tw-plus .tw-plus-closed { max-width: 420px; margin: 12vh auto 0; color: var(--tuyan-ink-muted); text-align: center; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tw-plus :is(.tw-plus-button, .tw-plus-pay, .tw-plus-summary-link) { transition: background-color var(--tuyan-duration-fast) var(--tuyan-ease), border-color var(--tuyan-duration-fast) var(--tuyan-ease), color var(--tuyan-duration-fast) var(--tuyan-ease), box-shadow var(--tuyan-duration-fast) var(--tuyan-ease), transform var(--tuyan-duration-fast) var(--tuyan-ease); }
+  .tw-plus :is(.tw-plus-button, .tw-plus-pay, .tw-plus-summary-link, .tw-plus-plan-tab) { transition: background-color var(--tuyan-duration-fast) var(--tuyan-ease), border-color var(--tuyan-duration-fast) var(--tuyan-ease), color var(--tuyan-duration-fast) var(--tuyan-ease), box-shadow var(--tuyan-duration-fast) var(--tuyan-ease), transform var(--tuyan-duration-fast) var(--tuyan-ease); }
   .tw-plus summary::after { transition: transform var(--tuyan-duration-base) var(--tuyan-ease); }
   .tw-plus-meter > span { transition: width var(--tuyan-duration-base) var(--tuyan-ease); }
   .tw-plus-skeleton > span { animation: tw-plus-pulse 1.4s var(--tuyan-ease) infinite alternate; }
 }
 @keyframes tw-plus-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 
-/* ── Compact (≤ 767px of page width): one column, Plus stays dominant ── */
+/* ── Compact (≤ 767px of page width): horizontal snap carousel, Plus first ── */
 @container plus (max-width: 767px) {
   .tw-plus { padding-bottom: 40px; }
-  .tw-plus-hero { margin: 8px auto 24px; gap: 12px; }
+  .tw-plus-hero { margin: 8px auto 18px; gap: 10px; }
   .tw-plus .tw-plus-title { font-size: var(--tuyan-text-2xl); }
   .tw-plus .tw-plus-summary { border-radius: var(--tuyan-radius-md); padding: 8px 8px 8px 12px; }
   .tw-plus .tw-plus-summary-link { min-height: 36px; }
-  .tw-plus-plans { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .tw-plus-plan { display: flex; flex-direction: column; grid-row: auto; padding: 22px 20px 20px; }
+  .tw-plus-plan-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: min(260px, 100%); margin: 0 auto 12px; padding: 4px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-pill); background: var(--tuyan-surface-muted); }
+  .tw-plus .tw-plus-plan-tab { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; margin: 0; padding: 6px 14px; border: 0; border-radius: var(--tuyan-radius-pill); background: transparent; color: var(--tuyan-ink-muted); font: inherit; font-size: var(--tuyan-text-sm); font-weight: 600; line-height: 1.2; cursor: pointer; }
+  .tw-plus .tw-plus-plan-tab:hover { color: var(--tuyan-ink); }
+  .tw-plus .tw-plus-plan-tab[aria-pressed="true"] { background: var(--tuyan-surface); color: var(--tuyan-ink); box-shadow: var(--tuyan-shadow-xs); }
+  .tw-plus .tw-plus-plan-tab[data-plan="plus"][aria-pressed="true"] { color: var(--tuyan-sage); }
+  .tw-plus-plans { display: flex; align-items: stretch; gap: 12px; max-width: none; margin: 0 -16px; padding: 8px 16px 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tw-plus-plans::-webkit-scrollbar { display: none; }
+  .tw-plus-plan { flex: 0 0 min(calc(100% - 28px), 460px); display: flex; flex-direction: column; grid-row: auto; scroll-snap-align: center; scroll-snap-stop: always; padding: 22px 20px 20px; }
   .tw-plus-plan-meta:empty { display: none; }
   .tw-plus-plan-price strong { font-size: var(--tuyan-text-3xl); }
   .tw-plus-plan.is-featured { box-shadow: var(--tuyan-shadow-lg); }
   .tw-plus-paybar-actions { flex-direction: column; }
   .tw-plus .tw-plus-paybar .tw-plus-button.is-quiet { width: 100%; }
-  .tw-plus-assets { margin-top: 32px; padding: 20px 16px; }
+  .tw-plus-assets { margin-top: 20px; padding: 20px 16px; }
   .tw-plus-expiry { flex-basis: 100%; margin-left: 0; }
   .tw-plus .tw-plus-balances { gap: 8px; }
   .tw-plus-balances > div { padding: 12px; }
@@ -185,12 +192,13 @@
   .tw-plus-ledger small { grid-column: 1; grid-row: 2; }
   .tw-plus-ledger li > strong { grid-column: 2; grid-row: 1 / span 2; }
   .tw-plus .tw-plus-card-body > .tw-plus-button, .tw-plus-sim-actions > .tw-plus-button { width: 100%; }
-  .tw-plus-skeleton { grid-template-columns: minmax(0, 1fr); margin-top: 72px; }
-  .tw-plus-skeleton > span + span { display: none; }
+  .tw-plus-skeleton { display: flex; gap: 12px; max-width: none; margin: 56px -16px 0; padding: 8px 16px 20px; overflow: hidden; }
+  .tw-plus-skeleton > span { flex: 0 0 min(calc(100% - 28px), 460px); }
 }
 
 /* Local acceptance preview (src/plus/PlusPreview.jsx), outside the workspace shell. */
 .tw-plus-preview { min-height: 100dvh; padding: 24px 20px 40px; background: var(--tuyan-paper-soft); color: var(--tuyan-ink-soft); font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+@media (max-width: 767px) { .tw-plus-preview { padding: 16px 16px 32px; } }
 .tw-plus-preview-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; max-width: 960px; margin: 0 auto 8px; padding-bottom: 14px; border-bottom: 1px solid var(--tuyan-hairline); }
 .tw-plus-preview-bar h1 { margin: 0; color: var(--tuyan-ink); font-size: var(--tuyan-text-md); font-weight: 650; }
 .tw-plus-preview-bar span { color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-xs); }
