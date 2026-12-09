@@ -2,6 +2,7 @@ import { createAuthClient } from 'better-auth/react';
 import { appPath } from './appPaths';
 import { publicLeaderboardEnabled } from './publicLeaderboard.js';
 
+/** @type {Partial<ImportMetaEnv>} */
 const META_ENV = import.meta.env || {};
 
 export const logoUrl = appPath('/brand/tuyan-logo-transparent.png');

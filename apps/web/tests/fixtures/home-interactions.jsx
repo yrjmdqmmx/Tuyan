@@ -23,7 +23,6 @@ import '../../src/components/benchmark.css';
 import '../../src/components/admin/admin.css';
 import '../../src/mobile-workbench.css';
 import '../../src/components/generationSettingsDrawer.css';
-import '../../src/components/leaderboard-mobile.css';
 import '../../src/components/changelog.css';
 import '../../src/components/header-navigation.css';
 import '../../src/workspace/workspace.css';

@@ -36,12 +36,9 @@ test('split feature stylesheets are imported by the modules that render them', (
     '../src/components/JobTable.jsx': './jobRecords.css',
     '../src/components/ResultFigure.jsx': './resultFigure.css',
     '../src/components/UniversalApiSettings.jsx': './universalApi.css',
-    '../src/components/AuthUnavailablePanel.jsx': './authUnavailablePanel.css',
     '../src/components/LanguageSwitch.jsx': './languageSwitch.css',
     '../src/components/JobFailureNotice.jsx': './jobFailureNotice.css',
-    '../src/components/ExampleTemplates.jsx': './exampleTemplates.css',
     '../src/components/RefineMaskEditor.jsx': './refineMask.css',
-    '../src/components/AdminUsersTable.jsx': './adminTables.css',
   }
   for (const [module, stylesheet] of Object.entries(owners)) {
     assert.ok(cssImports(read(module)).includes(stylesheet), `${module} must import ${stylesheet}`)
@@ -60,6 +57,6 @@ test('the routed leaderboard renders the ranking from static imports, not the st
   assert.match(source, /^import BenchmarkPage from '\.\.\/components\/BenchmarkPage\.jsx';?$/mu)
   assert.match(source, /^import BenchmarkMethodologyPage from '\.\.\/components\/BenchmarkMethodologyPage\.jsx';?$/mu)
   assert.match(source, /from '\.\.\/components\/leaderboardSession\.jsx'/u)
-  assert.doesNotMatch(source, /LeaderboardRoot\.jsx|\blazy\(|import\(/u,
+  assert.doesNotMatch(source, /\blazy\(|import\(/u,
     'a lazy import here must be named in the leaderboard critical-path budget')
 })

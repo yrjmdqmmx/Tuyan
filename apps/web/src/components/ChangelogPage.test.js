@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import test, { afterEach } from 'node:test'
 import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import ChangelogRoot, { ChangelogPage } from './ChangelogRoot.jsx'
-import { LeaderboardSessionProvider } from './LeaderboardRoot.jsx'
+import { ChangelogPage } from './ChangelogPage.jsx'
 import { BenchmarkLocaleProvider, BenchmarkLanguageSwitch } from './BenchmarkLocale.jsx'
+import ResourceLinks from '../workspace/ResourceLinks.jsx'
+import { WORKSPACE_PAGE_LOADERS, publicPageForPath } from '../workspace/workspacePageLoaders.js'
 import changelog from '../data/changelog.json'
 import { loadLocaleMessages } from './benchmarkLocale.js'
 
@@ -118,38 +119,36 @@ test('direct category links and browser hash navigation restore the selected vie
   await waitFor(() => assert.equal(nav.getByRole('link', { name: '更新日志', exact: true }).getAttribute('aria-current'), 'page'))
 })
 
-test('changelog reuses shared header and account actions with only one session request', async () => {
-  let requests = 0
-  const client = { async getSession() { requests++; return { data: null, error: null } } }
-  render(React.createElement(LeaderboardSessionProvider, { authEnabled: true, client }, React.createElement(ChangelogRoot, { apiBase: 'https://gateway.example', backendMode: 'gateway' })))
-  await waitFor(() => assert.equal(requests, 1))
-  const nav = screen.getByRole('navigation', { name: '网站导航' })
-  const links = [...nav.querySelectorAll('.header-primary-link')]
-  assert.deepEqual(links.map(link => link.textContent.trim()), ['工作台', '排行榜', '更新日志'])
-  assert.equal(links[2].getAttribute('aria-current'), 'page')
-  assert.equal(links.filter(link => link.hasAttribute('aria-current')).length, 1)
-  assert.equal(screen.queryByRole('navigation', { name: '排行榜导航' }), null)
-  fireEvent.click(screen.getByRole('button', { name: '意见反馈' }))
-  assert.ok(screen.getByRole('dialog'))
-  assert.equal(requests, 1)
+// The standalone changelog shell is retired: /changelog boots the routed
+// workspace, which mounts the embedded page and owns the shared navigation.
+test('routed changelog loads the embedded page without its own session request', async () => {
+  const requests = []
+  const previousFetch = globalThis.fetch
+  globalThis.fetch = async (input) => { requests.push(String(input)); throw new Error('changelog must not read the network') }
+  try {
+    assert.equal(publicPageForPath('/changelog'), 'changelog')
+    const module = await WORKSPACE_PAGE_LOADERS.changelog()
+    assert.equal(module.ChangelogPage, ChangelogPage)
+    render(React.createElement(module.ChangelogPage, { embedded: true }))
+    assert.equal(screen.queryByRole('heading', { level: 1, name: '更新日志' }), null)
+    assert.ok(screen.getByRole('navigation', { name: '更新分类' }))
+    assert.equal(screen.queryByRole('navigation', { name: '排行榜导航' }), null)
+    assert.deepEqual(requests, [])
+  } finally { globalThis.fetch = previousFetch }
 })
 
-test('mobile changelog link appears only inside More and marks the active page', async () => {
-  const original = window.matchMedia
-  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
-  try {
-    render(React.createElement(LeaderboardSessionProvider, { authEnabled: false }, React.createElement(ChangelogRoot, { apiBase: 'https://gateway.example', backendMode: 'gateway' })))
-    assert.deepEqual(screen.getAllByRole('link', { name: '更新日志', exact: true }).map(link => link.getAttribute('href')), ['#all'])
-    const more = screen.getByRole('button', { name: '更多', exact: true })
-    more.focus()
-    fireEvent.click(more)
-    const dialog = within(screen.getByRole('dialog', { name: '更多功能' }))
-    assert.equal(dialog.getByRole('link', { name: '更新日志', exact: true }).getAttribute('aria-current'), 'page')
-    assert.equal(dialog.getByRole('link', { name: '工作台' }).getAttribute('href'), '/')
-    assert.equal(dialog.getByRole('link', { name: '排行榜' }).getAttribute('href'), '/leaderboard')
-    fireEvent.click(dialog.getByRole('button', { name: '关闭更多功能' }))
-    await waitFor(() => assert.equal(document.activeElement, more))
-  } finally { cleanup(); window.matchMedia = original }
+test('workspace navigation marks only the changelog current, in the inline list and the compact menu', () => {
+  for (const menu of [false, true]) {
+    const visited = []
+    const { unmount } = render(React.createElement(ResourceLinks, { page: 'changelog', menu, onNavigate: page => visited.push(page) }))
+    const nav = screen.getByRole(menu ? 'menu' : 'navigation', { name: '资源与帮助' })
+    const current = [...nav.querySelectorAll('[aria-current="page"]')]
+    assert.deepEqual(current.map(item => item.textContent), ['更新日志'])
+    if (menu) assert.ok([...nav.children].every(item => item.getAttribute('role') === 'menuitem' && item.tabIndex === -1))
+    fireEvent.click(within(nav).getByRole(menu ? 'menuitem' : 'button', { name: '更新日志' }))
+    assert.deepEqual(visited, ['changelog'])
+    unmount()
+  }
 })
 
 

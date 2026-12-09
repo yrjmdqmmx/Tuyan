@@ -23,6 +23,7 @@ export const SCIENTIFIC_LEADERBOARD_AXES = Object.freeze([
   Object.freeze({ id: 'non_target_preservation', slug: 'non-target-preservation', label: '非目标保持' }),
 ])
 
+/** @type {Map<string, (typeof LEADERBOARD_AXES)[number] | (typeof SCIENTIFIC_LEADERBOARD_AXES)[number]>} */
 const DIMENSION_BY_SLUG = new Map([...LEADERBOARD_AXES, ...SCIENTIFIC_LEADERBOARD_AXES].map((axis) => [axis.slug, axis]))
 const CASE_IDS = new Set([
   'complex_topology-05', 'bilingual_terms-01', 'math_symbols-01', 'negative_constraints-05',

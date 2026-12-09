@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { historyJob } from '../../../packages/api/src/workspace-history.mjs';
 import { cleanWorkspace } from '../../../packages/api/src/workspace-sync.mjs';
-import { createHistoryReader, mergeAccountHistory, savedHistoryCount } from '../src/workspace/workspaceHistory.js';
+import { createHistoryReader, historyPosition, mergeAccountHistory, nextHistoryCursor, readAccountHistory, savedHistoryCount } from '../src/workspace/workspaceHistory.js';
 import { WorkspaceHistorySync } from '../src/workspace/workspaceHistorySync.js';
 import { createWorkspaceClient, versionsOf } from '../src/workspace/workspaceSync.js';
 import { newWorkspace, workspaceReducer } from '../src/workspace/workspaceState.js';
@@ -139,4 +139,100 @@ test('unfinished historical jobs keep a faster refresh until their terminal stat
   let running=true;const f=fixture(()=>page([job('active',{status:running?'running':'completed'})]));
   await f.sync.refresh();assert.equal([...f.timers.values()][0].delay,60000);
   running=false;f.advance(60000);await f.sync.refresh();assert.equal([...f.timers.values()][0].delay,300000);f.sync.dispose();
+});
+
+// Newer servers page by an opaque (createdAt, _id) cursor. Their first page
+// still reports nextOffset; the cursor wins and later requests omit offset.
+const cursorPage = (jobs=[], nextCursor=null, extra={}) => ({jobs,nextCursor,hasMore:nextCursor!==null,nextOffset:null,truncated:false,...extra});
+function historyServer(pages) {
+  const urls=[];
+  const fetcher=async url=>{
+    const {pathname,search}=new URL(url);urls.push(pathname+search);
+    if(!(search in pages))return Response.json({error:'INVALID_HISTORY_CURSOR'},{status:400});
+    return Response.json(pages[search]);
+  };
+  return {urls,client:createWorkspaceClient({baseUrl:'https://history.example.test',userId:'owner',fetcher})};
+}
+
+test('history sync follows nextCursor pages without offset and stops at the last page', async () => {
+  const {urls,client}=historyServer({
+    '?offset=0':cursorPage([job('a')],'c1',{nextOffset:25}),
+    '?cursor=c1':cursorPage([job('b')],'c/2='),
+    '?cursor=c%2F2%3D':cursorPage([job('c')],null),
+  });
+  const f=fixture((page,options)=>client.history(page,options));
+  await f.sync.refresh();
+  assert.deepEqual(urls,['/api/workspace/history?offset=0','/api/workspace/history?cursor=c1','/api/workspace/history?cursor=c%2F2%3D']);
+  assert.deepEqual(f.calls.map(([page])=>page),[0,{cursor:'c1'},{cursor:'c/2='}]);
+  assert.equal(savedHistoryCount(f.controller.state),4);
+  assert.equal(f.messages.at(-1).historyIssue,'');assert.match(f.messages.at(-1).historyStatus,/4 条执行记录/);
+  assert.equal(f.controller.state.tasks.find(t=>t.id==='draft').branches.png.draft.text,'KEEP MY DRAFT');
+  f.sync.dispose();
+});
+
+test('repeated or non-advancing cursors stop with a 422 instead of looping', async () => {
+  for (const pages of [
+    [cursorPage([job('a')],'c1'),cursorPage([job('b')],'c1')],
+    [cursorPage([job('a')],'c1'),cursorPage([job('a')],'c2')],
+  ]) {
+    const f=fixture(request=>request===0?pages[0]:pages[1]);
+    await f.sync.refresh();
+    assert.equal(f.calls.length,2);assert.match(f.messages.at(-1).historyIssue,/不完整/);
+    assert.equal(f.timers.size,1,'a bounded failure still schedules a later retry');
+    f.sync.dispose();
+  }
+});
+
+test('inconsistent or malformed cursor pagination is rejected without a further read', async () => {
+  for (const bad of [{nextCursor:null,hasMore:true},{nextCursor:5},{nextCursor:''},{nextCursor:{}},{nextCursor:false}]) {
+    const f=fixture(()=>({jobs:[job('a')],nextOffset:null,...bad}));
+    await f.sync.refresh();
+    assert.equal(f.calls.length,1,JSON.stringify(bad));assert.match(f.messages.at(-1).historyIssue,/不完整/);
+    assert.equal(savedHistoryCount(f.controller.state),2,'the page already read stays saved');
+    f.sync.dispose();
+    assert.throws(()=>nextHistoryCursor({jobs:[],...bad},1,new Set()),{status:422});
+  }
+  assert.equal(nextHistoryCursor({jobs:[]},1,new Set()),undefined,'servers without nextCursor use nextOffset');
+  assert.equal(nextHistoryCursor({jobs:[],nextCursor:null,hasMore:false},0,new Set()),null);
+});
+
+test('legacy servers without nextCursor keep offset pagination', async () => {
+  const {urls,client}=historyServer({'?offset=0':page([job('a')],25),'?offset=25':page([job('b')])});
+  const f=fixture((p,options)=>client.history(p,options));
+  await f.sync.refresh();
+  assert.deepEqual(urls,['/api/workspace/history?offset=0','/api/workspace/history?offset=25']);
+  assert.equal(savedHistoryCount(f.controller.state),3);assert.equal(f.messages.at(-1).historyIssue,'');
+  f.sync.dispose();
+});
+
+test('a cursor page that falls back to legacy offsets is not mixed into offset paging', async () => {
+  const f=fixture(request=>request===0?cursorPage([job('a')],'c1'):page([job('b')],25));
+  await f.sync.refresh();
+  assert.equal(f.calls.length,2);assert.match(f.messages.at(-1).historyIssue,/不完整/);f.sync.dispose();
+});
+
+test('equivalent page arguments share one request and cache entry; cursors never carry offset', async () => {
+  assert.deepEqual(historyPosition(),{offset:0});
+  assert.deepEqual(historyPosition({offset:25}),{offset:25});
+  assert.deepEqual(historyPosition('tok'),{cursor:'tok'});
+  assert.deepEqual(historyPosition({cursor:'tok',offset:25}),{cursor:'tok'});
+  for (const empty of ['',{cursor:''},{cursor:null,offset:0},null]) assert.deepEqual(historyPosition(empty),{offset:0});
+  const reads=[];const pending=deferred();
+  const reader=createHistoryReader(position=>{reads.push(position);return pending.promise;},()=>0);
+  const offsets=[reader.read(),reader.read(0),reader.read({offset:0},{force:true})];
+  const cursors=[reader.read('tok'),reader.read({cursor:'tok'}),reader.read({cursor:'tok',offset:0})];
+  const other=reader.read({cursor:'next'});
+  await Promise.resolve();
+  assert.deepEqual(reads,[{offset:0},{cursor:'tok'},{cursor:'next'}]);
+  pending.resolve(cursorPage([job('a')],null));
+  await Promise.all([...offsets,...cursors,other]);
+  await reader.read('tok');await reader.read({offset:0});assert.equal(reads.length,3,'fresh pages stay cached');
+
+  const urls=[];
+  const fetcher=async url=>{urls.push(String(url));return Response.json(cursorPage());};
+  await readAccountHistory({baseUrl:'https://h.example.test/',userId:'owner',fetcher,cursor:'a/b',offset:25});
+  await readAccountHistory({userId:'owner',fetcher,offset:25});
+  await readAccountHistory({userId:'owner',fetcher});
+  await readAccountHistory({userId:'owner',fetcher,jobId:'job/1',cursor:'ignored'});
+  assert.deepEqual(urls,['https://h.example.test/api/workspace/history?cursor=a%2Fb','/api/workspace/history?offset=25','/api/workspace/history?offset=0','/api/workspace/history/job%2F1']);
 });
