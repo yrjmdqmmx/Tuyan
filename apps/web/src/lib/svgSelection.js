@@ -15,7 +15,7 @@ export function selectedDragTarget(root,target,ids){
   return null;
 }
 export function marqueeSelection(root,box,getBounds,visible=n=>visibleSvgObject(n,root)){
-  const nodes=[...root.querySelectorAll('[data-tuyan-id]')].filter(n=>n.localName!=='tspan'&&!n.closest('defs,clipPath,mask,marker,pattern,symbol')&&visible(n)&&!svgEditBlockReason(n)&&containsBox(box,getBounds(n)));
+  const nodes=[...root.querySelectorAll('[data-tuyan-id]')].filter(n=>n.localName!=='tspan'&&!(n.parentElement===root&&n.hasAttribute('data-tuyan-layer'))&&!n.closest('defs,clipPath,mask,marker,pattern,symbol')&&visible(n)&&!svgEditBlockReason(n)&&containsBox(box,getBounds(n)));
   return topSelection(root,nodes.map(n=>n.getAttribute('data-tuyan-id'))).map(n=>n.getAttribute('data-tuyan-id'));
 }
 export function snapReferences(root,ids,getBounds,visible=n=>visibleSvgObject(n,root)){

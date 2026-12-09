@@ -94,6 +94,8 @@ export function selectionOwner(root,target,deep=false) {
   while(parent && parent!==root) {
     if(parent.hasAttribute('data-tuyan-wrapper')){parent=parent.parentElement;continue;}
     if(!parent.hasAttribute('data-tuyan-id'))break;
+    // Semantic layers organise objects; clicking selects the object, not the layer.
+    if(parent.hasAttribute('data-tuyan-layer')&&parent.parentElement===root)break;
     owner=parent;parent=parent.parentElement;
   }
   return owner;

@@ -7,7 +7,17 @@ import {addSvgObject,deleteSvgObjects,duplicateSvgObjects} from '../lib/svgObjec
 import {assertSvgEditable,assertSvgResourceEditable,reorderSvgLayers,setSvgHidden,setSvgLocked,sortSvgObject,svgEditBlockReason,svgLayerState} from '../lib/svgLayers.js';
 import {rectangleBetween,selectedDragTarget,marqueeSelection,snapReferences,snapTranslation,snapPoint,snapResize,readSvgGuides,writeSvgGuides,addSvgGuide} from '../lib/svgSelection.js';
 import SvgObjectTree from './SvgObjectTree.jsx';
-import {MousePointer2,Hand,Type,Shapes,Layers,Copy,Trash2,Undo2,Redo2,ZoomIn,ZoomOut,Scan,Focus,RotateCw,Palette,Move,AlignHorizontalJustifyCenter,ArrowUpRight,BoxSelect,Magnet,Ruler,Spline,CircleHelp} from 'lucide-react';
+import {MousePointer2,Hand,Type,Shapes,Layers,Copy,Trash2,Undo2,Redo2,ZoomIn,ZoomOut,Scan,Focus,RotateCw,Palette,Move,AlignHorizontalJustifyCenter,ArrowUpRight,BoxSelect,Magnet,Ruler,Spline,CircleHelp,ImagePlus,Sigma,FlaskConical,Code2,Frame,Sparkles} from 'lucide-react';
+import SvgColorField,{SvgPaletteSwatches} from './SvgColorField.jsx';
+import SvgFormulaDialog from './SvgFormulaDialog.jsx';
+import SvgIconLibrary from './SvgIconLibrary.jsx';
+import SvgSourceDrawer from './SvgSourceDrawer.jsx';
+import SvgCanvasPanel from './SvgCanvasPanel.jsx';
+import {applyPaletteToLayer,createSvgLayer,deleteSvgLayer,insertionLayer,isSemanticLayer,listSvgLayers,moveObjectsToLayer,moveSvgLayer,organizeSvgLayers,placeInLayer,recolorSvgLayer,renameSvgLayer,setSvgLayerOpacity,setSvgLayerRole,setSvgLayerTypography,svgLayerMemberIds,topLevelContent} from '../lib/svgSemanticLayers.js';
+import {insertRasterLayer,readRasterFile} from '../lib/rasterLayer.js';
+import {FORMULA_ATTR,FORMULA_SIZE,insertFormula,replaceFormula} from '../lib/latexToSvg.js';
+import {ICON_ATTR,insertScientificIcon} from '../lib/scientificIcons.js';
+import {PANEL_LABEL_ATTR,addPanelLabel,clearPhysicalSize,expandToRatio,fitIntoCell,fitToContent,nextPanelIndex,panelCells,panelLabelText,physicalSize,readViewBox,readingOrder,setCanvasViewBox,setPhysicalWidth} from '../lib/svgCanvasSize.js';
 import {resizeHandles,resizeFromHandle,rotationDelta,zoomAroundPoint} from '../lib/svgViewport.js';
 import {parseEditablePath,serializeEditablePath,movePathPoint,splitPathSegment,deletePathNode,pathHandles,updatePathArc,pathNodeDeleteReason} from '../lib/svgPath.js';
 import {arcGeometry,arcEditFrame,arcParameterHandles,dragArcParameter} from '../lib/svgArc.js';
@@ -34,6 +44,12 @@ function union(boxes) {
   return {x,y,width:Math.max(...boxes.map(b=>b.x+b.width))-x,height:Math.max(...boxes.map(b=>b.y+b.height))-y};
 }
 const matrixString = m => `matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].map(n=>Number(n.toFixed(6))).join(' ')})`;
+function freshId(root,prefix){const used=new Set([...root.querySelectorAll('[data-tuyan-id]')].map(n=>n.getAttribute('data-tuyan-id')));let n=1;while(used.has(`${prefix}-${n}`))n++;return `${prefix}-${n}`;}
+function contentBounds(root){
+  const boxes=[];
+  for(const node of topLevelContent(root)){if(svgLayerState(node).hidden||typeof node.getBBox!=='function')continue;try{const b=bounds(node,root);if(b.width>0||b.height>0)boxes.push(b);}catch{/* non-rendered node */}}
+  return boxes.length?union(boxes):null;
+}
 function Field({label,value,onApply,type='text',...props}) {
   const [draft,setDraft]=useState(String(value??''));
   const cancelled=useRef(false);
@@ -41,8 +57,9 @@ function Field({label,value,onApply,type='text',...props}) {
   return <ControlField label={label}><input aria-label={label} type={type} value={draft} {...props} onChange={e=>{cancelled.current=false;setDraft(e.target.value);}} onBlur={()=>{if(!cancelled.current&&draft!==String(value??''))onApply(type==='number'?Number(draft):draft);cancelled.current=false;setDraft(String(value??''));}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancelled.current=true;setDraft(String(value??''));e.currentTarget.blur();}}}/></ControlField>;
 }
 
-export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating'}) {
-  const host=useRef(null),viewport=useRef(null),rendered=useRef(null),gesture=useRef(null),current=useRef({});
+export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer}) {
+  const host=useRef(null),viewport=useRef(null),rendered=useRef(null),gesture=useRef(null),current=useRef({}),fileInput=useRef(null),opacityPreview=useRef(new Map());
+  const [activeLayer,setActiveLayer]=useState(null),[paletteId,setPaletteId]=useState('tuyan'),[panel,setPanel]=useState(''),[formula,setFormula]=useState(null);
   const [selected,setSelected]=useState([]),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[panMode,setPanMode]=useState(false),[overlay,setOverlay]=useState(null),[textEdit,setTextEdit]=useState(null),[measure,setMeasure]=useState(0);
   const [fontReport,setFontReport]=useState([]),[objectsOpen,setObjectsOpen]=useState(false),[hover,setHover]=useState(null),[spacePan,setSpacePan]=useState(false),[inspector,setInspector]=useState('style'),[keepRatio,setKeepRatio]=useState(true),[gestureHint,setGestureHint]=useState('');
   const [marqueeMode,setMarqueeMode]=useState(false),[marquee,setMarquee]=useState(null),[snapEnabled,setSnapEnabled]=useState(true),[snapLines,setSnapLines]=useState([]),[guidesOpen,setGuidesOpen]=useState(false),[guidePreview,setGuidePreview]=useState(null),[guideMap,setGuideMap]=useState(null);
@@ -104,7 +121,14 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
     gesture.current=null;setSelected([id]);setTextEdit({id,value:leaf.textContent});
   }
-  current.current={svg,readOnly,blocked,selected,marqueeMode,snapEnabled,panMode:usingPan,pan,zoom,mutate,transformNodes,onChange,onError};
+  function editFormula(node){
+    if(current.current.readOnly||!node)return;
+    const reason=svgEditBlockReason(node);if(reason){setObjectsOpen(true);onError(reason);return;}
+    if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
+    gesture.current=null;setTextEdit(null);setSelected([node.getAttribute('data-tuyan-id')]);
+    setFormula({id:node.getAttribute('data-tuyan-id'),source:node.getAttribute(FORMULA_ATTR)||'',size:Number(node.getAttribute(FORMULA_SIZE))||24});setPanel('formula');
+  }
+  current.current={svg,readOnly,blocked,selected,marqueeMode,snapEnabled,panMode:usingPan,pan,zoom,mutate,transformNodes,onChange,onError,editFormula};
   useEffect(()=>{
     const view=viewport.current;
     const wheel=event=>{event.preventDefault();if(gesture.current)return;const state=current.current;if(event.ctrlKey||event.metaKey){const r=view.getBoundingClientRect();zoomTo(state.zoom*Math.exp(-event.deltaY*.01),{x:event.clientX-r.left-r.width/2,y:event.clientY-r.top-r.height/2});}else setPan(p=>({x:p.x-event.deltaX,y:p.y-event.deltaY}));};
@@ -128,6 +152,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       const style=document.createElement('style');style.textContent=SVG_CANVAS_STYLE;
       shadow.append(style,root);rendered.current=root;
       setSelected(previous=>{const ids=previous.filter(id=>findSvgNode(root,id));return ids.length===previous.length?previous:ids;});
+      setActiveLayer(previous=>previous&&isSemanticLayer(findSvgNode(root,previous))?previous:null);opacityPreview.current.clear();
       const choose=(event)=>{
         let target=event.target;
         if(!(target instanceof window.Element))return null;
@@ -152,6 +177,8 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       });
       root.addEventListener('dblclick',event=>{
         if(current.current.marqueeMode||current.current.panMode)return;
+        const formulaNode=event.target instanceof window.Element?event.target.closest(`[${FORMULA_ATTR}]`):null;
+        if(formulaNode&&root.contains(formulaNode)){current.current.editFormula(formulaNode);return;}
         beginTextEdit(choose(event));
       });
       setMeasure(n=>n+1);
@@ -199,9 +226,15 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   const textSelection=textNodes.length>0&&textNodes.length===selected.length;
   const textAttr=name=>{const values=textNodes.map(n=>window.getComputedStyle(n).getPropertyValue(name));return new Set(values).size===1?values[0]:'';};
   const type=node?.localName;
+  const special=node?.hasAttribute(FORMULA_ATTR)?'formula':node?.hasAttribute(ICON_ATTR)?'icon':'';
   const attr=name=>node?.style?.getPropertyValue(name)||node?.getAttribute(name)||(node&&window.getComputedStyle(node).getPropertyValue(name))||'';
+  // Palette swatches paint the stroke of open lines and the fill of everything else.
+  const strokeOnly=!special&&(['line','polyline'].includes(type)||(!!node&&attr('fill')==='none'&&!!attr('stroke')&&attr('stroke')!=='none'));
   const applyAttr=(name,value)=>mutate(root=>(textSelection&&/^(font-|letter-spacing$|word-spacing$|text-anchor$)/.test(name)?selected.map(id=>findSvgNode(root,id)):topSelection(root,selected)).forEach(n=>{
-    if(n.localName==='g'&&['fill','stroke','stroke-width','font-family','font-size'].includes(name)){
+    // Formulas re-render in their colour; icons paint with currentColor.
+    if(n.hasAttribute(FORMULA_ATTR)&&['fill','stroke'].includes(name)&&value!=='none'){n.setAttribute('fill',String(value));replaceFormula(n,n.getAttribute(FORMULA_ATTR));}
+    else if(n.hasAttribute(ICON_ATTR)&&['fill','stroke'].includes(name)&&value!=='none')setSvgAttribute(n,'color',value);
+    else if(n.localName==='g'&&['fill','stroke','stroke-width','font-family','font-size'].includes(name)){
       for(const child of n.querySelectorAll('[data-tuyan-id]'))if(child.localName!=='g')setSvgAttribute(child,name,value);
     }else setSvgAttribute(n,name,value);
   }));
@@ -357,11 +390,91 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     let id;
     const reference=textNodes[0]||live?.querySelector('text');
     const fontFamily=reference?window.getComputedStyle(reference).fontFamily:'sans-serif';
-    if(mutate(root=>{id=addSvgObject(root,kind,{fontFamily});},true,[])){
+    if(mutate(root=>{const layer=insertionLayer(root,{selectedId:selected[0],activeLayerId:activeLayer});id=addSvgObject(root,kind,{fontFamily});placeInLayer(root,id,layer);},true,[])){
       setSelected([id]);setPanMode(false);setMarqueeMode(false);
       if(kind==='text')setTextEdit({id,value:'双击修改文字'});
     }
   }
+  /** Adds a node built in canvas coordinates to the current layer and selects it. */
+  function insertObject(prefix,build){
+    let id;
+    const next=mutate(root=>{const layer=insertionLayer(root,{selectedId:selected[0],activeLayerId:activeLayer}),node=build(root);id=freshId(root,prefix);node.setAttribute('data-tuyan-id',id);placeInLayer(root,id,layer);},true,[]);
+    if(next){setSelected([id]);setPanMode(false);setMarqueeMode(false);}
+    return next;
+  }
+  async function importRaster(file){
+    if(!file||readOnly)return;
+    try{
+      const image=await readRasterFile(file);let ids;
+      if(current.current.mutate(root=>{ids=insertRasterLayer(root,image);},true,[])){setActiveLayer(ids.layerId);setSelected([ids.imageId]);setObjectsOpen(true);}
+    }catch(error){onError(error.message);}
+  }
+  function submitFormula(source,size){
+    if(formula?.id){
+      if(mutate(root=>{const n=findSvgNode(root,formula.id);n.setAttribute(FORMULA_SIZE,String(size));replaceFormula(n,source);},false,[formula.id])){setFormula(null);setPanel('');}
+    }else if(insertObject('ty-formula',root=>insertFormula(root,source,{size}))){setFormula(null);setPanel('');}
+  }
+  const togglePanel=name=>{setPanel(previous=>previous===name?'':name);if(name==='formula')setFormula(null);};
+  function fitCanvas(padding){
+    if(!live)return;
+    safe(()=>{const box=fitToContent(contentBounds(live),padding);mutate(root=>setCanvasViewBox(root,box),false,[]);});
+  }
+  function applyPreset(preset){
+    mutate(root=>{if(preset.widthMm)setPhysicalWidth(root,preset.widthMm);else setCanvasViewBox(root,expandToRatio(readViewBox(root),preset.ratio));},false,[]);
+  }
+  function addPanelLabels(style){
+    if(!live)return;
+    safe(()=>{
+      const used=[...live.querySelectorAll(`[${PANEL_LABEL_ATTR}]`)].map(n=>n.getAttribute(PANEL_LABEL_ATTR));
+      const panels=topSelection(live,selected).filter(n=>!n.hasAttribute(PANEL_LABEL_ATTR));
+      const targets=panels.length?readingOrder(panels.map(n=>({box:bounds(n,live)}))):[{box:null}];
+      const reference=live.querySelector(`text:not([${PANEL_LABEL_ATTR}])`),fontFamily=reference?window.getComputedStyle(reference).fontFamily||undefined:undefined;
+      const ids=[];
+      const next=mutate(root=>{
+        const layer=topLevelContent(root).find(n=>isSemanticLayer(n)&&n.getAttribute('data-tuyan-layer')==='panel'&&!svgEditBlockReason(n))||insertionLayer(root,{activeLayerId:activeLayer});
+        for(const target of targets){
+          const text=panelLabelText(nextPanelIndex(used),style);used.push(text);
+          const node=addPanelLabel(root,{x:target.box?.x,y:target.box?.y,text,fontFamily});
+          const id=freshId(root,'ty-panel-label');node.setAttribute('data-tuyan-id',id);placeInLayer(root,id,layer);ids.push(id);
+        }
+      },true,[]);
+      if(next)setSelected(ids);
+    });
+  }
+  function arrangePanels(layoutId){
+    if(!geometry())return;
+    safe(()=>{
+      const cells=panelCells(parsed.current.box,layoutId),items=readingOrder(topSelection(live,selected).map(n=>({n,box:bounds(n,live)})));
+      if(items.length>cells.length)throw new Error(`此布局最多放 ${cells.length} 个对象，请减少所选对象。`);
+      onChange(changeSvg(svg,root=>{assertSvgEditable(root,selected);items.forEach(({n,box},i)=>{const fit=fitIntoCell(box,cells[i]),world=new DOMMatrix().translate(fit.tx,fit.ty).scale(fit.scale);findSvgNode(root,n.getAttribute('data-tuyan-id')).setAttribute('transform',matrixString(elementMatrix(n.parentElement,live).inverse().multiply(world).multiply(elementMatrix(n,live))));});}));
+    });
+  }
+  function previewLayerOpacity(id,value){
+    const n=findSvgNode(rendered.current,id);if(!n)return;
+    const saved=opacityPreview.current;
+    if(value===null){if(saved.has(id)){n.style.opacity=saved.get(id);saved.delete(id);}return;}
+    if(!saved.has(id))saved.set(id,n.style.opacity);
+    n.style.opacity=String(value);
+  }
+  const layerActions={
+    active:activeLayer,paletteId,onPaletteChange:setPaletteId,
+    onActivate:setActiveLayer,
+    onCreate:()=>{let id;if(mutate(root=>{id=createSvgLayer(root,{position:'front'});},false,[]))setActiveLayer(id);},
+    onOrganize:()=>mutate(root=>{organizeSvgLayers(root);},false,[]),
+    onRename:(id,name)=>mutate(root=>renameSvgLayer(root,id,name),false,[]),
+    onRole:(id,role)=>mutate(root=>setSvgLayerRole(root,id,role),false,[]),
+    onDelete:id=>{if(mutate(root=>deleteSvgLayer(root,id),true,[])){setActiveLayer(null);setSelected([]);setTextEdit(null);}},
+    onMove:(id,direction)=>mutate(root=>moveSvgLayer(root,id,direction),true,[id]),
+    onOpacity:(id,value)=>{previewLayerOpacity(id,null);mutate(root=>setSvgLayerOpacity(root,id,value),false,[id]);},
+    onPreviewOpacity:previewLayerOpacity,
+    onSelectAll:id=>{const ids=safe(()=>svgLayerMemberIds(rendered.current,id));if(ids?.length){setSelected(ids);setPanMode(false);setMarqueeMode(false);}},
+    onRecolor:(id,paint)=>mutate(root=>recolorSvgLayer(root,id,paint),false,[id]),
+    onPalette:(id,colors)=>mutate(root=>applyPaletteToLayer(root,id,colors),false,[id]),
+    onTypography:(id,typography)=>mutate(root=>setSvgLayerTypography(root,id,typography),false,[id]),
+    onMoveObjects:(ids,layerId)=>mutate(root=>moveObjectsToLayer(root,ids,layerId),true,ids),
+    onDecompose:onDecomposeRasterLayer,
+  };
+  const layerTargets=live?listSvgLayers(live).filter(layer=>layer.kind!=='raster'&&!layer.locked&&!layer.hidden):[];
   function duplicateObjects(){
     let ids=[];
     if(mutate(root=>{ids=duplicateSvgObjects(root,selected);},true))setSelected(ids);
@@ -387,6 +500,10 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       {guides.length>0&&<div className="svg-guide-list">{guides.map((g,i)=><div key={g.id}><Field label={`${g.axis==='x'?'垂直':'水平'}辅助线 ${i+1}`} type="number" value={g.position} disabled={readOnly} onApply={position=>updateGuide(g.id,position)}/><button type="button" disabled={readOnly} aria-label={`删除辅助线 ${i+1}`} onClick={()=>mutate(root=>writeSvgGuides(root,readSvgGuides(root).filter(item=>item.id!==g.id)),false,[])}>×</button></div>)}</div>}
       <span className="svg-small">拖动线上的坐标标签可调整位置。随草稿保存，不画入导出图；隐藏后不参与吸附。</span>
     </div>}
+    {panel==='formula'&&<SvgFormulaDialog key={formula?.id||'new'} initial={formula?.source||''} initialSize={formula?.size||Math.max(14,Math.round(Math.min(parsed.current?.box[2]||600,parsed.current?.box[3]||400)*.05))} editing={!!formula?.id} disabled={readOnly} onSubmit={submitFormula} onClose={()=>{setPanel('');setFormula(null);}}/>}
+    {panel==='icons'&&<SvgIconLibrary disabled={readOnly} onInsert={item=>insertObject('ty-icon',root=>insertScientificIcon(root,item))} onClose={()=>setPanel('')}/>}
+    {panel==='source'&&svg&&<SvgSourceDrawer svg={svg} readOnly={readOnly} onClose={()=>setPanel('')} onApply={next=>{if(readOnly)return false;if(blocked){onError('请先确认数据几何修改的影响。');return false;}if(next!==svg){setSelected([]);setTextEdit(null);onChange(next);}return true;}}/>}
+    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),false,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
     <div className={`svg-editing-area${objectsOpen?' with-objects':''}`}>
       <div className="svg-tool-rail" role="toolbar" aria-label="画布常用工具">
         <ToolButton icon={MousePointer2} label="选择对象" aria-pressed={!panMode&&!marqueeMode} onClick={()=>{setPanMode(false);setMarqueeMode(false);}}>选择</ToolButton>
@@ -396,11 +513,15 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         <ToolButton icon={Type} label="＋ 文字" disabled={readOnly} onClick={()=>addObject('text')}>文字</ToolButton>
         <SvgToolMenu label="形状" icon={Shapes} disabled={readOnly} className="svg-rail-menu">{[['rect','矩形'],['roundrect','圆角矩形'],['ellipse','椭圆'],['circle','圆形']].map(([kind,label])=><button type="button" key={kind} disabled={readOnly} onClick={()=>addObject(kind)}><SvgShapeIcon kind={kind}/><span>{label}</span></button>)}</SvgToolMenu>
         <SvgToolMenu label="线条" icon={Spline} disabled={readOnly} className="svg-rail-menu">{[['line','直线'],['arrow','箭头'],['curve','贝塞尔曲线'],['arc','椭圆弧']].map(([kind,label])=><button type="button" key={kind} disabled={readOnly} onClick={()=>addObject(kind)}><SvgShapeIcon kind={kind}/><span>{label}</span></button>)}</SvgToolMenu>
+        <ToolButton icon={ImagePlus} label="导入图片层" disabled={readOnly} title="导入 PNG / JPEG / WebP 为独立图层" onClick={()=>fileInput.current?.click()}>图片层</ToolButton>
+        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="选择图片文件" onChange={event=>{const file=event.target.files?.[0];event.target.value='';void importRaster(file);}}/>
+        <ToolButton icon={Sigma} label="公式" disabled={readOnly} aria-expanded={panel==='formula'} aria-pressed={panel==='formula'} title="LaTeX 公式 · 双击公式可再次编辑" onClick={()=>togglePanel('formula')}>公式</ToolButton>
+        <ToolButton icon={FlaskConical} label="科研素材" disabled={readOnly} aria-expanded={panel==='icons'} aria-pressed={panel==='icons'} onClick={()=>togglePanel('icons')}>素材</ToolButton>
         <span className="svg-rail-divider"/>
         <ToolButton icon={Layers} label="图层 / 对象" aria-expanded={objectsOpen} aria-pressed={objectsOpen} onClick={()=>setObjectsOpen(!objectsOpen)}>图层</ToolButton>
       </div>
 
-    {objectsOpen&&<SvgObjectTree root={live} selected={selected} readOnly={readOnly} onLock={(id,locked)=>mutate(root=>setSvgLocked(root,id,locked),false,[])} onHide={(id,hidden)=>mutate(root=>setSvgHidden(root,id,hidden),true,[])} onSort={(id,target,position)=>mutate(root=>sortSvgObject(root,id,target,position),true,[id])} onHover={previewObject} onClose={()=>setObjectsOpen(false)} onSelect={(id,multi)=>{setSelected(previous=>multi?(previous.includes(id)?previous.filter(value=>value!==id):[...previous,id]):[id]);setPanMode(false);setMarqueeMode(false);}}/>}
+    {objectsOpen&&<SvgObjectTree root={live} selected={selected} readOnly={readOnly} onLock={(id,locked)=>mutate(root=>setSvgLocked(root,id,locked),false,[])} onHide={(id,hidden)=>mutate(root=>setSvgHidden(root,id,hidden),true,[])} onSort={(id,target,position)=>mutate(root=>sortSvgObject(root,id,target,position),true,[id])} onHover={previewObject} layers={layerActions} onClose={()=>setObjectsOpen(false)} onSelect={(id,multi)=>{setSelected(previous=>multi?(previous.includes(id)?previous.filter(value=>value!==id):[...previous,id]):[id]);setPanMode(false);setMarqueeMode(false);}}/>}
     <div ref={viewport} className={`svg-viewport${usingPan?' is-panning':marqueeMode?' is-marquee':''}`} onPointerDownCapture={beginMarquee} tabIndex={0} aria-label="SVG 直接编辑画布" onPointerDown={event=>{
       event.currentTarget.focus({preventScroll:true});if(usingPan||event.button===1){event.preventDefault();gesture.current={type:'pan',pan,start:{x:event.clientX,y:event.clientY}};event.currentTarget.setPointerCapture(event.pointerId);}
       else if(event.target===event.currentTarget)setSelected([]);
@@ -424,9 +545,9 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     <div className="svg-inspector-slot">
     {inspectorLayout==='side'&&(!selected.length||readOnly||selectionIssue)&&<div className="svg-inspector-empty"><Palette size={22} aria-hidden="true"/><strong>对象属性</strong><span>{readOnly?'执行期间暂不可编辑':selectionIssue||'选择画布中的对象，调整外观、位置与尺寸。'}</span></div>}
     {selected.length>0&&!readOnly&&!selectionIssue&&!marquee&&<SvgInspector layout={inspectorLayout} viewport={viewport} avoid={inspectorAvoid} selectionKey={`${selected.join('|')}:${inspector}`} interacting={!!gesture.current?.moved||!!textEdit}>
-      <div className="svg-inspector-heading"><strong>{selected.length>1?`${selected.length} 个对象`:objectNames[type]||type}</strong><ToolButton icon={Copy} label="复制" disabled={readOnly||!!selectionIssue} onClick={duplicateObjects} title="复制选中对象（Ctrl / ⌘ D）"/><ToolButton icon={Trash2} label="删除" disabled={readOnly||!!selectionIssue} onClick={deleteObjects} title="删除选中对象（Delete / Backspace）"/></div>
+      <div className="svg-inspector-heading"><strong>{selected.length>1?`${selected.length} 个对象`:objectNames[type]||type}</strong>{special==='formula'&&<ToolButton icon={Sigma} label="编辑公式" onClick={()=>editFormula(node)}/>}{onAiPatchSelection&&<ToolButton icon={Sparkles} label="AI 修改所选" onClick={()=>onAiPatchSelection([...selected])}/>}<ToolButton icon={Copy} label="复制" disabled={readOnly||!!selectionIssue} onClick={duplicateObjects} title="复制选中对象（Ctrl / ⌘ D）"/><ToolButton icon={Trash2} label="删除" disabled={readOnly||!!selectionIssue} onClick={deleteObjects} title="删除选中对象（Delete / Backspace）"/></div>
       <div className="svg-property-tabs" role="group" aria-label="对象属性分组">{[['style',Palette,'外观'],...(textSelection?[['text',Type,'文字']]:[]),['transform',Move,'位置与尺寸'],...(type==='path'?[['nodes',Spline,'节点']]:[]),...(points?[['arrow',ArrowUpRight,'箭头与端点']]:[]),['arrange',AlignHorizontalJustifyCenter,'排列与分组'],...(gradient?[['gradient',Palette,'渐变色标']]:[])].map(([key,Icon,label])=><ToolButton key={key} icon={Icon} label={label} title={`${label} · 再次点击收起`} aria-pressed={inspector===key} onClick={()=>setInspector(inspector===key?'':key)}>{label}</ToolButton>)}</div>
-      <div className="svg-property-section" hidden={inspector!=='style'}><Field label="填充" value={attr('fill')} onApply={v=>applyAttr('fill',v||'none')}/><Field label="描边" value={attr('stroke')} onApply={v=>applyAttr('stroke',v||'none')}/><Field label="线宽" type="number" min="0" max="100" value={attr('stroke-width')||1} onApply={v=>Number.isFinite(v)&&v>=0&&applyAttr('stroke-width',v)}/><Field label="透明度" type="number" min="0" max="1" step="0.1" value={attr('opacity')||1} onApply={v=>v>=0&&v<=1&&applyAttr('opacity',v)}/></div>
+      <div className="svg-property-section" hidden={inspector!=='style'}>{special?<SvgColorField label={special==='formula'?'公式颜色':'图标颜色'} value={special==='formula'?node.getAttribute('fill')||'':node.getAttribute('color')||''} onApply={v=>v!=='none'&&applyAttr('fill',v)}/>:<><SvgColorField label="填充" value={attr('fill')} onApply={v=>applyAttr('fill',v||'none')}/><SvgColorField label="描边" value={attr('stroke')} onApply={v=>applyAttr('stroke',v||'none')}/></>}<SvgPaletteSwatches paletteId={paletteId} onPalette={setPaletteId} onPick={color=>applyAttr(strokeOnly?'stroke':'fill',color)}/><Field label="线宽" type="number" min="0" max="100" value={attr('stroke-width')||1} onApply={v=>Number.isFinite(v)&&v>=0&&applyAttr('stroke-width',v)}/><Field label="透明度" type="number" min="0" max="1" step="0.1" value={attr('opacity')||1} onApply={v=>v>=0&&v<=1&&applyAttr('opacity',v)}/></div>
       {textSelection&&<div className="svg-property-section" hidden={inspector!=='text'}><Field label="字体" value={textAttr('font-family')} placeholder="混合字体" onApply={v=>v.trim()&&mutate(root=>selected.forEach(id=>setSvgAttribute(findSvgNode(root,id),'font-family',v)))}/><Field label="字号" type="number" min="1" max="500" value={parseFloat(textAttr('font-size'))||''} onApply={v=>v>0&&v<=500&&applyAttr('font-size',v)}/><ControlField label={<>文字对齐</>}><MenuSelect aria-label="文字对齐" value={textAttr('text-anchor')} onChange={e=>applyAttr('text-anchor',e.target.value)}><option value="" disabled>混合</option><option value="start">左</option><option value="middle">中</option><option value="end">右</option></MenuSelect></ControlField>{node&&<button type="button" disabled={node.children.length>0} onClick={()=>setTextEdit({id:selected[0],value:node.textContent})}>改字</button>}<details><summary>字重与间距</summary><div className="svg-tool-row"><Field label="字重" value={textAttr('font-weight')} placeholder="如 400 / 700" onApply={v=>/^(normal|bold|[1-9]\d{0,2}|1000)$/.test(v)&&applyAttr('font-weight',v)}/><ControlField label={<>字形</>}><MenuSelect aria-label="字形" value={textAttr('font-style')} onChange={e=>applyAttr('font-style',e.target.value)}><option value="" disabled>混合</option><option value="normal">正体</option><option value="italic">斜体</option><option value="oblique">倾斜</option></MenuSelect></ControlField>{[['letter-spacing','字距'],['word-spacing','词距']].map(([name,label])=><Field key={name} label={label} value={textAttr(name)} placeholder="如 0.5px / normal" onApply={v=>{if(/^(normal|[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|pt)?)$/.test(v))applyAttr(name,v==='normal'||/[a-z]$/.test(v)?v:`${v}px`);else onError('间距请填写 normal 或 px、em、pt 数值。');}}/>)}</div><p className="svg-small">间距会影响文字占用宽度；已有 tspan 的位置与上下标保持不变。</p></details><ToolButton icon={Type} label="选择全部文字" onClick={()=>setSelected([...live.querySelectorAll('text,tspan')].filter(n=>n.hasAttribute('data-tuyan-id')&&!svgEditBlockReason(n)).map(n=>n.getAttribute('data-tuyan-id')))}>选择全部文字</ToolButton></div>}
       <div className="svg-property-section" hidden={inspector!=='transform'}>{overlay&&<>{[['x','位置 X'],['y','位置 Y'],['width','宽度'],['height','高度']].map(([key,label])=><Field key={key} label={label} type="number" value={Number(overlay.box[key].toFixed(2))} disabled={blocked||((key==='width'||key==='height')&&overlay.box[key]<=0)} onApply={value=>{if(!Number.isFinite(value))return;const b=overlay.box;if(key==='x'||key==='y')transform(new DOMMatrix().translate(key==='x'?value-b.x:0,key==='y'?value-b.y:0));else if(value>0){const scale=value/b[key];transform(new DOMMatrix().translate(b.x,b.y).scale(key==='width'||keepRatio?scale:1,key==='height'||keepRatio?scale:1).translate(-b.x,-b.y));}}}/>)}<label className="svg-ratio-toggle"><input type="checkbox" checked={keepRatio} onChange={e=>setKeepRatio(e.target.checked)}/>等比缩放</label></>}<Field label="旋转增量°" type="number" value="0" onApply={v=>{if(Number.isFinite(v)&&overlay){const b=overlay.box;transform(new DOMMatrix().translate(b.x+b.width/2,b.y+b.height/2).rotate(v).translate(-b.x-b.width/2,-b.y-b.height/2));}}}/><span className="svg-small">位置与尺寸为画布坐标中的外接框。等比缩放优先保留比例，冲突的目标不会同时吸附。</span></div>
       {points&&<div className="svg-property-section" hidden={inspector!=='arrow'}><div className="svg-tool-row">{['起点 X','起点 Y','终点 X','终点 Y'].map((label,i)=><Field key={label} label={label} type="number" value={Number(points[i].toFixed(2))} onApply={v=>mutate(root=>{const n=findSvgNode(root,selected[0]),p=arrowPoints(n);p[i]=v;setArrowPoints(n,p);},true)}/>)}<ControlField label={<>箭头方向</>}><MenuSelect aria-label="箭头方向" defaultValue="" onChange={e=>mutate(root=>setArrowDirection(root,findSvgNode(root,selected[0]),e.target.value),true)}><option value="" disabled>保留原样</option><option value="end">正向</option><option value="start">反向</option><option value="both">双向</option><option value="none">无箭头</option></MenuSelect></ControlField><ControlField label={<>线条样式</>}><MenuSelect aria-label="线条样式" value={attr('stroke-dasharray')==='none'||!attr('stroke-dasharray')?'none':'dash'} onChange={e=>applyAttr('stroke-dasharray',e.target.value==='dash'?'8 5':'none')}><option value="none">实线</option><option value="dash">虚线</option></MenuSelect></ControlField></div></div>}
@@ -440,7 +561,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       {pathNodeDeleteReason(pathModel,pathPart,pathIndex).includes('圆弧')&&<p className="svg-small">{pathNodeDeleteReason(pathModel,pathPart,pathIndex)}</p>}</div>}
       </>}</div>}
       {gradient&&<div className="svg-property-section" hidden={inspector!=='gradient'}><p className="svg-small">修改会同步影响使用此渐变的对象。</p>{[...gradient.querySelectorAll('stop')].map((stop,i)=><div className="svg-tool-row" key={i}><Field label={`色标 ${i+1} 颜色`} value={stop.style.getPropertyValue('stop-color')||stop.getAttribute('stop-color')} onApply={v=>mutate(root=>{assertSvgResourceEditable(root);const g=[...root.querySelectorAll('linearGradient,radialGradient')].find(g=>g.id===fillId);setSvgAttribute(g.querySelectorAll('stop')[i],'stop-color',v);})}/><Field label={`色标 ${i+1} 位置`} value={stop.getAttribute('offset')} onApply={v=>mutate(root=>{assertSvgResourceEditable(root);const g=[...root.querySelectorAll('linearGradient,radialGradient')].find(g=>g.id===fillId);g.querySelectorAll('stop')[i].setAttribute('offset',v);})}/></div>)}</div>}
-      <div className="svg-property-section" hidden={inspector!=='arrange'}><div className="svg-tool-row"><button type="button" disabled={selected.length<2} onClick={()=>mutate(root=>groupSvg(root,selected),true)}>分组</button><button type="button" disabled={type!=='g'} onClick={()=>mutate(root=>ungroupSvg(root,selected),true)}>取消分组</button><button type="button" onClick={()=>mutate(root=>reorderSvgLayers(root,selected,'front'),true)}>置顶</button><button type="button" onClick={()=>mutate(root=>reorderSvgLayers(root,selected,'back'),true)}>置底</button>{[['x','start','左对齐'],['x','center','水平居中'],['x','end','右对齐'],['y','start','顶对齐'],['y','center','垂直居中'],['y','end','底对齐']].map(([axis,mode,label])=><button type="button" key={label} disabled={selected.length<2||blocked} onClick={()=>align(axis,mode)}>{label}</button>)}<button type="button" disabled={selected.length<3||blocked} onClick={()=>distribute('x')}>水平分布</button><button type="button" disabled={selected.length<3||blocked} onClick={()=>distribute('y')}>垂直分布</button></div></div>
+      <div className="svg-property-section" hidden={inspector!=='arrange'}><div className="svg-tool-row"><button type="button" disabled={selected.length<2} onClick={()=>mutate(root=>groupSvg(root,selected),true)}>分组</button><button type="button" disabled={type!=='g'} onClick={()=>mutate(root=>ungroupSvg(root,selected),true)}>取消分组</button><button type="button" onClick={()=>mutate(root=>reorderSvgLayers(root,selected,'front'),true)}>置顶</button><button type="button" onClick={()=>mutate(root=>reorderSvgLayers(root,selected,'back'),true)}>置底</button>{layerTargets.length>0&&<MenuSelect aria-label="移动到图层" value="" onChange={e=>e.target.value&&layerActions.onMoveObjects(selected,e.target.value)}><option value="" disabled>移动到图层…</option>{layerTargets.map(layer=><option key={layer.id} value={layer.id}>{layer.name}</option>)}</MenuSelect>}{[['x','start','左对齐'],['x','center','水平居中'],['x','end','右对齐'],['y','start','顶对齐'],['y','center','垂直居中'],['y','end','底对齐']].map(([axis,mode,label])=><button type="button" key={label} disabled={selected.length<2||blocked} onClick={()=>align(axis,mode)}>{label}</button>)}<button type="button" disabled={selected.length<3||blocked} onClick={()=>distribute('x')}>水平分布</button><button type="button" disabled={selected.length<3||blocked} onClick={()=>distribute('y')}>垂直分布</button></div></div>
     </SvgInspector>}
     </div>
     </div>
@@ -450,6 +571,10 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       <div className="svg-tool-group svg-alignment-tools" role="toolbar" aria-label="吸附与辅助线">
         <ToolButton icon={Magnet} label="对齐吸附" aria-pressed={snapEnabled} onClick={()=>setSnapEnabled(!snapEnabled)} title="移动、缩放和箭头端点对齐边缘、中心与辅助线 · Alt 临时关闭">吸附</ToolButton>
         <ToolButton icon={Ruler} label="辅助线" aria-expanded={guidesOpen} aria-pressed={guidesOpen} onClick={()=>setGuidesOpen(!guidesOpen)}>辅助线</ToolButton>
+      </div>
+      <div className="svg-tool-group" role="toolbar" aria-label="画布与源码">
+        <ToolButton icon={Frame} label="画布与拼版" aria-expanded={panel==='canvas'} aria-pressed={panel==='canvas'} disabled={!svg} title="画布尺寸、期刊预设、裁切与多面板拼版" onClick={()=>togglePanel('canvas')}>画布</ToolButton>
+        <ToolButton icon={Code2} label="SVG 源码" aria-expanded={panel==='source'} aria-pressed={panel==='source'} disabled={!svg} onClick={()=>togglePanel('source')}>源码</ToolButton>
       </div>
       <div className="svg-tool-group svg-zoom-tools" role="toolbar" aria-label="画布缩放">
         <ToolButton icon={ZoomOut} label="缩小画布" onClick={()=>zoomTo(zoom/1.25)}/>

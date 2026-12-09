@@ -1,13 +1,16 @@
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Box, ChartNoAxesCombined, Download, FlaskConical, Layers3, LoaderCircle, Upload } from 'lucide-react';
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Box, ChartNoAxesCombined, Download, FlaskConical, Layers3, LoaderCircle, PenTool, Upload } from 'lucide-react';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { appPath } from '../appPaths.js';
 import { API_BASE_DEFAULT } from '../config.js';
 import { exampleTable, MAX_FILE_BYTES, parseTable, readScientificFile } from './data.js';
-import { downloadResult, isolatedHtml, renderEcosystem, RESULT_MIME } from './client.js';
+import { downloadResult, isolatedHtml, renderEcosystem, RESULT_MIME, resultBytes } from './client.js';
 
 import { ECOSYSTEM_TOOLS } from './catalog.js';
+// The vector editor only loads when a result is opened in it.
+const WorkspaceSvgEditor = lazyWithRetry(() => import('../workspace/WorkspaceSvgEditor.jsx'));
 const ICONS = { semiotic: ChartNoAxesCombined, viznoir: Box, dataviz: Layers3 };
 const TOOLS = ECOSYSTEM_TOOLS.map(tool => ({ ...tool, icon: ICONS[tool.id] }));
 
@@ -47,7 +50,8 @@ function ToolWorkbench({ tool, account, base, request }) {
   const [field, setField] = useState(''), [camera, setCamera] = useState('isometric'), [colormap, setColormap] = useState('Viridis');
   const [availableFields, setAvailableFields] = useState([]);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false), [error, setError] = useState(''), [result, setResult] = useState(null);
-  const [synthetic, setSynthetic] = useState(false), [zoom, setZoom] = useState(100);
+  const [synthetic, setSynthetic] = useState(false), [zoom, setZoom] = useState(100), [vector, setVector] = useState(null);
+  const drafts = useRef(new WeakMap());
   const pending = useRef(null), revision = useRef(0), alive = useRef(true), fileInput = useRef(null);
   const inputId = useId(), spatial = tool.id === 'viznoir';
   useEffect(() => { alive.current = true; return () => { alive.current = false; revision.current++; pending.current?.abort(); }; }, []);
@@ -89,8 +93,14 @@ function ToolWorkbench({ tool, account, base, request }) {
       finally { if (alive.current && revision.current === current) { setBusy(false); pending.current = null; } }
     } catch (e) { setError(e.message); }
   }
+  function openVector() {
+    try { setVector({ result, svg: drafts.current.get(result) || new TextDecoder().decode(resultBytes(result)) }); }
+    catch { setError('结果无法在矢量画布中打开，请下载 SVG 后使用其他编辑器。'); }
+  }
   const select = (label, name, choices, value, optional = false) => <ControlField className="te-field" label={label}><MenuSelect value={value} onChange={event => edit(() => setFields(current => ({ ...current, [name]: event.target.value })))}><option value="">{optional ? '不分组' : '选择字段'}</option>{choices.map(key => <option value={key} key={key}>{key}</option>)}</MenuSelect></ControlField>;
-  return <div className="te-workbench">
+  return <>
+    {vector && <Suspense fallback={<p className="te-hint" role="status">正在打开矢量画布…</p>}><div className="te-vector-editor"><WorkspaceSvgEditor standalone initialSvg={vector.svg} title={`矢量画布 · ${tool.engine}`} closeLabel="返回结果" onClose={() => setVector(null)} onDraftChange={svg => drafts.current.set(vector.result, svg)} dataProtected /></div></Suspense>}
+    <div className="te-workbench" hidden={!!vector}>
     <form className="te-input" onSubmit={run}>
       <div className="te-input-title"><h3>{spatial ? '科学数据' : '数据与图表'}</h3><button type="button" onClick={useExample} disabled={reading}>载入示例</button></div>
       <input ref={fileInput} id={inputId} className="te-file-native" type="file" accept={spatial ? '.vtk,.vtu,.vtp,.stl' : '.csv,.tsv,.json'} onChange={upload} tabIndex={-1} />
@@ -116,12 +126,13 @@ function ToolWorkbench({ tool, account, base, request }) {
       <p className="te-hint te-retention">结果保留在当前页面，请及时下载。切换工具或离开页面后清空。</p>
     </form>
     <div className="te-output" aria-busy={busy}>
-      <div className="te-output-heading"><h3>{result ? '可视化结果' : '结果预览'}</h3>{result && <button type="button" onClick={() => downloadResult(result)}><Download size={16} />下载 {result.format.toUpperCase()}</button>}</div>
+      <div className="te-output-heading"><h3>{result ? '可视化结果' : '结果预览'}</h3>{result && <div className="te-output-actions">{result.format === 'svg' && <button type="button" onClick={openVector}><PenTool size={16} />在矢量画布中编辑</button>}<button type="button" onClick={() => downloadResult(result)}><Download size={16} />下载 {result.format.toUpperCase()}</button></div>}</div>
       {result ? <ResultView result={result} zoom={zoom} onZoom={setZoom} /> : <div className="te-empty-result">{busy ? <LoaderCircle size={32} className="tw-spin" /> : <tool.icon size={40} strokeWidth={1.3} />}<p>{busy ? '正在处理你的数据' : '从一份数据开始'}</p><span>{busy ? '结果完成后会显示在这里。' : '上传文件或载入示例，选择参数后即可生成。'}</span></div>}
       {result && <p className="te-result-meta">由 {tool.engine}{result.engineVersion ? ` ${result.engineVersion}` : ''} 渲染{synthetic ? ' · 合成示例' : ''}{spatial ? ` · 字段 ${result.summary?.field || '自动'} · 视图用于呈现已有数据` : ''}</p>}
       {result?.summary?.generatedElevation && <p className="te-result-meta">Elevation 由几何位置生成，用于显示高度，不代表实测物理量。</p>}
     </div>
-  </div>;
+  </div>
+  </>;
 }
 
 function ResultView({ result, zoom, onZoom }) {
