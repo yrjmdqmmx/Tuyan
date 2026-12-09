@@ -1,6 +1,6 @@
 import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
-import {useCallback,useEffect,useId,useRef,useState} from 'react';
+import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Check,Sparkles} from 'lucide-react';
 import {PLUS_PRESETS,PLUS_PRODUCT} from '../../../../packages/api/src/plus.mjs';
 import {createPlusClient} from '../plus/plusClient.js';
@@ -20,17 +20,82 @@ const PAYMENT_TONE={pending:'info',checking:'info',left:'info',confirmed:'succes
 const FREE_FEATURES=['完整 PNG / SVG 科研绘图、精修与矢量编辑','自由接入多渠道 API 密钥或观猹 TokenDance 授权','渠道直连计费，图研不收加价','完整使用期刊规范、科研图型与参考图检索'];
 const PLUS_FEATURES=['免配 API 密钥，开箱即用国内精选模型',`${MODES} 三档智能模式自由切换`,`PNG（1K / 2K）与 SVG 矢量绘图共用 ${CREDITS} 积分`,'按实际模型用量透明结算，失败释放预留','有效期内支持按未用积分比例申请退款'];
 
+function planScrollTarget(track,card){
+  const max=Math.max(0,track.scrollWidth-track.clientWidth);
+  const centered=card.offsetLeft-(track.clientWidth-card.offsetWidth)/2;
+  return Math.min(max,Math.max(0,centered));
+}
+
 export default function PlusPanel({userId,apiBase='',enabled=false,request:providedRequest,onOpenModels}){
   const request=useCallback((...args)=>providedRequest?providedRequest(...args):createPlusClient(apiBase,userId)(...args),[providedRequest,apiBase,userId]);
   const [catalog,setCatalog]=useState(null),[account,setAccount]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [purchase,setPurchase]=useState(null),[paymentState,setPaymentState]=useState('idle'),[closed,setClosed]=useState(false);
-  const generation=useRef(0),assets=useRef(null),ids=useId();
+  const [activePlan,setActivePlan]=useState('plus');
+  const generation=useRef(0),assets=useRef(null),plansTrack=useRef(null),freeCard=useRef(null),plusCard=useRef(null);
+  const snapFrame=useRef(0),wasScrollable=useRef(false),scrollTarget=useRef(null),activePlanRef=useRef('plus'),ids=useId();
+  activePlanRef.current=activePlan;
   useEffect(()=>{
     const id=++generation.current,controller=new AbortController();setCatalog(null);setAccount(null);setPurchase(null);setPaymentState('idle');setError('');setBusy(false);setClosed(false);
+    wasScrollable.current=false;scrollTarget.current=null;setActivePlan('plus');
     if(!enabled||!userId)return()=>controller.abort();
     Promise.all([request('/catalog',undefined,controller.signal),request('/account',undefined,controller.signal)]).then(([c,a])=>{if(generation.current===id){setCatalog(c);setAccount(a);setPaymentState(a.checkoutPending?'pending':'idle');}}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(e.message);}});
     return()=>{++generation.current;controller.abort();};
   },[enabled,userId,request]);
+  useEffect(()=>()=>{if(snapFrame.current)window.cancelAnimationFrame?.(snapFrame.current);},[]);
+  useLayoutEffect(()=>{
+    if(!catalog)return;
+    const track=plansTrack.current;
+    if(!track)return;
+    const align=()=>{
+      const scrollable=track.scrollWidth>track.clientWidth+4;
+      if(scrollable&&!wasScrollable.current){
+        const card=activePlanRef.current==='free'?freeCard.current:plusCard.current;
+        if(card)track.scrollLeft=planScrollTarget(track,card);
+      }
+      wasScrollable.current=scrollable;
+    };
+    align();
+    if(typeof ResizeObserver!=='function')return;
+    const observer=new ResizeObserver(align);
+    observer.observe(track);
+    return()=>observer.disconnect();
+  },[catalog]);
+  function selectPlan(plan){
+    setActivePlan(plan);
+    const track=plansTrack.current,card=plan==='free'?freeCard.current:plusCard.current;
+    if(!track||!card||track.scrollWidth<=track.clientWidth+4)return;
+    const left=planScrollTarget(track,card);
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    scrollTarget.current=reduced?null:{plan,left,until:Date.now()+550};
+    if(typeof track.scrollTo==='function')track.scrollTo({left,behavior:reduced?'auto':'smooth'});
+    else track.scrollLeft=left;
+  }
+  function syncActivePlan(){
+    if(snapFrame.current)return;
+    const update=()=>{
+      snapFrame.current=0;
+      const track=plansTrack.current,free=freeCard.current,plus=plusCard.current;
+      if(!track||!free||!plus||track.scrollWidth<=track.clientWidth+4)return;
+      const locked=scrollTarget.current;
+      if(locked){
+        if(Date.now()<locked.until&&Math.abs(track.scrollLeft-locked.left)>4)return;
+        scrollTarget.current=null;
+      }
+      const center=track.scrollLeft+track.clientWidth/2;
+      const freeDist=Math.abs(free.offsetLeft+free.offsetWidth/2-center);
+      const plusDist=Math.abs(plus.offsetLeft+plus.offsetWidth/2-center);
+      setActivePlan(plusDist<=freeDist?'plus':'free');
+    };
+    if(typeof window.requestAnimationFrame==='function')snapFrame.current=window.requestAnimationFrame(update);
+    else update();
+  }
+  function handlePlanCardClick(plan,event){
+    if(activePlan===plan)return;
+    const track=plansTrack.current;
+    if(!track||track.scrollWidth<=track.clientWidth+4)return;
+    if(event.target?.closest?.('button,a,summary,input,select'))return;
+    selectPlan(plan);
+  }
   async function refresh(){const id=generation.current,a=await request('/account');if(generation.current===id)setAccount(a);}
   async function checkPayment(){
     if(busy)return;const id=generation.current;setBusy(true);setError('');setPaymentState('checking');
@@ -65,8 +130,13 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
       </p>}
     </header>
 
-    <div className="tw-plus-plans">
-      <article className="tw-plus-plan" aria-labelledby={`${ids}-free`}>
+    <div className="tw-plus-plan-switch" role="group" aria-label="切换方案">
+      <button type="button" className="tw-plus-plan-tab" data-plan="free" aria-pressed={activePlan==='free'} onClick={()=>selectPlan('free')}>免费版</button>
+      <button type="button" className="tw-plus-plan-tab" data-plan="plus" aria-pressed={activePlan==='plus'} onClick={()=>selectPlan('plus')}>图研 Plus</button>
+    </div>
+
+    <div className="tw-plus-plans" ref={plansTrack} onScroll={syncActivePlan} onPointerDown={()=>{scrollTarget.current=null;}} onTouchStart={()=>{scrollTarget.current=null;}}>
+      <article className="tw-plus-plan" ref={freeCard} aria-labelledby={`${ids}-free`} onClick={e=>handlePlanCardClick('free',e)}>
         <div className="tw-plus-plan-head"><h3 id={`${ids}-free`}>免费版</h3><span className="tw-plus-tag">自有 API</span></div>
         <p className="tw-plus-plan-price"><strong>¥0</strong><span>/ 月</span></p>
         <div className="tw-plus-plan-meta" aria-hidden="true"/>
@@ -77,7 +147,7 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
         <PlusFeatures items={FREE_FEATURES}/>
       </article>
 
-      <article className="tw-plus-plan is-featured" aria-labelledby={`${ids}-plus`}>
+      <article className="tw-plus-plan is-featured" ref={plusCard} aria-labelledby={`${ids}-plus`} onClick={e=>handlePlanCardClick('plus',e)}>
         <span className="tw-plus-plan-badge" data-current={active?'true':undefined}>{active?'当前方案':'推荐'}</span>
         <div className="tw-plus-plan-head"><h3 id={`${ids}-plus`}><Sparkles size={18} aria-hidden="true"/>图研 Plus</h3></div>
         <p className="tw-plus-plan-price"><strong>{`¥${PRICE}`}</strong><span>/ 月</span></p>

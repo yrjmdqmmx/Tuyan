@@ -204,3 +204,38 @@ test('credit meter stays within its track when balances exceed the period grant'
   fireEvent.click(screen.getByText('积分记录'));
   assert.ok(screen.getByText('暂无记录'));
 });
+
+test('compact plan switcher defaults to Plus, scrolls between plans and tracks horizontal swipe',async()=>{
+  const request=async path=>path==='/catalog'?sandbox:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
+  const {container}=render(React.createElement(PlusPanel,{userId:'swipe',enabled:true,request}));
+  const freeCard=await screen.findByRole('article',{name:'免费版'}),plusCard=screen.getByRole('article',{name:'图研 Plus'});
+  const group=screen.getByRole('group',{name:'切换方案'});
+  const freeTab=within(group).getByRole('button',{name:'免费版'}),plusTab=within(group).getByRole('button',{name:'图研 Plus'});
+  assert.equal(plusTab.getAttribute('aria-pressed'),'true');
+  assert.equal(freeTab.getAttribute('aria-pressed'),'false');
+
+  // Simulate a 390px horizontal carousel where Free sits at [16, 346] and Plus at [358, 688].
+  const track=container.querySelector('.tw-plus-plans');
+  const scrolls=[];
+  Object.defineProperties(track,{clientWidth:{configurable:true,value:390},scrollWidth:{configurable:true,value:704}});
+  Object.defineProperties(freeCard,{offsetLeft:{configurable:true,value:16},offsetWidth:{configurable:true,value:330}});
+  Object.defineProperties(plusCard,{offsetLeft:{configurable:true,value:358},offsetWidth:{configurable:true,value:330}});
+  track.scrollTo=({left,behavior})=>{scrolls.push({left,behavior});track.scrollLeft=left;};
+
+  await userEvent.click(freeTab);
+  assert.equal(freeTab.getAttribute('aria-pressed'),'true');
+  assert.equal(plusTab.getAttribute('aria-pressed'),'false');
+  assert.equal(scrolls.at(-1)?.left,0);
+
+  // Manual swipe to Plus updates the active tab.
+  fireEvent.pointerDown(track);
+  track.scrollLeft=314;
+  fireEvent.scroll(track);
+  await waitFor(()=>assert.equal(plusTab.getAttribute('aria-pressed'),'true'));
+  assert.equal(freeTab.getAttribute('aria-pressed'),'false');
+
+  // Tapping the peeking Free card body brings Free into focus.
+  fireEvent.click(freeCard);
+  assert.equal(freeTab.getAttribute('aria-pressed'),'true');
+  assert.equal(scrolls.at(-1)?.left,0);
+});
