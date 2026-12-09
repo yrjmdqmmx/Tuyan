@@ -1,5 +1,5 @@
 import ControlField from '../components/ControlField.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { PanelLeft, ArrowLeft, ChevronLeft, X } from 'lucide-react';
 import RatioCanvas from './RatioCanvas.jsx';
 import TaskSidebar from './TaskSidebar.jsx';
@@ -11,13 +11,16 @@ import ResultWorkspace from './ResultWorkspace.jsx';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
 import WorkspaceSearch from './WorkspaceSearch.jsx';
-import WorkspacePromptGuide from './WorkspacePromptGuide.jsx';
 import HomeTemplateCarousel from './HomeTemplateCarousel.jsx';
 import WelcomeTypewriter from './WelcomeTypewriter.jsx';
 import { currentTask, currentBranch, PATHS, currentDraft } from './workspaceState.js';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
 import { WIDE_WORKSPACE_PAGES, workspacePageId, workspacePageLabel } from './workspacePageIds.js';
 import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+
+// Opened on demand from the composer, so it stays off the first-screen bundle.
+const WorkspacePromptGuide = lazyWithRetry(() => import('./WorkspacePromptGuide.jsx'));
 
 export default function TaskWorkspace({ plusEnabled=false, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
   const task = currentTask(state), branch = currentBranch(state);
@@ -160,6 +163,6 @@ export default function TaskWorkspace({ plusEnabled=false, navigation, state, di
     {rename && <WorkspaceDialog title="重命名任务" onClose={() => setRename(null)}><form onSubmit={e => { e.preventDefault(); dispatch({ type: 'RENAME', taskId: rename.id, title, baseTitle: rename.title }); setRename(null); }}><ControlField className="tw-field" label={<>任务名称</>}><input data-autofocus value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></ControlField><button type="submit" className="tw-primary">保存名称</button></form></WorkspaceDialog>}
     {panel === 'models' && <WorkspaceDialog title="模型配置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, onClose: () => setPanel(null), onManage: () => { setPanel(null); setPage('models'); } })}</WorkspaceDialog>}
     {panel === 'settings' && <WorkspaceDialog title="绘图设置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsSection})}</WorkspaceDialog>}
-    {panel === 'prompt-guide' && <WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} />}
+    {panel === 'prompt-guide' && <Suspense fallback={null}><WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} /></Suspense>}
   </div>;
 }

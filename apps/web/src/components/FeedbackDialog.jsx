@@ -38,10 +38,7 @@ export default function FeedbackDialog({ open, isSubmitting, error, success, onC
         <div className="feedback-dialog-head">
           <div className="section-head">
             <MessageSquare size={20} />
-            <div>
-              <h2 id="feedback-title">{t("意见反馈")}</h2>
-              <p>{t("告诉我们哪里需要修复或改进。")}</p>
-            </div>
+            <h2 id="feedback-title">{t("意见反馈")}</h2>
           </div>
           <button type="button" className="feedback-close-button" onClick={requestClose} aria-label={t("关闭意见反馈")} disabled={isSubmitting} data-autofocus>
             <X size={18} />

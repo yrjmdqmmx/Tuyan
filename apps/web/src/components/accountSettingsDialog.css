@@ -1,0 +1,219 @@
+/* Account & privacy dialog: loaded with its lazy chunk, never on first screens. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(23, 21, 19, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+/* Stays a centred card on phones too. */
+.accessible-dialog-backdrop.dialog-backdrop {
+  place-items: center;
+  padding: 16px;
+}
+
+.account-dialog {
+  position: relative;
+  width: min(540px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 24px;
+  background: var(--tuyan-surface);
+  border: 1px solid var(--tuyan-hairline);
+  border-radius: var(--tuyan-radius-card);
+  box-shadow: var(--tuyan-shadow-dialog);
+  scrollbar-width: thin;
+}
+
+.account-dialog .section-head {
+  align-items: center;
+  margin: 0 44px 0 0;
+}
+
+.account-dialog .section-head > svg {
+  margin: 0;
+  padding: 9px;
+  box-sizing: content-box;
+  border-radius: var(--tuyan-radius-md);
+  background: var(--tuyan-sage-soft);
+  color: var(--tuyan-sage);
+}
+
+.account-dialog .section-head h2 {
+  font-size: var(--tuyan-text-lg);
+  font-weight: 700;
+}
+
+.account-dialog .section-head p {
+  margin-top: 2px;
+  color: var(--tuyan-ink-muted);
+  font-size: var(--tuyan-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--tuyan-ink-muted);
+  background: var(--tuyan-surface-muted);
+  border: 1px solid var(--tuyan-hairline);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dialog-close:hover:not(:disabled) {
+  color: var(--tuyan-ink);
+  background: #ffffff;
+  border-color: var(--tuyan-hairline-strong);
+}
+
+.dialog-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 18px 0 0;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--tuyan-hairline);
+}
+
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--tuyan-sage);
+  font-size: var(--tuyan-text-sm);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.account-dialog > p[role="status"] {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--tuyan-radius-md);
+  background: var(--tuyan-info-soft);
+  color: var(--tuyan-info-ink);
+  font-size: var(--tuyan-text-sm);
+  line-height: 1.65;
+}
+
+.account-dialog > p[role="status"]:empty {
+  display: none;
+}
+
+.account-dialog > p[role="status"] a {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Irreversible deletion keeps its consequence text visible and prominent. */
+.account-delete-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 18px;
+  background: var(--tuyan-danger-soft);
+  border: 1px solid var(--tuyan-danger-border);
+  border-radius: var(--tuyan-radius-panel);
+}
+
+.account-delete-panel p {
+  margin: 0;
+  color: var(--tuyan-ink-soft);
+  font-size: var(--tuyan-text-sm);
+  line-height: 1.65;
+}
+
+.account-delete-panel .field {
+  margin: 0;
+}
+
+.account-delete-panel .field input {
+  min-height: 44px;
+  background: var(--tuyan-surface);
+}
+
+.account-delete-panel .field input:focus {
+  border-color: var(--tuyan-danger);
+  box-shadow: 0 0 0 3px rgba(159, 58, 45, 0.14);
+}
+
+.account-delete-panel .account-button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--tuyan-hairline-strong);
+  border-radius: var(--radius-control);
+  background: var(--tuyan-surface);
+  color: var(--tuyan-ink-soft);
+  font: inherit;
+  font-size: var(--tuyan-text-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-delete-panel .account-button:hover:not(:disabled) {
+  border-color: var(--tuyan-sage);
+  color: var(--tuyan-sage);
+}
+
+.account-delete-panel .account-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.account-delete-panel .error-line {
+  margin: 0;
+  background: var(--tuyan-surface);
+  border: 1px solid var(--tuyan-danger-border);
+}
+
+.danger-heading,
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.danger-heading {
+  color: var(--tuyan-danger);
+  font-size: var(--tuyan-text-md);
+}
+
+.danger-button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 18px;
+  color: #fff;
+  background: var(--tuyan-danger);
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: var(--tuyan-text-base);
+  cursor: pointer;
+}
+
+.danger-button:hover:not(:disabled) { background: var(--tuyan-danger-hover); }
+.danger-button:active:not(:disabled) { transform: translateY(1px); }
+.danger-button:focus-visible { outline: 2px solid var(--tuyan-danger); outline-offset: 2px; }
+.danger-button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+@media (max-width: 767px) {
+  .account-dialog { padding: 20px 16px; }
+  .account-delete-panel { padding: 16px 14px; }
+  .account-delete-panel .account-button,
+  .danger-button { justify-self: stretch; justify-content: center; }
+}

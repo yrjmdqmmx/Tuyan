@@ -1,5 +1,7 @@
 import { appPath } from '../appPaths.js';
 import { Check } from 'lucide-react';
+import './github.css';
+import './social-identity.css';
 
 export default function GithubIdentityPanel({controller,loggedIn=false}) {
   if(!controller?.status.available)return null;

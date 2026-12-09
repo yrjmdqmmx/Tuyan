@@ -34,7 +34,8 @@ for (const path of ['png', 'svg']) test(`${path} prompt guide preserves the full
   fireEvent.pointerDown(trigger, {pointerType:'touch'});
   act(() => input.blur());
   fireEvent.click(trigger);
-  const close = screen.getByRole('button', {name:'关闭提示词建议'});
+  // The guide loads on demand; the first open waits for its chunk.
+  const close = await screen.findByRole('button', {name:'关闭提示词建议'});
   await waitFor(() => assert.ok(document.activeElement === close, 'dialog receives focus'));
   assert.ok(screen.getByRole('dialog', {name:'提示词建议'}));
   assert.ok(screen.getByText(path === 'svg' ? '矢量绘图示例' : '方法流程图示例'));
