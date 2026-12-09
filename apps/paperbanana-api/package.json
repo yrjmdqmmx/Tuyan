@@ -18,22 +18,22 @@
     "@paperbanana/benchmark-core": "workspace:*",
     "@resvg/resvg-wasm": "2.6.2",
     "ali-oss": "^6.23.0",
-    "elkjs": "0.12.0",
+    "elkjs": "0.12.2",
     "express": "^5.1.0",
     "fflate": "0.8.3",
     "jpeg-js": "0.4.4",
     "mongodb": "^6.18.0",
     "pdfjs-dist": "5.4.624",
     "saxes": "6.0.0",
-    "sharp": "0.35.3",
+    "sharp": "0.35.6",
     "undici": "7.29.0"
   },
   "devDependencies": {
-    "@types/ali-oss": "^6.16.11",
+    "@types/ali-oss": "^6.23.5",
     "@types/express": "^5.0.3",
     "@types/node": "^24.3.0",
-    "esbuild": "^0.25.9",
-    "tsx": "^4.20.5",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.2"
   }
 }

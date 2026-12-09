@@ -18,7 +18,7 @@
     "test:plot-worker": "python3 -m unittest discover -s apps/plot-worker/tests -p 'test_*.py'"
   },
   "devDependencies": {
-    "ajv": "8.17.1",
-    "esbuild": "0.25.12"
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2"
   }
 }
