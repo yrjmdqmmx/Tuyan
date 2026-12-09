@@ -1,6 +1,6 @@
 export const OVERSEAS_TEXT_ENDPOINT: 'https://zenmux.ai/api/v1/chat/completions';
 export const OVERSEAS_IMAGE_ENDPOINT: 'https://api.runware.ai/v1';
-type Model = {key:string; modelId:string; hiddenFromPublicByok:true};
+type Model = {key:string; label:string; modelId:string; hiddenFromPublicByok:true};
 export type OverseasTextModel = Readonly<Model & {provider:'zenmux'; protocol:'zenmux-openai-chat'; minTier:'pro'|'max'; vision:true; reasoning:true; defaultReasoningAware?:true; minMaxTokens?:2048}>;
 export type OverseasImageModel = Readonly<Model & {provider:'runware'; protocol:'runware-image-inference'; minTier:'pro'; sizeMode:'resolution'|'dimensions'; generateSizes:readonly string[]; editSizes:readonly string[]; maxReferenceImages:number; maxMaskReferenceImages?:number; supportsUsage:boolean; generateOnly?:true; supportsMask?:boolean; supportsSvg?:true; outputFormat?:'SVG'}>;
 export const OVERSEAS_TEXT_MODELS: Readonly<Record<string, OverseasTextModel>>;

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {loadPlusConfig} from '../src/plus-config.js';
 import assert from 'node:assert/strict';
-import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs';
 import {plusProviderUsage} from '../../../packages/api/src/plus-usage.mjs';
 import {meterPlusUsage} from '../../../packages/api/src/plus-metering.mjs';
@@ -29,7 +29,7 @@ test('model defaults, aliases, dimensions and tier contracts are deterministic',
   assert.deepEqual(SUBSCRIPTION_TIER_ORDER,['free','plus','pro','max','ultra']);
   assert.deepEqual(Object.keys(PLUS_PRODUCT),['id','name','priceFen','currency','credits','creditCostMicros','period','rollover','autoRenew']);
   assert.equal(SUBSCRIPTION_PLANS.free.managedExecution,false);
-  for(const tier of ['pro','max','ultra'])assert.deepEqual([SUBSCRIPTION_PLANS[tier].priceFen,SUBSCRIPTION_PLANS[tier].credits,SUBSCRIPTION_PLANS[tier].sellable],[null,null,false]);
+  for(const [tier,price,credits] of [['pro',9900,5000],['max',24900,13000],['ultra',59900,32000]])assert.deepEqual([SUBSCRIPTION_PLANS[tier].priceFen,SUBSCRIPTION_PLANS[tier].credits,SUBSCRIPTION_PLANS[tier].sellable],[price,credits,false]);
 });
 test('managed requests carry only selected provider credentials and role options',()=>{
   const apiKeys={bailian:'fixture-b',ark:'fixture-a'};
@@ -50,7 +50,7 @@ function receipt(key,usage,meta={}){
   return plusProviderUsage({provider,model,requestId:'receipt',workflowStepId:'step',usage,...meta});
 }
 test('both text channels require explicit cache evidence and prefer qualified tariffs',()=>{
-  for(const key of Object.keys(PLUS_MODEL_POOL.text)){
+  for(const key of [max,flash]){
     const data={prompt_tokens:20,completion_tokens:10,prompt_tokens_details:{cached_tokens:10}};
     const call=receipt(key,data);
     assert.equal(call.receiptId,key.split(':')[0]+':receipt');
@@ -114,13 +114,13 @@ test('cycle migration, plan restrictions and quote binding survive provider chan
   await assert.rejects(submit(input),/MODEL_NOT_AVAILABLE/);
   config.providerApiKeys.ark='fixture-a';
   await cycles.updateOne({_id:membership.cycleId},{$set:{planId:'pro'}});
-  await assert.rejects(service.quote('owner',input),/MODEL_NOT_AVAILABLE/);
+  await assert.rejects(service.quote('owner',input),/PERIOD_CHANGED_REVIEW_REQUIRED/);
   await cycles.updateOne({_id:membership.cycleId},{$set:{planId:'plus'}});
   const op=await submit(input);
   assert.equal(op.spec.mainModel,max);assert.equal(op.spec.imageModel,seed);assert.equal(op.planId,'plus');
 });
 
-test('optional overseas credentials leave domestic managed startup and public pool intact',async t=>{
+test('optional overseas credentials preserve domestic-only managed startup',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'plus-overseas-'));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const file=join(dir,'pricing.json');
@@ -134,6 +134,7 @@ test('optional overseas credentials leave domestic managed startup and public po
   const withOverseas=loadPlusConfig({...env,...optional});
   assert.deepEqual(withOverseas.providerApiKeys,{...domestic.providerApiKeys,zenmux:optional.PLUS_ZENMUX_API_KEY,runware:optional.PLUS_RUNWARE_API_KEY});
   assert.throws(()=>loadPlusConfig({...env,...optional,PLUS_ARK_API_KEY:''}),/PLUS_MODEL_NOT_CONFIGURED/);
-  assert.deepEqual(Object.keys(PLUS_MODEL_POOL.text),[max,flash]);
-  assert.deepEqual(Object.keys(PLUS_MODEL_POOL.image),[seed,qima,wan]);
+  assert.deepEqual(DOMESTIC_PLUS_MODEL_KEYS,[max,flash,seed,qima,wan]);
+  assert.equal(Object.keys(PLUS_MODEL_POOL.text).length,14);
+  assert.equal(Object.keys(PLUS_MODEL_POOL.image).length,15);
 });

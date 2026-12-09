@@ -17,8 +17,8 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
   assert.match(uri,/^mongodb:\/\/127\.0\.0\.1:\d+\//);
   const client=new MongoClient(uri);await client.connect();const db=client.db('plus_test_'+new ObjectId().toHexString());
   let time=1000_000;const access={access:'granted',startsAt:900,expiresAt:2000};
-  const factory=(maxConcurrent=1)=>accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace:'sandbox:test',now:()=>time,maxConcurrent}),mutations:PLUS_MUTATIONS});
-  const store=factory(),many=factory(10),seed=async user=>{await db.collection('user').insertOne({_id:user,email:user+'@example.test'});await store.reconcile(user,access);};
+  const store=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace:'sandbox:test',now:()=>time}),mutations:PLUS_MUTATIONS});
+  const seed=async (user,planId='plus')=>{await db.collection('user').insertOne({_id:user,email:user+'@example.test'});await store.reconcile(user,{...access,planId});};
   const reservation=async(user,key,credits=300,namespace='sandbox:test')=>({expectedCycleId:(await db.collection('plusAccounts').findOne({userId:String(user),namespace}))?.cycleId,key,credits,pricingVersion:'test-v1',fingerprint:'a'.repeat(64),spec:{path:'svg',mode:'fast'}});
   try{
     await t.test('parallel duplicate checks grant exactly once',async()=>{
@@ -26,10 +26,10 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       assert.equal((await store.summary('grant')).available,2000);assert.equal(await db.collection('plusLedger').countDocuments({userId:'grant',kind:'grant'}),1);
     });
     await t.test('parallel reservations cannot overdraw and duplicate keys reserve once',async()=>{
-      await seed('race');const results=await Promise.allSettled([many.reserve('race',await reservation('race','op-a',1500)),many.reserve('race',await reservation('race','op-b',1500))]);
+      await seed('race','pro');const results=await Promise.allSettled([store.reserve('race',{...await reservation('race','op-a',3500),planId:'pro'}),store.reserve('race',{...await reservation('race','op-b',3500),planId:'pro'})]);
       assert.equal(results.filter(x=>x.status==='fulfilled').length,1);const key=results[0].status==='fulfilled'?'op-a':'op-b';
-      const repeats=await Promise.all(Array.from({length:6},async()=>many.reserve('race',await reservation('race',key,1500))));assert.ok(repeats.every(r=>!r.created));
-      assert.equal((await store.summary('race')).available,500);assert.equal((await store.summary('race')).held,1500);await assert.rejects(many.reserve('race',await reservation('race',key,1400)),/IDEMPOTENCY/);
+      const repeats=await Promise.all(Array.from({length:6},async()=>store.reserve('race',{...await reservation('race',key,3500),planId:'pro'})));assert.ok(repeats.every(r=>!r.created));
+      assert.equal((await store.summary('race')).available,1500);assert.equal((await store.summary('race')).held,3500);await assert.rejects(store.reserve('race',{...await reservation('race',key,3400),planId:'pro'}),/IDEMPOTENCY/);
     });
     await t.test('a stale cycle quote cannot reserve after renewal and an existing key still resolves', async () => {
       const user = 'renewal-race', previousTime = time;
@@ -121,7 +121,7 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       const user='managed';await seed(user);let submitted=0;
       const pricing=structuredClone(fixturePlusPricing),workspace=fixturePlusWorkspace(),spec={path:'svg',mode:'fast',kind:'generate',candidates:1,reviews:1};
       const config={enabled:true,environment:'sandbox',entitlementId:'test-ent',executionMode:'managed',modelExecutionEnabled:true,newTasksEnabled:true,pricing,bailianApiKey:'fixture-not-real'};
-      const backend={call:async body=>{if(body.action==='health')return {status:200,data:{plusManagedContractVersion:2}};if(body.action==='createJob'){submitted++;return {status:200,data:{id:'managed-job'}};}return {status:200,data:{job:{id:'managed-job',userId:user,status:'completed',result_images:[],plusUsage:{complete:true,operationKey:workspace.runId,pricingVersion:pricing.version,calls:[{provider:'bailian',model:'qwen3.8-flash',workflowStepId:'managed-step',requestId:'managed-receipt',usage:{prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:200}}]}}}};}};
+      const backend={call:async body=>{if(body.action==='health')return {status:200,data:{plusManagedContractVersion:3}};if(body.action==='createJob'){submitted++;return {status:200,data:{id:'managed-job'}};}return {status:200,data:{job:{id:'managed-job',userId:user,status:'completed',result_images:[],plusUsage:{contractVersion:3,complete:true,operationKey:workspace.runId,pricingVersion:pricing.version,calls:[{provider:'bailian',model:'qwen3.8-flash',workflowStepId:'managed-step',requestId:'managed-receipt',usage:{prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:200}}]}}}};}};
       const executor=createPlusCoreExecutor({backend,config,workspaceStore:{get:async()=>({state:{tasks:[{id:workspace.taskId,activeRunId:workspace.runId,runs:[{id:workspace.runId,status:'submitting'}]}]}})}});
       const service=createPlusService({config,store,payment:{access:async()=>access},secret:'fixture-secret',executor,now:()=>time});
       const quote=await service.quote(user,{...spec,workspace});

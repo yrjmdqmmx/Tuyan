@@ -23,6 +23,13 @@
 
 ## 条目（最新在上）
 
+## 2026-12-10 · 五档订阅托管契约 v3（本地实现）
+
+- [x] Shared / Gateway。订阅目录返回 Free、Plus、Pro、Max、Ultra 的 `plans`、`tierOrder`、按付费档位分组的 `presets` 和带 `minTier / enabled / available` 的 `modelPool`。Plus 及以上按会员周期授予积分，并发上限依次为 1、2、3、5。Pro / Max / Ultra 的 `sellable` 为 false。会员核对可指定 `planId`，支付适配器用 `access(userId, {planId})` 核对权益，旧周期和未带档位的授权沿用 Plus。
+- [x] Shared / Core。统一模型池包含 5 个国内模型、12 个 ZenMux 文本模型和 12 个 Runware 图像模型。省略 `enabledModels` 时仅启用 `DOMESTIC_PLUS_MODEL_KEYS`。新任务使用 `tuyan-sub-20261210-v3`；已保存的 v1 / v2 任务可按原模型恢复。海外模型先按审核费率预留人民币费用上界，按 `usd_receipt` 的整数 nano-USD 与预留时的汇率逐次向上取整到微元。缺失回执继续占用预留。Runware 恢复仅轮询原 UUID。
+- [ ] Web。保持发布入口关闭。获准开放后按 `sellable` 显示购买操作，按会员档位读取预设，按型号与操作筛选尺寸、编辑与遮罩，并展示预留或待核对状态。
+- [ ] 小程序。恢复订阅入口时使用相同目录、预设、可用性和操作限制；海外托管模型不加入公开 BYOK 选择器。
+
 ## 2026-12-09 · 海外模型后端通道（本地实现）
 
 - [x] Shared / Core。新增 ZenMux 12 款文本与 Runware 12 款图像的内部模型契约、执行器、美元费用回执，以及 Pro / Max / Ultra 默认预设与未开售档位规格（默认生图 `openai:gpt-image@2.6-flare` / 极致 `openai:gpt-image@2.6-sunburst`，支持多厂自选模型池；`claude-fable-5.2` 与 `gpt-6.2-astra` 为 `max` 及以上档位）。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。

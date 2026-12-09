@@ -41,7 +41,7 @@ function validateCall(input:{apiKey:string; prompt:string; signal?:AbortSignal})
 }
 
 const inlineImage = /^data:image\/(?:png|jpeg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/
-function isDataImage(value:unknown) {
+export function isDataImage(value:unknown) {
   if (typeof value !== 'string') return false
   const payload = inlineImage.exec(value)?.[1]
   if (!payload) return false
@@ -105,13 +105,12 @@ export async function callZenMuxChat(input:ChatInput, io:ChannelIO<ZenMuxReceipt
   return {text, reasoning:typeof reasoning === 'string' ? reasoning : '', receipt, rawModel:typeof data.model === 'string' ? data.model : null}
 }
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+export const runwareTaskUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 function runwareSource(value:unknown) {
-  return typeof value === 'string' && (uuid.test(value) || isStrictHttps(value) || isDataImage(value))
+  return typeof value === 'string' && (runwareTaskUuid.test(value) || isStrictHttps(value) || isDataImage(value))
 }
-function runwareBody(input:ImageInput) {
+export function runwareInferenceBody(input:Omit<ImageInput,'apiKey'>) {
   const model = resolveOverseasImageModel(input.model)
-  validateCall(input)
   const referenceImages = input.referenceImages ?? []
   if (!Array.isArray(referenceImages) || referenceImages.length > model.maxReferenceImages || !referenceImages.every(runwareSource)) invalid('RUNWARE_INVALID_REFERENCES')
   const kind = input.kind ?? (referenceImages.length ? 'edit' : 'generate')
@@ -146,9 +145,10 @@ function runwareResult(data:any, taskUUID:string) {
 }
 
 export async function callRunwareOverseasImage(input:ImageInput, io:ImageIO) {
-  const body = runwareBody(input)
+  validateCall(input)
+  const body = runwareInferenceBody(input)
   const previous = await io.pending()
-  if (previous && (previous.provider !== 'runware' || previous.modelId !== body.model || !uuid.test(previous.taskUUID))) invalid('RUNWARE_CHECKPOINT_MISMATCH')
+  if (previous && (previous.provider !== 'runware' || previous.modelId !== body.model || !runwareTaskUuid.test(previous.taskUUID))) invalid('RUNWARE_CHECKPOINT_MISMATCH')
   const taskUUID = previous?.taskUUID ?? randomUUID()
   const signal = deadline(600000, input.signal)
   const request = async (task:{taskType:string; taskUUID:string}) => {
@@ -175,8 +175,8 @@ export async function callRunwareOverseasImage(input:ImageInput, io:ImageIO) {
   } catch (error) {
     if (error instanceof Error && ['RUNWARE_TASK_FAILED','RUNWARE_TASK_MISMATCH'].includes(error.message)) throw error
     // A rejected poll says nothing about whether the original inference was billed.
-    if (!polling && (error as {requestState?:string})?.requestState === 'rejected') throw error
-    throw Object.assign(new Error('RUNWARE_RESULT_PENDING', {cause:error}), {taskUUID, pollOnly:true, requestState:'unknown'})
+    if (!polling && ['rejected','not_sent'].includes((error as {requestState?:string})?.requestState ?? '')) throw error
+    throw Object.assign(new Error('RUNWARE_RESULT_PENDING', {cause:error}), {taskUUID, pollOnly:true, recoveryAction:'resume', requestState:'unknown'})
   }
   const receipt = parseRunwareImageReceipt(body.model, row)
   if (!isStrictHttps(row.imageURL)) {
@@ -190,7 +190,7 @@ export async function callRunwareOverseasImage(input:ImageInput, io:ImageIO) {
     image = await io.assets.request({url:row.imageURL, method:'GET', kind:'asset', maxResponseBytes:64 * 1024 * 1024, signal})
     if (image.status < 200 || image.status >= 300 || !image.bytes.length) throw new Error('Empty or unavailable image')
   } catch (cause) {
-    throw Object.assign(new Error('RUNWARE_IMAGE_DOWNLOAD_FAILED', {cause}), {taskUUID, pollOnly:true, requestState:'unknown'})
+    throw Object.assign(new Error('RUNWARE_IMAGE_DOWNLOAD_FAILED', {cause}), {taskUUID, pollOnly:true, recoveryAction:'resume', requestState:'unknown'})
   }
   const mimeType = image.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
   if (!mimeType || !['image/png','image/jpeg','image/webp','image/svg+xml'].includes(mimeType)) throw new Error('RUNWARE_INVALID_IMAGE_TYPE')

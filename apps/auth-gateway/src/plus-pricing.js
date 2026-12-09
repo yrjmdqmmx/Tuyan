@@ -1,4 +1,5 @@
-import {PLUS_MODEL_POOL, PLUS_PRESETS, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
+import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
 const models = {...PLUS_MODEL_POOL.text, ...PLUS_MODEL_POOL.image};
 const units = {
@@ -11,15 +12,19 @@ const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
 const invalid = () => { throw Error('PLUS_PRICING_NOT_VALIDATED'); };
 
 export function enabledPlusModels(pricing) {
-  return pricing.enabledModels === undefined ? Object.keys(models) : pricing.enabledModels;
+  return pricing.enabledModels === undefined ? DOMESTIC_PLUS_MODEL_KEYS : pricing.enabledModels;
 }
 
 function validateModelRates(entry, tariff) {
-  const rates = tariff.rates?.[entry.key] ?? tariff.rates?.[entry.modelId];
+  const overseas = entry.billingKind === 'usd_receipt';
+  const rates = tariff.rates?.[entry.key] ?? (!overseas && tariff.rates?.[entry.modelId]);
+  if (overseas && !reviewedUsdRate(tariff.usdExchangeRates?.[entry.provider])) invalid();
   const kind = entry.billingKind || 'text';
-  for (const unit of units[kind]) {
+  const required = !overseas ? units[kind] : entry.provider === 'zenmux' ? ['input_non_cached','output_total']
+    : entry.generateSizes.map(size => runwareBoundUnit(rates, size));
+  for (const unit of required) {
     const rate = rates?.[unit];
-    if (!rate || !Number.isSafeInteger(rate.priceMicros) || rate.priceMicros < 0 ||
+    if (!rate || !Number.isSafeInteger(rate.priceMicros) || rate.priceMicros < (overseas ? 1 : 0) ||
         !positiveInteger(rate.perUnits) || !/^https:\/\//.test(rate.source || '') ||
         !/^\d{4}-\d{2}-\d{2}$/.test(rate.checkedAt || '')) invalid();
   }

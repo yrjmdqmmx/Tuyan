@@ -1,19 +1,12 @@
+import {OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, OVERSEAS_TIER_PLANS} from './overseas-channels.mjs';
+
 export const SUBSCRIPTION_TIER_ORDER = Object.freeze(['free', 'plus', 'pro', 'max', 'ultra']);
 export const PLUS_PRODUCT = Object.freeze({
   id: 'tuyan-plus', name: 'Plus', priceFen: 3900, currency: 'CNY', credits: 2000,
   creditCostMicros: 10000, period: 'calendar_month', rollover: false, autoRenew: false,
 });
-function subscriptionPlan(tier, name, fields) {
-  return Object.freeze({...PLUS_PRODUCT, id: 'tuyan-' + tier, tier, name, status: 'planned',
-    sellable: false, priceFen: null, credits: null, maxConcurrent: null, managedExecution: false, ...fields});
-}
-export const SUBSCRIPTION_PLANS = Object.freeze({
-  free: subscriptionPlan('free', 'Free', {status:'active', priceFen:0, credits:0, period:null, maxConcurrent:0}),
-  plus: subscriptionPlan('plus', 'Plus', {...PLUS_PRODUCT, status:'active', sellable:true, maxConcurrent:1, managedExecution:true}),
-  pro: subscriptionPlan('pro', 'Pro'), max: subscriptionPlan('max', 'Max'), ultra: subscriptionPlan('ultra', 'Ultra'),
-});
-export const PLUS_PRESET_VERSION = 'tuyan-plus-20261209-v2';
-export const PLUS_CONTRACT_VERSION = 2;
+export const PLUS_PRESET_VERSION = 'tuyan-sub-20261210-v3';
+export const PLUS_CONTRACT_VERSION = 3;
 export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
 export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
 const sizes = Object.freeze(['1K', '2K']);
@@ -30,7 +23,7 @@ function pool(entries) {
     return [key, Object.freeze({...entry, key, minTier:'plus'})];
   })));
 }
-export const PLUS_MODEL_POOL = Object.freeze({
+const domestic = {
   text: pool([
     textModel('bailian','qwen4-max','Qwen4 Max'),
     textModel('bailian','qwen3.8-flash','Qwen3.8 Flash'),
@@ -40,6 +33,15 @@ export const PLUS_MODEL_POOL = Object.freeze({
     imageModel('bailian','qwen-image-3.0-pro','Qwen Image 3.0 Pro','bailian_qima'),
     imageModel('bailian','wan2.7-image-pro','Wan 2.7 Image Pro','bailian_charged_images',Object.freeze([...sizes,'4K'])),
   ]),
+};
+export const DOMESTIC_PLUS_MODEL_KEYS = Object.freeze([...Object.keys(domestic.text), ...Object.keys(domestic.image)]);
+function managedPool(domesticModels, overseasModels) {
+  return Object.freeze({...domesticModels, ...Object.fromEntries(Object.entries(overseasModels).map(([key, model]) =>
+    [key, Object.freeze({...model, billingKind:'usd_receipt'})]))});
+}
+export const PLUS_MODEL_POOL = Object.freeze({
+  text: managedPool(domestic.text, OVERSEAS_TEXT_MODELS),
+  image: managedPool(domestic.image, OVERSEAS_IMAGE_MODELS),
 });
 function resolveModel(entries, ref) {
   if (typeof ref === 'string') {
@@ -61,21 +63,28 @@ export const PLUS_PRESETS = Object.freeze({
   balanced: preset('均衡','qwen4-max',1024,svgStages(1024,2048,4096,512,1024)),
   extreme: preset('极致','qwen4-max',4096,svgStages(1024,4096,8192,1024,2048)),
 });
+export const SUBSCRIPTION_PLANS = Object.freeze({
+  free: Object.freeze({...PLUS_PRODUCT, id:'tuyan-free', tier:'free', name:'Free', status:'active', sellable:false, priceFen:0, credits:0, period:null, maxConcurrent:0, managedExecution:false}),
+  plus: Object.freeze({...PLUS_PRODUCT, tier:'plus', status:'active', sellable:true, maxConcurrent:1, managedExecution:true, presets:PLUS_PRESETS}),
+  ...Object.fromEntries(Object.entries(OVERSEAS_TIER_PLANS).map(([tier, plan]) =>
+    [tier, Object.freeze({...plan, status:'active', managedExecution:true})])),
+});
 export function plusTaskSpec(input={}) {
-  const {path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;
+  const {tier='plus',path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;
   if(!['png','svg'].includes(path)||typeof mode!=='string'||!Object.hasOwn(PLUS_PRESETS,mode)||!['generate','edit'].includes(kind))throw Error('PLUS_INVALID_TASK');
   if(!Number.isSafeInteger(candidates)||candidates<1||candidates>6||!Number.isSafeInteger(reviews)||reviews<1||reviews>5)throw Error('PLUS_INVALID_COUNTS');
   if(kind==='edit'&&candidates!==1)throw Error('PLUS_EDIT_SINGLE_CANDIDATE');
   if(typeof aspectRatio!=='string'||aspectRatio.length>32||path==='svg'&&!['1K','2K','4K'].includes(imageSize))throw Error('PLUS_INVALID_DIMENSIONS');
-  const preset=PLUS_PRESETS[mode];
-  const {mainModel=preset.mainProvider+':'+preset.mainModel,imageModel=preset.imageProvider+':'+preset.imageModel}=input;
-  const spec={path,mode,kind,candidates,reviews,imageSize,aspectRatio,mainModel:resolvePlusTextModel(mainModel).key};
-  if(path==='svg') {
-    if(input.imageModel!==undefined) resolvePlusImageModel(input.imageModel);
-    return spec;
+  if(typeof tier!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,tier)||!SUBSCRIPTION_PLANS[tier].managedExecution)throw Error('PLUS_INVALID_TIER');
+  const preset=SUBSCRIPTION_PLANS[tier].presets[mode];
+  const {mainModel=preset.mainModel,imageModel=preset.imageModel}=input;
+  const text=resolvePlusTextModel(mainModel), image=resolvePlusImageModel(imageModel);
+  if([text,image].some(model=>SUBSCRIPTION_TIER_ORDER.indexOf(model.minTier)>SUBSCRIPTION_TIER_ORDER.indexOf(tier))) {
+    throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
   }
-  const image=resolvePlusImageModel(imageModel);
-  if(!(kind==='edit'?image.editSizes:image.generateSizes).includes(imageSize))throw Error('PLUS_UNSUPPORTED_MODEL_DIMENSIONS');
+  const spec={tier,path,mode,kind,candidates,reviews,imageSize,aspectRatio,mainModel:text.key};
+  if(path==='svg')return spec;
+  if(kind==='edit'&&image.generateOnly||!(kind==='edit'?image.editSizes:image.generateSizes).includes(imageSize))throw Error('PLUS_UNSUPPORTED_MODEL_DIMENSIONS');
   return {...spec,imageModel:image.key};
 }
 // Fixture-only values exercise reservation/settlement. Never publish these as

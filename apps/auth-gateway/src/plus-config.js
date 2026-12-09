@@ -32,5 +32,5 @@ export function loadPlusConfig(env={}) {
   if(enabled&&environment==='live'&&(newPurchasesEnabled||newTasksEnabled)&&(!paymentConfigured||!modelExecutionEnabled||env.PLUS_LIVE_COMMERCE_READY!=='true'))throw Error('PLUS_LIVE_NOT_READY');
   return {backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
-    maxConcurrent:1,paymentConfigured};
+    paymentConfigured};
 }

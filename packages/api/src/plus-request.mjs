@@ -33,11 +33,12 @@ export function plusModelRequest(workspace,specInput,{apiKeys,apiKey,operationKe
   }
   const route=({provider,modelId})=>({accessProvider:provider,modelId});
   const thinking=({provider,modelId,protocol},options)=>({provider,modelId,protocol,options});
-  const textThinking=thinking(text,{mode:true,budget:preset.pngThinkingBudget});
-  return {...w.request,configurationMode:"advanced",provider:text.provider,mainModelName:text.modelId,referenceVisionModelName:text.modelId,
+  const textThinking=thinking(text,text.thinkingControl==='budget'?{mode:true,budget:preset.pngThinkingBudget}:{});
+  const ratios=new Map([['landscape','16:9'],['portrait','9:16'],['square','1:1']]);
+  return {...w.request,aspectRatio:ratios.get(spec.aspectRatio)??spec.aspectRatio,configurationMode:"advanced",provider:text.provider,mainModelName:text.modelId,referenceVisionModelName:text.modelId,
     ...(image?{imageModelName:image.modelId}:{}),
     modelRoutes:{main:route(text),vision:route(text),...(image?{image:route(image)}:{})},
     thinkingConfig:{version:1,roles:{main:textThinking,vision:textThinking,...(image?{image:thinking(image,{})}:{})}},
-    apiKeys:selectedKeys,plusPreset:{version:PLUS_PRESET_VERSION,mode:spec.mode,mainModel:text.key,...(image?{imageModel:image.key}:{})},
+    apiKeys:selectedKeys,plusPreset:{version:PLUS_PRESET_VERSION,tier:spec.tier,mode:spec.mode,mainModel:text.key,...(image?{imageModel:image.key}:{})},
     plusBilling:{version:1,operationKey,taskId:w.taskId,runId:w.runId,...budget}};
 }

@@ -268,6 +268,7 @@ test('Core dispatches both text and reference vision with inline bytes while kee
   assert.equal(registry.code,0)
   assert.ok(registry.providers.bailian)
   assert.equal(Object.hasOwn(registry.providers,'zenmux'),false)
+  assert.ok(!registry.providers.runware.models.some((entry:{id:string})=>entry.id===flare),'managed-only Runware models stay out of public BYOK')
   assert.equal((await runtime.invoke({action:'modelRegistry',provider:'zenmux'})).code,400)
 
   const records:ZenMuxReceipt[] = []
