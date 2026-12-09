@@ -1,6 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {usePlusAvailability} from '../plus/usePlusAvailability.js';
-import PlusTaskConfirm from '../plus/PlusTaskConfirm.jsx';
 import {prepareWorkspaceInput} from './workspaceSubmission.js';
 import useImageAvailability from './useImageAvailability.js';
 import useWorkspaceAssetUrls from './useWorkspaceAssetUrls.js';
@@ -27,6 +26,7 @@ import './workspaceStatus.css';
 
 // Signed-in workspace: task sync, model library and execution. Loaded only
 // after an account (or a non-public route) needs it; public pages never do.
+const PlusTaskConfirm = lazy(() => import('../plus/PlusTaskConfirm.jsx'));
 const WorkspaceSvgEditor = lazy(() => import('./WorkspaceSvgEditor.jsx'));
 const WorkspaceFigureTool = lazy(() => import('./WorkspaceFigureTool.jsx'));
 const WorkspaceAccountPage = lazy(() => import('./WorkspaceAccountPage.jsx'));
@@ -125,7 +125,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const d = currentDraft(state), path = currentTask(state).path, run = activeRun(state);
   const statusIssues = workspaceStatusIssues(sync, !execution.health ? execution.error : '');
   return <div className="tw-preview-root">
-    <PlusTaskConfirm value={execution.plusConfirmation} onConfirm={()=>execution.answerPlus(true)} onCancel={()=>execution.answerPlus(false)}/>
+    {execution.plusConfirmation && <Suspense fallback={null}><PlusTaskConfirm value={execution.plusConfirmation} onConfirm={()=>execution.answerPlus(true)} onCancel={()=>execution.answerPlus(false)}/></Suspense>}
     <WorkspaceStatusNotice issues={statusIssues} onOpen={() => setStatusOpen(true)} />
     <TaskWorkspace plusEnabled={plusEnabled} plusAccess={plusAccess} navigation={navigation} onDeleteTask={async taskId=>{if(lock.current)throw Error('正在保存，请稍后删除。');lock.current=true;setBusy(true);try{await sync.deleteTask(taskId);}finally{lock.current=false;if(alive.current)setBusy(false);}}} executionProgress={execution.progressByRunId[currentTask(state).activeRunId]} renderRecovery={(job,run,taskId)=>slot(<TokenDanceRecovery job={job} controller={{...models.tokenDance,request:async()=>{if(lock.current)throw Error('正在保存材料，请稍后继续。');lock.current=true;setBusy(true);try{const task=stateRef.current.tasks.find(t=>t.id===taskId);const {resumeWorkspaceRun}=await loadWorkspaceExecution();return await resumeWorkspaceRun({base:API_BASE_DEFAULT,userId:account.user.id,task,run,models,simulation:execution.health?.simulation===true,onAdopted:execution=>dispatch({type:'EXECUTION',taskId,runId:run.id,execution}),isCurrent:()=>alive.current,onMissingOriginal:ref=>{if(alive.current&&currentTask(stateRef.current).id===taskId)setMissingOriginal(ref);}});}finally{lock.current=false;if(alive.current)setBusy(false);}}}} onOpenAccount={account.onAccountSettings} onResumed={execution.refresh}/>)} isAdmin={isAdmin} onDownload={downloadVersion} onCloseUnaccepted={execution.closeUnaccepted} {...account} state={displayState} dispatch={dispatch} onSubmit={submit} onFiles={files} busy={busy || execution.busy} uploadError={uploadError || (statusIssues.includes(execution.error) ? '' : execution.error)} missingOriginal={missingOriginal} onRestoreOriginal={restoreOriginal}
       headerTools={<WorkspaceStatus preview={preview} sync={sync} execution={execution} signedIn={!!account.user} run={run} stepping={stepping} onExamples={examples} onExport={exportDraft} issues={statusIssues} open={statusOpen} onOpen={() => setStatusOpen(true)} onClose={() => setStatusOpen(false)} />}
