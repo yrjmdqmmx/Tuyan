@@ -101,6 +101,8 @@ test('authorized media retain OSS download credentials while log URLs redact the
   const { redactClientIp, redactMediaValue, redactPublicValue } = await import('../src/redaction.js')
   const url = 'https://store.test/file?x-oss-credential=download-id&x-oss-signature=download-signature'
   assert.equal(redactMediaValue([{image:{url}}])[0].image.url,url)
+  assert.equal(redactMediaValue({thumbUrl:url}).thumbUrl,url)
+  assert.doesNotMatch(redactMediaValue({thumbUrl:url+'&api_key=provider-secret'}).thumbUrl,/provider-secret/)
   assert.doesNotMatch(redactPublicValue({url}).url,/download-(id|signature)/)
   assert.doesNotMatch(redactMediaValue([{url:url+'&api_key=provider-secret'}])[0].url,/provider-secret/)
   assert.equal(redactClientIp('192.0.2.20'),'192.0.2.*')

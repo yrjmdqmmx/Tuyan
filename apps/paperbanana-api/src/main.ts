@@ -1,5 +1,6 @@
 import { createUniversalTransport } from './universal-transport.js'
 import { createUniversalRuntime } from './universal-adapters.js'
+import { ensureJobHistoryIndexes } from './job-history.js'
 import { createImageLibrary } from './image-library.js'
 import { createTokenDanceService } from './tokendance-service.js'
 import { createProviderWorkflow } from './provider-workflow.js'
@@ -67,6 +68,7 @@ async function main(): Promise<void> {
       core.configureJobAdmission(config.admission)
       core.configureImageLibrary(imageLibrary, imageLibraryEnabled)
       await imageLibrary.ensureIndexes()
+      await ensureJobHistoryIndexes(mongo.db)
       configureDeletionCleanup = core.configureAccountDeletionDataCleanup
       core.startAccountDeletionSweep()
       coreLifecycle = {

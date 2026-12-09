@@ -889,3 +889,45 @@ test('read-only account catalogs isolate keys and reject probes before transport
   assert.equal(mock.calls.length,1)
  }finally{mock.restore()}
 })
+
+test('health merges concurrent reads, expires, and lets fresh callers retry immediately', async t => {
+  let now = 1000;
+  t.mock.method(Date, 'now', () => now);
+  const mock = mockJsonFetch(() => ({ body: { runtime:'gateway', nested:{healthy:true} } }));
+  const base = 'https://health-cache.invalid';
+  try {
+    const [first, second] = await Promise.all([fetchBackendHealth(base), fetchBackendHealth(base)]);
+    first.nested.healthy = false;
+    assert.equal(second.nested.healthy, true);
+    assert.equal((await fetchBackendHealth(base)).nested.healthy, true);
+    assert.equal(mock.calls.length, 1);
+    await fetchBackendHealth(base, { fresh: true });
+    assert.equal(mock.calls.length, 2);
+    now += 3001;
+    await fetchBackendHealth(base);
+    assert.equal(mock.calls.length, 3);
+    await assert.rejects(fetchBackendHealth(base,{ signal:AbortSignal.abort() }));
+    assert.equal(mock.calls.length, 3);
+  } finally { mock.restore(); }
+});
+
+test('independent health callers share transport and can cancel independently', async t => {
+  const resolve = [];
+  t.mock.method(globalThis,'fetch', (_url, {signal}) => new Promise((done,reject) => {
+    signal?.addEventListener('abort',()=>reject(signal.reason),{once:true});
+    resolve.push(()=>done(Response.json({runtime:'gateway'})));
+  }));
+  const a = new AbortController(), b = new AbortController(), c = new AbortController();
+  const url = 'https://health-cancellation.invalid';
+  const first=fetchBackendHealth(url,{signal:a.signal});
+  const second=fetchBackendHealth(url,{signal:b.signal});
+  const third=fetchBackendHealth(url,{signal:c.signal});
+  assert.equal(resolve.length, 1);
+  b.abort();
+  await assert.rejects(second, {name:'AbortError'});
+  a.abort();
+  await assert.rejects(first, {name:'AbortError'});
+  assert.equal(resolve.length, 2);
+  resolve[1]();
+  assert.equal((await third).runtime,'gateway');
+});

@@ -31,7 +31,10 @@ export function createWorkspaceExecutionStore({ db, assertActive = async () => {
     async claim(user, taskId, runId) {
       await assertActive(user);
       if(await db.collection('workspaceTaskDeletions').findOne({userId:user,taskId}))throw fail(409,'任务已彻底删除。');
-      const document=await db.collection('workspaceDocuments').findOne({userId:user});
+      const document=await db.collection('workspaceDocuments').findOne(
+        { _id: createHash('sha256').update(String(user)).digest('hex') },
+        { projection: { 'state.purgedTasks.id': 1 } },
+      );
       if(document?.state?.purgedTasks?.some(p=>p.id===taskId))throw fail(409,'任务已彻底删除。');
       const existing = await this.get(user,runId); if(existing) { if(existing.taskId!==taskId)throw fail(409,'执行标识已用于其他任务');return {fresh:false,execution:existing}; }
       const lockId=key(user,taskId);
@@ -54,9 +57,11 @@ export function createWorkspaceExecutionStore({ db, assertActive = async () => {
       catch(error){if(error.code!==11000)throw error;throw fail(409,'执行状态已改变，请继续查询状态。');}
       return this.get(user,runId);
     },
-    async update(user,runId,patch) {
+    async update(user,runId,patch,expectedStatus) {
       await assertActive(user);
-      await runs.updateOne({_id:key(user,runId)},{$set:patch});
+      const filter = { _id: key(user,runId) };
+      if (expectedStatus !== undefined) filter.status = expectedStatus;
+      await runs.updateOne(filter,{$set:patch});
       const run=await this.get(user,runId);
       if(run&&terminal(run.status))await locks.deleteOne({_id:key(user,run.taskId),runId});
       return run;
@@ -165,8 +170,9 @@ export function workspaceExecutionMiddleware({auth,store,libraryStore,workspaceS
       delete req.body.workspaceExecution;
       res.json=data=>{
         const patch=req.body.action==='optimizeInputs'&&typeof data.optimizedText==='string'&&res.statusCode<400?{status:'completed',optimizationResult:{target:data.target,optimizedText:data.optimizedText.slice(0,12000),...(Array.isArray(data.materialWarnings)?{materialWarnings:data.materialWarnings.filter(w=>typeof w==='string')}: {})}}:req.body.action==='getJob'?{status:data.job?.status||prior.status}:data.jobId?{jobId:prior?.historical?prior.jobId:String(data.jobId),status:data.status||'running',...(!prior?.historical?{routes:req.body.modelRoutes,models:Object.fromEntries(Object.keys(req.body.modelRoutes||{}).map(role=>[role,Object.fromEntries(['libraryModelId','connectionId','accessProvider','modelId'].map(k=>[k,envelope.models?.[role]?.[k]]))]))}:{})}:(res.statusCode>=400&&res.statusCode<500||Number(data.code)>=400&&Number(data.code)<500||data.requestState==='not_sent')?{status:resume?'awaiting_provider':'failed'}:{status:resume?'awaiting_provider':'unknown'};
+        if (req.body.action === 'getJob' && patch.status === prior.status) return send(data);
         // Persist acceptance before responding; a crash leaves the slot occupied.
-        void store.update(user,runId,patch).then(()=>send(data)).catch(()=>{res.status(503);send({error:'执行状态保存未完成，请恢复状态；不要重复提交。'});});
+        void store.update(user,runId,patch,req.body.action === 'getJob' ? prior.status : undefined).then(()=>send(data)).catch(()=>{res.status(503);send({error:'执行状态保存未完成，请恢复状态；不要重复提交。'});});
         return res;
       };
       next();

@@ -15,10 +15,49 @@ export async function journalFigureExportRequest(apiBase, payload) {
   return fetchJson(apiEndpoint(apiBase), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'journalFigureExport',...payload})});
 }
 
+const healthCache = new Map();
+
+function waitForHealth(pending, signal) {
+  if (!signal) return pending;
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    pending.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
 export async function fetchBackendHealth(apiBase, options = {}) {
-  const data = await fetchJson(apiEndpoint(apiBase), { signal: options.signal });
-  if (data.runtime !== 'gateway') throw new Error('当前地址不是图研认证网关');
-  return { ...data, backendMode: 'gateway' };
+  const { signal, fresh = false } = options;
+  signal?.throwIfAborted();
+  const url = apiEndpoint(apiBase);
+  const cached = healthCache.get(url);
+  if (!fresh && cached) {
+    if (cached.value && cached.expires > Date.now()) return structuredClone(cached.value);
+    if (cached.pending && !cached.signal?.aborted) {
+      try {
+        const value = await (signal === cached.signal ? cached.pending : waitForHealth(cached.pending, signal));
+        return structuredClone(value);
+      } catch (error) {
+        // If the transport's caller cancelled, remaining callers share a new GET.
+        if (!cached.signal?.aborted || signal?.aborted) throw error;
+        return fetchBackendHealth(apiBase, options);
+      }
+    }
+  }
+  const entry = { signal, pending: fetchJson(url, { signal }).then(data => {
+    if (data.runtime !== 'gateway') throw new Error('当前地址不是图研认证网关');
+    return { ...data, backendMode: 'gateway' };
+  }) };
+  if (!cached && healthCache.size >= 16) healthCache.delete(healthCache.keys().next().value);
+  healthCache.set(url, entry);
+  try {
+    const value = await entry.pending;
+    if (healthCache.get(url) === entry) healthCache.set(url, { value, expires: Date.now() + 3000 });
+    return structuredClone(value);
+  } catch (error) {
+    if (healthCache.get(url) === entry) healthCache.delete(url);
+    throw error;
+  }
 }
 
 export async function createJobRequest(apiBase, health, payload) {
@@ -539,6 +578,7 @@ function normalizeJob(job = {}) {
       filename: image.filename || image.url || `${index}`,
       object_key: image.object_key || image.objectKey || '',
       url: image.url,
+      ...(image.thumbUrl ? { thumbUrl: image.thumbUrl } : {}),
       storage: image.storage || '',
       candidate_id: image.candidate_id ?? image.candidateId ?? index,
       ...((image.libraryId||image.library_id)?{library_id:image.libraryId||image.library_id}:{}),
@@ -649,6 +689,7 @@ function normalizeStageImage(image = {}) {
   return {
     filename: image.filename || image.url || '',
     url: image.url || '',
+    ...(image.thumbUrl ? { thumbUrl: image.thumbUrl } : {}),
     storage: image.storage || '',
     mime_type: image.mime_type || image.mimeType || '',
   };

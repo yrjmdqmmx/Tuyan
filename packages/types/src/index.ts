@@ -1,3 +1,12 @@
+export interface JobImageUrls {
+  url: string;
+  thumbUrl?: string;
+}
+
+export type WorkspaceResultDelivery =
+  | ({ delivery: 'url'; format: 'png' | 'svg'; expiresAt: string; size: number } & JobImageUrls)
+  | { delivery: 'inline'; format: 'png' | 'svg'; base64: string; size?: number };
+
 export type ActiveClientPlatform = "web" | "miniprogram";
 export type HistoricalClientPlatform = ActiveClientPlatform | "desktop" | "android" | "ios" | "windows" | "macos" | "harmony";
 /** Compatible with stored jobs from current and retired clients. */

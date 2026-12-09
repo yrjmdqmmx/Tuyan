@@ -119,6 +119,7 @@ async function withApp({
   auth = fakeAuth(),
   backend = fakeBackend(),
   appConfig = config(),
+  nowSeconds = () => 1_800_000_000,
   isMaintenance = () => false,
   logger = { info() {}, warn() {}, error() {} },
 }, run) {
@@ -129,7 +130,7 @@ async function withApp({
     auth,
     backend,
     isMaintenance,
-    nowSeconds: () => 1_800_000_000,
+    nowSeconds,
     randomBytes: () => Buffer.alloc(32, 5),
     logger,
   });
@@ -392,6 +393,10 @@ test('large public registries negotiate gzip and preserve every catalog field on
     assert.match(compressed.headers.vary, /Origin/);
     assert.match(compressed.headers.vary, /Accept-Encoding/);
     assert.equal(compressed.headers['cache-control'], 'no-store');
+    const validated = await raw({ 'If-None-Match': compressed.headers.etag, 'Accept-Encoding': 'identity' });
+    assert.equal(validated.status, 304);
+    assert.equal(validated.headers.etag, compressed.headers.etag);
+    assert.equal(validated.body.length, 0);
     const decoded = gunzipSync(compressed.body);
     assert.deepEqual(JSON.parse(decoded.toString()), data);
     assert.ok(compressed.body.length < decoded.length / 10);
@@ -400,6 +405,26 @@ test('large public registries negotiate gzip and preserve every catalog field on
       assert.equal(plain.headers['content-encoding'], undefined);
       assert.deepEqual(JSON.parse(plain.body.toString()), data);
     }
+  });
+});
+
+test('registry coalesces public reads by provider, expires entries and invalidates aggregate on refresh', async () => {
+  let clock = 100;
+  const backend = fakeBackend(async (body, _context, _options, calls) => ({
+    status: 200, data: { code: 0, providers: {}, variant: body.provider || 'all', generation: calls.length },
+  }));
+  await withApp({ backend, nowSeconds: () => clock }, async ({ baseUrl }) => {
+    const read = async body => (await post(baseUrl, { action: 'modelRegistry', ...body })).json();
+    const [first, joined] = await Promise.all([read({}), read({})]);
+    assert.deepEqual(joined, first);
+    assert.equal((await read({provider:'gemini'})).variant, 'gemini');
+    assert.equal((await read({})).generation, first.generation);
+    await read({provider:'gemini',refreshCatalog:true});
+    assert.equal((await read({})).generation, 4);
+    clock += 31;
+    assert.equal((await read({})).generation, 5);
+    await read({unknownField:true});
+    assert.equal((await read({})).generation, 5);
   });
 });
 

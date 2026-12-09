@@ -10,6 +10,7 @@ import { operationalMetrics } from '../src/operational-metrics.js'
 import { parsePngReviewDecision } from '../src/png-review.js'
 export { operationalMetrics } from '../src/operational-metrics.js'
 import { createWorkspaceJobDeletion } from '../src/workspace-task-deletion.js'
+import { signedImageUrls } from '../src/image-delivery.js'
 import type { createImageLibrary } from '../src/image-library.js'
 import { accountImagePrefix } from '../src/image-library.js'
 import {readOptimizationMaterials} from '../src/optimization-materials.js'
@@ -1142,7 +1143,7 @@ type JobStage = {
 type RequestBody =
   | { action: 'deleteWorkspaceJobs'; jobIds: string[] }
   | {action:'userDrawingActivity';userId?:string}
-  | {action:'imageLibraryList'|'imageLibraryStatus'|'imageLibraryRead'|'imageLibraryRemove'|'imageLibrarySave';id?:string;format?:string;base64?:string;taskId?:string}
+  | {action:'imageLibraryList'|'imageLibraryStatus'|'imageLibraryRead'|'imageLibraryRemove'|'imageLibrarySave';delivery?:'url';id?:string;format?:string;base64?:string;taskId?:string}
   | {action:'journalFigureExport';jobId:string;candidateId:number;userId?:string;clientPlatform?:ClientPlatform}
   | CreateJobBody
   | RefineImageBody
@@ -4440,7 +4441,7 @@ export default async function (ctx: CoreContext) {
       const input = body as any
       if (action === 'imageLibraryList') return ok(await imageLibrary.list(userId))
       if (action === 'imageLibraryStatus') return ok(await imageLibrary.status(userId))
-      if (action === 'imageLibraryRead') return ok(await imageLibrary.read(userId,input.id))
+      if (action === 'imageLibraryRead') return ok(await imageLibrary.read(userId,input.id,input.delivery === 'url' ? 'url' : undefined))
       if (action === 'imageLibraryRemove') return ok(await imageLibrary.remove(userId,input.id))
       if (typeof input.base64 !== 'string' || input.base64.length > 13_333_336) return fail('工作区版本超过现有 10 MB 上传上限。',413)
       return ok(await imageLibrary.save(userId,{format:input.format,bytes:Buffer.from(input.base64,'base64'),source:{taskId:input.taskId}}))
@@ -9650,8 +9651,7 @@ export async function saveResult(
     if (userId) {
       const saved = await imageLibrary.save(userId,{format:mimeType==='image/png'?'png':'svg',bytes:buffer,source:{jobId,candidateId}})
       await assertJobOwnerAcceptingWork(jobId)
-      const row = saved.status === 'saved' ? await imageLibrary.get(userId,saved.id) : null
-      return imageLibrary.projection(userId,{storage:'library',libraryId:saved.id,filename:`${saved.id}.${saved.format}`,objectKey:row?.objectKey||'',mimeType})
+      return imageLibrary.projection(userId,{storage:'library',libraryId:saved.id,filename:`${saved.id}.${saved.format}`,objectKey:'',mimeType})
     }
   }
   try {
@@ -11525,7 +11525,7 @@ async function publicJob(job: any) {
     manualReferenceIds: job.manualReferenceIds || [],
     retrievedReferenceIds: job.retrievedReferenceIds || [],
     retrievedReferences: await refreshRetrievedReferenceUrls(job.retrievedReferences || []),
-    stages: redactMediaValue(await refreshStageImages(job.stages || [])),
+    stages: redactMediaValue(await refreshStageImages(job.stages || [], String(job.userId || job.user_id || ''))),
     criticMode: job.criticMode || '',
     aspectRatio: job.aspectRatio,
     imageSize: job.imageSize || '',
@@ -11578,18 +11578,18 @@ function deriveHistoricalModelRoutes(job: any): ModelRoutes | null {
   }
 }
 
-async function refreshStageImages(stages: any[]) {
+async function refreshStageImages(stages: any[], userId: string) {
   if (!stages.length) return []
   return await Promise.all(stages.map(async (stage) => {
     if (!stage?.image) return stage
-    const refreshed = await refreshStoredImageUrls([stage.image])
+    const refreshed = await refreshStoredImageUrls([stage.image], userId)
     return { ...stage, image: refreshed[0] || stage.image }
   }))
 }
 
 async function refreshReferenceImageUrls(images: any[]) {
   if (!images.length) return []
-  const refreshed = await refreshStoredImageUrls(images)
+  const refreshed = await refreshStoredImageUrls(images, '', false)
   const bucket = objectStorage.bucket(bucketName)
   return await Promise.all(refreshed.map(async (image) => {
     let analysisUrl = image.analysisUrl || ''
@@ -11627,19 +11627,25 @@ async function refreshRetrievedReferenceUrls(references: any[]) {
   }))
 }
 
-async function refreshStoredImageUrls(images: any[], userId = '') {
+async function refreshStoredImageUrls(images: any[], userId = '', thumbnails = true) {
   if (!images.length) return []
   const bucket = objectStorage.bucket(bucketName)
-  return await Promise.all(images.map(async (image) => {
-    if (image.libraryId && imageLibrary) return userId ? imageLibrary.projection(userId,image) : {...image,url:'',storageError:'图片需要账号验证'}
+  return await Promise.all(images.map(async ({ thumbUrl: _staleThumbnail, ...image }) => {
+    const libraryId = image.libraryId || image.library_id
+    if (libraryId) {
+      if (!imageLibrary || !userId) return { ...image, url:'', storageError:'图片需要账号验证' }
+      return imageLibrary.projection(userId, { ...image, libraryId })
+    }
     if(imageLibraryEnabled&&imageLibrary&&userId){const projected=await imageLibrary.projection(userId,image);if(projected.storageError&&projected.url==='')return projected}
-    const objectKey = image?.objectKey || (image?.storage === 'bucket' ? image?.filename : '')
+    const objectKey = image.objectKey || (image.storage === 'bucket' ? image.filename : '')
     if (!objectKey || String(image.url || '').startsWith('data:')) return image
     try {
       return {
         ...image,
         objectKey,
-        url: await bucket.getDownloadUrl(objectKey, 3600 * 24 * 7),
+        ...(thumbnails
+          ? await signedImageUrls(bucket, objectKey, 3600 * 24 * 7, image.mimeType || image.mime_type)
+          : { url: await bucket.getDownloadUrl(objectKey, 3600 * 24 * 7) }),
       }
     } catch {
       return image

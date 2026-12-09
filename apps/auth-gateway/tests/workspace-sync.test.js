@@ -4,18 +4,9 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { createWorkspaceStore, createWorkspaceRouter } from '../src/workspace-sync.js';
 import { newWorkspace } from '../../web/src/workspace/workspaceState.js';
-function database(){
- const collections=new Map();return {collection(name){if(!collections.has(name)){const rows=new Map();collections.set(name,{
-  async findOne(q){return structuredClone([...rows.values()].find(r=>matches(r,q))||null);},
-  async insertOne(r){if(rows.has(r._id))throw Object.assign(Error('duplicate'),{code:11000});rows.set(r._id,structuredClone(r));},
-  async updateOne(q,update,options={}){let r=[...rows.values()].find(r=>matches(r,q));if(!r&&options.upsert){r={_id:q._id,...update.$setOnInsert};rows.set(r._id,r);}if(!r)return {matchedCount:0};Object.assign(r,structuredClone(update.$set||{}));for(const [k,v]of Object.entries(update.$inc||{}))r[k]=(r[k]||0)+v;return {matchedCount:1};},
-  async deleteMany(q){for(const [id,r]of rows)if(matches(r,q))rows.delete(id);},
- });}return collections.get(name);}};
-}
-function matches(r,q){return Object.entries(q).every(([k,v])=>v&&typeof v==='object'&&'$lte'in v?r[k]<=v.$lte:r[k]===v);}
 const png={format:'png',base64:Buffer.from([137,80,78,71,13,10,26,10]).toString('base64')};
 test('CAS, account isolation, clean metadata, malformed requests and result ownership',async()=>{
- const store=createWorkspaceStore({db:database()});const s=newWorkspace('task');s.apiKey='secret';
+ const store=createWorkspaceStore({db:memoryDb()});const s=newWorkspace('task');s.apiKey='secret';
  assert.deepEqual(await store.get('A'),{state:null,revision:0});assert.deepEqual(await store.put('A',0,s),{revision:1});
  assert.equal((await store.get('A')).state.apiKey,undefined);assert.equal((await store.get('B')).state,null);
  await assert.rejects(store.put('A',0,newWorkspace()),{status:409});await assert.rejects(store.put('A',-1,s),{status:400});
@@ -25,7 +16,7 @@ test('CAS, account isolation, clean metadata, malformed requests and result owne
  for(const source of ['<svg onload="alert(1)"/>','<svg><script/></svg>','<svg><image href="https://other.test/secret"/></svg>'])await assert.rejects(store.saveResult('A',{format:'svg',base64:Buffer.from(source).toString('base64')}),{status:400});
 });
 test('result quota counts deduplicated assets once; lifecycle closure denies writes and reads',async()=>{
- const db=database();let active=true;const store=createWorkspaceStore({db,assertActive:async()=>{if(!active)throw Object.assign(Error('closed'),{status:403});}});
+ const db=memoryDb();let active=true;const store=createWorkspaceStore({db,assertActive:async()=>{if(!active)throw Object.assign(Error('closed'),{status:403});}});
  await store.saveResult('A',png);await store.saveResult('A',png);
  const {createHash}=await import('node:crypto');const owner=createHash('sha256').update('A').digest('hex');assert.equal((await db.collection('workspaceQuotas').findOne({_id:owner})).bytes,8);
  await db.collection('workspaceQuotas').updateOne({_id:owner},{$set:{bytes:100000000}});
@@ -33,7 +24,7 @@ test('result quota counts deduplicated assets once; lifecycle closure denies wri
  active=false;await assert.rejects(store.get('A'),{status:403});await assert.rejects(store.put('A',0,newWorkspace()),{status:403});
 });
 test('HTTP routes require live identity, matching account header and trusted write origin',async()=>{
- const app=express(),store=createWorkspaceStore({db:database()});const origin='http://127.0.0.1:5191';
+ const app=express(),store=createWorkspaceStore({db:memoryDb()});const origin='http://127.0.0.1:5191';
  app.use('/api/workspace',createWorkspaceRouter({store,frontendOrigins:[origin],auth:{optionalSession:async req=>req.headers.cookie==='fixture=A'?{user:{id:'A'}}:null}}));
  const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base=`http://127.0.0.1:${server.address().port}/api/workspace`;
  const request=(method='GET',extra={},body)=>fetch(base,{method,headers:{Origin:origin,'X-Workspace-Account':'A',Cookie:'fixture=A','Content-Type':'application/json',...extra},...(body?{body:JSON.stringify(body)}:{})});
@@ -47,7 +38,7 @@ test('HTTP routes require live identity, matching account header and trusted wri
 
 test('server history backfill preserves drafts, is idempotent across transports, and handles a concurrent writer',async()=>{
  const {historyJob}=await import('../../../packages/api/src/workspace-history.mjs');
- const store=createWorkspaceStore({db:database()});const draft=newWorkspace('draft');draft.tasks[0].branches.png.draft.text='keep this draft';await store.put('A',0,draft);
+ const store=createWorkspaceStore({db:memoryDb()});const draft=newWorkspace('draft');draft.tasks[0].branches.png.draft.text='keep this draft';await store.put('A',0,draft);
  const job=source=>historyJob({id:'legacy-job',userId:'A',status:'completed',methodContent:'old input',outputFormat:'svg',resultImages:[{filename:'old.svg',url:'data:image/svg+xml;base64,PHN2Zy8+'}]},source,'A');
  const first=await store.importHistory('A',[job('production')]);assert.equal(first.imported,1);assert.deepEqual(first.state.tasks[0],draft.tasks[0]);assert.doesNotMatch(JSON.stringify(first.state),/data:image/);
  const again=await store.importHistory('A',[job('server')]);assert.equal(again.imported,0);assert.equal(again.revision,first.revision);assert.equal(again.state.tasks.length,2);
@@ -70,7 +61,7 @@ test('offline pre-import skips closed and unknown accounts; repeated apply prese
 });
 
 test('revision-only reads work across trusted origins with the same account and preserve CAS',async()=>{
- const app=express(),store=createWorkspaceStore({db:database()}),origins=['http://origin-a.test','http://origin-b.test'];
+ const app=express(),store=createWorkspaceStore({db:memoryDb()}),origins=['http://origin-a.test','http://origin-b.test'];
  app.use('/api/workspace',createWorkspaceRouter({store,frontendOrigins:origins,auth:{optionalSession:async()=>({user:{id:'A'}})}}));
  const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base=`http://127.0.0.1:${server.address().port}/api/workspace`;
  try{
@@ -80,4 +71,35 @@ test('revision-only reads work across trusted origins with the same account and 
  const next=await(await get(origins[0],0)).json();assert.equal(next.state.tasks[0].deleted,true);assert.deepEqual(next.state.tasks[0].syncConflict,state.tasks[0].syncConflict);
  next.state.tasks[0].deleted=false;await store.put('A',1,next.state);await assert.rejects(store.put('A',1,state),{status:409});assert.equal((await(await get(origins[1],1)).json()).state.tasks[0].deleted,false);
  }finally{await new Promise(r=>server.close(r));}
+});
+
+test('unchanged polls project revision and result delivery preserves ownership and no-store', async () => {
+  const db = memoryDb();
+  const signed = { delivery:'url', format:'png', size:8, url:'https://oss.invalid/orig', thumbUrl:'https://oss.invalid/thumb', expiresAt:'2026-12-09T00:00:00Z' };
+  const imageLibrary = {read:async(user,id,delivery)=>{
+    if (user !== 'A' || id !== 'f'.repeat(64)) throw Object.assign(Error('RESULT_NOT_FOUND'),{status:404});
+    return delivery === 'url' ? {...signed,code:0} : {...png,id};
+  }};
+  const store = createWorkspaceStore({db,imageLibrary});
+  const local = createWorkspaceStore({db});
+  const {resultId} = await local.saveResult('A',png);
+  await store.put('A',0,newWorkspace('draft'));
+  const documents = db.collection('workspaceDocuments');
+  const findOne = documents.findOne.bind(documents);
+  const reads = [];
+  documents.findOne = (...args)=>{reads.push(args[1]);return findOne(...args)};
+  assert.deepEqual(await store.get('A','1'), {revision:1,unchanged:true});
+  assert.deepEqual(reads.map(read=>read?.projection), [{_id:0,revision:1}]);
+  const app = express();
+  app.use('/api/workspace',createWorkspaceRouter({store,frontendOrigins:[],auth:{optionalSession:async req=>({user:{id:req.get('cookie')}})}}));
+  const server = app.listen(0,'127.0.0.1'); await new Promise(resolve=>server.once('listening',resolve));
+  const read = (id,query,user='A')=>fetch(`http://127.0.0.1:${server.address().port}/api/workspace/results/${id}${query}`,{headers:{Cookie:user,'X-Workspace-Account':user}});
+  try {
+    assert.deepEqual(await (await read(resultId,'')).json(),{resultId,...png});
+    assert.deepEqual(await (await read(resultId,'?delivery=url')).json(),{delivery:'inline',...png,size:8});
+    const direct = await read('f'.repeat(64),'?delivery=url');
+    assert.equal(direct.headers.get('cache-control'),'no-store');
+    assert.deepEqual(await direct.json(),signed);
+    assert.equal((await read('f'.repeat(64),'?delivery=url','B')).status,404);
+  } finally { await new Promise(resolve=>server.close(resolve)); }
 });

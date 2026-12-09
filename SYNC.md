@@ -23,6 +23,14 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · 工作区读取、结果直链与缩略图（Phase 1A）
+
+- [x] Core / Gateway。已登录账号可用 `GET /api/workspace/results/:id?delivery=url` 获取 `{delivery:"url",format,url,thumbUrl?,expiresAt,size}`。原图保留 PNG 或 SVG，签名有效期最多 300 秒，并受图片到期时间限制。`expiresAt` 为 ISO 时间，`size` 为原图字节数。没有 OSS 签名能力时返回 `{delivery:"inline",format,base64,size?}`。默认调用保留原有 `{resultId,format,base64}`。所有权、账号切换校验、删除可见性和 `Cache-Control: no-store` 继续生效。
+- [x] Shared / Core。任务和历史的结果图、阶段图保留原图 `url`，可选 `thumbUrl` 为单独签名的限宽 640px WebP。SVG 保留矢量原图。`OSS_IMAGE_PROCESS_ENABLED=false` 可关闭缩略图，默认开启。共享 API 增加轻量 `journal-figure-content` 入口；健康读取缓存 3 秒，`fresh:true` 可强制刷新。
+- [x] Gateway。公开 `modelRegistry` 按渠道缓存 30 秒的 JSON / gzip 表示，支持弱 ETag 与 `If-None-Match` 命中返回 304；主动刷新使对应渠道和汇总缓存失效。请求内复用会话查询，未变化的执行轮询跳过写入，工作区版本命中只读 revision，历史执行标识按页批量读取。
+- [x] Core / Gateway。图片查询与物理清理解耦。启动时幂等建立账号历史游标、执行、删除标记、待清理材料、历史图片核对和旧工作区图片清理索引。
+- [ ] Web。接入直链 / inline 回退、缩略图和缓存契约，合并前端后验收。
+
 ## 2026-12-08 · 每周型号目录（未发布）
 
 - [x] Shared / Core / Gateway。增加 9 个文本及多模态生文身份、两款百炼 Vidu i2.5 和两款 Kling V4。百炼 MiniMax M4 始终开启思考。Vidu 只传自定义像素尺寸或省略，普通 Kling 支持 2K/4K/8K，长图走网页设计场景并只传 1K/2K 分辨率。

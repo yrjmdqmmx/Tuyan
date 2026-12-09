@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import test from 'node:test'
 
+import { signedImageUrls } from '../src/image-delivery.js'
 import * as ossAdapter from '../src/oss-adapter.js'
 
 const { createOssAdapter } = ossAdapter
@@ -327,4 +328,23 @@ test('readFile aborts promptly even while ali-oss getStream has not resolved', a
   const pending = bucket.readFile('bench/objects/hash.png', 100, { signal: controller.signal, timeoutMs: 25 })
   controller.abort()
   await assert.rejects(pending, /aborted/i)
+})
+
+test('only OSS raster thumbnails receive a signed image-processing query', async t => {
+  const requests: any[] = []
+  const signer = { async signatureUrlV4(...args: any[]) { requests.push(args); return args[2] ? 'thumbnail' : 'original' } }
+  const bucket = createOssAdapter(config, { serverClient: {} as any, publicSigner: signer as any }).bucket(config.bucket)
+  const original = process.env.OSS_IMAGE_PROCESS_ENABLED
+  t.after(() => { if (original === undefined) delete process.env.OSS_IMAGE_PROCESS_ENABLED; else process.env.OSS_IMAGE_PROCESS_ENABLED = original })
+  delete process.env.OSS_IMAGE_PROCESS_ENABLED
+  assert.deepEqual(await signedImageUrls(bucket, 'file.png', 300, 'image/png'), {url:'original',thumbUrl:'thumbnail'})
+  assert.deepEqual(requests, [
+    ['GET', 300, undefined, 'file.png'],
+    ['GET', 300, {queries:{'x-oss-process':'image/resize,w_640,limit_1/format,webp/quality,q_80'}}, 'file.png'],
+  ])
+  for (const [key, mime] of [['file.svg','image/png'],['raster.png','image/svg+xml'],['other.pdf','application/pdf']]) {
+    assert.deepEqual(await signedImageUrls(bucket, key!, 60, mime), {url:'original'})
+  }
+  process.env.OSS_IMAGE_PROCESS_ENABLED = 'false'
+  assert.deepEqual(await signedImageUrls(bucket, 'file.png', 60), {url:'original'})
 })

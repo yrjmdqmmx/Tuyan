@@ -25,7 +25,7 @@ export function createImageLibraryBridge(backend) {
     if(result.status!==200||result.data?.code)throw fail(result.data?.code||result.status||503,result.data?.error||'图片库暂时不可用');
     return result.data;
   };
-  return {list:user=>call(user,'imageLibraryList'),status:user=>call(user,'imageLibraryStatus'),read:(user,id)=>call(user,'imageLibraryRead',{id}),
+  return {list:user=>call(user,'imageLibraryList'),status:user=>call(user,'imageLibraryStatus'),read:(user,id,delivery)=>call(user,'imageLibraryRead',{id,...(delivery === 'url' ? {delivery} : {})}),
     remove:(user,id)=>call(user,'imageLibraryRemove',{id}),
     save:(user,input)=>call(user,'imageLibrarySave',input)};
 }

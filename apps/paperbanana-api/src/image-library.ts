@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { signedImageUrls } from './image-delivery.js'
 import { IMAGE_LIBRARY_MAX_BYTES, IMAGE_LIBRARY_RETENTION_MS, imageRemovalMessage } from '../../../packages/api/src/image-library.mjs'
 
 const fail = (status: number, message: string) => Object.assign(Error(message), { status })
@@ -30,6 +31,27 @@ export function createImageLibrary({ db, transaction, bucket, now = () => new Da
       }, { session })
       return work(session)
     })
+  }
+  async function assertReadable(userId: string) {
+    if (!userId) throw fail(401, 'SIGN_IN_REQUIRED')
+    const [owner, lifecycle] = await Promise.all([
+      db.collection(OWNERS).findOne({ _id: digest(userId) }, { projection: { closed: 1 } }),
+      db.collection('paperbanana_account_deletions').findOne({ _id: `user:${userId}` }, { projection: { status: 1 } }),
+    ])
+    if (owner?.closed || lifecycle && lifecycle.status !== 'active') throw fail(403, 'ACCOUNT_LIFECYCLE_CLOSED')
+  }
+  function expired(row: any) {
+    return !row.retentionHold && +new Date(row.expiresAt) <= +now()
+  }
+  function visible(row: any) {
+    if (!row) throw fail(404, 'IMAGE_NOT_FOUND')
+    if (row.state !== 'active' || expired(row)) throw fail(410, imageRemovalMessage(row.reason || 'expired'))
+    return row
+  }
+  function lifetime(row: any, maxSeconds: number) {
+    const ttl = row.retentionHold ? maxSeconds : Math.min(maxSeconds, Math.floor((+new Date(row.expiresAt) - +now()) / 1000))
+    if (ttl < 1) throw fail(410, imageRemovalMessage('expired'))
+    return ttl
   }
   function publicRow(row: any) {
     return { id: row.id, format: row.format, size: row.size, savedAt: row.savedAt, expiresAt: row.expiresAt,
@@ -157,29 +179,24 @@ export function createImageLibrary({ db, transaction, bucket, now = () => new Da
     return publicRow(committed)
   }
   async function list(userId: string) {
-    await locked(userId,async()=>{})
+    await assertReadable(userId)
     if(await db.collection('paperbanana_image_legacy_review').findOne({userId}))throw fail(503,'历史图片待核对，暂不能提供完整容量。')
-    await expire(userId); await drain(userId)
+    // Physical cleanup runs in the sweeper. Keep expired bytes charged until it succeeds.
     const rows = await assets.find({ userId, $or: [{ state: 'active' }, { deletePending: true }] }).sort({ savedAt: -1, id: 1 }).toArray()
-    const pendingBytes = rows.filter((r: any) => r.deletePending).reduce((n: number, r: any) => n + r.size, 0)
+    const pendingBytes = rows.filter((r: any) => r.deletePending || expired(r)).reduce((n: number, r: any) => n + r.size, 0)
     return { maxBytes: IMAGE_LIBRARY_MAX_BYTES, retentionMs: IMAGE_LIBRARY_RETENTION_MS,
       usedBytes: rows.reduce((n: number, r: any) => n + r.size, 0), pendingBytes,
       unavailableHistoryCount:await db.collection('paperbanana_image_history_issues').countDocuments({userId}),
       protectedBytes:rows.filter((r:any)=>r.retentionHold&&r.state==='active').reduce((n:number,r:any)=>n+r.size,0),
-      images: rows.filter((r: any) => r.state === 'active').map(publicRow) }
+      images: rows.filter((r: any) => r.state === 'active' && !expired(r)).map(publicRow) }
   }
   async function get(userId: string, id: string) {
-    await locked(userId, async () => {})
+    await assertReadable(userId)
     if (!/^[a-f0-9]{64}$/.test(id)) throw fail(404, 'IMAGE_NOT_FOUND')
-    const row = await assets.findOne({ _id: key(userId, id) })
-    if (!row) throw fail(404, 'IMAGE_NOT_FOUND')
-    if (row.state !== 'active' || !row.retentionHold && +new Date(row.expiresAt) <= +now()) {
-      throw fail(410, imageRemovalMessage(row.reason || 'expired'))
-    }
-    return row
+    return visible(await assets.findOne({ _id: key(userId, id) }))
   }
   async function status(userId: string) {
-    await locked(userId, async () => {})
+    await assertReadable(userId)
     const rows=await assets.find({userId},{projection:{objectKey:0}}).toArray()
     const jobIds=[...new Set(rows.flatMap((r:any)=>(r.sources||[]).map((s:any)=>s.jobId).filter(Boolean)))]
     const jobs=await db.collection('paperbanana_jobs').find({_id:{$in:jobIds},$or:[{userId},{userId:{$in:[null,'']},user_id:userId}]},{projection:{resultImages:1,result_images:1}}).toArray()
@@ -194,29 +211,45 @@ export function createImageLibrary({ db, transaction, bucket, now = () => new Da
     })).concat(issues.map((r:any)=>({id:r._id,status:'removed',reason:r.reason,sources:[{jobId:r.jobId,resultIndex:r.resultIndex}]})))}
   }
   async function byObjectKey(userId: string, objectKey: string) {
-    const row = await assets.findOne({userId,$or:[{objectKey},{legacyObjectKeys:objectKey}]})
-    if(!row)throw fail(404,'IMAGE_NOT_FOUND')
-    return get(userId,row.id)
+    await assertReadable(userId)
+    return visible(await assets.findOne({userId,$or:[{objectKey},{legacyObjectKeys:objectKey}]}))
   }
-  async function read(userId: string, id: string) {
+  async function read(userId: string, id: string, delivery?: 'url') {
     const row = await get(userId, id)
-    const bytes = await bucket().readFile(row.objectKey, row.size, { timeoutMs: 30000 })
-    if (bytes.length !== row.size) throw fail(503, 'IMAGE_READ_VERIFICATION_FAILED')
-    // Expiry or a concurrent capacity eviction also invalidates in-flight reads.
-    await get(userId, id)
-    return { ...publicRow(row), base64: Buffer.from(bytes).toString('base64') }
+    const storage = bucket()
+    let result
+    if (delivery === 'url' && storage.supportsSignedDownloads) {
+      const ttl = lifetime(row, 300)
+      const expiresAt = new Date((Math.floor(+now() / 1000) + ttl) * 1000).toISOString()
+      const urls = await signedImageUrls(storage, row.objectKey, ttl, row.format)
+      result = { delivery, format: row.format, ...urls, expiresAt, size: row.size }
+    } else {
+      const bytes = await storage.readFile(row.objectKey, row.size, { timeoutMs: 30000 })
+      if (bytes.length !== row.size) throw fail(503, 'IMAGE_READ_VERIFICATION_FAILED')
+      const base64 = Buffer.from(bytes).toString('base64')
+      result = delivery === 'url' ? { delivery: 'inline', format: row.format, base64, size: row.size } : { ...publicRow(row), base64 }
+    }
+    // Recheck the immutable object identity and visibility after asynchronous I/O.
+    // A concurrent removal must win even if OSS already returned the bytes.
+    const [current] = await Promise.all([
+      assets.findOne({ _id: row._id, objectKey: row.objectKey }, {
+        projection: { state: 1, reason: 1, expiresAt: 1, retentionHold: 1 },
+      }),
+      assertReadable(userId),
+    ])
+    visible(current)
+    return result
   }
-  async function projection(userId: string, image: any) {
+  async function projection(userId: string, { thumbUrl: _expiredThumbnail, ...image }: any) {
     if (!image.libraryId) {
       const issue=await db.collection('paperbanana_image_history_issues').findOne({userId,objectKey:image.objectKey||image.filename})
       return issue?{...image,url:'',storageStatus:'unavailable',storageError:imageRemovalMessage('historical-missing')}:image
     }
     try {
       const row = await get(userId, image.libraryId)
-      const seconds = row.retentionHold?60:Math.min(60, Math.floor((+new Date(row.expiresAt) - +now()) / 1000))
-      if(seconds<1)throw fail(410,imageRemovalMessage('expired'))
+      const seconds = lifetime(row, 60)
       return { ...image,objectKey:row.objectKey,storageError:'', ...{ storageStatus: 'saved', savedAt: row.savedAt, expiresAt: row.expiresAt, size: row.size },
-        url: await bucket().getDownloadUrl(row.objectKey, seconds) }
+        ...await signedImageUrls(bucket(), row.objectKey, seconds, row.format) }
     } catch (error: any) {
       return { ...image, url: '', storageStatus: error.status === 410 ? 'removed' : 'unavailable',
         storageError: error.status === 410 ? error.message : '图片暂不可用，请稍后重试' }
@@ -279,6 +312,8 @@ export function createImageLibrary({ db, transaction, bucket, now = () => new Da
   return {
     save, list, status, get, byObjectKey, read, projection, remove, deleteOwner, sweep, preserveLegacyResults,
     async ensureIndexes() {
+      await db.collection('paperbanana_image_history_issues').createIndex({ userId: 1 })
+      await db.collection('paperbanana_image_legacy_review').createIndex({ userId: 1 })
       await assets.createIndex({ userId: 1, state: 1, savedAt: -1 })
       await assets.createIndex({ expiresAt: 1, state: 1 })
       await uploads.createIndex({ state: 1, createdAt: 1 })

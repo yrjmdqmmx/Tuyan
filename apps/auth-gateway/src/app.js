@@ -10,6 +10,7 @@ import { workspaceExecutionMiddleware } from './workspace-execution.js';
 import {workflowRequiredRoles} from './workflow.js';
 import cors from 'cors';
 import express from 'express';
+import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 
@@ -83,6 +84,7 @@ export function createApp({
   accountDeletion,
 }) {
   const app = express();
+  const registryCache = new Map();
   const accountDeletionOperations = new Map();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -101,7 +103,8 @@ export function createApp({
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Account'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Account', 'If-None-Match'],
+      exposedHeaders: ['ETag'],
     }),
   );
 
@@ -317,9 +320,12 @@ export function createApp({
       ) {
         // Evidence reads verify complete OSS bytes, hashes and metadata. Allow
         // their cross-region I/O a separate budget without slowing account checks.
+        if (action === 'modelRegistry') {
+          return relayModelRegistry(request, response, registryCache, () => backend.call(request.body, context), nowSeconds);
+        }
         const evidenceRead = action === 'benchmarkModelProfile' || action === 'benchmarkCaseEvidence';
         const result = await backend.call(request.body, context, evidenceRead ? { timeoutMs: 60_000 } : undefined);
-        return action === 'modelRegistry' ? relayModelRegistry(request, response, result) : relay(response, result);
+        return relay(response, result);
       }
 
       if (action === 'benchmarkPromptSubmission') {
@@ -526,21 +532,53 @@ function relay(response, result) {
   return response.status(boundedStatus(result?.status || 502)).json(result?.data || {});
 }
 
-async function relayModelRegistry(request, response, result) {
-  // Relay Core's audited absence even when catalogHealth reports empty/timeout.
-  // Only the public capability catalog uses this path. Do not compress account,
-  // credential, authorization or task responses, or cache them alongside it.
-  response.set('Cache-Control', 'no-store');
-  response.vary('Accept-Encoding');
+async function prepareRegistry(load) {
+  const result = await load();
   const data = result?.data;
   if (result?.status !== 200 || data?.code !== 0 || !data.providers
-    || typeof data.providers !== 'object' || Array.isArray(data.providers)
-    || request.acceptsEncodings('gzip', 'identity') !== 'gzip') return relay(response, result);
+    || typeof data.providers !== 'object' || Array.isArray(data.providers)) return { result };
   const json = Buffer.from(JSON.stringify(data));
-  if (json.length < 1024) return relay(response, result);
-  const compressed = await gzipAsync(json);
-  if (compressed.length >= json.length) return relay(response, result);
-  return response.status(200).type('application/json').set('Content-Encoding', 'gzip').send(compressed);
+  const gzip = json.length >= 1024 ? await gzipAsync(json) : null;
+  const etag = `W/"${createHash('sha256').update(json).digest('base64url')}"`;
+  return { json, gzip: gzip && gzip.length < json.length ? gzip : null, etag };
+}
+
+async function relayModelRegistry(request, response, cache, load, nowSeconds) {
+  response.set('Cache-Control', 'no-store');
+  response.vary('Accept-Encoding');
+  // Only known public query shapes may share entries. A targeted refresh also
+  // invalidates the aggregate catalog. Replacing the promise fences late fills.
+  const { provider, refreshCatalog } = request.body;
+  const cacheable = Object.keys(request.body).every(key => ['action','provider','refreshCatalog'].includes(key))
+    && (provider === undefined || (typeof provider === 'string' && /^[a-z][a-z0-9]{0,31}$/.test(provider)))
+    && (refreshCatalog === undefined || typeof refreshCatalog === 'boolean');
+  const key = provider ?? '';
+  if (cacheable && refreshCatalog) {
+    if (provider) { cache.delete(provider); cache.delete(''); }
+    else cache.clear();
+  }
+  let entry = cacheable && cache.get(key);
+  if (!entry || entry.expires <= nowSeconds()) {
+    entry = { pending: prepareRegistry(load), expires: nowSeconds() + 30 };
+    if (cacheable) {
+      if (cache.size >= 40 && !cache.has(key)) cache.delete(cache.keys().next().value);
+      cache.set(key, entry);
+    }
+  }
+  let prepared;
+  try { prepared = await entry.pending; }
+  catch (error) { if (cache.get(key) === entry) cache.delete(key); throw error; }
+  if (!prepared.json) {
+    if (cache.get(key) === entry) cache.delete(key);
+    return relay(response, prepared.result);
+  }
+  response.set('ETag', prepared.etag);
+  const validators = (request.get('If-None-Match') || '').split(',').map(value => value.trim().replace(/^W\//, ''));
+  if (validators.includes('*') || validators.includes(prepared.etag.slice(2))) return response.status(304).end();
+  if (prepared.gzip && request.acceptsEncodings('gzip', 'identity') === 'gzip') {
+    return response.status(200).type('application/json').set('Content-Encoding', 'gzip').send(prepared.gzip);
+  }
+  return response.status(200).type('application/json').send(prepared.json);
 }
 
 function maintenanceResponse(response, config) {

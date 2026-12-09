@@ -418,5 +418,8 @@ export function createApp({
 }
 
 export function createServer(dependencies: AppDependencies): http.Server {
-  return http.createServer(createApp(dependencies))
+  const server = http.createServer(createApp(dependencies))
+  server.keepAliveTimeout = 65_000
+  server.headersTimeout = 66_000
+  return server
 }

@@ -371,6 +371,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     async ensureIndexes() {
       if(plusEnabled)await plusBudget.indexes()
       for (const collection of [executions, steps, chunks]) await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      await executions.createIndex({ userId: 1, state: 1 })
       await steps.createIndex({ jobId: 1, state: 1 })
     },
     async remove(userId: string) { for (const collection of [executions, steps, chunks]) await collection.deleteMany({ userId }) },

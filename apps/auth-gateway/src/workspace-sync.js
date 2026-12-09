@@ -11,9 +11,16 @@ const failure = (status, message) => Object.assign(new Error(message), { status 
 const MAX_ACCOUNT_RESULT_BYTES = 100_000_000;
 export function createWorkspaceStore({ db, assertActive = async () => {}, imageLibrary }) {
   const key = userId => createHash('sha256').update(String(userId)).digest('hex');
-  const get = async userId => {
+  const get = async (userId, expectedRevision) => {
     await assertActive(userId);
-    const row = await db.collection('workspaceDocuments').findOne({ _id: key(userId) });
+    const documents = db.collection('workspaceDocuments');
+    const filter = { _id: key(userId) };
+    if (typeof expectedRevision === 'string') {
+      const stamp = await documents.findOne(filter, { projection: { _id: 0, revision: 1 } });
+      const revision = stamp?.revision ?? 0;
+      if (expectedRevision === String(revision)) return { revision, unchanged: true };
+    }
+    const row = await documents.findOne(filter);
     return row ? { revision: row.revision, state: row.state } : { revision: 0, state: null };
   };
   const compensate = async userId => {
@@ -28,12 +35,18 @@ export function createWorkspaceStore({ db, assertActive = async () => {}, imageL
     ...taskDeletionStore({db,key,get,assertActive,retainResults:!!imageLibrary}),
     async identifyHistory(userId, jobs) {
       await assertActive(userId);
-      return Promise.all(jobs.map(async job => {
-        const execution = await db.collection('workspaceExecutions').findOne({userId,jobId:job.id});
+      if (!jobs.length) return jobs;
+      const executions = await db.collection('workspaceExecutions').find(
+        { userId, jobId: { $in: jobs.map(job => job.id) } },
+        { projection: { _id: 0, jobId: 1, historical: 1, runId: 1, taskId: 1 } },
+      ).toArray();
+      const byJob = new Map(executions.map(execution => [execution.jobId, execution]));
+      return jobs.map(job => {
+        const execution = byJob.get(job.id);
         return execution && !execution.historical ? {...job,workspaceExecution:{taskId:execution.taskId,runId:execution.runId}} : job;
-      }));
+      });
     },
-    async importHistory(userId, jobs) {
+    async importHistory(userId, jobs, { returnJobs = false } = {}) {
       // Input is the owner-checked projection from Core (never a request body).
       // CAS retries merge onto the newest state, preserving concurrent drafts.
       jobs = await this.identifyHistory(userId, jobs);
@@ -41,11 +54,11 @@ export function createWorkspaceStore({ db, assertActive = async () => {}, imageL
         const current = await get(userId);
         const before = current.state || newWorkspace('account-draft');
         const state = cleanWorkspace(mergeAccountHistory(before, jobs));
-        if (current.state && JSON.stringify(state) === JSON.stringify(cleanWorkspace(current.state))) return { ...current, imported: 0 };
+        if (current.state && JSON.stringify(state) === JSON.stringify(cleanWorkspace(current.state))) return returnJobs ? jobs : { ...current, imported: 0 };
         try {
           const saved = await this.put(userId, current.revision, state);
           const count = value => value.tasks.reduce((n,t)=>n+t.runs.filter(r=>r.history).length,0);
-          return { ...saved, state, imported: count(state)-count(before) };
+          return returnJobs ? jobs : { ...saved, state, imported: count(state)-count(before) };
         } catch (error) { if (error.status !== 409 || attempt === 4) throw error; }
       }
     },
@@ -108,16 +121,28 @@ export function createWorkspaceStore({ db, assertActive = async () => {}, imageL
       await compensate(userId);
       return { resultId };
     },
-    async result(userId, resultId) {
+    async result(userId, resultId, delivery) {
       await assertActive(userId);
       if (!/^[a-f0-9]{64}$/.test(resultId)) throw failure(404, 'RESULT_NOT_FOUND');
-      const row = await db.collection('workspaceResults').findOne({ _id: `${key(userId)}:${resultId}` });
+      // Migrated rows can retain multi-megabyte rollback copies. Only inline
+      // rows need to bring their bytes across the Mongo connection.
+      const row = await db.collection('workspaceResults').findOne({ _id: `${key(userId)}:${resultId}` }, {
+        projection: { format: 1, size: 1, library: 1, base64: { $cond: ['$library', '$$REMOVE', '$base64'] } },
+      });
       if (!row&&!imageLibrary) throw failure(404, 'RESULT_NOT_FOUND');
       if(!row||row.library){
         if(!imageLibrary)throw failure(503,'图片库暂时不可用。');
-        const image=await imageLibrary.read(userId,resultId);
-        return {resultId,format:image.format,base64:image.base64};
+        const image = await imageLibrary.read(userId, resultId, delivery);
+        if (delivery === 'url') {
+          if (image.delivery === 'url') {
+            const { format, url, thumbUrl, expiresAt, size } = image;
+            return { delivery, format, url, ...(thumbUrl ? { thumbUrl } : {}), expiresAt, size };
+          }
+          return { delivery: 'inline', format: image.format, base64: image.base64, size: image.size };
+        }
+        return { resultId, format: image.format, base64: image.base64 };
       }
+      if (delivery === 'url') return { delivery: 'inline', format: row.format, base64: row.base64, size: row.size };
       return { resultId, format: row.format, base64: row.base64 };
     },
   };
@@ -140,25 +165,35 @@ export function createWorkspaceRouter({ auth, store, frontendOrigins, isMaintena
   });
   router.use(express.json({ limit: '14mb' }));
   const route = fn => (req,res,next) => Promise.resolve(fn(req,res)).catch(next);
-  router.get('/history', route(async (req,res) => { if (!history) throw failure(503,'历史任务暂时不可用'); const data=await history(req); data.jobs=await store.identifyHistory(req.workspaceUserId,data.jobs); if (!isMaintenance()) await store.importHistory(req.workspaceUserId,data.jobs); res.json(data); }));
+  router.get('/history', route(async (req,res) => {
+    if (!history) throw failure(503,'历史任务暂时不可用');
+    const data = await history(req);
+    data.jobs = isMaintenance()
+      ? await store.identifyHistory(req.workspaceUserId, data.jobs)
+      : await store.importHistory(req.workspaceUserId, data.jobs, { returnJobs: true });
+    res.json(data);
+  }));
   router.get('/history/:id', route(async (req,res) => { if (!history) throw failure(503,'历史任务暂时不可用'); res.json(await history(req,req.params.id)); }));
   router.get('/history/:id/inspect/:index', route(async(req,res)=>{if(!auth.inspectWorkspaceHistoryResult)throw failure(503,'此服务未启用历史文件检查桥');res.json(await auth.inspectWorkspaceHistoryResult(req,req.params.id,Number(req.params.index)));}));
   router.get('/history/:id/results/:index', route(async (req,res) => {
     if(!auth.readWorkspaceHistoryResult)throw failure(503,'此服务未启用历史结果读取桥。');
     res.json(await auth.readWorkspaceHistoryResult(req,req.params.id,Number(req.params.index)));
   }));
-  const finishDeletion=async operation=>{if(!operation.complete){if(operation.jobIds?.length&&!cleanupTask)throw failure(503,'任务文件清理服务不可用，请稍后重试。');await cleanupTask?.(operation);await store.finishDelete(operation.userId,operation.taskId);}};
+  const finishDeletion=async operation=>{if(!operation.complete){if(operation.jobIds?.length&&!cleanupTask)throw failure(503,'任务文件清理服务不可用，请稍后重试。');await cleanupTask?.(operation);await store.finishDelete(operation.userId,operation.taskId,{returnWorkspace:false});}};
   router.delete('/tasks/:id',route(async(req,res)=>{const operation=await store.beginDelete(req.workspaceUserId,req.params.id,req.body?.revision);await finishDeletion(operation);res.json(await store.get(req.workspaceUserId));}));
   router.get('/', route(async (req,res) => {
     const pending=await store.pendingDeletions?.(req.workspaceUserId)||[];
-    if(!isMaintenance()&&pending[0])try{await finishDeletion(pending[0]);}catch{/* Keep the pending state visible and retry on the next sync. */}
-    const deletionPending=!!(await store.pendingDeletions?.(req.workspaceUserId))?.length;
-    const saved=await store.get(req.workspaceUserId),notice=deletionPending?{deletionPending:true}:{};
-    res.json(req.query.revision===String(saved.revision)?{revision:saved.revision,unchanged:true,...notice}:{...saved,...notice});
+    let remaining = pending.length;
+    if (!isMaintenance() && remaining) {
+      try { await finishDeletion(pending[0]); remaining--; }
+      catch { /* Keep the pending state visible and retry on the next sync. */ }
+    }
+    const saved = await store.get(req.workspaceUserId, req.query.revision);
+    res.json({ ...saved, ...(remaining ? { deletionPending: true } : {}) });
   }));
   router.put('/', route(async (req,res) => res.json(await store.put(req.workspaceUserId, req.body?.revision, req.body?.state))));
   router.post('/results', route(async (req,res) => res.json(await store.saveResult(req.workspaceUserId, req.body))));
-  router.get('/results/:id', route(async (req,res) => res.json(await store.result(req.workspaceUserId, req.params.id))));
+  router.get('/results/:id', route(async (req,res) => res.json(await store.result(req.workspaceUserId, req.params.id, req.query.delivery === 'url' ? 'url' : undefined))));
   router.use((error, _req, res, _next) => res.status(error.status || 503).json({ code: error.status || 503, error: error.status ? error.message : '工作区同步暂时不可用，草稿仍保留在本机。' }));
   return router;
 }

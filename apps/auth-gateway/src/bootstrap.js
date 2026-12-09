@@ -32,6 +32,8 @@ export async function startGateway({
     const app = createAppImpl({ config, auth, backend, isMaintenance, logger, accountDeletion });
     plusReconciler=app.locals?.plusReconciler;
     server = await listenImpl(app, config.port, config.listenHost);
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
     plusReconciler?.start();
     accountDeletion?.start();
   } catch (error) {
