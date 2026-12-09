@@ -1,0 +1,24 @@
+/* A single language action shared by all site headers. */
+
+.site-language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 13px;
+  flex-shrink: 0;
+  border: 1px solid var(--tuyan-hairline-strong);
+  border-radius: 999px;
+  background: var(--tuyan-sage-wash);
+  color: var(--tuyan-success-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.site-language-switch:hover { background: var(--tuyan-sage-soft); border-color: var(--tuyan-sage); }
+
+.site-language-switch:focus-visible { outline: 3px solid var(--tuyan-sage); outline-offset: 3px; }

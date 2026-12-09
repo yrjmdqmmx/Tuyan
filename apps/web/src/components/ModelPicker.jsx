@@ -15,6 +15,9 @@ import { ArrowLeft, Check, ChevronDown, Search, Sparkles, X } from 'lucide-react
 import { DEFAULT_WEB_PROVIDER } from '../lib/modelRouting'
 import { groupRegistryModels, partitionRegistryModels, modelMissingFromCatalog, modelRetiredFromCatalog } from '../lib/modelRegistry'
 import { MODEL_CHANNEL_LABELS, presentRegistryModel, orderModelChannels } from '../lib/modelPresentation'
+import './generationSettingsDrawer.css'
+import './universalApi.css'
+import './modelPicker.css'
 
 const COMPATIBLE_PAGE_SIZE = 24
 const COMPACT_MEDIA_QUERY = '(max-width: 1076px)'

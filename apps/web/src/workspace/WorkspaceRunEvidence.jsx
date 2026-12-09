@@ -6,6 +6,7 @@ import {elapsedLabel} from './workspaceProgress.js';
 import { useEffect, useState } from 'react';
 import { API_BASE_DEFAULT } from '../config.js';
 import { pollWorkspaceRun } from './workspaceExecution.js';
+import '../components/resultFigure.css';
 
 async function inspectHistory(base,body,userId){const response=await fetch(base+'/api/workspace/history/'+encodeURIComponent(body.jobId)+'/inspect/'+body.candidateId,{credentials:'include',headers:{'X-Workspace-Account':userId},signal:AbortSignal.timeout(30000)});const data=await response.json();if(!response.ok)throw Error(data.error||'文件检查暂不可用');return data;}
 const candidateNumber = (image, index) => { const value = Number(image.candidateId ?? image.candidate_id ?? image.candidate ?? index); return Number.isSafeInteger(value) && value >= 0 && value < 26 ? value : index; };

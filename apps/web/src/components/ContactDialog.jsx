@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { appPath } from '../appPaths';
 import AccessibleDialog from './AccessibleDialog.jsx';
+import './toolDialogs.css';
 
 export default function ContactDialog({ open, onClose }) {
   const { t } = useAppLocale()

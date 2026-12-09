@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import InfoTip from './InfoTip.jsx'
+import './workflowOptions.css'
 
 const MODES = [['planner_critic', '快速生成', '规划并按需修正'], ['full', '完整生成', '增加风格整理']]
 

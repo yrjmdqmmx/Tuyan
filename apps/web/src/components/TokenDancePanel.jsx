@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, Link2, RefreshCw, Wallet, History } from 'lucide-react';
 import QRCode from 'qrcode';
 import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
+import './tokendance.css';
 
 export function formatTokenDanceMoney(microyuan) {
   return Number.isSafeInteger(microyuan) ? (microyuan / 1_000_000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 6 }) : '—';

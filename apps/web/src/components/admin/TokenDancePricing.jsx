@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fetchJson } from '@paperbanana/api';
+import '../tokendance.css';
 export default function TokenDancePricing({ apiBase }) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   async function load() { setBusy(true); setError(''); try { setData(await fetchJson(`${apiBase.replace(/\/paperbanana-api$/, '')}/paperbanana-api`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'adminTokenDancePricing' }) })); } catch (err) { setError(err.message); } finally { setBusy(false); } }

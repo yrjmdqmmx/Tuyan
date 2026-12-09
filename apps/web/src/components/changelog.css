@@ -1,10 +1,10 @@
 .changelog-page { width: min(100% - 48px, 1080px); margin: 0 auto; padding: 48px 0 64px; color: var(--ink); }
-.changelog-eyebrow { color: var(--sage); font-size: 11px; font-weight: 750; letter-spacing: .12em; }
+.changelog-eyebrow { color: var(--sage); font-size: 12px; font-weight: 750; letter-spacing: .12em; }
 .changelog-intro h1 { margin: 12px 0; font-size: clamp(30px, 4vw, 42px); font-weight: 760; letter-spacing: -.04em; }
 .changelog-products { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 24px; border-bottom: 1px solid var(--hairline); }
 .changelog-products a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; color: var(--sage); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-control); font-size: 13px; font-weight: 650; text-decoration: none; }
 .changelog-products a:hover { border-color: var(--sage); }
-.changelog-products a[aria-current="page"] { background: var(--sage); border-color: var(--sage); color: #fff; }
+.changelog-products a[aria-current="page"] { background: var(--sage); border-color: var(--sage); color: var(--tuyan-surface); }
 .changelog-timeline, .changelog-day { scroll-margin-top: 28px; }
 .changelog-timeline + .changelog-timeline { border-top: 1px solid var(--hairline); margin-top: 24px; }
 .changelog-group-title { margin: 30px 0 8px; font-size: 18px; font-weight: 700; }
@@ -17,11 +17,11 @@
 .changelog-overview-entry + .changelog-overview-entry::before { top: 34px; }
 .changelog-item-heading { margin-bottom: 18px; }
 .changelog-item-heading .changelog-version { margin: 8px 0 0; }
-.changelog-category { color: var(--sage); background: #e8eee7; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 650; }
+.changelog-category { color: var(--sage); background: var(--tuyan-workspace-selected); border-radius: 4px; padding: 3px 7px; font-size: 12px; font-weight: 650; }
 .changelog-version { margin: 0 0 12px; font-size: 23px; font-variant-numeric: tabular-nums; letter-spacing: -.035em; overflow-wrap: anywhere; }
 .changelog-version a, .changelog-event-date a { color: var(--sage); text-decoration: none; }
 .changelog-version a:hover, .changelog-event-date a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.changelog-release { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 650; background: #e8eee7; color: #315f51; }
+.changelog-release { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 650; background: var(--tuyan-workspace-selected); color: var(--tuyan-sage); }
 .changelog-date, .changelog-surfaces { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; font-weight: 400; }
 .changelog-event-date { margin: 0; font-size: 21px; font-variant-numeric: tabular-nums; }
 .changelog-day-entries { min-width: 0; border-left: 1px solid var(--hairline); padding-left: 32px; }
@@ -31,9 +31,9 @@
 .changelog-summary { color: var(--muted); font-size: 14px; line-height: 1.8; margin: 0 0 18px; }
 .changelog-notes { padding: 12px 14px 12px 28px; margin: 0 0 18px; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1.85; }
 .changelog-change-group h5 { margin: 18px 0 10px; font-size: inherit; }
-.changelog-kind { display: inline-block; min-width: 40px; padding: 0 5px; text-align: center; border-radius: 4px; font-size: 11px; line-height: 23px; background: #e8eee7; color: #315f51; }
-.changelog-kind-修复 { background: #f3e8d1; color: #7c561e; }
-.changelog-kind-新增 { background: #e2ecee; color: #335c67; }
+.changelog-kind { display: inline-block; min-width: 40px; padding: 0 5px; text-align: center; border-radius: 4px; font-size: 12px; line-height: 23px; background: var(--tuyan-workspace-selected); color: var(--tuyan-sage); }
+.changelog-kind-修复 { background: var(--tuyan-accent-wash); color: var(--tuyan-warning-ink); }
+.changelog-kind-新增 { background: var(--tuyan-info-soft); color: var(--tuyan-blue-slate); }
 .changelog-changes { display: grid; gap: 12px; list-style: disc; padding-left: 19px; margin: 0; }
 .changelog-changes li { font-size: 14px; color: var(--ink-soft); line-height: 1.9; }
 .changelog-topic-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 24px; color: var(--muted); font-size: 12px; }
@@ -47,7 +47,7 @@
 .changelog-topic-heading { flex: 1; min-width: 0; }
 .changelog-topic-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 15px; line-height: 1.6; color: var(--ink); }
 .changelog-topic-title strong { font-weight: 650; }
-.changelog-topic-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.changelog-topic-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .changelog-topic-summary { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .changelog-topic-chevron { flex: none; color: var(--muted); }
 .changelog-topic[open] > summary .changelog-topic-chevron { transform: rotate(180deg); }
@@ -70,4 +70,9 @@
   .changelog-day-entries { padding-left: 18px; }.changelog-entry::before { left: -23px; }
   .changelog-entry h4 { font-size: 19px; }
   .changelog-sources summary, .changelog-sources a { min-height: 44px; align-content: center; }.changelog-sources a { padding: 8px 0; }
+}
+
+/* Version anchors are standalone targets on phones. */
+@media (max-width: 767px) {
+  .changelog-version a { display: inline-flex; align-items: center; min-height: 44px; }
 }

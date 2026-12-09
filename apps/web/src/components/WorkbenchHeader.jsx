@@ -6,6 +6,7 @@ import { AUTH_UI_ENABLED, logoUrl } from '../config'
 import { appPath } from '../appPaths'
 import AccessibleDialog from './AccessibleDialog'
 import useCompactLayout from '../hooks/useCompactLayout'
+import './header-navigation.css'
 
 function NavigationGroup({ id, title, children }) {
   const { t } = useBenchmarkLocale()

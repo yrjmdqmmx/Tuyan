@@ -4,6 +4,7 @@ import { useAppLocale } from './BenchmarkLocale.jsx'
 import { migrateUniversalLimitPolicy, effectiveUniversalLimits, UNIVERSAL_PLATFORM_LIMITS } from '../lib/universalContract.js'
 import { officialDeclaration, officialDeclarationSources } from '../lib/universalApi.js'
 import { allowedCapability, capabilityLabels, incompatibleCapabilities, effectiveLimitSummary } from '../lib/universalPresentation.js'
+import './universalApi.css'
 
 const mib=1024*1024
 export default function UniversalCapabilities({draft:d, role, label, onChange:change}) {

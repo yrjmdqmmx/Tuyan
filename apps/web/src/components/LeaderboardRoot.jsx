@@ -1,8 +1,10 @@
+import './languageSwitch.css'
+import './header-navigation.css'
 import './benchmark.css'
 import './leaderboard-mobile.css'
 import { useGithub } from '../hooks/useGithub.js'
 import { useWechat } from '../hooks/useWechat.js'
-import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { adminStatusRequest, submitFeedbackRequest } from '@paperbanana/api'
 
 import { appPath } from '../appPaths.js'
@@ -26,79 +28,11 @@ import BenchmarkMethodologyPage from './BenchmarkMethodologyPage.jsx'
 import BenchmarkPage from './BenchmarkPage.jsx'
 import FeedbackDialog from './FeedbackDialog.jsx'
 import { BenchmarkLocaleProvider, useBenchmarkLocale } from './BenchmarkLocale.jsx'
+import { LeaderboardSessionProvider, useLeaderboardSession } from './leaderboardSession.jsx'
 
 const AccountSettingsDialog = lazy(() => import('./AccountSettingsDialog.jsx'))
 
-const LeaderboardSessionContext = createContext(null)
-
-export function LeaderboardSessionProvider({ children, authEnabled = AUTH_ENABLED, client = authClient, initialSession = null }) {
-  const [session, setSession] = useState(initialSession)
-  const [isPending, setIsPending] = useState(authEnabled && !initialSession)
-  const [error, setError] = useState(null)
-  const generationRef = useRef(0)
-  const [generation, setGeneration] = useState(0)
-
-  const advanceGeneration = useCallback(() => {
-    generationRef.current += 1
-    setGeneration(generationRef.current)
-    return generationRef.current
-  }, [])
-
-  const clear = useCallback(() => {
-    advanceGeneration()
-    setSession(null)
-    setError(null)
-    setIsPending(false)
-  }, [advanceGeneration])
-
-  const refresh = useCallback(async () => {
-    if (!authEnabled) {
-      setSession(null)
-      setError(null)
-      setIsPending(false)
-      return null
-    }
-    const requestGeneration = generationRef.current
-    setIsPending(true)
-    const { data, error: authError } = await client.getSession()
-    if (requestGeneration !== generationRef.current) return null
-    setSession(data || null)
-    setError(authError || null)
-    setIsPending(false)
-    return data || null
-  }, [authEnabled, client])
-
-  useEffect(() => {
-    let cancelled = false
-    if (!authEnabled || initialSession) {
-      setIsPending(false)
-      return undefined
-    }
-    const requestGeneration = generationRef.current
-    client.getSession()
-      .then(({ data, error: authError }) => {
-        if (cancelled || requestGeneration !== generationRef.current) return
-        setSession(data || null)
-        setError(authError || null)
-      })
-      .finally(() => {
-        if (!cancelled && requestGeneration === generationRef.current) setIsPending(false)
-      })
-    return () => { cancelled = true }
-  }, [authEnabled, client, initialSession])
-
-  const value = useMemo(() => ({
-    session, isPending, error, refresh, clear, generation,
-    isCurrentGeneration: (candidate) => candidate === generationRef.current,
-  }), [clear, error, generation, isPending, refresh, session])
-  return <LeaderboardSessionContext.Provider value={value}>{children}</LeaderboardSessionContext.Provider>
-}
-
-export function useLeaderboardSession() {
-  const value = useContext(LeaderboardSessionContext)
-  if (!value) throw new Error('LeaderboardSessionProvider is required')
-  return value
-}
+export { LeaderboardSessionProvider, useLeaderboardSession }
 
 const navItems = [
   { id: 'leaderboard', label: '排行榜', href: appPath('/leaderboard') },

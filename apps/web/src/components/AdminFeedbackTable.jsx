@@ -1,4 +1,6 @@
 import { formatDate, formatFeedbackCategory } from '../utils';
+import './jobRecords.css';
+import './adminTables.css';
 
 export default function AdminFeedbackTable({ feedback }) {
   return (

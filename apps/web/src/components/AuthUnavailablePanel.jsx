@@ -1,5 +1,6 @@
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import { AlertTriangle, ShieldCheck } from 'lucide-react';
+import './authUnavailablePanel.css';
 
 export default function AuthUnavailablePanel({ onCancel }) {
   const { t } = useAppLocale()

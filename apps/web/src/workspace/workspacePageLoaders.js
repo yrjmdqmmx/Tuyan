@@ -3,7 +3,7 @@
 // alongside the shell instead of after it renders.
 export const WORKSPACE_PAGE_LOADERS = Object.freeze({
   leaderboard: () => import('./WorkspaceLeaderboard.jsx'),
-  changelog: () => import('../components/ChangelogRoot.jsx'),
+  changelog: () => import('../components/ChangelogPage.jsx'),
   guide: () => import('../components/GuidePanel.jsx'),
   ecosystem: () => import('./EcosystemPage.jsx'),
   // Admin-only subscription page; never preloaded by a public entry.

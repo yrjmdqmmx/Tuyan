@@ -41,7 +41,9 @@ test('reference cards separate preview and selection with article and button sem
 });
 
 test('reference gallery CSS provides 3/2/1 responsive layouts', () => {
-  const cssSource = readSource('../src/styles.css');
+  // Gallery and preview styles load with the lazy reference chunk.
+  const cssSource = readSource('../src/components/referenceLibrary.css') + readSource('../src/components/imagePreviewDialog.css');
+  assert.doesNotMatch(readSource('../src/styles.css'), /\.reference-library-grid|\.image-preview-dialog/u);
 
   assert.match(cssSource, /\.reference-library-grid\s*\{[\s\S]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
   assert.match(cssSource, /\.reference-library-grid\s*\{[\s\S]*grid-auto-rows:\s*max-content/u);

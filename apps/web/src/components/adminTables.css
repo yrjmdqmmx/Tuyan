@@ -1,0 +1,165 @@
+/* Legacy admin user and feedback tables (not part of the routed workspace). */
+.admin-users-table {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-users-head,
+.admin-user-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.25fr) minmax(110px, 0.72fr) minmax(110px, 0.72fr) minmax(120px, 0.72fr) minmax(180px, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.admin-users-head {
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.admin-user-row {
+  min-height: 66px;
+  padding: 12px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.admin-user-row > span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+}
+
+.admin-user-row > span:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-user-row strong,
+.admin-user-row small,
+.admin-user-row > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-user-row strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 720;
+}
+
+.admin-user-row small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-user-row svg {
+  flex: 0 0 auto;
+  color: var(--sage);
+}
+
+.admin-user-row svg + small,
+.admin-user-row .lucide-x-circle {
+  color: var(--muted);
+}
+
+.feedback-table {
+  display: grid;
+  gap: 10px;
+}
+
+.feedback-record-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+
+.feedback-record-meta {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.feedback-record-meta > span {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.feedback-record-meta strong {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.feedback-record-meta span span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feedback-message {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.feedback-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-context span {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px 8px;
+  color: var(--muted);
+  background: rgba(243, 242, 236, 0.78);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+
+  .feedback-record-meta,
+.admin-user-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-users-head {
+    display: none;
+  }
+
+  .admin-user-row > span {
+    align-items: flex-start;
+  }
+}

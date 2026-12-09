@@ -7,6 +7,7 @@ import DownloadJobZipButton from './DownloadJobZipButton';
 import ResultFigure from './ResultFigure';
 import StatusBadge from './StatusBadge';
 import { formatClientPlatform } from '@paperbanana/api';
+import './jobRecords.css';
 
 export default function JobTable({ jobs, showUser, apiBase, onUseForRefine, renderRecovery, onOpenTask, openingTask }) {
   const { t } = useAppLocale()

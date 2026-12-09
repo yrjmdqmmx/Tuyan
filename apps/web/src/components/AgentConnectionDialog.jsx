@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, Copy, ExternalLink, X } from 'lucide-react';
 import AccessibleDialog from './AccessibleDialog';
 import { AGENT_CONNECTION_PROMPT, AGENT_INSTALLATION_URL, AGENT_SKILL_URL, AGENT_MCP_URL } from '../lib/agentAccess';
+import './toolDialogs.css';
 
 export default function AgentConnectionDialog({ open, onClose }) {
   const { t } = useAppLocale()

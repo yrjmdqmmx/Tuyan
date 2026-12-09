@@ -14,7 +14,8 @@ import { appPath } from '../appPaths.js'
 import { LEADERBOARD_AXES, SCIENTIFIC_LEADERBOARD_AXES, leaderboardDetailHref } from '../leaderboardRoutes.js'
 import { hasScientificHint, normalizeScientificCaseResponse, normalizeScientificProfile } from './benchmarkRelease.js'
 import { benchmarkDeveloperName, matchesBenchmarkModel } from './benchmarkDevelopers.js'
-import { useLeaderboardSession } from './LeaderboardRoot.jsx'
+import { useLeaderboardSession } from './leaderboardSession.jsx'
+import './benchmark.css'
 
 const AdminWorkspace = lazy(() => import('./admin/AdminWorkspace'));
 const WORKSPACE_HREF = appPath('/')

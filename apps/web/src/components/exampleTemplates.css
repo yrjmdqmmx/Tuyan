@@ -1,0 +1,86 @@
+/* Legacy example templates (not part of the routed workspace). */
+.example-panel {
+  margin: 0 0 16px;
+  padding: 13px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: rgba(246, 242, 232, 0.62);
+}
+
+.example-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 760;
+}
+
+.example-panel-head svg {
+  color: var(--accent);
+}
+
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.example-card {
+  display: grid;
+  gap: 5px;
+  min-height: 86px;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: rgba(255, 255, 251, 0.84);
+  color: var(--ink-soft);
+}
+
+.example-card:hover,
+.example-card:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface);
+  outline: none;
+  box-shadow: 0 10px 30px rgba(67, 55, 34, 0.07);
+}
+
+.example-card span {
+  width: fit-content;
+  min-height: 22px;
+  padding: 3px 7px;
+  color: #77510b;
+  background: var(--accent-wash);
+  border: 1px solid #ead28d;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.example-card strong {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.example-card small,
+.example-card em {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  font-style: normal;
+}
+
+.example-card em {
+  display: none;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 767px) {
+
+  .example-grid {
+    grid-template-columns: 1fr;
+  }
+}

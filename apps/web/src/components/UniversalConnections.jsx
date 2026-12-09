@@ -2,6 +2,7 @@ import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import {useEffect, useState, useRef} from 'react'
 import {readConnectionLibrary, mutateConnectionLibrary, CONNECTION_LIBRARY_KEY, connectionFacts, profilePatch, exportUniversalConfiguration, importUniversalConfiguration, universalImportDiff, UNIVERSAL_FILE_MAX_BYTES} from '../lib/universalProfiles.js'
+import './universalApi.css'
 
 /** Each role keeps its own snapshot. Library mutations never edit other roles. */
 export default function UniversalConnections({role, label, draft, thinking, onChange, onImportThinking}) {

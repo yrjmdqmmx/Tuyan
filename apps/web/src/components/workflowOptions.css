@@ -4,47 +4,59 @@
   border:0;
   padding:0;
   margin:0}
+
 .workflow-options legend{
   font-weight:650;
   font-size:14px;
   margin-bottom:9px}
+
 .workflow-option-list{
   display:grid;
   gap:8px}
+
 .workflow-option{
   position:relative;
   border:1px solid var(--border,#dbe0e6);
   border-radius:var(--tuyan-radius-md);
   background:var(--surface,#fff);
   transition:border-color var(--tuyan-duration-fast) var(--tuyan-ease),background-color var(--tuyan-duration-fast) var(--tuyan-ease)}
+
 .workflow-option.selected{
   border-color:var(--tuyan-sage);
   background:var(--tuyan-sage-wash)}
+
 .workflow-choice{
   display:flex;
   align-items:center;
   gap:9px;
   padding:12px 48px 12px 12px;
   cursor:pointer}
+
 .workflow-choice input{
   width:16px!important;
   height:16px;
   accent-color:var(--tuyan-sage)}
+
 .workflow-choice span{
   display:grid;
   gap:3px}
+
 .workflow-choice strong{
   font-size:14px}
+
 .workflow-choice small{
   font-size:12px;
   color:var(--tuyan-ink-muted)}
+
 .info-tip.workflow-help{
   position:absolute;
   right:10px;
   top:10px}
+
 .workflow-choice:has(:focus-visible){
   outline:2px solid var(--tuyan-sage);
   outline-offset:2px}
+
 .info-tip>.info-tip-bubble.workflow-explanation{
   width:min(340px,calc(100vw - 16px));
   max-width:calc(100vw - 16px);
@@ -53,28 +65,6 @@
   color:var(--tuyan-ink-soft);
   font-size:13px;
   line-height:1.65}
+
 .workflow-explanation .info-tip-line{
   margin:8px 0 0}
-.result-review{
-  padding:8px 12px;
-  margin:0;
-  font-size:12px;
-  line-height:1.5;
-  background:#f4f6f3}
-.result-review.modified_unreviewed,.result-review.review_failed{
-  background:#fff6e4;
-  color:#785312}
-.candidate-progress{
-  list-style:none;
-  padding:0;
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  font-size:12px}
-.candidate-progress li{
-  padding:6px 9px;
-  background:#f3f5f5;
-  border-radius:6px}
-.candidate-progress .failed{
-  background:#fff0ed;
-  color:#913c2c}

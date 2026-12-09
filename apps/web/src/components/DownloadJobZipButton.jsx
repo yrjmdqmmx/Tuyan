@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Archive } from 'lucide-react';
 import { collectJobImages, prepareJobArchive } from '../lib/jobArchive';
 import { resolveImageUrl } from '../utils';
+import './journal-rules.css';
+import './jobRecords.css';
 
 export default function DownloadJobZipButton({ job, apiBase }) {
   const [isPreparing, setIsPreparing] = useState(false);

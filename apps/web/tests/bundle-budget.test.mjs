@@ -23,8 +23,8 @@ const healthyManifest = {
   'src/workspace/WorkspaceRoot.jsx': { file: 'assets/WorkspaceRoot-r1.js', name: 'WorkspaceRoot', imports: ['_vendor.js'], css: ['assets/workspace.css'] },
   'src/workspace/WorkspaceHost.jsx': { file: 'assets/WorkspaceHost-h1.js', name: 'WorkspaceHost', imports: ['_exec.js'], css: ['assets/host.css'] },
   '_exec.js': { file: 'assets/workspaceExecution-a1.js', name: 'workspaceExecution' },
-  'src/workspace/WorkspaceLeaderboard.jsx': { file: 'assets/WorkspaceLeaderboard-l1.js', name: 'WorkspaceLeaderboard', imports: ['_vendor.js'] },
-  'src/components/LeaderboardRoot.jsx': { file: 'assets/LeaderboardRoot-l2.js', name: 'LeaderboardRoot', imports: ['_shared.js'], css: ['assets/leaderboard.css'] },
+  'src/workspace/WorkspaceLeaderboard.jsx': { file: 'assets/WorkspaceLeaderboard-l1.js', name: 'WorkspaceLeaderboard', imports: ['_vendor.js', '_bench.js'] },
+  '_bench.js': { file: 'assets/benchmark-l2.js', name: 'benchmark', css: ['assets/leaderboard.css'] },
 }
 const healthy = {
   'index.html': page(entryTags),
@@ -41,7 +41,7 @@ const healthy = {
   'assets/WorkspaceRoot-r1.js': 'import"./vendor.js";export const root=1;',
   'assets/WorkspaceHost-h1.js': 'import"./workspaceExecution-a1.js";export const host=1;',
   'assets/WorkspaceLeaderboard-l1.js': 'import"./vendor.js";export const wl=1;',
-  'assets/LeaderboardRoot-l2.js': 'import"./shared.js";export const lr=1;',
+  'assets/benchmark-l2.js': 'export const lr=1;',
   'assets/workspaceExecution-a1.js': 'export const run=1;',
   'assets/WorkspaceModelPanels-b2.js': 'export const panel=1;',
   'assets/pdf.worker.min-c3.mjs': 'x'.repeat(2048),
@@ -113,10 +113,10 @@ test('critical paths follow manifest imports and CSS, fail when missing or over 
       'workspaceExecution-a1.js',
     ])
     assert.deepEqual(ok.criticalPaths.leaderboard.files, [
-      'LeaderboardRoot-l2.js',
       'WorkspaceLeaderboard-l1.js',
       'WorkspaceRoot-r1.js',
       'app.css',
+      'benchmark-l2.js',
       'leaderboard.css',
       'public.js',
       'shared.js',

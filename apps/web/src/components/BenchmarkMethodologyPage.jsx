@@ -5,6 +5,7 @@ import { benchmarkMethodologyRequest } from '@paperbanana/api'
 
 import { appPath } from '../appPaths.js'
 import { normalizeMethodologyResponse } from './benchmarkMethodology.js'
+import './benchmark.css'
 
 const WORKSPACE_HREF = appPath('/')
 const LEADERBOARD_HREF = appPath('/leaderboard')

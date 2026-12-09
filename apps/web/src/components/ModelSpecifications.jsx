@@ -9,6 +9,7 @@ import { modelSourceRows } from '../lib/modelCardSources.js'
 import { modalityIconStates } from '../lib/modelModalityIcons'
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx'
+import './ModelSpecifications.css'
 
 const icons = { text: Type, image: Image, audio: AudioLines, video: Video }
 

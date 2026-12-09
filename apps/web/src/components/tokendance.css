@@ -18,3 +18,6 @@
 .account-inline-notice,.account-feedback{background:#edf3ee;padding:14px 16px;border-radius:9px;font-size:13px;line-height:1.7}.account-inline-notice .td-actions{margin-top:10px}.account-feedback-error{background:#fff0ec;color:var(--danger)!important}
 .td-compact{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:9px 13px;background:var(--surface);border:1px solid var(--hairline);border-radius:10px;margin:12px 0;color:var(--sage);font-size:12px;min-width:0}.td-compact>strong{font-size:13px}.td-compact .account-button{margin-left:auto;min-height:32px;padding:5px 8px;font-size:12px}.td-compact-balance{color:var(--muted);font-variant-numeric:tabular-nums}.td-low-balance{color:var(--danger)}.td-recovery{border-left:3px solid var(--sage)}
 @media(max-width:700px){.account-card{padding:18px;gap:16px}.account-channel{gap:16px}.account-card-title{flex-wrap:wrap}.account-channel .td-recharge > :is(label, .control-field){max-width:none}.account-channel .td-recharge>.account-button{width:100%}.td-compact{gap:7px;padding:9px 10px}.td-compact .account-button{margin-left:0}.td-payment-history li{gap:4px}}
+@media (max-width: 767px) {
+  .account-card { padding: 16px; }
+}

@@ -17,7 +17,9 @@ export const BUDGET = Object.freeze({
   // Public entries every visitor downloads before any route-level split.
   entries: ['index.html', 'leaderboard/index.html', 'changelog/index.html'],
   entryJs: { raw: 260 * kB, gzip: 85 * kB },
-  entryCss: { raw: 190 * kB, gzip: 36 * kB },
+  // Ratchet ~3% above UI batch 6 (2026-12-09): only tokens, controls, focus,
+  // recovery and the shared base stay global (17.52 kB, gzip 4.72 kB).
+  entryCss: { raw: 18.1 * kB, gzip: 4.9 * kB },
   // Largest lazily loaded application chunk; pdf.js ships its own worker.
   chunk: { raw: 1024 * kB, gzip: 280 * kB },
   chunkExclude: [/^pdf\.worker/],
@@ -27,21 +29,29 @@ export const BUDGET = Object.freeze({
   // Real first screens: the HTML entry plus the lazy chunks it always awaits
   // before anything is usable, each closed over static imports from Vite's
   // manifest. Limits are a ratchet ~3% above the measured size (2026-12-09,
-  // UI batch 5: login, identity, account-dialog and prompt-guide styles load
-  // with their lazy chunks, taking ~12.8 kB off both critical-path CSS
-  // budgets); lower them whenever a later batch shrinks the path.
+  // UI batch 6: page, dialog and feature styles left the global sheet and load
+  // with the modules that render them, taking ~104 kB off workspace CSS and
+  // ~111 kB off leaderboard CSS); lower them whenever a later batch shrinks
+  // the path.
+  //
+  // The leaderboard screen is WorkspaceRoot plus the lazy WorkspaceLeaderboard
+  // chunk, whose static closure holds the ranking itself (BenchmarkPage,
+  // Pareto, filters, methodology) and the session provider. The standalone
+  // LeaderboardRoot shell is no longer imported by the routed app, so it is
+  // not on this path; if WorkspaceLeaderboard starts awaiting another lazy
+  // chunk before the ranking renders, name that chunk here.
   criticalPaths: Object.freeze({
     workspace: Object.freeze({
       html: 'index.html',
       chunks: ['WorkspaceRoot', 'WorkspaceHost'],
-      js: { raw: 1796 * kB, gzip: 533 * kB },
-      css: { raw: 236 * kB, gzip: 46 * kB },
+      js: { raw: 1794 * kB, gzip: 530 * kB },
+      css: { raw: 129 * kB, gzip: 28.3 * kB },
     }),
     leaderboard: Object.freeze({
       html: 'leaderboard/index.html',
-      chunks: ['WorkspaceRoot', 'WorkspaceLeaderboard', 'LeaderboardRoot'],
-      js: { raw: 1138 * kB, gzip: 334 * kB },
-      css: { raw: 314 * kB, gzip: 60 * kB },
+      chunks: ['WorkspaceRoot', 'WorkspaceLeaderboard'],
+      js: { raw: 1123 * kB, gzip: 327 * kB },
+      css: { raw: 199 * kB, gzip: 39.7 * kB },
     }),
   }),
 });

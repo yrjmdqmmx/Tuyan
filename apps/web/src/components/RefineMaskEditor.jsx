@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import './refineMask.css';
 
 function paint(context, mask, preview = false) {
   context.clearRect(0,0,context.canvas.width,context.canvas.height);
