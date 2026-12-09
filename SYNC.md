@@ -23,6 +23,13 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · Phase 4 期刊预检与色盲审计、论文项目契约、认证可执行 MCP 工具（本地实现）
+
+- [x] Shared。SDK `@paperbanana/api/figure-preflight` 提供 `preflightFigureRequest(apiBase,payload,{signal?,accountId?})`；`@paperbanana/api/colorblind` 导出五种视图、线性 RGB 的 SVG 矩阵、模拟与 OKLab 色差。工作区 v1 可选 `projects: PaperProject[]`、`task.projectId`，支持期刊、色板、字体、幅宽和 `figureOrder`。最多 100 个项目；排序引用在用任务，彻底删除时同步清除引用。空项目集合省略，旧快照序列化格式保持兼容。
+- [x] Core。动作 `preflightFigure` 复用 `exportFigure` 的三种内联来源与任务/图库归属鉴权；可选 `journalSelection` 或 `journalId` 及阶段、用途、内容、栅格类型和幅宽。无期刊时默认 85 mm，通用字号与线宽参考值为 6 pt、0.25 pt。响应含 `checks, policy, notice, typography, strokes, embeddedRasterMinDpi, panelLabels, hasWhiteBackground, colorblind, fixes`。期刊状态沿用 checked / unmet / uncheckable / pending。可编辑来源可传 `autoFix: {scaleMinFontPt?, minStrokePt?, whiteBackground?}`，返回修复副本、`appliedFixes` 和重新测量的 `afterSummary`。位图不推断字号；色板审计仅覆盖抽样颜色。
+- [x] Gateway。Web 预检沿用登录或签名游客 Cookie、`X-Tuyan-Figure-Export: 1`、20 MiB 上限与 no-store。独立 `POST /mcp/tools` 接收 Bearer，JSON 上限 2 MiB。凭据由注入的 `verifyMcpCredential(token,request)` 或 `MCP_TOOLS_API_KEYS`（JSON 数组，字段 `id, sha256, tier, scopes?, rateLimitPerMinute?`）核验；无配置返回 503，凭据无效返回 401，每主体默认每分钟 30 次，scopes 如配置则按完整工具名或 `*` 授权。匿名 `/mcp` 继续提供公开知识。认证工具另有 `tuyan.validate_svg / compile_dsl / compile_topology / render_plot / preflight_figure / export_figure`（共用 `tuyan.` 前缀），经内部网关身份断言调用。绘图接收有来源和单位的结构化数据；预检/导出只接收内联图件。全部工具无需付费模型。
+- [ ] Web。接入预检结果、色觉视图、修复副本确认和项目工作区。
+
 ## 2026-12-09 · Phase 2 智能矢量路由、任务事件与图层接口（本地实现）
 
 - [x] Gateway / Shared。拆层与 SVG Patch 可选传 `credentialSource: {libraryRevision, main?: {libraryModelId, connectionId, accessProvider, modelId}, falConnectionId?: string}`。引用账号模型库须有登录会话和受信任的前端 Origin。网关从当前账号及指定版本重建路由，版本或随请求提交的主路由不一致返回 409。Patch、`text-extract` 和 `diagram-vectorize` 读取 `main`；`ai-rgba-layers` 仅读取启用的账号 fal 连接。账号 BYOK 仅在网关到 Core 的本次请求内解密注入，浏览器连接沿用请求密钥，TokenDance 由 Core 按网关认证的账号解析。凭据引用止于网关，响应使用 `Cache-Control: no-store`。

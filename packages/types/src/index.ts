@@ -102,11 +102,12 @@ export type FigureExportSource =
   | {kind: 'png'; pngBase64: string}
   | {kind: 'layered'; layeredDocument: LayeredFigureDocument}
 
-export type ExportFigureRequest = (
+export type FigureSourceRequest = (
   | {source: FigureExportSource}
   | {svg: string} | {pngBase64: string} | {layeredDocument: LayeredFigureDocument}
   | {jobId: string; candidateId: number} | {resultId: string}
-) & {
+)
+export type ExportFigureRequest = FigureSourceRequest & {
   format: FigureExportFormat
   widthMm?: number
   heightMm?: number
@@ -119,4 +120,107 @@ export interface ExportFigureResponse {
   widthMm: number
   heightMm: number
   degradations: string[]
+}
+
+import type { JournalSelection, JournalAiPolicy } from '../../api/src/journal-rules.js'
+
+export type PaperProjectKind = 'paper' | 'grant' | 'thesis' | 'poster' | 'other'
+export interface PaperProject {
+  id: string
+  title: string
+  kind?: PaperProjectKind
+  journalSelection?: JournalSelection
+  paletteId?: 'nature' | 'science' | 'cell' | 'nejm' | 'lancet' | 'okabe_ito' | 'viridis' | 'grayscale'
+  fontFamily?: 'Noto Sans' | 'Arial' | 'Helvetica' | 'Times New Roman' | 'Liberation Sans' | 'DejaVu Sans'
+  widthMm?: number
+  figureOrder?: string[]
+  createdAt: number
+  updatedAt: number
+}
+
+export type ColorblindMode = 'normal' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
+export interface PreflightAutoFixOptions {
+  scaleMinFontPt?: number
+  minStrokePt?: number
+  whiteBackground?: boolean
+}
+export type PreflightFigureRequest = FigureSourceRequest &
+  Partial<Pick<JournalSelection, 'widthMm' | 'stage' | 'purpose' | 'contentType' | 'rasterKind'>> & {
+    journalSelection?: JournalSelection | null
+    journalId?: string
+    autoFix?: PreflightAutoFixOptions
+  }
+export interface PreflightCheckItem {
+  id: string
+  field: string
+  status: 'checked' | 'unmet' | 'uncheckable' | 'pending'
+  text: string
+  requirement: string
+  sourceIds: string[]
+}
+export interface PreflightColorPair {
+  a: string
+  b: string
+  cvd: 'protanopia' | 'deuteranopia' | 'tritanopia'
+  normalDeltaE: number
+  simulatedDeltaE: number
+}
+export interface PreflightFix {
+  id: string
+  kind:
+    | 'scale-min-font'
+    | 'widen-thin-strokes'
+    | 'flatten-white-background'
+    | 'export-tiff-300dpi'
+    | 'export-pdf-vector'
+    | 'switch-palette'
+  label: string
+  description: string
+  autoApplicable: boolean
+}
+export interface PreflightSummary {
+  widthMm: number
+  heightMm: number
+  typography: {
+    textCount: number
+    minFontPt: number | null
+    maxFontPt: number | null
+    fontFamilies: string[]
+    smallTextCount: number
+    minRequiredPt: number
+  }
+  strokes: {
+    strokedCount: number
+    minStrokePt: number | null
+    thinStrokeCount: number
+    minRequiredPt: number
+  }
+  embeddedRasterMinDpi: number | null
+  panelLabels: { labels: string[]; consistent: boolean }
+  hasWhiteBackground: boolean | null
+  colorblind: {
+    status: 'pass' | 'warn' | 'fail'
+    sampledColors: string[]
+    confusablePairs: PreflightColorPair[]
+    recommendedPalette: 'okabe_ito'
+  }
+  checks: PreflightCheckItem[]
+}
+export interface PreflightFigureResponse extends PreflightSummary {
+  code: 0
+  journalSelection: JournalSelection | null
+  policy: Array<{
+    code: string
+    blocking: boolean
+    kind: string
+    text: string
+    operation?: JournalAiPolicy['operation']
+    sourceIds?: string[]
+  }>
+  notice: string
+  fixes: PreflightFix[]
+  fixedSvg?: string
+  fixedLayeredDocument?: LayeredFigureDocument
+  appliedFixes?: string[]
+  afterSummary?: PreflightSummary
 }

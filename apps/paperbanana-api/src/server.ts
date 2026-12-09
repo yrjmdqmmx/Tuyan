@@ -14,6 +14,7 @@ import { parseOpsQuery, OpsQueryError } from '../../../packages/api/src/ops-read
 
 export type JobReadPrincipal = { userId?: string; guestOwner?: string; isAdmin?: boolean }
 export type CoreContext = {
+  mcpPrincipal?: string
   jobReadPrincipal?: JobReadPrincipal
   request: { method: string }
   body: Record<string, unknown>
@@ -70,7 +71,7 @@ const corsHeaders = {
   'Access-Control-Max-Age': '86400',
 }
 
-const figureActions = new Set(['exportFigure','patchSvgElements','decomposeImageLayers'])
+const figureActions = new Set(['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'])
 const adminActions = new Set([
   ...ADMIN_OPERATIONS_ACTIONS,
   'adminJobs',
@@ -158,6 +159,7 @@ export function createApp({
   const app = express()
   app.disable('x-powered-by')
   const standardJsonParser = express.json({ limit: '1mb', strict: false })
+  const mcpParser = express.json({limit:'2mb'})
   const exportParser = express.json({ limit: '20mb' })
   const scientificV2FreezeJsonParser = express.json({ limit: '8mb', strict: false })
   const imageLibraryJsonParser = express.json({ limit: '14mb', strict: false })
@@ -169,6 +171,16 @@ export function createApp({
       return exportParser(request, response, error => {
         if (error) return next(error)
         if (!figureActions.has(request.body?.action)) return response.sendStatus(400)
+        next()
+      })
+    }
+    if (request.method === 'POST' && request.path === '/paperbanana-api' && request.get('x-paperbanana-mcp-principal')) {
+      response.set('Cache-Control','no-store')
+      if (!tokensMatch(request.get('x-paperbanana-gateway-token') || '',config.gatewayToken)) return response.sendStatus(401)
+      if (!/^[a-f0-9]{64}$/.test(request.get('x-paperbanana-mcp-principal')!)) return response.sendStatus(403)
+      return mcpParser(request,response,error=>{
+        if (error) return next(error)
+        if (request.body?.action !== 'mcpExecuteTool') return response.sendStatus(400)
         next()
       })
     }
@@ -312,6 +324,8 @@ export function createApp({
         return response.status(status).json({ code: status, error: ['TokenDanceError','UniversalApiError'].includes(error?.name) ? error.message : '渠道连接或任务恢复服务暂不可用。', recoveryAction: error?.recoveryAction, retryAfterSeconds: error?.retryAfterSeconds || 0, uncertain: Boolean(error?.uncertain) })
       }
     }
+    const mcpPrincipal = request.get('x-paperbanana-mcp-principal')
+    if (action === 'mcpExecuteTool' && !(gatewayTransport && /^[a-f0-9]{64}$/.test(mcpPrincipal || ''))) return response.sendStatus(403)
     let jobReadPrincipal: JobReadPrincipal | undefined
     if (action === 'getJob' || figureActions.has(action)) {
       if (figureActions.has(action)) response.set('Cache-Control', 'no-store')
@@ -396,6 +410,7 @@ export function createApp({
       request: { method: request.method },
       body,
       headers: handlerHeaders(request),
+      ...(action==='mcpExecuteTool' ? {mcpPrincipal} : {}),
       ...(jobReadPrincipal ? { jobReadPrincipal } : {}),
       response: {
         setHeader(name, value) { if(!response.headersSent) response.setHeader(name, value) },

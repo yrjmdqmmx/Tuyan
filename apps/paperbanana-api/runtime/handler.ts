@@ -5,9 +5,10 @@ import {generateVectorDsl,isDsl,suppliedDsl} from '../src/vector-dsl-engines.js'
 import {normalizeSvgLayers} from '../src/svg-semantic-layers.js'
 import {renderProgrammaticSvg} from '../src/programmatic-svg.js'
 import { publishingJobStore } from '../src/job-stream.js'
+import {executeMcpTool} from '../src/mcp-tools.js'
 import {figureAction,figureMainModel} from '../src/figure-actions.js'
 import { mayReadJob } from '../src/figure-export.js'
-import type { ExportFigureRequest } from '../../../packages/types/src/index.js'
+import type { ExportFigureRequest, PreflightFigureRequest } from '../../../packages/types/src/index.js'
 import {createPlotRepair} from '../src/plot-code-repair.js'
 import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
@@ -1158,6 +1159,8 @@ type JobStage = {
 
 type RequestBody =
   | {action:'patchSvgElements'|'decomposeImageLayers'; [key:string]:any}
+  | {action:'mcpExecuteTool';tool:string;arguments:Record<string,any>}
+  | ({action:'preflightFigure'} & PreflightFigureRequest)
   | ({action: 'exportFigure'} & ExportFigureRequest)
   | { action: 'deleteWorkspaceJobs'; jobIds: string[] }
   | {action:'userDrawingActivity';userId?:string}
@@ -4357,7 +4360,7 @@ const identityScopedActions = new Set([
   'userDrawingActivity',
   'imageLibraryList', 'imageLibraryStatus', 'imageLibraryRead', 'imageLibraryRemove', 'imageLibrarySave',
   'getJob',
-  'journalFigureExport', 'exportFigure', 'patchSvgElements','decomposeImageLayers',
+  'journalFigureExport', 'preflightFigure', 'exportFigure', 'patchSvgElements','decomposeImageLayers',
   'prepareReferenceUpload',
   'finalizeReferenceUpload',
   'abortReferenceUpload',
@@ -4379,6 +4382,10 @@ export default async function (ctx: CoreContext) {
   const action = body?.action || 'health'
 
   try {
+    if (action==='mcpExecuteTool') {
+      if (!ctx.mcpPrincipal) return fail('Trusted MCP principal required',403)
+      return ok(await executeMcpTool(body.tool,body.arguments,renderPlotViaWorker))
+    }
     scheduleAccountDeletionSweep()
     if (identityScopedActions.has(action)) {
       const denied = requireTrustedCaller(body)
@@ -4433,7 +4440,7 @@ export default async function (ctx: CoreContext) {
     if (action === 'referenceLibrary') {
       return await referenceLibrary(body as ReferenceLibraryBody)
     }
-    if (['exportFigure','patchSvgElements','decomposeImageLayers'].includes(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, {
+    if (['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, {
       job: id => jobs.findOne({_id:id}), deleted: jobId => db.collection('paperbanana_task_deletions').findOne({jobId}),
       library: imageLibraryEnabled ? imageLibrary?.read : undefined,
       readObject: async (key, owner) => {
@@ -4495,7 +4502,7 @@ export default async function (ctx: CoreContext) {
     return fail(`Unknown action: ${action}`, 400)
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
-    if ((['exportFigure','patchSvgElements','decomposeImageLayers'].includes(action) || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{})}
+    if ((['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action) || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{})}
     if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
@@ -7254,7 +7261,7 @@ function extractPythonCode(raw: string) {
 
 // POST the matplotlib code to the external plot-worker, which executes it in a
 // sandbox and returns a base64 PNG of the produced figure.
-async function renderPlotViaWorker(code: string, vectorOutput=false, renderOptions: Record<string,unknown>={}): Promise<{ base64: string; error: string; svg?:string; validation?:any }> {
+async function renderPlotViaWorker(code: string, vectorOutput=false, renderOptions: Record<string,unknown>={}): Promise<{ base64: string; error: string; svg?:string; validation?:any; files?:Record<string,string> }> {
   const workerUrl = String(process.env.PLOT_WORKER_URL || '').trim()
   if (!workerUrl) {
     throw new Error('Plot rendering is not configured: PLOT_WORKER_URL is unset')
@@ -7288,7 +7295,8 @@ async function renderPlotViaWorker(code: string, vectorOutput=false, renderOptio
     const svg=typeof data.svg_base64==='string'?Buffer.from(data.svg_base64,'base64').toString('utf8'):undefined
     if(vectorOutput && (!svg || !data.render_validation?.vector))return {base64:'',error:'FIGURE_VECTOR_OUTPUT_MISSING: update the plot worker to dual format rendering'}
     if(vectorOutput && (crypto.createHash('sha256').update(svg!).digest('hex')!==data.render_validation.svgHash || crypto.createHash('sha256').update(Buffer.from(base64,'base64')).digest('hex')!==data.render_validation.pngHash || crypto.createHash('sha256').update(code.trim()).digest('hex')!==data.render_validation.codeHash))return {base64:'',error:'FIGURE_RENDER_HASH_MISMATCH: vector/raster/code provenance does not match'}
-    return {base64,error:'',svg,validation:data.render_validation}
+    const files = Object.fromEntries(['pdf','eps'].filter(fmt=>typeof data[fmt+'_base64']==='string').map(fmt=>[fmt,data[fmt+'_base64']]))
+    return {base64,error:'',svg,validation:data.render_validation,...(Object.keys(files).length?{files}:{})}
   }
   return { base64, error: String(data?.error || (base64 ? '' : 'plot-worker returned no image')) }
 }
