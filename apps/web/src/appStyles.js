@@ -1,6 +1,7 @@
 // Global stylesheets shared by every HTML entry, in cascade order. Page and
 // feature styles are imported by the modules that render them.
 import '../../../packages/design-tokens/src/tokens.css';
+import './controls.css';
 import './components/github.css';
 import './components/google.css';
 import './components/social-identity.css';

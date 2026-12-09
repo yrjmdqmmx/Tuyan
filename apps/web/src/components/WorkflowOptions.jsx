@@ -1,6 +1,6 @@
-import { useId, useState } from 'react'
-import { CircleHelp } from 'lucide-react'
+import { useId } from 'react'
 import { useAppLocale } from './BenchmarkLocale.jsx'
+import InfoTip from './InfoTip.jsx'
 
 const MODES = [['planner_critic', '快速生成', '规划并按需修正'], ['full', '完整生成', '增加风格整理']]
 
@@ -57,19 +57,14 @@ export function workflowExplanation(mode, body = {}, locale = 'zh-CN') {
 export default function WorkflowOptions({value, onChange, body}) {
   const {t, locale} = useAppLocale()
   const prefix = useId()
-  const [open, setOpen] = useState('')
-  const [pinned, setPinned] = useState('')
-  return <fieldset className="workflow-options" onKeyDown={event => {if(event.key === 'Escape') {setOpen('');setPinned('');event.stopPropagation()}}}>
+  return <fieldset className="workflow-options">
     <legend>{t('生成流程')}</legend>
     <div className="workflow-option-list">
       {MODES.map(([id, label, short]) => <div key={id} className={`workflow-option ${value === id ? 'selected' : ''}`}>
         <label className="workflow-choice"><input type="radio" name={prefix} value={id} checked={value === id} onChange={() => onChange(id)} /><span><strong>{t(label)}</strong><small>{t(short)}</small></span></label>
-        <div className="workflow-help" onMouseEnter={() => setOpen(id)} onMouseLeave={() => {if(pinned !== id)setOpen('')}} onBlur={event => {if(!event.currentTarget.contains(event.relatedTarget) && pinned !== id)setOpen('')}}>
-          <button type="button" className="workflow-help-button" aria-label={t('{name}说明', {name:t(label)})} aria-expanded={open === id} aria-controls={`${prefix}-${id}`} onFocus={() => setOpen(id)} onClick={() => {const next = pinned === id ? '' : id;setPinned(next);setOpen(next)}}><CircleHelp size={16}/></button>
-          {open === id && <div id={`${prefix}-${id}`} className="workflow-explanation" role="region" aria-label={t('{name}说明', {name:t(label)})}>
-            <strong>{t(label)}</strong>{workflowExplanation(id, body, locale).map((line,index) => <p key={index}>{t(line)}</p>)}
-          </div>}
-        </div>
+        <InfoTip className="workflow-help" bubbleClassName="workflow-explanation" bubbleRole="region" label={t('{name}说明', {name:t(label)})} title={t(label)}>
+          {workflowExplanation(id, body, locale).map((line,index) => <span key={index} className="info-tip-line">{t(line)}</span>)}
+        </InfoTip>
       </div>)}
     </div>
   </fieldset>

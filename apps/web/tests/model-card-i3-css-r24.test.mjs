@@ -29,7 +29,7 @@ test('R24 I3 actual shipped CSS keeps dialog and card links accented regardless 
  for(const rules of [[...base,...later],[...later,...base]])for(const state of ['','hover','focus-visible']) {
   for(const anchor of [footer,dialog]) {
    const color=winner(rules,anchor,'color',state)
-   assert.equal(color.value,'var(--accent, #267f68)');assert.equal(color.important,false)
+   assert.equal(color.value,'var(--tuyan-accent-ink, #825c0e)');assert.equal(color.important,false)
    assert.ok(color.specificity[1]>1)
    if(state==='focus-visible')assert.equal(winner(rules,anchor,'outline',state).value,'2px solid var(--accent, #267f68)')
   }

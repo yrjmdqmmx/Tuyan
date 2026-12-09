@@ -8,7 +8,7 @@ import ContactDialog from '../components/ContactDialog.jsx';
 import MiniProgramDialog from '../components/MiniProgramDialog.jsx';
 import FeedbackDialog from '../components/FeedbackDialog.jsx';
 import { indexSearchTasks } from './workspaceSearch.js';
-import { workspacePageId, workspacePageLabel } from './workspacePageIds.js';
+import { workspacePageId } from './workspacePageIds.js';
 import { WORKSPACE_PAGE_LOADERS as load } from './workspacePageLoaders.js';
 // Heavy pages load on first visit; the task shell stays light.
 const WorkspaceLeaderboard = lazy(load.leaderboard);
@@ -37,7 +37,7 @@ function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask
   async function submit(payload){setFeedback({busy:true,error:'',success:false});try{await submitFeedbackRequest(API_BASE_DEFAULT,health,{...payload,platform:'web',clientVersion:CLIENT_VERSION});setFeedback({busy:false,error:'',success:true});return true;}catch(error){setFeedback({busy:false,error:error.message,success:false});return false;}}
   const dialogs={agents:AgentConnectionDialog,contact:ContactDialog,miniprogram:MiniProgramDialog};
   const Dialog=dialogs[page];
-  if(Dialog)return <><p>通过下方窗口查看{workspacePageLabel(page)}。</p><Dialog open onClose={onClose}/></>;
+  if(Dialog)return <Dialog open onClose={onClose}/>;
   if(page==='feedback')return <FeedbackDialog open isSubmitting={feedback.busy} error={feedback.error} success={feedback.success} onSubmit={submit} onClose={onClose}/>;
   if(page==='not-found')return <section><h2>页面未找到</h2><p>这个地址不存在，或页面已经移动。</p><button type="button" onClick={onClose}>返回任务</button></section>;
   if(page==='records'){const entries=indexSearchTasks(tasks);return <section aria-label="任务记录"><div className="tw-search-results">{entries.map(entry=><button type="button" key={entry.id} onClick={()=>onSelectTask(entry.id)}><strong>{entry.name}</strong><span>{entry.description}</span></button>)}</div>{!entries.length&&<p role="status">还没有任务记录。</p>}</section>;}

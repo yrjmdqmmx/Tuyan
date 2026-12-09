@@ -1,4 +1,5 @@
-/* 图研 Tuyan shared design tokens (mirrors src/index.ts).
+/* 图研 Tuyan shared design tokens (mirrors src/index.ts; the Web
+   stylesheets alias these instead of repeating literal values).
    Breakpoints: compact <= 767px, wide >= 768px; media queries use these
    literal values because they cannot read custom properties. */
 :root {
@@ -24,6 +25,50 @@
   --tuyan-workspace-muted: #696f6b;
   --tuyan-workspace-border: #e4e7e4;
   --tuyan-workspace-accent: #315f51;
-  --tuyan-radius-panel: 14px;
+  --tuyan-ink-muted: #646c68;
+  --tuyan-placeholder: #6f7672;
+  --tuyan-accent-ink: #825c0e;
+  --tuyan-sage-hover: #284f43;
+  --tuyan-sage-active: #203f36;
+  --tuyan-sage-soft: #e3ede7;
+  --tuyan-sage-wash: #f1f6f2;
+  --tuyan-danger-hover: #85301f;
+  --tuyan-danger-soft: #fbeeea;
+  --tuyan-danger-border: #e8c4bb;
+  --tuyan-info-ink: #2f5866;
+  --tuyan-info-soft: #e9f1f3;
+  --tuyan-success-ink: #2c5e45;
+  --tuyan-success-soft: #e7f2eb;
+  --tuyan-warning-ink: #7a5310;
+  --tuyan-warning-soft: #fff4dc;
+  --tuyan-text-xs: 12px;
+  --tuyan-text-sm: 13px;
+  --tuyan-text-base: 14px;
+  --tuyan-text-md: 15px;
+  --tuyan-text-lg: 18px;
+  --tuyan-text-xl: 22px;
+  --tuyan-text-2xl: 28px;
+  --tuyan-text-3xl: 36px;
+  --tuyan-radius-sm: 6px;
   --tuyan-radius-control: 9px;
+  --tuyan-radius-md: 12px;
+  --tuyan-radius-panel: 14px;
+  --tuyan-radius-card: 16px;
+  --tuyan-radius-xl: 20px;
+  --tuyan-radius-pill: 999px;
+  --tuyan-shadow-xs: 0 1px 2px rgba(23, 21, 19, 0.06);
+  --tuyan-shadow-sm: 0 2px 8px rgba(23, 21, 19, 0.07);
+  --tuyan-shadow-md: 0 8px 24px rgba(23, 21, 19, 0.09);
+  --tuyan-shadow-lg: 0 18px 48px rgba(23, 21, 19, 0.12);
+  --tuyan-shadow-dialog: 0 24px 64px rgba(23, 21, 19, 0.18), 0 2px 8px rgba(23, 21, 19, 0.06);
+  --tuyan-z-sticky: 10;
+  --tuyan-z-drawer: 3500;
+  --tuyan-z-dialog: 4000;
+  --tuyan-z-popover: 4500;
+  --tuyan-z-toast: 6500;
+  --tuyan-z-dropdown: 10000;
+  --tuyan-z-tooltip: 10100;
+  --tuyan-ease: cubic-bezier(0.2, 0, 0, 1);
+  --tuyan-duration-fast: 140ms;
+  --tuyan-duration-base: 200ms;
 }

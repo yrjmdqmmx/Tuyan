@@ -4,29 +4,32 @@
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #f3f2ee;
-  color: #171513;
+  background: var(--tuyan-paper);
+  color: var(--tuyan-ink);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --paper: #f3f2ee;
-  --paper-soft: #fbfaf6;
-  --surface: #fffffb;
-  --surface-muted: #f3f2ec;
-  --ink: #171513;
-  --ink-soft: #343230;
-  --muted: #68706d;
-  --muted-2: #8a9089;
-  --hairline: #d9d6cc;
-  --hairline-strong: #c8c2b6;
-  --accent: #b98518;
-  --accent-soft: #f3dfad;
-  --accent-wash: #fff3d2;
-  --sage: #315f51;
-  --blue-slate: #335c67;
-  --danger: #9f3a2d;
-  --radius-panel: 14px;
-  --radius-control: 9px;
+  /* Short local aliases; values come from packages/design-tokens/tokens.css.
+     --muted-2 and --accent fail AA as text: use --tuyan-ink-muted and
+     --tuyan-accent-ink for words, keep these two for icons and borders. */
+  --paper: var(--tuyan-paper);
+  --paper-soft: var(--tuyan-paper-soft);
+  --surface: var(--tuyan-surface);
+  --surface-muted: var(--tuyan-surface-muted);
+  --ink: var(--tuyan-ink);
+  --ink-soft: var(--tuyan-ink-soft);
+  --muted: var(--tuyan-muted);
+  --muted-2: var(--tuyan-muted-2);
+  --hairline: var(--tuyan-hairline);
+  --hairline-strong: var(--tuyan-hairline-strong);
+  --accent: var(--tuyan-accent);
+  --accent-soft: var(--tuyan-accent-soft);
+  --accent-wash: var(--tuyan-accent-wash);
+  --sage: var(--tuyan-sage);
+  --blue-slate: var(--tuyan-blue-slate);
+  --danger: var(--tuyan-danger);
+  --radius-panel: var(--tuyan-radius-panel);
+  --radius-control: var(--tuyan-radius-control);
   --shadow-soft: 0 18px 48px rgba(55, 46, 31, 0.08);
 }
 
@@ -922,7 +925,7 @@ button {
 
 /* 「联系作者」是顶栏主行动按钮，给一点强调色让它更醒目。 */
 .contact-author-button {
-  color: var(--accent);
+  color: var(--tuyan-accent-ink);
   background: var(--accent-wash);
   border-color: var(--accent-soft);
 }
@@ -969,7 +972,7 @@ button {
 .text-button {
   border: 0;
   background: transparent;
-  color: #8b5d08;
+  color: var(--tuyan-accent-ink);
   font-size: 13px;
   font-weight: 760;
 }
@@ -1005,6 +1008,11 @@ button {
 
 .text-button.muted {
   color: #64748b;
+}
+
+.text-button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .paper-tabs {
@@ -1091,19 +1099,20 @@ button {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(23, 21, 19, 0.36);
-  backdrop-filter: blur(6px);
+  background: rgba(23, 21, 19, 0.34);
+  backdrop-filter: blur(4px);
 }
 
 .feedback-dialog {
   width: min(560px, 100%);
   max-height: min(760px, calc(100vh - 40px));
   overflow: auto;
-  padding: 20px;
+  padding: 22px;
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-panel);
-  box-shadow: 0 24px 72px rgba(23, 21, 19, 0.22);
+  border-radius: var(--tuyan-radius-card);
+  box-shadow: var(--tuyan-shadow-dialog);
+  scrollbar-width: thin;
 }
 
 .feedback-dialog-head {
@@ -1129,9 +1138,10 @@ button {
   border-radius: 999px;
 }
 
-.feedback-close-button:hover {
+.feedback-close-button:hover:not(:disabled) {
   color: var(--ink);
   background: #ffffff;
+  border-color: var(--hairline-strong);
 }
 
 .feedback-form {
@@ -1269,11 +1279,18 @@ button {
   resize: vertical;
 }
 
+.field input:hover:not(:disabled, :focus),
+.field textarea:hover:not(:disabled, :focus),
+.field :is(select, .ui-select):hover:not(:disabled, :focus) {
+  border-color: var(--hairline-strong);
+}
+
+/* Same sage edge as the keyboard ring (focus.css) and the workspace. */
 .field input:focus,
 .field textarea:focus,
 .field :is(select, .ui-select):focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(213, 154, 31, 0.16);
+  border-color: var(--sage);
+  box-shadow: 0 0 0 3px rgba(49, 95, 81, 0.14);
 }
 
 .segmented {
@@ -1677,8 +1694,8 @@ button {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(23, 21, 19, 0.48);
-  backdrop-filter: blur(8px);
+  background: rgba(23, 21, 19, 0.34);
+  backdrop-filter: blur(4px);
 }
 
 .accessible-dialog {
@@ -2084,6 +2101,16 @@ button {
   margin-top: 18px;
 }
 
+.primary-button:hover:not(:disabled) {
+  background: var(--ink-soft);
+  box-shadow: 0 14px 30px rgba(23, 21, 19, 0.18);
+}
+
+.primary-button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 6px 16px rgba(23, 21, 19, 0.14);
+}
+
 .primary-button:disabled {
   cursor: not-allowed;
   background: #c9c0b2;
@@ -2194,7 +2221,7 @@ figure img {
 /* 结果面板里回显的参考图是上下文，应当明显比结果图小、与候选图同形（16:9）并左对齐，读作结果图的“缩小版”而非另一种图块。 */
 .echo-label {
   margin: 0;
-  color: var(--muted-2);
+  color: var(--tuyan-ink-muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2263,7 +2290,7 @@ figcaption {
 
 .result-caption a:hover,
 .result-caption button:hover {
-  color: var(--accent);
+  color: var(--tuyan-accent-ink);
 }
 
 .result-caption button:disabled {
@@ -2311,8 +2338,14 @@ figcaption {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(18, 27, 21, 0.55);
-  backdrop-filter: blur(6px);
+  background: rgba(23, 21, 19, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+/* Account settings stays a centred card on phones too. */
+.accessible-dialog-backdrop.dialog-backdrop {
+  place-items: center;
+  padding: 16px;
 }
 
 .account-dialog {
@@ -2323,8 +2356,9 @@ figcaption {
   padding: 24px;
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: 18px;
-  box-shadow: 0 24px 70px rgba(31, 42, 34, 0.24);
+  border-radius: var(--tuyan-radius-card);
+  box-shadow: var(--tuyan-shadow-dialog);
+  scrollbar-width: thin;
 }
 
 .dialog-close {
@@ -2341,6 +2375,17 @@ figcaption {
   border-radius: 50%;
 }
 
+.dialog-close:hover:not(:disabled) {
+  color: var(--ink);
+  background: #ffffff;
+  border-color: var(--hairline-strong);
+}
+
+.dialog-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .legal-links {
   display: flex;
   gap: 16px;
@@ -2348,7 +2393,7 @@ figcaption {
 }
 
 .legal-links a {
-  color: var(--accent);
+  color: var(--tuyan-accent-ink);
   font-weight: 700;
 }
 
@@ -2378,11 +2423,14 @@ figcaption {
   min-height: 40px;
   padding: 0 14px;
   color: #fff;
-  background: #a72d2d;
+  background: var(--danger);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
 }
 
+.danger-button:hover:not(:disabled) { background: var(--tuyan-danger-hover); }
+.danger-button:active:not(:disabled) { transform: translateY(1px); }
+.danger-button:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
 .danger-button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .service-alert {
@@ -3083,8 +3131,8 @@ figcaption {
   text-align: center;
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-panel);
-  box-shadow: 0 24px 72px rgba(23, 21, 19, 0.22);
+  border-radius: var(--tuyan-radius-card);
+  box-shadow: var(--tuyan-shadow-dialog);
 }
 
 .contact-dialog h2 {
@@ -3116,6 +3164,7 @@ figcaption {
 
 .contact-dialog-close:hover {
   color: var(--ink);
+  background: #ffffff;
   border-color: var(--hairline-strong);
 }
 
@@ -3310,7 +3359,7 @@ figcaption {
 
 .guide-link {
   padding: 0;
-  color: var(--accent);
+  color: var(--tuyan-accent-ink);
   background: none;
   border: 0;
   font: inherit;

@@ -37,43 +37,23 @@
 .workflow-choice small{
   font-size:12px;
   color:#56615a}
-.workflow-help{
+.info-tip.workflow-help{
   position:absolute;
-  right:0;
-  top:0}
-.workflow-help-button{
-  width:44px;
-  height:44px;
-  padding:6px;
-  display:grid;
-  align-items:start;
-  justify-items:end;
-  border:0;
-  background:transparent;
-  color:#5a665d;
-  border-radius:50%;
-  cursor:pointer}
-.workflow-help-button:focus-visible,.workflow-choice:has(:focus-visible){
+  right:10px;
+  top:10px}
+.workflow-choice:has(:focus-visible){
   outline:2px solid #527960;
   outline-offset:2px}
-.workflow-explanation{
-  position:absolute;
-  right:0;
-  top:42px;
-  width:min(340px,calc(100vw - 68px));
-  max-height:55dvh;
-  overflow:auto;
-  z-index:6;
-  padding:16px;
-  background:#fff;
-  border:1px solid #c8d3cd;
-  border-radius:12px;
-  box-shadow:0 8px 24px #18292024;
+.info-tip>.info-tip-bubble.workflow-explanation{
+  width:min(340px,calc(100vw - 16px));
+  max-width:calc(100vw - 16px);
+  max-height:min(55dvh,calc(100dvh - 16px));
+  padding:14px 16px;
   color:#28392e;
   font-size:13px;
   line-height:1.65}
-.workflow-explanation p{
-  margin:8px 0}
+.workflow-explanation .info-tip-line{
+  margin:8px 0 0}
 .result-review{
   padding:8px 12px;
   margin:0;
