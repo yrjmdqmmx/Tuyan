@@ -1,8 +1,8 @@
 .thinking-status { grid-column: 1 / -1; min-width: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .thinking-status p { margin: 5px 0 0; }
-.thinking-status-badge { display: inline-block; max-width: 100%; padding: 2px 8px; border: 1px solid var(--hairline); border-radius: 6px; color: var(--ink-soft); background: var(--surface, #fff); }
-.thinking-status-badge.is-supported { color: #285e50; border-color: #bfd5ca; background: #edf5f0; }
-.thinking-status-badge.is-unconfirmed { color: #765724; border-color: #deceb2; background: #fbf6eb; }
+.thinking-status-badge { display: inline-block; max-width: 100%; padding: 2px 8px; border: 1px solid var(--hairline); border-radius: var(--tuyan-radius-sm); color: var(--ink-soft); background: var(--surface, #fff); }
+.thinking-status-badge.is-supported { color: var(--tuyan-success-ink); border-color: var(--tuyan-sage-soft); background: var(--tuyan-success-soft); }
+.thinking-status-badge.is-unconfirmed { color: var(--tuyan-warning-ink); border-color: var(--tuyan-accent-soft); background: var(--tuyan-warning-soft); }
 .thinking-status.is-compact { margin: 8px 0 0; }
 .thinking-evidence { margin-top: 5px; overflow-wrap: anywhere; }
 .thinking-evidence summary { cursor: pointer; width: fit-content; }
@@ -12,14 +12,15 @@
 .model-thinking-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px 14px; margin-top: 10px; }
 .thinking-control { min-width: 0; position: relative; }
 .thinking-control-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
-.thinking-control :is(input, :is(select, .ui-select)) { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: 9px; background: var(--surface, #fff); font: inherit; font-size: 13px; color: var(--ink-soft); }
+.thinking-control :is(input, :is(select, .ui-select)) { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: var(--tuyan-radius-control); background: var(--surface, #fff); font: inherit; font-size: 13px; color: var(--ink-soft); }
 .thinking-control :is(input, :is(select, .ui-select)):focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
-.thinking-error { grid-column: 1 / -1; margin: 0; font-size: 12px; color: #a13225; line-height: 1.6; }
+.thinking-error { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--tuyan-danger); line-height: 1.6; }
 .thinking-help { flex-shrink: 0; }
 .thinking-help > summary { display: flex; align-items: center; justify-content: center; min-width: 26px; min-height: 26px; cursor: pointer; list-style: none; border-radius: 50%; }
 .thinking-help > summary::-webkit-details-marker { display: none; }
-.thinking-help > summary:hover, .thinking-help[open] > summary { color: var(--sage); background: #e9f0e7; }
-.thinking-help-content { position: absolute; z-index: 4; right: 0; top: 32px; width: 270px; max-width: 100%; padding: 12px 14px; border: 1px solid #cfdbce; border-radius: 10px; background: #fbfdf8; color: var(--ink-soft); box-shadow: 0 8px 24px #213c2420; font-size: 12px; line-height: 1.7; }
+.thinking-help > summary:hover, .thinking-help[open] > summary { color: var(--sage); background: var(--tuyan-sage-soft); }
+.thinking-help > summary:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.thinking-help-content { position: absolute; z-index: 4; right: 0; top: 32px; width: 270px; max-width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--tuyan-radius-md); background: var(--tuyan-paper-soft); color: var(--ink-soft); box-shadow: var(--tuyan-shadow-md); font-size: 12px; line-height: 1.7; }
 .thinking-help-content p { margin: 0; }
 .thinking-help-content p + p { margin-top: 6px; }
 @media (max-width: 767px) {

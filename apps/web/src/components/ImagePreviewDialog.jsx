@@ -2,6 +2,7 @@ import {figureTypePath} from '../../../../packages/figure-taxonomy/src/index.js'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import AccessibleDialog from './AccessibleDialog'
+import './imagePreviewDialog.css'
 
 export default function ImagePreviewDialog({ item, imageUrl, isSelected, selectionDisabled, hasPrevious, hasNext, onPrevious, onNext, onToggle, onClose, backdropClassName }) {
   const titleId = useId()

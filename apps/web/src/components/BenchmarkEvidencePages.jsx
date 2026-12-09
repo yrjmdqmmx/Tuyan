@@ -1,3 +1,4 @@
+import AccessibleDialog from './AccessibleDialog.jsx';
 import ControlField from './ControlField.jsx';
 import { useBenchmarkLocale } from './BenchmarkLocale.jsx'
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
@@ -13,7 +14,8 @@ import { appPath } from '../appPaths.js'
 import { LEADERBOARD_AXES, SCIENTIFIC_LEADERBOARD_AXES, leaderboardDetailHref } from '../leaderboardRoutes.js'
 import { hasScientificHint, normalizeScientificCaseResponse, normalizeScientificProfile } from './benchmarkRelease.js'
 import { benchmarkDeveloperName, matchesBenchmarkModel } from './benchmarkDevelopers.js'
-import { useLeaderboardSession } from './LeaderboardRoot.jsx'
+import { useLeaderboardSession } from './leaderboardSession.jsx'
+import './benchmark.css'
 
 const AdminWorkspace = lazy(() => import('./admin/AdminWorkspace'));
 const WORKSPACE_HREF = appPath('/')
@@ -72,6 +74,7 @@ function variantByKind(variants, kind) {
 export function BenchmarkEvidenceImage({ variants, alt }) {
   const { t, locale } = useBenchmarkLocale()
   const [expanded, setExpanded] = useState(false)
+  const openerRef = useRef(null)
   const thumbnail = variantByKind(variants, 'thumbnail') || variants?.[0]
   const detail = variantByKind(variants, 'detail') || thumbnail
   const full = variantByKind(variants, 'full') || detail
@@ -81,7 +84,7 @@ export function BenchmarkEvidenceImage({ variants, alt }) {
     .map((variant) => `${variant.url} ${variant.width}w`).join(', ')
   return (
     <>
-      <button className="bench-evidence-image-button" type="button" aria-label={t("查看{v0}高清图", {v0: alt})} onClick={() => setExpanded(true)}>
+      <button ref={openerRef} className="bench-evidence-image-button" type="button" aria-label={t("查看{v0}高清图", {v0: alt})} onClick={() => setExpanded(true)}>
         <img
           src={thumbnail.url}
           srcSet={responsive}
@@ -94,12 +97,10 @@ export function BenchmarkEvidenceImage({ variants, alt }) {
         />
         <span>{t("点击查看高清图")}</span>
       </button>
-      {expanded ? (
-        <div className="bench-evidence-lightbox" role="dialog" aria-modal="true" aria-label={t("{v0}高清图", {v0: alt})}>
-          <button type="button" aria-label={t("关闭高清图")} onClick={() => setExpanded(false)}><X /></button>
-          <img src={full.url} width={full.width} height={full.height} decoding="async" alt={t("{v0}高清图", {v0: alt})} />
-        </div>
-      ) : null}
+      <AccessibleDialog open={expanded} onClose={() => setExpanded(false)} label={t("{v0}高清图", {v0: alt})} returnFocusRef={openerRef} className="bench-evidence-lightbox-panel" backdropClassName="bench-evidence-lightbox">
+        <button type="button" className="bench-evidence-lightbox-close" aria-label={t("关闭高清图")} onClick={() => setExpanded(false)} data-autofocus><X aria-hidden="true" /></button>
+        <img src={full.url} width={full.width} height={full.height} decoding="async" alt={t("{v0}高清图", {v0: alt})} />
+      </AccessibleDialog>
     </>
   )
 }

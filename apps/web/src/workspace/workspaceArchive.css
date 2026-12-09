@@ -1,0 +1,7 @@
+/* Whole-task archive action in the execution record (lazy chunk). */
+.tw-archive-download{display:grid;justify-items:end;gap:6px;flex:none;max-width:280px}
+.tw-dialog .tw-archive-download>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid var(--tuyan-hairline-strong);border-radius:var(--tuyan-radius-control);background:#fff;color:var(--tuyan-sage);font:inherit;font-size:var(--tuyan-text-sm);font-weight:600;white-space:nowrap;cursor:pointer}
+.tw-dialog .tw-archive-download>button:hover:not(:disabled){border-color:var(--tuyan-sage);background:var(--tuyan-sage-wash)}
+.tw-dialog .tw-archive-download>button:disabled{cursor:wait;color:var(--tuyan-ink-muted)}
+.tw-archive-download>p{margin:0;color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs);line-height:1.6;text-align:right;overflow-wrap:anywhere}
+@media(max-width:767px){.tw-archive-download{justify-items:stretch;max-width:none;width:100%}.tw-dialog .tw-archive-download>button{justify-content:center;min-height:44px}.tw-archive-download>p{text-align:left}}

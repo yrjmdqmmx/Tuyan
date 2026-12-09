@@ -1,12 +1,15 @@
 import { APP_BASE_URL, appPath, appRelativePath } from '../appPaths.js';
-import { CHANGELOG_VIEWS, resolveChangelogAnchor } from '../changelog.js';
-import changelog from '../data/changelog.json';
+import { CHANGELOG_VIEWS } from '../changelog.js';
+// Generated anchor index (ids + legacy aliases), kept in sync with the full
+// changelog by scripts/sync-changelog-anchors.mjs so routing never bundles it.
+import changelogAnchors from '../data/changelogAnchors.json';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
 import { resolveLeaderboardRoute } from '../leaderboardRoutes.js';
 import { PUBLIC_WORKSPACE_PAGES, workspacePageId } from './workspacePageIds.js';
 
 // `?view=` values are the stable page IDs that a query may open.
-const VIEW_PAGES = new Set(['guide', 'account', 'records', 'models', 'ecosystem', 'agents', 'feedback', 'contact', 'miniprogram', 'changelog']);
+const VIEW_PAGES = new Set(['guide', 'account', 'records', 'models', 'ecosystem', 'agents', 'feedback', 'contact', 'miniprogram', 'changelog', 'plus']);
+const CHANGELOG_ANCHORS = new Set(changelogAnchors);
 const cleanPath = path => path.replace(/\/index\.html$/, '/').replace(/\/$/, '') || '/';
 
 // Interpret compatibility URLs without discarding their query or fragment. The
@@ -20,7 +23,7 @@ export function resolveWorkspaceLocation(location, base = APP_BASE_URL) {
   const leaderboard = resolveLeaderboardRoute(path);
   const view = params.get('view');
   let anchor = ''; try { anchor = decodeURIComponent((location.hash || '').slice(1)); } catch {}
-  const logAnchor = Object.hasOwn(CHANGELOG_VIEWS, anchor) || resolveChangelogAnchor(changelog, anchor);
+  const logAnchor = Object.hasOwn(CHANGELOG_VIEWS, anchor) || CHANGELOG_ANCHORS.has(anchor);
   const page = path === '/changelog' ? 'changelog'
     : leaderboard.isLeaderboard ? (leaderboard.promptAdmin ? 'prompt-review' : 'leaderboard')
       : path !== '/' ? 'not-found'

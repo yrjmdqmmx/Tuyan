@@ -5,9 +5,10 @@ import {render,screen,fireEvent,cleanup} from '@testing-library/react'
 import FigureTypePicker from '../src/components/FigureTypePicker.jsx'
 import {browseFigureReferences,selectFigureReferences} from '../../../packages/figure-taxonomy/src/library.js'
 afterEach(cleanup)
-test('navigation does not select parents; alias search chooses a concrete type directly',()=>{
+test('navigation does not select parents; alias search chooses a concrete type directly',async()=>{
  const chosen=[];render(React.createElement(FigureTypePicker,{value:'method_framework',onChange:id=>chosen.push(id)}))
  fireEvent.click(screen.getByLabelText('信息图类别'))
+ await screen.findByRole('searchbox',{name:'搜索图类'})
  assert.ok(screen.getByRole('dialog',{name:'选择信息图类别'}))
  fireEvent.click(screen.getByRole('button',{name:/分布与不确定性/}))
  assert.deepEqual(chosen,[])

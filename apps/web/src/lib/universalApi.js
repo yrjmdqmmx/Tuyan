@@ -3,18 +3,9 @@ import { STATIC_MODEL_REGISTRY, STATIC_MODEL_REGISTRY_VERSION } from './staticMo
 import { referenceSubmissionPolicy } from './referenceUploadPolicy.js'
 import { resolveImageSize } from '../../../../packages/types/src/image-size-contract.ts'
 import sizeContracts from '../../../../config/image-size-contracts.json'
+import { UNIVERSAL_PROTOCOL_OPTIONS } from './universalProtocols.js'
 
-export const UNIVERSAL_PROTOCOL_OPTIONS = [
-  ['openai-chat', 'OpenAI Chat Completions', 'https://api.openai.com/v1'],
-  ['openai-responses', 'OpenAI Responses', 'https://api.openai.com/v1'],
-  ['openai-images', 'OpenAI Images', 'https://api.openai.com/v1'],
-  ['anthropic-messages', 'Anthropic Messages', 'https://api.anthropic.com/v1'],
-  ['gemini-generate-content', 'Gemini GenerateContent', 'https://generativelanguage.googleapis.com/v1beta'],
-  ['gemini-interactions', 'Gemini Interactions', 'https://generativelanguage.googleapis.com/v1beta'],
-  ['bedrock-converse', 'Bedrock Converse · 已审计型号', 'https://bedrock-runtime.us-west-2.amazonaws.com'],
-  ['bedrock-invoke', 'Bedrock InvokeModel · 已审计图像 schema', 'https://bedrock-runtime.us-west-2.amazonaws.com'],
-  ['dashscope-multimodal', 'DashScope 原生多模态', 'https://dashscope.aliyuncs.com/api/v1'],
-]
+export { UNIVERSAL_PROTOCOL_OPTIONS }
 const storageKey = 'tuyan.universal-api.v1'
 export const UNIVERSAL_PROVIDER = { label: '通用 API', mainModels: [], imageModels: [], visionModels: [], accessKind: 'direct', registryModels: [] }
 export function emptyUniversalDraft(role) {

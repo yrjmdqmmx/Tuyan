@@ -1,12 +1,11 @@
 import GithubIdentityPanel from '../components/GithubIdentityPanel.jsx';
 import GoogleIdentityPanel from '../components/GoogleIdentityPanel.jsx';
 import WechatIdentityPanel from '../components/WechatIdentityPanel.jsx';
-import PlusPanel from '../components/PlusPanel.jsx';
-import '../components/plus.css';
 import PhoneBindingPanel from '../components/PhoneBindingPanel.jsx';
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useCallback, useState } from 'react';
-import { ChevronRight, HardDrive, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { ChevronRight, HardDrive, LogOut, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { PLUS_PRODUCT } from '../../../../packages/api/src/plus.mjs';
 import { defaultAvatarUrl, AUTH_BASE_DEFAULT } from '../config.js';
 import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WatchaIdentityPanel from '../components/WatchaIdentityPanel.jsx';
@@ -21,7 +20,7 @@ import './account-profile.css';
 
 const SECTION_ICONS = { profile: UserRound, account: ShieldCheck, storage: HardDrive };
 
-export default function WorkspaceAccountPage({ isAdmin = false, preview = false, account, sync, state, models, onExport, onOpenTask, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
+export default function WorkspaceAccountPage({ isAdmin = false, preview = false, account, sync, state, models, onExport, onOpenTask, onOpenPlus, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
   const [localSection,setLocalSection]=useState(null);
   const selectedSection = section === undefined ? localSection : section;
   const page = selectedSection || 'profile';
@@ -52,18 +51,33 @@ export default function WorkspaceAccountPage({ isAdmin = false, preview = false,
       </div>
       <section hidden={page!=='profile'} aria-label="使用情况">{account.user&&<><h3 className="tw-usage-title">使用情况</h3><DrawingActivity key={`activity:${userId}`} userId={userId} request={request}/></>}</section>
       <div hidden={page!=='account'}>
-    <PlusPanel enabled={isAdmin && !preview} key={`plus:${userId}`} userId={userId} apiBase={apiBase}/>
-    {account.user && <GithubIdentityPanel controller={account.github} loggedIn/>}
-    {account.user && <GoogleIdentityPanel controller={account.google} loggedIn/>}
-    {account.user && <WechatIdentityPanel controller={account.wechat} loggedIn/>}
-    {account.user && <PhoneBindingPanel key={userId} apiBase={apiBase} userId={userId}/>}
+    {isAdmin && !preview && account.user && onOpenPlus && <PlusEntry onOpen={onOpenPlus}/>}
+    {account.user && <section className="tw-management-section tw-login-methods" aria-labelledby="tw-login-methods-title"><h3 id="tw-login-methods-title">登录方式</h3>
+      <GithubIdentityPanel controller={account.github} loggedIn/>
+      <GoogleIdentityPanel controller={account.google} loggedIn/>
+      <WechatIdentityPanel controller={account.wechat} loggedIn/>
+      <PhoneBindingPanel key={userId} apiBase={apiBase} userId={userId}/>
+    </section>}
     {account.watcha && <section className="tw-management-section"><h3>观猹账号</h3><WatchaIdentityPanel controller={account.watcha} user={account.user} onSignIn={account.onSignIn}/></section>}
     <section className="tw-management-section"><h3>TokenDance 模型授权</h3><TokenDancePanel controller={models.tokenDance}/></section>
-    <section className="tw-management-section"><h3>隐私</h3><div className="tw-action-row"><a href="/privacy-policy.html" target="_blank" rel="noreferrer">隐私政策</a><a href="/terms-of-service.html" target="_blank" rel="noreferrer">服务条款</a></div></section>
+    <section className="tw-management-section"><h3>隐私</h3><div className="tw-action-row tw-account-links"><a href="/privacy-policy.html" target="_blank" rel="noreferrer">隐私政策</a><a href="/terms-of-service.html" target="_blank" rel="noreferrer">服务条款</a></div></section>
       </div>
       <div hidden={page!=='storage'}><WorkspaceStoragePage key={userId||'guest'} userId={userId} apiBase={apiBase} active={page==='storage'} onOpenTask={onOpenTask}/>
-    <section className="tw-management-section"><h3>任务同步与本机备份</h3><p role="status">{sync.error || sync.saveStatus}</p><dl className="tw-account-facts"><div><dt>当前工作区</dt><dd>{state.tasks.length} 个任务 · {versions.filter(v => v.format === 'png').length} 个 PNG 版本 · {versions.filter(v => v.format === 'svg').length} 个 SVG 版本</dd></div><div><dt>同步内容</dt><dd>任务需求、分支、普通／专业设置、模型引用、执行快照和已保存结果</dd></div><div><dt>原材料</dt><dd>仅保存在当前浏览器。其他设备可查看任务和结果，需要原件执行时再提示补传。</dd></div><div><dt>当前服务</dt><dd>{preview ? '正式图研账号认证；任务与模型库保存在本机服务。' : '任务、设置、模型库和已保存版本随当前图研账号同步。'}</dd></div></dl><div className="tw-action-row">{account.user && <button onClick={sync.retry}>重新同步</button>}{sync.canImport && <button onClick={sync.importGuest}>将此浏览器草稿加入当前账号</button>}<button onClick={onExport}>导出本机备份</button></div></section>
+    <section className="tw-management-section tw-sync-section"><h3>任务同步与本机备份</h3><p role="status">{sync.error || sync.saveStatus}</p><dl className="tw-account-facts"><div><dt>当前工作区</dt><dd>{state.tasks.length} 个任务 · {versions.filter(v => v.format === 'png').length} 个 PNG 版本 · {versions.filter(v => v.format === 'svg').length} 个 SVG 版本</dd></div><div><dt>同步内容</dt><dd>任务需求、分支、普通／专业设置、模型引用、执行快照和已保存结果</dd></div><div><dt>原材料</dt><dd>仅保存在当前浏览器。其他设备可查看任务和结果，需要原件执行时再提示补传。</dd></div><div><dt>当前服务</dt><dd>{preview ? '正式图研账号认证；任务与模型库保存在本机服务。' : '任务、设置、模型库和已保存版本随当前图研账号同步。'}</dd></div></dl><div className="tw-action-row">{account.user && <button onClick={sync.retry}>重新同步</button>}{sync.canImport && <button onClick={sync.importGuest}>将此浏览器草稿加入当前账号</button>}<button onClick={onExport}>导出本机备份</button></div></section>
       </div>
     </div>
   </div>;
+}
+
+// Admin-only entry: the subscription itself lives on its own page, so the
+// account page neither loads the Plus panel nor calls the Plus API.
+function PlusEntry({ onOpen }) {
+  return <section className="tw-management-section tw-plus-entry" aria-labelledby="tw-plus-entry-title">
+    <span className="tw-plus-entry-icon" aria-hidden="true"><Sparkles size={20}/></span>
+    <div className="tw-plus-entry-copy">
+      <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">Plus 订阅</h3><span className="tw-plus-entry-tag">仅管理员可见</span></div>
+      <p>¥{PLUS_PRODUCT.priceFen / 100} / 月 · {PLUS_PRODUCT.credits} 积分</p>
+    </div>
+    <button type="button" className="tw-secondary tw-plus-entry-action" onClick={onOpen}>管理套餐与积分<ChevronRight size={16} aria-hidden="true"/></button>
+  </section>;
 }

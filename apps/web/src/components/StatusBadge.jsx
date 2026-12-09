@@ -1,6 +1,7 @@
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { STATUS_LABELS } from '../constants';
+import './jobRecords.css';
 
 export default function StatusBadge({ status }) {
   const { t } = useAppLocale()

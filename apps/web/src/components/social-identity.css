@@ -1,13 +1,16 @@
+/* Account settings rows for GitHub / Google / WeChat: brand, then one action or
+   the bound badge. Loaded with the lazy account chunks. */
 .social-identity-account {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  margin: 0 0 12px;
-  border: 1px solid #dfe5df;
-  border-radius: 14px;
+  gap: 12px 16px;
+  min-height: 72px;
+  padding: 14px 18px;
+  margin: 0 0 10px;
+  border: 1px solid var(--tuyan-hairline);
+  border-radius: var(--tuyan-radius-panel);
   background: #fff;
 }
 
@@ -29,7 +32,8 @@
 
 .social-identity-account h3 {
   margin: 0;
-  font-size: 16px;
+  color: var(--tuyan-ink);
+  font-size: var(--tuyan-text-md);
   font-weight: 600;
   line-height: 1.5;
 }
@@ -46,33 +50,42 @@
 .social-identity-account .social-identity-action,
 .social-identity-account .social-identity-cancel {
   min-height: 40px;
-  padding: 9px 14px;
-  border: 1px solid #dce2dc;
-  border-radius: 9px;
+  padding: 8px 14px;
+  border: 1px solid var(--tuyan-hairline-strong);
+  border-radius: var(--tuyan-radius-control);
   background: #fff;
-  color: #293c31;
+  color: var(--tuyan-sage);
   font: inherit;
   font-size: 14px;
+  font-weight: 600;
   line-height: 20px;
   cursor: pointer;
 }
 
 .social-identity-account .social-identity-cancel {
   border-color: transparent;
-  color: #69736d;
+  color: var(--tuyan-ink-muted);
+  font-weight: 500;
 }
 
-.social-identity-account button:not(:disabled):hover { background: #f3f6f1; }
-.social-identity-account button:focus-visible { outline: 2px solid #355f4a; outline-offset: 3px; }
+.social-identity-account button:not(:disabled):hover { border-color: var(--tuyan-sage); background: var(--tuyan-sage-wash); }
+.social-identity-account .social-identity-cancel:not(:disabled):hover { border-color: transparent; background: var(--tuyan-surface-muted); }
+.social-identity-account button:focus-visible { outline: 2px solid var(--tuyan-sage); outline-offset: 3px; }
 .social-identity-account button:disabled { opacity: .6; cursor: default; }
+.social-identity-account button[aria-busy=true] { opacity: 1; border-style: dashed; color: var(--tuyan-ink-muted); }
 
+/* Bound state reads as a status badge rather than another action. */
 .social-identity-account .social-identity-linked {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: #355f4a;
-  font-size: 13px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--tuyan-radius-pill);
+  background: var(--tuyan-success-soft);
+  color: var(--tuyan-success-ink);
+  font-size: var(--tuyan-text-sm);
+  font-weight: 600;
 }
 
 .social-identity-account > .error-line {
@@ -81,6 +94,24 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 480px) {
-  .social-identity-account { padding: 16px; gap: 12px; }
+/* Phone binding: CSS-only mark, and the code form opens beneath the row. */
+.phone-binding-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--tuyan-sage-soft);
+  color: var(--tuyan-sage);
+}
+
+.phone-binding-form {
+  flex-basis: 100%;
+  padding-top: 14px;
+  border-top: 1px solid var(--tuyan-workspace-border);
+}
+
+@media (max-width: 767px) {
+  .social-identity-account { padding: 12px 14px; }
+  .social-identity-account :is(.social-identity-action, .social-identity-cancel) { min-height: 44px; }
 }

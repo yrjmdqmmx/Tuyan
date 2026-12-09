@@ -1,0 +1,122 @@
+/* Shared "i" help toggletip. Selectors carry two classes so workspace
+   button resets (.tw-shell button, .tw-dialog button:hover) never restyle it. */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+
+.info-tip > .info-tip-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tuyan-radius-pill, 999px);
+  background: transparent;
+  color: var(--tuyan-ink-muted, #646c68);
+  font: inherit;
+  line-height: 0;
+  cursor: help;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 44px touch target around the 28px visual button. */
+.info-tip > .info-tip-button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.info-tip > .info-tip-button:hover {
+  color: var(--tuyan-ink, #171513);
+  background: var(--tuyan-sage-wash, #f1f6f2);
+}
+
+.info-tip > .info-tip-button[aria-expanded="true"] {
+  color: var(--tuyan-sage, #315f51);
+  background: var(--tuyan-sage-soft, #e3ede7);
+}
+
+.info-tip > .info-tip-button:focus-visible {
+  outline: 2px solid var(--tuyan-sage, #315f51);
+  outline-offset: 2px;
+}
+
+.info-tip > .info-tip-bubble {
+  position: fixed;
+  z-index: var(--tuyan-z-tooltip, 10100);
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: min(60dvh, calc(100dvh - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+  border: 1px solid var(--tuyan-hairline, #d9d6cc);
+  border-radius: var(--tuyan-radius-md, 12px);
+  background: var(--tuyan-surface, #fffffb);
+  color: var(--tuyan-ink-soft, #343230);
+  box-shadow: var(--tuyan-shadow-md, 0 8px 24px rgba(23, 21, 19, 0.09));
+  font-size: var(--tuyan-text-sm, 13px);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+
+/* Bridges the gap to the trigger so moving the pointer into the note keeps it open. */
+.info-tip > .info-tip-bubble::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+}
+.info-tip > .info-tip-bubble[data-side="bottom"]::before { top: -8px; }
+.info-tip > .info-tip-bubble[data-side="top"]::before { bottom: -8px; }
+
+.info-tip-title {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--tuyan-ink, #171513);
+  font-size: var(--tuyan-text-sm, 13px);
+  font-weight: 650;
+}
+
+.info-tip-line {
+  display: block;
+  margin: 6px 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .info-tip > .info-tip-button {
+    transition: background-color var(--tuyan-duration-fast, 140ms) var(--tuyan-ease, ease), color var(--tuyan-duration-fast, 140ms) var(--tuyan-ease, ease);
+  }
+
+  /* Opacity only: a transform would skew the position measurement. */
+  .info-tip > .info-tip-bubble {
+    animation: info-tip-in var(--tuyan-duration-fast, 140ms) var(--tuyan-ease, ease);
+  }
+}
+
+@keyframes info-tip-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .info-tip > .info-tip-bubble { border-color: CanvasText; }
+  .info-tip > .info-tip-button:focus-visible { outline-color: Highlight; }
+}

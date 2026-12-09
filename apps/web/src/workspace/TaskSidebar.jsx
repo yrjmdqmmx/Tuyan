@@ -31,7 +31,7 @@ const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   </div>);
 });
 
-export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, accountPending = false, user, mobile = false, page = 'workspace' }) {
+export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false, user, mobile = false, page = 'workspace' }) {
   const [resources, setResources] = useState(false);
   const { pinned, recent, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
@@ -67,7 +67,7 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
       </div>
       <nav className="tw-tasks" aria-label="创作任务">
         {pinned.length > 0 && <section><h2>置顶</h2>{rows(pinned)}</section>}
-        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && <p className="tw-muted">还没有任务</p>}</section>
+        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
       </nav>
       {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label="草稿">
         <section><h2>草稿</h2>{rows(drafts)}</section>
@@ -75,7 +75,7 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
     </div>
     <div className={mobile ? "tw-mobile-nav-footer" : "tw-sidebar-account-slot"}>
       {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />新建任务</button>}
-      <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} accountPending={accountPending} />
+      <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />
     </div>
   </aside>;
 }

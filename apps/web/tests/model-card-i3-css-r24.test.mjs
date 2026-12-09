@@ -5,10 +5,12 @@ import path from 'node:path'
 import {fileURLToPath}from'node:url'
 import {cssRules,specificity,winner}from'../../../test-support/css-cascade-r24.mjs'
 const src=fileURLToPath(new URL('../src/',import.meta.url))
-// Global styles load from main; the lazy WorkspaceRoot imports workspace.css
-// later. Expand styles.css imports in place, then follow WorkspaceRoot's CSS
-// imports in their actual order (including workspace.css's anchor reset).
-const base=cssRules(path.join(src,'styles.css'))
+// Global styles load from main and the model cards bring ModelSpecifications.css
+// with their lazy chunk; WorkspaceRoot imports workspace.css. Expand styles.css
+// imports in place, add the card sheet, then follow WorkspaceRoot's CSS imports
+// in their actual order (including workspace.css's anchor reset).
+const base=[...cssRules(path.join(src,'styles.css')),...cssRules(path.join(src,'components/ModelSpecifications.css'))]
+assert.match(fs.readFileSync(path.join(src,'components/ModelSpecifications.jsx'),'utf8'),/import '\.\/ModelSpecifications\.css'/u)
 const workspace=fs.readFileSync(path.join(src,'workspace/WorkspaceRoot.jsx'),'utf8')
 const later=[...workspace.matchAll(/import\s+['"]([^'"]+\.css)['"]/g)].flatMap(([,file])=>cssRules(path.resolve(src,'workspace',file)))
 const host=document.createElement('div')
@@ -29,7 +31,7 @@ test('R24 I3 actual shipped CSS keeps dialog and card links accented regardless 
  for(const rules of [[...base,...later],[...later,...base]])for(const state of ['','hover','focus-visible']) {
   for(const anchor of [footer,dialog]) {
    const color=winner(rules,anchor,'color',state)
-   assert.equal(color.value,'var(--accent, #267f68)');assert.equal(color.important,false)
+   assert.equal(color.value,'var(--tuyan-accent-ink, #825c0e)');assert.equal(color.important,false)
    assert.ok(color.specificity[1]>1)
    if(state==='focus-visible')assert.equal(winner(rules,anchor,'outline',state).value,'2px solid var(--accent, #267f68)')
   }

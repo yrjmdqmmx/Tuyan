@@ -1,5 +1,5 @@
 import ControlField from '../components/ControlField.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { PanelLeft, ArrowLeft, ChevronLeft, X } from 'lucide-react';
 import RatioCanvas from './RatioCanvas.jsx';
 import TaskSidebar from './TaskSidebar.jsx';
@@ -11,15 +11,18 @@ import ResultWorkspace from './ResultWorkspace.jsx';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
 import WorkspaceSearch from './WorkspaceSearch.jsx';
-import WorkspacePromptGuide from './WorkspacePromptGuide.jsx';
 import HomeTemplateCarousel from './HomeTemplateCarousel.jsx';
 import WelcomeTypewriter from './WelcomeTypewriter.jsx';
 import { currentTask, currentBranch, PATHS, currentDraft } from './workspaceState.js';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
 import { WIDE_WORKSPACE_PAGES, workspacePageId, workspacePageLabel } from './workspacePageIds.js';
 import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
 
-export default function TaskWorkspace({ plusEnabled=false, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, renderSvgEditor, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
+// Opened on demand from the composer, so it stays off the first-screen bundle.
+const WorkspacePromptGuide = lazyWithRetry(() => import('./WorkspacePromptGuide.jsx'));
+
+export default function TaskWorkspace({ plusEnabled=false, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
   const task = currentTask(state), branch = currentBranch(state);
   const nickname = user?.name?.trim();
   const [welcomeStoppedTasks, setWelcomeStoppedTasks] = useState(() => new Set());
@@ -92,6 +95,7 @@ export default function TaskWorkspace({ plusEnabled=false, navigation, state, di
   }
   const accountActions = {
     onAdmin: isAdmin ? () => { setMobileOpen(false); setPage('admin'); } : undefined,
+    onPlus: plusAccess ? () => { setMobileOpen(false); setPage('plus'); } : undefined,
     onSignIn: onSignIn && (() => { setMobileOpen(false); onSignIn(); }),
     onSignOut: onSignOut && (() => { setMobileOpen(false); onSignOut(); }),
     onAccountSettings: (renderAccount || onAccountSettings) && (() => { setMobileOpen(false); if (renderAccount) setPage('account'); else onAccountSettings(); }),
@@ -144,13 +148,13 @@ export default function TaskWorkspace({ plusEnabled=false, navigation, state, di
         {page === 'models' && <div className="tw-model-header-actions" ref={setModelHeaderTarget} />}
         {headerTools && <div className="tw-header-tools">{headerTools}</div>}
       </header>}
-      {page !== 'workspace' ? <div key={`${page}:${modelView || ""}:${modelVisit}:${pageTool || ""}`} data-settings-view={page === 'account' ? (accountSection ? 'detail' : 'index') : undefined} className={`tw-page ${WIDE_WORKSPACE_PAGES.has(page) ? 'tw-page-wide' : ''} ${page === 'account' ? 'tw-settings-page' : ''}`}><div className="tw-page-body">{page === 'models' ? renderModels?.({ management: true, headerTarget: modelHeaderTarget, initialView: modelView, onClose: () => setPage('workspace') }) : page === 'account' && renderAccount ? renderAccount({mobile,section:accountSection,onSectionChange:changeAccountSection,onOpenTask:id=>{if(state.tasks.some(t=>t.id===id&&!t.deleted)){dispatch({type:'SELECT_TASK',id});setPage('workspace');}}}) : renderPage?.(workspacePageLabel(page), () => setPage('workspace'), setPage, {pageId:page, initialTool:pageTool, navigation, tasks:state.tasks, onSelectTask:id=>selectSearchResult({taskId:id})})}</div></div>
+      {page !== 'workspace' ? <div key={`${page}:${modelView || ""}:${modelVisit}:${pageTool || ""}`} data-settings-view={page === 'account' ? (accountSection ? 'detail' : 'index') : undefined} className={`tw-page ${WIDE_WORKSPACE_PAGES.has(page) ? 'tw-page-wide' : ''} ${page === 'account' ? 'tw-settings-page' : ''}`}><div className="tw-page-body">{page === 'models' ? renderModels?.({ management: true, headerTarget: modelHeaderTarget, initialView: modelView, onClose: () => setPage('workspace') }) : page === 'account' && renderAccount ? renderAccount({mobile,section:accountSection,onSectionChange:changeAccountSection,onOpenPlus:plusAccess?()=>setPage('plus'):undefined,onOpenTask:id=>{if(state.tasks.some(t=>t.id===id&&!t.deleted)){dispatch({type:'SELECT_TASK',id});setPage('workspace');}}}) : renderPage?.(workspacePageLabel(page), () => setPage('workspace'), setPage, {pageId:page, initialTool:pageTool, navigation, tasks:state.tasks, onSelectTask:id=>selectSearchResult({taskId:id})})}</div></div>
         : task.deleted ? <div className="tw-empty-body"><p role="status">此任务由旧版本移除，内容仍保留。</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>恢复任务</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>彻底删除</button></div> : !hasStarted ? <div className="tw-empty-body"><div className="tw-welcome"><WelcomeTypewriter key={task.id} nickname={nickname} stopped={presentationOnly || welcomeStopped} paused={Boolean(panel || mobileOpen)} /></div><HomeTemplateCarousel key={task.id} mobile={mobile} stopped={presentationOnly || welcomeStopped} paused={Boolean(panel || mobileOpen)} onApply={template=>dispatch({type:'APPLY_TEMPLATE',template})}/>{currentDraft(state).settings[currentDraft(state).mode].ratio !== 'auto' && <RatioCanvas ratio={currentDraft(state).settings[currentDraft(state).mode].ratio}/>}{composer}
         </div> : <><ResultWorkspace executionProgress={executionProgress} renderRecovery={renderRecovery} userId={user?.id} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} renderSvgEditor={renderSvgEditor} onDownload={onDownload} onCloseUnaccepted={!busy ? onCloseUnaccepted : null} /><div className="tw-docked">{composer}</div></>}
     </main>
     {mobile && mobileOpen && <div inert={panel === 'search' || deletion ? true : undefined} aria-hidden={panel === 'search' || deletion ? true : undefined}><WorkspaceDialog title="任务导航" className="tw-mobile-nav-dialog" backdropClassName="tw-mobile-nav-backdrop" onClose={() => setMobileOpen(false)}>{sidebar}</WorkspaceDialog></div>}
     {panel === 'search' && <WorkspaceSearch tasks={state.tasks} searchStateRef={searchStateRef} returnFocusRef={searchTriggerRef} onClose={() => setPanel(null)} onSelect={selectSearchResult}
-      capabilities={{isAdmin, models:!!renderModels, settings:!!renderSettings && !task.deleted, account:!!(renderAccount || onAccountSettings), pages:!!renderPage, svg:!!renderSvgEditor && !task.deleted, composer:!task.deleted && !busy, optimize:!!renderOptimize && !task.activeRunId}} />}
+      capabilities={{isAdmin, plus:plusAccess, models:!!renderModels, settings:!!renderSettings && !task.deleted, account:!!(renderAccount || onAccountSettings), pages:!!renderPage, svg:!!renderSvgEditor && !task.deleted, composer:!task.deleted && !busy, optimize:!!renderOptimize && !task.activeRunId}} />}
     {deletion && <WorkspaceDialog title="彻底删除任务" returnFocusRef={deleteTriggerRef} onClose={()=>{if(!deleting)setDeletion(null);}}>
       <p>确定彻底删除“{deletion.title}”吗？</p><p>任务的草稿、执行记录、结果版本和关联恢复副本将被删除，无法恢复。其他任务共用的文件会保留，已下载或自行导出的文件不受影响。</p>
       {deleteError && <p role="alert">{deleteError}</p>}
@@ -159,6 +163,6 @@ export default function TaskWorkspace({ plusEnabled=false, navigation, state, di
     {rename && <WorkspaceDialog title="重命名任务" onClose={() => setRename(null)}><form onSubmit={e => { e.preventDefault(); dispatch({ type: 'RENAME', taskId: rename.id, title, baseTitle: rename.title }); setRename(null); }}><ControlField className="tw-field" label={<>任务名称</>}><input data-autofocus value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></ControlField><button type="submit" className="tw-primary">保存名称</button></form></WorkspaceDialog>}
     {panel === 'models' && <WorkspaceDialog title="模型配置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, onClose: () => setPanel(null), onManage: () => { setPanel(null); setPage('models'); } })}</WorkspaceDialog>}
     {panel === 'settings' && <WorkspaceDialog title="绘图设置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsSection})}</WorkspaceDialog>}
-    {panel === 'prompt-guide' && <WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} />}
+    {panel === 'prompt-guide' && <Suspense fallback={null}><WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} /></Suspense>}
   </div>;
 }

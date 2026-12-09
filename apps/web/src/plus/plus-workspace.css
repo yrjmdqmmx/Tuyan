@@ -1,0 +1,13 @@
+/* Plus controls inside the task workspace: the composer's billing source and
+   the reservation dialog. Loaded with the workspace host (both can appear on
+   any task), so it stays small; buttons reuse the workspace family. */
+.tw-plus-source { display: flex; margin: 0 0 8px; }
+.tw-plus-source select { max-width: 160px; }
+.tw-plus-confirm { display: grid; gap: 14px; }
+.tw-plus-confirm-spec { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tw-plus-confirm-spec > li { padding: 3px 10px; border: 1px solid var(--tuyan-sage-soft); border-radius: var(--tuyan-radius-pill); background: var(--tuyan-sage-wash); color: var(--tuyan-sage); font-size: var(--tuyan-text-xs); font-weight: 550; line-height: 1.6; }
+.tw-plus-confirm-credits { display: block; padding: 16px 18px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-md); background: var(--tuyan-paper-soft); color: var(--tuyan-ink); font-size: var(--tuyan-text-2xl); font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tw-plus-confirm > p { margin: 0; color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-sm); line-height: 1.7; }
+.tw-plus-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.tw-plus-confirm-actions > button { min-height: 40px; padding-inline: 16px; }
+@media (max-width: 767px) { .tw-plus-confirm-actions > button { flex: 1; min-height: 44px; } }

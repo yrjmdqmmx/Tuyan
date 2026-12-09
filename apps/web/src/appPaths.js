@@ -1,3 +1,4 @@
+/** @type {Partial<ImportMetaEnv>} */
 const META_ENV = import.meta.env || {}
 const EXTERNAL_OR_FRAGMENT = /^(?:[a-z][a-z\d+.-]*:|\/\/|#|\?)/i
 

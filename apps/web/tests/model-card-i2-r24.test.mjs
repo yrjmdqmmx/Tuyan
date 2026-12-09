@@ -17,7 +17,7 @@ afterEach(cleanup)
 test('R24 I2 all 996 Web evidence dialogs and nine notices have readable styled links and clean copy',t=>{
  t.mock.timers.enable({apis:['Date'],now:Date.parse(frozenTime)})
  const css=fs.readFileSync(new URL('../src/components/ModelSpecifications.css',import.meta.url),'utf8')
- assert.match(css,/\.tw-dialog\.model-evidence-dialog a\.model-evidence-source\s*\{[^}]*color: var\(--accent, #267f68\)/)
+ assert.match(css,/\.tw-dialog\.model-evidence-dialog a\.model-evidence-source\s*\{[^}]*color: var\(--tuyan-accent-ink, #825c0e\)/)
  assert.match(css,/\.tw-dialog\.model-evidence-dialog a\.model-evidence-source:focus-visible\s*\{[^}]*outline: 2px solid var\(--accent, #267f68\)/)
  assert.match(css,/\.tw-dialog\.model-evidence-dialog a\.model-evidence-source:hover\s*\{[^}]*text-decoration/)
  assert.match(css,/\.tw-dialog\.model-evidence-dialog a\.model-evidence-source\s*\{[^}]*white-space: normal; overflow-wrap: anywhere/)

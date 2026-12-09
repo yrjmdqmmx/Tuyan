@@ -4,6 +4,7 @@ import {forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState
 import {ArrowLeft,Check,ChevronDown,Search,X} from 'lucide-react';
 import books from '../data/journal-books.json';
 import {JOURNALS,JOURNAL_STATUS} from '../../../../packages/api/src/journal-rules.js';
+import './journal-bookshelf.css';
 
 export const JOURNAL_CATEGORIES=['综合科学','人工智能与工程','材料与化学','生命科学','经济与管理','人文与社会科学'];
 const tags=['心理学','人口学','图书情报','金融','经济学','人工智能','医学','材料科学'];

@@ -1,0 +1,312 @@
+/* Legacy job status and record cards (not part of the routed workspace). */
+.candidate-progress{
+  list-style:none;
+  padding:0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  font-size:12px}
+
+.candidate-progress li{
+  padding:6px 9px;
+  background:#f3f5f5;
+  border-radius:6px}
+
+.candidate-progress .failed{
+  background:#fff0ed;
+  color:#913c2c}
+
+.empty-state {
+  height: 100%;
+  min-height: 420px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  color: var(--muted);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.job-detail {
+  display: grid;
+  /* 单列网格必须用 minmax(0,1fr)，否则隐式 auto 列会被 nowrap 检索参考/候选图撑成 max-content，
+     导致整列内容溢出结果列右边界（右侧排版错乱）。min-width:0 让它作为 flex 子项也能收缩。 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.status-strip > span:not(.status-badge) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 9px;
+  color: var(--ink-soft);
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.status-badge.queued,
+.status-badge.running {
+  color: #77510b;
+  background: var(--accent-wash);
+}
+
+.status-badge.succeeded {
+  color: var(--sage);
+  background: #e6f0e6;
+}
+
+.status-badge.failed {
+  color: var(--danger);
+  background: #f5e4df;
+}
+
+.zip-download-button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.zip-download-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.zip-download-control {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.zip-download-status {
+  max-width: 48ch;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.logs {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  color: var(--ink-soft);
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.job-table {
+  display: grid;
+  gap: 12px;
+}
+
+.job-empty {
+  min-height: 92px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--surface-muted);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.job-record-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+
+.job-record-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.job-record-meta,
+.job-models {
+  display: grid;
+  gap: 8px;
+}
+
+.job-record-meta {
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(110px, 1fr));
+}
+
+.job-record-meta > span,
+.job-models > div {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.job-record-meta strong,
+.job-models strong,
+.job-prompts strong {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.job-record-meta span,
+.job-models span {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.job-record-meta span span,
+.job-models span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-models {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+
+.job-prompts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.job-prompts > div {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.job-prompts p {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 11px 12px;
+  color: var(--ink-soft);
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.job-record-images {
+  display: grid;
+  gap: 12px;
+}
+
+.job-record-images > strong {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.job-record-images-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.job-record-images-head strong {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.job-record-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 320px));
+  gap: 12px;
+}
+
+.job-record-images figure {
+  border-radius: 8px;
+}
+
+.job-record-images img {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--surface-muted);
+}
+
+@media (max-width: 1100px) {
+
+  .empty-state {
+    height: 320px;
+  }
+}
+
+@media (max-width: 767px) {
+
+  .job-record-meta,
+.job-models,
+.job-prompts,
+.job-record-image-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .job-record-images {
+    justify-items: stretch;
+  }
+
+  .job-record-images-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

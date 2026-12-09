@@ -91,8 +91,9 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     setPan({x:(pan.x+v.clientWidth/2-(left+right)/2)*scale,y:(pan.y+v.clientHeight/2-(top+bottom)/2)*scale});setZoom(next);setHover(null);
   }
   function cancelGesture(){
-    const g=gesture.current;gesture.current=null;setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);if(g?.type==='marquee')setSelected(g.previous);
-    if(g?.draft&&svg){const original=parseSvg(svg).root;for(const to of rendered.current?.querySelectorAll('[data-tuyan-id]')||[]){const from=findSvgNode(original,to.getAttribute('data-tuyan-id'));if(from)for(const name of ['transform','x1','y1','x2','y2','points','d']){if(from.hasAttribute(name))to.setAttribute(name,from.getAttribute(name));else to.removeAttribute(name);}}}setMeasure(n=>n+1);
+    const g=gesture.current;gesture.current=null;if(g?.frame)cancelAnimationFrame(g.frame);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);if(g?.type==='marquee')setSelected(g.previous);
+    // Frames wrote the live nodes directly; put back the committed geometry.
+    if(g?.touched&&svg){const original=parseSvg(svg).root;for(const to of rendered.current?.querySelectorAll('[data-tuyan-id]')||[]){const from=findSvgNode(original,to.getAttribute('data-tuyan-id'));if(from)for(const name of ['transform','x1','y1','x2','y2','points','d']){if(from.hasAttribute(name))to.setAttribute(name,from.getAttribute(name));else to.removeAttribute(name);}}}setMeasure(n=>n+1);
   }
   function beginTextEdit(node){
     if(current.current.readOnly||!node)return;
@@ -100,6 +101,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     const leaf=node.children.length?node.querySelector('tspan:not(:has(tspan))'):node;
     if(!leaf||leaf.children.length){onError('此文字包含复杂路径或混排，请选择一个独立文字片段。');return;}
     const id=leaf.getAttribute('data-tuyan-id');if(!id)return;
+    if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
     gesture.current=null;setSelected([id]);setTextEdit({id,value:leaf.textContent});
   }
   current.current={svg,readOnly,blocked,selected,marqueeMode,snapEnabled,panMode:usingPan,pan,zoom,mutate,transformNodes,onChange,onError};
@@ -108,11 +110,12 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     const wheel=event=>{event.preventDefault();if(gesture.current)return;const state=current.current;if(event.ctrlKey||event.metaKey){const r=view.getBoundingClientRect();zoomTo(state.zoom*Math.exp(-event.deltaY*.01),{x:event.clientX-r.left-r.width/2,y:event.clientY-r.top-r.height/2});}else setPan(p=>({x:p.x-event.deltaX,y:p.y-event.deltaY}));};
     const release=event=>{if(event.type==='blur'||event.code==='Space')setSpacePan(false);};
     view.addEventListener('wheel',wheel,{passive:false});window.addEventListener('keyup',release);window.addEventListener('blur',release);
-    return()=>{view.removeEventListener('wheel',wheel);window.removeEventListener('keyup',release);window.removeEventListener('blur',release);};
+    return()=>{if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);view.removeEventListener('wheel',wheel);window.removeEventListener('keyup',release);window.removeEventListener('blur',release);};
   },[]);
   useLayoutEffect(()=>{
     if(!host.current)return;
     const shadow=host.current.shadowRoot||host.current.attachShadow({mode:'open'});
+    if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
     shadow.replaceChildren();rendered.current=null;gesture.current=null;setHover(null);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);
     if(!svg){parsed.current=null;return;}
     try {
@@ -252,12 +255,67 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       if(mutate(root=>findSvgNode(root,selected[0]).setAttribute('d',serializeEditablePath(next)),true))setPathSelection({subpath:part,index:operation==='add'?index+1:Math.min(index,next.subpaths[part].nodes.length-1)});
     });
   }
+  // Geometry drags never serialize the document while the pointer moves:
+  // pointermove keeps only the latest pointer, one animation frame computes
+  // the new attribute values and writes them onto the live nodes, overlay,
+  // snap lines and hints, and pointerup turns the final values into a single
+  // clean draft. `write` is the same edit for the live and the parsed document.
   function finishGesture(event){
-    const g=gesture.current;gesture.current=null;setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);
+    const g=gesture.current;
+    if(g?.frame){cancelAnimationFrame(g.frame);g.frame=0;applyGesture(g,g.pending);}
+    gesture.current=null;setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);
     if(viewport.current?.hasPointerCapture(event.pointerId))viewport.current.releasePointerCapture(event.pointerId);
     if(g?.type==='marquee'){if(!g.moved)setSelected(g.base);return;}
-    if(g?.draft && !current.current.readOnly&&g.source===current.current.svg){safe(()=>{assertSvgEditable(rendered.current,g.type==='guide'?[]:g.ids||(g.id?[g.id]:selected));current.current.onChange(g.draft);});}
+    if(g?.write && !current.current.readOnly&&g.source===current.current.svg){safe(()=>{assertSvgEditable(rendered.current,g.type==='guide'?[]:g.ids||(g.id?[g.id]:selected));current.current.onChange(changeSvg(g.source,g.write));});}
     else if(g?.moved)setMeasure(n=>n+1);
+  }
+  function applyGesture(g,p){
+    const state=current.current;
+    if(!p||gesture.current&&gesture.current!==g)return;
+    if(g.type==='guide'){
+      if(state.readOnly)return;const point=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse),position=Number((g.guide.position+point[g.guide.axis]-g.start[g.guide.axis]).toFixed(3));
+      // Guides preview as an overlay; the document attribute is written once on release.
+      g.moved=true;setGuidePreview({...g.guide,position});g.write=root=>writeSvgGuides(root,readSvgGuides(root).map(item=>item.id===g.guide.id?{...item,position}:item));return;
+    }
+    if(state.readOnly||state.blocked)return;
+    safe(()=>{
+      let write;
+      const transforms=matrix=>{const values=g.transforms.map(({id,parent,local})=>[id,matrixString(parent.inverse().multiply(matrix).multiply(local))]);return root=>values.forEach(([id,value])=>findSvgNode(root,id).setAttribute('transform',value));};
+      if(g.type==='move'){
+        const start=new DOMPoint(g.start.x,g.start.y).matrixTransform(g.inverse),end=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse);
+        // Calculate against original matrices, not last frame's temporary render.
+        if(!g.transforms){const root=rendered.current,nodes=topSelection(root,g.ids);g.transforms=nodes.map(n=>({id:n.getAttribute('data-tuyan-id'),parent:elementMatrix(n.parentElement,root),local:elementMatrix(n,root)}));g.box=union(nodes.map(n=>bounds(n,root)));Object.assign(g,snapContext(g.ids));}
+        let delta={x:end.x-start.x,y:end.y-start.y};
+        if(state.snapEnabled&&!p.altKey){delta=snapTranslation(g.box,delta,g.references,g.guides,g.threshold);setSnapLines(delta.lines);}else setSnapLines([]);
+        write=transforms(new DOMMatrix().translate(delta.x,delta.y));
+      } else if(g.type==='path-point'){
+        const point0=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse);let point={x:g.origin.x+point0.x-g.start.x,y:g.origin.y+point0.y-g.start.y};
+        // Control handles stay free; only anchors use the existing alignment toggle.
+        if(!g.selection.control&&state.snapEnabled&&!p.altKey){point=snapPoint(point,g.references,g.guides,g.threshold);setSnapLines(point.lines);}else setSnapLines([]);
+        const local=new DOMPoint(point.x,point.y).matrixTransform(g.worldToLocal),next=movePathPoint(g.model,g.selection,local),d=serializeEditablePath(next);
+        write=root=>findSvgNode(root,g.id).setAttribute('d',d);setPathPreview(next);setGestureHint(g.selection.control?'控制柄':'节点');
+      } else if(g.type==='arc-parameter'){
+        const part=g.model.subpaths[g.subpath],point=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse);
+        const changes=dragArcParameter(part.nodes[g.index],part.nodes[(g.index+1)%part.nodes.length],part.segments[g.index],g.kind,g.start,point,p.shiftKey);
+        const next=updatePathArc(g.model,g.subpath,g.index,changes),d=serializeEditablePath(next);
+        write=root=>findSvgNode(root,g.id).setAttribute('d',d);setPathPreview(next);
+        setGestureHint(g.kind==='rotation'?`${changes.rotation.toFixed(1)}°${changes.limited?' · 半径随固定端点修正':''}`:`${g.kind==='rx'?'半径 X':'半径 Y'} ${(g.kind==='rx'?changes.rx:changes.ry).toFixed(2)}${changes.limited?' · 已达固定端点下限':''}`);
+      } else if(g.type==='endpoint'){
+        const point0=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse);let point={x:g.origin.x+point0.x-g.start.x,y:g.origin.y+point0.y-g.start.y};
+        if(state.snapEnabled&&!p.altKey){point=snapPoint(point,g.references,g.guides,g.threshold);setSnapLines(point.lines);}else setSnapLines([]);
+        const local=new DOMPoint(point.x,point.y).matrixTransform(g.worldToLocal),values=[...g.points];values[g.index*2]=local.x;values[g.index*2+1]=local.y;
+        write=root=>setArrowPoints(findSvgNode(root,g.id),values);
+      } else if(g.type==='scale'){
+        const point0=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse),point={x:point0.x-g.start.x+g.origin.x,y:point0.y-g.start.y+g.origin.y},uniform=p.shiftKey||g.uniform;
+        const r=state.snapEnabled&&!p.altKey?snapResize(g.box,g.handle,point,uniform,g.references,g.guides,g.threshold):resizeFromHandle(g.box,g.handle,point,uniform);setSnapLines(r.lines||[]);
+        write=transforms(new DOMMatrix().translate(r.x,r.y).scale(r.sx,r.sy).translate(-r.x,-r.y));setGestureHint(`${Math.round(g.box.width*r.sx)} × ${Math.round(g.box.height*r.sy)}`);
+      } else if(g.type==='rotate'){
+        const point=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse),angle=rotationDelta(g.start,point,g.centre,p.shiftKey);
+        write=transforms(new DOMMatrix().translate(g.centre.x,g.centre.y).rotate(angle).translate(-g.centre.x,-g.centre.y));setGestureHint(`${Math.round(angle)}°`);
+      }
+      if(!write)return;
+      g.moved=true;g.touched=true;write(rendered.current);g.write=write;refreshOverlay();
+    });
   }
   function moveGesture(event){
     const g=gesture.current;if(!g)return;
@@ -269,50 +327,14 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       const box=rectangleBetween(new DOMPoint(g.start.x,g.start.y).matrixTransform(g.inverse),new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse));
       safe(()=>setSelected([...new Set([...g.base,...marqueeSelection(rendered.current,box,n=>bounds(n,rendered.current))]) ]));return;
     }
-    if(g.type==='guide'){
-      if(state.readOnly)return;const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse),position=Number((g.guide.position+p[g.guide.axis]-g.start[g.guide.axis]).toFixed(3));
-      g.moved=true;setGuidePreview({...g.guide,position});g.draft=changeSvg(g.source,root=>writeSvgGuides(root,readSvgGuides(root).map(item=>item.id===g.guide.id?{...item,position}:item)));return;
-    }
-    if(state.readOnly||state.blocked)return;
-    if(['scale','endpoint','path-point','arc-parameter'].includes(g.type)&&!g.moved&&Math.hypot(event.clientX-g.clientStart.x,event.clientY-g.clientStart.y)<3)return;
-    safe(()=>{
-      if(g.type==='move'){
-        const start=new DOMPoint(g.start.x,g.start.y).matrixTransform(g.inverse),end=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse);
-        if(Math.hypot(event.clientX-g.start.x,event.clientY-g.start.y)<3&&!g.moved)return;
-        if(!g.moved)viewport.current.setPointerCapture(event.pointerId);
-        g.moved=true;
-        // Calculate against original matrices, not last frame's temporary render.
-        if(!g.transforms){const root=rendered.current,nodes=topSelection(root,g.ids);g.transforms=nodes.map(n=>({id:n.getAttribute('data-tuyan-id'),parent:elementMatrix(n.parentElement,root),local:elementMatrix(n,root)}));g.box=union(nodes.map(n=>bounds(n,root)));Object.assign(g,snapContext(g.ids));}
-        let delta={x:end.x-start.x,y:end.y-start.y};
-        if(state.snapEnabled&&!event.altKey){delta=snapTranslation(g.box,delta,g.references,g.guides,g.threshold);setSnapLines(delta.lines);}else setSnapLines([]);
-        g.draft=changeSvg(g.source,root=>g.transforms.forEach(({id,parent,local})=>findSvgNode(root,id).setAttribute('transform',matrixString(parent.inverse().multiply(new DOMMatrix().translate(delta.x,delta.y)).multiply(local)))));
-      } else if(g.type==='path-point'){
-        const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse);let point={x:g.origin.x+p.x-g.start.x,y:g.origin.y+p.y-g.start.y};
-        // Control handles stay free; only anchors use the existing alignment toggle.
-        if(!g.selection.control&&state.snapEnabled&&!event.altKey){point=snapPoint(point,g.references,g.guides,g.threshold);setSnapLines(point.lines);}else setSnapLines([]);
-        const local=new DOMPoint(point.x,point.y).matrixTransform(g.worldToLocal),next=movePathPoint(g.model,g.selection,local);
-        g.draft=changeSvg(g.source,root=>findSvgNode(root,g.id).setAttribute('d',serializeEditablePath(next)));setPathPreview(next);g.moved=true;setGestureHint(g.selection.control?'控制柄':'节点');
-      } else if(g.type==='arc-parameter'){
-        const part=g.model.subpaths[g.subpath],point=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse);
-        const changes=dragArcParameter(part.nodes[g.index],part.nodes[(g.index+1)%part.nodes.length],part.segments[g.index],g.kind,g.start,point,event.shiftKey);
-        const next=updatePathArc(g.model,g.subpath,g.index,changes);
-        g.draft=changeSvg(g.source,root=>findSvgNode(root,g.id).setAttribute('d',serializeEditablePath(next)));setPathPreview(next);g.moved=true;
-        setGestureHint(g.kind==='rotation'?`${changes.rotation.toFixed(1)}°${changes.limited?' · 半径随固定端点修正':''}`:`${g.kind==='rx'?'半径 X':'半径 Y'} ${(g.kind==='rx'?changes.rx:changes.ry).toFixed(2)}${changes.limited?' · 已达固定端点下限':''}`);
-      } else if(g.type==='endpoint'){
-        const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse);let point={x:g.origin.x+p.x-g.start.x,y:g.origin.y+p.y-g.start.y};
-        if(state.snapEnabled&&!event.altKey){point=snapPoint(point,g.references,g.guides,g.threshold);setSnapLines(point.lines);}else setSnapLines([]);
-        const local=new DOMPoint(point.x,point.y).matrixTransform(g.worldToLocal),values=[...g.points];values[g.index*2]=local.x;values[g.index*2+1]=local.y;
-        g.draft=changeSvg(g.source,root=>setArrowPoints(findSvgNode(root,g.id),values));g.moved=true;
-      } else if(g.type==='scale'){
-        const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse),point={x:p.x-g.start.x+g.origin.x,y:p.y-g.start.y+g.origin.y},uniform=event.shiftKey||g.uniform;
-        const r=state.snapEnabled&&!event.altKey?snapResize(g.box,g.handle,point,uniform,g.references,g.guides,g.threshold):resizeFromHandle(g.box,g.handle,point,uniform);setSnapLines(r.lines||[]);
-        g.draft=changeSvg(g.source,root=>g.transforms.forEach(({id,parent,local})=>findSvgNode(root,id).setAttribute('transform',matrixString(parent.inverse().multiply(new DOMMatrix().translate(r.x,r.y).scale(r.sx,r.sy).translate(-r.x,-r.y)).multiply(local)))));g.moved=true;setGestureHint(`${Math.round(g.box.width*r.sx)} × ${Math.round(g.box.height*r.sy)}`);
-      } else if(g.type==='rotate'){
-        const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse),angle=rotationDelta(g.start,p,g.centre,event.shiftKey);
-        g.draft=changeSvg(g.source,root=>g.transforms.forEach(({id,parent,local})=>findSvgNode(root,id).setAttribute('transform',matrixString(parent.inverse().multiply(new DOMMatrix().translate(g.centre.x,g.centre.y).rotate(angle).translate(-g.centre.x,-g.centre.y)).multiply(local)))));g.moved=true;setGestureHint(`${Math.round(angle)}°`);
-      }
-      if(g.draft){const {root}=parseSvg(g.draft);for(const id of current.current.selected){const from=findSvgNode(root,id),to=findSvgNode(rendered.current,id);if(from&&to){for(const key of ['transform','x1','y1','x2','y2','points','d'])if(from.hasAttribute(key))to.setAttribute(key,from.getAttribute(key));}}refreshOverlay();}
-    });
+    if(g.type==='guide'?state.readOnly:state.readOnly||state.blocked)return;
+    if(g.type==='move'){
+      if(Math.hypot(event.clientX-g.start.x,event.clientY-g.start.y)<3&&!g.moved)return;
+      if(!g.moved)safe(()=>viewport.current.setPointerCapture(event.pointerId));
+      g.moved=true;
+    } else if(['scale','endpoint','path-point','arc-parameter'].includes(g.type)&&!g.moved&&Math.hypot(event.clientX-g.clientStart.x,event.clientY-g.clientStart.y)<3)return;
+    g.moved=true;g.pending={clientX:event.clientX,clientY:event.clientY,altKey:event.altKey,shiftKey:event.shiftKey};
+    if(!g.frame)g.frame=requestAnimationFrame(()=>{g.frame=0;if(gesture.current===g)applyGesture(g,g.pending);});
   }
   function align(axis,mode){
     if(!geometry())return;

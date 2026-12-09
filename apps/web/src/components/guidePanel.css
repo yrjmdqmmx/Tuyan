@@ -2,18 +2,18 @@
   max-width:1140px;
   margin:0 auto;
   padding:28px 24px 72px;
-  color:#26362f;
+  color:var(--tuyan-ink-soft);
   line-height:1.8}
 .tuyan-guide-header{
   padding:26px 0 36px;
-  border-bottom:1px solid #dae2dc}
+  border-bottom:1px solid var(--tuyan-workspace-border)}
 .tuyan-guide-eyebrow{
   display:flex;
   align-items:center;
   gap:8px;
   font-size:13px;
   letter-spacing:.05em;
-  color:#607066;
+  color:var(--tuyan-ink-muted);
   margin:0 0 15px}
 .tuyan-guide-header h2{
   font-size:clamp(26px,4vw,40px);
@@ -22,7 +22,7 @@
   margin:0 0 16px}
 .tuyan-guide-header>p:not(.tuyan-guide-eyebrow){
   max-width:660px;
-  color:#657069}
+  color:var(--tuyan-ink-muted)}
 .tuyan-guide-header button{
   display:inline-flex;
   align-items:center;
@@ -30,7 +30,7 @@
   border:0;
   border-radius:8px;
   padding:10px 18px;
-  background:#365e48;
+  background:var(--tuyan-sage);
   color:white;
   font:inherit;
   cursor:pointer;
@@ -51,7 +51,7 @@
   overflow:auto}
 .tuyan-guide-toc>strong{
   font-size:12px;
-  color:#6d7b73;
+  color:var(--tuyan-ink-muted);
   padding:0 10px 10px}
 .tuyan-guide-toc a{
   display:flex;
@@ -59,16 +59,16 @@
   gap:10px;
   padding:8px 10px;
   border-radius:6px;
-  color:#4d5d53;
+  color:var(--tuyan-sage);
   text-decoration:none;
   line-height:1.55}
 .tuyan-guide-toc a span{
-  font-size:11px;
-  color:#89978d;
+  font-size:12px;
+  color:var(--tuyan-ink-muted);
   font-variant-numeric:tabular-nums}
 .tuyan-guide-toc a:hover,.tuyan-guide-toc a:focus-visible{
-  background:#eaf0eb;
-  color:#234c35}
+  background:var(--tuyan-workspace-hover);
+  color:var(--tuyan-sage-hover)}
 .tuyan-guide-content{
   min-width:0;
   font-size:14px}
@@ -76,7 +76,7 @@
   scroll-margin-top:24px;
   padding-bottom:30px;
   margin-bottom:32px;
-  border-bottom:1px solid #e0e6e1}
+  border-bottom:1px solid var(--tuyan-workspace-border)}
 .tuyan-guide-content h3{
   font-size:23px;
   line-height:1.4;
@@ -94,13 +94,13 @@
   margin:9px 0}
 .tuyan-guide-example,.tuyan-guide-callout{
   padding:17px 20px;
-  border-left:3px solid #77957e;
-  background:#f0f5ef;
+  border-left:3px solid var(--tuyan-sage);
+  background:var(--tuyan-surface-muted);
   border-radius:0 8px 8px 0;
   margin:20px 0;
   font-size:13px}
 .tuyan-guide-example strong{
-  color:#375840}
+  color:var(--tuyan-success-ink)}
 .tuyan-guide-example p{
   margin:7px 0 0}
 .tuyan-guide-table{
@@ -113,31 +113,31 @@
   font-size:13px}
 .tuyan-guide-table th,.tuyan-guide-table td{
   padding:12px 14px;
-  border-bottom:1px solid #dce3de;
+  border-bottom:1px solid var(--tuyan-workspace-border);
   vertical-align:top}
 .tuyan-guide-table thead th{
-  background:#f0f3ef;
-  color:#526255}
+  background:var(--tuyan-paper);
+  color:var(--tuyan-sage)}
 .tuyan-guide-table tbody th{
   width:105px;
   min-width:90px}
 .tuyan-guide-sequence{
   padding:14px 16px;
-  background:#f5f3ed;
+  background:var(--tuyan-surface-muted);
   border-radius:8px;
   font-size:13px;
-  color:#63563c}
+  color:var(--tuyan-warning-ink)}
 .tuyan-guide-runtime{
   display:grid;
   grid-template-columns:85px minmax(0,1fr);
   gap:6px 14px;
-  background:#f6f7f5;
+  background:var(--tuyan-paper-soft);
   padding:16px;
   font-size:12px}
 .tuyan-guide-runtime div{
   display:contents}
 .tuyan-guide-runtime dt{
-  color:#7a827c}
+  color:var(--tuyan-ink-muted)}
 .tuyan-guide-runtime dd{
   margin:0;
   overflow-wrap:anywhere}
@@ -145,12 +145,12 @@
   padding:8px 0;
   border:0;
   background:none;
-  color:#375d43;
+  color:var(--tuyan-success-ink);
   text-decoration:underline;
   font:inherit;
   cursor:pointer}
 .tuyan-guide a:focus-visible,.tuyan-guide button:focus-visible{
-  outline:2px solid #496e55;
+  outline:2px solid var(--tuyan-sage);
   outline-offset:3px}
 @media(max-width:767px){
 .tuyan-guide{
@@ -165,15 +165,19 @@
   position:static;
   grid-template-columns:repeat(2,minmax(0,1fr));
   padding:12px;
-  background:#f5f7f3;
+  background:var(--tuyan-paper-soft);
   border-radius:10px;
   max-height:none}
 .tuyan-guide-toc>strong{
   grid-column:1/-1}
 .tuyan-guide-toc a{
+  align-items:center;
+  min-height:44px;
   font-size:12px;
   padding:7px 5px;
   gap:6px}
+.tuyan-guide-contact{
+  min-height:44px}
 .tuyan-guide-content h3{
   font-size:21px}
 .tuyan-guide-content section{

@@ -18,6 +18,7 @@ import BenchmarkPareto from './BenchmarkPareto.jsx'
 import BenchmarkRankingFilters from './BenchmarkRankingFilters.jsx'
 import { benchmarkRecordKey, benchmarkDeveloperName, matchesBenchmarkModel } from './benchmarkDevelopers.js'
 import { useBenchmarkLocale } from './BenchmarkLocale.jsx'
+import './benchmark.css'
 
 export { BenchmarkEvidenceImage, BenchmarkPromptSubmissionForm }
 

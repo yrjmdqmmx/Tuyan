@@ -1,8 +1,14 @@
 import { ECOSYSTEM_TOOLS } from '../ecosystem/catalog.js';
 import { PATHS, isFormalTask, taskHasContent } from './workspaceState.js';
 
+/**
+ * @typedef {{ page?: string, view?: string, tool?: string, path?: string, panel?: string, section?: string, composer?: string }} SearchTarget
+ * @typedef {{ id: string, name: string, group: string, description: string, aliases: string[], keywords: string[], admin?: boolean, target: SearchTarget }} SearchEntry
+ */
+
 // Navigation only. Never put execution, creation, import, or save callbacks here.
 // ResourceLinks uses the same page list so navigation and search cannot drift.
+/** @type {SearchEntry[]} */
 export const RESOURCE_ENTRIES = [
   { id:'guide', name:'使用教程', group:'功能', description:'了解绘图、材料、模型和结果操作', aliases:['帮助','指南','新手入门','教程','help'], keywords:['怎么用','说明','操作流程'] },
   { id:'agents', name:'智能体接入', group:'工具', description:'查看 MCP 与技能的接入说明', aliases:['MCP','Agent','AI 接入','Skills','技能'], keywords:['接口','自动化','Claude','Codex','ChatGPT'] },
@@ -12,6 +18,7 @@ export const RESOURCE_ENTRIES = [
   { id:'changelog', name:'更新日志', group:'功能', description:'查看版本变化与更新说明', aliases:['版本记录','更新记录','changelog'], keywords:['发布','版本','新功能'] },
 ].map(({ page, ...entry }) => ({ ...entry, target:{page:page || entry.id} }));
 
+/** @type {SearchEntry[]} */
 export const SEARCH_ENTRIES = [
   { id:'png', name:'图像创作', group:'功能', description:'进入当前任务的图像创作页面', aliases:['生成图像','画图','AI 绘图','PNG','生图'], keywords:['科研绘图','文生图','位图'], target:{path:'png'} },
   { id:'svg', name:'矢量绘图', group:'工具', description:'进入当前任务的矢量绘图与手工编辑页面', aliases:['SVG','矢量图','SVG 编辑器','手工编辑'], keywords:['矢量编辑','画布','图形编辑'], target:{path:'svg'} },
@@ -30,6 +37,7 @@ export const SEARCH_ENTRIES = [
   { id:'research-ecosystem', name:'他山科研生态', group:'功能', description:'浏览他山收录的科研可视化工具', aliases:['他山','科研生态','科研工具','Tashan'], keywords:['数据可视化','图表','三维','数据探索'], target:{page:'ecosystem'} },
   ...ECOSYSTEM_TOOLS.map(tool => ({id:`ecosystem-${tool.id}`, name:tool.name, group:'工具', description:`${tool.engine} · ${tool.description}`, aliases:tool.aliases, keywords:tool.keywords, target:{page:'ecosystem',tool:tool.id}})),
   ...RESOURCE_ENTRIES,
+  { id:'plus', name:'Plus 套餐', group:'功能', description:'查看 Plus 方案、积分与会员周期', aliases:['订阅','会员','积分','Plus','套餐'], keywords:['定价','价格','退款','积分记录'], admin:true, target:{page:'plus'} },
   { id:'admin', name:'站长页', group:'功能', description:'打开站长管理后台', aliases:['管理后台','站长后台','admin'], keywords:['运营','管理'], admin:true, target:{page:'admin'} },
   { id:'community-review', name:'社区评估题审核', group:'功能', description:'打开社区评估题审核页面', aliases:['评估题审核','社区审核'], keywords:['评测','审核'], admin:true, target:{page:'prompt-review'} },
 ];
@@ -38,9 +46,10 @@ const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCa
 const terms = query => String(query).normalize('NFKC').trim().split(/\s+/).map(normalize).filter(Boolean);
 const indexes = SEARCH_ENTRIES.map(entry => ({entry, name:normalize(entry.name), aliases:entry.aliases.map(normalize), text:normalize([entry.name,entry.description,...entry.aliases,...entry.keywords].join(' '))}));
 
-export function searchDestinations(query, {isAdmin = false, models = true, settings = true, account = true, pages = true, svg = true, composer = true, optimize = true} = {}) {
+export function searchDestinations(query, {isAdmin = false, plus = isAdmin, models = true, settings = true, account = true, pages = true, svg = true, composer = true, optimize = true} = {}) {
   const words = terms(query), exact = normalize(query);
   return indexes.filter(({entry,text}) => (!entry.admin || isAdmin)
+    && (entry.target.page === 'plus' ? isAdmin && plus : true)
     && (entry.target.page === 'models' || entry.target.panel === 'models' ? models : true)
     && (entry.target.panel === 'settings' ? settings : true)
     && (entry.target.page === 'account' ? account : true)

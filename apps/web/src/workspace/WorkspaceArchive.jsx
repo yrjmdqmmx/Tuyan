@@ -1,6 +1,8 @@
 import {useState} from 'react';
+import {Download, Loader2} from 'lucide-react';
 import {API_BASE_DEFAULT} from '../config.js';
 import {workspaceVersionDataUrl} from './workspaceResultAsset.js';
+import './workspaceArchive.css';
 export default function WorkspaceArchive({task,userId}){
  const [busy,setBusy]=useState(false),[status,setStatus]=useState('');
  const versions=Object.values(task.branches).flatMap(branch=>branch.groups.flatMap(group=>group.candidates.flatMap(candidate=>candidate.versions)));
@@ -19,5 +21,5 @@ export default function WorkspaceArchive({task,userId}){
    const url=URL.createObjectURL(await zip.generateAsync({type:'blob'})),a=document.createElement('a');a.href=url;a.download=`Tuyan-${task.id}-versions.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus(`已打包 ${versions.length-failed.length} 个版本${failed.length?`，${failed.length} 个文件读取失败，请查看归档说明`:''}。`);
   }catch(error){setStatus(error.message);}finally{setBusy(false);}
  }
- return versions.length>0&&<div className="tw-archive-download"><button type="button" onClick={download} disabled={busy}>{busy?'正在打包…':'下载此任务全部版本'}</button>{status&&<p role="status">{status}</p>}</div>;
+ return versions.length>0&&<div className="tw-archive-download"><button type="button" onClick={download} disabled={busy} aria-busy={busy||undefined}>{busy?<Loader2 className="spin" size={16} aria-hidden="true"/>:<Download size={16} aria-hidden="true"/>}{busy?'正在打包…':'下载此任务全部版本'}</button>{status&&<p role="status">{status}</p>}</div>;
 }

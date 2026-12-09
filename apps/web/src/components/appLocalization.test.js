@@ -8,7 +8,7 @@ import { AppLocaleProvider, BenchmarkLocaleProvider, useAppLocale } from './Benc
 import { APP_LANGUAGE_KEY, BENCHMARK_LANGUAGE_KEY, benchmarkText, loadLocaleMessages, readBenchmarkLocale } from './benchmarkLocale.js'
 import LanguageSwitch from './LanguageSwitch.jsx'
 import WorkbenchHeader from './WorkbenchHeader.jsx'
-import { ChangelogPage } from './ChangelogRoot.jsx'
+import { ChangelogPage } from './ChangelogPage.jsx'
 
 const h = React.createElement
 const data = JSON.parse(fs.readFileSync(new URL('../data/changelog.json', import.meta.url)))

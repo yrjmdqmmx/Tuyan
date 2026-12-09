@@ -1,8 +1,10 @@
+import AccessibleDialog from './AccessibleDialog.jsx';
 import ControlField from './ControlField.jsx';
 import { useAppLocale } from './BenchmarkLocale.jsx'
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, MessageSquare, Send, X } from 'lucide-react';
 import { formatErrorMessage } from '../utils';
+import './toolDialogs.css';
 
 const FEEDBACK_CATEGORIES = [
   ['bug', '问题反馈'],
@@ -16,21 +18,10 @@ export default function FeedbackDialog({ open, isSubmitting, error, success, onC
   const [category, setCategory] = useState('experience');
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
-  const closeButtonRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const previous = document.activeElement;
-    closeButtonRef.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !isSubmitting) onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      previous?.focus?.();
-    };
-  }, [isSubmitting, onClose, open]);
+  // A submission in flight keeps the dialog open (Escape and backdrop).
+  const submittingRef = useRef(false);
+  submittingRef.current = isSubmitting;
+  const requestClose = () => { if (!submittingRef.current) onClose(); };
 
   if (!open) return null;
 
@@ -44,17 +35,13 @@ export default function FeedbackDialog({ open, isSubmitting, error, success, onC
   const canSubmit = messageLength >= 1 && messageLength <= 2000 && !isSubmitting;
 
   return (
-    <div className="feedback-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !isSubmitting && onClose()}>
-      <section className="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+    <AccessibleDialog open={open} onClose={requestClose} labelledBy="feedback-title" className="feedback-dialog" backdropClassName="feedback-dialog-backdrop">
         <div className="feedback-dialog-head">
           <div className="section-head">
             <MessageSquare size={20} />
-            <div>
-              <h2 id="feedback-title">{t("意见反馈")}</h2>
-              <p>{t("告诉我们哪里需要修复或改进。")}</p>
-            </div>
+            <h2 id="feedback-title">{t("意见反馈")}</h2>
           </div>
-          <button ref={closeButtonRef} type="button" className="feedback-close-button" onClick={onClose} aria-label={t("关闭意见反馈")} disabled={isSubmitting}>
+          <button type="button" className="feedback-close-button" onClick={requestClose} aria-label={t("关闭意见反馈")} disabled={isSubmitting} data-autofocus>
             <X size={18} />
           </button>
         </div>
@@ -94,7 +81,6 @@ export default function FeedbackDialog({ open, isSubmitting, error, success, onC
           {success ? <div className="success-line"><CheckCircle2 size={16} />{t(" 反馈已提交，感谢你的意见。")}</div> : null}
           {error ? <div className="error-line"><AlertTriangle size={16} /> {formatErrorMessage(error)}</div> : null}
         </form>
-      </section>
-    </div>
+    </AccessibleDialog>
   );
 }

@@ -26,7 +26,7 @@ function rule(file, selector) {
   return found;
 }
 const base = () => rule('styles.css', '.field :is(span, label)');
-const role = () => rule('styles.css', '.universal-role .field :is(span, label), .universal-role .control-field > label');
+const role = () => rule('components/universalApi.css', '.universal-role .field :is(span, label), .universal-role .control-field > label');
 const connection = () => rule('workspace/workspaceModels.css', '.tw-connection-fields > :is(label, .control-field) > :is(span, label)');
 const directConnection = () => rule('workspace/workspace.css', '.tw-connection-form>:is(label, .control-field)>:is(span,label)');
 
@@ -38,9 +38,16 @@ function field(menu, className = 'field', captionClass = '') {
     ? h(MenuSelect, null, h('option', { value: 'a' }, '甲'))
     : h('input')));
 }
+function resolveToken(value) {
+  const match = value.match(/^var\((--[\w-]+)\)$/);
+  if (!match) return value;
+  const tokensCss = fs.readFileSync(new URL('../../../packages/design-tokens/src/tokens.css', import.meta.url), 'utf8');
+  const found = tokensCss.match(new RegExp(`${match[1]}\\s*:\\s*([^;]+);`));
+  return found ? found[1].trim() : value;
+}
 function computed(markup, css) {
   // Resolve this source token explicitly: JSDOM does not resolve CSS var().
-  const inkSoft = rule('styles.css', ':root').style.getPropertyValue('--ink-soft').trim();
+  const inkSoft = resolveToken(rule('styles.css', ':root').style.getPropertyValue('--ink-soft').trim());
   const dom = new JSDOM(`<style>body{color:#202322;font-size:14px;font-weight:400}${css.replaceAll('var(--ink-soft)', inkSoft)}</style>${markup}`);
   try {
     const caption = dom.window.document.querySelector('.control-field-label, [data-before]');
@@ -77,7 +84,7 @@ test('universal model-config label and menu captions retain the 12px role overri
 });
 
 test('universal size captions outside .field keep the existing 12px label coverage', () => {
-  const size = rule('styles.css', '.universal-size-row :is(label, .control-field)');
+  const size = rule('components/universalApi.css', '.universal-size-row :is(label, .control-field)');
   declarations(size, { 'font-size': '11px', 'min-width': '0px' });
   const wrap = inner => `<fieldset class="universal-role"><div class="universal-size-row">${inner}</div></fieldset>`;
   const before = computed(wrap('<div class="control-field"><label data-before>标题</label><input></div>'),
@@ -113,7 +120,7 @@ test('direct connection-form heading compatibility keeps the original 8px gap', 
 });
 
 test('ordinary preset retains its caption class and typography after canonical class merging', () => {
-  const preset = rule('styles.css', '.model-picker-label');
+  const preset = rule('components/modelPicker.css', '.model-picker-label');
   declarations(preset, { 'font-size': '12px', 'font-weight': '760', color: 'var(--ink-soft)' });
   const before = computed('<div class="tw-field"><span data-before class="model-picker-label">普通预设</span></div>', preset.cssText);
   const after = computed(field(true, 'tw-field', 'model-picker-label'), preset.cssText);

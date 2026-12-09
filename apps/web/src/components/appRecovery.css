@@ -7,17 +7,19 @@
   min-height: 40vh;
   height: 100%;
   padding: 24px 16px;
-  color: var(--muted, #68706d);
+  color: var(--muted, var(--tuyan-ink-muted));
   font-size: 14px;
 }
 .app-route-spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--hairline, #d9d6cc);
-  border-top-color: var(--sage, #315f51);
+  border: 2px solid var(--hairline, var(--tuyan-hairline));
+  border-top-color: var(--sage, var(--tuyan-sage));
   border-radius: 50%;
   animation: app-route-spin .8s linear infinite;
 }
+/* Placeholder while the lazily loaded login panel arrives inside its dialog. */
+.app-auth-loading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:280px;color:var(--tuyan-ink-muted,var(--tuyan-ink-muted))}
 @keyframes app-route-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .app-route-spinner { animation-duration: 2.4s; } }
 
@@ -26,27 +28,60 @@
   max-width: 420px;
   margin: 12vh auto 0;
   padding: 28px 24px;
-  border: 1px solid var(--hairline, #d9d6cc);
+  border: 1px solid var(--hairline, var(--tuyan-hairline));
   border-radius: var(--radius-panel, 14px);
-  background: var(--surface, #fffffb);
-  color: var(--ink, #171513);
+  background: var(--surface, var(--tuyan-surface));
+  color: var(--ink, var(--tuyan-ink));
   text-align: center;
 }
 .app-error.is-inline { margin: 24px auto; }
 .app-error h2 { margin: 0 0 8px; font-size: 18px; }
-.app-error p { margin: 0 0 20px; color: var(--muted, #68706d); font-size: 14px; line-height: 1.6; }
+.app-error p { margin: 0 0 20px; color: var(--muted, var(--tuyan-ink-muted)); font-size: 14px; line-height: 1.6; }
 .app-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .app-error-actions button {
   min-height: 38px;
   padding: 0 16px;
-  border: 1px solid var(--hairline-strong, #c8c2b6);
+  border: 1px solid var(--hairline-strong, var(--tuyan-hairline-strong));
   border-radius: var(--radius-control, 9px);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.app-error-actions .app-error-primary { border-color: var(--ink, #171513); background: var(--ink, #171513); color: var(--surface, #fffffb); }
+.app-error-actions .app-error-primary { border-color: var(--ink, var(--tuyan-ink)); background: var(--ink, var(--tuyan-ink)); color: var(--surface, var(--tuyan-surface)); }
 .app-error-actions button:disabled { opacity: .6; cursor: default; }
-.app-error-actions button:focus-visible { outline: 2px solid var(--accent, #b98518); outline-offset: 2px; }
+.app-error-actions button:focus-visible { outline: 2px solid var(--accent, var(--tuyan-sage)); outline-offset: 2px; }
 @media (max-width: 480px) { .app-error { margin: 8vh 16px 0; } }
+
+/* First-screen workbench outline shared by every loading stage (see
+   WorkspaceSkeleton.jsx): sidebar, top bar and empty composer, so the real
+   workspace replaces it without a layout jump. Kept compact: it ships on
+   both first-screen critical paths. */
+.app-workspace-skeleton{--sk:var(--tuyan-workspace-hover);display:flex;width:100%;height:100dvh;max-height:100%;min-height:320px;overflow:hidden;background:var(--tuyan-surface);text-align:left}
+.app-workspace-skeleton :is(b,i,em){display:block;flex:none;height:14px;border-radius:6px;background:linear-gradient(100deg,var(--sk) 30%,var(--tuyan-paper-soft) 50%,var(--sk) 70%) 0 0/300% 100%;animation:app-skeleton-sweep 1.6s ease infinite var(--app-skeleton-phase,0ms)}
+@keyframes app-skeleton-sweep{from{background-position:100% 0}to{background-position:0 0}}
+.app-skeleton-side{width:258px;flex:none;display:flex;flex-direction:column;gap:18px;padding:22px 18px 18px;background:var(--tuyan-workspace-side,#f5f5f4);border-right:1px solid var(--tuyan-workspace-border,var(--tuyan-workspace-border))}
+.app-skeleton-side>b{width:64%}
+.app-skeleton-side>b:nth-child(odd){width:78%}
+.app-skeleton-side>i{width:120px;height:30px;margin-bottom:10px}
+.app-skeleton-side>i:last-child{width:150px;height:34px;margin:auto 0 0}
+.app-skeleton-side>em{width:44px;height:10px;margin-top:14px}
+.app-skeleton-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.app-skeleton-top{display:flex;align-items:center;gap:16px;min-height:72px;padding:16px 28px}
+.app-skeleton-top>i{display:none}
+.app-skeleton-top>b{width:120px}
+.app-skeleton-top>span{display:flex;gap:3px;margin:0 auto;padding:4px;border-radius:999px;background:var(--tuyan-workspace-selected,var(--tuyan-workspace-selected))}
+.app-skeleton-top>span>b{width:115px;height:36px;border-radius:999px}
+.app-skeleton-top>span>b:first-child{background:var(--tuyan-surface);box-shadow:0 1px 3px #0000001a;animation:none}
+.app-skeleton-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:840px;margin:0 auto;padding:0 32px 60px}
+b.app-skeleton-heading{width:min(420px,72%);height:30px;margin-bottom:30px;border-radius:9px}
+.app-skeleton-composer{box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--tuyan-workspace-border,var(--tuyan-workspace-border));border-radius:24px;box-shadow:0 5px 24px #1d342009}
+.app-skeleton-composer>b{width:58%}
+.app-skeleton-composer>b+b{width:36%;margin-bottom:30px}
+.app-skeleton-composer>span{display:flex;align-items:center;gap:8px}
+.app-skeleton-composer i{width:64px;height:28px;border-radius:999px}
+.app-skeleton-composer i:first-child{width:30px}
+.app-skeleton-composer em{width:36px;height:36px;margin-left:auto;border-radius:50%}
+.app-skeleton-label{margin:18px 0 0;color:var(--tuyan-ink-muted,var(--tuyan-ink-muted));font-size:13px;line-height:1.6}
+@media(max-width:767px){.app-skeleton-side{display:none}.app-skeleton-top{flex-wrap:wrap;gap:8px;padding:10px 14px}.app-skeleton-top>i{display:block;width:40px;height:40px;border-radius:9px}.app-skeleton-top>span{width:270px;max-width:100%;padding:3px}.app-skeleton-top>span>b{flex:1;width:auto;height:35px}.app-skeleton-body{justify-content:flex-start;padding:8vh 16px 0}.app-skeleton-composer{border-radius:20px}}
+@media(prefers-reduced-motion:reduce){.app-workspace-skeleton :is(b,i,em){animation:none;background:var(--sk)}}

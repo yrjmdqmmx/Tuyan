@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { appPath, appRelativePath } from '../appPaths.js';
 import { resolveWorkspaceLocation } from './workspaceRoutes.js';
-import {LeaderboardSessionProvider} from '../components/LeaderboardRoot.jsx';
+import {LeaderboardSessionProvider} from '../components/leaderboardSession.jsx';
 import BenchmarkPage from '../components/BenchmarkPage.jsx';
 import BenchmarkMethodologyPage from '../components/BenchmarkMethodologyPage.jsx';
 import { API_BASE_DEFAULT, PUBLIC_LEADERBOARD_ENABLED } from '../config.js';

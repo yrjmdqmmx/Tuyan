@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import changelog from '../data/changelog.json'
 import { CHANGE_KINDS, CHANGELOG_VIEWS, groupChangesByTopic, groupPublishedUpdates, publishedVersions, publicEvents, resolveChangelogAnchor, versionLabel } from '../changelog.js'
-import { SitePageShell } from './LeaderboardRoot.jsx'
 import './changelog.css'
 
 function Sources({ entry }) {
@@ -130,4 +129,3 @@ export function ChangelogPage({ data = changelog, embedded = false }) {
     </section>}
   </main>
 }
-export default function ChangelogRoot(props) { return <SitePageShell {...props} section="changelog"><ChangelogPage/></SitePageShell> }

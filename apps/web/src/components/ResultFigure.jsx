@@ -4,6 +4,8 @@ import { reviewStatusText } from '../lib/workflowSettings.js';
 import { useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { resolveImageUrl } from '../utils';
+import './journal-rules.css';
+import './resultFigure.css';
 
 export default function ResultFigure({ image, apiBase, labelPrefix = '候选图', outputFormat = '', onUseForRefine, journalProfile, jobId }) {
   const { t } = useAppLocale()

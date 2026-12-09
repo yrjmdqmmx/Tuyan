@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import { formatErrorMessage } from '../utils';
+import './jobFailureNotice.css';
 
 export default function JobFailureNotice({ job }) {
   if (!job?.error) return null;

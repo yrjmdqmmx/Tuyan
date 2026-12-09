@@ -5,7 +5,7 @@ import test from 'node:test'
 const readSource = (relativePath) => readFileSync(new URL(relativePath, import.meta.url), 'utf8')
 
 test('wide model drawer has desktop rails, incremental model rows, and a mobile replacement layout', () => {
-  const styles = readSource('../src/styles.css')
+  const styles = readSource('../src/components/modelPicker.css')
   assert.match(styles, /\.model-route-backdrop\s*\{[\s\S]*?position:\s*fixed/u)
   assert.match(styles, /\.model-route-drawer\s*\{[\s\S]*?width:\s*min\(1180px/u)
   assert.match(styles, /\.model-route-desktop-layout\s*\{[\s\S]*?grid-template-columns:/u)
@@ -36,13 +36,13 @@ test('model picker supports provider grouping, search, disabled reasons and boun
 })
 
 test('model search has a visible keyboard focus indicator', () => {
-  const styles = readSource('../src/styles.css')
+  const styles = readSource('../src/components/modelPicker.css')
   assert.match(styles, /\.model-picker-search input:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/u)
   assert.match(styles, /\.model-picker-search input:focus-visible\s*\{[\s\S]*?outline-offset:/u)
 })
 
 test('mobile top tabs fill the row with touch-sized controls', () => {
-  const styles = readSource('../src/mobile-workbench.css')
+  const styles = readSource('../src/components/header-navigation.css')
   assert.match(styles, /\.paper-tabs\s*\{[^}]*width:\s*100%[^}]*flex-wrap:\s*wrap/u)
   assert.match(styles, /\.paper-tabs > :is\(button, a\)\s*\{[^}]*min-height:\s*(?:44|48)px/u)
 })

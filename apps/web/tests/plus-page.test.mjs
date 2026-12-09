@@ -1,0 +1,241 @@
+import assert from 'node:assert/strict';
+import {afterEach,test} from 'node:test';
+import React,{useReducer} from 'react';
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import PlusPanel from '../src/components/PlusPanel.jsx';
+import TaskWorkspace from '../src/workspace/TaskWorkspace.jsx';
+import WorkspacePages from '../src/workspace/WorkspacePages.jsx';
+import WorkspaceAccountPage from '../src/workspace/WorkspaceAccountPage.jsx';
+import useWorkspaceNavigation from '../src/workspace/useWorkspaceNavigation.js';
+import {PUBLIC_WORKSPACE_PAGES,WIDE_WORKSPACE_PAGES,workspacePageLabel} from '../src/workspace/workspacePageIds.js';
+import {WORKSPACE_PAGE_LOADERS,publicPageForPath} from '../src/workspace/workspacePageLoaders.js';
+import {resolveWorkspaceLocation,workspacePageHref} from '../src/workspace/workspaceRoutes.js';
+import {searchDestinations} from '../src/workspace/workspaceSearch.js';
+import {newWorkspace,workspaceReducer} from '../src/workspace/workspaceState.js';
+
+const originalFetch=globalThis.fetch,originalMatchMedia=window.matchMedia;
+window.HTMLElement.prototype.scrollIntoView??=function(){this.dataset.scrolled='true';};
+afterEach(()=>{cleanup();globalThis.fetch=originalFetch;window.matchMedia=originalMatchMedia;});
+const desktop=()=>{window.matchMedia=query=>({matches:false,media:query,addEventListener(){},removeEventListener(){}});};
+const user={id:'plus-fixture',name:'Plus 验收账号',email:'plus@example.test'};
+// Records every request; Plus endpoints answer with a sandbox fixture.
+function recordFetch(){
+  const calls=[];
+  globalThis.fetch=async url=>{
+    const path=String(url);calls.push(path);
+    if(path.endsWith('/api/plus/catalog'))return Response.json({enabled:true,paymentConfigured:true,executionMode:'disabled'});
+    if(path.endsWith('/api/plus/account'))return Response.json({membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]});
+    if(path.endsWith('/activity'))return Response.json({today:'2026-12-09',total:0,peak:0,longestStreak:0,currentStreak:0,days:[]});
+    return Response.json({maxBytes:100000000,usedBytes:0,images:[]});
+  };
+  return {calls,plus:()=>calls.filter(path=>path.includes('/api/plus'))};
+}
+
+test('?view=plus routes to a wide, private page whose chunk is lazy and never preloaded publicly',()=>{
+  const route=resolveWorkspaceLocation(new URL('https://paperbanana.asia/?view=plus'));
+  assert.equal(route.page,'plus');assert.equal(route.publicPage,false);
+  assert.equal(workspacePageHref('plus',new URL('https://paperbanana.asia/?keep=1')),'/?keep=1&view=plus');
+  assert.equal(workspacePageLabel('plus'),'Plus 套餐');
+  assert.ok(WIDE_WORKSPACE_PAGES.has('plus'));assert.equal(PUBLIC_WORKSPACE_PAGES.has('plus'),false);
+  assert.equal(typeof WORKSPACE_PAGE_LOADERS.plus,'function');
+  for(const path of ['/','/?view=plus','/plus','/leaderboard/','/changelog/'])assert.notEqual(publicPageForPath(path),'plus',path);
+});
+
+test('quick search offers Plus only to admins whose host grants Plus access',()=>{
+  for(const query of ['Plus 套餐','订阅','会员','积分','Plus']){
+    assert.equal(searchDestinations(query).some(entry=>entry.id==='plus'),false,`ordinary: ${query}`);
+    assert.equal(searchDestinations(query,{isAdmin:true,plus:false}).some(entry=>entry.id==='plus'),false,`preview: ${query}`);
+    assert.equal(searchDestinations(query,{isAdmin:false,plus:true}).some(entry=>entry.id==='plus'),false,`not admin: ${query}`);
+    assert.deepEqual(searchDestinations(query,{isAdmin:true}).find(entry=>entry.id==='plus')?.target,{page:'plus'},`admin: ${query}`);
+  }
+  assert.equal(searchDestinations('订阅',{isAdmin:true})[0].id,'plus');
+  assert.equal(searchDestinations('Plus',{isAdmin:true,pages:false}).some(entry=>entry.id==='plus'),false);
+});
+
+function Shell({isAdmin=false,plusAccess,admin=false}){
+  const [state,dispatch]=useReducer(workspaceReducer,undefined,()=>newWorkspace('plus-entry'));
+  const navigation=useWorkspaceNavigation();
+  return React.createElement(TaskWorkspace,{state,dispatch,user,isAdmin,...(plusAccess===undefined?{}:{plusAccess}),navigation,
+    onSubmit:()=>assert.fail('navigation must not generate'),onFiles:()=>assert.fail('navigation must not upload'),
+    renderAccount:()=>React.createElement('p',null,'账户页面'),
+    renderPage:(page,onClose,onNavigate,options)=>React.createElement(WorkspacePages,{key:page,...options,page,onClose,onNavigate,account:{user},models:{},isAdmin:admin,plusAccess:admin})});
+}
+async function openAccountMenu(){
+  await userEvent.click(screen.getByRole('button',{name:'账户与设置',exact:true}));
+  return screen.getByRole('menu',{name:'账户菜单'});
+}
+
+test('the account menu shows Plus only for admins outside preview and opens the standalone page',async()=>{
+  desktop();
+  for(const props of [{isAdmin:false},{isAdmin:true,plusAccess:false}]){
+    const {unmount}=render(React.createElement(Shell,props));
+    const menu=await openAccountMenu();
+    assert.equal(within(menu).queryByRole('menuitem',{name:'Plus 套餐'}),null,JSON.stringify(props));
+    unmount();
+  }
+  const {calls,plus}=recordFetch();
+  render(React.createElement(Shell,{isAdmin:true,plusAccess:true,admin:true}));
+  const menu=await openAccountMenu();
+  const items=within(menu).getAllByRole('menuitem').map(item=>item.textContent);
+  assert.deepEqual(items.slice(0,3),['账户设置','Plus 套餐','站长页']);
+  await userEvent.click(within(menu).getByRole('menuitem',{name:'Plus 套餐'}));
+  assert.ok(screen.getByRole('heading',{level:1,name:'Plus 套餐'}));
+  assert.equal(new URL(window.location.href).searchParams.get('view'),'plus');
+  assert.ok(screen.getByRole('main').querySelector('.tw-page.tw-page-wide'));
+  await screen.findByRole('region',{name:'Plus 套餐'});
+  await screen.findByRole('heading',{level:2,name:'选择你的图研方案'});
+  assert.deepEqual(plus().map(path=>new URL(path,'https://x.test').pathname).sort(),['/api/plus/account','/api/plus/catalog']);
+  assert.ok(calls.length>=2);
+});
+
+test('direct ?view=plus without Plus access renders a placeholder and makes no Plus request',async()=>{
+  desktop();
+  for(const props of [{isAdmin:false,admin:false},{isAdmin:true,plusAccess:false,admin:false}]){
+    const {plus}=recordFetch();
+    window.history.replaceState(null,'','/?view=plus');
+    const {unmount}=render(React.createElement(Shell,props));
+    assert.ok(screen.getByRole('heading',{level:1,name:'Plus 套餐'}));
+    assert.ok(screen.getByRole('heading',{level:2,name:'页面暂不可用'}));
+    assert.equal(screen.queryByRole('region',{name:'Plus 套餐'}),null);
+    await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
+    assert.deepEqual(plus(),[]);
+    const back=within(screen.getByRole('main').querySelector('.tw-page-unavailable')).getByRole('button',{name:'返回任务'});
+    await userEvent.click(back);
+    assert.equal(new URL(window.location.href).searchParams.get('view'),null);
+    unmount();
+  }
+});
+
+test('WorkspacePages gates Plus on admin, access and a signed-in account before loading anything',async()=>{
+  for(const props of [{isAdmin:false,plusAccess:true,account:{user}},{isAdmin:true,plusAccess:false,account:{user}},{isAdmin:true,plusAccess:true,account:{}}]){
+    const {plus}=recordFetch();let closed=0;
+    const {unmount}=render(React.createElement(WorkspacePages,{page:'plus',...props,models:{},onClose:()=>closed++,onNavigate:()=>assert.fail('no navigation')}));
+    assert.ok(screen.getByRole('heading',{name:'页面暂不可用'}));
+    await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
+    assert.deepEqual(plus(),[]);
+    await userEvent.click(screen.getByRole('button',{name:'返回任务'}));assert.equal(closed,1);
+    unmount();
+  }
+  const {plus}=recordFetch();const pages=[];
+  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:true,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page)}));
+  await userEvent.click(await screen.findByRole('button',{name:'前往模型管理'}));
+  assert.deepEqual(pages,['models']);
+  assert.equal(plus().length,2);
+});
+
+const accountProps={account:{user,onSignIn(){},onSignOut(){},onAccountSettings(){},refreshAccount:async()=>{}},state:newWorkspace('plus-account'),sync:{saveStatus:'已同步',retry(){}},models:{tokenDance:{connection:{connected:false},userId:null}},onExport(){},apiBase:'http://127.0.0.1:9999',section:'account'};
+test('account settings shows a compact admin-only entry instead of the Plus panel',async()=>{
+  for(const props of [{isAdmin:false,onOpenPlus(){}},{isAdmin:true,preview:true,onOpenPlus(){}},{isAdmin:true}]){
+    const {plus}=recordFetch();
+    const {unmount}=render(React.createElement(WorkspaceAccountPage,{...accountProps,...props}));
+    assert.equal(screen.queryByRole('region',{name:'Plus 订阅'}),null);
+    assert.equal(screen.queryByRole('button',{name:'管理套餐与积分'}),null);
+    await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
+    assert.deepEqual(plus(),[]);
+    unmount();
+  }
+  const {plus}=recordFetch();let opened=0;
+  render(React.createElement(WorkspaceAccountPage,{...accountProps,isAdmin:true,onOpenPlus:()=>opened++}));
+  const entry=screen.getByRole('region',{name:'Plus 订阅'});
+  assert.match(entry.textContent,/¥39 \/ 月 · 2000 积分/);
+  assert.equal(screen.queryByRole('region',{name:'Plus 套餐'}),null,'the full panel no longer renders inside settings');
+  await userEvent.click(within(entry).getByRole('button',{name:'管理套餐与积分'}));
+  assert.equal(opened,1);
+  await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
+  assert.deepEqual(plus(),[]);
+});
+
+const sandbox={enabled:true,paymentConfigured:true,executionMode:'disabled'};
+test('the plan comparison pairs a free BYOK plan with the recommended Plus plan',async()=>{
+  let opened=0;
+  const request=async path=>path==='/catalog'?sandbox:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
+  render(React.createElement(PlusPanel,{userId:'plans',enabled:true,request,onOpenModels:()=>opened++}));
+  const free=await screen.findByRole('article',{name:'免费版'}),plus=screen.getByRole('article',{name:'图研 Plus'});
+  assert.ok(within(free).getByText('¥0'));assert.ok(within(free).getByText('自有 API'));
+  assert.equal(within(free).getAllByRole('listitem').length,4);
+  await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
+  assert.ok(within(plus).getByText('¥39'));assert.ok(within(plus).getByText('2000 积分'));assert.ok(within(plus).getByText('推荐'));
+  assert.ok(within(plus).getByRole('button',{name:'积分换算说明'}));
+  assert.ok(within(plus).getByRole('button',{name:'查看沙箱购买入口'}));
+  assert.equal(within(plus).getAllByRole('listitem').length,5);
+  assert.ok(within(plus).getByText('快速 / 均衡 / 极致 三档智能模式自由切换'));
+  assert.ok(within(plus).getByText('日历月有效 · 不自动续费 · 到期清零不结转'));
+  assert.ok(within(plus).getByText('积分与退款规则'));
+  assert.ok(screen.getByText('沙箱预览'));
+  assert.equal(screen.queryByRole('button',{name:'查看积分与周期'}),null,'no status summary before purchase');
+});
+
+test('free plan without navigation reads as available; a disabled service explains itself',async()=>{
+  render(React.createElement(PlusPanel,{userId:'preview',enabled:true,request:async path=>path==='/catalog'?sandbox:{membership:{status:'inactive'}}}));
+  const free=await screen.findByRole('article',{name:'免费版'});
+  assert.ok(within(free).getByText('当前可用'));assert.equal(within(free).queryByRole('button'),null);
+  cleanup();
+  render(React.createElement(PlusPanel,{userId:'closed',enabled:true,request:async()=>{throw Object.assign(Error('Plus 尚未开放'),{status:404,code:'PLUS_DISABLED'});}}));
+  assert.ok(await screen.findByText('Plus 尚未开放'));
+  assert.equal(screen.queryByRole('alert'),null);
+});
+
+test('an active member sees the current plan, a status summary and a three-part credit meter',async()=>{
+  const request=async path=>path==='/catalog'?{...sandbox,environment:'live'}:{membership:{status:'active',available:1200,held:300,spent:500,expiresAt:2000000000,cycleId:'c1'},ledger:[]};
+  render(React.createElement(PlusPanel,{userId:'member',enabled:true,request}));
+  const meter=await screen.findByRole('img',{name:'本期 2000 积分：可用 1200，预留中 300，已用 500'});
+  assert.deepEqual([...meter.children].map(part=>[part.dataset.part,parseFloat(part.style.width)]),[['available',60],['held',15],['spent',25]]);
+  const plus=screen.getByRole('article',{name:'图研 Plus'});
+  assert.ok(within(plus).getByText('当前方案'));assert.equal(within(plus).queryByText('推荐'),null);
+  assert.ok(within(plus).getByRole('button',{name:'核对会员状态'}));
+  assert.ok(screen.getByText('管理员内测'));
+  const assets=screen.getByRole('region',{name:'我的积分与周期'});
+  assert.ok(within(assets).getByText('会员生效中'));
+  for(const [label,value] of [['可用积分','1200'],['预留中','300'],['本期已用','500']])assert.equal(within(assets).getByText(label).nextElementSibling.textContent,value);
+  await userEvent.click(screen.getByRole('button',{name:'查看积分与周期'}));
+  assert.equal(document.activeElement,assets);
+  assert.ok(screen.getByText('按剩余积分申请退款'));
+});
+
+test('credit meter stays within its track when balances exceed the period grant',async()=>{
+  const request=async path=>path==='/catalog'?sandbox:{membership:{status:'suspended',available:1800,held:600,spent:0,lockedCredits:600}};
+  render(React.createElement(PlusPanel,{userId:'locked',enabled:true,request}));
+  const meter=await screen.findByRole('img',{name:/本期 2000 积分/});
+  const total=[...meter.children].reduce((sum,part)=>sum+parseFloat(part.style.width),0);
+  assert.ok(Math.abs(total-100)<0.05,String(total));
+  assert.ok(screen.getByText(/待处理积分：600/));
+  assert.ok(screen.getByRole('button',{name:'查看积分与周期'}),'abnormal states keep the summary');
+  fireEvent.click(screen.getByText('积分记录'));
+  assert.ok(screen.getByText('暂无记录'));
+});
+
+test('compact plan switcher defaults to Plus, scrolls between plans and tracks horizontal swipe',async()=>{
+  const request=async path=>path==='/catalog'?sandbox:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
+  const {container}=render(React.createElement(PlusPanel,{userId:'swipe',enabled:true,request}));
+  const freeCard=await screen.findByRole('article',{name:'免费版'}),plusCard=screen.getByRole('article',{name:'图研 Plus'});
+  const group=screen.getByRole('group',{name:'切换方案'});
+  const freeTab=within(group).getByRole('button',{name:'免费版'}),plusTab=within(group).getByRole('button',{name:'图研 Plus'});
+  assert.equal(plusTab.getAttribute('aria-pressed'),'true');
+  assert.equal(freeTab.getAttribute('aria-pressed'),'false');
+
+  // Simulate a 390px horizontal carousel where Free sits at [16, 346] and Plus at [358, 688].
+  const track=container.querySelector('.tw-plus-plans');
+  const scrolls=[];
+  Object.defineProperties(track,{clientWidth:{configurable:true,value:390},scrollWidth:{configurable:true,value:704}});
+  Object.defineProperties(freeCard,{offsetLeft:{configurable:true,value:16},offsetWidth:{configurable:true,value:330}});
+  Object.defineProperties(plusCard,{offsetLeft:{configurable:true,value:358},offsetWidth:{configurable:true,value:330}});
+  track.scrollTo=({left,behavior})=>{scrolls.push({left,behavior});track.scrollLeft=left;};
+
+  await userEvent.click(freeTab);
+  assert.equal(freeTab.getAttribute('aria-pressed'),'true');
+  assert.equal(plusTab.getAttribute('aria-pressed'),'false');
+  assert.equal(scrolls.at(-1)?.left,0);
+
+  // Manual swipe to Plus updates the active tab.
+  fireEvent.pointerDown(track);
+  track.scrollLeft=314;
+  fireEvent.scroll(track);
+  await waitFor(()=>assert.equal(plusTab.getAttribute('aria-pressed'),'true'));
+  assert.equal(freeTab.getAttribute('aria-pressed'),'false');
+
+  // Tapping the peeking Free card body brings Free into focus.
+  fireEvent.click(freeCard);
+  assert.equal(freeTab.getAttribute('aria-pressed'),'true');
+  assert.equal(scrolls.at(-1)?.left,0);
+});

@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AUTH_BASE_DEFAULT, AUTH_ENABLED, AUTH_REQUIRED, LOCAL_CONSUMPTION_TEST, authClient } from '../config.js';
 import { useAuthSession } from '../hooks/useAuthSession.js';
 import { useWatcha } from '../hooks/useWatcha.js';
-import AuthPanel from '../components/AuthPanel.jsx';
+import AuthPanel, { loadAuthPanel } from '../components/LazyAuthPanel.jsx';
 import AccessibleDialog from '../components/AccessibleDialog.jsx';
 import { X } from 'lucide-react';
 import WorkspaceLogin from './WorkspaceLogin.jsx';
@@ -36,7 +36,7 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
   const github = useGithub(apiBase, user?.id, enabled && !productionPreview, authenticated);
   const google = useGoogle(apiBase, user?.id, enabled && !productionPreview, authenticated);
   const watcha = useWatcha(apiBase, user?.id, enabled, authenticated);
-  function login(destination = null) { setError(''); afterLogin.current = destination; setPanel('login'); }
+  function login(destination = null) { loadAuthPanel().catch(() => {}); setError(''); afterLogin.current = destination; setPanel('login'); }
   const closeSettings = useCallback(() => setPanel(null), []);
   async function signOut() {
     if (logoutLock.current) return;
@@ -65,6 +65,15 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
     : authStatus === 429 ? '账号检查过于频繁，请稍后重试。任务与草稿已保留。'
       : '暂时无法检查登录状态，任务与草稿已保留。请确认连接后重试。' : '');
   const forcedLogin = requireLogin && !user;
+  // A confirmed anonymous visitor is likely to sign in: warm the login chunk when idle.
+  const anonymous = enabled && !auth.isPending && !user;
+  useEffect(() => {
+    if (!anonymous) return undefined;
+    const idle = globalThis.requestIdleCallback || (callback => setTimeout(callback, 1200));
+    const cancel = globalThis.cancelIdleCallback || clearTimeout;
+    const handle = idle(() => { loadAuthPanel().catch(() => {}); });
+    return () => cancel(handle);
+  }, [anonymous]);
   async function recheck() { setError(''); await auth.refresh(); }
   return <>
     {forcedLogin ? <WorkspaceLogin apiBase={apiBase} pending={auth.isPending} message={message} onRecheck={recheck} signingOut={signingOut} client={client} watcha={watcha} wechat={wechat} github={github} google={google} onAuthenticated={authenticated} /> : children({ user, watcha, wechat, github, google, onSignIn: () => login(), onSignOut: signOut, onAccountSettings: () => user ? setPanel('settings') : login('settings'), refreshAccount: auth.refresh, beforeEmailChange: beforeSignOut,

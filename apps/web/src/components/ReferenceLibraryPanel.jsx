@@ -8,6 +8,8 @@ import { localizeReferences } from '../referenceLocalization'
 import { paginationItems, referenceThumbnailPath, toggleReferenceSelection } from '../lib/referenceGallery'
 import AccessibleDialog from './AccessibleDialog'
 import ImagePreviewDialog from './ImagePreviewDialog'
+import './referenceTaxonomy.css'
+import './referenceLibrary.css'
 
 // Full-resolution original, used by the large preview only.
 const imageUrlFor = (item) => (item.localPreviewUrl ? appPath(item.localPreviewUrl) : '') || item.image_url || item.imageUrl || ''

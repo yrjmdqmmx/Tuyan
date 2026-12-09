@@ -3,6 +3,7 @@ import {useId,useState} from 'react';
 import {journalFigureExportRequest} from '@paperbanana/api';
 import AccessibleDialog from './AccessibleDialog.jsx';
 import {JOURNAL_STAGES,JOURNAL_PURPOSES,JOURNAL_LEVELS} from '../../../../packages/api/src/journal-rules.js';
+import './journal-rules.css';
 export function downloadJournalFile(file) {
   const bytes=Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0));
   const url=URL.createObjectURL(new Blob([bytes],{type:file.mimeType}));

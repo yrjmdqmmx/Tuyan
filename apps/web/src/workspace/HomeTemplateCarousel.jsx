@@ -160,13 +160,12 @@ export default function HomeTemplateCarousel({ onApply, stopped = false, paused 
     {selected && createPortal(<WorkspaceDialog title={selected.title} wide returnFocusRef={triggerRef} onClose={() => setSelectedId('')}>
       <div className="tw-template-detail">
         <img src={localImage(selected,false)} alt={`${selected.title}参考图`}/>
-        <p className="tw-muted">论文原图 · 仅参考结构</p>
-        <details className="tw-template-source"><summary>论文原图来源与许可</summary><p>{selected.attribution || (sourceError ? '来源信息暂未加载。' : '正在加载来源信息…')}</p>
+        <details className="tw-template-source"><summary>论文原图仅参考结构 · 来源与许可</summary><p>{selected.attribution || (sourceError ? '来源信息暂未加载。' : '正在加载来源信息…')}</p>
           {sourceError && <button type="button" onClick={() => setAttempt(value=>value+1)}>重试加载来源</button>}
           <div>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer">查看原论文 <ArrowUpRight size={14}/></a>}{selected.licenseUrl && <a href={selected.licenseUrl} target="_blank" rel="noreferrer">查看许可 <ArrowUpRight size={14}/></a>}</div>
         </details>
         <h3>教学模板内容</h3><p>{selected.methodContent}</p><p className="tw-muted">{selected.caption}</p>
-        <div className="tw-template-apply"><p>使用模板会新建任务，保留当前任务和草稿。确认内容后再生成图片。</p><button type="button" className="tw-primary" onClick={() => {onApply(selected);setSelectedId('');}}><Plus size={16}/>使用模板新建任务</button></div>
+        <div className="tw-template-apply"><p>当前任务和草稿会保留，不会立即生成。</p><button type="button" className="tw-primary" onClick={() => {onApply(selected);setSelectedId('');}}><Plus size={16}/>使用模板新建任务</button></div>
       </div>
     </WorkspaceDialog>, document.body)}
   </>;

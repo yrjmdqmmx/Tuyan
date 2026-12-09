@@ -82,5 +82,5 @@ test('public pages boot the light public entry; only the task workspace boots ma
   assert.match(entry, /preloadWorkspacePage\(publicPageForPath\(window\.location\.pathname\)\)/u)
   assert.doesNotMatch(entry, /workspaceRoutes/u)
   assert.match(entry, /<ErrorBoundary>[\s\S]*<Suspense fallback=\{<RouteLoading[\s\S]*<WorkspaceRoot \/>/u)
-  assert.doesNotMatch(entry, /WorkspaceHost|LeaderboardRoot|\blazy\(\(\) =>/u)
+  assert.doesNotMatch(entry, /WorkspaceHost|\blazy\(\(\) =>/u)
 })

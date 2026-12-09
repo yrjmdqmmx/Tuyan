@@ -14,6 +14,7 @@ import { universalModelEntry } from '../lib/universalContract.js';
 import { ROLE_NAMES, libraryModelMissingFromCatalog } from './workspaceModels.js';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import WorkspaceRoleFilter from './WorkspaceRoleFilter.jsx';
+import '../components/modelUnavailable.css';
 
 const PAGE_SIZE = 24;
 const channelName = (id, registry) => MODEL_CHANNEL_LABELS[id] || registry?.providers?.[id]?.label || (id === 'custom' ? '自定义 API' : id);

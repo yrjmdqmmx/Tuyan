@@ -1,8 +1,8 @@
-/* Shares the compact social-login row; disabled providers occupy no space. */
-.github-login-button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:46px; padding:10px 12px; border:1px solid #dce2db; border-radius:10px; background:#fff; color:#253029; font:inherit; font-size:14px; cursor:pointer; }
+/* Loaded with the lazy login / account chunks; shares the provider button row. */
+.github-login-button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:48px; padding:10px 12px; border:1px solid var(--tuyan-hairline-strong); border-radius:var(--tuyan-radius-control); background:#fff; color:var(--tuyan-ink-soft); font:inherit; font-size:14px; cursor:pointer; }
 .github-login-button img { width:22px; height:22px; object-fit:contain; }
-.github-login-button:not(:disabled):hover { background:#f6f8f4; }
+.github-login-button:not(:disabled):hover { background:var(--tuyan-paper-soft); }
 .github-login-button:disabled { opacity:.6; cursor:default; }
 .github-identity p { font-size:13px; line-height:1.5; }
 .github-registration { display:flex; flex-direction:column; gap:16px; }
-.github-registration p { margin:0; font-size:14px; line-height:1.6; color:#647168; }
+.github-registration p { margin:0; font-size:14px; line-height:1.6; color:var(--tuyan-ink-muted); }

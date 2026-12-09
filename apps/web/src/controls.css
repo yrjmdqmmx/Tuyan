@@ -1,0 +1,27 @@
+/* Site-wide control baseline. It sits in the lowest cascade layer, so every
+   component rule (all unlayered) and the menu/focus layers still win; it
+   only fills what a component leaves unset: motion, placeholder ink and
+   disabled cursors. Button families and dialog shells are refined in their
+   own stylesheets (styles.css, workspace/workspace.css). */
+@layer control-base, control-menus, control-focus;
+
+@layer control-base {
+  :where(input, textarea)::placeholder {
+    color: var(--tuyan-placeholder);
+    opacity: 1;
+  }
+
+  :where(button, input, select, textarea, .ui-select):disabled {
+    cursor: not-allowed;
+  }
+
+  /* Colour and edge changes ease in; transforms stay instant unless a
+     component opts in, so dragged or positioned controls never lag. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, a[href], summary, input, textarea, select, .ui-select, [role="button"]) {
+      transition-property: background-color, border-color, color, box-shadow, opacity;
+      transition-duration: var(--tuyan-duration-fast);
+      transition-timing-function: var(--tuyan-ease);
+    }
+  }
+}

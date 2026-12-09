@@ -6,6 +6,8 @@ import { roleThinkingProfile, thinkingModeSwitch, thinkingUiSelection, thinkingR
 import { validateThinkingOptions } from '../lib/thinking'
 import { modelMissingFromCatalog } from '../lib/modelRegistry'
 import ThinkingStatus, { hasVisibleThinkingStatus } from './ThinkingStatus.jsx'
+import './ThinkingSettings.css'
+import './universalApi.css'
 
 const labels = {main:'主模型 / 规划', vision:'视觉识别', image:'图像生成 / 编辑'}
 const values = {
