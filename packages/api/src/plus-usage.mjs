@@ -1,5 +1,6 @@
 // A missing receipt keeps the reservation open for reconciliation.
 import {PLUS_MODEL_POOL} from './plus.mjs';
+import {parseZenMuxChatReceipt, parseRunwareImageReceipt} from './overseas-channels.mjs';
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 export function plusImagePixels(size) {
   const match=typeof size==='string' && /^([1-9]\d*)[x*]([1-9]\d*)$/.exec(size);
@@ -12,10 +13,22 @@ export function seedreamOutputUnit(pixels) {
   return 'seedream_output_uhd';
 }
 export function plusProviderUsage(row){
-  const unknown={state:'unknown',modelId:row?.model};
-  if(typeof row?.provider!=='string'||typeof row.model!=='string'||typeof row.requestId!=='string'||!row.requestId.trim()||
-      typeof row.workflowStepId!=='string'||!row.workflowStepId.trim()||!row.usage)return unknown;
-  const modelKey=row.provider+':'+row.model, u=row.usage, items=[];
+  const model = row?.modelId ?? row?.model;
+  const unknown = {state:'unknown', modelId:model};
+  if(typeof row?.provider!=='string'||typeof model!=='string'||typeof row.workflowStepId!=='string'||!row.workflowStepId.trim())return unknown;
+  const modelKey=row.provider+':'+model, u=row.usage, items=[];
+  if(row.provider==='zenmux'||row.provider==='runware'){
+    const pool=row.provider==='zenmux'?PLUS_MODEL_POOL.text:PLUS_MODEL_POOL.image;
+    if(!Object.hasOwn(pool,modelKey))return unknown;
+    // Core persists the parsed receipt. Raw provider responses can also be normalized at ingestion.
+    const receipt=Object.hasOwn(row,'reportedCost') ? row : row.provider==='zenmux'
+      ? parseZenMuxChatReceipt(model,row) : parseRunwareImageReceipt(model,row);
+    if(receipt.state==='unknown'||typeof receipt.requestId!=='string'||!receipt.requestId.trim()||!count(receipt.reportedCost?.costNanoUsd))return unknown;
+    return {state:'confirmed', evidence:'provider_usage', receiptId:row.provider+':'+receipt.requestId,
+      workflowStepId:row.workflowStepId, modelKey, modelId:model, provider:row.provider,
+      billingKind:'usd_receipt', costNanoUsd:receipt.reportedCost.costNanoUsd};
+  }
+  if(typeof row.requestId!=='string'||!row.requestId.trim()||!u)return unknown;
   if(Object.hasOwn(PLUS_MODEL_POOL.text,modelKey)||modelKey==='bailian:qwen3.8-max-0902'){
     // The retired v1 default remains readable for outstanding operations.
     const cached=u.prompt_tokens_details?.cached_tokens;

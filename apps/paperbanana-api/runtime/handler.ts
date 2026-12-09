@@ -1,4 +1,6 @@
-import { callZenMuxChat } from '../src/overseas-channels.js'
+import { OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, runwareDimensionsFor } from '../../../packages/api/src/overseas-channels.mjs'
+import { resolvePlusPlan } from '../src/plus-plan.js'
+import { callZenMuxChat, callRunwareOverseasImage } from '../src/overseas-channels.js'
 import {tabularPlotContext} from '../src/tabular-plot-bridge.js'
 import {vectorRoleInput,allowsNativeVector} from '../../../packages/api/src/smart-vector.js'
 import {deliverVectorCandidate,smartVectorEngine,smartAdmission,vectorResultMeta,smartPlotBody,materialPlot} from '../src/smart-vector-route.js'
@@ -124,6 +126,9 @@ async function runtimeFetch(input: string | URL | Request, init?: RequestInit): 
   }
   const submitting = Boolean(call && !['GET', 'HEAD'].includes(method) && !resultPoll)
   let preparedInit=applyThinkingTransport(url, init, providerWorkflow.thinking?.())
+  if (resultPoll && providerWorkflow.plusUsageEnabled?.()) {
+    preparedInit=await providerWorkflow.beforeTransport!(url,preparedInit)
+  }
   if (submitting) {
     assertWorkflowCanSubmit()
     if(providerWorkflow.beforeTransport)preparedInit=await providerWorkflow.beforeTransport(url,preparedInit)
@@ -190,7 +195,7 @@ type ModelProtocol =
   | 'openrouter-images'
   | 'anthropic-messages'
   | 'provider-images'
-  | 'runware-text'
+  | 'runware-text' | 'runware-image-inference' | 'zenmux-openai-chat'
 type FeedbackCategory = 'bug' | 'feature' | 'experience' | 'other'
 type FeedbackPlatform = 'web' | 'miniprogram' | 'android' | 'ios' | 'windows' | 'macos' | 'harmony'
 type ClientPlatform = 'web' | 'miniprogram' | 'android' | 'ios' | 'windows' | 'macos' | 'harmony'
@@ -523,9 +528,10 @@ export function resolveModelRouting(body: Record<string, any>, inactiveObserver 
   if (body.configurationMode === 'simple' && routingMode === 'mixed') {
     throw modelRouteError('Mixed model routes require advanced configuration mode', 'MODEL_ROUTE_MIXED_NOT_ALLOWED')
   }
+  const managedRegistries=managedOverseasRegistries(body)
   const thinkingIdentities = Object.fromEntries(Object.entries(modelRoutes).filter(([role]) => isActive(role)).map(([role, route]) => {
     if (route.accessProvider === 'custom') return [role, universalThinkingIdentity(normalizeUniversalRoute(route))]
-    const entry = staticModelRegistry[route.accessProvider as Exclude<Provider, 'openrouter'>]?.models.find(item => item.id === route.modelId)
+    const entry = (managedRegistries.get(route.accessProvider)??staticModelRegistry[route.accessProvider])?.models.find(item => item.id === route.modelId)
     const protocol = route.accessProvider === 'custom' ? route.custom?.protocol || 'unconfirmed'
       : entry?.roleProtocols?.[role as ModelRole] || (route.accessProvider === 'openrouter' ? role === 'image' ? 'openrouter-images' : 'openrouter-chat-completions' : entry?.protocol || 'unconfirmed')
     return [role, { provider: route.accessProvider, modelId: route.modelId, protocol, ...(route.accessProvider === 'minimax' ? { region: minimaxRegion(body.providerRegions) } : {}) }]
@@ -587,7 +593,7 @@ async function requiresWorkflowCredential(body: Record<string, any>, provider:st
   const image = routes.image
   let refineMode = 'none'
   if (body.action === 'refineImage' || normalizeTaskName(body.taskName) === 'plot') {
-    const registry = await registryForModelRoute(image)
+    const registry = managedOverseasRegistries(body).get(image.accessProvider)??await registryForModelRoute(image)
     refineMode = registryImageRefineCapability(image.accessProvider, registry, image.modelId).mode
   }
   const normalized = { ...body, ...routing, refineMode, imageRefineMode: refineMode,
@@ -4187,6 +4193,27 @@ function customRouteRegistry(route: ModelRoute): ProviderModelRegistry {
   return {accessKind: 'direct', routeContractVersion: 1, accountCatalogRequired: false,
     defaults: {main: route.modelId, image: route.modelId, vision: route.modelId}, models: [universalModelEntry(normalized) as unknown as ModelRegistryEntry]}
 }
+// Admission-only entries for the selected managed models. The public registry keeps its own lifecycle.
+function managedOverseasRegistries(body: any) {
+  const registries=new Map<Provider,ProviderModelRegistry>()
+  if(!body.plusBilling||!body.plusPreset)return registries
+  const {text,image}=resolvePlusPlan(body,{allowLegacy:false})
+  const ratios:FixedAspectRatio[]=['1:1','16:9','9:16','4:3','3:4','3:2','2:3']
+  for(const model of [text,image]){
+    if(model?.provider!=='zenmux'&&model?.provider!=='runware')continue
+    const entry=model.provider==='zenmux'
+      ? registryEntry(model.modelId,model.label,['main','vision'],model.protocol,'',{referenceImages:true},{officialSourceUrl:'https://zenmux.ai'})
+      : registryEntry(model.modelId,model.label,['image'],model.protocol,'',{
+        imageEditing:!model.generateOnly, imageEditMode:model.generateOnly?'none':'direct-edit',
+        aspectRatios:ratios, refineAspectRatios:model.generateOnly?[]:ratios,
+        resolutions:[...model.generateSizes],refineResolutions:[...model.editSizes] as ImageResolution[],
+        maxReferenceImages:model.maxReferenceImages,
+      },{officialSourceUrl:'https://runware.ai'})
+    registries.set(model.provider,{accessKind:'direct',routeContractVersion,accountCatalogRequired:false,
+      defaults:{main:text.modelId,vision:text.modelId,image:image?.modelId??''},models:[entry]})
+  }
+  return registries
+}
 function registryForRoute(route: ModelRoute, registries: Map<Provider, ProviderModelRegistry>) {
   return route.accessProvider === 'custom' ? customRouteRegistry(route) : registries.get(route.accessProvider)
 }
@@ -5447,7 +5474,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
   }
   const normalizedBody = toCreateExecutionBody(normalizedBodyWithSecrets)
   if (allowsNativeVector(normalizedBody) && normalizedBody.outputFormat === 'svg' && normalizedBody.taskName !== 'plot' && /recraft.*vector/i.test(normalizedBody.modelRoutes.image.modelId) && !nativeRecraftVectorRoute(normalizedBody)) return {...fail('所选 Recraft SVG 型号或渠道尚未适配；请明确选择已支持的原生矢量型号。未切换模型或忽略图片要求。',400),businessCode:'RECRAFT_CHANNEL_UNSUPPORTED',requestState:'not_sent'}
-  let prevalidatedRegistries = new Map<Provider, ProviderModelRegistry>()
+  let prevalidatedRegistries = managedOverseasRegistries(body)
   const couldReachImageRoute = (
     ((normalizedBody.generationPath!=='smart-v2' && normalizedBody.outputFormat === 'png' && (normalizedBody.generationPath==='model-v1'||getFigureType(normalizedBody.figureTypeId)?.kind!=='composite') || nativeRecraftVectorRoute(normalizedBody)) && normalizedBody.taskName !== 'plot')
     || (!normalizedBody.generationPath && !normalizedBody.figureTypeId && normalizedBody.taskName === 'plot' && (['1.5K', '2K', '3K', '4K', '8K'].includes(normalizedBody.imageSize)))
@@ -5502,7 +5529,8 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
     }
     if (imageRoute.accessProvider !== 'openrouter') {
       try {
-        assertRouteImageSize(imageRoute, normalizedBody.aspectRatio, normalizedBody.imageSize)
+        if(normalizedBody.plusBilling&&imageRoute.accessProvider==='runware')runwareDimensionsFor(imageRoute.modelId,normalizedBody.aspectRatio==='auto'?'1:1':normalizedBody.aspectRatio,normalizedBody.imageSize)
+        else assertRouteImageSize(imageRoute, normalizedBody.aspectRatio, normalizedBody.imageSize)
       } catch (error: any) {
         return { ...fail(error?.message || 'Unsupported image size combination', 400), businessCode: 'IMAGE_SIZE_UNSUPPORTED' }
       }
@@ -5727,7 +5755,7 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
   let registries: Map<Provider, ProviderModelRegistry>
   try {
     const registryValidationRoles = requiredRefineRouteRoles(routing)
-    registries = await validateModelRouting(routing.modelRoutes, registryValidationRoles)
+    registries = await validateModelRouting(routing.modelRoutes, registryValidationRoles, managedOverseasRegistries(body))
   } catch (error: any) {
     return {
       ...fail(error?.message || 'Model registry is temporarily unavailable', Number(error?.statusCode || 503)),
@@ -5770,12 +5798,16 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
   }
   if (imageRoute.accessProvider !== 'openrouter') {
     try {
-      assertRouteImageSize(imageRoute, normalizedBodyWithSecrets.aspectRatio, normalizedBodyWithSecrets.imageSize, imageRefineCapability.mode === 'direct-edit')
+      if((body as any).plusBilling&&imageRoute.accessProvider==='runware')runwareDimensionsFor(imageRoute.modelId,normalizedBodyWithSecrets.aspectRatio==='auto'?'1:1':normalizedBodyWithSecrets.aspectRatio,normalizedBodyWithSecrets.imageSize)
+      else assertRouteImageSize(imageRoute, normalizedBodyWithSecrets.aspectRatio, normalizedBodyWithSecrets.imageSize, imageRefineCapability.mode === 'direct-edit')
     } catch (error: any) {
       return { ...fail(error?.message || 'Unsupported image size combination', 400), businessCode: 'REFINE_IMAGE_SIZE_UNSUPPORTED' }
     }
   }
-  const controls = imageRoute.accessProvider === 'custom' ? universalRefineControls(imageRoute) : refineControlsFor(imageRoute.accessProvider, imageRoute.modelId)
+  const managedImage=(body as any).plusBilling&&imageRoute.accessProvider==='runware'?OVERSEAS_IMAGE_MODELS['runware:'+imageRoute.modelId]:undefined
+  const controls:RefineControls|null = managedImage ? {version:1,sourceCounts:true,maxImages:(body.refineInputs?.mask?managedImage.maxMaskReferenceImages:undefined)??managedImage.maxReferenceImages,
+    mask:Boolean(managedImage.supportsMask),maskWithReferences:Boolean(managedImage.supportsMask),structured:null,checkedAt:'2026-12-09',source:'https://runware.ai/docs'}
+    : imageRoute.accessProvider === 'custom' ? universalRefineControls(imageRoute) : refineControlsFor(imageRoute.accessProvider, imageRoute.modelId)
   const inputIssue = refineInputIssue(controls, body.refineInputs ?? (controls ? {version:1} : undefined), normalizedBodyWithSecrets.aspectRatio, normalizedBodyWithSecrets.imageSize)
   if (inputIssue) return {...fail(inputIssue,400), businessCode:'REFINE_INPUT_UNSUPPORTED'}
   // Reject invalid request/model combinations before reading account, source-job or material state.
@@ -8492,7 +8524,7 @@ async function callSvgModel(provider: Provider, model: string, apiKey: string, d
 export async function callImageModel(...args: Parameters<typeof callImageModelRaw>): Promise<string> {
   return withPaidModelCall(async () => {
   if (args[6] === '8K') resolveModelImageSize(args[0], args[1], args[4], args[6], Boolean(args[5]?.trim()))
-  await assertCatalogModelActive(args[0], args[1])
+  if(!(args[0]==='runware'&&providerWorkflow.plusUsageEnabled?.()))await assertCatalogModelActive(args[0], args[1])
   if (args[0] === 'tokendance') args[2] = await providerWorkflow.key(args[2])
   return providerWorkflow.call(['image', args[0], args[1], ...(args.length >= 10 ? [...providerCallDescriptorTail(args.slice(3,10)), ...(args[10] ? [args[10]] : []), ...(args[11] ? [args[11]] : [])] : args.slice(3))], () => measureGeneration('model:image', () => callImageModelRaw(...args), args[3].length))
   })
@@ -8551,6 +8583,19 @@ async function callImageModelRaw(
   edit?: ImageChannelInput['edit'],
   bailian?: BailianWorkspace,
 ): Promise<string> {
+  if(provider==='runware'&&providerWorkflow.plusUsageEnabled?.()){
+    const {pending,checkpoint,record}=providerWorkflow
+    if(!assetTransport||!pending||!checkpoint||!providerWorkflow.beforeTransport)throw new Error('托管绘图恢复服务尚未配置。')
+    const source=await normalizeSourceImage(sourceImage)
+    const result=await callRunwareOverseasImage({model,apiKey,prompt:prompt+refineReferencePrompt(edit?.inputs),aspectRatio,imageSize,
+      kind:source?'edit':'generate', referenceImages:[...(source?[source.dataUrl]:[]),...(edit?.references??[]).map(ref=>ref.dataUrl)],
+      maskImage:edit?.mask?.dataUrl}, {fetch:runtimeFetch,assets:assetTransport,record,
+      pending:async()=>{const saved=await pending();if(!saved)return undefined
+        if(saved.provider!=='runware'||!saved.taskId)throw new Error('托管绘图检查点不匹配。')
+        return {provider:'runware',modelId:saved.model,taskUUID:saved.taskId}},
+      checkpoint:({modelId,taskUUID})=>checkpoint({provider:'runware',model:modelId,taskId:taskUUID})})
+    return normalizeOpenRouterDedicatedImage({b64_json:result.bytes.toString('base64'),media_type:result.mimeType},model,provider)
+  }
   if (provider === 'zenmux') throw Object.assign(new Error('ZenMux supports text and vision only.'), {requestState:'not_sent', localInputFailure:true})
   if (provider === 'custom') return universalImage({accessProvider: 'custom', modelId: model, custom}, apiKey, prompt, aspectRatio, sourceImage, imageSize, edit)
   model = normalizeModelName(provider, model)
@@ -9937,6 +9982,7 @@ function chatUserContent(user: string, images: VisionImageInput[]) {
 }
 
 async function referenceModelCapability(provider: Provider, model: string, custom?: UniversalRoute['custom']): Promise<ModelCapabilityResult> {
+  if(provider==='zenmux'&&OVERSEAS_TEXT_MODELS['zenmux:'+model])return {status:'supported',supportsReferenceImages:true,supportsDirectEdit:false,reason:'托管文本模型支持视觉输入。',source:'paperbanana-model-registry',cached:true}
   if (provider === 'custom') {
     const route = normalizeUniversalRoute({accessProvider: provider, modelId: model, custom})
     return {status: route.custom.capabilities.vision ? 'supported' : 'unsupported', supportsReferenceImages: route.custom.capabilities.vision, supportsDirectEdit: route.custom.capabilities.imageEditing, reason: '按当前接入配置声明的能力校验；真实调用尚未验证。', source: 'user-declared', cached: false}

@@ -1,10 +1,12 @@
-import {PLUS_PRESET_VERSION} from '../../../packages/api/src/plus.mjs'
+import {randomUUID} from 'node:crypto'
+import {OVERSEAS_TEXT_ENDPOINT,OVERSEAS_IMAGE_ENDPOINT,parseRunwareImageReceipt} from '../../../packages/api/src/overseas-channels.mjs'
+import {PLUS_PRESET_VERSION,plusTaskSpec} from '../../../packages/api/src/plus.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {boundedPlusTransport,createPlusBudget} from '../src/plus-budget.js'
-import {LEGACY_PLUS_PRESET_VERSION} from '../src/plus-plan.js'
+import {LEGACY_PLUS_PRESET_VERSION,LEGACY_V2_PRESET_VERSION} from '../src/plus-plan.js'
 import {memoryDb} from '../../../test-support/memory-db.mjs'
-import {fixturePlusPricing as pricing} from '../../../test-support/plus-fixture.mjs'
+import {fixtureOverseasPricing,fixturePlusPricing as pricing} from '../../../test-support/plus-fixture.mjs'
 const url='https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
 const body=(maxCostMicros=100000)=>({userId:'fixture-owner',outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'fast',mainModel:'bailian:qwen3.8-flash',imageModel:'bailian:qwen-image-3.0-pro'},plusBilling:{operationKey:'fixture-op',maxCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}})
 const init=()=>({method:'POST',body:JSON.stringify({model:'qwen3.8-flash',messages:[{role:'user',content:'fixture'}],thinking_budget:1024,max_tokens:99999})})
@@ -136,4 +138,61 @@ test('persisted v1 Plus snapshots can still claim Bailian transport on resume wh
   assert.equal(img.provider,'bailian');assert.equal(img.modelId,'qwen-image-3.0-pro')
   const db=memoryDb(),budget=createPlusBudget(db as any)
   await assert.rejects(budget.prepare({jobId:'legacy-new-admission',body:v1Body}),/预算快照/)
+})
+
+function overseasBody(){
+  const {tier,mode,mainModel,imageModel}=plusTaskSpec({tier:'pro'})
+  const pricing=fixtureOverseasPricing()
+  return {...body(),imageSize:'2K',aspectRatio:'1:1',plusPreset:{version:PLUS_PRESET_VERSION,tier,mode,mainModel,imageModel},
+    plusBilling:{...body(200000).plusBilling,tariff:pricing.tariff}}
+}
+test('ZenMux bounds final messages, images and tokens at the selected endpoint with the Gemini floor',()=>{
+  const task=overseasBody(),request={model:'google/gemini-4-hydrogen',messages:[{role:'user',content:'test'}],stream:false,max_tokens:100}
+  const bound=(wire:any)=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload(wire),task)
+  assert.equal(JSON.parse(bound(request).init.body).max_tokens,2048)
+  const maximum=bound({...request,max_tokens:32768})
+  assert.equal(JSON.parse(maximum.init.body).max_tokens,task.plusBilling.limits.maxOutputTokens)
+  for(const change of [{stream:true},{tools:[]},{functions:[]},{thinking_budget:1024},{model:'google/gemini-4-neon'},
+    {messages:[{role:'user',content:'x'.repeat(9000)}]},
+    {messages:[{role:'user',content:Array(5).fill({type:'image_url',image_url:{url:'data:image/png;base64,QQ=='}})}]}])assert.throws(()=>bound({...request,...change}))
+  task.plusBilling.maxCostMicros=10
+  assert.throws(()=>bound(request),/预算/)
+})
+test('Runware bounds exact model, arguments, size, mask and batch; polls are free only for the claimed task',async()=>{
+  const fixture=overseasBody(),db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'runware-claim',body:fixture}
+  const id=randomUUID(),model='openai:gpt-image@2.6-flare'
+  const submit={taskType:'imageInference',taskUUID:id,model,positivePrompt:'figure',numberResults:1,includeCost:true,width:2048,height:2048}
+  const poll={taskType:'getResponse',taskUUID:id}
+  const bound=(batch:any)=>boundedPlusTransport(OVERSEAS_IMAGE_ENDPOINT,payload(batch),fixture)
+  for(const change of [{numberResults:2},{includeCost:false},{width:1024},{resolution:'4K'},{taskUUID:'invalid'},
+    {model:'other'},{extraPricingOption:true},{inputs:{maskImage:id}},{inputs:{referenceImages:['invalid']}},
+    {inputs:{referenceImages:Array(5).fill(id)}}])assert.throws(()=>bound([{...submit,...change}]))
+  assert.throws(()=>bound([submit,poll]));assert.throws(()=>bound([{...poll,model}]))
+  assert.equal(bound([poll]).upperMicros,0)
+  assert.equal(bound([submit]).upperMicros,100000)
+  const claim=(step:string,wire:any)=>budget.claim(task,step,OVERSEAS_IMAGE_ENDPOINT,payload([wire]))
+  await budget.prepare(task)
+  await assert.rejects(claim('step',poll))
+  await claim('step',submit)
+  await assert.rejects(claim('step',submit))
+  await assert.rejects(claim('step',{...poll,taskUUID:randomUUID()}))
+  await assert.rejects(claim('other',poll))
+  await claim('step',poll);await claim('step',poll)
+  const collection=db.collection('paperbanana_plus_budgets'),filter={_id:task.jobId}
+  assert.equal((await collection.findOne(filter)).committedMicros,100000)
+  const receipt=parseRunwareImageReceipt(model,{taskUUID:id,cost:'0.014285715'})
+  await assert.rejects(budget.record(task,'step',receipt),/超过预留/)
+  assert.equal((await collection.findOne(filter)).blocked,true)
+  await assert.rejects(claim('step',poll))
+  assert.equal((await budget.summary(task.jobId,fixture.userId))?.complete,false)
+})
+test('only v3 admits new tasks; v2 pinned domestic models and stage budgets remain executable on resume',async()=>{
+  const task=body()
+  task.plusPreset.version=LEGACY_V2_PRESET_VERSION
+  const db=memoryDb(),budget=createPlusBudget(db as any)
+  await assert.rejects(budget.prepare({jobId:'old',body:task}),/预算快照/)
+  assert.equal(boundedPlusTransport(url,init(),task).modelId,'qwen3.8-flash')
+  const overseas=overseasBody()
+  overseas.plusPreset.version=LEGACY_V2_PRESET_VERSION
+  assert.throws(()=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload({}),overseas),/预算快照/)
 })
