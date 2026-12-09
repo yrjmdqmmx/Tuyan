@@ -224,7 +224,7 @@ export function importBrowserDrafts(account, guest) {
   const ids = new Map([...guest.tasks, ...guest.projects || []].map(item => [item.id, uid()]));
   const tasks = guest.tasks.filter(taskHasContent).map(t=>({ ...structuredClone(t), id: ids.get(t.id), automaticTitle: false, ...(t.projectId && {projectId: ids.get(t.projectId)}) }));
   const projects = (guest.projects || []).map(p => ({ ...structuredClone(p), id: ids.get(p.id), figureOrder: (p.figureOrder || []).map(id => ids.get(id)) }));
-  return tasks.length ? normalizeProjects(structuredClone({ ...account, projects: [...account.projects || [], ...projects].slice(0, 100), selectedTaskId: tasks[0].id, tasks: [...tasks, ...account.tasks] })) : account;
+  return tasks.length || projects.length ? normalizeProjects(structuredClone({ ...account, projects: [...account.projects || [], ...projects].slice(0, 100), selectedTaskId: tasks[0]?.id || account.selectedTaskId, tasks: [...tasks, ...account.tasks] })) : account;
 }
 export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, assets = null }) {
   const base = baseUrl.replace(/\/$/,'') + '/api/workspace';
