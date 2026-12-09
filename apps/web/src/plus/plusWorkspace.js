@@ -13,6 +13,8 @@ export function plusRunSpec({run,body,catalog=null,membership=null}){
   // A PNG with an uploaded original is a refinement even without a saved target.
   const kind=run.path==='png'?(body.action==='refineImage'?'edit':'generate'):run.kind==='generate'?'generate':'edit';
   const editing=kind==='edit',imageSize=body.imageSize||MANAGED_DEFAULT_SIZE;
+  const source=run.input.attachments?.find(a=>a.purpose==='source');
+  if(run.path==='png'&&editing&&s.refineMask&&s.refineMask.sourceId!==(run.parentId||source?.id))throw Error('遮罩属于另一张原图，请清除或重新绘制。');
   const resolved=resolveManagedModels({catalog,tier,mode:s.plusMode,mainModel:s.plusMainModel,imageModel:s.plusImageModel});
   const issue=managedTaskIssue({catalog,tier,path:run.path,editing,imageSize,aspectRatio:body.aspectRatio,mask:run.path==='png'&&editing&&Boolean(s.refineMask),resolved});
   if(issue)throw Error(issue);

@@ -76,6 +76,7 @@ export function buildWorkspaceRequest({task,run,models,plus=false}) {
     // checks it (with sizes and tier) before anything is uploaded or reserved.
     if(s.refineStructured)throw Error('托管绘图模型暂不支持结构化编辑，请清除对应选项后继续。');
     if(pngEdit&&input.attachments.some(a=>a.purpose==='reference'))throw Error('托管模式修改原图只接收一张原图；辅助参考图暂未开放。');
+    if(pngEdit&&s.refineMask&&s.refineMask.sourceId!==(target?.id||source?.id))throw Error('遮罩属于另一张原图，请清除或重新绘制。');
     return {...settings,...content,visionMode:'assist',pipelineMode:'full',imageSize:s.imageSize||'2K',workspaceExecution:{...executionEnvelope(task.id,run.id),models:{}}};
   }
 

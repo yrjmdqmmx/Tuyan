@@ -9,7 +9,7 @@ import {buildWorkspaceRequest,startWorkspaceRun} from '../src/workspace/workspac
 import {plusRunSpec,submitPlusWorkspace} from '../src/plus/plusWorkspace.js';
 import {plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import WorkspaceDrawingSettings,{loadManagedDrawingKit} from '../src/workspace/WorkspaceDrawingSettings.jsx';
-import {LOCAL_ONLY_FIELDS} from '../src/workspace/workspaceSync.js';
+import {LOCAL_ONLY_FIELDS,mergeWorkspaces} from '../src/workspace/workspaceSync.js';
 import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
 import {chooseMenuOption,menuOptions} from './menu-helpers.mjs';
 import {plusCatalogFixture,domesticOnly} from './plus-catalog-fixture.mjs';
@@ -168,11 +168,35 @@ test('drawing settings pick models from the tier pool grouped by vendor, with lo
  renderManagedSettings({path:'svg'});
  assert.ok(screen.getByRole('combobox',{name:'文本模型'}));assert.equal(screen.queryByRole('combobox',{name:'绘图模型'}),null);
 });
-test('managed model picks stay in the local draft and never reach the shared sync payload',()=>{
- let state=newWorkspace('plus-local');const draft=currentDraft(state);
- state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'fast',plusMainModel:'bailian:qwen4-max',plusImageModel:'bailian:wan2.7-image-pro'}}}});
- assert.equal(currentDraft(state).settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
- const synced=cleanWorkspace(state).tasks[0].branches.png.draft.settings.simple;
+test('managed model picks stay in the local draft and survive remote sync merges without entering the sync payload',()=>{
+ let base=newWorkspace('plus-local');const draft=currentDraft(base);
+ base=workspaceReducer(base,{type:'EDIT_DRAFT',patch:{text:'初始草稿',settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'fast'}}}});
+ const baseDraft=currentDraft(base);
+ const local=workspaceReducer(base,{type:'EDIT_DRAFT',patch:{settings:{...baseDraft.settings,simple:{...baseDraft.settings.simple,plusMainModel:'bailian:qwen4-max',plusImageModel:'bailian:wan2.7-image-pro'}}}});
+ assert.equal(currentDraft(local).settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
+ const synced=cleanWorkspace(local).tasks[0].branches.png.draft.settings.simple;
  assert.equal(synced.plusMode,'fast');assert.equal(synced.plusMainModel,undefined);assert.equal(synced.plusImageModel,undefined);
  assert.ok(LOCAL_ONLY_FIELDS.includes('plusMainModel')&&LOCAL_ONLY_FIELDS.includes('plusImageModel'));
+ // Remote title edit while local only changed managed model picks (equal(task, before) path)
+ const remoteTitle=workspaceReducer(base,{type:'RENAME',taskId:base.tasks[0].id,title:'另一设备改的标题'});
+ const mergedTitle=mergeWorkspaces(base,local,remoteTitle).state;
+ assert.equal(mergedTitle.tasks[0].title,'另一设备改的标题');
+ assert.equal(mergedTitle.tasks[0].branches.png.draft.settings.simple.plusMainModel,'bailian:qwen4-max');
+ assert.equal(mergedTitle.tasks[0].branches.png.draft.settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
+ // Concurrent local text edit + remote title edit (canonical 3-way mergeValue path)
+ const localText=workspaceReducer(local,{type:'EDIT_DRAFT',patch:{text:'初始草稿补充'}});
+ const mergedBoth=mergeWorkspaces(base,localText,remoteTitle).state;
+ assert.equal(mergedBoth.tasks[0].title,'另一设备改的标题');
+ assert.equal(mergedBoth.tasks[0].branches.png.draft.text,'初始草稿补充');
+ assert.equal(mergedBoth.tasks[0].branches.png.draft.settings.simple.plusMainModel,'bailian:qwen4-max');
+ assert.equal(mergedBoth.tasks[0].branches.png.draft.settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
+});
+test('managed edits reject a stale refineMask belonging to a replaced source before upload or quote',()=>{
+ const catalog=plusCatalogFixture(),membership={planId:'pro',status:'active'};
+ let state=newWorkspace('plus-mask-source');const draft=currentDraft(state);
+ state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{text:'把高亮区域改成蓝紫色',attachments:[{id:'orig-b',clientFileId:'orig-b',filename:'b.png',format:'png',purpose:'source',status:'local',browserSaved:true}],settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'fast',plusImageModel:'runware:openai:gpt-image@2.6-flare',refineMask:{sourceId:'orig-a',clientFileId:'mask-a',filename:'mask.png',format:'png'}}}}});
+ state=workspaceReducer(state,{type:'BEGIN',runId:'plus-mask-run',execution:{version:1,simulation:false,billing:'plus'}});
+ const task=state.tasks[0],run=task.runs[0];
+ assert.throws(()=>buildWorkspaceRequest({task,run,models:{},plus:true}),/遮罩属于另一张原图/);
+ assert.throws(()=>plusRunSpec({run,body:{action:'refineImage',imageSize:'2K',aspectRatio:'16:9',numCandidates:1,maxCriticRounds:0},catalog,membership}),/遮罩属于另一张原图/);
 });

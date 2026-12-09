@@ -63,7 +63,7 @@ export function findPoolModel(entries, ref, provider) {
 }
 
 /** Preset models for the mode unless the member picked one; a stale pick resolves to null. */
-export function resolveManagedModels({catalog, tier = 'plus', mode = 'fast', mainModel, imageModel}) {
+export function resolveManagedModels({catalog, tier = 'plus', mode = 'fast', mainModel = '', imageModel = ''}) {
   const preset = tierPreset(catalog, tier, mode) || {};
   const text = poolEntries(catalog, 'text'), image = poolEntries(catalog, 'image');
   const presetText = findPoolModel(text, preset.mainModel, preset.mainProvider);
