@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import test from 'node:test'
 
-import { signedImageUrls } from '../src/image-delivery.js'
+import { signedImageUrls } from '../src/image-delivery.mjs'
 import * as ossAdapter from '../src/oss-adapter.js'
 
 const { createOssAdapter } = ossAdapter

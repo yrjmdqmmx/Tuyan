@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { signedImageUrls } from './image-delivery.js'
+import { signedImageUrls } from './image-delivery.mjs'
 import { IMAGE_LIBRARY_MAX_BYTES, IMAGE_LIBRARY_RETENTION_MS, imageRemovalMessage } from '../../../packages/api/src/image-library.mjs'
 
 const fail = (status: number, message: string) => Object.assign(Error(message), { status })
