@@ -1,7 +1,7 @@
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
-import {PLUS_PRODUCT,PLUS_PRESETS,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESETS,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
-import {plusPreparedQuote} from './plus-pricing.js';
+import {enabledPlusModels,plusPreparedQuote} from './plus-pricing.js';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function createPlusService({config,store,payment,secret,executor,now=()=>Date.now()}){
@@ -16,6 +16,24 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     if(showPurchase)await store.noteCheckout?.(user);
     return {membership,...(showPurchase?{purchaseUrl:access.purchaseUrl}:{}),purchaseBlocked,purchasePaused:access.access==='purchase_required'&&config.newPurchasesEnabled!==true,checkedAt:now()};
   }
+  function modelStatus(entry){
+    const simulation=config.executionMode==='simulation';
+    const enabled=simulation||Boolean(config.pricing && enabledPlusModels(config.pricing).includes(entry.key));
+    const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
+    const available=config.enabled!==false && config.newTasksEnabled===true && enabled && (simulation||Boolean(config.modelExecutionEnabled && keys[entry.provider]?.trim()));
+    return {enabled,available};
+  }
+  function checkModels(spec,membership){
+    const tier=membership.planId ?? 'plus',plan=SUBSCRIPTION_PLANS[tier];
+    if(!plan?.managedExecution)throw fail('PLUS_MODEL_NOT_AVAILABLE',403);
+    for(const entry of [PLUS_MODEL_POOL.text[spec.mainModel],...(spec.imageModel?[PLUS_MODEL_POOL.image[spec.imageModel]]:[])]){
+      if(SUBSCRIPTION_TIER_ORDER.indexOf(tier)<SUBSCRIPTION_TIER_ORDER.indexOf(entry.minTier)||!modelStatus(entry).available)throw fail('PLUS_MODEL_NOT_AVAILABLE');
+    }
+  }
+  function catalogModelPool(){
+    return Object.fromEntries(Object.entries(PLUS_MODEL_POOL).map(([role,entries])=>[role,
+      Object.fromEntries(Object.entries(entries).map(([key,entry])=>[key,{...entry,...modelStatus(entry)}]))]));
+  }
   async function quote(user,input){
     if(config.newTasksEnabled!==true)throw fail('PLUS_NEW_TASKS_PAUSED',503);
     if(config.executionMode!=='simulation'&&!(config.executionMode==='managed'&&config.modelExecutionEnabled&&config.pricing))throw fail('PLUS_PRICING_NOT_VALIDATED',503);
@@ -24,8 +42,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     const workspace=plusWorkspaceRequest(input.workspace,input);
     if(config.executionMode==='managed'&&!workspace)throw fail('PLUS_WORKSPACE_REQUIRED',400);
     const price=config.executionMode==='simulation'?plusSimulationQuote(input):plusPreparedQuote(input,config.pricing);
+    checkModels(price,membership);
     if(price.credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
-    const data={user:String(user),environment:config.environment,entitlementId:config.entitlementId,cycleId:membership.cycleId,...price,workspaceHash:hash(workspace),pricingHash:price.simulation?null:hash(config.pricing),expiresAt:now()+120000};
+    const data={user:String(user),environment:config.environment,entitlementId:config.entitlementId,cycleId:membership.cycleId,planId:membership.planId??'plus',...price,workspaceHash:hash(workspace),pricingHash:price.simulation?null:hash(config.pricing),expiresAt:now()+120000};
     const encoded=Buffer.from(JSON.stringify(data)).toString('base64url');
     return {spec:plusTaskSpec(input),credits:price.credits,pricingVersion:price.pricingVersion,simulation:price.simulation,expiresAt:data.expiresAt,token:encoded+'.'+sign(encoded)};
   }
@@ -38,7 +57,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     return quote;
   }
   return {
-    catalog(){return {enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:PLUS_PRESETS,presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
+    catalog(){return {plans:SUBSCRIPTION_PLANS,tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:PLUS_PRESETS,presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
     async status(user){const page=await store.history(user);return {membership:await store.summary(user),ledger:page.entries,ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};},
@@ -53,14 +72,19 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       const quoted=verify(user,token,{...spec,workspace}),old=await store.operation(user,key);
       const pricing=quoted.simulation?undefined:structuredClone(config.pricing);
       if(!old&&config.newTasksEnabled!==true)throw fail('PLUS_NEW_TASKS_PAUSED',409);
-      const fingerprint=hash({spec:plusTaskSpec(spec),credits:quoted.credits,pricingVersion:quoted.pricingVersion,cycleId:quoted.cycleId,workspaceHash:quoted.workspaceHash,pricingHash:quoted.pricingHash});
+      const normalized=plusTaskSpec(spec);
+      const legacyReplay=Boolean(old && !old.spec?.mainModel && !quoted.mainModel);
+      if(!quoted.mainModel && !legacyReplay)throw fail('PLUS_QUOTE_MISMATCH');
+      const {mainModel,imageModel,...legacySpec}=normalized;
+      const fingerprint=hash({spec:legacyReplay?legacySpec:normalized,...(legacyReplay?{}:{planId:quoted.planId}),credits:quoted.credits,pricingVersion:quoted.pricingVersion,cycleId:quoted.cycleId,workspaceHash:quoted.workspaceHash,pricingHash:quoted.pricingHash});
       if(!old){
         if(!quoted.simulation&&(!config.modelExecutionEnabled||quoted.pricingHash!==hash(pricing)))throw fail('PLUS_PRICING_CHANGED');
         if(quoted.expiresAt<=now())throw fail('PLUS_QUOTE_EXPIRED');
         const {membership}=await check(user,{exposePurchase:false});
-        if(membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
+        checkModels(normalized,membership);
+        if((membership.planId??'plus')!==quoted.planId||membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
       }
-      const reservation=await store.reserve(user,{key,expectedCycleId:quoted.cycleId,fingerprint,credits:quoted.credits,pricingVersion:quoted.pricingVersion,spec:plusTaskSpec(spec),workspace,...(!quoted.simulation?{pricing}:{})});
+      const reservation=await store.reserve(user,{key,expectedCycleId:quoted.cycleId,planId:quoted.planId,fingerprint,credits:quoted.credits,pricingVersion:quoted.pricingVersion,spec:plusTaskSpec(spec),workspace,...(!quoted.simulation?{pricing}:{})});
       // Existing reservation/submission is queried; never resubmitted, even if
       // the first worker crashed before it could persist a returned job ID.
       if(!reservation.created)return store.operation(user,key);

@@ -100,7 +100,14 @@ test('every full static catalog provider/model/role/protocol has exactly one aud
       const matching = sources.filter(p => p.provider === provider && p.modelIds.includes(model.id) && p.roles.includes(role) && p.protocols.includes(protocol))
       assert.equal(matching.length, 1, `${provider}/${model.id}/${role}/${protocol}`)
       assert.equal(thinkingProfile(provider, model.id, role, protocol)?.id, matching[0].id)
-      if (addedKeys.includes(provider + '/' + model.id) || newKeys.has(provider + '/' + model.id)) {
+      const key = provider + '/' + model.id
+      if (key === 'bailian/qwen4-max') {
+        assert.equal(matching[0].status, 'supported')
+        assert.equal(matching[0].checkedAt, '2026-12-09')
+        assert.deepEqual(matching[0].sourceUrls, ['https://help.aliyun.com/zh/model-studio/qwen4-max'])
+        assert.deepEqual(compileThinkingSelection({provider, modelId: model.id, protocol, options: {mode: true, budget: 4096}}, role).wire,
+          {enable_thinking: true, thinking_budget: 4096})
+      } else if (addedKeys.includes(key) || newKeys.has(key)) {
         const profile = thinkingProfile(provider, model.id, role, protocol)
         assert.equal(profile.status, 'unconfirmed', 'new identities cannot inherit unaudited controls')
         assert.deepEqual(profile.controls, [])

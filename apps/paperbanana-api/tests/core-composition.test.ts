@@ -1671,6 +1671,7 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
   })
   const arkModels = new Map<string, any>(ark.providers.ark.models.map((model: any) => [model.id, model]))
   assert.deepEqual(new Set(arkModels.keys()), new Set([
+    'doubao-seed-2-1-lite-260915', 'doubao-seedream-5-5-261028',
     'glm-5-4-261123',
     'deepseek-v4-1-flash-261017', 'deepseek-v4-1-flash-economy-261017', 'kimi-k3-1-pro-261024',
     'doubao-seedream-5-0-flash-260915',
@@ -1737,6 +1738,7 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
     },
     ark: {
       'doubao-seedream-5-0-pro-260628': ['1K', '2K'],
+      'doubao-seedream-5-5-261028': ['1K', '1.5K', '2K'],
     },
   } as const
 
@@ -1751,7 +1753,7 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
     for (const model of imageModels) {
       assert.ok(Array.isArray(model.capabilities.refineResolutions), `${provider}/${model.id}`)
       assert.equal(
-        model.capabilities.refineResolutions.every((value: string) => ['512', '1K', '2K', '4K', 'auto'].includes(value) || value === '8K' && provider === 'bailian' && model.id === 'kling/kling-v4-image-generation'),
+        model.capabilities.refineResolutions.every((value: string) => ['512', '1K', '2K', '4K', 'auto'].includes(value) || value === '1.5K' && provider === 'ark' && model.id === 'doubao-seedream-5-5-261028' || value === '8K' && provider === 'bailian' && model.id === 'kling/kling-v4-image-generation'),
         true,
         `${provider}/${model.id}`,
       )

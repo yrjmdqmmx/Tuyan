@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {validatePlusPricing} from './plus-pricing.js';
+import {enabledPlusModels,validatePlusPricing} from './plus-pricing.js';
 import {PLUS_PRODUCT} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
   const enabled=env.PLUS_ENABLED==='true';
@@ -15,7 +15,8 @@ export function loadPlusConfig(env={}) {
   const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(env.PLUS_PRICING_FILE||'', 'utf8'))):undefined;
   if(pricing&&pricing.creditCostMicros!==PLUS_PRODUCT.creditCostMicros)throw Error('PLUS_CREDIT_CONVERSION_MISMATCH');
   const bailianApiKey=modelExecutionEnabled?String(env.PLUS_BAILIAN_API_KEY||''):'';
-  if(modelExecutionEnabled&&!bailianApiKey)throw Error('PLUS_MODEL_NOT_CONFIGURED');
+  const providerApiKeys={bailian:bailianApiKey,ark:modelExecutionEnabled?String(env.PLUS_ARK_API_KEY||''):''};
+  if(modelExecutionEnabled && enabledPlusModels(pricing).some(key=>!providerApiKeys[key.split(':')[0]]?.trim()))throw Error('PLUS_MODEL_NOT_CONFIGURED');
   // Live resources never fall back to sandbox credentials or entitlements.
   const resourcePrefix=environment==='live'?'PLUS_WATCHA_LIVE_':'PLUS_WATCHA_SANDBOX_';
   const apiKey=enabled?String(env[resourcePrefix+'API_KEY']||''):'';
@@ -24,7 +25,7 @@ export function loadPlusConfig(env={}) {
   if(enabled&&returnUrl){const u=new URL(returnUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.hash||(environment==='live'&&u.protocol!=='https:'))throw Error('PLUS_INVALID_RETURN_URL');}
   const paymentConfigured=Boolean(apiKey&&entitlementId&&returnUrl),newPurchasesEnabled=env.PLUS_NEW_PURCHASES_ENABLED==='true',newTasksEnabled=env.PLUS_NEW_TASKS_ENABLED==='true';
   if(enabled&&environment==='live'&&(newPurchasesEnabled||newTasksEnabled)&&(!paymentConfigured||!modelExecutionEnabled||env.PLUS_LIVE_COMMERCE_READY!=='true'))throw Error('PLUS_LIVE_NOT_READY');
-  return {backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
+  return {backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
     maxConcurrent:1,paymentConfigured};
 }

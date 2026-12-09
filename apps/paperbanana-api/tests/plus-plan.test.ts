@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {plusThinking,plusPhase} from '../src/plus-plan.js'
+import {plusThinking,plusPhase,LEGACY_PLUS_PRESET_VERSION} from '../src/plus-plan.js'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import {PLUS_PRESETS,PLUS_PRESET_VERSION,type PlusMode} from '../../../packages/api/src/plus.mjs'
 import {memoryDb} from '../../../test-support/memory-db.mjs'
 import {createProviderWorkflow} from '../src/provider-workflow.js'
 import {createTokenDanceService} from '../src/tokendance-service.js'
 const snapshot=(mode:PlusMode,role:'main'|'vision'='main')=>compileThinkingSelection({provider:'bailian',modelId:PLUS_PRESETS[mode].mainModel,protocol:'bailian-openai-chat',options:{mode:true,budget:1024}},role)
-const body=(mode:PlusMode,outputFormat='svg')=>({outputFormat,plusPreset:{version:PLUS_PRESET_VERSION,mode}})
+const body=(mode:PlusMode,outputFormat='svg')=>({outputFormat,plusPreset:{version:PLUS_PRESET_VERSION,mode,mainModel:'bailian:'+PLUS_PRESETS[mode].mainModel,...(outputFormat==='png'?{imageModel:'ark:'+PLUS_PRESETS[mode].imageModel}:{})}})
 test('Plus uses fixed stage budgets without sending reasoning_effort',()=>{
  for(const mode of ['fast','balanced','extreme']as const)for(const phase of ['material','plan','code','observation','review']as const){
    const result=plusThinking(body(mode),snapshot(mode),'main',phase)!
@@ -42,7 +42,39 @@ test('encrypted workflow applies actual stage budgets and persists usage with it
 
 test('PNG refinement uses fixed PNG budgets after execution normalization drops outputFormat',()=>{
  for(const mode of ['fast','balanced','extreme'] as const)for(const role of ['main','vision'] as const){
-  const normalized={action:'refineImage',plusPreset:{version:PLUS_PRESET_VERSION,mode}}
+  const normalized={action:'refineImage',plusPreset:body(mode,'png').plusPreset}
   assert.equal(plusThinking(normalized,snapshot(mode,role),role,'review')!.wire.thinking_budget,PLUS_PRESETS[mode].pngThinkingBudget)
  }
+})
+
+test('the signed role keeps Ark image snapshots intact and rejects swapped or excluded text models',()=>{
+ const image='doubao-seedream-5-5-261028'
+ const task={outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'balanced',mainModel:'bailian:qwen4-max',imageModel:'ark:'+image}}
+ const original=compileThinkingSelection({provider:'ark',modelId:image,protocol:'ark-images',options:{}},'image')
+ assert.equal(plusThinking(task,original,'image'),original)
+ assert.throws(()=>plusThinking(task,{...original,provider:'bailian'},'image'),/预算快照/)
+ assert.throws(()=>plusThinking(task,snapshot('fast'),'vision'),/预算快照/)
+ const ark=compileThinkingSelection({provider:'ark',modelId:'doubao-seed-2-1-pro-260915',protocol:'ark-openai-chat',options:{effort:'medium'}},'main')
+ assert.throws(()=>plusThinking({outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'balanced',mainModel:'ark:doubao-seed-2-1-pro-260915',imageModel:'ark:'+image}},ark,'main'),/预算快照/)
+ assert.throws(()=>plusThinking({...task,outputFormat:'svg'},snapshot('balanced'),'main'),/预算快照/)
+})
+test('Qwen4 accepts explicit budgets and maps medium effort to its documented high wire value',()=>{
+ const select=(options:any)=>compileThinkingSelection({provider:'bailian',modelId:'qwen4-max',protocol:'bailian-openai-chat',options},'main').wire
+ assert.equal(select({effort:'medium'}).reasoning_effort,'high')
+ assert.equal(select({mode:true,budget:262144}).thinking_budget,262144)
+ assert.throws(()=>select({mode:true,budget:1,effort:'low'}))
+ assert.throws(()=>select({mode:false,budget:1}))
+})
+
+test('persisted v1 Plus snapshots remain executable during resume while new v1 admissions are rejected',async()=>{
+ const v1Max=compileThinkingSelection({provider:'bailian',modelId:'qwen3.8-max-0902',protocol:'bailian-openai-chat',options:{mode:true,budget:1024}},'main')
+ const v1Image=compileThinkingSelection({provider:'bailian',modelId:'qwen-image-3.0-pro',protocol:'bailian-multimodal-generation',options:{}},'image')
+ const v1Body={outputFormat:'png',plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'balanced'}}
+ assert.equal(plusThinking(v1Body,v1Max,'main','plan')!.wire.thinking_budget,1024)
+ assert.equal(plusThinking(v1Body,v1Image,'image'),v1Image)
+ assert.equal(plusThinking({outputFormat:'svg',plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'fast'}},snapshot('fast'),'main','code')!.wire.thinking_budget,1024)
+ assert.throws(()=>plusThinking({...v1Body,plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'balanced',mainModel:'bailian:qwen4-max'}},v1Max,'main'),/预算快照/)
+ const db=memoryDb(),service=createTokenDanceService({db:db as any,secret:Buffer.alloc(32,23).toString('base64'),fetcher:async()=>{throw Error('External calls forbidden in this test')}})
+ const workflow=createProviderWorkflow({db:db as any,service})
+ await assert.rejects(workflow.prepare({jobId:'legacy-admission',kind:'create',routeSecrets:{bailian:'fixture'},body:{...v1Body,userId:'plus-fixture-owner'}}),/预算快照/)
 })
