@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · 海外模型后端通道（本地实现）
+
+- [x] Shared / Core。新增 ZenMux 12 款文本与 Runware 12 款图像的内部模型契约、执行器、美元费用回执，以及 Pro / Max / Ultra 默认预设与未开售档位规格（默认生图 `openai:gpt-image@2.6-flare` / 极致 `openai:gpt-image@2.6-sunburst`，支持多厂自选模型池；`claude-fable-5.2` 与 `gpt-6.2-astra` 为 `max` 及以上档位）。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。
+- [x] Gateway。托管配置支持可选的 `PLUS_ZENMUX_API_KEY`、`PLUS_RUNWARE_API_KEY`。当前 Plus 模型池沿用百炼和方舟，Pro / Max / Ultra 暂未接入计费开售。
+- [x] Web / 小程序。本次内部模型契约不进入公开 BYOK 目录，两端本轮无需改动。
+
 ## 2026-12-09 · Phase 2 智能矢量路由、任务事件与图层接口（本地实现）
 
 - [x] Gateway / Shared。拆层与 SVG Patch 可选传 `credentialSource: {libraryRevision, main?: {libraryModelId, connectionId, accessProvider, modelId}, falConnectionId?: string}`。引用账号模型库须有登录会话和受信任的前端 Origin。网关从当前账号及指定版本重建路由，版本或随请求提交的主路由不一致返回 409。Patch、`text-extract` 和 `diagram-vectorize` 读取 `main`；`ai-rgba-layers` 仅读取启用的账号 fal 连接。账号 BYOK 仅在网关到 Core 的本次请求内解密注入，浏览器连接沿用请求密钥，TokenDance 由 Core 按网关认证的账号解析。凭据引用止于网关，响应使用 `Cache-Control: no-store`。
