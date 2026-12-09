@@ -4,7 +4,8 @@ import React from 'react';
 import {cleanup,render,renderHook,screen,fireEvent,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlusPanel,{PlusSimulationTasks} from '../src/components/PlusPanel.jsx';
-import {usePlusAvailability} from '../src/plus/usePlusAvailability.js';
+import {usePlusAvailability,usePlusManaged} from '../src/plus/usePlusAvailability.js';
+import {plusCatalogFixture,domesticOnly} from './plus-catalog-fixture.mjs';
 afterEach(cleanup);
 test('a payment query timeout removes the purchase link and keeps a query action',async()=>{
  let checks=0;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'disabled'}:path==='/account'?{membership:{status:'inactive'}}:++checks===1?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/test-purchase'}:Promise.reject(Error('查询超时'));
@@ -97,15 +98,79 @@ test('live admin purchase text distinguishes actual payment from sandbox simulat
  assert.equal(screen.queryByText('沙箱预览'),null);assert.ok(screen.getByText(/本次支付 ¥39/));
 });
 test('Plus mode availability requires an admin and a current server response',async()=>{
- const original=globalThis.fetch;let resolve,calls=0;
- globalThis.fetch=()=>{calls++;return new Promise(r=>{resolve=r})};
+ const original=globalThis.fetch;const pending=[],paths=[];
+ globalThis.fetch=url=>{paths.push(new URL(String(url)).pathname);return new Promise(r=>pending.push({url:String(url),resolve:r}))};
+ const answer=async(path,body)=>{await waitFor(()=>assert.ok(pending.some(p=>p.url.endsWith(path))));const i=pending.findIndex(p=>p.url.endsWith(path));pending.splice(i,1)[0].resolve(Response.json(body));};
  try{
-  const {result,rerender}=renderHook(({id,admin,base})=>usePlusAvailability(id,admin,base),{initialProps:{id:'ordinary',admin:false,base:'https://api.invalid'}});
-  assert.equal(result.current,false);assert.equal(calls,0);
-  rerender({id:'admin',admin:true,base:'https://api.invalid'});await waitFor(()=>assert.equal(calls,1));
-  resolve(Response.json({newTasksEnabled:true}));await waitFor(()=>assert.equal(result.current,true));
-  rerender({id:'admin',admin:true,base:'https://other.invalid'});assert.equal(result.current,false);
-  rerender({id:'ordinary',admin:false,base:'https://other.invalid'});resolve(Response.json({newTasksEnabled:true}));
-  await waitFor(()=>assert.equal(result.current,false));assert.equal(calls,2);
+  const {result,rerender}=renderHook(({id,admin,base})=>usePlusManaged(id,admin,base),{initialProps:{id:'ordinary',admin:false,base:'https://api.invalid'}});
+  assert.deepEqual(result.current,{enabled:false,catalog:null,membership:null});assert.equal(paths.length,0,'ordinary accounts make no request');
+  rerender({id:'admin',admin:true,base:'https://api.invalid'});
+  await answer('/api/plus/catalog',{newTasksEnabled:true,tierOrder:['free','plus','pro']});
+  await waitFor(()=>assert.equal(result.current.enabled,true));
+  // The cycle (tier) is read only after managed tasks are confirmed open.
+  await answer('/api/plus/account',{membership:{status:'active',planId:'pro'}});
+  await waitFor(()=>assert.equal(result.current.membership?.planId,'pro'));
+  assert.deepEqual(result.current.catalog.tierOrder,['free','plus','pro']);
+  rerender({id:'admin',admin:true,base:'https://other.invalid'});assert.equal(result.current.enabled,false);assert.equal(result.current.membership,null);
+  rerender({id:'ordinary',admin:false,base:'https://other.invalid'});
+  await answer('/api/plus/catalog',{newTasksEnabled:true});
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(result.current.enabled,false);
+  assert.deepEqual(paths,['/api/plus/catalog','/api/plus/account','/api/plus/catalog']);
  }finally{globalThis.fetch=original;}
+});
+test('a closed managed service reads the catalog once and never the member cycle',async()=>{
+ const original=globalThis.fetch,paths=[];
+ globalThis.fetch=async url=>{paths.push(new URL(String(url)).pathname);return Response.json({newTasksEnabled:false});};
+ try{
+  const {result}=renderHook(()=>usePlusAvailability('admin',true,'https://api.invalid'));
+  await waitFor(()=>assert.deepEqual(paths,['/api/plus/catalog']));await new Promise(r=>setTimeout(r,10));
+  assert.equal(result.current,false);assert.deepEqual(paths,['/api/plus/catalog']);
+ }finally{globalThis.fetch=original;}
+});
+
+test('drill quotes normalized preset keys and reserves the server-normalized spec',async()=>{
+ const calls=[];const request=async(path,body)=>{calls.push({path,body});if(path==='/quote')return {token:'drill',credits:80,spec:{...body,serverNormalized:true}};if(path==='/jobs')return {key:body.key,status:'running'};return {};};
+ render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog:plusCatalogFixture(),tier:'plus',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
+ await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 80 积分（模拟）');
+ const quote=calls.find(c=>c.path==='/quote').body;
+ assert.deepEqual(quote,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'bailian:qwen3.8-flash',imageModel:'ark:doubao-seedream-5-5-261028'});
+ await userEvent.click(screen.getByRole('button',{name:'确认并开始演练'}));
+ await waitFor(()=>assert.ok(calls.some(c=>c.path==='/jobs')));
+ assert.deepEqual(calls.find(c=>c.path==='/jobs').body.spec,{...quote,serverNormalized:true});
+});
+
+test('drill model overrides follow the tier pool: locked models are disabled and sizes follow the image model',async()=>{
+ const calls=[];const request=async(path,body)=>{calls.push({path,body});return {token:'drill',credits:300};};
+ const catalog=plusCatalogFixture({available:entry=>entry.modelId!=='ideogram:4.6@0'});
+ const {unmount}=render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog,tier:'plus',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
+ const option=(label,value)=>[...screen.getByLabelText(label).options].find(o=>o.value===value);
+ assert.equal(screen.getByLabelText('文本模型').value,'');assert.match(option('文本模型','').textContent,/按模式自动 · Qwen3.8 Flash/);
+ assert.equal(option('文本模型','zenmux:anthropic/claude-opus-5.5').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-opus-5.5').textContent,/需 Pro/);
+ assert.equal(option('文本模型','zenmux:anthropic/claude-fable-5.2').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-fable-5.2').textContent,/需 Max/);
+ assert.deepEqual([...screen.getByLabelText('文本模型').querySelectorAll('optgroup')].map(g=>g.label),['阿里云百炼','Anthropic','OpenAI','Google','xAI']);
+ fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'bailian:wan2.7-image-pro'}});
+ assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['1K','2K','4K']);
+ fireEvent.change(screen.getByLabelText('清晰度'),{target:{value:'4K'}});
+ fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'bailian:qwen4-max'}});
+ await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 300 积分（模拟）');
+ assert.deepEqual(calls.at(-1).body,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'4K',aspectRatio:'landscape',mainModel:'bailian:qwen4-max',imageModel:'bailian:wan2.7-image-pro'});
+ unmount();
+ // A Pro drill may pick overseas models; Kling keeps 2K / 4K and an unavailable model is never quoted.
+ calls.length=0;
+ render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog,tier:'pro',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
+ assert.match(option('绘图模型','').textContent,/按模式自动 · GPT Image 2.6 Flare/);
+ assert.equal(option('绘图模型','runware:ideogram:4.6@0').disabled,true);assert.match(option('绘图模型','runware:ideogram:4.6@0').textContent,/暂不可用/);
+ fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'runware:klingai:kling-image@4.0'}});
+ assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['2K','4K']);
+ fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'zenmux:anthropic/claude-opus-5.5'}});
+ await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 300 积分（模拟）');
+ assert.deepEqual(calls.at(-1).body,{tier:'pro',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'zenmux:anthropic/claude-opus-5.5',imageModel:'runware:klingai:kling-image@4.0'});
+});
+
+test('drill blocks a preset model the service has not enabled before any quote',async()=>{
+ const calls=[];
+ render(React.createElement(PlusSimulationTasks,{request:async path=>{calls.push(path);return {token:'x',credits:1};},member:{status:'active'},catalog:plusCatalogFixture({available:domesticOnly}),tier:'pro',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
+ await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));
+ assert.match((await screen.findByRole('alert')).textContent,/Gemini 4 Hydrogen 暂不可用/);assert.deepEqual(calls,[]);
 });

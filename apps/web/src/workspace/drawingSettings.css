@@ -6,6 +6,7 @@
 .tw-settings-section:last-child{border-bottom:0}
 .tw-settings-section>h3{margin:0 0 4px;color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs);font-weight:650;letter-spacing:.06em}
 .tw-settings-section>p{color:var(--tuyan-ink-soft);font-size:var(--tuyan-text-sm);line-height:1.65}
+.tw-settings-section>.tw-managed-issue{margin:8px 0 0;padding:8px 12px;border-radius:var(--tuyan-radius-sm);background:var(--tuyan-warning-soft);color:var(--tuyan-warning-ink)}
 .tw-settings-section .tw-setting-row>:is(label, .control-field-label){color:var(--tuyan-ink);font-size:var(--tuyan-text-base)}
 
 .journal-setting>:is(label, .control-field){color:var(--tuyan-ink);font-size:var(--tuyan-text-base);font-weight:650}

@@ -29,11 +29,12 @@ export async function runLimited(items, limit, worker) {
   if (failed) throw failure;
 }
 // Browser-only fields the shared sync schema (packages/api/workspace-sync.mjs)
-// does not carry yet: vector engine / publication style in draft settings, and
-// engine, source code and job candidate index on returned versions. They stay
-// in the local cache and survive merges, but never count as unsynced changes;
-// otherwise every PUT would look stale and the sync loop would never settle.
-export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
+// does not carry yet: vector engine / publication style and managed model
+// picks in draft settings, and engine, source code and job candidate index on
+// returned versions. They stay in the local cache and survive merges, but never
+// count as unsynced changes; otherwise every PUT would look stale and the sync
+// loop would never settle.
+export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', 'plusMainModel', 'plusImageModel', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;

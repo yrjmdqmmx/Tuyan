@@ -1,0 +1,173 @@
+import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
+
+// Managed subscription view model. Every figure is read from the gateway
+// catalog; the shared contract only fills fields an older response lacks.
+// Loaded with the Plus page, drawing settings and the managed executor,
+// never by the task shell.
+export const MANAGED_MODES = Object.freeze(['fast', 'balanced', 'extreme']);
+export const MODE_LABELS = Object.freeze({fast: '快速', balanced: '均衡', extreme: '极致'});
+// Runware's verified size tables cover these ratios; the executor maps auto to 1:1.
+export const STANDARD_ASPECT_RATIOS = Object.freeze(['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
+// Managed PNG requests default to 2K (buildWorkspaceRequest).
+export const MANAGED_DEFAULT_SIZE = '2K';
+const RATIO_ALIASES = {square: '1:1', landscape: '16:9', portrait: '9:16'};
+
+export const formatCredits = value => (Number(value) || 0).toLocaleString('en-US');
+export const formatYuan = fen => {
+  const yuan = (Number(fen) || 0) / 100;
+  return Number.isInteger(yuan) ? String(yuan) : yuan.toFixed(2);
+};
+
+export function catalogTierOrder(catalog) {
+  const order = Array.isArray(catalog?.tierOrder)
+    ? catalog.tierOrder.filter(tier => typeof tier === 'string' && (catalog.plans?.[tier] || SUBSCRIPTION_PLANS[tier]))
+    : [];
+  return order.length ? order : [...SUBSCRIPTION_TIER_ORDER];
+}
+
+export function catalogPlan(catalog, tier) {
+  const fallback = Object.hasOwn(SUBSCRIPTION_PLANS, tier) ? SUBSCRIPTION_PLANS[tier] : null;
+  const live = catalog?.plans && Object.hasOwn(catalog.plans, tier) ? catalog.plans[tier] : null;
+  return fallback || live ? {...fallback, ...live, tier} : null;
+}
+
+/** Active cycle tier; legacy cycles without `planId` are Plus. */
+export function memberTier(membership, catalog) {
+  const tier = membership?.planId;
+  return typeof tier === 'string' && catalogPlan(catalog, tier)?.managedExecution ? tier : 'plus';
+}
+
+export function tierAllows(catalog, tier, minTier = 'plus') {
+  const order = catalogTierOrder(catalog), have = order.indexOf(tier), need = order.indexOf(minTier);
+  return have >= 0 && need >= 0 && need <= have;
+}
+
+export function tierPreset(catalog, tier, mode) {
+  return catalog?.presets?.[tier]?.[mode] ?? catalogPlan(catalog, tier)?.presets?.[mode] ?? null;
+}
+
+/** Pool entries for one role, merged over the shared contract so model limits are always present. */
+export function poolEntries(catalog, role) {
+  const base = PLUS_MODEL_POOL[role] || {}, live = catalog?.modelPool?.[role];
+  const source = live && typeof live === 'object' ? live : base;
+  return Object.entries(source).map(([key, entry]) => ({...base[key], ...entry, key}));
+}
+
+// Presets name a key ("zenmux:…") or, for the Plus preset, a provider and bare model ID.
+export function findPoolModel(entries, ref, provider) {
+  if (typeof ref !== 'string' || !ref) return null;
+  const exact = entries.find(entry => entry.key === ref) || (provider && entries.find(entry => entry.key === provider + ':' + ref));
+  if (exact) return exact;
+  const matches = entries.filter(entry => entry.modelId === ref);
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** Preset models for the mode unless the member picked one; a stale pick resolves to null. */
+export function resolveManagedModels({catalog, tier = 'plus', mode = 'fast', mainModel, imageModel}) {
+  const preset = tierPreset(catalog, tier, mode) || {};
+  const text = poolEntries(catalog, 'text'), image = poolEntries(catalog, 'image');
+  const presetText = findPoolModel(text, preset.mainModel, preset.mainProvider);
+  const presetImage = findPoolModel(image, preset.imageModel, preset.imageProvider);
+  return {
+    presetText, presetImage,
+    text: mainModel ? findPoolModel(text, mainModel) : presetText,
+    image: imageModel ? findPoolModel(image, imageModel) : presetImage,
+    textOverride: Boolean(mainModel), imageOverride: Boolean(imageModel),
+  };
+}
+
+export function modelAccess(catalog, tier, entry) {
+  if (!entry) return {ok: false, reason: 'missing'};
+  if (!tierAllows(catalog, tier, entry.minTier || 'plus')) return {ok: false, reason: 'tier', need: entry.minTier};
+  if (entry.available === false) return {ok: false, reason: 'unavailable'};
+  return {ok: true};
+}
+
+/** Sizes the selected image model accepts for this operation; empty when it cannot run it. */
+export function imageSizesFor(entry, editing = false) {
+  if (!entry || editing && entry.generateOnly) return [];
+  const sizes = editing ? entry.editSizes : entry.generateSizes;
+  return Array.isArray(sizes) ? [...sizes] : [];
+}
+
+const VENDORS = {
+  bailian: '阿里云百炼', ark: '火山方舟', anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google',
+  'x-ai': 'xAI', xai: 'xAI', klingai: 'Kling AI', bfl: 'Black Forest Labs', recraft: 'Recraft', ideogram: 'Ideogram',
+};
+export function modelVendor(entry) {
+  if (entry.provider === 'zenmux' || entry.provider === 'runware') {
+    const prefix = String(entry.modelId).split(/[/:]/)[0];
+    return VENDORS[prefix] || prefix;
+  }
+  return VENDORS[entry.provider] || entry.provider;
+}
+
+const planName = (catalog, tier) => catalogPlan(catalog, tier)?.name || tier;
+
+/** Selectable pool grouped by vendor, each entry marked when the tier, service or operation rules it out. */
+export function managedModelGroups(catalog, tier, role, {editing = false} = {}) {
+  const groups = new Map();
+  for (const entry of poolEntries(catalog, role)) {
+    const access = modelAccess(catalog, tier, entry);
+    const note = access.reason === 'tier' ? `需 ${planName(catalog, access.need)}`
+      : access.reason === 'unavailable' ? '暂不可用'
+        : role === 'image' && editing && entry.generateOnly ? '仅生成' : '';
+    const vendor = modelVendor(entry);
+    if (!groups.has(vendor)) groups.set(vendor, []);
+    groups.get(vendor).push({key: entry.key, label: entry.label, disabled: Boolean(note), note});
+  }
+  return [...groups].map(([vendor, models]) => ({vendor, models}));
+}
+
+function accessIssue(catalog, entry, access, role) {
+  const name = role === 'text' ? '文本模型' : '绘图模型';
+  if (access.reason === 'tier') return `${entry.label} 需 ${planName(catalog, access.need)} 及以上方案，请在绘图设置改选${name}。`;
+  return `${entry.label} 暂不可用，请在绘图设置改选${name}。`;
+}
+
+/**
+ * The first reason this managed task cannot be quoted, or ''. Locked and
+ * unavailable models are never submitted; size limits come from the model.
+ */
+export function managedTaskIssue({catalog, tier, path, editing = false, imageSize, aspectRatio, mask = false, resolved}) {
+  const {text, image, textOverride, imageOverride} = resolved;
+  if (!text) return textOverride ? '所选文本模型已不在模型池，请在绘图设置改选。' : '当前方案暂无可用的文本模型。';
+  const textAccess = modelAccess(catalog, tier, text);
+  if (!textAccess.ok) return accessIssue(catalog, text, textAccess, 'text');
+  if (path !== 'png') return '';
+  if (!image) return imageOverride ? '所选绘图模型已不在模型池，请在绘图设置改选。' : '当前方案暂无可用的绘图模型。';
+  const imageAccess = modelAccess(catalog, tier, image);
+  if (!imageAccess.ok) return accessIssue(catalog, image, imageAccess, 'image');
+  if (editing && image.generateOnly) return `${image.label} 仅支持生成，修改原图请在绘图设置改选绘图模型。`;
+  const sizes = imageSizesFor(image, editing);
+  if (imageSize && !sizes.includes(imageSize)) return `${image.label} ${editing ? '修改' : '生成'}支持 ${sizes.join('、')}，请在绘图设置调整清晰度。`;
+  if (image.provider === 'runware' && aspectRatio && !STANDARD_ASPECT_RATIOS.includes(RATIO_ALIASES[aspectRatio] || aspectRatio)) {
+    return `${image.label} 支持 ${STANDARD_ASPECT_RATIOS.slice(1).join('、')} 比例，请在绘图设置调整比例。`;
+  }
+  if (mask && !image.supportsMask) return `${image.label} 不支持遮罩编辑，请清除遮罩或改选绘图模型。`;
+  return '';
+}
+
+/** Labels for a normalized spec (`plusTaskSpec` output) shown before credits are reserved. */
+export function managedSpecSummary(catalog, spec) {
+  const plan = catalogPlan(catalog, spec?.tier || 'plus');
+  const text = findPoolModel(poolEntries(catalog, 'text'), spec?.mainModel);
+  const image = spec?.imageModel ? findPoolModel(poolEntries(catalog, 'image'), spec.imageModel) : null;
+  return {
+    plan: plan?.name || spec?.tier || 'Plus', mode: MODE_LABELS[spec?.mode] || spec?.mode,
+    text: text?.label || spec?.mainModel || '', image: image?.label || spec?.imageModel || '',
+    overseas: [text, image].some(entry => entry?.billingKind === 'usd_receipt'),
+  };
+}
+
+/** Preset text / image labels and the size of the pool a tier can pick from. */
+export function tierModelHighlights(catalog, tier) {
+  const text = new Set(), image = new Set();
+  for (const mode of MANAGED_MODES) {
+    const resolved = resolveManagedModels({catalog, tier, mode});
+    if (resolved.presetText) text.add(resolved.presetText.label);
+    if (resolved.presetImage) image.add(resolved.presetImage.label);
+  }
+  const selectable = ['text', 'image'].reduce((sum, role) => sum + poolEntries(catalog, role).filter(entry => tierAllows(catalog, tier, entry.minTier || 'plus')).length, 0);
+  return {text: [...text], image: [...image], selectable};
+}

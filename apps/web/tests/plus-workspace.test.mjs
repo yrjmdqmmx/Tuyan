@@ -1,12 +1,18 @@
-import test,{afterEach} from 'node:test';
+import test,{afterEach,before} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import {cleanup,render,screen} from '@testing-library/react';
+import {cleanup,render,screen,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {newWorkspace,workspaceReducer,currentDraft} from '../src/workspace/workspaceState.js';
+import {newWorkspace,newDraft,workspaceReducer,currentDraft} from '../src/workspace/workspaceState.js';
 import {cleanWorkspace} from '../../../packages/api/src/workspace-sync.mjs';
 import {buildWorkspaceRequest,startWorkspaceRun} from '../src/workspace/workspaceExecution.js';
-import {submitPlusWorkspace} from '../src/plus/plusWorkspace.js';
+import {plusRunSpec,submitPlusWorkspace} from '../src/plus/plusWorkspace.js';
+import {plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import WorkspaceDrawingSettings,{loadManagedDrawingKit} from '../src/workspace/WorkspaceDrawingSettings.jsx';
+import {LOCAL_ONLY_FIELDS} from '../src/workspace/workspaceSync.js';
+import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
+import {chooseMenuOption,menuOptions} from './menu-helpers.mjs';
+import {plusCatalogFixture,domesticOnly} from './plus-catalog-fixture.mjs';
 import PlusTaskConfirm from '../src/plus/PlusTaskConfirm.jsx';
 afterEach(cleanup);
 function fixture(){let state=newWorkspace('plus-task');state=workspaceReducer(state,{type:'SET_PATH',path:'svg'});const draft=currentDraft(state);state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{text:'绘制本地测试科研流程',settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'balanced',figureTypeId:'method_framework'}}}});state=workspaceReducer(state,{type:'BEGIN',runId:'plus-run',execution:{version:1,simulation:true,billing:'plus'}});const task=state.tasks[0],run=task.runs[0];return {state,task,run};}
@@ -32,4 +38,141 @@ test('expired confirmation never submits; server rejection is closed only with a
  await assert.rejects(submitPlusWorkspace({request:async path=>{paths.push(path);return {token:'expired',expiresAt:1}},taskId:task.id,run,prepared,confirm:async()=>true}),e=>e.beforeDispatch&&/过期/.test(e.message));assert.deepEqual(paths,['/quote']);
  for(const cancellationUnknown of [false,true]){paths=[];const request=async path=>{paths.push(path);if(path==='/quote')return {token:'fresh'};if(path.endsWith('/cancel')){if(cancellationUnknown)throw Error('timeout');return {status:'released',settlement:{kind:'not_sent'}};}throw Object.assign(Error('expired'),{code:'PLUS_QUOTE_EXPIRED'});};
  await assert.rejects(submitPlusWorkspace({request,taskId:task.id,run,prepared,confirm:async()=>true}),e=>Boolean(e.beforeDispatch)===!cancellationUnknown);assert.deepEqual(paths,['/quote','/jobs','/jobs/'+run.id+'/cancel']);}
+});
+
+// ---- five-tier managed mode ------------------------------------------------
+function pngFixture(patch={},{edit=false}={}){
+ let state=newWorkspace('plus-png');const draft=currentDraft(state);
+ state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{text:'绘制托管模式测试图',settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'balanced',figureTypeId:'method_framework',ratio:'16:9',...patch}},...(edit?{attachments:[{id:'src',status:'local',purpose:'source',format:'png',filename:'原图.png'}]}:{})}});
+ state=workspaceReducer(state,{type:'BEGIN',runId:'png-run',execution:{version:1,simulation:true,billing:'plus'}});
+ const task=state.tasks[0],run=task.runs[0];return {task,run,prepared:buildWorkspaceRequest({task,run,models:{},plus:true})};
+}
+const proMember={status:'active',planId:'pro',cycleId:'c-pro'};
+test('managed tasks send the member tier and normalized preset or override keys to quote and jobs',async()=>{
+ const catalog=plusCatalogFixture();
+ for(const [membership,patch,expected] of [
+  [{status:'active'},{},{tier:'plus',mainModel:'bailian:qwen4-max',imageModel:'ark:doubao-seedream-5-5-261028'}],
+  [proMember,{},{tier:'pro',mainModel:'zenmux:anthropic/claude-sonnet-5.5',imageModel:'runware:openai:gpt-image@2.6-flare'}],
+  [{status:'active',planId:'max',cycleId:'c-max'},{plusMainModel:'zenmux:openai/gpt-6.2-astra',plusImageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'},{tier:'max',mainModel:'zenmux:openai/gpt-6.2-astra',imageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'}],
+ ]){
+  const {task,run,prepared}=pngFixture(patch),calls=[];let shown;
+  const request=async(path,body)=>{calls.push({path,body});if(path==='/quote')return {token:'q',credits:40,spec:plusTaskSpec(body)};return {jobId:'job-1'};};
+  const result=await submitPlusWorkspace({request,taskId:task.id,run,prepared,catalog,membership,confirm:async value=>{shown=value;return true;}});
+  assert.equal(result.id,'job-1');
+  const quote=calls[0].body,jobs=calls[1].body;
+  assert.deepEqual({tier:quote.tier,mainModel:quote.mainModel,imageModel:quote.imageModel,...(expected.imageSize?{imageSize:quote.imageSize}:{})},expected);
+  assert.deepEqual({path:quote.path,mode:quote.mode,kind:quote.kind,aspectRatio:quote.aspectRatio},{path:'png',mode:'balanced',kind:'generate',aspectRatio:'16:9'});
+  assert.deepEqual(jobs.spec,plusTaskSpec(quote));assert.equal(jobs.key,run.id);assert.equal(shown.catalog,catalog);
+ }
+});
+test('locked, unavailable and size-incompatible managed models fail before any quote',async()=>{
+ const catalog=plusCatalogFixture({available:entry=>entry.modelId!=='google:nano-banana@2.1'});
+ for(const [membership,patch,message,edit] of [
+  [{status:'active'},{plusMainModel:'zenmux:anthropic/claude-opus-5.5'},/Claude Opus 5\.5 需 Pro 及以上方案/],
+  [proMember,{plusMainModel:'zenmux:anthropic/claude-fable-5.2'},/Claude Fable 5\.2 需 Max 及以上方案/],
+  [proMember,{plusImageModel:'runware:google:nano-banana@2.1'},/Nano Banana 2\.1 暂不可用/],
+  [proMember,{plusImageModel:'runware:klingai:kling-image@4.0',imageSize:'1K'},/Kling Image 4\.0 生成支持 2K、4K/],
+  [proMember,{plusImageModel:'runware:openai:gpt-image@2.6-flare',ratio:'21:9'},/GPT Image 2\.6 Flare 支持 1:1、16:9/],
+  [proMember,{plusImageModel:'runware:recraft:v4.1-pro@0'},/Recraft V4\.1 Pro 仅支持生成/,true],
+  [proMember,{plusImageModel:'runware:klingai:kling-image@4.0',refineMask:{id:'mask',sourceId:'src'}},/Kling Image 4\.0 不支持遮罩编辑/,true],
+  [{status:'active'},{plusImageModel:'runware:retired@1'},/所选绘图模型已不在模型池/],
+ ]){
+  const {task,run,prepared}=pngFixture(patch,{edit}),calls=[];
+  await assert.rejects(submitPlusWorkspace({request:async path=>{calls.push(path);return {};},taskId:task.id,run,prepared,catalog,membership,confirm:async()=>true}),e=>e.beforeDispatch===true&&message.test(e.message),String(message));
+  assert.deepEqual(calls,[],String(message));
+ }
+ // The same rules run before upload in the executor path.
+ const {run,prepared}=pngFixture({plusImageModel:'runware:klingai:kling-image@4.0',imageSize:'1K'});
+ assert.throws(()=>plusRunSpec({run,body:prepared,catalog,membership:proMember}),/2K、4K/);
+ // Mask-capable models accept a saved mask; the PNG with an uploaded original is an edit.
+ const masked=pngFixture({plusImageModel:'runware:openai:gpt-image@2.6-flare',refineMask:{id:'mask',sourceId:'src'}},{edit:true});
+ assert.equal(masked.prepared.action,'refineImage');
+ assert.equal(plusRunSpec({run:masked.run,body:masked.prepared,catalog,membership:proMember}).kind,'edit');
+});
+test('confirmation names the tier, mode and models with the reservation ceiling',async()=>{
+ const catalog=plusCatalogFixture();
+ render(React.createElement(PlusTaskConfirm,{value:{catalog,spec:{tier:'pro',path:'png',mode:'extreme',kind:'generate',candidates:2,reviews:1,imageSize:'2K',aspectRatio:'16:9',mainModel:'zenmux:anthropic/claude-opus-5.5',imageModel:'runware:openai:gpt-image@2.6-sunburst'},quote:{simulation:false,credits:1250}},onConfirm(){},onCancel(){}}));
+ assert.deepEqual([...screen.getByRole('list',{name:'任务规格'}).children].map(li=>li.textContent),['Pro','PNG','极致','2 个候选','1 轮评审','2K']);
+ const models=screen.getByLabelText('使用模型');
+ assert.equal(within(models).getByText('文本').nextElementSibling.textContent,'Claude Opus 5.5');
+ assert.equal(within(models).getByText('绘图').nextElementSibling.textContent,'GPT Image 2.6 Sunburst');
+ assert.ok(screen.getByText('最多预留 1,250 积分'));assert.ok(screen.getByText(/回执缺失或费用待核对时保留预留/));
+});
+
+// Managed helpers are an on-demand chunk; the first managed render shows a loading status.
+test('drawing settings load the managed kit on demand before showing managed pickers',async()=>{
+ // A fresh module instance has an empty kit cache, like the first managed draft in a session.
+ const {default:FreshSettings}=await import('../src/workspace/WorkspaceDrawingSettings.jsx?kit-on-demand');
+ const {view}=renderManagedSettings({component:FreshSettings});
+ assert.equal(screen.getByRole('status').textContent,'正在载入托管模型…');assert.equal(screen.queryByRole('combobox',{name:'文本模型'}),null);
+ assert.ok(await screen.findByRole('combobox',{name:'文本模型'}));view.unmount();
+});
+before(()=>loadManagedDrawingKit());
+function renderManagedSettings({patch={},editing=false,membership={status:'active'},catalog=plusCatalogFixture(),path='png',component=WorkspaceDrawingSettings}={}){
+ const draft=newDraft();draft.settings.simple={...draft.settings.simple,plusMode:'fast',ratio:'auto',...patch};
+ const props={draft,path,editing,models:{registry:{providers:STATIC_MODEL_REGISTRY}},plus:{catalog,membership},onChange:updated=>{draft.settings.simple=updated;}};
+ const view=render(React.createElement(component,props));
+ return {draft,view,rerender:()=>view.rerender(React.createElement(component,props))};
+}
+const optionValues=name=>menuOptions(screen.getByRole('combobox',{name})).map(o=>o.value);
+test('drawing settings read sizes, ratios and edit limits from the selected managed image model',()=>{
+ const seven=['auto','1:1','16:9','9:16','4:3','3:4','3:2','2:3'];
+ for(const [model,editing,sizes,ratios] of [
+  ['ark:doubao-seedream-5-5-261028',false,['1K','2K'],'registry'],
+  ['bailian:wan2.7-image-pro',false,['1K','2K','4K'],'registry'],
+  ['bailian:wan2.7-image-pro',true,['1K','2K'],'registry'],
+  ['runware:klingai:kling-image@4.0',false,['2K','4K'],seven],
+  ['runware:recraft:v4.1-pro@0',false,['2K'],seven],
+ ]){
+  const {view}=renderManagedSettings({patch:{plusImageModel:model},editing,membership:proMember});
+  assert.deepEqual(optionValues('清晰度'),['',...sizes],model);
+  assert.equal(menuOptions(screen.getByRole('combobox',{name:'清晰度'}))[0].textContent,'默认 · 2K');
+  const ratioList=optionValues('比例');
+  if(ratios==='registry'){assert.ok(ratioList.includes('21:9')&&ratioList.length>seven.length,model);}
+  else assert.deepEqual(ratioList,ratios,model);
+  view.unmount();
+ }
+ // Seedream preset (Plus) uses Ark's card, never a generic list.
+ const {view}=renderManagedSettings();
+ assert.ok(optionValues('比例').includes('21:9'));assert.deepEqual(optionValues('清晰度'),['','1K','2K']);
+ view.unmount();
+ // Generate-only Recraft cannot modify an original: no size menu, a clear notice.
+ renderManagedSettings({patch:{plusImageModel:'runware:recraft:v4.1-pro@0'},editing:true,membership:proMember});
+ assert.equal(screen.queryByRole('combobox',{name:'清晰度'}),null);
+ assert.match(screen.getByText(/仅支持生成/).textContent,/Recraft V4\.1 Pro 仅支持生成/);
+});
+test('drawing settings offer mask editing only for mask-capable managed models',()=>{
+ const {view}=renderManagedSettings({patch:{plusImageModel:'runware:openai:gpt-image@2.6-flare'},editing:true,membership:proMember});
+ assert.ok(screen.getByText('正在读取原图；缺少本地原件时请补传。'));assert.equal(screen.queryByText('当前型号未开放遮罩编辑。'),null);
+ view.unmount();
+ renderManagedSettings({editing:true});
+ assert.ok(screen.getByText('当前型号未开放遮罩编辑。'));
+});
+test('drawing settings pick models from the tier pool grouped by vendor, with locked models disabled',()=>{
+ const {draft,rerender}=renderManagedSettings({catalog:plusCatalogFixture({available:domesticOnly})});
+ const text=screen.getByRole('combobox',{name:'文本模型'}),image=screen.getByRole('combobox',{name:'绘图模型'});
+ const textOptions=menuOptions(text);
+ assert.equal(textOptions[0].textContent,'按模式自动 · Qwen3.8 Flash');
+ assert.deepEqual(textOptions.find(o=>o.value==='zenmux:anthropic/claude-opus-5.5'),{value:'zenmux:anthropic/claude-opus-5.5',textContent:'Claude Opus 5.5 · 需 Pro',disabled:true});
+ assert.equal(menuOptions(image)[0].textContent,'按模式自动 · Seedream 5.5');
+ chooseMenuOption(image,'bailian:wan2.7-image-pro');assert.equal(draft.settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
+ rerender();assert.deepEqual(optionValues('清晰度'),['','1K','2K','4K']);
+ chooseMenuOption(screen.getByRole('combobox',{name:'绘图模型'}),'');assert.equal(draft.settings.simple.plusImageModel,undefined);
+ cleanup();
+ // A Pro member whose overseas models are not enabled sees them marked and gets a notice for the preset.
+ renderManagedSettings({catalog:plusCatalogFixture({available:domesticOnly}),membership:proMember});
+ assert.equal(menuOptions(screen.getByRole('combobox',{name:'文本模型'})).find(o=>o.value==='zenmux:anthropic/claude-opus-5.5').textContent,'Claude Opus 5.5 · 暂不可用');
+ assert.match(screen.getByRole('status').textContent,/Gemini 4 Hydrogen 暂不可用/);
+ cleanup();
+ // SVG needs only a text model.
+ renderManagedSettings({path:'svg'});
+ assert.ok(screen.getByRole('combobox',{name:'文本模型'}));assert.equal(screen.queryByRole('combobox',{name:'绘图模型'}),null);
+});
+test('managed model picks stay in the local draft and never reach the shared sync payload',()=>{
+ let state=newWorkspace('plus-local');const draft=currentDraft(state);
+ state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'fast',plusMainModel:'bailian:qwen4-max',plusImageModel:'bailian:wan2.7-image-pro'}}}});
+ assert.equal(currentDraft(state).settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
+ const synced=cleanWorkspace(state).tasks[0].branches.png.draft.settings.simple;
+ assert.equal(synced.plusMode,'fast');assert.equal(synced.plusMainModel,undefined);assert.equal(synced.plusImageModel,undefined);
+ assert.ok(LOCAL_ONLY_FIELDS.includes('plusMainModel')&&LOCAL_ONLY_FIELDS.includes('plusImageModel'));
 });

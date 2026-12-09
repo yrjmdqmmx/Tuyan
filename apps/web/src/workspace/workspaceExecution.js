@@ -72,8 +72,10 @@ export function buildWorkspaceRequest({task,run,models,plus=false}) {
   const content={figureAnalysis:{referencePreferences:s.referencePreferences||{}},figureSpecVersion:TAXONOMY_VERSION,requirements:input.text,methodContent:input.text,caption:input.caption,negativePrompt:input.avoid,editInstruction:input.text+(input.caption?`\n指定图注：${input.caption}`:'')+(input.avoid?`\n避免出现：${input.avoid}`:''),sourceContentType:sourceSettings?.settings[sourceSettings.mode]?.journalSelection?.contentType||journalFigureContent(sourceSettings?.settings[sourceSettings.mode]?.figureTypeId)||s.journalSelection?.contentType||journalFigureContent(s.figureTypeId)||'schematic'};
   if(s.plusMode){
     if(!plus)throw Error('Plus 执行尚未开放，未改用个人模型。');
-    if(s.refineMask||s.refineStructured)throw Error('当前 Plus 图片型号尚未确认支持遮罩或结构化编辑，请清除对应选项后继续。');
-    if(pngEdit&&input.attachments.some(a=>a.purpose==='reference'))throw Error('当前 Plus 图片修改接口只接收一张原图；辅助参考图暂未开放。');
+    // Mask support depends on the selected managed image model; plusRunSpec
+    // checks it (with sizes and tier) before anything is uploaded or reserved.
+    if(s.refineStructured)throw Error('托管绘图模型暂不支持结构化编辑，请清除对应选项后继续。');
+    if(pngEdit&&input.attachments.some(a=>a.purpose==='reference'))throw Error('托管模式修改原图只接收一张原图；辅助参考图暂未开放。');
     return {...settings,...content,visionMode:'assist',pipelineMode:'full',imageSize:s.imageSize||'2K',workspaceExecution:{...executionEnvelope(task.id,run.id),models:{}}};
   }
 

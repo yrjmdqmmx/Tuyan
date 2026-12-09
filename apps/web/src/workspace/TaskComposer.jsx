@@ -101,7 +101,7 @@ function measureTextarea(ref, input) {
   measure.style.width = `${input.clientWidth}px`;
   return measure;
 }
-export default function TaskComposer({ plusEnabled=false, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
@@ -155,14 +155,14 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
     observer.observe(input);
     return () => observer.disconnect();
   }, [mobile, text.text, multiline]);
-  const modeControl = isPlus?<WorkspaceSegments className="tw-mode" label="Plus 模式" value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:'快速'},{value:'balanced',label:'均衡'},{value:'extreme',label:'极致'}]}/>:<WorkspaceSegments className="tw-mode" label="设置深度" value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: '普通' }, { value: 'advanced', label: '专业' }]} />;
+  const modeControl = isPlus?<WorkspaceSegments className="tw-mode" label="托管模式" value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:'快速'},{value:'balanced',label:'均衡'},{value:'extreme',label:'极致'}]}/>:<WorkspaceSegments className="tw-mode" label="设置深度" value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: '普通' }, { value: 'advanced', label: '专业' }]} />;
   const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{sendLabel}</span></button>;
   const statusText = uploadError || (busy ? '正在准备提交，请稍候…' : issue && text.text && !t.activeRunId ? issue : saveStatus);
   const summary = <div className="tw-composer-summary"><button className="tw-composer-settings-summary" type="button" onClick={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? '专业' : '普通'} · </span>}{settings.journalSelection && `${journalName} · `}{settings.figureTypeId && `${getFigureType(settings.figureTypeId)?.label || settings.figureTypeId} · `}比例 {settings.ratio === 'auto' ? '自动' : settings.ratio} · {pngEditing ? '1 个结果 · 执行后评审' : <>{editing ? '版本修改' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ' · 不检索' : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ' · 快速生成' : ''}</span>{mobile && <ChevronDown size={12} />}</button></div>;
   function submit(e) { e.preventDefault(); local.commit(); if (!issue) onSubmit(); }
   function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label="任务输入区">
-    {plusUi&&<div className="tw-plus-source"><MenuSelect aria-label="模型使用方式" value={isPlus?'plus':'personal'} disabled={busy||!!run} onChange={e=>setPlus(e.target.value==='plus'?'fast':null)}><option value="personal">我的模型</option><option value="plus">Plus 积分</option></MenuSelect></div>}
+    {plusUi&&<div className="tw-plus-source"><MenuSelect aria-label="模型使用方式" value={isPlus?'plus':'personal'} disabled={busy||!!run} onChange={e=>setPlus(e.target.value==='plus'?'fast':null)}><option value="personal">我的模型</option><option value="plus">{`${plusPlanName} 积分`}</option></MenuSelect></div>}
     {target ? <div className="tw-target">
       {!target.loadError && target.url && <img src={thumbnailSrc(target)} alt="修改目标缩略图" decoding="async" onError={thumbnailFallback(target)} />}
       <ControlField className="tw-target-picker" label={<span>当前修改对象</span>}><MenuSelect aria-label="当前修改对象" value={target.id} onChange={e => dispatch({ type: 'VIEW', versionId: e.target.value })}>{targets.map(v => <option key={v.id} value={v.id}>{versionLabel(v, true)}{v.loadError ? ' · 图片不可用' : ''}</option>)}</MenuSelect></ControlField>

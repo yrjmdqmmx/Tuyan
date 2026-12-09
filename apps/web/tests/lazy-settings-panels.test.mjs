@@ -74,3 +74,12 @@ test('figure type trigger opens the lazily loaded picker with keyboard-accessibl
   assert.deepEqual(chosen, ['ordination'])
   assert.equal(screen.queryByRole('dialog', { name: '选择信息图类别' }), null)
 })
+
+test('task shell and drawing settings keep the subscription catalog and overseas pool out of the static graph', async () => {
+  const managed = /(?:packages\/api\/src\/(?:plus|overseas-channels)\.mjs|plus\/(?:plusCatalog|plusWorkspace|managedDrawingKit)\.js|plus\/(?:managedModelOptions|PlusTaskConfirm|PlusPage)\.jsx|components\/PlusPanel\.jsx)$/
+  for (const entry of ['workspace/WorkspaceHost.jsx', 'workspace/WorkspaceDrawingSettings.jsx'])
+    for (const file of staticGraph(entry)) assert.doesNotMatch(file, managed, `${entry} statically pulls ${file}`)
+  const { STATIC_MODEL_REGISTRY } = await import('../src/lib/staticModelCatalog.js')
+  // Runware is an existing BYOK channel; the managed ZenMux text pool never is.
+  assert.ok(!('zenmux' in STATIC_MODEL_REGISTRY), 'managed overseas text models must stay out of BYOK pickers')
+})
