@@ -5,6 +5,7 @@ export const uid = () => globalThis.crypto.randomUUID();
 const copy = value => structuredClone(value);
 export { newDraft, newTask, newWorkspace } from '../../../../packages/api/src/workspace-defaults.mjs';
 import { newDraft, newTask } from '../../../../packages/api/src/workspace-defaults.mjs';
+import { PUBLICATION_PALETTES } from './publicationPalettes.js';
 const draftFields = ['text', 'caption', 'avoid', 'attachments', 'mode', 'settings'];
 const draftContent = d => JSON.stringify(draftFields.map(field => d[field]));
 const draftHasContent = d => draftContent({ ...d, mode: 'simple' }) !== draftContent(newDraft());
@@ -13,7 +14,8 @@ export const hasRequirements = d => !!(d.text || d.caption || d.avoid || d.attac
 // history/results and manually saved SVGs visible without migrating their data.
 export const isFormalTask = t => t.runs.some(r => r.accepted || r.execution?.jobId || r.history)
   || Object.values(t.branches).some(b => b.groups.some(g => g.candidates.some(c => c.versions.length)));
-export const taskHasContent = t => isFormalTask(t) || !t.automaticTitle || t.runs.length > 0 || Object.values(t.branches).some(b => draftHasContent(b.draft) || Object.values(b.refinements).some(draftHasContent));
+// A task placed in a paper project is kept, even before it has a draft.
+export const taskHasContent = t => !!t.projectId || isFormalTask(t) || !t.automaticTitle || t.runs.length > 0 || Object.values(t.branches).some(b => draftHasContent(b.draft) || Object.values(b.refinements).some(draftHasContent));
 export const taskUpdatedAt = t => Math.max(t.updatedAt || 0, ...t.runs.map(r => r.createdAt || 0));
 export const savedTaskDrafts = tasks => tasks.filter(t => !t.deleted && !t.archived && !isFormalTask(t) && taskHasContent(t))
   .sort((a, b) => taskUpdatedAt(b) - taskUpdatedAt(a));
@@ -24,6 +26,35 @@ export const currentBranch = s => currentTask(s).branches[currentTask(s).path];
 export const draftOf = b => b.versionId ? b.refinements[b.versionId] || b.refinements[b.targetId] || b.draft : b.draft;
 export const currentDraft = s => draftOf(currentBranch(s));
 export const activeRun = s => currentTask(s).runs.find(r => r.id === currentTask(s).activeRunId) || null;
+// Paper projects (workspace-sync `projects`). figureOrder lists exactly the
+// live (not deleted) member tasks; members missing from it follow in task order.
+export function projectFigures(s, p) {
+  const order = p.figureOrder || [], at = id => order.indexOf(id) + 1 || 1e9;
+  return s.tasks.filter(t => !t.deleted && t.projectId === p.id).sort((a, b) => at(a.id) - at(b.id));
+}
+/** Drops dangling `projectId`s and rebuilds every figureOrder in place. */
+export function normalizeProjects(s) {
+  const ids = new Set((s.projects || []).map(p => p.id));
+  for (const t of s.tasks) if (!ids.has(t.projectId)) delete t.projectId;
+  for (const p of s.projects || []) p.figureOrder = projectFigures(s, p).map(t => t.id);
+  if (!ids.size) delete s.projects;
+  return s;
+}
+/** Journal rule, width and palette a figure tool starts from: the task's own settings, else its project's. */
+export function figureDefaults(s, task, settings) {
+  const p = s.projects?.find(p => p.id === task?.projectId), style = settings?.figureStyle || {};
+  return { journalSelection: settings?.journalSelection || p?.journalSelection || null, widthMm: style.widthMm || p?.widthMm, paletteId: style.palette || p?.paletteId };
+}
+const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontFamily', 'widthMm'];
+const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
+// A new figure starts from the project's journal rule and publication style.
+function seedFromProject(task, p) {
+  const style = { ...(PUBLICATION_PALETTES.some(([id]) => id === p.paletteId) && { palette: p.paletteId }), ...(p.widthMm && { widthMm: p.widthMm }) };
+  for (const b of Object.values(task.branches)) for (const st of Object.values(b.draft.settings)) {
+    if (p.journalSelection) st.journalSelection = copy(p.journalSelection);
+    if (Object.keys(style).length) st.figureStyle = { ...st.figureStyle, ...style };
+  }
+}
 export function groupLabel(task, group) {
   const initialRun = task.runs.find(run => run.id === group.runId);
   return initialRun?.kind === 'edit' && !initialRun.parentId ? '手工绘图' : `第 ${group.number} 次生成`;
@@ -115,20 +146,56 @@ export function workspaceReducer(state, action) {
     s.tasks.unshift(task);s.selectedTaskId=task.id;return s;
   }
   if (action.type === 'CREATE_TASK') {
-    const drafts = savedTaskDrafts(s.tasks);
+    const project = action.projectId && s.projects?.find(p => p.id === action.projectId);
+    if (action.projectId && !project) return state;
+    // Ungrouped: reuse the saved draft. In a project: reuse a still-blank figure only.
+    const drafts = project ? s.tasks.filter(t => !t.deleted && !t.archived && t.projectId === project.id && !isFormalTask(t) && t.automaticTitle && !t.runs.length && !Object.values(t.branches).some(b => hasRequirements(b.draft)))
+      : savedTaskDrafts(s.tasks).filter(t => !t.projectId);
     const draft = drafts.find(t => t.id === s.selectedTaskId) || drafts[0];
     if (draft) { s.selectedTaskId = draft.id; return s; }
-    const empty = s.tasks.find(t => !t.deleted && !t.archived && !taskHasContent(t));
-    if (empty) { empty.path = currentTask(s)?.path || empty.path; s.selectedTaskId = empty.id; return s; }
-    const task = newTask(action.id || uid(), currentTask(s)?.path || 'png');
-    s.tasks.unshift(task); s.selectedTaskId = task.id; return s;
+    let task = s.tasks.find(t => !t.deleted && !t.archived && !taskHasContent(t));
+    if (task) task.path = currentTask(s)?.path || task.path;
+    else { task = newTask(action.id || uid(), currentTask(s)?.path || 'png'); s.tasks.unshift(task); }
+    if (project) { task.projectId = project.id; seedFromProject(task, project); normalizeProjects(s); }
+    s.selectedTaskId = task.id; return s;
   }
   const t = s.tasks.find(t => t.id === (action.taskId || s.selectedTaskId));
   if (!t) return state;
   let b = t.branches[action.path || t.path];
   bindComposer(b, b.versionId);
   const d = Object.hasOwn(action, 'draftTargetId') ? (action.draftTargetId ? b.refinements[action.draftTargetId] : b.draft) : draftOf(b);
+  const at = action.at || Date.now();
   switch (action.type) {
+    case 'CREATE_PROJECT': case 'UPDATE_PROJECT': {
+      let p = s.projects?.find(p => p.id === action.id);
+      if (action.type === 'CREATE_PROJECT') { if (p || (s.projects ||= []).length >= 100) return state; p = { id: action.id || uid(), createdAt: at }; s.projects.push(p); }
+      else if (!p) return state;
+      for (const k of PROJECT_FIELDS) if (Object.hasOwn(action.patch, k)) { const v = action.patch[k]; if (v == null || v === '') delete p[k]; else p[k] = copy(v); }
+      p.title = p.title?.trim().slice(0, 120);
+      if (!p.title) return state;
+      p.updatedAt = at; break;
+    }
+    // Member tasks stay in the workspace, ungrouped.
+    case 'DELETE_PROJECT': if (!s.projects?.some(p => p.id === action.id)) return state; s.projects = s.projects.filter(p => p.id !== action.id); break;
+    case 'ASSIGN_TASK_PROJECT': {
+      const p = action.projectId && s.projects?.find(p => p.id === action.projectId);
+      if (action.projectId && !p || (t.projectId || null) === (action.projectId || null)) return state;
+      if (p) { t.projectId = p.id; p.updatedAt = at; } else delete t.projectId;
+      break;
+    }
+    // `order`, or move `taskId` by `offset` past archived (hidden) figures.
+    case 'REORDER_PROJECT_FIGURES': {
+      const p = s.projects?.find(p => p.id === action.id);
+      if (!p) return state;
+      const order = action.order ? [...action.order] : projectFigures(s, p).map(t => t.id);
+      if (action.taskId) {
+        const i = order.indexOf(action.taskId), hidden = id => s.tasks.find(t => t.id === id)?.archived;
+        let j = i + action.offset; while (order[j] && hidden(order[j])) j += action.offset;
+        if (i < 0 || !order[j]) return state;
+        order.splice(i, 1); order.splice(j, 0, action.taskId);
+      }
+      p.figureOrder = order; p.updatedAt = at; break;
+    }
     case 'DELETE': if(t.activeRunId)return state;t.deleted=true;break;
     case 'RESTORE_TASK': delete t.deleted;break;
     case 'KEEP_CONFLICT': delete t.syncConflict;break;
@@ -277,6 +344,7 @@ export function workspaceReducer(state, action) {
     }
     default: return state;
   }
-  if(['EDIT_DRAFT','ADD_ATTACHMENTS','BEGIN','SAVE_SVG','RESULT','FINISH','RESTORE_RUN','RENAME'].includes(action.type))t.updatedAt=action.at || Date.now();
+  if(['EDIT_DRAFT','ADD_ATTACHMENTS','BEGIN','SAVE_SVG','RESULT','FINISH','RESTORE_RUN','RENAME'].includes(action.type))t.updatedAt=at;
+  if (PROJECT_ACTIONS.has(action.type)) normalizeProjects(s);
   return s;
 }

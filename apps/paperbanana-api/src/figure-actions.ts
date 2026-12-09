@@ -3,6 +3,8 @@ import { decomposeImageLayers } from './image-layering.js'
 import { patchSvgElements, type Ask } from './svg-patch.js'
 import type { JobReadPrincipal } from './server.js'
 
+import {preflightFigure} from './figure-preflight.js'
+
 export async function figureAction(
   body: any,
   principal: JobReadPrincipal | undefined,
@@ -10,6 +12,7 @@ export async function figureAction(
   tools: { main: (body: any) => Ask; fetcher: typeof fetch }
 ) {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
+  if (body.action === 'preflightFigure') return preflightFigure(body, principal, storage)
   if (body.action === 'exportFigure') return exportFigure(body, principal, storage)
   const ask: Ask = (system, context, png) => tools.main(body)(system, context, png)
   if (body.action === 'patchSvgElements') return patchSvgElements(body, ask)

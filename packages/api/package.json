@@ -14,6 +14,14 @@
     "./figure-export": {
       "types": "./src/figure-export.d.ts",
       "default": "./src/figure-export.js"
+    },
+    "./colorblind": {
+      "types": "./src/colorblind.d.mts",
+      "default": "./src/colorblind.mjs"
+    },
+    "./figure-preflight": {
+      "types": "./src/figure-preflight.d.ts",
+      "default": "./src/figure-preflight.js"
     }
   }
 }

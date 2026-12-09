@@ -14,10 +14,7 @@ export const VECTOR_ENGINES = Object.freeze([
 ]);
 const LABELS = Object.fromEntries(VECTOR_ENGINES);
 // Phase 1B journal palettes (packages/figure-taxonomy publication-style.js).
-export const PUBLICATION_PALETTES = Object.freeze([
-  ['nature', 'Nature'], ['science', 'Science'], ['cell', 'Cell'], ['lancet', 'Lancet'],
-  ['nejm', 'NEJM'], ['okabe_ito', 'Okabe-Ito 色盲友好'], ['tol_bright', 'Tol Bright'], ['grayscale', '灰度'],
-]);
+export { PUBLICATION_PALETTES } from './publicationPalettes.js';
 export const vectorEngineLabel = engine => LABELS[engine] || String(engine || '');
 
 const EXTENSIONS = { python: 'py', dot: 'dot', mermaid: 'mmd', tikz: 'tex', smiles: 'smi', 'elk-json': 'json' };

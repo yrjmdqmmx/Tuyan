@@ -1,6 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Expand, LoaderCircle, Minimize2, Minus, Plus, Scan } from 'lucide-react';
 import { versionLabel } from './workspaceState.js';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+
+// Color vision simulation (matrices included) stays off the first screen.
+const cvd = () => import('../components/ColorblindPreviewControl.jsx');
+const ColorblindPreviewControl = lazyWithRetry(cvd), ColorblindPill = lazyWithRetry(() => cvd().then(m => ({ default: m.ColorblindPill })));
 
 const EDGE = 4;
 
@@ -16,7 +21,7 @@ export default function FigureViewport({ version, onFullscreen, fullscreen = fal
   const viewport = useRef(null), previous = useRef(null), interacted = useRef(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [natural, setNatural] = useState({ width: 0, height: 0 });
-  const [zoom, setZoom] = useState(null), [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(null), [failed, setFailed] = useState(false), [vision, setVision] = useState(null);
   const ready = natural.width > 0 && natural.height > 0 && !failed;
   const fit = ready && box.width && box.height ? Math.min(Math.max(1, box.width - EDGE * 2) / natural.width, Math.max(1, box.height - EDGE * 2) / natural.height) : 1;
   const scale = zoom ?? fit;
@@ -50,10 +55,13 @@ export default function FigureViewport({ version, onFullscreen, fullscreen = fal
     <div ref={viewport} className="tw-figure-scroll" tabIndex={0} role="region" aria-label="作品预览，放大后可滚动查看" onPointerDown={interact} onWheel={interact} onKeyDown={e => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) interact(); }}>
       {!version.url ? <PreviewLoading />
         : failed ? <div className="tw-preview-failure" role="alert">此版本预览加载失败，原记录仍保留。<button type="button" onClick={() => { setFailed(false); setNatural({ width: 0, height: 0 }); }}>重新载入</button></div>
-        : <div className="tw-figure-stage" style={ready ? stage : undefined}><img src={version.url} alt={previewLabel || versionLabel(version, true)} draggable={false} style={ready ? size : { visibility: 'hidden' }} onLoad={e => setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} onError={() => setFailed(true)} /></div>}
+        : <div className="tw-figure-stage" style={ready ? stage : undefined}><img src={version.url} alt={previewLabel || versionLabel(version, true)} draggable={false} style={ready ? { ...size, filter: vision?.filter } : { visibility: 'hidden' }} onLoad={e => setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} onError={() => setFailed(true)} /></div>}
     </div>
+    {vision && <Suspense fallback={null}><ColorblindPill vision={vision} onReset={() => setVision(null)} /></Suspense>}
     <div className="tw-view-tools" role="toolbar" aria-label="预览工具">
       <span className="tw-view-meta">{version.review}<span> · {version.origin}</span></span>
+      <Suspense fallback={null}><ColorblindPreviewControl vision={vision} onChange={setVision} disabled={!ready} /></Suspense>
+      <span className="tw-view-divider" aria-hidden="true" />
       <button type="button" aria-label="缩小预览" title="缩小" disabled={!ready || scale <= .05} onClick={() => changeZoom(scale / 1.25)}><Minus size={16} /></button>
       <button type="button" className="tw-zoom-value" aria-label="按原始大小查看（100%）" title="按原始大小查看（100%）" disabled={!ready} onClick={() => changeZoom(1)}>{ready ? `${Math.round(scale * 100)}%` : '—'}</button>
       <button type="button" aria-label="放大预览" title="放大" disabled={!ready || scale >= 4} onClick={() => changeZoom(scale * 1.25)}><Plus size={16} /></button>

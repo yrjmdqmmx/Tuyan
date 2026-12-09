@@ -1,4 +1,4 @@
-import { fetchBackendHealth } from '@paperbanana/api';
+import { fetchBackendHealth } from '../../../../packages/api/src/jobs.js';
 
 // Hooks mounted together (execution status, model registry) share one health
 // read: callers join the request in flight, and a success is reused briefly.

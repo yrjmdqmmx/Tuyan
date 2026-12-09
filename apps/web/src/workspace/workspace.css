@@ -446,6 +446,12 @@
 
 /* Saved drafts stay separate from the formal task navigation. */
 .tw-tasks.tw-drafts{padding-top:0}
+/* Paper projects: folders above the ungrouped task lists. */
+.tw-section-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:2px}.tw-section-head>h2{padding-bottom:8px}.tw-section-head>.tw-icon{width:28px;height:28px;min-height:28px;margin-top:-8px;padding:0;border-radius:6px;color:var(--tuyan-ink-muted)}
+.tw-project-head{display:flex;align-items:center;border-radius:8px;min-width:0}.tw-project-head:hover{background:var(--tw-hover)}.tw-project-head>.tw-project-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:8px 6px 8px 8px;text-align:left;font-weight:550}.tw-project-toggle>.lucide{flex:none;color:var(--tuyan-ink-muted)}.tw-project-toggle>.tw-project-chevron{transition:transform var(--tuyan-duration-fast,.15s)}.tw-project-toggle[aria-expanded=true]>.tw-project-chevron{transform:rotate(90deg)}.tw-project-toggle>small{margin-left:auto;padding:0 6px;border-radius:999px;background:var(--tuyan-paper-soft);color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs);font-variant-numeric:tabular-nums}.tw-project-head>.tw-icon{width:28px;height:28px;min-height:28px;padding:0;border-radius:6px;color:var(--tuyan-ink-muted);flex:none}
+.tw-project-figures{padding-left:14px}.tw-project-new{display:flex;align-items:center;gap:6px;width:100%;padding:7px 12px;color:var(--tuyan-ink-muted);font-size:13px;border-radius:8px;text-align:left}.tw-project-new:hover{background:var(--tw-hover);color:var(--tw-ink)}
+.tw-fig-badge{flex:none;margin-right:6px;padding:0 5px;border-radius:5px;background:var(--tuyan-sage-wash);color:var(--tuyan-sage);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;line-height:18px}.tw-task-select:has(>.tw-fig-badge){justify-content:flex-start!important}.tw-task-select>.tw-fig-badge~.tw-task-title{flex:1;min-width:0}
+.tw-task-menu-group{max-height:200px;overflow-y:auto;margin-top:4px;padding-top:4px;border-top:1px solid var(--menu-line,#dce3dc)}.tw-task-menu-group>button{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;border:0;background:transparent;color:inherit;padding:7px 9px;font:inherit;text-align:left;cursor:pointer}.tw-task-menu-group>button>span{min-width:0;overflow-wrap:anywhere}
 
 .tw-model-config .tw-preset-group > small{margin:0}
 

@@ -1,7 +1,7 @@
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
 import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
 import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
-import { newWorkspace, uid, taskHasContent, hasRequirements } from './workspaceState.js';
+import { newWorkspace, uid, taskHasContent, hasRequirements, normalizeProjects } from './workspaceState.js';
 import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
 import { readAccountResult } from './resultTransfer.js';
 import { IMAGE_LIBRARY_MAX_BYTES } from '../../../../packages/api/src/image-library.mjs';
@@ -36,10 +36,11 @@ export async function runLimited(items, limit, worker) {
 // loop would never settle.
 export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', 'plusMainModel', 'plusImageModel', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
 function canonical(value, context = '') {
-  if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
+  if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions','projects'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
+  // Workspaces without paper projects keep their original fingerprint.
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
-    LOCAL_ONLY_FIELDS.includes(key) ||
+    LOCAL_ONLY_FIELDS.includes(key) || key==='projects'&&!value.projects?.length || key==='projectId'&&value.projectId==null ||
     key==='deleted'&&!value.deleted || ['url','loadError'].includes(key)&&(value.resultId || value.history) || ['status','browserSaved'].includes(key)&&value.clientFileId ||
     key==='selectedTaskId'&&value.tasks || key==='path'&&value.branches ||
     ['targetId','lastTargetId','groupId','candidateId','versionId','navRevision','unreadVersionId'].includes(key)&&value.groups&&value.draft ||
@@ -136,11 +137,28 @@ function preserveConcurrentDraft(task, other, before) {
     }
   }
 }
+// Projects merge by id and field; a deletion wins, concurrent reorders keep
+// the remote order first. normalizeProjects then derives membership from tasks.
+function mergeProjects(base=[],local=[],remote=[]) {
+  const before=new Map(base.map(p=>[p.id,p])),theirs=new Map(remote.map(p=>[p.id,p])),out=[];
+  for(const l of local)if(!theirs.has(l.id)&&!before.has(l.id))out.push(clone(l));
+  for(const r of remote) {
+    const b=before.get(r.id),l=local.find(p=>p.id===r.id);
+    if(!l){if(!b)out.push(clone(r));continue;}
+    const p={};
+    for(const k of new Set([...Object.keys(l),...Object.keys(r)])) {
+      const v=same(l[k],r[k])||same(r[k],b?.[k])?l[k]:same(l[k],b?.[k])?r[k]:k==='figureOrder'?[...new Set([...r[k]||[],...l[k]||[]])]:k==='updatedAt'?Math.max(l[k],r[k]):(r.updatedAt>l.updatedAt?r:l)[k];
+      if(v!==undefined)p[k]=clone(v);
+    }
+    out.push(p);
+  }
+  return out;
+}
 export function mergeWorkspaces(base, local, remote, makeId = conflictId) {
   const purgedTasks=deletionMarkers(base,local,remote);
   base=applyTaskDeletions(base,purgedTasks);local=applyTaskDeletions(local,purgedTasks);remote=applyTaskDeletions(remote,purgedTasks);
   if(!remote)return {state:local,conflicts:0};
-  if(!base&&!local.tasks.some(taskHasContent))return {state:remote,conflicts:0};
+  if(!base&&!local.tasks.some(taskHasContent)&&!local.projects?.length)return {state:remote,conflicts:0};
   const baseline=new Map((base?.tasks||[]).map(t=>[t.id,t])),ours=new Map(local.tasks.map(t=>[t.id,t])),theirs=new Map(remote.tasks.map(t=>[t.id,t]));
   const tasks=[],copies=[];let conflicts=0;
   for(const id of new Set([...ours.keys(),...theirs.keys()])) {
@@ -173,7 +191,7 @@ export function mergeWorkspaces(base, local, remote, makeId = conflictId) {
   // Old clients can still remove records. Keep a selected deleted task as a
   // tombstone instead of navigating away; new clients use explicit tombstones.
   if(!tasks.some(t=>t.id===local.selectedTaskId)&&ours.has(local.selectedTaskId))tasks.push({...clone(ours.get(local.selectedTaskId)),deleted:true,activeRunId:null});
-  return {state:applyTaskDeletions({schema:1,selectedTaskId:local.selectedTaskId,tasks},purgedTasks),conflicts};
+  return {state:normalizeProjects(applyTaskDeletions({projects:mergeProjects(base?.projects,local.projects,remote.projects),schema:1,selectedTaskId:local.selectedTaskId,tasks},purgedTasks)),conflicts};
 }
 function restoreLocalAssets(task,sources) {
   const assets=new Map();for(const source of sources)for(const v of versionsOf({tasks:[source]}))if(v.url&&!assets.has(v.id))assets.set(v.id,v);
@@ -203,8 +221,11 @@ function preserveView(remote, local) {
   return task;
 }
 export function importBrowserDrafts(account, guest) {
-  const tasks = guest.tasks.filter(taskHasContent).map(t=>({ ...structuredClone(t), id: uid(), automaticTitle: false }));
-  return tasks.length ? { ...account, selectedTaskId: tasks[0].id, tasks: [...tasks, ...account.tasks] } : account;
+  // Guest projects come along under fresh ids, keeping their figure order.
+  const ids = new Map([...guest.tasks, ...guest.projects || []].map(item => [item.id, uid()]));
+  const tasks = guest.tasks.filter(taskHasContent).map(t=>({ ...structuredClone(t), id: ids.get(t.id), automaticTitle: false, ...(t.projectId && {projectId: ids.get(t.projectId)}) }));
+  const projects = (guest.projects || []).map(p => ({ ...structuredClone(p), id: ids.get(p.id), figureOrder: (p.figureOrder || []).map(id => ids.get(id)) }));
+  return tasks.length || projects.length ? normalizeProjects(structuredClone({ ...account, projects: [...account.projects || [], ...projects].slice(0, 100), selectedTaskId: tasks[0]?.id || account.selectedTaskId, tasks: [...tasks, ...account.tasks] })) : account;
 }
 export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, assets = null }) {
   const base = baseUrl.replace(/\/$/,'') + '/api/workspace';
