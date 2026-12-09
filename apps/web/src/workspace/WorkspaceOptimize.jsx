@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Check, Undo2 } from 'lucide-react';
-import { workspaceModelRoute, modelOption, selectedModelReference, browserCredentialKey } from './workspaceModels.js';
+import { browserCredentialKey } from './workspaceModelKeys.js';
+import { importWithRetry } from '../lib/chunkRecovery.js';
 import { API_BASE_DEFAULT } from '../config.js';
 import { uid, currentTask, currentBranch, currentDraft, draftOf } from './workspaceState.js';
 import { withOptimizationMaterials } from './workspaceOptimization.js';
@@ -30,6 +31,8 @@ export default function WorkspaceOptimize({ stateRef, models, userId, health, sy
       if (!health?.simulation && !health?.executionEnabled) throw Error('当前服务未开放执行。');
       const settings = draft.settings[draft.mode], entry = models.library.models.find(m => m.id === settings.models?.main?.libraryModelId);
       if (!entry) throw Error('请先在模型配置选择主模型。');
+      // Model routing (with the generated catalog) loads on the first optimization.
+      const { workspaceModelRoute, modelOption, selectedModelReference } = await importWithRetry(() => import('./workspaceModels.js'));
       const option = modelOption(entry, models.library, models.registry, 'main', address.path, false, models.summary?.tokenDance);
       if (option.reason) throw Error(option.reason);
       const c = option.connection, route = workspaceModelRoute(c,entry);

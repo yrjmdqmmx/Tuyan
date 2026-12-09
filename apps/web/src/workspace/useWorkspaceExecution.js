@@ -8,9 +8,10 @@ import {useEffect,useRef,useState} from 'react';
 import useBackendHealth from '../hooks/useBackendHealth.js';
 import {API_BASE_DEFAULT} from '../config.js';
 import {workspaceResultDataUrl,workspaceAccountResultDataUrl} from './workspaceResultAsset.js';
-import {buildWorkspaceRequest,startWorkspaceRun,recoverWorkspaceRun,pollWorkspaceRun,workspaceExecutionIssue} from './workspaceExecution.js';
+import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
 import {currentTask,currentDraft,workspaceReducer,uid} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
+const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
 function reviewSummary(review,simulation){
   if(simulation)return '本地模拟 · 未执行模型评审';
   if(typeof review==='string')return review.slice(0,1000);
@@ -33,6 +34,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     setProgressByRunId(current=>Object.fromEntries(Object.entries(current).filter(([id])=>activeIds.has(id))));
     try{for(const t of stateRef.current.tasks){const run=t.runs.find(r=>r.id===t.activeRunId&&r.execution);if(t.deleted||t.syncConflict||!run||submitting.current.has(run.id))continue;
       try{
+        const {recoverWorkspaceRun,pollWorkspaceRun}=await loadWorkspaceExecution();if(!live.current)return;
         const plus=run.execution.billing==='plus';
         let job,remote;
         if(plus){const result=await plusRequest('/jobs/'+encodeURIComponent(run.id));remote=result.operation;job=result.job;
@@ -61,6 +63,9 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     const draft=currentDraft(stateRef.current);
     const plus=Boolean(draft.settings[draft.mode].plusMode);
     if(plus&&import.meta.env.VITE_PLUS_PREPARATION_UI!=='true'){setError('Plus 执行尚未开放，草稿已保留。');return;}
+    let executor;try{executor=await loadWorkspaceExecution();}catch{if(live.current)setError(EXECUTOR_UNAVAILABLE);return;}
+    if(!live.current)return;
+    const {buildWorkspaceRequest,startWorkspaceRun,workspaceExecutionIssue}=executor;
     const unavailable=plus?'':workspaceExecutionIssue(health);if(unavailable){setError(unavailable);return;}
     let simulation=health.simulation===true;
     if(plus){try{const catalog=await plusRequest('/catalog');if(!catalog.newTasksEnabled)throw Error('Plus 新任务暂未开放');simulation=catalog.executionMode==='simulation';}catch(e){setError(e.message);return;}}

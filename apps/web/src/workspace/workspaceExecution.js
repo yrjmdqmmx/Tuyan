@@ -2,7 +2,6 @@ import {workspaceImageResolution} from './workspaceImageSize.js';
 import {workspaceThinkingSubmission} from './workspaceThinking.js';
 import {workspaceVersionBlob} from './workspaceResultAsset.js';
 import { createJobRequest, refineImageRequest, getJobRequest, materialFileRequest, uploadMaterialFileRequest, prepareReferenceUploadRequest, finalizeReferenceUploadRequest, abortReferenceUploadRequest } from '@paperbanana/api';
-import { uploadReferenceFiles } from '../lib/referenceUpload.js';
 import { refineControlsFor, refineInputIssue } from '../lib/refineControls.js';
 import { browserFile } from '../lib/browserMaterials.js';
 import { ORIGINAL_SCOPE } from './workspaceSync.js';
@@ -10,7 +9,8 @@ import { workspaceModelRoute, modelOption, browserCredentialKey } from './worksp
 import { buildModelSubmission } from '../lib/modelRouting.js';
 import { workflowRequiredRoles, workflowVisionError, workflowModelVisionStatus } from '../lib/workflow.js';
 import { TAXONOMY_VERSION, getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
-import { journalFigureContent } from '../../../../packages/api/src/journal-rules.js';
+import { journalFigureContent } from '../lib/journalFigureContent.js';
+import { importWithRetry } from '../lib/chunkRecovery.js';
 import { locateVersion } from './workspaceState.js';
 export const executionEnvelope = (taskId,runId) => ({version:1,taskId,runId});
 export function workspaceExecutionIssue(health,request) {
@@ -83,6 +83,8 @@ export async function startWorkspaceRun({base,userId,task,run,models,simulation,
       try {
         const prepared=await prepareReferenceUploadRequest(base,health,items.map(({file,...item})=>({...item,role:'original'})));
         uploads=prepared.uploads||[];const map=new Map(uploads.map(u=>[u.clientId,u]));
+        // The upload transport and its size/timeout policy load only for refinements with references or a mask.
+        const {uploadReferenceFiles}=await importWithRetry(()=>import('../lib/referenceUpload.js'));
         await uploadReferenceFiles(items,map);
         await finalizeReferenceUploadRequest(base,health,uploads.map(({objectKey,uploadToken,mimeType,size,filename})=>({objectKey,uploadToken,mimeType,size,filename})));
         body.refineInputs={...body.refineInputs,version:1,...(maskFile?{mask:{objectKey:map.get('refine-mask').objectKey}}:{}),references:references.map((item,i)=>({objectKey:map.get('reference-'+i).objectKey,purpose:item.referencePurpose}))};

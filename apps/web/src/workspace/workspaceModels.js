@@ -2,8 +2,8 @@ import { removedModel, removedModelHint, withModelAudit } from '../lib/modelAudi
 import { bailianRouteFields, bailianWorkspaceIssue, bailianWorkspaceModel } from '../lib/bailianWorkspace.js';
 import { universalModelEntry, normalizeUniversalConnection, normalizeUniversalRoute } from '../lib/universalContract.js';
 import { partitionRegistryModels, modelMissingFromCatalog } from '../lib/modelRegistry.js';
+export { emptyLibrary, browserCredentialKey } from './workspaceModelKeys.js';
 export const ROLE_NAMES = { main: '主模型', image: '绘图模型', vision: '视觉理解' };
-export const emptyLibrary = () => ({ revision: 0, connections: [], models: [] });
 export const customBindingChanged=(entry,connection)=>entry.custom&&['connectionId','baseUrl','protocol','auth'].some(key=>normalizeUniversalConnection(entry.custom)[key]!==connection?.custom?.[key]);
 export function libraryModelMissingFromCatalog(entry, library, registry, { includeRemoved = false } = {}) {
   const provider = library.connections.find(c => c.id === entry.connectionId)?.provider;
@@ -27,7 +27,6 @@ export function selectedModelReference(option) {
   return { libraryModelId: option.id, connectionId: option.connectionId, accessProvider: option.connection.provider, modelId: option.modelId };
 }
 // A browser secret is separate from both the synced library metadata and tasks.
-export const browserCredentialKey = (base, user, connection) => `tuyan.workspace-connection.v1:${base}:${user || 'guest'}:${connection.id}:${connection.provider}:${connection.region || 'global'}${connection.custom ? ':' + JSON.stringify(connection.custom) : ''}${connection.provider === 'bailian' && connection.bailian ? ':' + JSON.stringify(connection.bailian) : ''}`;
 
 export function workspaceModelRoute(connection, entry) {
   return connection.provider === 'custom'

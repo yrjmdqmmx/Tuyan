@@ -11,6 +11,7 @@ import InfoTip from '../components/InfoTip.jsx';
 import GenerationCanvas from './GenerationCanvas.jsx';
 import GenerationProgressPanel from './GenerationProgressPanel.jsx';
 import { currentTask, currentBranch, selectedVersion, groupLabel, versionLabel, activeRun, currentDraft, canRestoreRun, PATHS } from './workspaceState.js';
+import { thumbnailSrc, thumbnailFallback } from '../lib/thumbnailSource.js';
 
 // Execution details pull the model catalog and run evidence; load them when the dialog opens.
 const WorkspaceExecutionDetails = lazyWithRetry(() => import('./WorkspaceExecutionDetails.jsx'));
@@ -20,7 +21,7 @@ function Preview({ version, className = '' }) {
   return <div className={`tw-image-view ${className}`}>{version.loadError ? <p role="status">{version.loadError}</p>
     : !version.url ? <PreviewLoading />
       : failed ? <p role="alert">此版本预览加载失败，原记录仍保留。<button type="button" onClick={() => setFailed(false)}>重新载入</button></p>
-        : <img key={version.id} src={version.url} alt={versionLabel(version, true)} onError={() => setFailed(true)} />}</div>;
+        : <img key={version.id} src={version.url} alt={versionLabel(version, true)} decoding="async" onError={() => setFailed(true)} />}</div>;
 }
 // Every version of the task with its location, in one pass (locating each id
 // separately made this quadratic in the number of versions).
@@ -80,7 +81,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, onDo
     </div>
     {group && <nav className={`tw-candidates ${expected === 1 ? 'is-single' : ''}`} aria-label="候选图">
       {group.candidates.map(c => { const cv = c.versions.find(v => v.id === c.viewedVersionId) || c.versions.at(-1); return <button type="button" className={`tw-candidate ${b.candidateId === c.id ? 'is-selected' : ''}`} key={c.id} aria-pressed={b.candidateId === c.id} aria-label={`查看候选 ${c.label} · v${cv.number}`} onClick={() => showVersion(cv.id)}>
-        {expected !== 1 && !cv.loadError && <img src={cv.url} alt="" />}{cv.loadError&&<span className="tw-muted">{cv.loadError}</span>}<span>候选 {c.label}<small>v{cv.number}{c.versions.at(-1).id !== cv.id ? ' · 有更新' : ''}</small></span>
+        {expected !== 1 && !cv.loadError && <img src={thumbnailSrc(cv)} alt="" loading="lazy" decoding="async" onError={thumbnailFallback(cv)} />}{cv.loadError&&<span className="tw-muted">{cv.loadError}</span>}<span>候选 {c.label}<small>v{cv.number}{c.versions.at(-1).id !== cv.id ? ' · 有更新' : ''}</small></span>
       </button>; })}
       {Array.from({ length: missing }, (_, i) => <div className="tw-candidate-placeholder" key={i}>{running?.groupId === group.id ? <LoaderCircle size={15} className="tw-spin" /> : <AlertCircle size={15} />}<span>候选 {String.fromCharCode(65 + group.candidates.length + i)}<small>{running?.groupId === group.id ? '等待结果' : '未产生结果'}</small></span></div>)}
     </nav>}
