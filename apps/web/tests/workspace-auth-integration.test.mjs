@@ -37,7 +37,8 @@ test('existing login form refreshes authoritative identity, settings open in pla
   await user.click(trigger); await user.click(screen.getByRole('menuitem', { name: '登录 / 注册' }));
   const login = screen.getByRole('dialog', { name: '登录图研' });
   await waitFor(() => assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭登录' }), true));
-  await user.type(within(login).getByLabelText('邮箱'), identity.user.email);
+  // The login panel is a lazy chunk; the dialog frame and close control render first.
+  await user.type(await within(login).findByLabelText('邮箱'), identity.user.email);
   await user.type(within(login).getByLabelText('密码'), 'fixture-password');
   await user.click(within(login).getByRole('button', { name: '登录', exact: true }));
   const account = await screen.findByRole('button', { name: '账户与设置' });
@@ -65,7 +66,7 @@ test('settings requested while signed out resumes after login without navigating
   await user.click(await screen.findByRole('button', { name: '登录图研', exact: true }));
   await user.click(screen.getByRole('menuitem', { name: '账户设置' }));
   await waitFor(() => assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭登录' }), true));
-  await user.type(screen.getByLabelText('邮箱'), identity.user.email);
+  await user.type(await screen.findByLabelText('邮箱'), identity.user.email);
   await user.type(screen.getByLabelText('密码'), 'fixture-password');
   await user.click(screen.getByRole('button', { name: '登录', exact: true }));
   assert.ok(await screen.findByRole('dialog', { name: '账号与隐私' }));

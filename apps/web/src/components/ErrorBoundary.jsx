@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { isChunkLoadError, reloadPage } from '../lib/chunkRecovery.js';
+import WorkspaceSkeleton from './WorkspaceSkeleton.jsx';
 
 // Render and lazy-load failures end here instead of blanking the page.
 export default class ErrorBoundary extends Component {
@@ -32,6 +33,8 @@ export default class ErrorBoundary extends Component {
   }
 }
 
-export function RouteLoading({ label = '正在载入…' }) {
+// `variant="workspace"` draws the shared first-screen workbench outline.
+export function RouteLoading({ label = '正在载入…', variant }) {
+  if (variant === 'workspace') return <WorkspaceSkeleton label={label} />;
   return <div className="app-route-loading" role="status" aria-live="polite"><span className="app-route-spinner" aria-hidden="true" /><span>{label}</span></div>;
 }

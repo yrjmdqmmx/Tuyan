@@ -47,6 +47,14 @@ export function groupPublishedUpdates(data) {
   for (const entry of publicEvents(data)) add(entry.date, 'ecosystem', entry)
   return [...dates].sort(([a], [b]) => b.localeCompare(a)).map(([date, items]) => ({ date, items }))
 }
+// Every public anchor (current IDs plus legacy aliases). The workspace router
+// reads the generated `data/changelogAnchors.json` copy so the first screen
+// never bundles the full changelog; `scripts/sync-changelog-anchors.mjs`
+// regenerates it and a test fails when the two drift apart.
+export function changelogAnchors(data) {
+  return [...new Set([...Object.keys(PRODUCTS).flatMap(product => publishedVersions(data, product)), ...publicEvents(data)]
+    .flatMap(entry => [entry.id, ...(entry.legacyAnchors || [])]))].sort()
+}
 export function resolveChangelogAnchor(data, id) {
   return [...Object.keys(PRODUCTS).flatMap(product => publishedVersions(data, product)), ...publicEvents(data)]
     .find(entry => entry.id === id || entry.legacyAnchors?.includes(id))?.id

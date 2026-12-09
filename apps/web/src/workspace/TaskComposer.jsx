@@ -79,9 +79,31 @@ function useDraftText(d, address, nav, dispatch) {
   return { values, change, commit };
 }
 
+// One hidden textarea per composer, kept in <body> and re-synced with the
+// input's font metrics; its content box matches the mobile textarea.
+const MEASURE_FONT = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'textTransform', 'fontFeatureSettings', 'tabSize'];
+function measureTextarea(ref, input) {
+  let measure = ref.current;
+  if (!measure?.isConnected) {
+    measure = input.ownerDocument.createElement('textarea');
+    measure.setAttribute('aria-hidden', 'true');
+    measure.tabIndex = -1;
+    measure.rows = 1;
+    Object.assign(measure.style, {position:'absolute', left:'-9999px', top:'0', visibility:'hidden', pointerEvents:'none', overflow:'hidden', resize:'none',
+      height:'0px', minHeight:'0px', maxHeight:'none', boxSizing:'border-box', border:'0', margin:'0',
+      padding:'10px 9px', lineHeight:'24px', whiteSpace:'pre-wrap', overflowWrap:'anywhere', transition:'none'});
+    input.ownerDocument.body.appendChild(measure);
+    ref.current = measure;
+  }
+  const style = input.ownerDocument.defaultView.getComputedStyle(input);
+  for (const name of MEASURE_FONT) if (measure.style[name] !== style[name]) measure.style[name] = style[name];
+  measure.style.width = `${input.clientWidth}px`;
+  return measure;
+}
 export default function TaskComposer({ plusEnabled=false, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
-  const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef();
+  const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
+  useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
   const [expanded, setExpanded] = useState(false);
   const local = useDraftText(d, { taskId: t.id, path: t.path, draftTargetId: b.versionId || null }, b.navRevision, dispatch), text = local.values;
   // A saved or blurred draft still needs a readable, scrollable text area.
@@ -116,19 +138,13 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
     if (!mobile) { input.style.height = ''; return; }
     const resize = () => {
       if (!multiline) { input.style.height = '44px'; input.scrollTop = 0; input.scrollLeft = 0; return; }
-      // Measure a hidden copy so typing/width changes never reset the animated,
+      // Measure a hidden twin so typing/width changes never reset the animated,
       // focused textarea to zero height (which also makes Safari scroll it).
-      const measure = input.cloneNode();
-      measure.removeAttribute('id');
-      measure.setAttribute('aria-hidden', 'true');
-      measure.tabIndex = -1;
+      // The twin persists outside the composer: each keystroke only updates
+      // its value instead of inserting and removing a node in the input's subtree.
+      const measure = measureTextarea(measureRef, input);
       measure.value = input.value;
-      Object.assign(measure.style, {position:'absolute', visibility:'hidden', pointerEvents:'none',
-        height:'0px', minHeight:'0px', maxHeight:'none', width:`${input.clientWidth}px`,
-        padding:'10px 9px', lineHeight:'24px', whiteSpace:'pre-wrap', overflowWrap:'anywhere', transition:'none'});
-      input.parentNode.appendChild(measure);
       const height = Math.min(136, Math.max(88, measure.scrollHeight));
-      measure.remove();
       input.style.height = `${height}px`;
     };
     resize();
@@ -146,7 +162,7 @@ export default function TaskComposer({ plusEnabled=false, state, dispatch, onSub
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label="任务输入区">
     {plusUi&&<div className="tw-plus-source"><MenuSelect aria-label="模型使用方式" value={isPlus?'plus':'personal'} disabled={busy||!!run} onChange={e=>setPlus(e.target.value==='plus'?'fast':null)}><option value="personal">我的模型</option><option value="plus">Plus 积分</option></MenuSelect></div>}
     {target ? <div className="tw-target">
-      {!target.loadError && <img src={target.url} alt="修改目标缩略图" />}
+      {!target.loadError && target.url && <img src={target.url} alt="修改目标缩略图" />}
       <ControlField className="tw-target-picker" label={<span>当前修改对象</span>}><MenuSelect aria-label="当前修改对象" value={target.id} onChange={e => dispatch({ type: 'VIEW', versionId: e.target.value })}>{targets.map(v => <option key={v.id} value={v.id}>{versionLabel(v, true)}{v.loadError ? ' · 图片不可用' : ''}</option>)}</MenuSelect></ControlField>
       {target.loadError && <span role="status" className="tw-target-error">{target.loadError}</span>}
     </div> : <div className="tw-composer-intent"><span>{source ? `修改对象：${source.filename}` : run ? '正在生成，可准备下一轮要求' : '新方案'} · {PATHS[t.path]}</span></div>}

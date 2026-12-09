@@ -61,7 +61,10 @@
 
 ## 验证
 
+工作台路由只携带轻量锚点索引 `apps/web/src/data/changelogAnchors.json`，不再静态引入完整 `changelog.json`。修改条目 ID、发布状态或旧锚点后，先运行 `node apps/web/scripts/sync-changelog-anchors.mjs` 重新生成索引，再用 `--check` 校验。
+
 ```sh
+node apps/web/scripts/sync-changelog-anchors.mjs --check
 pnpm --filter @paperbanana/web exec node --import tsx --import ./tests/dom-setup.mjs --test src/changelog.test.js src/components/ChangelogRoot.test.js
 pnpm --filter @paperbanana/web test
 pnpm --filter @paperbanana/web build

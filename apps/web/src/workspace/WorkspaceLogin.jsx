@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import AccessibleDialog from '../components/AccessibleDialog.jsx';
-import AuthPanel from '../components/AuthPanel.jsx';
+import AuthPanel from '../components/LazyAuthPanel.jsx';
 import TaskWorkspace from './TaskWorkspace.jsx';
 import { newWorkspace } from './workspaceState.js';
 

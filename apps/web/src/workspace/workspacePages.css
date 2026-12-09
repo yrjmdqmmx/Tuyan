@@ -10,7 +10,7 @@
 .tw-page .tw-page-notice { margin: 0 0 24px; padding: 10px 14px; background: #f5f7f4; border: 1px solid var(--tw-border); border-radius: 8px; color: var(--tw-muted); font-size: 12px; line-height: 1.7; }
 
 /* A browsable library instead of a landing-page carousel. */
-.tw-template-detail > img { width: 100%; max-height: 350px; object-fit: contain; background: #f6f7f4; border-radius: 8px; padding: 16px; }
+.tw-template-detail > img { width: 100%; max-height: 350px; object-fit: contain; background: var(--tuyan-paper-soft); border: 1px solid var(--tuyan-workspace-border); border-radius: 12px; padding: 16px; }
 .tw-template-detail > h3 { font-size: 16px; margin-top: 24px; }
 .tw-template-detail > p { font-size: 13px; line-height: 1.85; }
 .tw-template-source { font-size: 12px; line-height: 1.7; color: var(--tw-muted); padding: 12px 0; border-bottom: 1px solid var(--tw-border); overflow-wrap: anywhere; }
@@ -18,7 +18,7 @@
 .tw-template-source > div { display: flex; flex-wrap: wrap; gap: 16px; }
 .tw-template-source a { display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; }
 .tw-template-apply { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--tw-border); padding-top: 16px; margin-top: 20px; }
-.tw-template-apply p { font-size: 12px; color: var(--tw-muted); max-width: 360px; }
+.tw-template-apply p { font-size: 13px; color: var(--tuyan-ink-muted); max-width: 360px; margin: 0; }
 .tw-template-apply button { flex-shrink: 0; }
 
 /* Documentation uses a reading column and a quiet, sticky directory. */

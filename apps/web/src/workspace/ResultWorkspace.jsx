@@ -1,22 +1,37 @@
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
-import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { RouteLoading } from '../components/ErrorBoundary.jsx';
 import { History, Columns2, Download, LoaderCircle, FileImage, AlertCircle, ArrowRight } from 'lucide-react';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import RatioCanvas from './RatioCanvas.jsx';
-import FigureViewport from './FigureViewport.jsx';
+import FigureViewport, { PreviewLoading } from './FigureViewport.jsx';
+import InfoTip from '../components/InfoTip.jsx';
 import GenerationCanvas from './GenerationCanvas.jsx';
 import GenerationProgressPanel from './GenerationProgressPanel.jsx';
-import { currentTask, currentBranch, selectedVersion, groupLabel, versionLabel, locateVersion, activeRun, currentDraft, canRestoreRun, PATHS } from './workspaceState.js';
+import { currentTask, currentBranch, selectedVersion, groupLabel, versionLabel, activeRun, currentDraft, canRestoreRun, PATHS } from './workspaceState.js';
 
 // Execution details pull the model catalog and run evidence; load them when the dialog opens.
 const WorkspaceExecutionDetails = lazyWithRetry(() => import('./WorkspaceExecutionDetails.jsx'));
 
 function Preview({ version, className = '' }) {
   const [failed, setFailed] = useState(false);
-  return <div className={`tw-image-view ${className}`}>{version.loadError?<p role="status">{version.loadError}</p>:failed ? <p role="alert">此版本预览加载失败，原记录仍保留。<button type="button" onClick={() => setFailed(false)}>重新载入</button></p> : <img key={version.id} src={version.url} alt={versionLabel(version, true)} onError={() => setFailed(true)} />}</div>;
+  return <div className={`tw-image-view ${className}`}>{version.loadError ? <p role="status">{version.loadError}</p>
+    : !version.url ? <PreviewLoading />
+      : failed ? <p role="alert">此版本预览加载失败，原记录仍保留。<button type="button" onClick={() => setFailed(false)}>重新载入</button></p>
+        : <img key={version.id} src={version.url} alt={versionLabel(version, true)} onError={() => setFailed(true)} />}</div>;
+}
+// Every version of the task with its location, in one pass (locating each id
+// separately made this quadratic in the number of versions).
+function taskVersions(task) {
+  const seen = new Set(), list = [];
+  for (const [path, branch] of Object.entries(task.branches)) for (const group of branch.groups) for (const candidate of group.candidates) for (const version of candidate.versions) {
+    if (seen.has(version.id)) continue;
+    seen.add(version.id);
+    list.push({ ...version, path, groupId: group.id, groupNumber: group.number, groupLabel: groupLabel(task, group), candidateId: candidate.id, candidateLabel: candidate.label });
+  }
+  return list;
 }
 export default function ResultWorkspace({ state, dispatch, renderSvgEditor, onDownload, onCloseUnaccepted, userId, renderRecovery, executionProgress }) {
   const t = currentTask(state), b = currentBranch(state), v = selectedVersion(state), running = activeRun(state);
@@ -33,8 +48,9 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, onDo
   const group = b.groups.find(g => g.id === b.groupId);
   const candidate = group?.candidates.find(c => c.id === b.candidateId);
   const latest = running || t.runs.filter(r => r.path === t.path).at(-1);
-  const versions = Object.values(t.branches).flatMap(branch => branch.groups.flatMap(g => g.candidates.flatMap(c => c.versions.map(v => locateVersion(t, v.id)))));
-  const compare = versions.find(item => item.id === compareId && item.id !== v?.id) || versions.find(item => item.id === v?.parentId) || versions.find(item => item.id !== v?.id);
+  const versions = useMemo(() => taskVersions(t), [t]);
+  const versionById = useMemo(() => new Map(versions.map(item => [item.id, item])), [versions]);
+  const compare = (compareId !== v?.id && versionById.get(compareId)) || (v?.parentId && versionById.get(v.parentId)) || versions.find(item => item.id !== v?.id);
   function open(next) { setProgressOpen(false); dispatch({ type: 'INTERACT' }); setPanel(next); }
   function showVersion(id) { dispatch({ type: 'VIEW', versionId: id }); setPanel(null); }
   const status = latest?.status === 'failed' ? latest.error : running ? `${PATHS[running.path]} · ${running.stage}` : latest ? latest.kind === 'edit' ? latest.stage || '手工编辑已保存' : '本次执行完成' : '';
@@ -68,9 +84,9 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, onDo
       </button>; })}
       {Array.from({ length: missing }, (_, i) => <div className="tw-candidate-placeholder" key={i}>{running?.groupId === group.id ? <LoaderCircle size={15} className="tw-spin" /> : <AlertCircle size={15} />}<span>候选 {String.fromCharCode(65 + group.candidates.length + i)}<small>{running?.groupId === group.id ? '等待结果' : '未产生结果'}</small></span></div>)}
     </nav>}
-    {panel === 'versions' && v && <WorkspaceDialog title="版本记录" onClose={() => setPanel(null)}><p className="tw-muted">{groupLabel(t, group)} · 候选 {candidate.label}。选择版本后，下方输入将基于该版本继续修改。</p><div className="tw-version-list">{[...candidate.versions].reverse().map(item => <button type="button" key={item.id} aria-pressed={item.id === v.id} onClick={() => showVersion(item.id)}><strong>v{item.number} · {item.origin}</strong><span>{item.parentId ? `基于 v${locateVersion(t, item.parentId)?.number}` : '初始版本'} · {item.review}</span></button>)}</div></WorkspaceDialog>}
+    {panel === 'versions' && v && <WorkspaceDialog title="版本记录" onClose={() => setPanel(null)}><div className="tw-dialog-lead"><span>{groupLabel(t, group)} · 候选 {candidate.label}</span><InfoTip label="版本记录说明">选择版本后，下方输入将基于该版本继续修改。</InfoTip></div><div className="tw-version-list">{[...candidate.versions].reverse().map(item => <button type="button" key={item.id} aria-pressed={item.id === v.id} onClick={() => showVersion(item.id)}><strong>v{item.number} · {item.origin}</strong><span>{item.parentId ? `基于 v${versionById.get(item.parentId)?.number}` : '初始版本'} · {item.review}</span></button>)}</div></WorkspaceDialog>}
     {panel === 'fullscreen' && v && <WorkspaceDialog fullscreen title={versionLabel(v, true)} onClose={() => setPanel(null)}>{v.loadError?<p role="status">{v.loadError}</p>:<FigureViewport key={v.id} version={v} fullscreen onFullscreen={() => setPanel(null)} />}</WorkspaceDialog>}
-    {panel === 'compare' && v && compare && <WorkspaceDialog wide title="版本比较" onClose={() => setPanel(null)}><ControlField className="tw-compare-picker" label={<>与哪个版本比较</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><div className="tw-compare"><figure><figcaption>{versionLabel(v, true)}</figcaption><Preview version={v} /></figure><figure><figcaption>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div><p className="tw-muted">比较仅用于查看，底部输入区的修改对象保持不变。</p></WorkspaceDialog>}
+    {panel === 'compare' && v && compare && <WorkspaceDialog wide title="版本比较" onClose={() => setPanel(null)}><div className="tw-compare-head"><ControlField className="tw-compare-picker" label={<>与哪个版本比较</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><InfoTip label="版本比较说明">比较仅用于查看，底部输入区的修改对象保持不变。</InfoTip></div><div className="tw-compare"><figure className="is-current"><figcaption><span>当前</span>{versionLabel(v, true)}</figcaption><Preview key={v.id} version={v} /></figure><figure><figcaption><span>对照</span>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div></WorkspaceDialog>}
     {panel === 'execution' && <WorkspaceDialog className="tw-execution-dialog" title="执行详情" onClose={() => setPanel(null)}><Suspense fallback={<RouteLoading />}><WorkspaceExecutionDetails task={t} dispatch={dispatch} userId={userId} renderRecovery={renderRecovery} onShowVersion={showVersion}/></Suspense></WorkspaceDialog>}
   </section>;
 }
