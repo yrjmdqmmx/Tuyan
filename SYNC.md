@@ -31,7 +31,7 @@
 - [x] Core / Gateway / Shared。`POST /paperbanana-api` 新增 `decomposeImageLayers`。SDK 位于 `@paperbanana/api/figure-layering`。来源三选一：`pngBase64`（解码后最多 10 MiB）、`jobId + candidateId` 或账号的 `resultId`。沿用导出入口的 `X-Tuyan-Figure-Export: 1`、鉴权后 20 MiB 请求体限制和 `Cache-Control: no-store`。`text-extract` 由视觉主模型读取文字，再以 CPU 修补底图；`diagram-vectorize` 识别拓扑并重建四种语义图层，两者使用请求的 BYOK 主模型路由。`ai-rgba-layers` 使用用户的 `apiKeys.fal`，参数 `num_layers` 为 2–8，默认 4，缺少密钥返回 `businessCode: FAL_CREDENTIAL_REQUIRED`。成功响应为 `{code:0,mode,layeredDocument,degradations,warnings}`。模型供应商按用户凭据计费。
 - [x] Core / Gateway / Shared。同入口新增 `patchSvgElements`，传 `svg`（≤5 MiB）、1–32 个唯一且不重叠的 `targetIds`、1–4000 字的 `instruction` 和 BYOK 主模型。通过 `data-tuyan-id` 选择，模型仅收到目标子树、画布范围和定义摘要。替换片段校验通过后按原文位置写回，返回 `{code:0,svg,patchedIds,summary}`。SDK 导出同名函数和带 Request 后缀的别名。
 - [x] Ecosystem。单 Uvicorn 进程以 `ECOSYSTEM_WORKER_MAX_CONCURRENCY` 控制 1–4 个并发槽位（默认 2），`ECOSYSTEM_WORKER_QUEUE_TIMEOUT_SECONDS` 为 0–30 s（默认 2.0），等待超时返回 HTTP 429 / `worker_busy`。`/health.concurrency` 报告生效上限。容器预建只读字体索引，每请求隔离 Matplotlib 可写目录；Semiotic SVG 附带语义图层。
-- [ ] Web。接入引擎选择、源码下载、SSE 与轮询回退、三种拆层模式及选区 Patch；在前端工作树验收画布和下载。
+- [x] Web（本地验证，Phase 3B）。矢量路径新建 SVG 提交 `generationPath: 'smart-v2'` 与 `vectorEngine`（默认 `auto`）；PNG、SVG 修改和无材料数据图在 `auto` 下保留 `model-v1`。指定引擎但缺少 CSV/TSV/XLSX、选 Recraft 但未配 Recraft 型号时，提交前提示，不发送。走 plot 时出版样式写入 `figureData.options`。版本记录 `vectorEngineUsed`、`sourceCode` 和 `jobCandidateId`；结果工具栏、执行详情和渠道记录显示引擎，可复制或下载源码。当前任务的活动执行改用 SSE，断开、非 SSE 响应或提前结束时立即回到 5 s 轮询；每个执行最多重连 3 次、间隔 30 s；切换任务或账号、卸载时中止。PNG 结果的「图层编辑」提供四种方式：直接进画布（背景位图层，不发请求）、抽离文字、流程图转矢量、AI 透明分层（2–8 层，缺 fal 密钥时引导到模型配置）。画布内位图层可原位拆分。选区 1–32 个对象可做 AI Patch，结果通过 SVG 安全解析后记为一步撤销；失败或取消时画布不变。限制：拆层与 Patch 只使用本浏览器保存的密钥或 TokenDance 连接；`vectorEngine`、`figureStyle` 和版本源码等字段仅保存在本机，不在共享同步白名单内；材料型代码图的色板、网格和数值标签以模型提示传入，DPI、幅宽和透明度可直接生效。
 
 ## 2026-12-09 · Phase 1B 矢量绘图和出版格式导出（本地实现）
 
@@ -39,7 +39,7 @@
 - [x] Core。`POST /paperbanana-api`、`action: "exportFigure"` 接受 `format: pdf | eps | png | tiff | pptx | svg`，返回 `{code:0, file:{filename,mimeType,base64}, widthMm, heightMm, degradations:string[]}`。可选 `widthMm / heightMm`，只传一边时按原图比例推导；默认 85 mm 宽（毫米画布沿用文档宽度）、300 DPI，可选 600 DPI。PNG 可设 `background: white | transparent`，TIFF 固定白底 8-bit RGB / LZW。PDF 嵌入 Noto 字体；PPTX 的 `slideLayout` 为 `fit | 16:9 | 4:3`，矢量标记与文本可编辑，位图作为独立图片。EPS 透明度按白底处理。局部位图、效果和箭头近似在 `degradations` 中说明。
 - [x] Gateway。导出需要登录会话或未过期的签名游客 Cookie；任务复用 getJob 的用户、游客与管理员传输断言。图库与旧工作区的 resultId 只读当前账号。SDK 设置 `X-Tuyan-Figure-Export: 1`，Gateway 鉴权后为该 action 开放 20 MiB JSON；Core 同时校验内部传输；其他 action 沿用原限制。响应为 `Cache-Control: no-store`。分层文档上限 15 MiB / 256 层，栅格画布上限 8192 px 单边 / 24 MP，并发满返回 429。
 - [x] Plot Worker / Figure Taxonomy。Worker 接受 `dpi / width_mm / height_mm / transparent / export_formats`，仍返回 `image_base64`，可从同一画布附加 `svg_base64 / pdf_base64 / eps_base64`。SVG 用 `data-tuyan-layer` 标记面板、坐标轴、数据、图例与标注。确定性绘图从 `figureData.options` 读取色板、标题、网格、数值、透明度、DPI、物理宽度与适用图型的方向、误差棒和显著性标注。柱图支持 `bar.v1` 分组、`bar.v2` 堆叠和 `bar.v4` 误差区间。自由 Python 绘图每个候选全程最多两次纯文本快修，正式评审轮次独立计算。
-- [ ] Web。接入 SDK、分层文档及导出选项，展示格式降级信息；在独立前端工作树验收下载与编辑流程。版本化离线图型目录仍把柱图变体标为 `unavailable`，本轮后端已验证的变体是 `bar.v1 / bar.v2 / bar.v4`。
+- [x] Web（本地验证，Phase 3B）。「出版级导出」对话框按需加载，支持 PDF / EPS / PPTX / TIFF / PNG / SVG；幅宽可选 85 mm、175 mm 或自定义 10–500 mm。PNG / TIFF 可选 300 或 600 DPI，PNG 可选白底或透明，PPTX 可选适配、16:9 或 4:3。结果版本依次按 `resultId`、`jobId + candidateId`、内联字节确定来源；任务画布和他山独立画布以 `layeredDocument` 导出。下载后列出 `degradations`。渠道记录中，除生产历史外，PNG 候选均可转换为白底 LZW TIFF。版本化离线图型目录仍把柱图变体标为 `unavailable`，本轮后端已验证的变体是 `bar.v1 / bar.v2 / bar.v4`。
 
 ## 2026-12-09 · 工作区读取、结果直链与缩略图（Phase 1A）
 

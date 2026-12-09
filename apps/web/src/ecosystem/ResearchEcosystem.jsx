@@ -99,7 +99,7 @@ function ToolWorkbench({ tool, account, base, request }) {
   }
   const select = (label, name, choices, value, optional = false) => <ControlField className="te-field" label={label}><MenuSelect value={value} onChange={event => edit(() => setFields(current => ({ ...current, [name]: event.target.value })))}><option value="">{optional ? '不分组' : '选择字段'}</option>{choices.map(key => <option value={key} key={key}>{key}</option>)}</MenuSelect></ControlField>;
   return <>
-    {vector && <Suspense fallback={<p className="te-hint" role="status">正在打开矢量画布…</p>}><div className="te-vector-editor"><WorkspaceSvgEditor standalone initialSvg={vector.svg} title={`矢量画布 · ${tool.engine}`} closeLabel="返回结果" onClose={() => setVector(null)} onDraftChange={svg => drafts.current.set(vector.result, svg)} dataProtected /></div></Suspense>}
+    {vector && <Suspense fallback={<p className="te-hint" role="status">正在打开矢量画布…</p>}><div className="te-vector-editor"><WorkspaceSvgEditor standalone initialSvg={vector.svg} title={`矢量画布 · ${tool.engine}`} closeLabel="返回结果" onClose={() => setVector(null)} onDraftChange={svg => drafts.current.set(vector.result, svg)} dataProtected figureTools={account.user?.id ? { base, userId: account.user.id } : undefined} /></div></Suspense>}
     <div className="te-workbench" hidden={!!vector}>
     <form className="te-input" onSubmit={run}>
       <div className="te-input-title"><h3>{spatial ? '科学数据' : '数据与图表'}</h3><button type="button" onClick={useExample} disabled={reading}>载入示例</button></div>

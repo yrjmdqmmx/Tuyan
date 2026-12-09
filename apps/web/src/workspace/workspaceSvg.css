@@ -46,3 +46,4 @@
 
 .tw-svg-save-status { display:inline-flex; align-items:center; gap:6px; color:var(--tw-muted); font-size:12px; }
 .tw-svg-save-status svg { flex-shrink:0; }
+.tw-inline-svg-editor .tw-editor-notice { margin:0 0 8px; padding:8px 12px; color:var(--tuyan-success-ink); background:var(--tuyan-success-soft); border-radius:var(--tuyan-radius-md); font-size:var(--tuyan-text-xs); line-height:1.6; }

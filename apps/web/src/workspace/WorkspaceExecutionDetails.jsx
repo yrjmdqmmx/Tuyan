@@ -1,6 +1,9 @@
+import { Fragment } from 'react';
 import { Check, ChevronDown, FilePenLine, Layers, Sparkles } from 'lucide-react';
 import WorkspaceArchive from './WorkspaceArchive.jsx';
 import WorkspaceRunEvidence from './WorkspaceRunEvidence.jsx';
+import VectorSourceActions from './VectorSourceActions.jsx';
+import { vectorEngineLabel } from './workspaceVector.js';
 import { ROLE_NAMES } from './workspaceModels.js';
 import { PATHS, locateVersion, versionLabel } from './workspaceState.js';
 
@@ -23,10 +26,10 @@ export default function WorkspaceExecutionDetails({ task, userId, renderRecovery
         <summary><span className="tw-execution-symbol"><Icon size={18}/></span><span className="tw-execution-summary"><span className="tw-execution-title"><strong>{title}</strong><span className={`tw-execution-badge is-${run.status}`}>{statusLabel(run)}</span></span><span className="tw-execution-meta">{PATHS[run.path]}{results.length > 0 && ` · ${results.map(v => versionLabel(v)).join('、')}`}{manual && ' · 未重新评审'}</span>{run.status === 'failed' && <span className="tw-execution-error">{run.error || run.stage}</span>}</span><span className="tw-execution-time">{at ? <time dateTime={at.iso}>{at.label}</time> : '时间未记录'}</span><ChevronDown className="tw-execution-chevron" size={16}/></summary>
         <div className="tw-execution-content">
           {run.stage && <p className="tw-execution-stage">{run.status === 'succeeded' && <Check size={14}/>} {run.stage}</p>}
-          {(parent || results.length > 0) && <div className="tw-execution-versions"><Layers size={15}/>{parent && <span>源版本：{versionLabel(parent)}</span>}{results.map(v => <button type="button" key={v.id} onClick={() => onShowVersion(v.id)}>查看 {versionLabel(v)}</button>)}</div>}
+          {(parent || results.length > 0) && <div className="tw-execution-versions"><Layers size={15}/>{parent && <span>源版本：{versionLabel(parent)}</span>}{results.map(v => <Fragment key={v.id}><button type="button" onClick={() => onShowVersion(v.id)}>查看 {versionLabel(v)}</button><VectorSourceActions engine={v.vectorEngineUsed} source={v.sourceCode} stem={`Tuyan-${v.candidateLabel}-v${v.number}`}/></Fragment>)}</div>}
           <section className="tw-execution-input"><h4>{manual ? '保存说明' : '提交时的要求'}</h4><p className="tw-preserve-text">{input.text || '未记录文字要求'}</p>{!manual && input.caption && <p>指定图注：{input.caption}</p>}{!manual && input.avoid && <p>避免出现：{input.avoid}</p>}</section>
           {!manual && <>
-            <dl className="tw-execution-settings"><div><dt>模式</dt><dd>{input.mode === 'simple' ? '普通' : '专业'}</dd></div><div><dt>比例</dt><dd>{settings.ratio === 'auto' ? '自动' : settings.ratio}</dd></div><div><dt>候选与评审</dt><dd>{run.path === 'png' && (run.parentId || input.attachments.some(a => a.purpose === 'source')) ? '单张精修 · 执行后评审' : `${run.parentId ? 1 : settings.candidates} 个候选 · ${settings.reviews} 轮评审`}</dd></div></dl>
+            <dl className="tw-execution-settings"><div><dt>模式</dt><dd>{input.mode === 'simple' ? '普通' : '专业'}</dd></div><div><dt>比例</dt><dd>{settings.ratio === 'auto' ? '自动' : settings.ratio}</dd></div>{run.path === 'svg' && settings.vectorEngine && <div><dt>矢量引擎</dt><dd>{vectorEngineLabel(settings.vectorEngine)}</dd></div>}<div><dt>候选与评审</dt><dd>{run.path === 'png' && (run.parentId || input.attachments.some(a => a.purpose === 'source')) ? '单张精修 · 执行后评审' : `${run.parentId ? 1 : settings.candidates} 个候选 · ${settings.reviews} 轮评审`}</dd></div></dl>
             <dl className="tw-run-models">{Object.entries(settings.models || {}).filter(([,m]) => m).map(([role,m]) => <div key={role}><dt>{ROLE_NAMES[role] || role}</dt><dd>{m.modelId} · {m.accessProvider}{m.connectionId && ` · 连接 ${m.connectionId.slice(0,8)}`}</dd></div>)}</dl>
           </>}
           {run.execution && <p className="tw-execution-source">{run.execution.simulation ? '本地模拟 · 未调用真实模型' : '执行服务'} · {run.execution.jobId || '等待确认任务编号'}</p>}

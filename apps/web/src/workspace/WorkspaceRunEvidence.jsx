@@ -2,6 +2,7 @@ import JobFailureNotice from '../components/JobFailureNotice.jsx';
 import JournalExportPanel from '../components/JournalExportPanel.jsx';
 import StageTimeline from '../components/StageTimeline.jsx';
 import ResultFigure from '../components/ResultFigure.jsx';
+import VectorSourceActions from './VectorSourceActions.jsx';
 import {elapsedLabel} from './workspaceProgress.js';
 import { useEffect, useState } from 'react';
 import { API_BASE_DEFAULT } from '../config.js';
@@ -10,6 +11,7 @@ import '../components/resultFigure.css';
 
 async function inspectHistory(base,body,userId){const response=await fetch(base+'/api/workspace/history/'+encodeURIComponent(body.jobId)+'/inspect/'+body.candidateId,{credentials:'include',headers:{'X-Workspace-Account':userId},signal:AbortSignal.timeout(30000)});const data=await response.json();if(!response.ok)throw Error(data.error||'文件检查暂不可用');return data;}
 const candidateNumber = (image, index) => { const value = Number(image.candidateId ?? image.candidate_id ?? image.candidate ?? index); return Number.isSafeInteger(value) && value >= 0 && value < 26 ? value : index; };
+const svgImage = image => image.mime_type === 'image/svg+xml' || /\.svg(?:$|\?)/i.test(image.filename || '');
 const reviewLabels = { passed: '模型评审通过', issues_found: '模型评审发现问题', modified_unreviewed: '修改后尚未复审', review_failed: '评审未完成', not_requested: '未请求评审' };
 
 // Read only, on demand. Supplier metadata is never treated as new model config.
@@ -35,7 +37,7 @@ export default function WorkspaceRunEvidence({ taskId, run, userId, base = API_B
       <details className="tw-provider-evidence"><summary>渠道调用回报 · {Array.isArray(job.providerCalls)?`${job.providerCalls.length} 次`:'历史记录未提供次数'}</summary>
       <ol>{(job.providerCalls || []).map((call, index) => <li key={index}>{call.channel} · 请求 {call.requestedModel}<br/>实际回报：{call.actualModel || '渠道未提供'}{call.protocol && <small> · {call.protocol}</small>}</li>)}</ol></details>
       <h4>结果评审</h4>
-      {(job.result_images || job.results || []).map((image, index) => <div key={image.filename || index}><strong>候选 {String.fromCharCode(65 + candidateNumber(image,index))} · {reviewLabels[image.review?.status || (typeof image.review === 'string' ? image.review : '')] || (typeof image.review === 'string' && image.review ? '历史评审记录' : '未提供评审结论')}</strong>{typeof image.review === 'string' && image.review && !reviewLabels[image.review] ? <p>{image.review}</p> : typeof image.review?.note === 'string' && <p>{image.review.note}</p>}{job.journalProfile&&<JournalExportPanel backdropClassName="tw-nested-backdrop" originalOnly jobId={run.history?.jobId||run.execution.jobId} snapshot={job.journalProfile} candidateId={image.candidate_id??image.candidate??index} apiBase={base} {...(run.history?.source==='production'?{inspectRequest:(base,body)=>inspectHistory(base,body,userId)}:{})}/>}</div>)}
+      {(job.result_images || job.results || []).map((image, index) => <div key={image.filename || index}><strong>候选 {String.fromCharCode(65 + candidateNumber(image,index))} · {reviewLabels[image.review?.status || (typeof image.review === 'string' ? image.review : '')] || (typeof image.review === 'string' && image.review ? '历史评审记录' : '未提供评审结论')}</strong><VectorSourceActions engine={image.vectorEngineUsed} source={image.sourceCode} stem={`Tuyan-${String.fromCharCode(65 + candidateNumber(image,index))}`}/>{typeof image.review === 'string' && image.review && !reviewLabels[image.review] ? <p>{image.review}</p> : typeof image.review?.note === 'string' && <p>{image.review.note}</p>}{job.journalProfile&&<JournalExportPanel backdropClassName="tw-nested-backdrop" originalOnly={run.history?.source==='production'} svg={svgImage(image)} jobId={run.history?.jobId||run.execution.jobId} snapshot={job.journalProfile} candidateId={image.candidate_id??image.candidate??index} apiBase={base} {...(run.history?.source==='production'?{inspectRequest:(base,body)=>inspectHistory(base,body,userId)}:{})}/>}</div>)}
       <p className="tw-muted">这是该次执行的渠道回报与模型评审，不修改所选型号，也不代表人工验收。</p>
     </>}
   </div>;

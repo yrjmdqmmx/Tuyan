@@ -28,10 +28,17 @@ export async function runLimited(items, limit, worker) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
   if (failed) throw failure;
 }
+// Browser-only fields the shared sync schema (packages/api/workspace-sync.mjs)
+// does not carry yet: vector engine / publication style in draft settings, and
+// engine, source code and job candidate index on returned versions. They stay
+// in the local cache and survive merges, but never count as unsynced changes;
+// otherwise every PUT would look stale and the sync loop would never settle.
+export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
+    LOCAL_ONLY_FIELDS.includes(key) ||
     key==='deleted'&&!value.deleted || ['url','loadError'].includes(key)&&(value.resultId || value.history) || ['status','browserSaved'].includes(key)&&value.clientFileId ||
     key==='selectedTaskId'&&value.tasks || key==='path'&&value.branches ||
     ['targetId','lastTargetId','groupId','candidateId','versionId','navRevision','unreadVersionId'].includes(key)&&value.groups&&value.draft ||
