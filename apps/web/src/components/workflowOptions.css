@@ -14,11 +14,12 @@
 .workflow-option{
   position:relative;
   border:1px solid var(--border,#dbe0e6);
-  border-radius:10px;
-  background:var(--surface,#fff)}
+  border-radius:var(--tuyan-radius-md);
+  background:var(--surface,#fff);
+  transition:border-color var(--tuyan-duration-fast) var(--tuyan-ease),background-color var(--tuyan-duration-fast) var(--tuyan-ease)}
 .workflow-option.selected{
-  border-color:#496856;
-  background:#f3f8f4}
+  border-color:var(--tuyan-sage);
+  background:var(--tuyan-sage-wash)}
 .workflow-choice{
   display:flex;
   align-items:center;
@@ -28,7 +29,7 @@
 .workflow-choice input{
   width:16px!important;
   height:16px;
-  accent-color:#41644e}
+  accent-color:var(--tuyan-sage)}
 .workflow-choice span{
   display:grid;
   gap:3px}
@@ -36,20 +37,20 @@
   font-size:14px}
 .workflow-choice small{
   font-size:12px;
-  color:#56615a}
+  color:var(--tuyan-ink-muted)}
 .info-tip.workflow-help{
   position:absolute;
   right:10px;
   top:10px}
 .workflow-choice:has(:focus-visible){
-  outline:2px solid #527960;
+  outline:2px solid var(--tuyan-sage);
   outline-offset:2px}
 .info-tip>.info-tip-bubble.workflow-explanation{
   width:min(340px,calc(100vw - 16px));
   max-width:calc(100vw - 16px);
   max-height:min(55dvh,calc(100dvh - 16px));
   padding:14px 16px;
-  color:#28392e;
+  color:var(--tuyan-ink-soft);
   font-size:13px;
   line-height:1.65}
 .workflow-explanation .info-tip-line{

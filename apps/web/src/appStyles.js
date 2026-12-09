@@ -11,7 +11,6 @@ import './focus.css';
 import './components/journal-rules.css';
 import './components/journal-bookshelf.css';
 import './components/referenceTaxonomy.css';
-import './components/figureTypePicker.css';
 import './components/workflowOptions.css';
 import './components/ThinkingSettings.css';
 import './components/appRecovery.css';

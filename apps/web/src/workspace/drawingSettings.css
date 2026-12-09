@@ -1,0 +1,23 @@
+/* Drawing settings panel (lazy WorkspaceDrawingSettings chunk). The entry
+   controls read as cards inside the settings dialog, whose generic button
+   reset (.tw-dialog button) would otherwise flatten their border and layout. */
+.tw-settings-section{padding:16px 0 20px}
+.tw-settings-section:first-child{padding-top:4px}
+.tw-settings-section:last-child{border-bottom:0}
+.tw-settings-section>h3{margin:0 0 4px;color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs);font-weight:650;letter-spacing:.06em}
+.tw-settings-section>p{color:var(--tuyan-ink-soft);font-size:var(--tuyan-text-sm);line-height:1.65}
+.tw-settings-section .tw-setting-row>:is(label, .control-field-label){color:var(--tuyan-ink);font-size:var(--tuyan-text-base)}
+
+.journal-setting>:is(label, .control-field){color:var(--tuyan-ink);font-size:var(--tuyan-text-base);font-weight:650}
+.journal-setting .journal-entry{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:56px;padding:10px 14px;text-align:left;color:var(--tuyan-ink);background:var(--tuyan-surface);border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-md);box-shadow:var(--tuyan-shadow-xs);transition:border-color var(--tuyan-duration-fast) var(--tuyan-ease),background-color var(--tuyan-duration-fast) var(--tuyan-ease)}
+.journal-setting .journal-entry:hover:not(:disabled){border-color:var(--tuyan-hairline-strong);background:var(--tuyan-paper-soft)}
+.journal-setting .journal-entry:focus-visible{outline:2px solid var(--tuyan-sage);outline-offset:2px}
+.journal-setting .journal-entry>svg{flex:none;color:var(--tuyan-sage)}
+.journal-setting .journal-entry>svg:last-child{color:var(--tuyan-ink-muted)}
+.journal-setting .journal-entry strong{font-weight:600;line-height:1.45}
+.journal-setting .journal-entry small{margin-top:2px;color:var(--tuyan-ink-muted)}
+
+.figure-reference-preferences .reference-preferences-head h3{color:var(--tuyan-ink)}
+.figure-reference-preferences .reference-preferences-help{flex:none}
+
+@media(prefers-reduced-motion:reduce){.journal-setting .journal-entry{transition:none}}

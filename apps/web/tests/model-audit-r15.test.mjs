@@ -48,7 +48,8 @@ const keepFiles = [
   "workspace/WorkspaceBailianConnection.jsx",
   "workspace/WorkspaceCustomModel.jsx",
   "workspace/WorkspaceModelCatalog.jsx",
-  "workspace/WorkspaceModelPanels.jsx"
+  "workspace/WorkspaceModelPanels.jsx",
+  "workspace/workspaceCustomConnection.jsx"
 ];
 
 // Deliberate whole-choice targets only. A second control inside any label fails.

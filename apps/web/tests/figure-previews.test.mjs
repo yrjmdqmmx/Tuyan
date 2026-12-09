@@ -44,10 +44,10 @@ test('every selectable type has a decodable, bounded thumbnail with accurate pro
  }
 })
 
-test('enlarging a paper panel does not select it; full context and source remain accessible',()=>{
+test('enlarging a paper panel does not select it; full context and source remain accessible',async()=>{
  const chosen=[];render(React.createElement(FigureTypePicker,{value:'workflow',onChange:id=>chosen.push(id)}))
  fireEvent.click(screen.getByLabelText('信息图类别'))
- changeControl(screen.getByRole('searchbox',{name:'搜索图类'}),{target:{value:'柱形图'}})
+ changeControl(await screen.findByRole('searchbox',{name:'搜索图类'}),{target:{value:'柱形图'}})
  fireEvent.click(screen.getByRole('button',{name:'查看柱形图预览'}))
  assert.deepEqual(chosen,[]);assert.equal(screen.getAllByRole('dialog').length,2)
  const preview=screen.getByRole('dialog',{name:/柱形图.*Bar chart/})
@@ -61,22 +61,22 @@ test('enlarging a paper panel does not select it; full context and source remain
  assert.deepEqual(chosen,['bar']);assert.equal(screen.queryByRole('dialog'),null)
 })
 
-test('teaching preview labels simulated data without claiming a generation guarantee',()=>{
+test('teaching preview labels simulated data without claiming a generation guarantee',async()=>{
  const candidate=FIGURE_TYPES.find(t=>t.id==='streamgraph')
  render(React.createElement(FigureTypePicker,{value:'workflow',onChange:()=>assert.fail('preview must not select')}))
  fireEvent.click(screen.getByLabelText('信息图类别'))
- changeControl(screen.getByRole('searchbox',{name:'搜索图类'}),{target:{value:candidate.en}})
+ changeControl(await screen.findByRole('searchbox',{name:'搜索图类'}),{target:{value:candidate.en}})
  fireEvent.click(screen.getByRole('button',{name:`查看${candidate.label}预览`}))
  const preview=screen.getAllByRole('dialog').at(-1)
  assert.ok(within(preview).getByText(/模拟数据/))
  assert.ok(within(preview).getByText(/不代表生成效果保证/))
 })
 
-test('real paper previews keep base render support separate from unverified variants and model quality',()=>{
+test('real paper previews keep base render support separate from unverified variants and model quality',async()=>{
  const candidate=FIGURE_TYPES.find(t=>t.id==='qq')
  render(React.createElement(FigureTypePicker,{value:'workflow',onChange:()=>assert.fail('preview must not select')}))
  fireEvent.click(screen.getByLabelText('信息图类别'))
- changeControl(screen.getByRole('searchbox',{name:'搜索图类'}),{target:{value:candidate.en}})
+ changeControl(await screen.findByRole('searchbox',{name:'搜索图类'}),{target:{value:candidate.en}})
  fireEvent.click(screen.getByRole('button',{name:`查看${candidate.label}预览`}))
  const preview=screen.getAllByRole('dialog').at(-1)
  assert.equal(FIGURE_TYPE_PREVIEWS.qq.source,'journal')
