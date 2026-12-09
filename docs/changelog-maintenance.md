@@ -65,7 +65,7 @@
 
 ```sh
 node apps/web/scripts/sync-changelog-anchors.mjs --check
-pnpm --filter @paperbanana/web exec node --import tsx --import ./tests/dom-setup.mjs --test src/changelog.test.js src/components/ChangelogRoot.test.js
+pnpm --filter @paperbanana/web exec node --import tsx --import ./tests/dom-setup.mjs --test src/changelog.test.js src/components/ChangelogPage.test.js
 pnpm --filter @paperbanana/web test
 pnpm --filter @paperbanana/web build
 ```

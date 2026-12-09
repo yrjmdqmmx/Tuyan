@@ -1,5 +1,5 @@
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
-import { createHistoryReader, readAccountHistory } from './workspaceHistory.js';
+import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
 import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
 import { newWorkspace, uid, taskHasContent, hasRequirements } from './workspaceState.js';
 import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
@@ -210,12 +210,34 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
     }
     return cleanWorkspace(out);
   }
+  /** @type {Map<string, { expires: number, job: import('./workspaceHistory.js').HistoryJob }>} */
   const historyCache=new Map();let hydratedDeletions=null;
-  const historyReader=createHistoryReader(offset=>readAccountHistory({baseUrl,userId,fetcher,offset}));
-  async function history(offset=0, options) {
-    const data=await historyReader.read(offset, options);
+  const historyReader=createHistoryReader(position=>readAccountHistory({baseUrl,userId,fetcher,...position}));
+  /**
+   * @param {import('./workspaceHistory.js').HistoryPage} [page] An offset, a `nextCursor` string or `{ cursor }`.
+   * @param {{ force?: boolean }} [options]
+   */
+  async function history(page=0, options) {
+    const data=await historyReader.read(page, options);
     for(const job of data.jobs)historyCache.set(job.id,{expires:Date.now()+240000,job});
     return data;
+  }
+  // Reads every history page into the result cache. Cursor pages come first;
+  // servers without nextCursor fall back to nextOffset. Any page that would not
+  // advance ends the read: unresolved results stay saved with a load error.
+  async function readAllHistory() {
+    /** @type {import('./workspaceHistory.js').HistoryPage} */
+    let page=0;
+    const seen=new Set(),cursors=new Set();
+    for(;;) {
+      const data=await history(page);
+      const fresh=data.jobs.filter(job=>!seen.has(job.id));fresh.forEach(job=>seen.add(job.id));
+      let cursor;try{cursor=nextHistoryCursor(data,fresh.length,cursors);}catch{break;}
+      if(cursor!==undefined){if(cursor===null)break;page=cursor;continue;}
+      const next=data.nextOffset;
+      if(typeof page!=='number' || typeof next!=='number' || next<=page)break;
+      page=next;
+    }
   }
   async function hydrate(wireState, existing) {
     if (!wireState) return null;
@@ -224,7 +246,7 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
     hydratedDeletions=deleted;
     const out = cleanWorkspace(wireState), known = new Map(versionsOf(existing || {tasks:[]}).filter(v=>v.resultId && v.url).map(v=>[v.resultId,v.url]));
     if(versionsOf(out).some(v=>v.history && (!historyCache.has(v.history.jobId) || historyCache.get(v.history.jobId).expires<Date.now()))){
-      try {let offset=0;do {const data=await history(offset);if(data.nextOffset==null || data.nextOffset<=offset)break;offset=data.nextOffset;}while(true);}
+      try {await readAllHistory();}
       catch(error){if(error.status===401 || error.status===409)throw error;}
     }
     for (const v of versionsOf(out)) {
@@ -253,9 +275,27 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
   return { history, deleteTask:async(taskId,revision)=>{const saved=await request('/tasks/'+encodeURIComponent(taskId),'DELETE',{revision});resultCache.clear();historyCache.clear();historyReader.clear();return saved;}, get:revision=>request(Number.isSafeInteger(revision)?`?revision=${revision}`:''), put:(revision,state)=>request('','PUT',{revision,state}), wire, hydrate };
 }
 
+/**
+ * @typedef {ReturnType<typeof createWorkspaceClient>} WorkspaceClient
+ * @typedef {ReturnType<typeof createWorkspaceCache>} WorkspaceCache
+ * @typedef {object} WorkspaceSyncOptions
+ * @property {Pick<WorkspaceCache, 'read' | 'write'> & Partial<Pick<WorkspaceCache, 'backup'>>} cache
+ * @property {string} key
+ * @property {WorkspaceClient | null} [client] Absent for guests, who keep drafts in this browser only.
+ * @property {() => object} [legacy]
+ * @property {(controller: WorkspaceSyncController) => void} [notify]
+ * @property {(message: { key: string, cacheRevision: number }) => void} [broadcast]
+ * @property {string} [recoveryId]
+ * @property {string} [restoreId]
+ * @property {(state: object) => Promise<void>} [purgeLocal]
+ * @property {Pick<ReturnType<typeof import('./workspaceAssets.js').createWorkspaceAssetStore>, 'put' | 'read'> | null} [assets]
+ */
+
 export class WorkspaceSyncController {
+  /** @param {WorkspaceSyncOptions} options */
   constructor({cache,key,client,legacy=readLegacy,notify=()=>{},broadcast=()=>{},recoveryId,restoreId,purgeLocal,assets=null}) {
-    Object.assign(this,{cache,key,client,legacy,notify,broadcast,recoveryId,restoreId,purgeLocal,assets});
+    this.cache=cache;this.key=key;this.client=client;this.legacy=legacy;this.notify=notify;this.broadcast=broadcast;
+    this.recoveryId=recoveryId;this.restoreId=restoreId;this.purgeLocal=purgeLocal;this.assets=assets;
     this.purgedLocally='';this.state=null;this.persistTimer=null;this.persistDue=null;this.draining=false;this.base=null;this.cacheBase=null;this.revision=0;this.cacheRevision=0;this.queue=Promise.resolve();this.disposed=false;this.blocked=false;this.running=false;this.generation=0;this.importedGuest=false;this.notice='';
   }
   // The canonical fingerprint of the current state is computed at most once per

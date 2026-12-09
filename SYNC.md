@@ -40,7 +40,8 @@
 - [x] Plot Worker：新增可选环境变量 `PLOT_WORKER_MAX_CONCURRENCY`（默认 `2`，范围 `1..8`）与 `PLOT_WORKER_QUEUE_TIMEOUT_SECONDS`（默认 `1.0`，范围 `0..30`）；满载或排队超时返回 HTTP 503 与 `Retry-After: 1`，`/health` 保持 200。
 - [x] Core / Gateway：`userJobs` 与工作区历史接口新增可选 `(createdAt, _id)` 不透明游标 `cursor`（畸形游标返回 400）、响应附带 `nextCursor` 与 `hasMore`，并采用轻量列表投影（保留缩略图、阶段计数/阶段图与最近 10 条日志，完整记录走 `getJob`）；原有 `limit`/`offset` 行为完全兼容。
 - [x] Shared (`packages/types`)：区分活跃提交端 `ActiveClientPlatform`（`web | miniprogram`）与历史可读端 `HistoricalClientPlatform`（保留 `PaperBananaClientPlatform` 兼容导出）；Core/Gateway 统一脱敏规则并校验 `sync-model-catalog.mjs --check` 无漂移。
-- [x] Web / 小程序：向后兼容现有 `limit`/`offset` 与列表字段，暂无需改动；后续按需切换 `cursor` 翻页。
+- [x] Web（批次 7，随后续 Web 发布生效）：工作区历史同步与结果水合首页仍请求 `?offset=0`，之后优先按 `nextCursor` 以 `?cursor=` 翻页且不附带 `offset`；重复或不前进的游标、`hasMore: true` 但 `nextCursor: null` 及畸形游标视为分页异常（历史同步报 422，水合安全停止）。服务端未返回 `nextCursor` 时保留 `offset`/`nextOffset` 兼容回退。
+- [x] 小程序：向后兼容现有 `limit`/`offset` 与列表字段，暂无需改动；后续按需切换 `cursor` 翻页。
 
 ## 2026-12-08 · Web 模型目录与思考配置压缩（已上线，杭州基线 `53e21a70`）
 

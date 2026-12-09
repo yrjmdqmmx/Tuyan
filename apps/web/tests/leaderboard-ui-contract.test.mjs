@@ -10,7 +10,7 @@ const readSource = (relativePath) => readFileSync(new URL(relativePath, import.m
 test('production main delegates every application path to the new workspace', () => {
   const source = readSource('../src/main.jsx')
   assert.match(source, /<WorkspaceRoot \/>/u)
-  assert.doesNotMatch(source, /<LeaderboardRoot|<ChangelogRoot|<App[ \/>]/u)
+  assert.doesNotMatch(source, /<App[ \/>]/u)
   assert.doesNotMatch(source, /PaperBanana 模型横评/u)
 })
 
@@ -31,15 +31,17 @@ test('workspace header exposes leaderboard and mini-program without retired clie
   assert.doesNotMatch(source, /className="brand-tags"|>多智能体<|>学术图示生成</u)
 })
 
-test('leaderboard headers use the 图研Tuyan brand without the retired subtitle', () => {
-  for (const relativePath of ['../src/components/LeaderboardRoot.jsx', '../src/components/BenchmarkPage.jsx', '../src/components/BenchmarkMethodologyPage.jsx', '../src/components/BenchmarkEvidencePages.jsx']) {
+test('leaderboard pages use the 图研Tuyan brand without the retired subtitle', () => {
+  for (const relativePath of ['../src/workspace/WorkspaceLeaderboard.jsx', '../src/components/BenchmarkPage.jsx', '../src/components/BenchmarkMethodologyPage.jsx', '../src/components/BenchmarkEvidencePages.jsx']) {
     const source = readSource(relativePath)
     assert.doesNotMatch(source, /PaperBanana 标志|>PaperBanana<|PAPERBANANA IMAGE MODEL LEADERBOARD/u)
   }
-  const root = readSource('../src/components/LeaderboardRoot.jsx')
-  assert.match(root, /<WorkbenchHeader section=\{section\}/u)
-  // All routes share the workbench brand; retired product taglines stay removed.
-  assert.doesNotMatch(root, /多智能体|学术图示生成/u)
+  // Leaderboard routes render inside the workspace shell and share its brand;
+  // retired product taglines stay removed.
+  const pages = readSource('../src/workspace/WorkspacePages.jsx')
+  assert.match(pages, /if\(page==='leaderboard'\)return <Suspense[^\n]*?<WorkspaceLeaderboard /u)
+  assert.match(readSource('../src/workspace/TaskSidebar.jsx'), /<img src=\{logoUrl\} alt="图研" \/><span>图研 <small>Tuyan<\/small><\/span>/u)
+  assert.doesNotMatch(readSource('../src/workspace/WorkspaceLeaderboard.jsx'), /多智能体|学术图示生成/u)
 })
 
 test('rendered leaderboard search keeps a visible two-pixel keyboard focus outline', () => {

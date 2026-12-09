@@ -36,10 +36,9 @@ export const BUDGET = Object.freeze({
   //
   // The leaderboard screen is WorkspaceRoot plus the lazy WorkspaceLeaderboard
   // chunk, whose static closure holds the ranking itself (BenchmarkPage,
-  // Pareto, filters, methodology) and the session provider. The standalone
-  // LeaderboardRoot shell is no longer imported by the routed app, so it is
-  // not on this path; if WorkspaceLeaderboard starts awaiting another lazy
-  // chunk before the ranking renders, name that chunk here.
+  // Pareto, filters, methodology) and the session provider. If
+  // WorkspaceLeaderboard starts awaiting another lazy chunk before the ranking
+  // renders, name that chunk here.
   criticalPaths: Object.freeze({
     workspace: Object.freeze({
       html: 'index.html',

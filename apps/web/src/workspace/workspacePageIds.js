@@ -20,9 +20,14 @@ export const WORKSPACE_PAGES = Object.freeze({
   'not-found': '页面未找到',
 });
 
+/** @type {Map<string, string>} */
 const LEGACY_PAGE_IDS = new Map(Object.entries(WORKSPACE_PAGES).map(([id, label]) => [label, id]));
 
-/** Returns the stable page ID for an ID or a legacy display name, otherwise null. */
+/**
+ * Returns the stable page ID for an ID or a legacy display name, otherwise null.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
 export function workspacePageId(value) {
   if (typeof value !== 'string') return null;
   if (Object.hasOwn(WORKSPACE_PAGES, value)) return value;

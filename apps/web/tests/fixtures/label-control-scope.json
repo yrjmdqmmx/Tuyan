@@ -26,7 +26,6 @@
     "components/benchmarkPareto.css",
     "components/figureTypePicker.css",
     "components/journal-rules.css",
-    "components/leaderboard-mobile.css",
     "components/plus.css",
     "components/svgWorkspace.css",
     "ecosystem/ResearchEcosystem.jsx",

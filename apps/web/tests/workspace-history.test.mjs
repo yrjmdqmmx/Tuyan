@@ -65,3 +65,38 @@ test('legacy inline SVG results are recovered but excluded from stored metadata'
  const state=mergeAccountHistory(newWorkspace('draft'),[record]);assert.equal(versionsOf(state)[0].url,svg);assert.doesNotMatch(JSON.stringify(cleanWorkspace(state)),/data:image/);
  const invalid=job('invalid',{resultImages:[{filename:'figure.svg',url:'data:text/html,<script/>'}]});assert.equal(invalid.results[0].url,'');
 });
+
+const asset=id=>({resultImages:[{url:`https://assets.example.test/${id}.png`,filename:`${id}.png`}]});
+const cursorPage=(jobs,nextCursor,extra={})=>({jobs,nextCursor,hasMore:nextCursor!==null,nextOffset:null,...extra});
+function historyFetcher(pages){
+ const urls=[];
+ return {urls,fetcher:async url=>{const {pathname,search}=new URL(url,'https://local.test');urls.push(pathname+search);return search in pages?Response.json(pages[search]):Response.json({error:'INVALID_HISTORY_CURSOR'},{status:400});}};
+}
+const resolved=state=>Object.fromEntries(versionsOf(state).map(v=>[v.history.jobId,v.url||v.loadError]));
+test('hydration reads every cursor page without a non-zero offset and resolves each result',async()=>{
+ const source=mergeAccountHistory(newWorkspace('draft'),['a','b','c'].map(id=>job(id,asset(id))));
+ const {urls,fetcher}=historyFetcher({'?offset=0':cursorPage([job('a',asset('a'))],'c1',{nextOffset:25}),'?cursor=c1':cursorPage([job('b',asset('b'))],'c2'),'?cursor=c2':cursorPage([job('c',asset('c'))],null)});
+ const client=createWorkspaceClient({userId:'owner',fetcher});
+ const restored=await client.hydrate(await client.wire(source));
+ assert.deepEqual(urls,['/api/workspace/history?offset=0','/api/workspace/history?cursor=c1','/api/workspace/history?cursor=c2']);
+ assert.ok(urls.slice(1).every(url=>!/offset=/.test(url)));
+ assert.deepEqual(resolved(restored),{a:'https://assets.example.test/a.png',b:'https://assets.example.test/b.png',c:'https://assets.example.test/c.png'});
+});
+test('hydration stops safely on repeated, inconsistent or malformed cursors and keeps unresolved records',async()=>{
+ for(const [second,calls] of [[cursorPage([job('b',asset('b'))],'c1'),2],[cursorPage([job('a',asset('a'))],'c2'),2],[cursorPage([job('b',asset('b'))],null,{hasMore:true}),2],[{jobs:[job('b',asset('b'))],nextCursor:7,nextOffset:null},2]]){
+  const source=mergeAccountHistory(newWorkspace('draft'),['a','b','c'].map(id=>job(id,asset(id))));
+  const {urls,fetcher}=historyFetcher({'?offset=0':cursorPage([job('a',asset('a'))],'c1'),'?cursor=c1':second,'?cursor=c2':cursorPage([job('c',asset('c'))],'c2')});
+  const client=createWorkspaceClient({userId:'owner',fetcher});
+  const restored=await client.hydrate(await client.wire(source));
+  assert.equal(urls.length,calls,JSON.stringify(second));
+  assert.equal(resolved(restored).a,'https://assets.example.test/a.png');
+  assert.match(resolved(restored).c,/暂不可用/);assert.equal(restored.tasks.length,4);
+ }
+});
+test('hydration keeps legacy offset pagination when the server sends no cursor',async()=>{
+ const source=mergeAccountHistory(newWorkspace('draft'),['a','b'].map(id=>job(id,asset(id))));
+ const {urls,fetcher}=historyFetcher({'?offset=0':{jobs:[job('a',asset('a'))],nextOffset:25},'?offset=25':{jobs:[job('b',asset('b'))],nextOffset:null}});
+ const restored=await createWorkspaceClient({userId:'owner',fetcher}).hydrate(cleanWorkspace(source));
+ assert.deepEqual(urls,['/api/workspace/history?offset=0','/api/workspace/history?offset=25']);
+ assert.deepEqual(resolved(restored),{a:'https://assets.example.test/a.png',b:'https://assets.example.test/b.png'});
+});
