@@ -229,7 +229,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
   const kinds: PreflightFix['kind'][] = []
   if (typography.smallTextCount) kinds.push('scale-min-font')
   if (strokes.thinStrokeCount) kinds.push('widen-thin-strokes')
-  if (vector && !vector.hasWhiteBackground) kinds.push('flatten-white-background')
+  if (vector && vector.hasWhiteBackground === false) kinds.push('flatten-white-background')
   if (colorblind.status !== 'pass') kinds.push('switch-palette')
   const exportFormat = raster ? 'tiff' : 'pdf'
   const exportRules = activeJournalRules(snapshot, exportFormat).filter((r) => r.requirement === 'hard')
@@ -250,7 +250,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
       id: kind,
       label,
       description,
-      autoApplicable: auto && (!vector?.uncertain || kind === 'flatten-white-background')
+      autoApplicable: auto && !vector?.uncertain
     }
   })
   return { summary, fixes, report }
@@ -305,7 +305,7 @@ export async function preflightInlineFigure(
           audit.applied.forEach((v) => applied.add(v))
           layer.svgContent = audit.fixed
         }
-        if (fix.whiteBackground && !summary.hasWhiteBackground) {
+        if (fix.whiteBackground && summary.hasWhiteBackground === false) {
           doc.background = '#ffffff'
           applied.add('flatten-white-background')
         }

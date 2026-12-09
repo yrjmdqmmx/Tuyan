@@ -3,10 +3,11 @@ import { namedColors } from './svg-named-colors.js'
 import type { PreflightAutoFixOptions } from '../../../packages/types/src/index.js'
 
 const units: Record<string, number> = { px: 1, pt: 96 / 72, pc: 16, in: 96, mm: 96 / 25.4, cm: 96 / 2.54 }
-function length(value: string | undefined, relative = NaN) {
+function length(value: string | undefined, emRelative = NaN, percentRelative = emRelative) {
   const m = value?.trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(px|pt|pc|in|mm|cm|em|%)?$/i)
   if (!m) return NaN
-  return Number(m[1]) * (m[2] === 'em' ? relative : m[2] === '%' ? relative / 100 : units[m[2] || 'px'])
+  const unit = m[2]?.toLowerCase()
+  return Number(m[1]) * (unit === 'em' ? emRelative : unit === '%' ? percentRelative / 100 : units[unit || 'px'])
 }
 export function paintHex(value: string): string | undefined {
   const s = value.trim().toLowerCase()
@@ -69,6 +70,7 @@ function box(el: SvgElement) {
 }
 type State = {
   matrix: Matrix
+  viewportDiag: number
   font: number
   fixedFont: number
   family: string
@@ -82,6 +84,7 @@ type State = {
 }
 const defaults: State = {
   matrix: identity,
+  viewportDiag: NaN,
   font: 16,
   fixedFont: 16,
   family: 'sans-serif',
@@ -150,6 +153,7 @@ export function auditVector(
     const attrs = { ...a, ...style }
     const inherited = (k: string) => (attrs[k] && attrs[k] !== 'inherit' ? attrs[k] : undefined)
     let mat = multiply(el.parent ? parent.matrix : [sx, 0, 0, sy], transform(attrs.transform || ''))
+    let viewportDiag = el.parent ? parent.viewportDiag : Math.hypot(bounds[2], bounds[3]) / Math.SQRT2
     if (el.parent && el.name === 'svg' && a.viewBox) {
       const [, , w, h] = box(el)
       let x = length(a.width) / w,
@@ -157,12 +161,20 @@ export function auditVector(
       if (a.preserveAspectRatio !== 'none')
         x = y = a.preserveAspectRatio?.includes('slice') ? Math.max(x, y) : Math.min(x, y)
       mat = multiply(mat, [x, 0, 0, y])
+      viewportDiag = Math.hypot(w, h) / Math.SQRT2
+    } else if (el.parent && el.name === 'svg' && a.width && a.height) {
+      const w = length(a.width),
+        h = length(a.height)
+      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) viewportDiag = Math.hypot(w, h) / Math.SQRT2
     }
     const font = inherited('font-size') ? length(attrs['font-size'], parent.font) : parent.font
     const fixedFont = inherited('font-size') ? length(attrs['font-size'], parent.fixedFont) : parent.fixedFont
-    const strokeWidth = inherited('stroke-width') ? length(attrs['stroke-width'], font) : parent.strokeWidth
+    const strokeWidth = inherited('stroke-width')
+      ? length(attrs['stroke-width'], font, viewportDiag)
+      : parent.strokeWidth
     const state: State = {
       matrix: mat,
+      viewportDiag,
       font,
       fixedFont,
       strokeWidth,
@@ -291,7 +303,7 @@ export function auditVector(
       edits.push({ start: el.start, end: el.openEnd, value: tag })
     }
   }
-  if (fix?.whiteBackground && !white) {
+  if (fix?.whiteBackground && !hasCss && !white) {
     const [x, y, w, h] = bounds
     const rect =
       '<rect data-tuyan-document-background="true" x="' +
@@ -335,7 +347,7 @@ export function auditVector(
       labels,
       consistent: !(labels.some((l) => l === l.toUpperCase()) && labels.some((l) => l === l.toLowerCase()))
     },
-    hasWhiteBackground: white,
+    hasWhiteBackground: hasCss ? null : white,
     colors: [...colors],
     images,
     heightMm: (heightPt * 25.4) / 72,

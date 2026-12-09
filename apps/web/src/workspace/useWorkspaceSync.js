@@ -116,7 +116,7 @@ export default function useWorkspaceSync(userId, baseUrl = AUTH_BASE_DEFAULT) {
     window.addEventListener('online',retry);window.addEventListener('focus',retry);window.addEventListener('pageshow',retry);window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',visible);
     return()=>{poller.stop();historySync?.dispose();controller.dispose();unregister();channel?.close();window.removeEventListener('storage',storage);window.removeEventListener('online',retry);window.removeEventListener('focus',retry);window.removeEventListener('pageshow',retry);window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',visible);};
   },[prefix,userId,baseUrl]);
-  useEffect(()=>{let live=true;if(userId)cache.read(prefix+'guest').then(async saved=>{const state=saved?.state||readLegacy();const fingerprint=await workspaceFingerprint(state);if(live&&state.tasks.some(taskHasContent))setGuest({state,fingerprint});}).catch(()=>{});return()=>{live=false};},[prefix,userId]);
+  useEffect(()=>{let live=true;if(userId)cache.read(prefix+'guest').then(async saved=>{const state=saved?.state||readLegacy();const fingerprint=await workspaceFingerprint(state);if(live&&(state.tasks.some(taskHasContent)||state.projects?.length))setGuest({state,fingerprint});}).catch(()=>{});return()=>{live=false};},[prefix,userId]);
   const setState=useCallback((update,options)=>current.current?.setState(update,options),[]);
   const flush=useCallback(()=>current.current?.flush(),[]);
   const importGuest=()=>{current.current.importedGuest=guest.fingerprint;current.current.setState(s=>importBrowserDrafts(s,guest.state));};

@@ -71,6 +71,31 @@ test('relative span sizes and entity-encoded attributes survive a parent font ed
   assert.equal(r.afterSummary!.typography.minFontPt, 6)
   assert.ok(r.fixedSvg!.includes('data-note="a&#9;b"'))
 })
+test('percentage stroke widths resolve against viewport diagonal and CSS SVGs do not claim white background fixes', async () => {
+  const pctSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><line x1="0" y1="0" x2="100" y2="100" stroke="#000000" stroke-width="1%"/></svg>'
+  const pct = await run({ svg: pctSvg, widthMm: 25.4, autoFix: { minStrokePt: 0.25 } })
+  assert.ok(Math.abs(pct.strokes.minStrokePt! - 0.72) < 1e-6)
+  assert.equal(pct.strokes.thinStrokeCount, 0)
+  assert.deepEqual(pct.appliedFixes, [])
+  assert.equal(pct.fixedSvg, pctSvg)
+  const thinPctSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><line x1="0" y1="0" x2="100" y2="100" stroke="#000000" stroke-width="0.1%"/></svg>'
+  const thinPct = await run({ svg: thinPctSvg, widthMm: 25.4, autoFix: { minStrokePt: 0.25 } })
+  assert.ok(Math.abs(thinPct.strokes.minStrokePt! - 0.072) < 1e-6)
+  assert.equal(thinPct.strokes.thinStrokeCount, 1)
+  assert.deepEqual(thinPct.appliedFixes, ['widen-thin-strokes'])
+  assert.ok(thinPct.afterSummary!.strokes.minStrokePt! >= 0.25)
+
+  const cssSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>rect { fill: red; }</style><circle cx="50" cy="50" r="20" fill="#0072b2"/></svg>'
+  const css = await run({ svg: cssSvg, widthMm: 25.4, autoFix: { whiteBackground: true } })
+  assert.equal(css.hasWhiteBackground, null)
+  assert.equal(css.afterSummary!.hasWhiteBackground, null)
+  assert.deepEqual(css.appliedFixes, [])
+  assert.equal(css.fixedSvg, cssSvg)
+  assert.ok(!css.fixes.some((f) => f.kind === 'flatten-white-background' && f.autoApplicable))
+})
 test('quantized raster colors, embedded DPI and layered placement use source pixels', async () => {
   const image = await png(),
     raster = await run({ pngBase64: image })

@@ -168,6 +168,34 @@ test('guest projects are imported under fresh ids with their figure order', () =
   assert.ok(imported.figureOrder.every(id => !['f1', 'f2'].includes(id) && task(merged, id).projectId === imported.id));
   assert.equal(merged.projects.find(p => p.id === 'mine').title, '账号项目');
   assert.ok(cleanWorkspace(merged));
+
+  const emptyGuest = reduce(newWorkspace('blank'), { type: 'CREATE_PROJECT', id: 'empty-p', patch: { title: '仅建项目' }, at: 5 });
+  const mergedEmpty = importBrowserDrafts(account, emptyGuest);
+  assert.equal(mergedEmpty.projects.length, 2);
+  assert.ok(mergedEmpty.projects.some(p => p.title === '仅建项目' && p.id !== 'empty-p'));
+  assert.equal(mergedEmpty.selectedTaskId, account.selectedTaskId);
+  assert.ok(cleanWorkspace(mergedEmpty));
+});
+
+test('useWorkspaceSync offers import when a guest workspace contains only an empty paper project', async t => {
+  const { renderHook } = await import('@testing-library/react');
+  const { IDBFactory } = await import('fake-indexeddb');
+  globalThis.indexedDB = window.indexedDB = new IDBFactory();
+  Object.defineProperty(globalThis, 'localStorage', { value: window.localStorage, configurable: true });
+  const { createWorkspaceCache } = await import('../src/workspace/workspaceSync.js');
+  const { default: useWorkspaceSync } = await import('../src/workspace/useWorkspaceSync.js');
+  const base = 'https://empty-guest-project.example.test';
+  const emptyGuest = reduce(newWorkspace('blank'), { type: 'CREATE_PROJECT', id: 'empty-p', patch: { title: '空项目导入' }, at: 5 });
+  await createWorkspaceCache(globalThis.indexedDB).write(`workspace-v1:${base}:guest`, 0, { state: emptyGuest, base: null, revision: 0, fingerprint: '', dirty: false, importedGuest: '' });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ workspace: null, revision: 0, purgedTasks: [] }));
+  const hook = renderHook(() => useWorkspaceSync('import-owner', base));
+  try {
+    await waitFor(() => assert.equal(hook.result.current.canImport, true));
+    await act(async () => { hook.result.current.importGuest(); });
+    await waitFor(() => assert.ok(hook.result.current.state.projects?.some(p => p.title === '空项目导入')));
+  } finally {
+    hook.unmount();
+  }
 });
 
 // ---- sidebar and menu ------------------------------------------------------
