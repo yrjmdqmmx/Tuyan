@@ -1,14 +1,97 @@
-import {PLUS_PRESETS,PLUS_IMAGE_MODEL,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
-const integer=n=>Number.isSafeInteger(n)&&n>0;
-export function validatePlusPricing(value){
-  const fail=()=>{throw Error('PLUS_PRICING_NOT_VALIDATED');};
-  if(!value?.version||value.tariff?.validated!==true||!value.tariff.version||!integer(value.creditCostMicros)||!value.transportLimits?.validated)fail();
-  for(const k of ['maxInputBytes','maxImages','maxImageInputTokens','maxOutputTokens'])if(!integer(value.transportLimits[k]))fail();
-  if(value.transportLimits.maxOutputTokens<=8192)fail();
-  for(const [model,units]of [[PLUS_IMAGE_MODEL,['qima_input_1k','qima_input_2k','qima_output_1k','qima_output_2k']],...[...new Set(Object.values(PLUS_PRESETS).map(p=>p.mainModel))].map(m=>[m,['input_non_cached','input_cached','output_total']])])for(const unit of units){const rate=value.tariff.rates?.[model]?.[unit];if(!rate||!Number.isSafeInteger(rate.priceMicros)||rate.priceMicros<0||!integer(rate.perUnits)||!/^https:\/\//.test(rate.source||'')||!/^\d{4}-\d{2}-\d{2}$/.test(rate.checkedAt||''))fail();}
-  for(const path of ['png','svg'])for(const mode of ['fast','balanced','extreme'])for(const kind of ['generate','edit'])if(!integer(value.taskCaps?.[path]?.[mode]?.[kind])||BigInt(value.taskCaps[path][mode][kind])*30n*BigInt(value.creditCostMicros)>BigInt(Number.MAX_SAFE_INTEGER))fail();
-  const noHigher=(a,b)=>BigInt(a.priceMicros)*BigInt(b.perUnits)<=BigInt(b.priceMicros)*BigInt(a.perUnits);
-  for(const rates of Object.values(value.tariff.rates)){if(rates.input_cached&&!noHigher(rates.input_cached,rates.input_non_cached))fail();if(rates.qima_input_1k&&(!noHigher(rates.qima_input_1k,rates.qima_input_2k)||!noHigher(rates.qima_output_1k,rates.qima_output_2k)))fail();}
+import {PLUS_MODEL_POOL, PLUS_PRESETS, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+
+const models = {...PLUS_MODEL_POOL.text, ...PLUS_MODEL_POOL.image};
+const units = {
+  text: ['input_non_cached', 'input_cached', 'output_total'],
+  bailian_qima: ['qima_input_1k', 'qima_input_2k', 'qima_output_1k', 'qima_output_2k'],
+  bailian_charged_images: ['charged_images'],
+  ark_seedream_55: ['seedream_input_image', 'seedream_output_std', 'seedream_output_hd', 'seedream_output_uhd'],
+};
+const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
+const invalid = () => { throw Error('PLUS_PRICING_NOT_VALIDATED'); };
+
+export function enabledPlusModels(pricing) {
+  return pricing.enabledModels === undefined ? Object.keys(models) : pricing.enabledModels;
+}
+
+function validateModelRates(entry, tariff) {
+  const rates = tariff.rates?.[entry.key] ?? tariff.rates?.[entry.modelId];
+  const kind = entry.billingKind || 'text';
+  for (const unit of units[kind]) {
+    const rate = rates?.[unit];
+    if (!rate || !Number.isSafeInteger(rate.priceMicros) || rate.priceMicros < 0 ||
+        !positiveInteger(rate.perUnits) || !/^https:\/\//.test(rate.source || '') ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(rate.checkedAt || '')) invalid();
+  }
+  function checkOrder(lower, higher) {
+    if (BigInt(lower.priceMicros) * BigInt(higher.perUnits) >
+        BigInt(higher.priceMicros) * BigInt(lower.perUnits)) invalid();
+  }
+  if (kind === 'text') checkOrder(rates.input_cached, rates.input_non_cached);
+  if (kind === 'bailian_qima') {
+    checkOrder(rates.qima_input_1k, rates.qima_input_2k);
+    checkOrder(rates.qima_output_1k, rates.qima_output_2k);
+  }
+  if (kind === 'ark_seedream_55') {
+    checkOrder(rates.seedream_output_std, rates.seedream_output_hd);
+    checkOrder(rates.seedream_output_hd, rates.seedream_output_uhd);
+  }
+}
+
+function validateCaps(caps, creditCostMicros) {
+  for (const mode of Object.keys(PLUS_PRESETS)) {
+    for (const kind of ['generate', 'edit']) {
+      const cap = caps?.[mode]?.[kind];
+      // The largest supported quote covers six candidates and five reviews.
+      if (!positiveInteger(cap) || BigInt(cap) * 30n * BigInt(creditCostMicros) > BigInt(Number.MAX_SAFE_INTEGER)) invalid();
+    }
+  }
+}
+
+export function validatePlusPricing(value) {
+  const reviewedVersion = version => typeof version === 'string' && version.trim() && version !== 'UNVALIDATED';
+  if (!reviewedVersion(value?.version) || value.validated === false || value.tariff?.validated !== true ||
+      !reviewedVersion(value.tariff.version) || !positiveInteger(value.creditCostMicros) ||
+      value.transportLimits?.validated !== true) invalid();
+  for (const field of ['maxInputBytes', 'maxImages', 'maxImageInputTokens', 'maxOutputTokens']) {
+    if (!positiveInteger(value.transportLimits[field])) invalid();
+  }
+  if (value.transportLimits.maxOutputTokens <= 8192) invalid();
+
+  const enabled = enabledPlusModels(value);
+  if (!Array.isArray(enabled) || new Set(enabled).size !== enabled.length) invalid();
+  for (const preset of Object.values(PLUS_PRESETS)) {
+    if (!enabled.includes(preset.mainProvider + ':' + preset.mainModel) ||
+        !enabled.includes(preset.imageProvider + ':' + preset.imageModel)) invalid();
+  }
+  for (const key of enabled) {
+    if (typeof key !== 'string' || !Object.hasOwn(models, key)) invalid();
+    validateModelRates(models[key], value.tariff);
+  }
+
+  for (const path of ['png', 'svg']) validateCaps(value.taskCaps?.[path], value.creditCostMicros);
+  // Exact overrides use textKey for SVG and textKey|imageKey for PNG.
+  if (value.modelTaskCaps !== undefined) {
+    if (!value.modelTaskCaps || typeof value.modelTaskCaps !== 'object' || Array.isArray(value.modelTaskCaps)) invalid();
+    for (const [route, caps] of Object.entries(value.modelTaskCaps)) {
+      const keys = route.split('|');
+      if (keys.length > 2 || !Object.hasOwn(PLUS_MODEL_POOL.text, keys[0]) ||
+          (keys.length === 2 && !Object.hasOwn(PLUS_MODEL_POOL.image, keys[1])) ||
+          !keys.every(key => enabled.includes(key))) invalid();
+      validateCaps(caps, value.creditCostMicros);
+    }
+  }
   return structuredClone(value);
 }
-export function plusPreparedQuote(input,pricing){const spec=plusTaskSpec(input);validatePlusPricing(pricing);return {...spec,credits:pricing.taskCaps[spec.path][spec.mode][spec.kind]*spec.candidates*spec.reviews,pricingVersion:pricing.version,simulation:false};}
+
+export function plusPreparedQuote(input, pricing) {
+  const spec = plusTaskSpec(input);
+  validatePlusPricing(pricing);
+  const selected = spec.imageModel ? [spec.mainModel, spec.imageModel] : [spec.mainModel];
+  if (!selected.every(key => enabledPlusModels(pricing).includes(key))) {
+    throw Object.assign(Error('PLUS_MODEL_NOT_AVAILABLE'), {code: 'PLUS_MODEL_NOT_AVAILABLE', status: 409});
+  }
+  const caps = pricing.modelTaskCaps?.[selected.join('|')] ?? pricing.taskCaps[spec.path];
+  const credits = caps[spec.mode][spec.kind] * spec.candidates * spec.reviews;
+  return {...spec, credits, pricingVersion: pricing.version, simulation: false};
+}

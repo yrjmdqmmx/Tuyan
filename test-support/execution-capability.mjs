@@ -38,7 +38,7 @@ export const readSource = (file, commit, readHistorical = archivedText) => commi
 export async function productBundle(contents, commit, readHistorical) {
   const result = await build({
     stdin: { contents, resolveDir: root, loader: 'js' }, bundle: true, format: 'cjs', platform: 'node', write: false,
-    logLevel: 'silent', define: { 'import.meta.url': JSON.stringify('data:text/javascript,r22-offline'), 'import.meta.env': '{}' },
+    logLevel: 'silent', loader: {'.css':'empty'}, define: { 'import.meta.url': JSON.stringify('data:text/javascript,r22-offline'), 'import.meta.env': '{}' },
     nodePaths: [path.join(root, 'apps/paperbanana-api/node_modules')],
     plugins: [{ name: 'r22-offline-archive', setup(b) {
       b.onResolve({ filter: /(?:core-services\.(?:js|ts)|^sharp)$/ }, a => ({ path: a.path, namespace: 'r22-stubs' }))

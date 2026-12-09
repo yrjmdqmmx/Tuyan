@@ -1,4 +1,4 @@
-import {PLUS_PRESETS,PLUS_IMAGE_MODEL,PLUS_PRESET_VERSION,plusTaskSpec} from './plus.mjs';
+import {PLUS_PRESETS,resolvePlusTextModel,resolvePlusImageModel,PLUS_PRESET_VERSION,plusTaskSpec} from './plus.mjs';
 const fail=()=>{throw Object.assign(Error('PLUS_INVALID_WORKSPACE_REQUEST'),{code:'PLUS_INVALID_WORKSPACE_REQUEST',status:400});};
 const id=v=>typeof v==='string'&&/^[\w-]{1,160}$/.test(v)?v:fail();
 const text=(v,max)=>typeof v==='string'&&v.length<=max?v:fail();
@@ -22,11 +22,22 @@ export function plusWorkspaceRequest(value,specInput){
   if(JSON.stringify(request).length>100000)fail();
   return {taskId,runId,request};
 }
-export function plusModelRequest(workspace,specInput,{apiKey,operationKey,budget}){
-  const spec=plusTaskSpec(specInput),w=plusWorkspaceRequest(workspace,spec),preset=PLUS_PRESETS[spec.mode];
-  if(!w||typeof apiKey!=='string'||!apiKey.trim())fail();
-  const route=modelId=>({accessProvider:'bailian',modelId});
-  const textThinking={provider:'bailian',modelId:preset.mainModel,protocol:'bailian-openai-chat',options:{mode:true,budget:preset.pngThinkingBudget}};
-  const thinkingConfig={version:1,roles:{main:textThinking,vision:textThinking,...(spec.path==='png'?{image:{provider:'bailian',modelId:PLUS_IMAGE_MODEL,protocol:'bailian-multimodal-generation',options:{}}}:{})}};
-  return {...w.request,thinkingConfig,provider:'bailian',mainModelName:preset.mainModel,referenceVisionModelName:preset.mainModel,...(spec.path==='png'?{imageModelName:PLUS_IMAGE_MODEL}:{}),modelRoutes:{main:route(preset.mainModel),vision:route(preset.mainModel),...(spec.path==='png'?{image:route(PLUS_IMAGE_MODEL)}:{})},apiKeys:{bailian:apiKey},plusPreset:{version:PLUS_PRESET_VERSION,mode:spec.mode},plusBilling:{version:1,operationKey,taskId:w.taskId,runId:w.runId,...budget}};
+export function plusModelRequest(workspace,specInput,{apiKeys,apiKey,operationKey,budget}){
+  const spec=plusTaskSpec(specInput), w=plusWorkspaceRequest(workspace,spec), preset=PLUS_PRESETS[spec.mode];
+  if(!w)fail();
+  const text=resolvePlusTextModel(spec.mainModel), image=spec.imageModel && resolvePlusImageModel(spec.imageModel);
+  const credentials=apiKeys ?? {bailian:apiKey}, selectedKeys={};
+  for(const {provider} of image?[text,image]:[text]){
+    if(typeof credentials[provider]!=='string'||!credentials[provider].trim())throw Object.assign(Error('PLUS_MODEL_NOT_CONFIGURED'),{code:'PLUS_MODEL_NOT_CONFIGURED',status:503});
+    selectedKeys[provider]=credentials[provider];
+  }
+  const route=({provider,modelId})=>({accessProvider:provider,modelId});
+  const thinking=({provider,modelId,protocol},options)=>({provider,modelId,protocol,options});
+  const textThinking=thinking(text,text.thinkingControl==='budget'?{mode:true,budget:preset.pngThinkingBudget}:{effort:preset.arkEffort});
+  return {...w.request,configurationMode:"advanced",provider:text.provider,mainModelName:text.modelId,referenceVisionModelName:text.modelId,
+    ...(image?{imageModelName:image.modelId}:{}),
+    modelRoutes:{main:route(text),vision:route(text),...(image?{image:route(image)}:{})},
+    thinkingConfig:{version:1,roles:{main:textThinking,vision:textThinking,...(image?{image:thinking(image,{})}:{})}},
+    apiKeys:selectedKeys,plusPreset:{version:PLUS_PRESET_VERSION,mode:spec.mode,mainModel:text.key,...(image?{imageModel:image.key}:{})},
+    plusBilling:{version:1,operationKey,taskId:w.taskId,runId:w.runId,...budget}};
 }

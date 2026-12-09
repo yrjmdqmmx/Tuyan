@@ -1,3 +1,4 @@
+import {PLUS_PRESET_VERSION} from '../../../packages/api/src/plus.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MongoClient} from 'mongodb'
@@ -12,7 +13,7 @@ const init={method:'POST',body:JSON.stringify({model:'qwen3.8-flash',messages:[{
 test('real Mongo: concurrent confirmed receipt replay frees capacity once; unknown claims remain bounded',async()=>{
  await client.connect();const db=client.db(database),budget=createPlusBudget(db)
  try{
-  await budget.indexes();const body={userId:'synthetic-owner',plusPreset:{mode:'fast'},plusBilling:{operationKey:'synthetic-op',maxCostMicros:100000,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}},task={jobId:'synthetic-job',body};
+  await budget.indexes();const body={userId:'synthetic-owner',outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'fast',mainModel:'bailian:qwen3.8-flash',imageModel:'bailian:qwen-image-3.0-pro'},plusBilling:{operationKey:'synthetic-op',maxCostMicros:100000,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}},task={jobId:'synthetic-job',body};
   await budget.prepare(task);await budget.claim(task,'first',url,init)
   const receipt={provider:'bailian',model:'qwen3.8-flash',requestId:'synthetic-receipt',usage:{prompt_tokens:100,completion_tokens:20,prompt_tokens_details:{cached_tokens:0}}}
   await Promise.all(Array.from({length:40},()=>budget.record(task,'first',receipt)))

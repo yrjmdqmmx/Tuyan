@@ -7,7 +7,7 @@ import {memoryDb} from '../../../test-support/memory-db.mjs'
 import {createProviderWorkflow} from '../src/provider-workflow.js'
 import {createTokenDanceService} from '../src/tokendance-service.js'
 const snapshot=(mode:PlusMode,role:'main'|'vision'='main')=>compileThinkingSelection({provider:'bailian',modelId:PLUS_PRESETS[mode].mainModel,protocol:'bailian-openai-chat',options:{mode:true,budget:1024}},role)
-const body=(mode:PlusMode,outputFormat='svg')=>({outputFormat,plusPreset:{version:PLUS_PRESET_VERSION,mode}})
+const body=(mode:PlusMode,outputFormat='svg')=>({outputFormat,plusPreset:{version:PLUS_PRESET_VERSION,mode,mainModel:'bailian:'+PLUS_PRESETS[mode].mainModel,...(outputFormat==='png'?{imageModel:'ark:'+PLUS_PRESETS[mode].imageModel}:{})}})
 test('Plus uses fixed stage budgets without sending reasoning_effort',()=>{
  for(const mode of ['fast','balanced','extreme']as const)for(const phase of ['material','plan','code','observation','review']as const){
    const result=plusThinking(body(mode),snapshot(mode),'main',phase)!
@@ -42,7 +42,26 @@ test('encrypted workflow applies actual stage budgets and persists usage with it
 
 test('PNG refinement uses fixed PNG budgets after execution normalization drops outputFormat',()=>{
  for(const mode of ['fast','balanced','extreme'] as const)for(const role of ['main','vision'] as const){
-  const normalized={action:'refineImage',plusPreset:{version:PLUS_PRESET_VERSION,mode}}
+  const normalized={action:'refineImage',plusPreset:body(mode,'png').plusPreset}
   assert.equal(plusThinking(normalized,snapshot(mode,role),role,'review')!.wire.thinking_budget,PLUS_PRESETS[mode].pngThinkingBudget)
  }
+})
+
+test('the signed role selects Ark effort, leaves image snapshots intact, and rejects swapped models',()=>{
+ const text='doubao-seed-2-1-pro-260915',image='doubao-seedream-5-5-261028'
+ const task={outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'balanced',mainModel:'ark:'+text,imageModel:'ark:'+image}}
+ const ark=compileThinkingSelection({provider:'ark',modelId:text,protocol:'ark-openai-chat',options:{effort:'low'}},'main')
+ assert.deepEqual(plusThinking(task,ark,'main','code')?.wire,{reasoning_effort:'medium'})
+ const original=compileThinkingSelection({provider:'ark',modelId:image,protocol:'ark-images',options:{}},'image')
+ assert.equal(plusThinking(task,original,'image'),original)
+ assert.throws(()=>plusThinking(task,{...original,provider:'bailian'},'image'),/预算快照/)
+ assert.throws(()=>plusThinking(task,snapshot('balanced'),'vision'),/预算快照/)
+ assert.throws(()=>plusThinking({...task,outputFormat:'svg'},ark,'main'),/预算快照/)
+})
+test('Qwen4 accepts explicit budgets and maps medium effort to its documented high wire value',()=>{
+ const select=(options:any)=>compileThinkingSelection({provider:'bailian',modelId:'qwen4-max',protocol:'bailian-openai-chat',options},'main').wire
+ assert.equal(select({effort:'medium'}).reasoning_effort,'high')
+ assert.equal(select({mode:true,budget:262144}).thinking_budget,262144)
+ assert.throws(()=>select({mode:true,budget:1,effort:'low'}))
+ assert.throws(()=>select({mode:false,budget:1}))
 })

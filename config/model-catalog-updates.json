@@ -8714,6 +8714,77 @@
           "entitlement": "以渠道当前账号开通权限为准"
         },
         "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。官方标称上下文 1024K、最大输出 128K，默认回答 4K；未列举输入输出模态。"
+      },
+      {
+        "id": "doubao-seed-2-1-lite-260915",
+        "label": "Doubao Seed 2.1 Lite (260915)",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "ark-openai-chat",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "bytedance",
+          "lifecycle": "stable",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "以渠道当前账号开通权限为准"
+        },
+        "availabilityNotes": "方舟北京渠道公开目录已收录，账号权限与实际调用待验证。"
+      },
+      {
+        "id": "doubao-seedream-5-5-261028",
+        "label": "Doubao Seedream 5.5 (261028)",
+        "roles": [
+          "image"
+        ],
+        "protocol": "ark-images",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "providerMaxReferenceImages": 10,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ]
+        },
+        "metadata": {
+          "vendor": "ByteDance",
+          "lifecycle": "stable",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1541523",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "ark-account-access"
+        },
+        "availabilityNotes": "方舟北京渠道公开目录已收录，账号权限与实际调用待验证。"
       }
     ],
     "bfl": [

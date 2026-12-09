@@ -2,7 +2,7 @@ import december from '../../../test-support/fixtures/catalog-20261207.json' with
 import december8 from '../../../test-support/fixtures/catalog-20261208.json' with {type:'json'}
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 import {retiredKeys} from '../../../test-support/retirement-evidence.mjs'
-import {december7Projection,december8Projection} from '../../../test-support/retirement-projections.mjs'
+import {december7Projection,recentCatalogProjection} from '../../../test-support/retirement-projections.mjs'
 import {currentPrimaryRow} from '../../../test-support/pm-decisions-r30.mjs'
 import expectedSourceRows from './fixtures/model-audit-r9-source-rows-r24.json' with { type: 'json' }
 import {r29SourceRows,expectedI11} from '../../../test-support/source-title-history-r29.mjs'
@@ -104,7 +104,7 @@ test('R9 channel evidence remains available; R12 permits only notices, human pag
     }
     assert.ok(first && !isApiSource(first, web.MODEL_AUDIT_DATA.sourceChecks), provider + '/' + model.id)
     const key = provider + '/' + model.id
-    const current = december8Projection('web',key)?.after?.rows[0] || december7Projection('web',key)?.after?.rows[0] || currentPrimaryRow(key, expectedI11[key].web.sources[0])
+    const current = recentCatalogProjection('web',key)?.after?.rows[0] || december7Projection('web',key)?.after?.rows[0] || currentPrimaryRow(key, expectedI11[key].web.sources[0])
     assert.ok(data.channelSources.includes(first) || data.vendorSources.includes(first) || data.lifecycleSources.includes(first) || current.url === first, provider + '/' + model.id)
     if (provider === 'tokendance') assert.deepEqual(data.sources, ['https://tokendance.space/models/' + model.id, ...data.vendorSources, ...data.lifecycleSources])
     else assert.ok(data.sources.includes('https://catalog.example/generic'), 'secondary evidence is retained')
@@ -115,7 +115,7 @@ test('R9 channel evidence remains available; R12 permits only notices, human pag
   }
   assert.equal(addedDetails.size, 0)
   const decemberCards = [...december.models, ...december8.models].filter(row => row.provider !== 'tokendance').map(row => row.provider + '/' + row.id)
-  assert.deepEqual(cards, new Set([...Object.keys(expectedSourceRows).filter(key => !retiredKeys.has(key)), ...decemberCards])); assert.ok(cards.size > 100); assert.ok(channels.size > 10)
+  assert.deepEqual(cards, new Set([...Object.keys(expectedSourceRows).filter(key => !retiredKeys.has(key)), ...decemberCards,'ark/doubao-seed-2-1-lite-260915','ark/doubao-seedream-5-5-261028'])); assert.ok(cards.size > 100); assert.ok(channels.size > 10)
   for (const officialSourceUrl of ['https://catalog.example/exact', 'http://unsafe.example', 'https://user:password@unsafe.example']) {
     const model = { id: 'r9-unaudited', officialSourceUrl }
     const data = modelCardSpecifications('r9-unknown', model)

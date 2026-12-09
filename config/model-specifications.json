@@ -5251,6 +5251,48 @@
           "image"
         ]
       }
+    },
+    {
+      "provider": "ark",
+      "modelId": "doubao-seed-2-1-lite-260915",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-09",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310",
+          "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "doubao-seedream-5-5-261028",
+      "protocol": "ark-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-09",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1541523",
+          "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
     }
   ]
 }
