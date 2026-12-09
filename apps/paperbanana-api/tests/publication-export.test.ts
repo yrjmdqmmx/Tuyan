@@ -51,6 +51,15 @@ test('PowerPoint preserves editable native shapes, text, arrowheads and the inde
   }
 })
 
+test('PowerPoint omits stroke outline on filled shapes without an SVG stroke attribute', async () => {
+  const filledOnlySvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect x="4" y="4" width="40" height="20" fill="#e86d23"/><path d="M50 10 L90 10 L70 50 Z" fill="#3366aa"/></svg>'
+  const out = await run({format:'pptx',source:{kind:'svg',svg:filledOnlySvg},slideLayout:'fit',widthMm:25.4})
+  const slide = strFromU8(unzipSync(bytes(out))['ppt/slides/slide1.xml'])
+  assert.match(slide, /<a:srgbClr val="E86D23"/)
+  assert.match(slide, /<a:srgbClr val="3366AA"/)
+  assert.deepEqual(slide.match(/<a:ln\b[^>]*>[\s\S]*?<\/a:ln>/g), ['<a:ln></a:ln>', '<a:ln></a:ln>'])
+})
+
 test('semantic SVG respects z-order/visibility; EPS records its DSC box, paths and raster fallback', async () => {
   const source = {kind:'layered' as const,layeredDocument:await mixed()}
   const merged = bytes(await run({source,format:'svg',widthMm:25.4})).toString()

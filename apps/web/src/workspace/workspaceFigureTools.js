@@ -152,6 +152,11 @@ export function rasterLayerPng(svg, layerId) {
 }
 
 const hrefOf = image => image.getAttribute('href') || image.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
+const nodeOpacity = node => {
+  const value = node.style?.getPropertyValue('opacity') || node.getAttribute('opacity');
+  const parsed = value === null || value === '' ? 1 : Number(value);
+  return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 1;
+};
 // Imported ids get a prefix unused in the host; url(#…) and #href references follow.
 function prefixIds(nodes, prefix) {
   const all = nodes.flatMap(node => [node, ...node.querySelectorAll('*')]), map = new Map();
@@ -179,6 +184,7 @@ export async function replaceRasterLayer(svg, layerId, decomposed, options) {
   const source = parseSvg(layeredDocumentToSvg(parts), { assignIds: false }).root, [px, py, pw, ph] = source.getAttribute('viewBox').split(/[ ,]+/).map(Number);
   const [ix, iy, iw, ih] = ['x', 'y', 'width', 'height'].map(key => Number(image.getAttribute(key) || 0));
   const placement = [parseTransform(group.getAttribute('transform') || ''), parseTransform(image.getAttribute('transform') || ''), translate(ix, iy), scale(iw / pw, ih / ph), translate(-px, -py)].reduce(multiply);
+  const inheritedOpacity = nodeOpacity(group) * nodeOpacity(image);
   const used = svg.match(/\bid="split\d+-/g) || [];
   let n = 1; while (used.includes(`id="split${n}-`)) n++;
   const doc = root.ownerDocument, imported = [...source.children].map(node => doc.importNode(node, true));
@@ -197,6 +203,12 @@ export async function replaceRasterLayer(svg, layerId, decomposed, options) {
     }
     const own = layer.getAttribute('transform');
     layer.setAttribute('transform', `${matrixAttribute(placement)}${own ? ` ${own}` : ''}`);
+    if (inheritedOpacity < 1) {
+      const combined = Math.round(nodeOpacity(layer) * inheritedOpacity * 10000) / 10000;
+      layer.style?.removeProperty('opacity');
+      if (layer.hasAttribute('style') && !layer.getAttribute('style').trim()) layer.removeAttribute('style');
+      layer.setAttribute('opacity', String(combined));
+    }
     group.before(layer);
   }
   group.remove();

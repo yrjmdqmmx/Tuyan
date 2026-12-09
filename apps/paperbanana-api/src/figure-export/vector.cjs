@@ -21,11 +21,13 @@ async function pptx(scene,c) {
         return point
       })
       if(source.style?.['marker-end'] || source.style?.['marker-start'])c.notice('SVG 标记映射为可编辑的 PowerPoint 三角箭头')
-      const stroke=Number(a['stroke-width']||1)*Math.hypot(m[0],m[1])
+      const stroke=Number(a['stroke-width']??1)*Math.hypot(m[0],m[1])
+      const hasFill=a.fill!=='none'&&a.fill!=='transparent'
+      const hasStroke=Boolean(a.stroke&&a.stroke!=='none'&&a.stroke!=='transparent'&&stroke>0)
       slide.addShape(ppt.ShapeType.custGeom,{objectName:source.layer||source.tag||'Path',x:dx+b.x/72,y:dy+b.y/72,w:Math.max(b.w/72,.00001),h:Math.max(b.h/72,.00001),points,
-        fill:{color:color(a.fill),transparency:a.fill==='none'?100:100*(1-alpha*Number(a['fill-opacity']??1))},
-        line:{color:color(a.stroke),width:stroke,transparency:a.stroke==='none'?100:100*(1-alpha*Number(a['stroke-opacity']??1)),
-          ...(a['stroke-dasharray']?{dashType:'dash'}:{}),...(source.style?.['marker-end']?{endArrowType:'triangle'}:{}),...(source.style?.['marker-start']?{beginArrowType:'triangle'}:{})}})
+        fill:hasFill?{color:color(a.fill),transparency:100*(1-alpha*Number(a['fill-opacity']??1))}:{type:'none'},
+        ...(hasStroke?{line:{color:color(a.stroke),width:stroke,transparency:100*(1-alpha*Number(a['stroke-opacity']??1)),
+          ...(a['stroke-dasharray']?{dashType:'dash'}:{}),...(source.style?.['marker-end']?{endArrowType:'triangle'}:{}),...(source.style?.['marker-start']?{beginArrowType:'triangle'}:{})}}:{})})
     },
     text(source,m,b,alpha,fill) {
       const scale=Math.hypot(m[0],m[1]), sy=Math.hypot(m[2],m[3])

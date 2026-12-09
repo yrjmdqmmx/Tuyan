@@ -31,7 +31,7 @@ function sse() {
   };
 }
 /** Mounts the execution hook against a fetch mock; `stream` decides the SSE response. */
-function mount(t, { stream, job = doneJob } = {}) {
+function mount(t, { stream, job = doneJob, onGetJob } = {}) {
   const stateRef = { current: running() }, calls = [], streams = [];
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     if (String(url).endsWith('/api/jobs/job/stream')) {
@@ -41,7 +41,9 @@ function mount(t, { stream, job = doneJob } = {}) {
       return entry.response;
     }
     if (!options.body) return Response.json({ executionEnabled: true });
-    calls.push(JSON.parse(options.body).action);
+    const action = JSON.parse(options.body).action;
+    calls.push(action);
+    if (action === 'getJob' && onGetJob) return onGetJob(calls.length);
     return Response.json({ job });
   });
   let execution;
@@ -54,7 +56,7 @@ function mount(t, { stream, job = doneJob } = {}) {
 }
 const versionsOf = state => state.tasks[0].branches.svg.groups.flatMap(g => g.candidates.flatMap(c => c.versions));
 
-test('the selected run streams job events instead of polling and keeps engine, source and candidate on the version', async t => {
+test('the selected run streams job events instead of polling, reconciles terminal status via getJob, and keeps engine/source/candidate', async t => {
   const h = mount(t, { stream: sse });
   await waitFor(() => assert.equal(h.streams.length, 1));
   const [stream] = h.streams;
@@ -63,14 +65,38 @@ test('the selected run streams job events instead of polling and keeps engine, s
   await act(async () => { stream.send('snapshot', { id: 'job', status: 'running', stages: [{ type: 'planner', title: '规划已返回' }] }); });
   await waitFor(() => assert.equal(h.execution.progressByRunId.run?.stages[0].title, '规划已返回'));
   await act(() => h.execution.refresh());
-  assert.deepEqual(h.calls, [], 'an open stream replaces the poll');
+  assert.deepEqual(h.calls, [], 'an open stream replaces the poll while running');
   await act(async () => { stream.send('done', doneJob); });
   await waitFor(() => assert.equal(h.stateRef.current.tasks[0].activeRunId, null));
   const [version] = versionsOf(h.stateRef.current);
   assert.equal(version.vectorEngineUsed, 'graphviz');
   assert.deepEqual(version.sourceCode, { language: 'dot', content: 'digraph { a -> b }', filename: 'figure.dot' });
   assert.equal(version.jobCandidateId, 0);
-  assert.deepEqual(h.calls, [], 'no getJob while the stream delivered everything');
+  assert.deepEqual(h.calls, ['getJob'], 'reconciles terminal status once through gateway before finishing');
+});
+
+test('a failed terminal getJob reconciliation keeps the run active until a later poll persists completion', async t => {
+  let failOnce = true;
+  const h = mount(t, {
+    stream: sse,
+    onGetJob() {
+      if (failOnce) {
+        failOnce = false;
+        return Response.json({ error: '网关暂不可用' }, { status: 503 });
+      }
+      return Response.json({ job: doneJob });
+    },
+  });
+  await waitFor(() => assert.equal(h.streams.length, 1));
+  await act(async () => { h.streams[0].send('snapshot', { id: 'job', status: 'running', stages: [] }); });
+  await act(async () => { h.streams[0].send('done', doneJob); });
+  await waitFor(() => assert.deepEqual(h.calls, ['getJob']));
+  assert.equal(h.stateRef.current.tasks[0].activeRunId, 'run', 'run stays active when gateway lock release fails');
+  assert.equal(h.execution.progressByRunId.run?.refreshFailed, true);
+  await act(() => h.execution.refresh());
+  await waitFor(() => assert.equal(h.stateRef.current.tasks[0].activeRunId, null));
+  assert.equal(h.streams.length, 1, 'fallback polls instead of immediately reopening SSE');
+  assert.deepEqual(h.calls, ['getJob', 'getJob']);
 });
 
 test('a non-SSE response falls back to the 5 s poll at once', async t => {

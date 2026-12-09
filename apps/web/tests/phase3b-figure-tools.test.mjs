@@ -289,6 +289,22 @@ test('splitting a canvas bitmap layer replaces it in place with the decomposed l
   assert.equal(applied, undefined, 'a failed split leaves the canvas as it was');
 });
 
+test('splitting a semi-transparent bitmap layer preserves group and image opacity on replacement layers', async () => {
+  const canvas = parseSvg(wrap(`<g data-tuyan-layer="background" data-tuyan-layer-kind="raster" data-tuyan-layer-name="半透明照片" opacity="0.5"><image x="0" y="0" width="200" height="100" opacity="0.8" href="data:image/png;base64,${PNG}"/></g>`)).svg;
+  const id = parseSvg(canvas).root.querySelector('[data-tuyan-layer-kind="raster"]').getAttribute('data-tuyan-id');
+  const translucentDecomposed = {
+    ...decomposed,
+    layers: [
+      { ...decomposed.layers[0], opacity: 1 },
+      { ...decomposed.layers[1], opacity: 0.5 },
+    ],
+  };
+  const next = await replaceRasterLayer(canvas, id, translucentDecomposed);
+  const { root } = parseSvg(next);
+  assert.equal(root.querySelector('[data-tuyan-layer="background"]').getAttribute('opacity'), '0.4');
+  assert.equal(root.querySelector('[data-tuyan-layer="labels"]').getAttribute('opacity'), '0.2');
+});
+
 // ---- AI patch -----------------------------------------------------------
 test('AI patch targets 1–32 top-level objects and applies only a result that parses', async () => {
   const svg = parseSvg(layered).svg, bar = parseSvg(svg).root.querySelector('#bar').getAttribute('data-tuyan-id');

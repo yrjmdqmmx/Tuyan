@@ -65,12 +65,37 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     const previous=streams.current.get(run.id),controller=new AbortController();
     const entry={controller,open:true,done:false,attempts:(previous?.attempts||0)+1,retryAt:0};
     streams.current.set(run.id,entry);
-    const apply=async job=>{try{await applyJob(t,run,job,executor);}catch(e){if(live.current&&!controller.signal.aborted)reportFailure(t,run,e);}};
-    executor.streamWorkspaceRun(base,userId,jobId,{onSnapshot:apply,onUpdate:apply,onStage:apply,onDone:apply,signal:controller.signal}).then(()=>{entry.open=false;entry.done=true;},()=>{
+    let reconciled=false,terminalFailed=false;
+    const apply=async job=>{
+      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry||reconciled)return;
+      try{
+        // SSE bypasses Gateway's workspaceExecutionMiddleware, so reconcile any
+        // terminal snapshot through pollWorkspaceRun before finishing the run.
+        if(terminal.includes(job?.status)){
+          const resolved=await executor.pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,jobId);
+          if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
+          if(!resolved)throw Error('执行状态暂时无法确认');
+          await applyJob(t,run,resolved,executor);
+          reconciled=terminal.includes(resolved?.status);
+          return;
+        }
+        await applyJob(t,run,job,executor);
+      }catch(e){
+        if(live.current&&!controller.signal.aborted)reportFailure(t,run,e);
+        if(terminal.includes(job?.status)){terminalFailed=true;throw e;}
+      }
+    };
+    executor.streamWorkspaceRun(base,userId,jobId,{onSnapshot:apply,onUpdate:apply,onStage:apply,onDone:apply,signal:controller.signal}).then(()=>{
       entry.open=false;
+      if(reconciled){entry.done=true;return;}
       if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
       entry.retryAt=Date.now()+STREAM_RETRY_MS;
       if(polling.current)pollAgain.current=true;else void refreshRef.current();
+    },()=>{
+      entry.open=false;
+      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
+      entry.retryAt=Date.now()+STREAM_RETRY_MS;
+      if(!terminalFailed){if(polling.current)pollAgain.current=true;else void refreshRef.current();}
     });
   }
   async function refresh(){
