@@ -16,7 +16,7 @@ const GROUP_COUNTS=Object.fromEntries(FIGURE_GROUPS.map(g=>[g.id,FIGURE_TYPES.fi
 // per open also resets search, group and page to the current selection. Both
 // layers are portaled to <body> (like the journal bookshelf) so the settings
 // dialog's generic button rules cannot restyle the cards.
-export default function FigureTypeDialog({value, onChange, onClose, coverage=REFERENCE_COVERAGE}) {
+export default function FigureTypeDialog({value, onChange, onClose, returnFocusRef, coverage=REFERENCE_COVERAGE}) {
  const selected=getFigureType(value)
  const [query,setQuery]=useState('')
  const [group,setGroup]=useState(selected?.group||'schematic')
@@ -34,7 +34,7 @@ export default function FigureTypeDialog({value, onChange, onClose, coverage=REF
  const matches=useMemo(()=>searchFigureTypes(query,query?'':group),[query,group])
  const pageCount=Math.max(1,Math.ceil(matches.length/PAGE_SIZE))
  return createPortal(<>
-  <AccessibleDialog open onClose={onClose} labelledBy={title} describedBy={description} className="figure-type-dialog" backdropClassName="figure-picker-backdrop tw-nested-backdrop">
+  <AccessibleDialog open onClose={onClose} labelledBy={title} describedBy={description} returnFocusRef={returnFocusRef} className="figure-type-dialog" backdropClassName="figure-picker-backdrop tw-nested-backdrop">
    <header className="figure-picker-head"><div><h2 id={title}>选择信息图类别</h2><p id={description}>点击图片认识图型，点击名称选择。预览用于说明结构，不代表生成效果。</p></div><button type="button" className="figure-dialog-close" aria-label="关闭图类选择" onClick={onClose}><X size={20}/></button></header>
    <ControlField className="figure-picker-search" label={<Search size={18}/>}><input data-autofocus aria-label="搜索图类" type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="搜索中文、英文或别名，例如：箱线 / box / PCA"/></ControlField>
    <div className="figure-picker-body">
