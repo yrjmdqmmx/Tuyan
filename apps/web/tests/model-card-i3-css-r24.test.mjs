@@ -5,10 +5,12 @@ import path from 'node:path'
 import {fileURLToPath}from'node:url'
 import {cssRules,specificity,winner}from'../../../test-support/css-cascade-r24.mjs'
 const src=fileURLToPath(new URL('../src/',import.meta.url))
-// Global styles load from main; the lazy WorkspaceRoot imports workspace.css
-// later. Expand styles.css imports in place, then follow WorkspaceRoot's CSS
-// imports in their actual order (including workspace.css's anchor reset).
-const base=cssRules(path.join(src,'styles.css'))
+// Global styles load from main and the model cards bring ModelSpecifications.css
+// with their lazy chunk; WorkspaceRoot imports workspace.css. Expand styles.css
+// imports in place, add the card sheet, then follow WorkspaceRoot's CSS imports
+// in their actual order (including workspace.css's anchor reset).
+const base=[...cssRules(path.join(src,'styles.css')),...cssRules(path.join(src,'components/ModelSpecifications.css'))]
+assert.match(fs.readFileSync(path.join(src,'components/ModelSpecifications.jsx'),'utf8'),/import '\.\/ModelSpecifications\.css'/u)
 const workspace=fs.readFileSync(path.join(src,'workspace/WorkspaceRoot.jsx'),'utf8')
 const later=[...workspace.matchAll(/import\s+['"]([^'"]+\.css)['"]/g)].flatMap(([,file])=>cssRules(path.resolve(src,'workspace',file)))
 const host=document.createElement('div')

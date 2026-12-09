@@ -1,5 +1,7 @@
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { formatDate } from '../utils';
+import './jobRecords.css';
+import './adminTables.css';
 
 export default function AdminUsersTable({ users }) {
   return (

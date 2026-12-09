@@ -7,6 +7,7 @@ import AccessibleDialog from './AccessibleDialog.jsx';
 import JournalBookshelf from './JournalBookshelf.jsx';
 import {getFigureType} from '../../../../packages/figure-taxonomy/src/index.js';
 import {JOURNALS,JOURNAL_VERSION,JOURNAL_STATUS,JOURNAL_STAGES,JOURNAL_PURPOSES,JOURNAL_CONTENT,JOURNAL_LEVELS,defaultJournalSelection,journalSnapshot,activeJournalRules,journalPreflight,journalFigureContent,journalSelectionForFigure} from '../../../../packages/api/src/journal-rules.js';
+import './journal-rules.css';
 
 export default function JournalRulePicker({value,onChange,figureTypeId,refineContext,outputFormat='png',saveFailed=false,backdropClassName=''}) {
   const [open,setOpen]=useState(false),[draft,setDraft]=useState(null);

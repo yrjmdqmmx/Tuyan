@@ -1,6 +1,7 @@
 import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import {RESPONSES_IMAGE_MODELS, AZURE_CALL_MODELS, BEDROCK_TEXT_MODEL, BEDROCK_IMAGE_MODELS} from '../lib/universalContract.js'
+import './universalApi.css'
 
 /** Service-specific controls stay inside the existing role editor. No arbitrary request fields. */
 export default function UniversalExtensions({draft,role,onChange}) {

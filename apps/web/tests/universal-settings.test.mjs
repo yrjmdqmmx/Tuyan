@@ -94,7 +94,7 @@ test('partial, empty, all-invalid and permission errors remain distinct, preserv
  assert.ok(main().getByRole('alert'))
 })
 test('every custom action uses explicit responsive styles',()=>{
- const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../src/components/universalApi.css',import.meta.url),'utf8')
  assert.match(css,/\.universal-button\s*\{[^}]*border-radius:\s*8px/)
  assert.match(css,/\.universal-button:disabled/);assert.match(css,/prefers-reduced-motion/)
  render(React.createElement(Harness))

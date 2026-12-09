@@ -1,4 +1,5 @@
 import { useAppLocale } from './BenchmarkLocale.jsx'
+import './ThinkingSettings.css'
 
 const states = {
   supported: ['可调', '已核实此渠道、型号和接口的思考参数。'],

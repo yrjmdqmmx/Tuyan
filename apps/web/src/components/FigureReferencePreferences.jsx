@@ -3,6 +3,7 @@ import MenuSelect from './MenuSelect.jsx';
 import {useId} from 'react'
 import {SlidersHorizontal} from 'lucide-react'
 import InfoTip from './InfoTip.jsx'
+import './generationSettingsDrawer.css'
 
 export default function FigureReferencePreferences({mode='none',draft={},onChange}) {
  const titleId=useId()

@@ -1,4 +1,5 @@
 import { useAppLocale } from './BenchmarkLocale.jsx'
+import './header-navigation.css'
 /** Shared page navigation: links for routes, buttons for workspace views. */
 export default function PageNavigation({ items, activeId, onSelect, label = '主导航' }) {
   const { t } = useAppLocale()

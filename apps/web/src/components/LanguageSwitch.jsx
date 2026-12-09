@@ -1,5 +1,6 @@
 import { Languages } from 'lucide-react'
 import { useAppLocale } from './BenchmarkLocale.jsx'
+import './languageSwitch.css'
 
 /** The same persistent language preference on every page and screen size. */
 export default function LanguageSwitch({ compact = false }) {

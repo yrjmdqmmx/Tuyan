@@ -1,0 +1,159 @@
+/* Stage timeline (generation progress and folded run records). */
+.stage-timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 251, 0.72);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.retrieved-reference-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.retrieved-reference-strip strong,
+.stage-title {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 780;
+}
+
+.retrieved-reference-strip div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.retrieved-reference-strip span {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px 8px;
+  color: var(--ink-soft);
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.stage-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 9px;
+}
+
+.stage-marker {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--sage);
+  background: #edf5ef;
+  border: 1px solid #c8d8cc;
+  border-radius: 999px;
+}
+
+.stage-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+
+.stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stage-meta strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.stage-meta span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stage-body p {
+  max-height: 138px;
+  overflow: auto;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.stage-body img {
+  width: min(100%, 340px);
+  max-height: 200px;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--surface-muted);
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+}
+
+@media (max-width: 767px) {
+
+  .stage-item {
+    grid-template-columns: 1fr;
+  }
+
+  .stage-marker {
+    display: none;
+  }
+
+  .stage-meta {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Shared folded stage records, including the legacy results entry. */
+
+.stage-timeline-folded .stage-item {display:block;border:1px solid var(--hairline);border-radius:10px;padding:10px 12px;}
+
+.stage-timeline-folded .stage-item > summary {display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;}
+
+.stage-timeline-folded .stage-item > summary::before {content:'›';color:var(--muted);}
+
+.stage-timeline-folded .stage-item[open] > summary::before {transform:rotate(90deg);}
+
+.stage-timeline-folded .stage-meta {margin-left:auto;color:var(--muted);font-size:12px;flex-wrap:wrap;}
+
+.stage-timeline-folded .stage-body {border:0;background:transparent;padding:12px 0 0;}
+
+.stage-timeline-folded .stage-text {white-space:pre-wrap;overflow-wrap:anywhere;}
+
+.stage-timeline-folded .stage-fields {display:grid;gap:10px;margin:0;}
+
+.stage-timeline-folded .stage-fields > div {display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;}
+
+.stage-timeline-folded dt {color:var(--muted);font-size:12px;}
+
+.stage-timeline-folded dd {margin:0;min-width:0;font-size:13px;line-height:1.7;}
+
+.stage-timeline-folded .stage-raw pre {max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;}
+
+@media(max-width:600px){.stage-timeline-folded .stage-item > summary{flex-wrap:wrap;}.stage-timeline-folded .stage-meta{width:100%;margin-left:30px;}}

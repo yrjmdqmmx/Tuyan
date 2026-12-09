@@ -1,4 +1,5 @@
 import { BookOpen } from 'lucide-react';
+import './exampleTemplates.css';
 
 export default function ExampleTemplates({ examples, onApply }) {
   return (

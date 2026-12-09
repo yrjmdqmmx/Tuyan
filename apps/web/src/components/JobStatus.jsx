@@ -9,6 +9,9 @@ import StageTimeline from './StageTimeline';
 import StatusBadge from './StatusBadge';
 import { formatClientPlatform } from '@paperbanana/api';
 import { getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
+import './workflowOptions.css';
+import './resultFigure.css';
+import './jobRecords.css';
 
 function hasProgrammaticData(job) {
   const source=job.generationContext || job;

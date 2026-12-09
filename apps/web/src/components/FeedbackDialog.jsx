@@ -4,6 +4,7 @@ import { useAppLocale } from './BenchmarkLocale.jsx'
 import { useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, MessageSquare, Send, X } from 'lucide-react';
 import { formatErrorMessage } from '../utils';
+import './toolDialogs.css';
 
 const FEEDBACK_CATEGORIES = [
   ['bug', '问题反馈'],

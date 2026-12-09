@@ -4,6 +4,8 @@ import { useAppLocale } from './BenchmarkLocale.jsx'
 import { useEffect, useState } from 'react';
 import { appPath } from '../appPaths.js';
 import { authClient } from '../config';
+import './tokendance.css';
+import './watcha.css';
 
 export default function WatchaIdentityPanel({ controller, user, onSignIn, compact = false }) {
   const { t } = useAppLocale()

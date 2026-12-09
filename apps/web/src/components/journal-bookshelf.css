@@ -64,7 +64,7 @@
 .journal-bookshelf-dialog .journal-level{display:inline-block;margin-right:6px}
 .journal-reader-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-shrink:0;margin:0 32px;padding:16px 0 20px;border-top:1px solid #d8d0bb80}
 .journal-reader-actions>.primary-button{font-size:13px;width:auto;border:1px solid #294a35;border-radius:8px;padding:10px 20px;background:#294a35;color:white;min-height:42px}
-.journal-reader-actions>.primary-button:disabled{opacity:.45;cursor:not-allowed}
+.journal-reader-actions>.primary-button:disabled{opacity:.45;cursor:not-allowed;background:#c9c0b2}
 .journal-reader-close{position:absolute;right:14px;top:12px;z-index:5;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f6f2e8;color:#66705f;cursor:pointer}
 .journal-reader-close:hover{background:#e9e3d3;color:#304833}
 .phase-opening .journal-reader-close,.phase-closing .journal-reader-close{opacity:0}

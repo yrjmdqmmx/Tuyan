@@ -1,0 +1,340 @@
+/* Accessible dialog frame plus the feedback, contact, mini program and agent dialogs. */
+.feedback-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(23, 21, 19, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+.feedback-dialog {
+  width: min(560px, 100%);
+  max-height: min(760px, calc(100vh - 40px));
+  overflow: auto;
+  padding: 24px;
+  scrollbar-width: thin;
+}
+
+.feedback-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.feedback-dialog-head .section-head {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.feedback-dialog-head .section-head svg { margin: 0; color: var(--sage); }
+
+.feedback-close-button {
+  flex: 0 0 auto;
+}
+
+.feedback-form {
+  display: grid;
+}
+
+.feedback-category-switch {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.feedback-form .primary-button { background: var(--sage); box-shadow: none; }
+
+.feedback-form .primary-button:hover:not(:disabled) { background: var(--tuyan-sage-hover); box-shadow: none; }
+
+/* Loads after the global button rules, so the disabled state is restated. */
+.feedback-form .primary-button:disabled { background: #c9c0b2; }
+
+.field-help {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.segmented button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segmented button.active {
+  color: var(--ink);
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(67, 55, 34, 0.08);
+}
+
+.accessible-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(23, 21, 19, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+.accessible-dialog {
+  outline: none;
+}
+
+@media (max-width: 767px) {
+
+  .segmented {
+    grid-template-columns: 1fr;
+  }
+
+  .feedback-category-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===== 联系作者二维码弹窗 ===== */
+
+.contact-dialog {
+  position: relative;
+  width: min(380px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 28px 24px 24px;
+  text-align: center;
+}
+
+.contact-dialog > p {
+  margin: 0 auto 18px;
+  max-width: 300px;
+}
+
+.contact-qr {
+  display: block;
+  width: min(264px, 100%);
+  margin: 0 auto;
+  padding: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--tuyan-radius-panel);
+  background: #fff;
+  box-shadow: var(--tuyan-shadow-xs);
+}
+
+.contact-qr-fallback {
+  padding: 28px 16px;
+  color: var(--tuyan-ink-muted);
+  background: var(--surface-muted);
+  border: 1px dashed var(--hairline);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+  .accessible-dialog-backdrop {
+    place-items: stretch;
+    padding: 0;
+  }
+}
+
+.accessible-dialog-backdrop.miniprogram-dialog-backdrop {
+  place-items: center;
+  padding: 20px;
+}
+
+.miniprogram-dialog {
+  position: relative;
+  width: min(430px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 52px 24px 24px;
+  text-align: center;
+}
+
+.miniprogram-dialog p {
+  margin: 0 0 18px;
+}
+
+.miniprogram-code {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  background: #fff;
+  object-fit: contain;
+}
+
+@media (max-width: 767px) {
+  .miniprogram-dialog { padding-inline: 18px; }
+  .miniprogram-dialog h2 { font-size: 20px; }
+}
+
+.accessible-dialog-backdrop.agent-connection-backdrop {
+  place-items: center;
+  padding: 20px;
+}
+
+.agent-connection-dialog {
+  position: relative;
+  width: min(650px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 28px;
+}
+
+/* Tool dialogs share one frame and one close button. */
+
+:is(.contact-dialog, .miniprogram-dialog, .agent-connection-dialog, .feedback-dialog) {
+  border: 1px solid var(--hairline);
+  border-radius: var(--tuyan-radius-xl);
+  background: var(--surface);
+  box-shadow: var(--tuyan-shadow-dialog);
+}
+
+:is(.contact-dialog, .miniprogram-dialog) h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.4; }
+
+:is(.contact-dialog > p, .miniprogram-dialog p, .agent-connection-dialog > p) { color: var(--tuyan-ink-muted); font-size: 14px; line-height: 1.7; }
+
+:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close, .feedback-close-button) {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  color: var(--tuyan-ink-muted);
+  background: var(--surface-muted);
+  cursor: pointer;
+}
+
+:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close) { position: absolute; top: 16px; right: 16px; }
+
+:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close, .feedback-close-button):hover:not(:disabled) { color: var(--ink); background: #fff; border-color: var(--hairline-strong); }
+
+:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close, .feedback-close-button):focus-visible { outline: 3px solid var(--sage); outline-offset: 2px; }
+
+.agent-connection-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 28px;
+}
+
+.agent-connection-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--sage);
+  background: #edf5ef;
+}
+
+.agent-connection-heading h2 { margin: 0; font-size: 22px; }
+
+.agent-prompt-label { display: block; margin: 18px 0 8px; font-size: 13px; font-weight: 700; }
+
+.agent-connection-prompt {
+  display: block;
+  width: 100%;
+  min-height: 170px;
+  padding: 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 12px;
+  color: var(--ink-soft);
+  background: var(--paper-soft);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+.agent-copy-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid var(--sage);
+  border-radius: 10px;
+  background: var(--sage);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agent-copy-button:disabled { opacity: .65; cursor: wait; }
+
+.agent-copy-button:hover:not(:disabled) { background: var(--tuyan-sage-hover); }
+
+.agent-copy-feedback { min-height: 38px; padding-top: 8px; color: var(--tuyan-ink-muted); font-size: 12px; line-height: 1.6; }
+
+.agent-copy-feedback:empty { min-height: 0; padding-top: 0; }
+
+.agent-copy-feedback .text-button { display: inline; margin: 0 0 0 8px; }
+
+.agent-capabilities { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+
+.agent-capabilities section { padding: 14px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--paper-soft); }
+
+.agent-capabilities h3 { margin: 0 0 8px; color: var(--sage); font-size: 13px; }
+
+.agent-capabilities p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+
+.agent-document-links { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 16px; }
+
+.agent-document-links a { display: inline-flex; align-items: center; gap: 5px; color: var(--sage); font-size: 13px; text-underline-offset: 3px; }
+
+.agent-connection-dialog :focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+
+@media (max-width: 767px) {
+  .accessible-dialog-backdrop.agent-connection-backdrop { padding: 16px; }
+  .agent-connection-dialog { max-height: calc(100dvh - 32px); padding: 22px 18px; }
+  .agent-connection-heading { gap: 10px; }
+  .agent-connection-heading h2 { font-size: 20px; }
+  .agent-connection-prompt { min-height: 230px; font-size: 13px; }
+  .agent-capabilities { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 767px) {
+  .accessible-dialog-backdrop,
+.feedback-dialog-backdrop {
+    top: var(--workbench-viewport-top, 0px); bottom: auto; height: var(--workbench-viewport-height, 100dvh); min-height: 0;
+    padding: 0; align-items: stretch; overscroll-behavior: contain;
+  }
+  .accessible-dialog :is(input, textarea, :is(select, .ui-select)),
+.feedback-dialog :is(input, textarea, :is(select, .ui-select)) { font-size: 16px; }
+  .accessible-dialog button,
+.feedback-dialog button,
+.contact-dialog-close { min-height: 44px; }
+  .accessible-dialog { max-width: 100%; max-height: 100%; min-height: 0; }
+  .feedback-dialog, .contact-dialog { width: 100%; max-height: 100%; min-height: 0; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); border: 0; border-radius: 0; }
+  .contact-dialog { align-self: center; justify-self: center; width: calc(100% - 32px); max-height: calc(100% - 32px); padding: 24px 16px; border-radius: 16px; overflow-y: auto; }
+  .feedback-dialog { display: flex; flex-direction: column; overflow: hidden; }
+  .feedback-dialog-head { flex-shrink: 0; }
+  .feedback-form { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+  .accessible-dialog-backdrop.miniprogram-dialog-backdrop, .accessible-dialog-backdrop.agent-connection-backdrop { padding: 12px; place-items: center; }
+  .agent-connection-dialog, .miniprogram-dialog { overflow: auto; max-height: 100%; }
+  .agent-connection-close, .miniprogram-dialog-close, .feedback-close-button, .contact-dialog-close { width: 44px; height: 44px; }
+  .agent-connection-prompt { max-height: min(240px, 45dvh); }
+}

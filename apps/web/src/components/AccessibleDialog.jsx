@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import './toolDialogs.css';
 
 const FOCUSABLE_SELECTOR = [
   '[data-autofocus]',

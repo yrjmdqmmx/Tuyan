@@ -1,0 +1,109 @@
+/* Result figures, review state and reference echoes. */
+.result-review{
+  padding:8px 12px;
+  margin:0;
+  font-size:12px;
+  line-height:1.5;
+  background:#f4f6f3}
+
+.result-review.modified_unreviewed,.result-review.review_failed{
+  background:#fff6e4;
+  color:#785312}
+
+.image-grid {
+  display: grid;
+  /* 单张候选图填满结果列（宽屏下结果列更宽，结果图随之变大），封顶约 720px 并居中；多张仍换行平铺。 */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 720px));
+  justify-content: center;
+  gap: 12px;
+}
+
+/* 结果面板里回显的参考图是上下文，应当明显比结果图小、与候选图同形（16:9）并左对齐，读作结果图的“缩小版”而非另一种图块。 */
+
+.echo-label {
+  margin: 0;
+  color: var(--tuyan-ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.image-grid.reference-echo {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 240px));
+  justify-content: start;
+  gap: 10px;
+  margin-top: -2px;
+}
+
+.image-grid.reference-echo figure img {
+  aspect-ratio: 16 / 9;
+  max-height: 150px;
+}
+
+.image-grid.reference-echo figcaption {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.result-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.result-caption span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  overflow: visible;
+  white-space: normal;
+}
+
+.result-caption a,
+.result-caption button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.result-caption a:hover,
+.result-caption button:hover {
+  color: var(--tuyan-accent-ink);
+}
+
+.result-caption button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+@media (max-width: 767px) {
+  .image-grid,
+  .image-grid.reference-echo {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+
+  .image-grid.reference-echo {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+
+  .image-grid.reference-echo figure img {
+    max-height: 140px;
+  }
+}

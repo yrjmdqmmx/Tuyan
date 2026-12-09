@@ -1,28 +1,16 @@
-/* Phone styling shared by ranking, Pareto, and public evidence routes. */
+/* Phone styling for the legacy public site shell (SitePageShell). */
 @media (max-width: 767px) {
-  body:has(.benchmark-site-shell) { background: #fcfbf7; }
-  .benchmark-site-shell { --bench-bg: #fcfbf7; --bench-paper: #fffefa; --bench-line: #dfe5d9; --bench-ink: #203c2f; --bench-muted: #6b776f; --bench-blue: #467560; }
+  body:has(.benchmark-site-shell) { background: var(--tuyan-paper-soft); }
+  .benchmark-site-shell { --bench-bg: var(--tuyan-paper-soft); --bench-paper: var(--tuyan-surface); --bench-line: var(--tuyan-workspace-border); --bench-ink: var(--tuyan-ink); --bench-muted: var(--tuyan-ink-muted); --bench-blue: var(--tuyan-sage); }
   .benchmark-site-shell > .auth-panel { width: auto; margin: 24px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding: 0 0 24px; border-bottom: 1px solid var(--bench-line); }
   .benchmark-site-shell > .auth-panel h2 { font-size: 20px; }
   .benchmark-site-shell > .auth-panel input { min-height: 48px; font-size: 16px; }
   .benchmark-site-shell > .auth-panel button { min-height: 44px; }
   .benchmark-site-shell .bench-shell { max-width: none; padding: 26px max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow-x: visible; }
-  .bench-phone-hero { margin-bottom: 20px; }
-  .bench-phone-hero h1 { margin: 0; color: #203c2f; font-size: 26px; line-height: 1.4; letter-spacing: -.04em; }
-  .bench-phone-hero > p { margin: 8px 0 12px; color: var(--bench-muted); font-size: 14px; line-height: 1.7; }
-  .bench-phone-method { border-bottom: 1px solid var(--bench-line); font-size: 13px; }
-  .bench-phone-method > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; color: #456451; cursor: pointer; list-style: none; }
-  .bench-phone-method > summary::-webkit-details-marker { display: none; }
-  .bench-phone-method > summary::after { content: '⌄'; margin-left: auto; font-size: 18px; }
-  .bench-phone-method[open] > summary::after { transform: rotate(180deg); }
-  .bench-phone-method > summary > span { color: var(--bench-muted); }
-  .bench-phone-method > div { display: grid; gap: 8px; padding: 8px 0 16px; line-height: 1.75; color: var(--bench-muted); }
-  .bench-phone-method p { margin: 0; }
-  .bench-phone-method a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sage); }
   .benchmark-site-shell :is(a, button, input, :is(select, .ui-select), summary):focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
-  .benchmark-site-shell .bench-view-switch { width: 100%; margin: 0 0 20px; padding: 4px; gap: 4px; border-radius: 10px; background: #eaf0e7; }
+  .benchmark-site-shell .bench-view-switch { width: 100%; margin: 0 0 20px; padding: 4px; gap: 4px; border-radius: 10px; background: var(--tuyan-success-soft); }
   .benchmark-site-shell .bench-view-switch button { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; font-size: 14px; border-radius: 7px; }
-  .benchmark-site-shell .bench-view-switch button[aria-pressed=true] { color: #28523f; background: #fffefa; box-shadow: 0 1px 3px #203c2f12; }
+  .benchmark-site-shell .bench-view-switch button[aria-pressed=true] { color: var(--tuyan-sage-hover); background: var(--tuyan-surface); box-shadow: 0 1px 3px #203c2f12; }
 
   /* Give each type of control its own row instead of squeezing two selectors together. */
   .benchmark-site-shell .pareto-view { margin: 0 0 32px; }
@@ -34,7 +22,7 @@
   .benchmark-site-shell .pareto-search input { height: 48px; font-size: 16px; border-radius: 10px; padding-right: 42px; }
   .benchmark-site-shell .pareto-search button { width: 44px; height: 44px; right: 2px; }
   .benchmark-site-shell .pareto-filter-toggle { min-height: 48px; border-radius: 10px; font-size: 14px; }
-  .benchmark-site-shell .pareto-filters { padding: 16px; gap: 20px; border-radius: 12px; margin-bottom: 20px; background: #f3f6ef; }
+  .benchmark-site-shell .pareto-filters { padding: 16px; gap: 20px; border-radius: 12px; margin-bottom: 20px; background: var(--tuyan-surface-muted); }
   .benchmark-site-shell .pareto-filters :is(:is(select, .ui-select), input:not([type=range])) { min-height: 48px; font-size: 16px; border-radius: 8px; }
   .benchmark-site-shell .pareto-filters :is(label, .control-field, legend) { font-size: 14px; }
   .benchmark-site-shell .pareto-budget-values { font-size: 13px; margin-block: 8px 16px; }
@@ -53,10 +41,10 @@
   .benchmark-site-shell .pareto-chart.is-touch .pareto-chart-controls output { min-width: 28px; font-size: 13px; }
   .benchmark-site-shell .pareto-touch-hint { padding: 10px 4px 4px; line-height: 1.65; }
   .benchmark-site-shell .pareto-chart-footer { gap: 4px 12px; padding-top: 8px; font-size: 12px; }
-  .benchmark-site-shell .pareto-legend { font-size: 11px; }
+  .benchmark-site-shell .pareto-legend { font-size: 12px; }
   .benchmark-site-shell .pareto-chart-settings :is(select, .ui-select) { min-height: 44px; font-size: 16px; }
   .benchmark-site-shell .pareto-popover-footer button, .benchmark-site-shell .pareto-detail-link, .benchmark-site-shell .pareto-cost-info button { min-height: 44px; font-size: 13px; }
-  .benchmark-site-shell .pareto-frontier { padding: 20px 16px 16px; background: #f5f7f1; }
+  .benchmark-site-shell .pareto-frontier { padding: 20px 16px 16px; background: var(--tuyan-paper-soft); }
   .benchmark-site-shell .pareto-frontier h2 { font-size: 18px; }
   .benchmark-site-shell .pareto-frontier > p { margin-top: 6px; font-size: 13px; line-height: 1.65; }
   .benchmark-site-shell .pareto-frontier ol { margin: 12px -8px; }
@@ -79,7 +67,7 @@
   .benchmark-site-shell .pareto-cost-bar-track { margin-left: 60px; }
   .benchmark-site-shell .pareto-cost-value { font-size: 15px; }
   .benchmark-site-shell .pareto-cost-score { font-size: 13px; }
-  .benchmark-site-shell .pareto-cost-score small { font-size: 11px; }
+  .benchmark-site-shell .pareto-cost-score small { font-size: 12px; }
   .benchmark-site-shell .pareto-cost-info > summary { width: 44px; height: 44px; }
   .benchmark-site-shell .pareto-cost-info > div { left: 50%; width: 248px; max-width: calc(100vw - 56px); transform: translateX(-50%); bottom: 46px; font-size: 13px; }
   .benchmark-site-shell .pareto-cost-ranking .pareto-cost-info > div { left: -125px; transform: none; }
@@ -108,9 +96,9 @@
   .benchmark-site-shell .bench-mini-row > i { display: none; }
   .benchmark-site-shell .bench-mini-row > a { gap: 4px; min-height: 44px; justify-content: center; }
   .benchmark-site-shell .bench-mini-row > a strong { font-size: 14px; font-weight: 600; line-height: 1.5; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-  .benchmark-site-shell .bench-mini-row > a small { font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
+  .benchmark-site-shell .bench-mini-row > a small { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
   .benchmark-site-shell .bench-mini-row > em { font-size: 13px; }
-  .benchmark-site-shell .bench-dimension-card > a { min-height: 48px; padding: 12px; font-size: 13px; background: #f3f6ef; }
+  .benchmark-site-shell .bench-dimension-card > a { min-height: 48px; padding: 12px; font-size: 13px; background: var(--tuyan-surface-muted); }
   .benchmark-site-shell .bench-search { min-width: 0; gap: 8px; }
   .benchmark-site-shell .bench-search label { font-size: 14px; }
   .benchmark-site-shell .bench-search > span { min-height: 48px; border-radius: 10px; }
@@ -121,7 +109,7 @@
   .benchmark-site-shell .bench-matrix thead button { min-height: 44px; }
   .benchmark-site-shell .bench-model-column { min-width: 158px; max-width: 158px; }
   .benchmark-site-shell .bench-model-column strong { font-size: 13px; white-space: normal; }
-  .benchmark-site-shell .bench-model-column small { font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
+  .benchmark-site-shell .bench-model-column small { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
   .benchmark-site-shell .bench-subpage-hero, .benchmark-site-shell .bench-method-hero { margin: 0 0 24px; padding: 0; border: 0; background: transparent; box-shadow: none; overflow-wrap: anywhere; }
   .benchmark-site-shell .bench-subpage-hero h1, .benchmark-site-shell .bench-method-hero h1 { font-size: 26px; line-height: 1.4; }
   .benchmark-site-shell .bench-subpage-hero p, .benchmark-site-shell .bench-method-hero > p { font-size: 14px; }
@@ -129,7 +117,7 @@
   .benchmark-site-shell .bench-dimension-table th a { overflow-wrap: anywhere; }
   .benchmark-site-shell .bench-dimension-table th strong, .benchmark-site-shell .bench-dimension-table th small { white-space: normal; overflow-wrap: anywhere; }
   .benchmark-site-shell .bench-dimension-table th strong { font-size: 14px; }
-  .benchmark-site-shell .bench-dimension-table th small { font-size: 11px; }
+  .benchmark-site-shell .bench-dimension-table th small { font-size: 12px; }
   .benchmark-site-shell .bench-dimension-table td { font-size: 13px; }
   .benchmark-site-shell .bench-dimension-table :is(th, td) { padding-block: 14px; }
   .benchmark-site-shell .bench-evidence-card, .benchmark-site-shell .bench-case-evidence-item { border-radius: 12px; box-shadow: none; }

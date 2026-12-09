@@ -2,6 +2,7 @@ import { useAppLocale } from './BenchmarkLocale.jsx'
 import { X } from 'lucide-react';
 import AccessibleDialog from './AccessibleDialog';
 import { appPath } from '../appPaths';
+import './toolDialogs.css';
 
 export default function MiniProgramDialog({ open, onClose }) {
   const { t } = useAppLocale()

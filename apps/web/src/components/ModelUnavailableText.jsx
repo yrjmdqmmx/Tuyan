@@ -1,4 +1,5 @@
 import { removedModel } from '../lib/modelAudit.js';
+import './modelUnavailable.css';
 
 export default function ModelUnavailableText({ provider, modelId, as: Tag = 'span' }) {
   const removed = removedModel(provider, modelId);
