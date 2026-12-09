@@ -1,9 +1,10 @@
+import {finishStyle} from './publication-style.js'
 import {SPECIALIST_PLOT_TYPES,validateSpecialistData} from './specialist-schemas.js'
-export function buildSpecialistPlotCode(body,plotStyle){
+export function buildSpecialistPlotCode(body,plotStyle,publication){
  if(!SPECIALIST_PLOT_TYPES.includes(body.figureTypeId))return null
  validateSpecialistData(body)
- const payload={type:body.figureTypeId,rows:body.figureData.rows,units:body.figureData.units,options:body.figureData.options,analysis:body.figureAnalysis||{},pixels:({'1K':1024,'1.5K':1536,'2K':2048,'3K':3072,'4K':4096})[body.imageSize]||1024,plotStyle}
- return `# Tuyan specialist vector renderer v1; immutable source data.\nimport json\nd = json.loads(${JSON.stringify(JSON.stringify(payload))})\n`+SPECIALIST_PYTHON
+ const payload={publication:publication||undefined,type:body.figureTypeId,rows:body.figureData.rows,units:body.figureData.units,options:body.figureData.options,analysis:body.figureAnalysis||{},pixels:({'1K':1024,'1.5K':1536,'2K':2048,'3K':3072,'4K':4096})[body.imageSize]||1024,plotStyle}
+ return `# Tuyan specialist vector renderer v1; immutable source data.\nimport json\nd = json.loads(${JSON.stringify(JSON.stringify(payload))})\n`+(publication?SPECIALIST_PYTHON.replace('computations={}',"colors=d['publication'].get('colors') or colors\nax.set_prop_cycle(color=colors)\ncomputations={}")+finishStyle:SPECIALIST_PYTHON)
 }
 const SPECIALIST_PYTHON=String.raw`
 import math

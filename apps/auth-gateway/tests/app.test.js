@@ -1254,3 +1254,48 @@ test('myJobs forwards the opaque cursor and binds both owner fields to the sessi
     assert.equal((await response.json()).nextCursor, null);
   });
 });
+
+test('exportFigure binds sessions before large-body parsing and only forwards export fields', async () => {
+  const settings = config({requireLogin:true});
+  const source = {kind:'svg',svg:' '.repeat(1024*1024)};
+  const body = {action:'exportFigure',format:'svg',source,userId:'other',isAdmin:true};
+  const header = {'x-tuyan-figure-export':'1'};
+  await withApp({appConfig:settings}, async ({baseUrl,backend}) => {
+    const denied = await post(baseUrl,body,header);
+    assert.equal(denied.status,401);
+    assert.equal(denied.headers.get('cache-control'),'no-store');
+    assert.equal((await post(baseUrl,body,{'x-test-session':'owner'})).status,413);
+    assert.equal((await post(baseUrl,{...body,action:'health'},{...header,'x-test-session':'owner'})).status,400);
+    assert.equal((await post(baseUrl,body,{...header,'x-test-session':'owner','x-workspace-account':'stale'})).status,409);
+    assert.equal(backend.calls.length,0);
+    const account = await post(baseUrl,body,{...header,'x-test-session':'owner'});
+    assert.equal(account.status,200);
+    assert.equal(account.headers.get('cache-control'),'no-store');
+    assert.deepEqual(backend.calls.at(-1).body,{action:'exportFigure',source,format:'svg'});
+    assert.deepEqual(backend.calls.at(-1).options,{authUserId:'owner',timeoutMs:90000});
+    const cookie = settings.guestCookie.name+'='+createGuestToken({random:Buffer.alloc(32,9).toString('base64url'),
+      expiresAt:1_800_000_600,secret:settings.guestCookie.secret});
+    const saved = {action:'exportFigure',jobId:'job',candidateId:1,format:'pdf'};
+    assert.equal((await post(baseUrl,saved,{cookie})).status,200);
+    assert.match(backend.calls.at(-1).options.guestOwner,/^guest:/);
+    assert.equal(backend.calls.at(-1).options.authUserId,undefined);
+    await post(baseUrl,saved,{'x-test-session':'admin-id'});
+    assert.equal(backend.calls.at(-1).options.adminAction,true);
+    assert.equal(backend.calls.at(-1).options.adminUserId,'admin-id');
+  });
+});
+
+test('workspace result exports use the existing account-scoped reader including legacy inline results', async () => {
+  const id = 'd'.repeat(64), svg='<svg/>';
+  const auth = fakeAuth({workspaceStore:{async result(owner, resultId) {
+    if (owner !== 'owner' || resultId !== id) throw Object.assign(Error('RESULT_NOT_FOUND'),{status:404});
+    return {format:'svg',base64:Buffer.from(svg).toString('base64')};
+  }}});
+  await withApp({auth}, async ({baseUrl,backend}) => {
+    const body={action:'exportFigure',resultId:id,format:'pdf',userId:'owner'};
+    assert.equal((await post(baseUrl,body,{'x-test-session':'other'})).status,404);
+    assert.equal(backend.calls.length,0);
+    assert.equal((await post(baseUrl,body,{'x-test-session':'owner'})).status,200);
+    assert.deepEqual(backend.calls.at(-1).body,{action:'exportFigure',format:'pdf',source:{kind:'svg',svg}});
+  });
+});

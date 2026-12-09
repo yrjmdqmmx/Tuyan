@@ -214,6 +214,16 @@ export function createImageLibrary({ db, transaction, bucket, now = () => new Da
     await assertReadable(userId)
     return visible(await assets.findOne({userId,$or:[{objectKey},{legacyObjectKeys:objectKey}]}))
   }
+  // Older job candidates have only their original OSS key. A migrated or
+  // removed library asset must keep its normal visibility and retention rules.
+  async function readLegacyExport(userId: string, objectKey: string) {
+    await assertReadable(userId)
+    const row = await assets.findOne({userId, $or:[{objectKey},{legacyObjectKeys:objectKey}]})
+    if (row) return read(userId, row.id)
+    if (await db.collection('paperbanana_image_history_issues').findOne({userId, objectKey}))
+      throw fail(410, imageRemovalMessage('historical-missing'))
+    return undefined
+  }
   async function read(userId: string, id: string, delivery?: 'url') {
     const row = await get(userId, id)
     const storage = bucket()
@@ -310,7 +320,7 @@ export function createImageLibrary({ db, transaction, bucket, now = () => new Da
     for (const upload of await uploads.find({ $or: [{ state: 'abandoned' }, { state: 'uploading', createdAt: { $lte: new Date(+now() - 10 * 60_000) } }] }).toArray()) await retireUpload(upload)
   }
   return {
-    save, list, status, get, byObjectKey, read, projection, remove, deleteOwner, sweep, preserveLegacyResults,
+    save, list, status, get, byObjectKey, read, readLegacyExport, projection, remove, deleteOwner, sweep, preserveLegacyResults,
     async ensureIndexes() {
       await db.collection('paperbanana_image_history_issues').createIndex({ userId: 1 })
       await db.collection('paperbanana_image_legacy_review').createIndex({ userId: 1 })

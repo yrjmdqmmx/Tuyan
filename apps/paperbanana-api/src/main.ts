@@ -240,7 +240,10 @@ async function main(): Promise<void> {
   logger.info('service listening', { service: serviceName, host: config.host, port: config.port })
 }
 
-void main().catch((error) => {
+// The packaged smoke imports the same exporter used by the HTTP handler without
+// opening a Mongo connection. Executing the server entrypoint starts the service.
+export { exportFigure } from './figure-export.js'
+if (typeof module === 'undefined' || require.main === module) void main().catch((error) => {
   logger.error('startup failed', error)
   process.exitCode = 1
 })

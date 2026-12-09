@@ -23,6 +23,14 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · Phase 1B 矢量绘图和出版格式导出（本地实现）
+
+- [x] Shared。新增 `@paperbanana/api/figure-export` 的 `exportFigureRequest(apiBase, payload, {signal?, accountId?})` 和 `ExportFigureRequest`、`ExportFigureResponse`、`LayeredFigureDocument`。每次选择一个来源：`source: {kind:'svg', svg}`、`{kind:'png', pngBase64}`、`{kind:'layered', layeredDocument}`，或顶层 `jobId + candidateId` / `resultId`。兼容直接传顶层 `svg`、`pngBase64`、`layeredDocument`。图层按 zIndex 合成，保留位置、可见性、透明度、旋转和语义角色；raster 图层传 PNG。
+- [x] Core。`POST /paperbanana-api`、`action: "exportFigure"` 接受 `format: pdf | eps | png | tiff | pptx | svg`，返回 `{code:0, file:{filename,mimeType,base64}, widthMm, heightMm, degradations:string[]}`。可选 `widthMm / heightMm`，只传一边时按原图比例推导；默认 85 mm 宽（毫米画布沿用文档宽度）、300 DPI，可选 600 DPI。PNG 可设 `background: white | transparent`，TIFF 固定白底 8-bit RGB / LZW。PDF 嵌入 Noto 字体；PPTX 的 `slideLayout` 为 `fit | 16:9 | 4:3`，矢量标记与文本可编辑，位图作为独立图片。EPS 透明度按白底处理。局部位图、效果和箭头近似在 `degradations` 中说明。
+- [x] Gateway。导出需要登录会话或未过期的签名游客 Cookie；任务复用 getJob 的用户、游客与管理员传输断言。图库与旧工作区的 resultId 只读当前账号。SDK 设置 `X-Tuyan-Figure-Export: 1`，Gateway 鉴权后为该 action 开放 20 MiB JSON；Core 同时校验内部传输；其他 action 沿用原限制。响应为 `Cache-Control: no-store`。分层文档上限 15 MiB / 256 层，栅格画布上限 8192 px 单边 / 24 MP，并发满返回 429。
+- [x] Plot Worker / Figure Taxonomy。Worker 接受 `dpi / width_mm / height_mm / transparent / export_formats`，仍返回 `image_base64`，可从同一画布附加 `svg_base64 / pdf_base64 / eps_base64`。SVG 用 `data-tuyan-layer` 标记面板、坐标轴、数据、图例与标注。确定性绘图从 `figureData.options` 读取色板、标题、网格、数值、透明度、DPI、物理宽度与适用图型的方向、误差棒和显著性标注。柱图支持 `bar.v1` 分组、`bar.v2` 堆叠和 `bar.v4` 误差区间。自由 Python 绘图每个候选全程最多两次纯文本快修，正式评审轮次独立计算。
+- [ ] Web。接入 SDK、分层文档及导出选项，展示格式降级信息；在独立前端工作树验收下载与编辑流程。版本化离线图型目录仍把柱图变体标为 `unavailable`，本轮后端已验证的变体是 `bar.v1 / bar.v2 / bar.v4`。
+
 ## 2026-12-09 · 工作区读取、结果直链与缩略图（Phase 1A）
 
 - [x] Core / Gateway。已登录账号可用 `GET /api/workspace/results/:id?delivery=url` 获取 `{delivery:"url",format,url,thumbUrl?,expiresAt,size}`。原图保留 PNG 或 SVG，签名有效期最多 300 秒，并受图片到期时间限制。`expiresAt` 为 ISO 时间，`size` 为原图字节数。没有 OSS 签名能力时返回 `{delivery:"inline",format,base64,size?}`。默认调用保留原有 `{resultId,format,base64}`。所有权、账号切换校验、删除可见性和 `Cache-Control: no-store` 继续生效。

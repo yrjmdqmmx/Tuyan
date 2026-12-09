@@ -103,7 +103,7 @@ export function createApp({
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Account', 'If-None-Match'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Account', 'X-Tuyan-Figure-Export', 'If-None-Match'],
       exposedHeaders: ['ETag'],
     }),
   );
@@ -123,9 +123,32 @@ export function createApp({
   if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,logger});
   app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
+  const exportParser = express.json({ limit: '20mb' });
+  async function exportPrincipal(request, response) {
+    response.set('Cache-Control', 'no-store');
+    if (request.figurePrincipal) return request.figurePrincipal;
+    const session = await auth.optionalSession(request);
+    const userId = session?.user?.id;
+    const guest = readGuestIdentity({ cookieHeader: request.get('cookie'), config: config.guestCookie, nowSeconds: nowSeconds() });
+    if (!userId && !guest) throw Object.assign(Error('SIGN_IN_REQUIRED'), { status: 401 });
+    if (request.get('x-workspace-account') && request.get('x-workspace-account') !== userId)
+      throw Object.assign(Error('ACCOUNT_CHANGED'), { status: 409 });
+    if (guest?.setCookie) response.append('Set-Cookie', guest.setCookie);
+    return request.figurePrincipal = { userId, guestOwner: guest?.owner, isAdmin: isAdminUser(config, session?.user) };
+  }
+  app.post('/paperbanana-api', asyncRoute(async (request, response, next) => {
+    if (request.get('x-tuyan-figure-export') !== '1') return next();
+    await exportPrincipal(request, response);
+    exportParser(request, response, error => {
+      if (error) return next(error);
+      if (request.body?.action !== 'exportFigure') return response.status(400).json({ code: 400, error: 'Export action required' });
+      next();
+    });
+  }));
   app.use(express.json({ limit: '1mb' }));
   // Enforce account access before either workspace execution or the legacy action router.
   app.use('/paperbanana-api', asyncRoute(async (request, _response, next) => {
+    if (request.body?.action === 'exportFigure') { await exportPrincipal(request, _response); return next(); }
     if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
     if(request.body){delete request.body.plusBilling;delete request.body.plusPreset;}
@@ -442,6 +465,21 @@ export function createApp({
         return relay(response, await backend.call(body, context, td ? { authUserId: principal.userId } : {}));
       }
 
+      if (action === 'exportFigure') {
+        const principal = await exportPrincipal(request, response);
+        const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout'].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+        if (Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
+          if (!principal.userId) return forbidden(response);
+          if (['source','svg','pngBase64','layeredDocument','jobId','candidateId'].some(key => Object.hasOwn(body,key)) ||
+              typeof body.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(body.resultId)) return response.sendStatus(400);
+          const image = await auth.workspaceStore.result(principal.userId, body.resultId);
+          if (!['svg', 'png'].includes(image.format) || !image.base64) return response.sendStatus(422);
+          body.source = image.format === 'svg' ? {kind:'svg', svg:Buffer.from(image.base64, 'base64').toString('utf8')} : {kind:'png', pngBase64:image.base64};
+          delete body.resultId;
+        }
+        return relay(response, await backend.call({ action, ...body }, context, { ...jobReadOptions(principal), timeoutMs: 90000 }));
+      }
       if (action === 'journalFigureExport') {
         const principal = await writePrincipal(config, auth, request, response, nowSeconds, randomBytes);
         const result = await backend.call({action:'getJob',jobId:request.body.jobId},context,jobReadOptions(principal));

@@ -32,13 +32,14 @@ RUN printf '%s' "$PAPERBANANA_CODE_SHA" | grep -Eq '^[0-9a-f]{40}$' && printf '{
 
 FROM node:24-bookworm-slim AS runtime
 
-RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-impress libreoffice-writer fontconfig && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-impress libreoffice-writer fontconfig fonts-liberation2 fonts-noto-core && grep -Eiq 'SIL OPEN FONT LICENSE|SIL-1.1|OFL-1.1' /usr/share/doc/fonts-liberation2/copyright && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node --exclude=**/*.[tT][iI][fF] /opt/paperbanana-api/ ./
 COPY --chown=node:node --exclude=**/*.[tT][iI][fF] apps/paperbanana-api/assets/ ./assets/
 COPY --from=build --chown=node:node --exclude=**/*.[tT][iI][fF] /opt/app-files/ ./
 COPY --from=build --chown=node:node --exclude=**/*.[tT][iI][fF] /workspace/apps/paperbanana-api/dist/ ./dist/
+RUN node assets/figure-export-smoke.cjs
 RUN node assets/svg-review/smoke.cjs
 RUN node assets/material-reader/smoke.mjs
 RUN node -e 'const sharp=require("sharp");const input=Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQuFr1q/+BiOh/AAA=","base64");const magic=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);sharp(input).png().toBuffer().then((output)=>{if(!output.subarray(0,8).equals(magic))process.exit(1)}).catch(()=>process.exit(1))'

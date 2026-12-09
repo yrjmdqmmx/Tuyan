@@ -1,3 +1,6 @@
+import { exportFigure, mayReadJob } from '../src/figure-export.js'
+import type { ExportFigureRequest } from '../../../packages/types/src/index.js'
+import {createPlotRepair} from '../src/plot-code-repair.js'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
 import { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
 export { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
@@ -1141,6 +1144,7 @@ type JobStage = {
 }
 
 type RequestBody =
+  | ({action: 'exportFigure'} & ExportFigureRequest)
   | { action: 'deleteWorkspaceJobs'; jobIds: string[] }
   | {action:'userDrawingActivity';userId?:string}
   | {action:'imageLibraryList'|'imageLibraryStatus'|'imageLibraryRead'|'imageLibraryRemove'|'imageLibrarySave';delivery?:'url';id?:string;format?:string;base64?:string;taskId?:string}
@@ -4333,7 +4337,7 @@ const identityScopedActions = new Set([
   'userDrawingActivity',
   'imageLibraryList', 'imageLibraryStatus', 'imageLibraryRead', 'imageLibraryRemove', 'imageLibrarySave',
   'getJob',
-  'journalFigureExport',
+  'journalFigureExport', 'exportFigure',
   'prepareReferenceUpload',
   'finalizeReferenceUpload',
   'abortReferenceUpload',
@@ -4409,6 +4413,14 @@ export default async function (ctx: CoreContext) {
     if (action === 'referenceLibrary') {
       return await referenceLibrary(body as ReferenceLibraryBody)
     }
+    if (action === 'exportFigure') return ok(await exportFigure(body, ctx.jobReadPrincipal, {
+      job: id => jobs.findOne({_id:id}), deleted: jobId => db.collection('paperbanana_task_deletions').findOne({jobId}),
+      library: imageLibraryEnabled ? imageLibrary?.read : undefined,
+      readObject: async (key, owner) => {
+        const managed = imageLibraryEnabled && owner ? await imageLibrary?.readLegacyExport(owner, key) : undefined
+        return managed?.base64 ? Buffer.from(managed.base64, 'base64') : readStoredObject(objectStorage.bucket(bucketName), key, 10*1024*1024, 'Figure export')
+      },
+    }))
     if (action === 'journalFigureExport') return await exportJournalFigure(body as any)
     if (action === 'getJob') {
       return await getJob((body as GetJobBody).jobId, ctx.jobReadPrincipal)
@@ -4463,7 +4475,7 @@ export default async function (ctx: CoreContext) {
     return fail(`Unknown action: ${action}`, 400)
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
-    if (String(action).startsWith('imageLibrary') && error?.status) return fail(error.message,error.status)
+    if ((action === 'exportFigure' || String(action).startsWith('imageLibrary')) && error?.status) return fail(error.message,error.status)
     if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
@@ -5934,7 +5946,7 @@ async function getJob(jobId: string, principal?: JobReadPrincipal) {
   // calls retain the existing requireTrustedCaller boundary.
   if (principal) {
     const owner = String(job.userId || job.user_id || '').trim()
-    if (!principal.isAdmin && (!owner || owner !== principal.userId && owner !== principal.guestOwner)) return fail('Job access denied', 403)
+    if (!mayReadJob(owner, principal)) return fail('Job access denied', 403)
     if (providerWorkflow.reconcile) {
       await providerWorkflow.reconcile(jobId)
       // Bind the signed view to the same persisted owner, even if a legacy
@@ -6985,8 +6997,16 @@ async function runPlotCandidate(
   referenceAnalysis='',retrievalContext='',referenceImages:VisionImageInput[]=[],logStage:(message:string)=>Promise<void>=async()=>{},
 ) {
   let description=await buildPlotDescription(jobId,candidateId,body,routeSecrets,referenceAnalysis,retrievalContext,referenceImages)
-  let code=await generatePlotCode(body,routeSecrets,description)
-  let rendered=await renderPlotViaWorker(code,Boolean(body.figureTypeId))
+  const options = body.figureData?.options || {}
+  const renderCode = createPlotRepair(code => renderPlotViaWorker(code, Boolean(body.figureTypeId), {
+    dpi: options.dpi, width_mm: options.widthMm, transparent: options.transparent,
+  }), async (source, error) => {
+    const main = modelRouteAccess(body,routeSecrets,'main')
+    return atJobStage('rendering', () => callTextModel(main.provider,main.model,main.apiKey,
+      'Fix the plotting error. Preserve the input data and figure intent. Return only the complete Python source.',
+      JSON.stringify({error,source}), [], {region:main.region,custom:main.custom,bailian:main.bailian,attempts:1}))
+  }, () => !body.figureTypeId && !workflowExecution.getStore()?.fatal)
+  let {code, rendered} = await renderCode(await generatePlotCode(body,routeSecrets,description))
   let image=rendered.base64?await saveStageImage(jobId,candidateId,'plot-render-0',rendered.base64,'image/png','base64'):null
   await recordStage(jobId,{candidateId,type:'render',title:'统计图初次渲染',text:code,image,error:rendered.error})
   const review:CandidateReview={limit:maxCriticRounds,roundsUsed:0,mode:'visual',status:'not_requested'}
@@ -7032,7 +7052,7 @@ async function runPlotCandidate(
     if(body.figureTypeId && revisedCode===code){review.status='issues_found';review.note='本轮建议未改变可执行绘图参数；保留原图和具体意见，未重绘相同数据图，未宣称改色、改方向或其他未应用建议已执行。';break}
     code=revisedCode
     plotVersion++
-    rendered=await renderPlotViaWorker(code,Boolean(body.figureTypeId))
+    ;({code,rendered}=await renderCode(code))
     image=rendered.base64?await saveStageImage(jobId,candidateId,`plot-render-${round}`,rendered.base64,'image/png','base64'):null
     await recordStage(jobId,{candidateId,type:'render',title:`统计图按修订方案重渲染（第${round}轮）`,round,text:code,image,error:rendered.error})
     if(rendered.base64){lastGood=rendered.base64;lastGoodRender=rendered;lastGoodDescription=description;lastGoodCode=code;lastGoodVersion=plotVersion;review.status='modified_unreviewed'}
@@ -7192,7 +7212,7 @@ function extractPythonCode(raw: string) {
 
 // POST the matplotlib code to the external plot-worker, which executes it in a
 // sandbox and returns a base64 PNG of the produced figure.
-async function renderPlotViaWorker(code: string, vectorOutput=false): Promise<{ base64: string; error: string; svg?:string; validation?:any }> {
+async function renderPlotViaWorker(code: string, vectorOutput=false, renderOptions: Record<string,unknown>={}): Promise<{ base64: string; error: string; svg?:string; validation?:any }> {
   const workerUrl = String(process.env.PLOT_WORKER_URL || '').trim()
   if (!workerUrl) {
     throw new Error('Plot rendering is not configured: PLOT_WORKER_URL is unset')
@@ -7208,7 +7228,7 @@ async function renderPlotViaWorker(code: string, vectorOutput=false): Promise<{ 
     response = await runtimeFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, token: process.env.PLOT_WORKER_TOKEN || '', vector_output:vectorOutput }),
+      body: JSON.stringify({ code, token: process.env.PLOT_WORKER_TOKEN || '', vector_output:vectorOutput, ...renderOptions }),
       signal: AbortSignal.timeout(28000),
     })
   } catch (error: any) {

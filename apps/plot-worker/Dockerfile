@@ -12,8 +12,11 @@ WORKDIR /app
 # System libs matplotlib needs at runtime (freetype/png). build-essential is
 # only needed transiently for any source wheels, then removed to slim the image.
 RUN apt-get update \
+    && liberation_package=fonts-liberation \
+    && if [ -n "$(apt-cache show fonts-liberation2 2>/dev/null)" ]; then liberation_package=fonts-liberation2; fi \
     && apt-get install -y --no-install-recommends \
-        libfreetype6 libpng16-16 fonts-noto-cjk \
+        libfreetype6 libpng16-16 fonts-noto-cjk "$liberation_package" \
+    && grep -Eiq 'SIL OPEN FONT LICENSE|SIL-1.1|OFL-1.1' /usr/share/doc/fonts-liberation*/copyright \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

@@ -156,9 +156,19 @@ export function createApp({
   const app = express()
   app.disable('x-powered-by')
   const standardJsonParser = express.json({ limit: '1mb', strict: false })
+  const exportParser = express.json({ limit: '20mb' })
   const scientificV2FreezeJsonParser = express.json({ limit: '8mb', strict: false })
   const imageLibraryJsonParser = express.json({ limit: '14mb', strict: false })
   app.use((request, response, next) => {
+    if (request.method === 'POST' && request.path === '/paperbanana-api' && request.get('x-tuyan-figure-export') === '1') {
+      response.set('Cache-Control', 'no-store')
+      if (!tokensMatch(request.get('x-paperbanana-gateway-token') || '', config.gatewayToken)) return response.sendStatus(401)
+      return exportParser(request, response, error => {
+        if (error) return next(error)
+        if (request.body?.action !== 'exportFigure') return response.sendStatus(400)
+        next()
+      })
+    }
     const declaredScientificOperation = request.get(scientificV2AdminOperationHeader)
     const protectedFreezeTransport = request.method === 'POST'
       && request.path === '/paperbanana-api'
@@ -300,7 +310,8 @@ export function createApp({
       }
     }
     let jobReadPrincipal: JobReadPrincipal | undefined
-    if (action === 'getJob') {
+    if (action === 'getJob' || action === 'exportFigure') {
+      if (action === 'exportFigure') response.set('Cache-Control', 'no-store')
       const userId = safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200)
       const guestOwner = safeLegacyHeader(request.get('x-paperbanana-guest-owner'), 200)
       const isAdmin = Boolean(userId && isAdminTransport && request.get('x-paperbanana-admin-user-id') === userId)
@@ -391,6 +402,7 @@ export function createApp({
 
     try {
       const result = await handler(ctx)
+      if (action === 'exportFigure' && (result as any)?.code >= 400) return response.status((result as any).code).send(result)
       if (action === 'getJob' && (result as any)?.code === 403) return response.status(403).send(result)
       return response.status(200).send(result)
     } catch (error) {
