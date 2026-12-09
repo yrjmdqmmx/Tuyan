@@ -87,7 +87,7 @@ export function tokenDanceCatalogMessage(snapshot: TokenDanceCatalogSnapshot): s
 }
 
 // Only successful refreshes establish freshness. A failure never extends it.
-// Stale data is bounded and display-only; invocation forces a read-only refresh.
+// Stale data is display-only. Workflow calls may briefly reuse a healthy read.
 export function createTokenDanceCatalogCache(options: {
   fetcher: (input: string, init: RequestInit) => Promise<Response>; now?: () => number;
   report?: (event: Record<string, unknown>) => void; appUrl: string;
@@ -149,13 +149,14 @@ export function createTokenDanceCatalogCache(options: {
     }
   }
   return {
-    async get(forCall = false): Promise<TokenDanceCatalogSnapshot> {
+    async get(forCall = false, { reuseHealthy = false, forceRefresh = false } = {}): Promise<TokenDanceCatalogSnapshot> {
       if (pending) return pending
-      if (current && now() < retryAt) {
+      if (!forceRefresh && current && now() < retryAt) {
         if (current.checkedAt !== null && now() - current.checkedAt > staleMs) current = { ...current, models: [], issues: [], total: 0, checkedAt: null, expiresAt: null, stale: false }
         return current
       }
-      if (!forCall && current?.expiresAt && !current.stale && now() < current.expiresAt) return current
+      if (!forceRefresh && forCall && reuseHealthy && current?.state === 'ready' && !current.stale && current.models.length && current.checkedAt !== null && now() < Math.min(current.expiresAt!,current.checkedAt + 15_000)) return current
+      if (!forceRefresh && !forCall && current?.expiresAt && !current.stale && now() < current.expiresAt) return current
       pending = refresh()
       try { return await pending } finally { pending = null }
     },

@@ -1,3 +1,4 @@
+import {publicationStyle,styledBar,finishStyle,uncertaintyCode} from './publication-style.js'
 import {BASE_NUMERIC_AUDIT} from './base-numeric-audit.js'
 import {SPECIALIST_PLOT_TYPES,validateSpecialistData} from './specialist-schemas.js'
 import {buildSpecialistPlotCode} from './specialist-renderers.js'
@@ -21,6 +22,8 @@ export function deterministicPlotStyle(body,plan='',viewport) {
 }
 export function deterministicPlotRendererContract(body,viewport) {
  if(!DETERMINISTIC_PLOT_TYPES.includes(body.figureTypeId))return null
+ const selected=publicationStyle(body,message=>{throw Error(message)})
+ if(selected)return {id:'deterministic-program-v1',kind:'program',figureTypeId:body.figureTypeId,appliedOptions:selected,immutable:'Input rows, validated statistical options and user-selected style are fixed.',planParameters:{plotStyle:deterministicPlotStyle(body,'',viewport)}}
  return {id:'deterministic-program-v1',kind:'program',figureTypeId:body.figureTypeId,immutable:'figureData rows, units, validated options, analysis and numeric mappings; the model cannot edit code or marks',planParameters:{plotStyle:{width:'6..16 inches, default 9',height:'4..14 inches, default 6',fontSize:'10..20 pt, default 12'},overrides:viewport?'Allocated panel width/height/fontSize/labelPad override ALL model plotStyle fields; no effective style parameter is adjustable for this panel.':body.aspectRatio&&body.aspectRatio!=='auto'?'Selected aspectRatio overrides width and height; only fontSize remains adjustable.':'Only these three plotStyle fields are read. Plain-text plans use defaults.'},fixed:body.figureTypeId==='bar'?{orientation:'horizontal (barh); not a required convention for all bar charts, but this renderer only supports horizontal',mapping:'input row order top-to-bottom; category labels on y; numeric value maps to bar width on x; x-axis label is supplied value unit',barColor:'#487968',background:'white',font:'Matplotlib renderer default sans-serif; plotStyle sets size only',title:false,grid:false,valueAnnotations:false,topAndRightSpines:false,limitsAndTicks:'Matplotlib automatic axis limits/ticks; no model controls'}:{appearance:'type-specific fixed program; refer to currentCode and programValidation for actual orientation, palette, annotations and supported validated data options; do not apply bar-specific restrictions to other types'},unsupportedPlanControls:['orientation','palette/color','font family/weight','titles','grid','tick/axis limits','value annotations','arbitrary glyph placement'],referencePolicy:'Reference images inform structural understanding only within supported capabilities and original reference scope; they do not add mandatory style requirements.'}
 }
 export function buildDeterministicPlotCode(body, plan='', viewport) {
@@ -28,8 +31,10 @@ export function buildDeterministicPlotCode(body, plan='', viewport) {
  validateFigureRequest(body)
  validateDeterministicOptions(body)
  const type=getFigureType(body.figureTypeId),plotStyle=deterministicPlotStyle(body,plan,viewport)
- if(SPECIALIST_PLOT_TYPES.includes(type.id))return buildSpecialistPlotCode(body,plotStyle)
- const payload=JSON.stringify({type:type.id,rows:body.figureData.rows,units:body.figureData.units,options:body.figureData.options||{},analysis:body.figureAnalysis||{},variants:body.figureVariantIds||[],pixels:({'1K':1024,'1.5K':1536,'2K':2048,'3K':3072,'4K':4096})[body.imageSize]||1024,plotStyle})
+ const publication=publicationStyle(body,message=>{throw Error(message)})
+ if(SPECIALIST_PLOT_TYPES.includes(type.id))return buildSpecialistPlotCode(body,plotStyle,publication)
+ const customBar=type.id==='bar'&&publication
+ const payload=JSON.stringify({publication:publication||undefined,type:type.id,rows:body.figureData.rows,units:body.figureData.units,options:body.figureData.options||{},analysis:body.figureAnalysis||{},variants:body.figureVariantIds||[],pixels:({'1K':1024,'1.5K':1536,'2K':2048,'3K':3072,'4K':4096})[body.imageSize]||1024,plotStyle})
  // JSON encoded twice: no user value is interpolated as executable Python.
  return `# Tuyan deterministic figure renderer v1; values are immutable source data.
 import json
@@ -48,7 +53,7 @@ fig.set_facecolor('white')
 fig._tuyan_target_pixels = d['pixels']
 colors = ['#487968','#c58b53','#647da6','#a77592','#a5a659']
 labels = [str(row.get('label',i+1)) for i,row in enumerate(r)]
-unit = d['units']
+unit = d['units']${publication?.colors?"\ncolors=d['publication']['colors'];plt.rcParams['axes.prop_cycle']=plt.cycler(color=colors);ax.set_prop_cycle(color=colors)":''}${publication?uncertaintyCode:''}
 def col(name):
     return np.array([row[name] for row in r], dtype=float)
 def grouped():
@@ -60,7 +65,7 @@ def density(values):
     grid=np.linspace(float(min(values))-3*bw,float(max(values))+3*bw,256)
     z=(grid[:,None]-values[None,:])/bw
     return grid,np.exp(-0.5*z*z).mean(axis=1)/(bw*math.sqrt(2*math.pi))
-if kind in ['bar','dotplot','lollipop','forest']:
+${customBar?"if kind=='bar':\n"+styledBar+"\nelif":"if"} kind in ['bar','dotplot','lollipop','forest']:
     y=np.arange(len(r)); values=col('value')
     if kind=='bar':
         bars=ax.barh(y,values,color=colors[0]); assert np.allclose([b.get_width() for b in bars],values)
@@ -198,7 +203,7 @@ elif kind in ['venn','upset']:
         for j,m in enumerate(masks):
             ys=[i for i,v in enumerate(m) if v];matrix_ax.plot([j]*len(ys),ys,color=colors[0]);matrix_ax.scatter([j]*len(names),np.arange(len(names)),color=[colors[0] if v else '#dde1d8' for v in m])
         matrix_ax.set_yticks(np.arange(len(names)),names);matrix_ax.set_xticks([]);matrix_ax.invert_yaxis()
-${BASE_NUMERIC_AUDIT}
+${customBar?BASE_NUMERIC_AUDIT.replace("audit('bar_widths',[p.get_width() for p in ax.patches],col('value'))","audit('bar_widths' if horizontal else 'bar_heights',[p.get_width() if horizontal else p.get_height() for p in ax.patches],bar_values)"):BASE_NUMERIC_AUDIT}${publication?finishStyle:''}
 for collection in fig.findobj(matplotlib.collections.Collection):collection.set_rasterized(False)
 for spine in ['top','right']:
     if spine in ax.spines: ax.spines[spine].set_visible(False)
@@ -211,12 +216,13 @@ export function validateDeterministicOptions(body) {
  validateSpecialistData(body)
  const type=body.figureTypeId,rows=body.figureData?.rows||[],opt=body.figureData?.options||{}
  const groupedTypes=['boxplot','violin','raincloud','density','ridgeline','stripplot','kaplan_meier','radar','streamgraph','cumulative_incidence']
- if(!groupedTypes.includes(type)&&rows.some(row=>row.group!==undefined))fail('该图型当前基础渲染未支持 group 分组；请分图生成，不能静默丢失分组。')
+ publicationStyle(body,fail)
+ if(!(type==='bar'&&body.figureVariantIds?.some(v=>['bar.v1','bar.v2'].includes(v)))&&!groupedTypes.includes(type)&&rows.some(row=>row.group!==undefined))fail('该图型当前基础渲染未支持 group 分组；请分图生成，不能静默丢失分组。')
  if(['bubble','bubble_matrix'].includes(type)&&opt.areaScale!==undefined&&!(Number.isFinite(opt.areaScale)&&opt.areaScale>0))fail('气泡面积比例必须为正数。')
  if(type==='confusion_matrix'&&rows.some(row=>!Number.isInteger(row.value)))fail('当前混淆矩阵接收原始整数计数；归一化矩阵不能冒充计数。')
  if(body.aspectRatio&&!['auto','1:1','3:2','2:3','4:3','3:4','16:9','9:16'].includes(body.aspectRatio))fail('当前数据绘图支持自动、方形和常用横纵比例；未忽略所选比例。')
  if(!DETERMINISTIC_PLOT_TYPES.includes(type))fail('该图型规范已收录，专用程序渲染尚未完成验证；当前不能通过生图模型代造数据图。')
- if(body.figureVariantIds?.length)fail('当前确定性渲染仅支持基础形态；所选变体尚未验证，未忽略变体提交。')
+ if(type!=='bar'&&body.figureVariantIds?.length)fail('当前确定性渲染仅支持基础形态；所选变体尚未验证，未忽略变体提交。')
  if(['density','raincloud','ridgeline','violin'].includes(type)&&!(Number.isFinite(opt.bandwidth)&&opt.bandwidth>0))fail('密度表达需要显式正数带宽 options.bandwidth；violin 使用 Matplotlib bw_method 系数。')
  if(type==='histogram'&&!(Number.isInteger(opt.bins)&&opt.bins>=1&&opt.bins<=200))fail('直方图需要 options.bins（1至200的整数）。')
  if(type==='waterfall'&&!Number.isFinite(opt.initialValue))fail('瀑布增量图需要明确的初值 options.initialValue；每行只表示增量，不混入总计行。')

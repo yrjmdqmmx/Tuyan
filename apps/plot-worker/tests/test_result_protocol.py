@@ -162,3 +162,30 @@ class RenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@requires_matplotlib
+class PublicationProtocolTests(unittest.TestCase):
+    def test_documents_pixels_and_semantic_layers_from_one_scene(self):
+        import struct
+        code = ("import matplotlib.pyplot as plt\n"
+                "from scipy.stats import t\nimport seaborn as sns\nimport statsmodels.api as sm\n"
+                "assert sm.OLS is not None and t.ppf(.95, 4)>2\n"
+                "fig,ax=plt.subplots()\nsns.lineplot(x=[0,1],y=[2,3],ax=ax)\nax.set_title('Study')")
+        result = worker.run_render(code, export_formats=["png","svg","pdf","eps"], dpi=300,
+                                   width_mm=25.4, height_mm=12.7, transparent=True)
+        self.assertTrue(result["ok"], result.get("error"))
+        self.assertEqual(struct.unpack(">II", base64.b64decode(result["image_base64"])[16:24]), (300,150))
+        self.assertTrue(base64.b64decode(result["pdf_base64"]).startswith(b"%PDF-"))
+        self.assertTrue(base64.b64decode(result["eps_base64"]).startswith(b"%!PS-Adobe-3.0 EPSF-3.0"))
+        root = ElementTree.fromstring(base64.b64decode(result["svg_base64"]))
+        roles = {element.get("data-tuyan-layer") for element in root.iter()}
+        self.assertTrue({"panel","axes","data","annotations"}.issubset(roles))
+
+    def test_plotting_import_views_and_option_bounds(self):
+        guarded = worker._build_guarded_import()
+        self.assertFalse(hasattr(guarded("seaborn"), "load_dataset"))
+        with self.assertRaises(ImportError):
+            guarded("scipy.io")
+        self.assertFalse(worker.run_render("pass", export_formats=["bad"])["ok"])
+        self.assertFalse(worker.run_render("pass", width_mm=-1)["ok"])

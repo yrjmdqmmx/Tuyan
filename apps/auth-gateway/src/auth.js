@@ -237,6 +237,8 @@ export async function createAuthRuntime(
     advanced,
   });
 
+  // Server-side revocation must take effect on the next HTTP request.
+  const requestSessions = new WeakMap();
   return {
     configureImageLibrary(service) {
       imageLibrary=service;
@@ -262,10 +264,11 @@ export async function createAuthRuntime(
         }
       },
     ),
-    async optionalSession(request) {
-      return auth.api.getSession({
-        headers: fromNodeHeadersImpl(request.headers),
-      });
+    optionalSession(request) {
+      if (!requestSessions.has(request)) {
+        requestSessions.set(request, auth.api.getSession({ headers: fromNodeHeadersImpl(request.headers) }));
+      }
+      return requestSessions.get(request);
     },
     async verifyPassword({ password, headers }) {
       try {
@@ -284,6 +287,7 @@ export async function createAuthRuntime(
         headers: fromNodeHeadersImpl(request.headers),
         asResponse: true,
       });
+      requestSessions.delete(request);
       for (const cookie of responseCookies(signOutResponse)) {
         response.append('Set-Cookie', cookie);
       }

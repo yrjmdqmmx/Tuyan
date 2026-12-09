@@ -74,3 +74,28 @@ test('workspace is rechecked after slow routing and atomic claim before dispatch
  const app=express();app.use(express.json());app.use(workspaceExecutionMiddleware({auth:{optionalSession:async()=>({user:{id:'A'}})},store,libraryStore:{get:async()=>library,resolve:async()=> 'fixture'},workspaceStore:{get:async()=>({state:{tasks:[{id:'task',activeRunId:++reads===1?'run':null,runs:[{id:'run',status:'submitting'}]}]}})},frontendOrigins:[origin]}));app.post('/',(_req,res)=>{calls++;res.json({jobId:'unexpected'});});const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
  try{const send=()=>fetch(`http://127.0.0.1:${server.address().port}`,{method:'POST',headers:{Origin:origin,'X-Workspace-Account':'A','Content-Type':'application/json'},body:JSON.stringify(body())});assert.equal((await send()).status,409);assert.equal((await send()).status,409);assert.equal(calls,0);assert.equal((await store.get('A','run')).closedUnaccepted,true);assert.equal((await store.claim('A','task','next')).fresh,true);}finally{await new Promise(r=>server.close(r));}
 });
+
+test('unchanged polls skip writes and a stale poll cannot undo a newer execution status', async () => {
+ const store = createWorkspaceExecutionStore({db:database()});
+ await store.claim('A','task','run');
+ await store.update('A','run',{status:'queued',jobId:'job'});
+ const update = store.update.bind(store);
+ let writes = 0, responseStatus = 'queued';
+ store.update = (...args) => { writes++; return update(...args); };
+ const app = express(); app.use(express.json());
+ app.use(workspaceExecutionMiddleware({auth:{optionalSession:async()=>({user:{id:'A'}})},store,libraryStore:{},
+   workspaceStore:{get:async()=>({state:{tasks:[{id:'task'}]}})},frontendOrigins:[origin]}));
+ app.post('/',(_req,res)=>res.json({job:{status:responseStatus}}));
+ const server=app.listen(0,'127.0.0.1'); await new Promise(resolve=>server.once('listening',resolve));
+ const poll=()=>fetch(`http://127.0.0.1:${server.address().port}`,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Workspace-Account':'A'},
+   body:JSON.stringify({...body(),action:'getJob'})});
+ try {
+   assert.equal((await poll()).status,200); assert.equal(writes,0);
+   responseStatus='running';
+   assert.equal((await poll()).status,200); assert.equal(writes,1);
+   assert.equal((await poll()).status,200); assert.equal(writes,1);
+   await update('A','run',{status:'completed'});
+   await update('A','run',{status:'running'},'queued');
+   assert.equal((await store.get('A','run')).status,'completed');
+ } finally { await new Promise(resolve=>server.close(resolve)); }
+});

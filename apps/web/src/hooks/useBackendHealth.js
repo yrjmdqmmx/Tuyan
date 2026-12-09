@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchBackendHealth } from '@paperbanana/api';
+import { sharedBackendHealth } from '../lib/sharedBackendHealth.js';
 
 // Retry quickly for a brief interruption, then at most once per minute until
 // recovery. Only read-only health checks use this policy, never task requests.
@@ -30,7 +30,7 @@ function connectionMessage(error) {
 }
 
 export default function useBackendHealth(apiBase, {
-  readHealth = fetchBackendHealth, timeoutMs = 15000, retryDelays = RETRY_DELAYS,
+  readHealth = sharedBackendHealth, timeoutMs = 15000, retryDelays = RETRY_DELAYS,
 } = {}) {
   const [state, setState] = useState(null);
   const retryRef = useRef(null);

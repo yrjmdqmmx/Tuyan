@@ -23,6 +23,6 @@ export default function ResourceLinks({ onNavigate, menu = false, id, onDismiss,
     })}
     <a {...item} href="https://openacad.xyz/" target="_blank" rel="noopener noreferrer" onClick={onDismiss}><GraduationCap className="tw-resource-icon" size={17} aria-hidden="true" /><span>OpenAcad</span><ExternalLink className="tw-resource-external" size={13} aria-hidden="true" /></a>
     <a {...item} href="https://github.com/yrjmdqmmx/Tuyan" target="_blank" rel="noopener noreferrer" onClick={onDismiss}><img className="tw-resource-icon" src={appPath('/brand/github-invertocat.svg')} alt="" aria-hidden="true" /><span>GitHub</span><ExternalLink className="tw-resource-external" size={13} aria-hidden="true" /></a>
-    <a {...item} className="tw-resource-watcha" aria-label="观猹" title="去观猹点评图研 Tuyan" href="https://watcha.cn/products/tu-yan?utm_source=product-badge&utm_content=invite" target="_blank" rel="noopener noreferrer" onClick={onDismiss}><img src={appPath('/brand/watcha-invite-light.png')} width="4500" height="972" alt="" aria-hidden="true" /></a>
+    <a {...item} className="tw-resource-watcha" aria-label="观猹" title="去观猹点评图研 Tuyan" href="https://watcha.cn/products/tu-yan?utm_source=product-badge&utm_content=invite" target="_blank" rel="noopener noreferrer" onClick={onDismiss}><img src={appPath('/brand/watcha-invite-light-500.webp')} width="500" height="108" loading="lazy" decoding="async" alt="" aria-hidden="true" /></a>
   </nav>;
 }

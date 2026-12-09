@@ -21,3 +21,12 @@
 .figure-reference-preferences .reference-preferences-help{flex:none}
 
 @media(prefers-reduced-motion:reduce){.journal-setting .journal-entry{transition:none}}
+
+/* Smart vector engine and optional publication style (Phase 1B / 2). */
+.tw-vector-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.tw-vector-head>h3{margin:0;color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs);font-weight:650;letter-spacing:.06em}
+.tw-figure-style{margin-top:10px;border-top:1px solid var(--tuyan-hairline);padding-top:8px}
+.tw-figure-style>summary{cursor:pointer;color:var(--tuyan-ink);font-size:var(--tuyan-text-sm);font-weight:600;padding:6px 0}
+.tw-figure-style>summary:focus-visible{outline:2px solid var(--tuyan-sage);outline-offset:2px;border-radius:var(--tuyan-radius-sm)}
+.tw-figure-style-toggles{display:flex;flex-wrap:wrap;gap:8px 18px;padding:8px 0 2px;color:var(--tuyan-ink);font-size:var(--tuyan-text-sm)}
+.tw-figure-style-toggles label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}

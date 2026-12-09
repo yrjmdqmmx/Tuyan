@@ -223,7 +223,7 @@ class ReceiverTests(unittest.TestCase):
    if 'add_header ' in block:
     checked+=1
     for header in required:self.assertIn(f'add_header {header} ',block)
-  self.assertEqual(checked,5)
+  self.assertEqual(checked,7)
   # Keep server-level CSP unset so proxied auth-gateway HTML callbacks (e.g. watcha-mini nonced CSP) are not intersected with script-src 'self'.
   server_prefix=conf.split('location = /api/ecosystem/render',1)[0]
   self.assertNotIn('add_header Content-Security-Policy ',server_prefix)
@@ -231,4 +231,24 @@ class ReceiverTests(unittest.TestCase):
   self.assertIn('location = /ecosystem-preview.html {',conf)
   self.assertIn("frame-src 'self'",conf)
   self.assertIn("frame-ancestors 'self'",conf)
+ def test_tuyansci_public_asset_cache_and_gateway_keepalive(self):
+  import re
+  conf=(pathlib.Path(__file__).parents[1]/'nginx/tuyansci.cn.conf').read_text()
+  self.assertRegex(conf,r'upstream tuyan_gateway\s*\{\s*server 127\.0\.0\.1:13006;\s*keepalive 32;')
+  for location in ['^~ /api/', '= /paperbanana-api', '= /health', '= /ready', '= /mcp', '= /api/ecosystem/render']:
+   block=conf.split(f'location {location} {{',1)[1].split('}',1)[0]
+   for directive in ['proxy_pass http://tuyan_gateway;', 'proxy_http_version 1.1;', 'proxy_set_header Connection "";']:
+    self.assertIn(directive,block)
+  rule,block=re.search(r'location ~ (\^/\([^ ]+\)/) \{([^}]+)',conf).groups()
+  for prefix in ['reference-library','figure-type-previews','journal-covers','journal-library','brand']:
+   self.assertRegex('/'+prefix+'/sample',rule)
+  logo=conf.split('location = /logo.svg {',1)[1].split('}',1)[0]
+  for asset in [block,logo]:
+   self.assertIn('public, max-age=86400',asset)
+   self.assertIn('try_files $uri =404;',asset)
+   self.assertIn('add_header Content-Security-Policy ',asset)
+  self.assertIn('gzip_static on;',conf)
+  self.assertIn('ssl_session_cache shared:tuyan_tls:10m;',conf)
+  self.assertIn('ssl_session_timeout 1d;',conf)
+  self.assertEqual(conf.count('listen 443 ssl http2;'),2)
 if __name__=='__main__':unittest.main()

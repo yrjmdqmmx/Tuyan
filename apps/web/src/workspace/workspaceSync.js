@@ -3,13 +3,42 @@ import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './wo
 import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
 import { newWorkspace, uid, taskHasContent, hasRequirements } from './workspaceState.js';
 import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
+import { readAccountResult } from './resultTransfer.js';
+import { IMAGE_LIBRARY_MAX_BYTES } from '../../../../packages/api/src/image-library.mjs';
 
 export const LEGACY_WORKSPACE_KEY = 'tuyan.workspace-ui-preview.v1';
 export const ORIGINAL_SCOPE = 'workspace-ui-preview:local';
+// Saved results missing from this browser are read a few at a time.
+export const HYDRATE_CONCURRENCY = 4;
+/**
+ * Runs `worker` over `items` with at most `limit` in flight. The first failure
+ * stops new work and rejects once the running items have settled.
+ * @template T @param {T[]} items @param {number} limit @param {(item: T) => Promise<void>} worker
+ */
+export async function runLimited(items, limit, worker) {
+  let next = 0, failed = false;
+  /** @type {unknown} */
+  let failure;
+  async function lane() {
+    while (!failed && next < items.length) {
+      const item = items[next++];
+      try { await worker(item); } catch (error) { if (!failed) { failed = true; failure = error; } }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+  if (failed) throw failure;
+}
+// Browser-only fields the shared sync schema (packages/api/workspace-sync.mjs)
+// does not carry yet: vector engine / publication style in draft settings, and
+// engine, source code and job candidate index on returned versions. They stay
+// in the local cache and survive merges, but never count as unsynced changes;
+// otherwise every PUT would look stale and the sync loop would never settle.
+export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
+    LOCAL_ONLY_FIELDS.includes(key) ||
     key==='deleted'&&!value.deleted || ['url','loadError'].includes(key)&&(value.resultId || value.history) || ['status','browserSaved'].includes(key)&&value.clientFileId ||
     key==='selectedTaskId'&&value.tasks || key==='path'&&value.branches ||
     ['targetId','lastTargetId','groupId','candidateId','versionId','navRevision','unreadVersionId'].includes(key)&&value.groups&&value.draft ||
@@ -249,6 +278,7 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
       try {await readAllHistory();}
       catch(error){if(error.status===401 || error.status===409)throw error;}
     }
+    const missing=[];
     for (const v of versionsOf(out)) {
       if(v.history){
         const h=v.history,k=h.jobId;
@@ -261,11 +291,23 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
         }catch(error){if(error.status===401 || error.status===409)throw error;v.url='';v.loadError='历史结果暂不可用，可重新同步重试；原记录仍保留。';}
         continue;
       }
+      if (known.has(v.resultId)) v.url = known.get(v.resultId);
+      else missing.push(v);
+    }
+    // Each saved result is read once, a few at a time; results are applied in
+    // version order with the same checks a serial read made.
+    /** @type {Map<string, { result?: any, error?: Error }>} */
+    const reads=new Map();
+    await runLimited([...new Set(missing.map(v=>v.resultId))], HYDRATE_CONCURRENCY, async resultId => {
+      try{reads.set(resultId,{result:await readAccountResult(query=>request('/results/'+resultId+query),{fetcher,maxBytes:IMAGE_LIBRARY_MAX_BYTES})});}
+      catch(error){if(error.status!==410)throw error;reads.set(resultId,{error});}
+    });
+    for (const v of missing) {
       if (!known.has(v.resultId)) {
-        let result;try{result = await request('/results/'+v.resultId);}
-        catch(error){if(error.status!==410)throw error;v.url='';v.loadError=error.message;continue;}
+        const {result,error}=reads.get(v.resultId);
+        if(error){v.url='';v.loadError=error.message;continue;}
         if (result.format !== v.format) throw Error('保存结果的格式与版本记录不一致，请重试同步。');
-        known.set(v.resultId, `data:image/${v.format==='png'?'png':'svg+xml'};base64,${result.base64}`);
+        known.set(v.resultId, `data:image/${v.format==='png'?'png':'svg+xml'};base64,${result.bytes?bytesToBase64(result.bytes):result.base64}`);
       }
       v.url = known.get(v.resultId);
     }

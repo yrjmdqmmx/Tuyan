@@ -1,3 +1,5 @@
+import {Readable} from "node:stream";
+import {pipeline} from "node:stream/promises";
 import {createPlusReconciler} from './plus-reconciler.js';
 import {createPlusCoreExecutor} from './plus-executor.js';
 import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
@@ -7,9 +9,12 @@ import { createPlusWatcha } from './plus-watcha.js';
 import { createImageLibraryRouter, createImageLibraryBridge } from './image-library.js';
 import { bailianRouteFields } from './bailian-workspace.js';
 import { workspaceExecutionMiddleware } from './workspace-execution.js';
+import { applyFigureCredentials } from './figure-credentials.js';
+import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import {workflowRequiredRoles} from './workflow.js';
 import cors from 'cors';
 import express from 'express';
+import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 
@@ -58,7 +63,7 @@ const ADMIN_BACKEND_ACTIONS = new Set([
 const ADMIN_MUTATING_ACTIONS = new Set(['adminTaskFollowup', 'adminCommunityEdit', 'adminBenchmarkPromptDecision', 'importReferences', 'evaluateJob', 'initDatabase']);
 const MATERIAL_ACTIONS=new Set(['prepareMaterialUpload','finalizeMaterialUpload','getMaterial','listMaterialFiles','readMaterial','deleteMaterial']);
 const MAINTENANCE_ACTIONS = new Set([
-  ...MATERIAL_ACTIONS,
+  ...MATERIAL_ACTIONS, 'patchSvgElements','decomposeImageLayers',
   'tokenDanceResume', 'providerResume', 'tokenDanceAuthorize', 'tokenDanceExchange', 'tokenDancePaymentCreate',
   'createJob',
   'refineImage',
@@ -83,6 +88,7 @@ export function createApp({
   accountDeletion,
 }) {
   const app = express();
+  const registryCache = new Map();
   const accountDeletionOperations = new Map();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -97,11 +103,13 @@ export function createApp({
         if (!origin || origins.has(origin)) return callback(null, true);
         const error = new Error('Origin not allowed');
         error.status = 403;
+        error.code = 'INVALID_ORIGIN';
         return callback(error);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Account'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Account', 'X-Tuyan-Figure-Export', 'If-None-Match'],
+      exposedHeaders: ['ETag'],
     }),
   );
 
@@ -120,12 +128,67 @@ export function createApp({
   if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,logger});
   app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
+  app.get('/api/jobs/:jobId/stream', asyncRoute(async (request,response) => {
+    const principal = await exportPrincipal(request,response);
+    const options=jobReadOptions(principal);
+    const check=await backend.call({action:'getJob',jobId:request.params.jobId},requestContext(request),options);
+    if (check.status >= 400) return relay(response, check);
+    if (check.data?.code) {
+      const code = Number(check.data.code);
+      return response.status(code >= 400 && code <= 599 ? code : 502).json(check.data);
+    }
+    if(!authorizeJobOwner(check.data?.job,principal))return forbidden(response);
+    if(response.destroyed)return;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    response.once('close',abort);
+    try {
+      const upstream = await backend.stream(request.params.jobId,options,controller.signal);
+      if (controller.signal.aborted) { await upstream.body?.cancel(); return; }
+      if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('text/event-stream') || !upstream.body) {
+        await upstream.body?.cancel();
+        return response.status(upstream.ok ? 502 : upstream.status).json({code:upstream.ok ? 502 : upstream.status,error:'Job stream unavailable'});
+      }
+      response.set({'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
+      response.flushHeaders();
+      await pipeline(Readable.fromWeb(upstream.body),response,{signal:controller.signal});
+    } catch (error) { if (!controller.signal.aborted && !response.headersSent) throw error; }
+    finally { abort(); response.off('close',abort); }
+  }));
+  const figureActions = new Set(['exportFigure','decomposeImageLayers','patchSvgElements']);
+  const exportParser = express.json({ limit: '20mb' });
+  async function exportPrincipal(request, response) {
+    response.set('Cache-Control', 'no-store');
+    if (request.figurePrincipal) return request.figurePrincipal;
+    const session = await auth.optionalSession(request);
+    const userId = session?.user?.id;
+    const guest = readGuestIdentity({ cookieHeader: request.get('cookie'), config: config.guestCookie, nowSeconds: nowSeconds() });
+    if (!userId && !guest) throw Object.assign(Error('SIGN_IN_REQUIRED'), { status: 401 });
+    if (request.get('x-workspace-account') && request.get('x-workspace-account') !== userId)
+      throw Object.assign(Error('ACCOUNT_CHANGED'), { status: 409 });
+    if (guest?.setCookie) response.append('Set-Cookie', guest.setCookie);
+    return request.figurePrincipal = { userId, guestOwner: guest?.owner, isAdmin: isAdminUser(config, session?.user) };
+  }
+  app.post('/paperbanana-api', asyncRoute(async (request, response, next) => {
+    if (request.get('x-tuyan-figure-export') !== '1') return next();
+    await exportPrincipal(request, response);
+    exportParser(request, response, error => {
+      if (error) return next(error);
+      if (!figureActions.has(request.body?.action)) return response.status(400).json({ code: 400, error: 'Export action required' });
+      next();
+    });
+  }));
   app.use(express.json({ limit: '1mb' }));
   // Enforce account access before either workspace execution or the legacy action router.
   app.use('/paperbanana-api', asyncRoute(async (request, _response, next) => {
+    if (figureActions.has(request.body?.action)) { await exportPrincipal(request, _response); return next(); }
     if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
-    if(request.body){delete request.body.plusBilling;delete request.body.plusPreset;}
+    if (request.body) {
+      delete request.body.plusBilling;
+      delete request.body.plusPreset;
+      delete request.body.credentialSource;
+    }
 
     if (request.method === 'POST' && config.requireLogin !== false && !PUBLIC_READ_ACTIONS.has(String(request.body?.action || 'health'))) {
       await requireSession(auth, request);
@@ -247,7 +310,7 @@ export function createApp({
       }
 
       const context = requestContext(request);
-      if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs'].includes(action))) {
+      if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs','decomposeImageLayers','patchSvgElements'].includes(action))) {
         const session = await auth.optionalSession(request);
         const operation = session?.user?.id ? await auth.deletionStore.get(String(session.user.id)) : null;
         if (operation) return response.status(409).json({ code: 409, error: operation.status === 'review_required' ? 'ACCOUNT_DELETION_REVIEW_REQUIRED' : 'ACCOUNT_DELETION_PROCESSING' });
@@ -317,9 +380,12 @@ export function createApp({
       ) {
         // Evidence reads verify complete OSS bytes, hashes and metadata. Allow
         // their cross-region I/O a separate budget without slowing account checks.
+        if (action === 'modelRegistry') {
+          return relayModelRegistry(request, response, registryCache, () => backend.call(request.body, context), nowSeconds);
+        }
         const evidenceRead = action === 'benchmarkModelProfile' || action === 'benchmarkCaseEvidence';
         const result = await backend.call(request.body, context, evidenceRead ? { timeoutMs: 60_000 } : undefined);
-        return action === 'modelRegistry' ? relayModelRegistry(request, response, result) : relay(response, result);
+        return relay(response, result);
       }
 
       if (action === 'benchmarkPromptSubmission') {
@@ -371,7 +437,7 @@ export function createApp({
         action === 'abortReferenceUpload' ||
         action === 'providerAccountCatalog' || action === 'universalApiCheck'
       ) {
-        const activeRoles = action==='createJob' ? workflowRequiredRoles({...request.body,outputFormat:request.body.outputFormat || request.body.output_format,referenceImageMode:'vision_model'}) : ['main','image','vision'];
+        const activeRoles = action==='createJob' ? workflowRequiredRoles(vectorRoleInput({...request.body,outputFormat:request.body.outputFormat || request.body.output_format,referenceImageMode:'vision_model'})) : ['main','image','vision'];
         // Basic-flow direct vision depends on Core's authoritative model capability.
         // Core checks the actual required roles and trusted auth header before any call.
         const td = ['tokendance', 'custom'].includes(request.body?.provider) || action === 'universalApiCheck' || Object.entries(request.body?.modelRoutes || {}).some(([role, route]) => activeRoles.includes(role) && (role !== 'vision' || request.body?.visionMode !== 'none' && !(action==='createJob' && request.body?.pipelineMode==='vanilla' && request.body?.taskName!=='plot')) && ['tokendance', 'custom'].includes(route?.accessProvider));
@@ -436,6 +502,23 @@ export function createApp({
         return relay(response, await backend.call(body, context, td ? { authUserId: principal.userId } : {}));
       }
 
+      if (figureActions.has(action)) {
+        const principal = await exportPrincipal(request, response);
+        const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+        await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
+        if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
+          if (!principal.userId) return forbidden(response);
+          if (['source','svg','pngBase64','layeredDocument','jobId','candidateId'].some(key => Object.hasOwn(body,key)) ||
+              typeof body.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(body.resultId)) return response.sendStatus(400);
+          const image = await auth.workspaceStore.result(principal.userId, body.resultId);
+          if (action==='decomposeImageLayers' && image.format!=='png') return response.sendStatus(422);
+          if (!['svg', 'png'].includes(image.format) || !image.base64) return response.sendStatus(422);
+          body.source = image.format === 'svg' ? {kind:'svg', svg:Buffer.from(image.base64, 'base64').toString('utf8')} : {kind:'png', pngBase64:image.base64};
+          delete body.resultId;
+        }
+        return relay(response, await backend.call({ action, ...body }, context, { ...jobReadOptions(principal), timeoutMs: 90000 }));
+      }
       if (action === 'journalFigureExport') {
         const principal = await writePrincipal(config, auth, request, response, nowSeconds, randomBytes);
         const result = await backend.call({action:'getJob',jobId:request.body.jobId},context,jobReadOptions(principal));
@@ -486,6 +569,9 @@ export function createApp({
   );
 
   app.use((error, _request, response, next) => {
+    // CORS can reject a figure request before its body or principal is available.
+    if (error.code === 'INVALID_ORIGIN' && /^\/paperbanana-api\/?$/i.test(_request.path))
+      return response.set('Cache-Control', 'no-store').status(403).json({ code: 403, error: 'INVALID_ORIGIN' });
     if (error?.type === 'entity.too.large') {
       return response.status(413).json({ code: 413, error: 'Request body too large' });
     }
@@ -526,21 +612,53 @@ function relay(response, result) {
   return response.status(boundedStatus(result?.status || 502)).json(result?.data || {});
 }
 
-async function relayModelRegistry(request, response, result) {
-  // Relay Core's audited absence even when catalogHealth reports empty/timeout.
-  // Only the public capability catalog uses this path. Do not compress account,
-  // credential, authorization or task responses, or cache them alongside it.
-  response.set('Cache-Control', 'no-store');
-  response.vary('Accept-Encoding');
+async function prepareRegistry(load) {
+  const result = await load();
   const data = result?.data;
   if (result?.status !== 200 || data?.code !== 0 || !data.providers
-    || typeof data.providers !== 'object' || Array.isArray(data.providers)
-    || request.acceptsEncodings('gzip', 'identity') !== 'gzip') return relay(response, result);
+    || typeof data.providers !== 'object' || Array.isArray(data.providers)) return { result };
   const json = Buffer.from(JSON.stringify(data));
-  if (json.length < 1024) return relay(response, result);
-  const compressed = await gzipAsync(json);
-  if (compressed.length >= json.length) return relay(response, result);
-  return response.status(200).type('application/json').set('Content-Encoding', 'gzip').send(compressed);
+  const gzip = json.length >= 1024 ? await gzipAsync(json) : null;
+  const etag = `W/"${createHash('sha256').update(json).digest('base64url')}"`;
+  return { json, gzip: gzip && gzip.length < json.length ? gzip : null, etag };
+}
+
+async function relayModelRegistry(request, response, cache, load, nowSeconds) {
+  response.set('Cache-Control', 'no-store');
+  response.vary('Accept-Encoding');
+  // Only known public query shapes may share entries. A targeted refresh also
+  // invalidates the aggregate catalog. Replacing the promise fences late fills.
+  const { provider, refreshCatalog } = request.body;
+  const cacheable = Object.keys(request.body).every(key => ['action','provider','refreshCatalog'].includes(key))
+    && (provider === undefined || (typeof provider === 'string' && /^[a-z][a-z0-9]{0,31}$/.test(provider)))
+    && (refreshCatalog === undefined || typeof refreshCatalog === 'boolean');
+  const key = provider ?? '';
+  if (cacheable && refreshCatalog) {
+    if (provider) { cache.delete(provider); cache.delete(''); }
+    else cache.clear();
+  }
+  let entry = cacheable && cache.get(key);
+  if (!entry || entry.expires <= nowSeconds()) {
+    entry = { pending: prepareRegistry(load), expires: nowSeconds() + 30 };
+    if (cacheable) {
+      if (cache.size >= 40 && !cache.has(key)) cache.delete(cache.keys().next().value);
+      cache.set(key, entry);
+    }
+  }
+  let prepared;
+  try { prepared = await entry.pending; }
+  catch (error) { if (cache.get(key) === entry) cache.delete(key); throw error; }
+  if (!prepared.json) {
+    if (cache.get(key) === entry) cache.delete(key);
+    return relay(response, prepared.result);
+  }
+  response.set('ETag', prepared.etag);
+  const validators = (request.get('If-None-Match') || '').split(',').map(value => value.trim().replace(/^W\//, ''));
+  if (validators.includes('*') || validators.includes(prepared.etag.slice(2))) return response.status(304).end();
+  if (prepared.gzip && request.acceptsEncodings('gzip', 'identity') === 'gzip') {
+    return response.status(200).type('application/json').set('Content-Encoding', 'gzip').send(prepared.gzip);
+  }
+  return response.status(200).type('application/json').send(prepared.json);
 }
 
 function maintenanceResponse(response, config) {

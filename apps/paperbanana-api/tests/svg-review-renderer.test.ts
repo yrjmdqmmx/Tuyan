@@ -211,6 +211,7 @@ test('a packaged runtime without fonts fails explicitly before returning a text 
   try {
     await copyFile(path.join(packageRoot, 'assets/svg-review/renderer-worker.cjs'), path.join(directory, 'renderer-worker.cjs'))
     await copyFile(path.join(packageRoot, 'assets/svg-review/wasm-memory.cjs'), path.join(directory, 'wasm-memory.cjs'))
+    await copyFile(path.join(packageRoot, 'assets/svg-review/paint-effects.cjs'), path.join(directory, 'paint-effects.cjs'))
     await symlink(path.join(packageRoot, 'node_modules'), path.join(directory, 'node_modules'))
     const message: any = await new Promise((resolve, reject) => {
       worker = new Worker(path.join(directory, 'renderer-worker.cjs'), {
@@ -273,4 +274,17 @@ test('bounded XML rejects small inputs with excessive offscreen allocation or cl
     const basic = await renderSvgForReview(canvas('<g>'.repeat(20) + '<rect width="2000" height="2000" fill-opacity="0.9"/>' + '</g>'.repeat(20)));
     assert.equal(basic.width, 2000);
   `)
+})
+
+test('bounded gradients, patterns, blur and translucent groups render together', async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><defs><linearGradient id="g"><stop stop-color="red"/></linearGradient><pattern id="p" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="3" fill="url(#g)"/></pattern><filter id="f"><feGaussianBlur stdDeviation="1"/></filter></defs><g opacity=".8"><rect width="60" height="60" fill="url(#p)" filter="url(#f)"/></g></svg>'
+  assert.equal((await renderSvgForReview(svg)).width,80)
+  await assert.rejects(renderSvgForReview(svg.replace('stdDeviation="1"','stdDeviation="70"')), /COMPOSITING/)
+})
+
+test('lightweight drop shadows render and unbounded filter settings are rejected', async () => {
+  const source = wrap('<defs><filter id="shadow"><feDropShadow dx="2" dy="2" stdDeviation="1"/></filter></defs><rect width="40" height="40" filter="url(#shadow)"/>')
+  assert.ok((await renderSvgForReview(source)).png.length)
+  await assert.rejects(renderSvgForReview(source.replace('dy="2"', 'dy="90"')), /COMPOSITING/)
+  await assert.rejects(renderSvgForReview(source.replace('filter="url(#shadow)"', 'filter="blur(80px)"')), /COMPOSITING/)
 })

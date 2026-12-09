@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isWatchaCallback, watchaAuthorizeUrl, watchaRequest } from '../lib/watcha.js';
+import { focusRefreshGate } from '../lib/focusRefresh.js';
 
 const empty = { available: false, linked: false, pending: null, hasPassword: false, emailVerified: false };
 export function useWatcha(apiBase, userId, enabled, onAuthenticated) {
@@ -8,6 +9,11 @@ export function useWatcha(apiBase, userId, enabled, onAuthenticated) {
   const [statusError, setStatusError] = useState('');
   const popup = useRef(null), sequence = useRef(0), mounted = useRef(true), callback = useRef(onAuthenticated);
   const awaitingResult = useRef(false), activeUser = useRef(userId);
+  const focusGate = useRef(/** @type {ReturnType<typeof focusRefreshGate> | null} */ (null));
+  focusGate.current ||= focusRefreshGate();
+  // Focus reads at once while an authorization or a failed read is unsettled.
+  const unsettled = useRef(false);
+  unsettled.current = Boolean(status.pending || statusError);
   activeUser.current = userId;
   callback.current = onAuthenticated;
   const refresh = useCallback(async () => {
@@ -55,7 +61,10 @@ export function useWatcha(apiBase, userId, enabled, onAuthenticated) {
     }
     const message = (event) => { if (isWatchaCallback(event, popup.current, window.location.origin)) void finish(event.data.status); };
     const timer = window.setInterval(() => { if (popup.current?.closed) void finish('closed'); }, 600);
-    const focus = () => { if (popup.current?.closed) void finish('closed'); else void refresh(); };
+    const focus = () => {
+      if (popup.current?.closed) void finish('closed');
+      else if (focusGate.current?.(Boolean(popup.current) || awaitingResult.current || unsettled.current)) void refresh();
+    };
     window.addEventListener('message', message); window.addEventListener('focus', focus);
     return () => { window.clearInterval(timer); window.removeEventListener('message', message); window.removeEventListener('focus', focus); };
   }, [refresh, enabled]);

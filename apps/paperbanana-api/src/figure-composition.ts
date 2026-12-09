@@ -1,5 +1,6 @@
 import {SaxesParser} from 'saxes'
 import {createHash} from 'node:crypto'
+import {normalizeSvgLayers} from './svg-semantic-layers.js'
 import {renderProgrammaticSvg} from './programmatic-svg.js'
 import {inspectPanelReadability} from './panel-layout.js'
 
@@ -58,7 +59,7 @@ function panelBody(svg:string,prefix:string) {
  return {body:parts.join(''),viewBox}
 }
 
-export type CompositionOptions={aspectRatio?:string;imageSize?:string;title?:string;independentScales?:boolean}
+export type CompositionOptions={aspectRatio?:string;imageSize?:string;title?:string;independentScales?:boolean;semanticLayers?:boolean}
 export function figureOutputViewport(options:CompositionOptions={}) {
  const ratio=(options.aspectRatio||'16:9').split(':').map(Number),aspect=ratio.length===2&&ratio.every(n=>n>0)?ratio[0]/ratio[1]:16/9
  const edge=options.imageSize==='4K'?4096:options.imageSize==='2K'?2048:options.imageSize==='3K'?3072:options.imageSize==='1.5K'?1536:1024
@@ -86,6 +87,6 @@ export async function composeVectorPanels(panels:VectorPanel[],options:Compositi
   return `<g data-panel="${escape(p.label)}" data-figure-type="${escape(p.typeId)}"><text x="${x}" y="${y+labelHeight*.75}" font-size="${labelHeight*.7}" font-family="Noto Sans">${escape(p.label)}${options.independentScales?' · Independent scale':''}</text><svg id="panel${i}_scope" x="${x}" y="${y+labelHeight}" width="${cellW}" height="${cellH-labelHeight}" viewBox="${parsed.viewBox}" preserveAspectRatio="xMidYMid meet">${parsed.body}</svg></g>`
  })
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>${escape(options.title||'Scientific multi-panel figure')}</title><rect width="100%" height="100%" fill="white"/>${bodies.join('')}<style>text,tspan{font-family:Noto Sans !important;}</style></svg>`
- const rendered=await renderProgrammaticSvg(svg)
+ const rendered=await renderProgrammaticSvg(options.semanticLayers?normalizeSvgLayers(svg):svg)
  return {...rendered,composition:{renderer:'independent-vector-panels-v2',layout:{svgHash:rendered.svgHash,passed:layoutChecks.every(p=>p.passed),allocation,panels:layoutChecks,limitations:['Conservative source text bounds; final raster still requires visual review.','Uniform panel scaling preserves numeric geometry; no post-validation glyph or mark relocation.']},columns,rows,sharedFont:'Noto Sans',legendPolicy:'per-panel; never merge different units or encodings',panels:panels.map(p=>({label:p.label,typeId:p.typeId,dataHash:p.dataHash,svgHash:createHash('sha256').update(p.svg).digest('hex'),review:p.review}))}}
 }

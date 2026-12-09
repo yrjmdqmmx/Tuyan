@@ -1,3 +1,9 @@
+import {readJobStream} from './job-stream.js';
+export function subscribeJobStream(apiBase, jobId, options) {
+  const base=apiBase.replace(/\/+$/, '').replace(/\/paperbanana-api$/, '');
+  return readJobStream(base+'/api/jobs/'+encodeURIComponent(jobId)+'/stream',options,normalizeJob);
+}
+
 import { fetchJson } from './client.js';
 
 const CLIENT_PLATFORM = 'web';
@@ -15,10 +21,50 @@ export async function journalFigureExportRequest(apiBase, payload) {
   return fetchJson(apiEndpoint(apiBase), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'journalFigureExport',...payload})});
 }
 
+const healthCache = new Map();
+
+function waitForHealth(pending, signal) {
+  if (!signal) return pending;
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    pending.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
 export async function fetchBackendHealth(apiBase, options = {}) {
-  const data = await fetchJson(apiEndpoint(apiBase), { signal: options.signal });
-  if (data.runtime !== 'gateway') throw new Error('当前地址不是图研认证网关');
-  return { ...data, backendMode: 'gateway' };
+  const { signal, fresh = false } = options;
+  signal?.throwIfAborted();
+  const url = apiEndpoint(apiBase);
+  const transport = globalThis.fetch;
+  const cached = healthCache.get(url);
+  if (!fresh && cached && cached.transport === transport) {
+    if (cached.value && cached.expires > Date.now()) return structuredClone(cached.value);
+    if (cached.pending && !cached.signal?.aborted) {
+      try {
+        const value = await (signal === cached.signal ? cached.pending : waitForHealth(cached.pending, signal));
+        return structuredClone(value);
+      } catch (error) {
+        // If the transport's caller cancelled, remaining callers share a new GET.
+        if (!cached.signal?.aborted || signal?.aborted) throw error;
+        return fetchBackendHealth(apiBase, options);
+      }
+    }
+  }
+  const entry = { signal, transport, pending: fetchJson(url, { signal }).then(data => {
+    if (data.runtime !== 'gateway') throw new Error('当前地址不是图研认证网关');
+    return { ...data, backendMode: 'gateway' };
+  }) };
+  if (!cached && healthCache.size >= 16) healthCache.delete(healthCache.keys().next().value);
+  healthCache.set(url, entry);
+  try {
+    const value = await entry.pending;
+    if (healthCache.get(url) === entry) healthCache.set(url, { value, transport, expires: Date.now() + 3000 });
+    return structuredClone(value);
+  } catch (error) {
+    if (healthCache.get(url) === entry) healthCache.delete(url);
+    throw error;
+  }
 }
 
 export async function createJobRequest(apiBase, health, payload) {
@@ -47,6 +93,7 @@ export async function createJobRequest(apiBase, health, payload) {
       caption: payload.caption,
       infographicCategory: payload.infographicCategory,
       generationPath: payload.generationPath,
+      vectorEngine: payload.vectorEngine,
       sourceMaterials: payload.sourceMaterials,
       materialFiles: payload.materialFiles,
       figureTypeId: payload.figureTypeId,
@@ -466,7 +513,7 @@ function toCorePipeline(mode) {
   return 'planner_critic';
 }
 
-function normalizeJob(job = {}) {
+export function normalizeJob(job = {}) {
   const rawReferenceImages = job.reference_images || job.referenceImages || [];
   const clientPlatform = normalizeClientPlatform(job.clientPlatform) || normalizeClientPlatform(job.client_platform);
   const modelRoutes = normalizeModelRoutes(job.modelRoutes ?? job.model_routes);
@@ -489,7 +536,7 @@ function normalizeJob(job = {}) {
     referenceSelection: job.referenceSelection || null,
     ...(job.generationContext ? {generationContext: job.generationContext} : {}),
     manual_reference_ids: job.manual_reference_ids || job.manualReferenceIds || [],
-    ...Object.fromEntries(['generationPath','sourceMaterials','materialFiles','materialReads','materialCleanup','taskSourceMaterial','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','figureContract','figureInputValidation'].filter(key => job[key] !== undefined).map(key => [key, job[key]])),
+    ...Object.fromEntries(['generationPath','vectorEngine','vectorEngineUsed','sourceCode','layeredDocument','sourceMaterials','materialFiles','materialReads','materialCleanup','taskSourceMaterial','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','figureContract','figureInputValidation'].filter(key => job[key] !== undefined).map(key => [key, job[key]])),
     provider: job.provider,
     modelRoutes,
     visionMode: job.visionMode || job.vision_mode || 'assist',
@@ -539,10 +586,12 @@ function normalizeJob(job = {}) {
       filename: image.filename || image.url || `${index}`,
       object_key: image.object_key || image.objectKey || '',
       url: image.url,
+      ...(image.thumbUrl ? { thumbUrl: image.thumbUrl } : {}),
       storage: image.storage || '',
       candidate_id: image.candidate_id ?? image.candidateId ?? index,
       ...((image.libraryId||image.library_id)?{library_id:image.libraryId||image.library_id}:{}),
       ...((image.storageError||image.storage_error)?{storage_error:image.storageError||image.storage_error}:{}),
+      ...Object.fromEntries(['vectorEngineUsed','sourceCode','layeredDocument'].filter(k=>image[k]!==undefined).map(k=>[k,image[k]])),
       ...(image.journalCheck ? {journalCheck:image.journalCheck} : {}),
       mime_type: image.mime_type || image.mimeType || '',
       ...(image.review ? { review: image.review } : {}),
@@ -649,6 +698,7 @@ function normalizeStageImage(image = {}) {
   return {
     filename: image.filename || image.url || '',
     url: image.url || '',
+    ...(image.thumbUrl ? { thumbUrl: image.thumbUrl } : {}),
     storage: image.storage || '',
     mime_type: image.mime_type || image.mimeType || '',
   };

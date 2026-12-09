@@ -1,3 +1,14 @@
+import {tabularPlotContext} from '../src/tabular-plot-bridge.js'
+import {vectorRoleInput,allowsNativeVector} from '../../../packages/api/src/smart-vector.js'
+import {deliverVectorCandidate,smartVectorEngine,smartAdmission,vectorResultMeta,smartPlotBody,materialPlot} from '../src/smart-vector-route.js'
+import {generateVectorDsl,isDsl,suppliedDsl} from '../src/vector-dsl-engines.js'
+import {normalizeSvgLayers} from '../src/svg-semantic-layers.js'
+import {renderProgrammaticSvg} from '../src/programmatic-svg.js'
+import { publishingJobStore } from '../src/job-stream.js'
+import {figureAction,figureMainModel} from '../src/figure-actions.js'
+import { mayReadJob } from '../src/figure-export.js'
+import type { ExportFigureRequest } from '../../../packages/types/src/index.js'
+import {createPlotRepair} from '../src/plot-code-repair.js'
 import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
 import { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
@@ -11,6 +22,7 @@ import { operationalMetrics } from '../src/operational-metrics.js'
 import { parsePngReviewDecision } from '../src/png-review.js'
 export { operationalMetrics } from '../src/operational-metrics.js'
 import { createWorkspaceJobDeletion } from '../src/workspace-task-deletion.js'
+import { signedImageUrls } from '../src/image-delivery.mjs'
 import type { createImageLibrary } from '../src/image-library.js'
 import { accountImagePrefix } from '../src/image-library.js'
 import {readOptimizationMaterials} from '../src/optimization-materials.js'
@@ -210,7 +222,8 @@ type CreateJobBody = {
   figureAnalysis?: Record<string, any>
   figureData?: Record<string, any>
   figurePanels?: Record<string, any>[]
-  generationPath?: 'model-v1'
+  generationPath?: 'model-v1' | 'smart-v2'
+  vectorEngine?: import('../../../packages/types/src/index.js').VectorEngine
   materialFiles?: Array<any>
   materialReadContext?: any
   sourceMaterials?: Array<{id:string;filename:string;format:string;size:number;text:string;status:'ready'|'partial';warnings:string[];sha256:string}>
@@ -441,9 +454,9 @@ function inactiveModelRoute(value: any, main: any): ModelRoute {
 
 export function resolveModelRouting(body: Record<string, any>, inactiveObserver = false): ModelRoutingMetadata {
   const visionMode = normalizeVisionMode(body.visionMode)
-  const requiredRoles = workflowRequiredRoles({...body, outputFormat:body.outputFormat || body.output_format, referenceImageMode:inactiveObserver?'main_model':'vision_model'})
+  const requiredRoles = workflowRequiredRoles(vectorRoleInput({...body, outputFormat:body.outputFormat || body.output_format, referenceImageMode:inactiveObserver?'main_model':'vision_model'}))
   // Legacy high-resolution plots may reach image enhancement after registry lookup.
-  if(body.generationPath!=='model-v1' && body.taskName==='plot' && !body.figureTypeId && ['1.5K','2K','3K','4K','8K'].includes(body.imageSize) && !requiredRoles.includes('image'))requiredRoles.push('image')
+  if(!body.generationPath && body.taskName==='plot' && !body.figureTypeId && ['1.5K','2K','3K','4K','8K'].includes(body.imageSize) && !requiredRoles.includes('image'))requiredRoles.push('image')
   const visionActive = requiredRoles.includes('vision') && visionMode !== 'none' && !inactiveObserver
   const imageActive = requiredRoles.includes('image')
   const isActive = (role:string)=>role==='main' || role==='image'&&imageActive || role==='vision'&&visionActive
@@ -490,7 +503,7 @@ export function resolveModelRouting(body: Record<string, any>, inactiveObserver 
     modelRoutingSource = 'legacy-derived'
   }
 
-  if (body.imageSize === '8K') {
+  if (body.imageSize === '8K' && (body.generationPath!=='smart-v2' || imageActive)) {
     if (!imageActive) throw modelRouteError('8K requires an active image route', 'IMAGE_SIZE_UNSUPPORTED')
     const editing = body.action === 'refineImage' || (body.generationPath !== 'model-v1' && body.taskName === 'plot')
     try {
@@ -551,7 +564,7 @@ function uniqueRouteRoles(roles: ModelRole[]) {
 }
 
 export function requiredCreateRouteRoles(body: Record<string, any>, maxCriticRounds: number): ModelRole[] {
-  return workflowRequiredRoles({ ...body, outputFormat: body.outputFormat || body.output_format }, maxCriticRounds)
+  return workflowRequiredRoles(vectorRoleInput({ ...body, outputFormat: body.outputFormat || body.output_format }), maxCriticRounds)
 }
 
 export function requiredRefineRouteRoles(body: Record<string, any>): ModelRole[] {
@@ -564,6 +577,9 @@ export async function requiresTokenDanceCredential(body: Record<string, any>) {r
 export async function requiresCustomCredential(body: Record<string, any>) {return requiresWorkflowCredential(body,'custom')}
 async function requiresWorkflowCredential(body: Record<string, any>, provider:string) {
   if (body.action === 'optimizeInputs') return body.mainRoute?.accessProvider === provider
+  if (body.action === 'decomposeImageLayers' && body.mode === 'ai-rgba-layers') return false
+  if (body.action === 'patchSvgElements' || body.action === 'decomposeImageLayers')
+    return (body.mainRoute || body.modelRoutes?.main)?.accessProvider === provider
   const routing = body.action==='refineImage'?resolveModelRouting(body as any):await resolveCreateModelRouting(body as any)
   const routes = routing.modelRoutes
   const image = routes.image
@@ -1141,9 +1157,11 @@ type JobStage = {
 }
 
 type RequestBody =
+  | {action:'patchSvgElements'|'decomposeImageLayers'; [key:string]:any}
+  | ({action: 'exportFigure'} & ExportFigureRequest)
   | { action: 'deleteWorkspaceJobs'; jobIds: string[] }
   | {action:'userDrawingActivity';userId?:string}
-  | {action:'imageLibraryList'|'imageLibraryStatus'|'imageLibraryRead'|'imageLibraryRemove'|'imageLibrarySave';id?:string;format?:string;base64?:string;taskId?:string}
+  | {action:'imageLibraryList'|'imageLibraryStatus'|'imageLibraryRead'|'imageLibraryRemove'|'imageLibrarySave';delivery?:'url';id?:string;format?:string;base64?:string;taskId?:string}
   | {action:'journalFigureExport';jobId:string;candidateId:number;userId?:string;clientPlatform?:ClientPlatform}
   | CreateJobBody
   | RefineImageBody
@@ -1165,7 +1183,7 @@ type RequestBody =
   | EvaluateJobBody
   | HealthBody
 
-const jobs = db.collection('paperbanana_jobs')
+const jobs = publishingJobStore(db.collection('paperbanana_jobs'))
 const feedback = db.collection('paperbanana_feedback')
 const references = db.collection('paperbanana_references')
 const accountDeletions = db.collection('paperbanana_account_deletions')
@@ -4339,7 +4357,7 @@ const identityScopedActions = new Set([
   'userDrawingActivity',
   'imageLibraryList', 'imageLibraryStatus', 'imageLibraryRead', 'imageLibraryRemove', 'imageLibrarySave',
   'getJob',
-  'journalFigureExport',
+  'journalFigureExport', 'exportFigure', 'patchSvgElements','decomposeImageLayers',
   'prepareReferenceUpload',
   'finalizeReferenceUpload',
   'abortReferenceUpload',
@@ -4415,6 +4433,14 @@ export default async function (ctx: CoreContext) {
     if (action === 'referenceLibrary') {
       return await referenceLibrary(body as ReferenceLibraryBody)
     }
+    if (['exportFigure','patchSvgElements','decomposeImageLayers'].includes(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, {
+      job: id => jobs.findOne({_id:id}), deleted: jobId => db.collection('paperbanana_task_deletions').findOne({jobId}),
+      library: imageLibraryEnabled ? imageLibrary?.read : undefined,
+      readObject: async (key, owner) => {
+        const managed = imageLibraryEnabled && owner ? await imageLibrary?.readLegacyExport(owner, key) : undefined
+        return managed?.base64 ? Buffer.from(managed.base64, 'base64') : readStoredObject(objectStorage.bucket(bucketName), key, 10*1024*1024, 'Figure export')
+      },
+    }, {fetcher:runtimeFetch,main:input=>figureMainModel(input,{normalize:normalizeModelRoute,registry:registryForModelRoute,assertAvailable:assertAuditedModelAvailable,vision:referenceModelCapability,image:imageForUnderstanding,regions:checkedModelRegions,credential:universalCredential,call:callTextModel})}))
     if (action === 'journalFigureExport') return await exportJournalFigure(body as any)
     if (action === 'getJob') {
       return await getJob((body as GetJobBody).jobId, ctx.jobReadPrincipal)
@@ -4447,7 +4473,7 @@ export default async function (ctx: CoreContext) {
       const input = body as any
       if (action === 'imageLibraryList') return ok(await imageLibrary.list(userId))
       if (action === 'imageLibraryStatus') return ok(await imageLibrary.status(userId))
-      if (action === 'imageLibraryRead') return ok(await imageLibrary.read(userId,input.id))
+      if (action === 'imageLibraryRead') return ok(await imageLibrary.read(userId,input.id,input.delivery === 'url' ? 'url' : undefined))
       if (action === 'imageLibraryRemove') return ok(await imageLibrary.remove(userId,input.id))
       if (typeof input.base64 !== 'string' || input.base64.length > 13_333_336) return fail('工作区版本超过现有 10 MB 上传上限。',413)
       return ok(await imageLibrary.save(userId,{format:input.format,bytes:Buffer.from(input.base64,'base64'),source:{taskId:input.taskId}}))
@@ -4469,7 +4495,7 @@ export default async function (ctx: CoreContext) {
     return fail(`Unknown action: ${action}`, 400)
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
-    if (String(action).startsWith('imageLibrary') && error?.status) return fail(error.message,error.status)
+    if ((['exportFigure','patchSvgElements','decomposeImageLayers'].includes(action) || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{})}
     if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
@@ -4598,9 +4624,8 @@ function newTokenDanceCatalogCache() { return createTokenDanceCatalogCache({
 }) }
 let tokenDanceCatalogCache = newTokenDanceCatalogCache()
 async function assertTokenDanceLiveModel(model: string, expectedProtocol: string) {
-  // Refresh metadata before each paid transport; catalog failures never imply a
-  // paid request was sent. Successful workflow checkpoints remain reusable.
-  const snapshot = await tokenDanceCatalogCache.get(true)
+  // Only a fresh, healthy workflow snapshot may authorize a subsequent call.
+  const snapshot = await tokenDanceCatalogCache.get(true,{reuseHealthy:Boolean(workflowExecution.getStore())})
   const reason = snapshot.state === 'unavailable' ? tokenDanceCatalogMessage(snapshot) : tokenDanceCatalogModelReason(snapshot, model, expectedProtocol)
   if (reason) {
     const error = new TokenDanceError(503, `观猹 TokenDance 模型 ${model}：${reason}本步骤尚未发送模型请求。`, 'retry_request', 10, false, 'not_sent')
@@ -4749,7 +4774,7 @@ export async function modelRegistry(body: ModelRegistryBody) {
   for (const provider of Object.keys(staticModelRegistry) as Array<Exclude<Provider, 'openrouter'>>) {
     if (!requestedProvider || requestedProvider === provider) {
       if (provider === 'tokendance') {
-        const snapshot = await tokenDanceCatalogCache.get(body.refreshCatalog === true)
+        const snapshot = await tokenDanceCatalogCache.get(false,{forceRefresh:body.refreshCatalog === true})
         const registry = publicProviderModelRegistry(staticModelRegistry[provider])
         const models = registry.models.map(model => {
           const expected = tokenDanceExecutionProtocol(model)
@@ -5366,13 +5391,18 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
       if (typeof body.requirements !== 'string' || !body.requirements.trim() || body.requirements.length > 12000) throw new Error('绘图要求须为 1～12000 字符');
       body.methodContent = body.requirements;
     }
-    body.journalProfile=admitJournal(body.journalSelection,body.outputFormat||'png',body.generationPath||'legacy',body.figureTypeId)
+    if(body.generationPath==='smart-v2' && body.materialFiles?.length) {
+      await bindAccountGeneration(body)
+      body.materialFiles=await materialFilesService.bind(body as any,body.materialFiles)
+    }
+    smartAdmission(body)
+    body.journalProfile=admitJournal(body.journalSelection,body.outputFormat||'png',body.generationPath==='smart-v2'?'model-v1':body.generationPath||'legacy',body.figureTypeId)
     body.journalSelection=body.journalProfile?.selection??null
     validateFigureExecution(body)
     validateCreateBody(body)
   } catch (error: any) {
     return {
-      ...fail(error?.message || 'Invalid createJob request', 400),
+      ...fail(error?.message || 'Invalid createJob request', Number(error?.statusCode || error?.status || 400)),
       ...(error?.businessCode ? { businessCode: error.businessCode } : {}),
     }
   }
@@ -5408,16 +5438,16 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
     manualReferenceIds: body.generationPath!=='model-v1' && hasUploadedReference ? [] : normalizeManualReferenceIds(body.manualReferenceIds || []),
   }
   const normalizedBody = toCreateExecutionBody(normalizedBodyWithSecrets)
-  if (normalizedBody.generationPath!=='model-v1' && normalizedBody.outputFormat === 'svg' && normalizedBody.taskName !== 'plot' && /recraft.*vector/i.test(normalizedBody.modelRoutes.image.modelId) && !nativeRecraftVectorRoute(normalizedBody)) return {...fail('所选 Recraft SVG 型号或渠道尚未适配；请明确选择已支持的原生矢量型号。未切换模型或忽略图片要求。',400),businessCode:'RECRAFT_CHANNEL_UNSUPPORTED',requestState:'not_sent'}
+  if (allowsNativeVector(normalizedBody) && normalizedBody.outputFormat === 'svg' && normalizedBody.taskName !== 'plot' && /recraft.*vector/i.test(normalizedBody.modelRoutes.image.modelId) && !nativeRecraftVectorRoute(normalizedBody)) return {...fail('所选 Recraft SVG 型号或渠道尚未适配；请明确选择已支持的原生矢量型号。未切换模型或忽略图片要求。',400),businessCode:'RECRAFT_CHANNEL_UNSUPPORTED',requestState:'not_sent'}
   let prevalidatedRegistries = new Map<Provider, ProviderModelRegistry>()
   const couldReachImageRoute = (
-    ((normalizedBody.outputFormat === 'png' && (normalizedBody.generationPath==='model-v1'||getFigureType(normalizedBody.figureTypeId)?.kind!=='composite') || nativeRecraftVectorRoute(normalizedBody)) && normalizedBody.taskName !== 'plot')
-    || (!normalizedBody.figureTypeId && normalizedBody.taskName === 'plot' && (['1.5K', '2K', '3K', '4K', '8K'].includes(normalizedBody.imageSize)))
+    ((normalizedBody.generationPath!=='smart-v2' && normalizedBody.outputFormat === 'png' && (normalizedBody.generationPath==='model-v1'||getFigureType(normalizedBody.figureTypeId)?.kind!=='composite') || nativeRecraftVectorRoute(normalizedBody)) && normalizedBody.taskName !== 'plot')
+    || (!normalizedBody.generationPath && !normalizedBody.figureTypeId && normalizedBody.taskName === 'plot' && (['1.5K', '2K', '3K', '4K', '8K'].includes(normalizedBody.imageSize)))
   )
   if (couldReachImageRoute) {
     const imageRoute = routing.modelRoutes.image
     try {
-      if ((normalizedBody.outputFormat === 'png' && (normalizedBody.generationPath==='model-v1'||getFigureType(normalizedBody.figureTypeId)?.kind!=='composite') || nativeRecraftVectorRoute(normalizedBody)) && normalizedBody.taskName !== 'plot') {
+      if ((normalizedBody.generationPath!=='smart-v2' && normalizedBody.outputFormat === 'png' && (normalizedBody.generationPath==='model-v1'||getFigureType(normalizedBody.figureTypeId)?.kind!=='composite') || nativeRecraftVectorRoute(normalizedBody)) && normalizedBody.taskName !== 'plot') {
         prevalidatedRegistries = await validateModelRouting(routing.modelRoutes, ['image'], prevalidatedRegistries)
       } else {
         prevalidatedRegistries.set(imageRoute.accessProvider, await registryForModelRoute(imageRoute))
@@ -5480,6 +5510,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
       }
     }
   }
+  if (body.generationPath==='smart-v2' && body.vectorEngine==='recraft' && !nativeRecraftVectorRoute(normalizedBody)) return fail('Select a supported Recraft vector model',400)
   if (nativeRecraftVectorRoute(normalizedBody)) {
     try {
       assertRecraftSvgPrompt(normalizedBody.modelRoutes.image.modelId,recraftSvgPrompt(normalizedBody,''))
@@ -5594,7 +5625,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
     infographicCategory: normalizedBody.infographicCategory,
     ...journalFields(normalizedBody),
     ...figureRequestFields(normalizedBody),
-    ...(normalizedBody.figureTypeId ? {figureContract:figureContract(normalizedBody),figureInputValidation:normalizedBody.generationPath==='model-v1'?{status:'model_materials',numericAccuracy:'requires_review'}:validateFigureRequest(normalizedBody)} : {}),
+    ...(normalizedBody.figureTypeId ? {figureContract:figureContract(normalizedBody),figureInputValidation:normalizedBody.generationPath==='model-v1'||materialPlot(normalizedBody)?{status:'model_materials',numericAccuracy:'requires_review'}:validateFigureRequest(normalizedBody)} : {}),
     mainModelName: normalizedBody.mainModelName,
     imageModelName: normalizedBody.imageModelName,
     imageRefineMode: jobBody.imageRefineMode,
@@ -5940,7 +5971,7 @@ async function getJob(jobId: string, principal?: JobReadPrincipal) {
   // calls retain the existing requireTrustedCaller boundary.
   if (principal) {
     const owner = String(job.userId || job.user_id || '').trim()
-    if (!principal.isAdmin && (!owner || owner !== principal.userId && owner !== principal.guestOwner)) return fail('Job access denied', 403)
+    if (!mayReadJob(owner, principal)) return fail('Job access denied', 403)
     if (providerWorkflow.reconcile) {
       await providerWorkflow.reconcile(jobId)
       // Bind the signed view to the same persisted owner, even if a legacy
@@ -6522,7 +6553,7 @@ async function runJob(
       const result = await atJobStage('planning', () => providerWorkflow.scope(`candidate-${i}`, () => runCandidate(jobId, i, body, routeSecrets, maxCriticRounds, referenceAnalysis, retrievalContext, referenceVisionInputs, message => appendLog(jobId, `Candidate ${i+1}: ${message}`), actualReferenceInputs)))
       const saved = await saveResult(jobId, i, result.content, result.mimeType, result.encoding)
       const journalCheck=await checkGeneratedJournalFile(body,Buffer.from(result.content,result.encoding==='base64'?'base64':'utf8'))
-      results[i] = {journalCheck,candidateId:i,...saved,objectKey:saved.objectKey || saved.filename,mimeType:result.mimeType,description:result.description,review:result.review}
+      results[i] = {...vectorResultMeta(result),journalCheck,candidateId:i,...saved,objectKey:saved.objectKey || saved.filename,mimeType:result.mimeType,description:result.description,review:result.review}
       progress[i] = {candidateId:i,status:'succeeded',review:result.review}
       await persist()
       if ('stopError' in result && result.stopError) throw result.stopError
@@ -6549,13 +6580,19 @@ async function runCandidate(
   logStage: (message: string) => Promise<void> = async () => {}, actualReferenceImages: VisionImageInput[] = referenceImages,
 ) {
   if (body.generationPath!=='model-v1' && getFigureType(body.figureTypeId)?.kind==='composite')return runCompositeCandidate(jobId,candidateId,body,routeSecrets,maxCriticRounds,referenceAnalysis,retrievalContext,referenceImages,logStage,actualReferenceImages)
-  if (body.generationPath!=='model-v1' && normalizeTaskName(body.taskName) === 'plot') return runPlotCandidate(jobId,candidateId,body,routeSecrets,maxCriticRounds,referenceAnalysis,retrievalContext,referenceImages,logStage)
+  if (body.generationPath!=='model-v1' && normalizeTaskName(body.taskName) === 'plot') return runPlotCandidate(jobId,candidateId,smartPlotBody(body),routeSecrets,maxCriticRounds,referenceAnalysis,retrievalContext,referenceImages,logStage)
+  const requestedFormat=body.outputFormat
+  if(body.generationPath==='smart-v2') body={...body,outputFormat:'svg'}
   const svgOutput = normalizeOutputFormat(body.outputFormat) === 'svg'
   const rounds = body.pipelineMode === 'vanilla' ? 0 : maxCriticRounds
   const review: CandidateReview = {limit:rounds,roundsUsed:0,mode:svgOutput?'visual_code':'visual',status:'not_requested'}
-  let description = await buildVisualDescription(jobId,candidateId,body,routeSecrets,0,referenceAnalysis,retrievalContext,referenceImages,false)
+  const directSource=body.generationPath==='smart-v2'?suppliedDsl(smartVectorEngine(body,nativeRecraftVectorRoute(body)),body.methodContent):undefined
+  let description = directSource ?? await buildVisualDescription(jobId,candidateId,body,routeSecrets,0,referenceAnalysis,retrievalContext,referenceImages,false)
   let previousReview = ''
-  if (svgOutput) return runSvgCandidate(jobId,candidateId,body,routeSecrets,rounds,description,referenceAnalysis,retrievalContext,actualReferenceImages,logStage)
+  if (svgOutput) {
+    const vector=await runSvgCandidate(jobId,candidateId,body,routeSecrets,rounds,description,referenceAnalysis,retrievalContext,actualReferenceImages,logStage)
+    return body.generationPath==='smart-v2'?deliverVectorCandidate(vector,requestedFormat,renderProgrammaticSvg):vector
+  }
   const imageRoute=modelRouteAccess(body,routeSecrets,'image')
   const wanCanvas=imageRoute.provider==='bailian'&&/^wan2\.7-image(?:-pro)?$/.test(imageRoute.model)
   if(wanCanvas)review.displayBackground='#ffffff'
@@ -6669,7 +6706,7 @@ async function runCompositeCandidate(
  for(const [panelIndex,panel] of (body.figurePanels || []).entries()) {
   const result=await providerWorkflow.scope(`panel-${panel.label}`,()=>figurePanelScope.run({id:String(panelIndex+1),label:panel.label,viewport:allocation.panels[panelIndex]},async()=>{
    const type=getFigureType(panel.figureTypeId)!,fixedChild=type.kind==='data'||isTopologyDiagram(type.id)&&!nativeRecraftVectorRoute(body)
-   const child={...body,...figureRequestFields(panel),figurePanels:undefined,taskName:type.kind==='data'?'plot':'diagram',outputFormat:'svg',numCandidates:1,
+   const child={...body,...figureRequestFields(panel),...(body.generationPath==='smart-v2'?{generationPath:body.generationPath}:{}),figurePanels:undefined,taskName:type.kind==='data'?'plot':'diagram',outputFormat:'svg',numCandidates:1,
     generationContext:undefined,methodContent:panel.methodContent || (fixedChild?body.methodContent:`${body.methodContent}\n仅绘制面板 ${panel.label}（${type.label}），不要包含其他子图。`),caption:panel.caption || body.caption,
     infographicCategory:type.label,figureSpecVersion:TAXONOMY_VERSION} as CreateExecutionBody
    validateFigureExecution(child)
@@ -6695,7 +6732,7 @@ async function runCompositeCandidate(
   const rendererScope=result.review.topology?topologyRendererContract():deterministicPlotRendererContract({...body,...panel},allocation.panels[panelIndex])||{kind:'general_svg',scope:'General/native SVG route; inspect original requirements and actual current source.'}
   panels.push({label:panel.label,typeId:panel.figureTypeId,svg:result.content,review:result.review,original:{methodology:panel.methodContent || body.methodContent,caption:panel.caption || body.caption,avoid:body.negativePrompt||'',figureData:panel.figureData,rendererScope,sourceCatalog:buildSourceCatalog(sourcePanelBody(body,panel),sourceScope(jobId,panelIndex+1))},dataHash:panel.figureData?crypto.createHash('sha256').update(JSON.stringify(panel.figureData)).digest('hex'):undefined})
  }
- const current=await composeVectorPanels(panels,{aspectRatio:body.aspectRatio,imageSize:body.imageSize,title:body.caption,independentScales:body.figureTypeId==='small_multiples'})
+ const current=await composeVectorPanels(panels,{semanticLayers:body.generationPath==='smart-v2',aspectRatio:body.aspectRatio,imageSize:body.imageSize,title:body.caption,independentScales:body.figureTypeId==='small_multiples'})
  const raster=await saveStageImage(jobId,candidateId,'composition-render',current.png.toString('base64'),'image/png','base64')
  await saveStageImage(jobId,candidateId,'composition-vector',current.svg,'image/svg+xml','utf8')
  await recordStage(jobId,{candidateId,type:'composition',title:'独立子图矢量编排',text:JSON.stringify({svgHash:current.svgHash,pngHash:current.pngHash,...current.composition}),image:raster})
@@ -6749,7 +6786,7 @@ async function runCompositeCandidate(
   }
  }
  ;review.composition=current.composition
- return {content:body.outputFormat==='svg'?current.svg:current.png.toString('base64'),encoding:body.outputFormat==='svg'?'utf8' as const:'base64' as const,mimeType:body.outputFormat==='svg'?'image/svg+xml':'image/png',description:body.caption,review}
+ return {...(body.generationPath==='smart-v2'?{vectorEngineUsed:'composition'}:{}),content:body.outputFormat==='svg'?current.svg:current.png.toString('base64'),encoding:body.outputFormat==='svg'?'utf8' as const:'base64' as const,mimeType:body.outputFormat==='svg'?'image/svg+xml':'image/png',description:body.caption,review}
 }
 
 /** Typed semantic extraction replaces the freehand-SVG call for relational diagrams.
@@ -6778,7 +6815,7 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
    }
    phase='compile'
    if(!parsed)throw new Error('DIAGRAM_TOPOLOGY_INVALID: no accepted extraction')
-   return {topology:parsed,current:await compileDiagramTopology(parsed,viewport)}
+   return {topology:parsed,current:await compileDiagramTopology(parsed,viewport,undefined,body.generationPath==='smart-v2')}
   }catch(error:any){
    if(mustStopWorkflow(error))throw error
    if(phase==='parse'&&/^(DIAGRAM_TOPOLOGY_INVALID|SOURCE_PROTOCOL_INVALID):/.test(String(error?.message||''))||phase==='compile'&&/^DIAGRAM_LAYOUT_(INVALID|UNSUPPORTED):/.test(String(error?.message||''))){
@@ -6814,7 +6851,7 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
    const role=normalizeVisionMode(body.visionMode)==='assist'?'vision':'main',input=await imageForUnderstanding(`data:image/png;base64,${current.png.toString('base64')}`,body.modelRoutes[role]),bytes=Buffer.from(await visionImageBase64(input,'topology SVG review'),'base64'),frozen={...input,url:`data:${input.mimeType};base64,${bytes.toString('base64')}`}
    entry.submittedImageHash=crypto.createHash('sha256').update(bytes).digest('hex')
    const submitted=await saveStageImage(jobId,candidateId,`svg-v${version}-review-${round}`,bytes.toString('base64'),input.mimeType,'base64')
-   const geometry=inspectTopologySvg(current.svg,topology,viewport.minFontPx),evidence={sourceCatalog,version,svgHash:current.svgHash,pngHash:current.pngHash,submittedImageHash:entry.submittedImageHash,round,referenceAnalysis,retrievalContext,topology,nodeIdentityMap:topology.nodes.map(({id,label,initialEvidence})=>({id,label,initialEvidence})),topologyHash:current.topologyHash,localGeometryCheck:geometry,layout:current.layout,actualLayout:current.layout,protocolCorrection:retryProtocol}
+   const geometry=inspectTopologySvg(current.svg,topology,viewport.minFontPx,body.generationPath==='smart-v2'),evidence={sourceCatalog,version,svgHash:current.svgHash,pngHash:current.pngHash,submittedImageHash:entry.submittedImageHash,round,referenceAnalysis,retrievalContext,topology,nodeIdentityMap:topology.nodes.map(({id,label,initialEvidence})=>({id,label,initialEvidence})),topologyHash:current.topologyHash,localGeometryCheck:geometry,layout:current.layout,actualLayout:current.layout,protocolCorrection:retryProtocol}
    let observation='',auxiliaryVisualIssues:VisualIssue[]=[]
    if(role==='vision'){
     const observer=modelRouteAccess(body,secrets,'vision')
@@ -6841,7 +6878,7 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
    if(!semantic.passed){review.note='原始需求与推断关系存在缺失、多余、方向、事件或节点问题；布局修订不能改变语义，保留当前版本和具体关系核查。';break}
    if(!rendererAudit.passed){review.note='原始用户的样式或布局要求未满足、不支持或尚不确定；保留具体审计，不以渲染器限制覆盖用户要求，也未宣称完成不可执行的修订。';break}
    if(!semantic.layoutRepair||semantic.layoutRepair===current.layout.direction){review.note='当前图仍有问题；本轮未提供可执行的新布局方向，未把未应用的建议算作修复。';break}
-   const revised=await compileDiagramTopology(topology,viewport,semantic.layoutRepair)
+   const revised=await compileDiagramTopology(topology,viewport,semantic.layoutRepair,body.generationPath==='smart-v2')
    const revisedRaster=await persist(revised,version+1);current=revised;version++;raster=revisedRaster;review.status='modified_unreviewed'
   }catch(error:any){
    if(mustStopWorkflow(error))stopError=error
@@ -6859,21 +6896,23 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
  }
  review.note=review.status==='modified_unreviewed'?'已在冻结关系上生成新布局；新版尚未复审，未追加隐藏检查调用。':review.status==='passed'?'当前版本已检查实际画面、完整代码、实际连接几何及原始关系；语义核查为模型判断。':review.note || '未评审；程序连接检查不认证文本推断正确。'
  await recordStage(jobId,{candidateId,type:'review_status',title:`SVG v${version} 交付状态`,text:review.note,image:raster})
- return {content:current.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:JSON.stringify({renderer:contract.id,actualLayout:current.layout,topologyHash:current.topologyHash,note:'Only this fixed compiler output was applied; planner and critic prose remain advisory stage records.'}),review,...(stopError?{stopError}:{})}
+ return {...(body.generationPath==='smart-v2'?{vectorEngineUsed:'elk',sourceCode:{language:'elk-json',filename:'figure.json',content:JSON.stringify(current.elkGraph,null,2)}}:{}),content:current.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:JSON.stringify({renderer:contract.id,actualLayout:current.layout,topologyHash:current.topologyHash,note:'Only this fixed compiler output was applied; planner and critic prose remain advisory stage records.'}),review,...(stopError?{stopError}:{})}
 }
 
 async function runSvgCandidate(
   jobId:string,candidateId:number,body:CreateExecutionBody,secrets:RouteSecrets,rounds:number,initialPlan:string,
   referenceAnalysis:string,retrievalContext:string,references:VisionImageInput[],logStage:(message:string)=>Promise<void>,
 ) {
-  if(body.generationPath!=='model-v1'&&isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body))return runTopologySvgCandidate(jobId,candidateId,body,secrets,rounds,initialPlan,referenceAnalysis,retrievalContext)
+  if((!body.generationPath || body.generationPath==='smart-v2' && smartVectorEngine(body,nativeRecraftVectorRoute(body))==='elk') && isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body) && !(body.generationPath==='smart-v2' && suppliedDsl('elk',body.methodContent)))return runTopologySvgCandidate(jobId,candidateId,body,secrets,rounds,initialPlan,referenceAnalysis,retrievalContext)
   const review:CandidateReview={limit:rounds,roundsUsed:0,mode:'visual_code',status:'not_requested',history:[]}
   const native = nativeRecraftVectorRoute(body)
+  const engine=smartVectorEngine(body,native)
+  let sourceCode: any, deliveredSourceCode: any
   const generator = modelRouteAccess(body,secrets,native?'image':'main')
   let plan=initialPlan, version=1, previousAssessment=''
   let stopError:any
   const render = async (svg:string, number:number) => atJobStage('rendering',async()=>{
-    try { return await measureGeneration('local:svg-render', () => renderSvgForReview(svg,{localQualityChecks:body.generationPath==='model-v1'})) }
+    try { return await measureGeneration('local:svg-render', () => isDsl(engine)?renderProgrammaticSvg(svg):renderSvgForReview(body.generationPath==='smart-v2'?normalizeSvgLayers(svg):svg,{localQualityChecks:body.generationPath==='model-v1'})) }
     catch(error:any) {
       error.name='SvgRenderValidationError';error.requestState='not_sent'
       await recordStage(jobId,{candidateId,type:'review_status',title:`SVG v${number} 渲染失败`,text:'SVG 已生成，但未通过本地格式或渲染检查；未认定为评审通过，未追加模型调用。',error:redactSecretText(error?.message || String(error),Object.values(secrets))})
@@ -6882,6 +6921,11 @@ async function runSvgCandidate(
   })
   const generate = async (nextPlan:string, previous?:Awaited<ReturnType<typeof renderSvgForReview>>, revision='') => {
     const context = workflowContext(body,nextPlan,{referenceAnalysis,retrievalContext,revisionRequirements:revision || 'Initial generation.',previousSvg:previous?.svg || ''})
+    if(isDsl(engine)) {
+      const compiled=await generateVectorDsl(engine,previous?'':body.methodContent||'',prompt=>callTextModel(generator.provider,generator.model,generator.apiKey,prompt,context,[],{region:generator.region,custom:generator.custom,bailian:generator.bailian,attempts:1}))
+      sourceCode=compiled.sourceCode
+      return compiled.svg
+    }
     return atJobStage('rendering',()=>native
       ? callRecraftSvg(generator.model,generator.apiKey,recraftSvgPrompt(body,nextPlan,revision,[retrievalContext,referenceAnalysis].filter(Boolean).join('\n')),body.aspectRatio || 'auto',references,previous ? `data:image/png;base64,${previous.png.toString('base64')}` : '')
       : callSvgModel(generator.provider,generator.model,generator.apiKey,context,generator.region,generator.custom,body.aspectRatio,generator.bailian))
@@ -6892,6 +6936,7 @@ async function runSvgCandidate(
     const evidence=JSON.stringify({version:number,svgHash:current.svgHash,pngHash:current.pngHash,width:current.width,height:current.height,renderer:current.renderer,fontInfo:current.fontInfo,codeIssues:current.codeIssues,localQuality:current.localQuality})
     await recordStage(jobId,{candidateId,type:'svg_source',title:`SVG v${number} 文件`,round:number-1,text:evidence,image:source})
     await recordStage(jobId,{candidateId,type:'render',title:`SVG v${number} 实际渲染`,round:number-1,text:evidence,image:raster})
+    deliveredSourceCode=sourceCode
     review.deliveredVersion=number; review.deliveredSvgHash=current.svgHash
     return raster
   }
@@ -6959,7 +7004,7 @@ async function runSvgCandidate(
   }
   review.note=review.status==='modified_unreviewed'?'已按本轮优化方案生成新版 SVG，尚未复审；未追加隐藏检查调用。':review.status==='passed'?'主模型已检查当前交付 SVG 的实际画面和完整代码。':review.note || '未评审。'
   await recordStage(jobId,{candidateId,type:'review_status',title:`SVG v${version} 交付状态`,text:review.note,image:raster})
-  return {content:current.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:plan,review,...(stopError?{stopError}:{})}
+  return {...(body.generationPath==='smart-v2'?{vectorEngineUsed:engine,sourceCode:deliveredSourceCode}:{}),content:current.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:plan,review,...(stopError?{stopError}:{})}
 }
 
 async function reviewWithMain(jobId:string,candidateId:number,body:CreateExecutionBody,routeSecrets:RouteSecrets,description:string,imageBase64:string,round:number,previousReview:string,extra:Record<string,any>={}) {
@@ -6990,9 +7035,18 @@ async function runPlotCandidate(
   jobId:string,candidateId:number,body:CreateExecutionBody,routeSecrets:RouteSecrets,maxCriticRounds:number,
   referenceAnalysis='',retrievalContext='',referenceImages:VisionImageInput[]=[],logStage:(message:string)=>Promise<void>=async()=>{},
 ) {
+  if(body.generationPath==='smart-v2') retrievalContext+=tabularPlotContext(body)
   let description=await buildPlotDescription(jobId,candidateId,body,routeSecrets,referenceAnalysis,retrievalContext,referenceImages)
-  let code=await generatePlotCode(body,routeSecrets,description)
-  let rendered=await renderPlotViaWorker(code,Boolean(body.figureTypeId))
+  const options = body.figureData?.options || {}
+  const renderCode = createPlotRepair(code => renderPlotViaWorker(code, Boolean(body.figureTypeId || body.generationPath==='smart-v2'), {
+    dpi: options.dpi, width_mm: options.widthMm, transparent: options.transparent,
+  }), async (source, error) => {
+    const main = modelRouteAccess(body,routeSecrets,'main')
+    return atJobStage('rendering', () => callTextModel(main.provider,main.model,main.apiKey,
+      'Fix the plotting error. Preserve the input data and figure intent. Return only the complete Python source.',
+      JSON.stringify({error,source}), [], {region:main.region,custom:main.custom,bailian:main.bailian,attempts:1}))
+  }, () => !body.figureTypeId && !workflowExecution.getStore()?.fatal)
+  let {code, rendered} = await renderCode(await generatePlotCode(body,routeSecrets,description))
   let image=rendered.base64?await saveStageImage(jobId,candidateId,'plot-render-0',rendered.base64,'image/png','base64'):null
   await recordStage(jobId,{candidateId,type:'render',title:'统计图初次渲染',text:code,image,error:rendered.error})
   const review:CandidateReview={limit:maxCriticRounds,roundsUsed:0,mode:'visual',status:'not_requested'}
@@ -7038,7 +7092,7 @@ async function runPlotCandidate(
     if(body.figureTypeId && revisedCode===code){review.status='issues_found';review.note='本轮建议未改变可执行绘图参数；保留原图和具体意见，未重绘相同数据图，未宣称改色、改方向或其他未应用建议已执行。';break}
     code=revisedCode
     plotVersion++
-    rendered=await renderPlotViaWorker(code,Boolean(body.figureTypeId))
+    ;({code,rendered}=await renderCode(code))
     image=rendered.base64?await saveStageImage(jobId,candidateId,`plot-render-${round}`,rendered.base64,'image/png','base64'):null
     await recordStage(jobId,{candidateId,type:'render',title:`统计图按修订方案重渲染（第${round}轮）`,round,text:code,image,error:rendered.error})
     if(rendered.base64){lastGood=rendered.base64;lastGoodRender=rendered;lastGoodDescription=description;lastGoodCode=code;lastGoodVersion=plotVersion;review.status='modified_unreviewed'}
@@ -7055,7 +7109,7 @@ async function runPlotCandidate(
   }
   if(!lastGood)throw new Error(`Plot generation failed: ${rendered.error || 'no worker image'}`)
   let base64=lastGood
-  if(!body.figureTypeId && !workflowExecution.getStore()?.fatal && ['1.5K','2K','3K','4K','8K'].includes(body.imageSize || '') && body.imageRefineMode==='direct-edit') {
+  if(body.generationPath!=='smart-v2' && !body.figureTypeId && !workflowExecution.getStore()?.fatal && ['1.5K','2K','3K','4K','8K'].includes(body.imageSize || '') && body.imageRefineMode==='direct-edit') {
     base64=await enhanceCandidateToResolution(jobId,candidateId,body,routeSecrets,base64,lastGoodDescription,body.imageSize!,logStage)
     if(base64!==lastGood && review.roundsUsed)review.status='modified_unreviewed'
   }
@@ -7063,13 +7117,15 @@ async function runPlotCandidate(
   if(numericAudit)review.dataValidation={...numericAudit,pngHash:crypto.createHash('sha256').update(Buffer.from(base64,'base64')).digest('hex'),renderSucceeded:true,program:lastGoodRender.validation,svgHash:lastGoodRender.svg?crypto.createHash('sha256').update(lastGoodRender.svg).digest('hex'):undefined}
   if(rendererContract){review.deliveredVersion=lastGoodVersion;review.deliveredSvgHash=review.dataValidation?.svgHash;review.deliveredPngHash=review.dataValidation?.pngHash}
   if(rendererContract)lastGoodDescription=JSON.stringify({renderer:rendererContract.id,figureTypeId:body.figureTypeId,appliedPlotStyle:deterministicPlotStyle(body,lastGoodDescription,figurePanelScope.getStore()?.viewport),codeHash:crypto.createHash('sha256').update(lastGoodCode.trim()).digest('hex'),note:'Only supported code parameters were applied; planner and critic styling prose remain advisory stage records.'})
-  if(body.figureTypeId && body.outputFormat==='svg') {
+  const smartMeta=body.generationPath==='smart-v2'?{vectorEngineUsed:'plot',sourceCode:{language:'python',content:lastGoodCode,filename:'figure.py'}}:{}
+  if ((body.figureTypeId || body.generationPath==='smart-v2') && body.outputFormat==='svg') {
     if(!lastGoodRender.svg)throw new Error('FIGURE_VECTOR_OUTPUT_MISSING: worker did not return the requested vector SVG')
     await saveStageImage(jobId,candidateId,'plot-vector-final',lastGoodRender.svg,'image/svg+xml','utf8')
-    return {content:lastGoodRender.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:lastGoodDescription,review}
+    return {...smartMeta,content:lastGoodRender.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:lastGoodDescription,review}
   }
   await recordStage(jobId,{candidateId,type:'review_status',title:'评审状态',text:review.note})
-  return {content:base64,encoding:'base64' as const,mimeType:'image/png',description:lastGoodDescription,review}
+  if(body.generationPath==='smart-v2'&&lastGoodRender.svg) await recordStage(jobId,{candidateId,type:'svg_source',title:'统计图矢量文件',image:await saveStageImage(jobId,candidateId,'plot-vector-final',lastGoodRender.svg,'image/svg+xml','utf8')})
+  return {...smartMeta,content:base64,encoding:'base64' as const,mimeType:'image/png',description:lastGoodDescription,review}
 }
 
 // Plot-only enhancement uses the current PNG and the complete main-model plan.
@@ -7184,7 +7240,7 @@ async function generatePlotCode(body: CreateExecutionBody, routeSecrets: RouteSe
     return code
   }
   const mainRoute = modelRouteAccess(body, routeSecrets, 'main')
-  const raw = await atJobStage('rendering', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, plotVisualizerSystemPrompt(), plotVisualizerUserPrompt(description, body.negativePrompt)+'\n'+workflowContext(body,description), [], { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
+  const raw = await atJobStage('rendering', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, plotVisualizerSystemPrompt(), plotVisualizerUserPrompt(description, body.negativePrompt)+'\n'+workflowContext(body,description)+(body.generationPath==='smart-v2'?tabularPlotContext(body):''), [], { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
   return extractPythonCode(raw)
 }
 
@@ -7198,7 +7254,7 @@ function extractPythonCode(raw: string) {
 
 // POST the matplotlib code to the external plot-worker, which executes it in a
 // sandbox and returns a base64 PNG of the produced figure.
-async function renderPlotViaWorker(code: string, vectorOutput=false): Promise<{ base64: string; error: string; svg?:string; validation?:any }> {
+async function renderPlotViaWorker(code: string, vectorOutput=false, renderOptions: Record<string,unknown>={}): Promise<{ base64: string; error: string; svg?:string; validation?:any }> {
   const workerUrl = String(process.env.PLOT_WORKER_URL || '').trim()
   if (!workerUrl) {
     throw new Error('Plot rendering is not configured: PLOT_WORKER_URL is unset')
@@ -7214,7 +7270,7 @@ async function renderPlotViaWorker(code: string, vectorOutput=false): Promise<{ 
     response = await runtimeFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, token: process.env.PLOT_WORKER_TOKEN || '', vector_output:vectorOutput }),
+      body: JSON.stringify({ code, token: process.env.PLOT_WORKER_TOKEN || '', vector_output:vectorOutput, ...renderOptions }),
       signal: AbortSignal.timeout(28000),
     })
   } catch (error: any) {
@@ -7281,7 +7337,7 @@ async function buildVisualDescription(
   const infographicCategory = limitText(body.infographicCategory, 80)
   const mainRoute = modelRouteAccess(body, routeSecrets, 'main')
   const hasReferenceImages = referenceImages.length > 0
-  const contract=body.generationPath!=='model-v1'&&body.outputFormat==='svg'&&isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body)?topologyRendererContract():null
+  const contract=(!body.generationPath || body.generationPath==='smart-v2' && smartVectorEngine(body,nativeRecraftVectorRoute(body))==='elk')&&body.outputFormat==='svg'&&isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body)?topologyRendererContract():null
   let planningConstraint=''
   try {planningConstraint=pngPlanningConstraint(body,{referenceAnalysis,retrievalContext})}
   catch(error:any){throw new ReferenceUploadValidationError(error.message)}
@@ -8227,7 +8283,7 @@ async function callAnthropicMessages(
 }
 
 function nativeRecraftVectorRoute(body: Record<string, any>): boolean {
-  if(body.generationPath==='model-v1')return false
+  if(!allowsNativeVector(body))return false
   return body.modelRoutes?.image?.accessProvider === 'recraft'
     && staticModelRegistry.recraft.models.some((model) => model.id === body.modelRoutes.image.modelId && model.selectable && model.capabilities.outputFormats?.includes('svg'))
 }
@@ -9662,8 +9718,7 @@ export async function saveResult(
     if (userId) {
       const saved = await imageLibrary.save(userId,{format:mimeType==='image/png'?'png':'svg',bytes:buffer,source:{jobId,candidateId}})
       await assertJobOwnerAcceptingWork(jobId)
-      const row = saved.status === 'saved' ? await imageLibrary.get(userId,saved.id) : null
-      return imageLibrary.projection(userId,{storage:'library',libraryId:saved.id,filename:`${saved.id}.${saved.format}`,objectKey:row?.objectKey||'',mimeType})
+      return imageLibrary.projection(userId,{storage:'library',libraryId:saved.id,filename:`${saved.id}.${saved.format}`,objectKey:'',mimeType})
     }
   }
   try {
@@ -11398,10 +11453,10 @@ function randomId() {
 }
 
 function validateSourceMaterials(body:CreateJobBody) {
-  if(body.generationPath!==undefined&&body.generationPath!=='model-v1')throw new Error('Unsupported generationPath')
-  if(body.materialFiles!==undefined&&(body.generationPath!=='model-v1'||!Array.isArray(body.materialFiles)||body.materialFiles.length+(body.referenceImages?.length||0)>10||body.materialFiles.some(m=>!m||typeof m.id!=='string')))materialError('原文件引用无效。')
+  if(body.generationPath!==undefined&&!['model-v1','smart-v2'].includes(body.generationPath))throw new Error('Unsupported generationPath')
+  if(body.materialFiles!==undefined&&(!body.generationPath||!Array.isArray(body.materialFiles)||body.materialFiles.length+(body.referenceImages?.length||0)>10||body.materialFiles.some(m=>!m||typeof m.id!=='string')))materialError('原文件引用无效。')
   if(body.sourceMaterials===undefined)return
-  if(body.generationPath!=='model-v1'||!Array.isArray(body.sourceMaterials)||body.sourceMaterials.length>8)throw new Error('文件材料最多 8 份，需使用新版材料流程。')
+  if(!body.generationPath||!Array.isArray(body.sourceMaterials)||body.sourceMaterials.length>8)throw new Error('文件材料最多 8 份，需使用新版材料流程。')
   const ids=new Set<string>();let total=0
   for(const m of body.sourceMaterials){
     if(!m||typeof m.id!=='string'||ids.has(m.id)||m.id.length>100||typeof m.filename!=='string'||m.filename.length>240||!['txt','md','csv','tsv','json','xlsx','docx','pdf'].includes(m.format)||!Number.isInteger(m.size)||m.size<=0||m.size>10*1024*1024||!['ready','partial'].includes(m.status)||!Array.isArray(m.warnings)||m.warnings.length>30||m.warnings.some(w=>typeof w!=='string'||w.length>1000)||typeof m.text!=='string'||!m.text.trim()||m.text.length>60000||!/^[a-f0-9]{64}$/.test(m.sha256))throw new Error('文件解析记录不完整或超限，请移除后重新上传。')
@@ -11419,7 +11474,7 @@ function validateCreateBody(body: CreateJobBody) {
   if (body.imageSize !== undefined && !canonicalImageResolutions.includes(body.imageSize as ImageResolution)) throw new Error('Invalid imageSize. Must be 512, 1K, 1.5K, 2K, 3K, 4K, 8K, or auto.')
   if (body.taskName && !['diagram', 'plot'].includes(body.taskName)) throw new Error('Invalid taskName. Must be diagram or plot.')
   validateSourceMaterials(body)
-  const hasMaterials=body.generationPath==='model-v1'&&Boolean(body.materialFiles?.length||body.sourceMaterials?.length||body.referenceImages?.length)
+  const hasMaterials=Boolean(body.generationPath)&&Boolean(body.materialFiles?.length||body.sourceMaterials?.length||body.referenceImages?.length)
   if (body.requirements === undefined && !hasMaterials && (!body.methodContent || body.methodContent.trim().length < 20)) throw new Error('methodContent is too short')
   if ((body.methodContent||'').trim().length > 12000) throw new Error('methodContent exceeds 12000 characters')
   if (body.requirements === undefined && !hasMaterials && (!body.caption || body.caption.trim().length < 3)) throw new Error('caption is required')
@@ -11428,7 +11483,7 @@ function validateCreateBody(body: CreateJobBody) {
   const requestedFormat = body.outputFormat || body.output_format
   if (requestedFormat && !['png', 'svg'].includes(requestedFormat)) throw new Error('Invalid outputFormat')
   if (!body.modelRoutes && !body.mainModelName) throw new Error('mainModelName is required')
-  if (!body.modelRoutes && !body.imageModelName && workflowRequiredRoles({...body,outputFormat:requestedFormat}).includes('image')) throw new Error('imageModelName is required')
+  if (!body.modelRoutes && !body.imageModelName && workflowRequiredRoles(vectorRoleInput({...body,outputFormat:requestedFormat})).includes('image')) throw new Error('imageModelName is required')
   if (body.referenceImageMode && !['auto', 'main_model', 'vision_model'].includes(body.referenceImageMode)) throw new Error('Invalid referenceImageMode')
   if (body.retrievalSetting && !allowedRetrievalSettings.has(body.retrievalSetting)) throw new Error('Invalid retrievalSetting')
   if (body.retrievalSetting === 'manual' && !normalizeManualReferenceIds(body.manualReferenceIds || []).length) {
@@ -11485,6 +11540,7 @@ async function publicJob(job: any) {
       }
     : {}
   return {
+    ...vectorResultMeta(job),...vectorResultMeta(job.resultImages?.[0]),
     recovery: job.recovery || null,
     providerCalls: job.providerCalls || [],
     ...(job.plusBilling?{plusUsage:await providerWorkflow.billingSummary?.(job._id,String(job.userId))}:{}),
@@ -11537,7 +11593,7 @@ async function publicJob(job: any) {
     manualReferenceIds: job.manualReferenceIds || [],
     retrievedReferenceIds: job.retrievedReferenceIds || [],
     retrievedReferences: await refreshRetrievedReferenceUrls(job.retrievedReferences || []),
-    stages: redactMediaValue(await refreshStageImages(job.stages || [])),
+    stages: redactMediaValue(await refreshStageImages(job.stages || [], String(job.userId || job.user_id || ''))),
     criticMode: job.criticMode || '',
     aspectRatio: job.aspectRatio,
     imageSize: job.imageSize || '',
@@ -11590,18 +11646,18 @@ function deriveHistoricalModelRoutes(job: any): ModelRoutes | null {
   }
 }
 
-async function refreshStageImages(stages: any[]) {
+async function refreshStageImages(stages: any[], userId: string) {
   if (!stages.length) return []
   return await Promise.all(stages.map(async (stage) => {
     if (!stage?.image) return stage
-    const refreshed = await refreshStoredImageUrls([stage.image])
+    const refreshed = await refreshStoredImageUrls([stage.image], userId)
     return { ...stage, image: refreshed[0] || stage.image }
   }))
 }
 
 async function refreshReferenceImageUrls(images: any[]) {
   if (!images.length) return []
-  const refreshed = await refreshStoredImageUrls(images)
+  const refreshed = await refreshStoredImageUrls(images, '', false)
   const bucket = objectStorage.bucket(bucketName)
   return await Promise.all(refreshed.map(async (image) => {
     let analysisUrl = image.analysisUrl || ''
@@ -11639,19 +11695,25 @@ async function refreshRetrievedReferenceUrls(references: any[]) {
   }))
 }
 
-async function refreshStoredImageUrls(images: any[], userId = '') {
+async function refreshStoredImageUrls(images: any[], userId = '', thumbnails = true) {
   if (!images.length) return []
   const bucket = objectStorage.bucket(bucketName)
-  return await Promise.all(images.map(async (image) => {
-    if (image.libraryId && imageLibrary) return userId ? imageLibrary.projection(userId,image) : {...image,url:'',storageError:'图片需要账号验证'}
+  return await Promise.all(images.map(async ({ thumbUrl: _staleThumbnail, ...image }) => {
+    const libraryId = image.libraryId || image.library_id
+    if (libraryId) {
+      if (!imageLibrary || !userId) return { ...image, url:'', storageError:'图片需要账号验证' }
+      return imageLibrary.projection(userId, { ...image, libraryId })
+    }
     if(imageLibraryEnabled&&imageLibrary&&userId){const projected=await imageLibrary.projection(userId,image);if(projected.storageError&&projected.url==='')return projected}
-    const objectKey = image?.objectKey || (image?.storage === 'bucket' ? image?.filename : '')
+    const objectKey = image.objectKey || (image.storage === 'bucket' ? image.filename : '')
     if (!objectKey || String(image.url || '').startsWith('data:')) return image
     try {
       return {
         ...image,
         objectKey,
-        url: await bucket.getDownloadUrl(objectKey, 3600 * 24 * 7),
+        ...(thumbnails
+          ? await signedImageUrls(bucket, objectKey, 3600 * 24 * 7, image.mimeType || image.mime_type)
+          : { url: await bucket.getDownloadUrl(objectKey, 3600 * 24 * 7) }),
       }
     } catch {
       return image

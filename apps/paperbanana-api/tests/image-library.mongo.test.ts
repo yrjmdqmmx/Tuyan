@@ -43,6 +43,39 @@ test('image lifecycle on real isolated Mongo transactions and filesystem objects
   const save=(user:string,size:number,seed:number,jobId='job')=>library.save(user,{format:'png',bytes:bytes(size,seed),source:{jobId,candidateId:0}})
   try{
     await library.ensureIndexes()
+    await t.test('reads preserve the owner fence and reject deletion during storage I/O', async () => {
+      const user = 'read-fence'
+      const image = await save(user, 1024, 35)
+      const owner = db.collection('paperbanana_image_owners')
+      const version = (await owner.findOne({userId:user}))!.version
+      const readOnly = createImageLibrary({ db, now:()=>new Date(time), bucket:()=>bucket,
+        transaction:()=>{ throw Error('unexpected read transaction') } })
+      await readOnly.status(user)
+      await readOnly.list(user)
+      await readOnly.get(user, image.id)
+      const inline = await readOnly.read(user, image.id, 'url')
+      assert.equal(inline.delivery, 'inline')
+      assert.equal(inline.base64, bytes(1024,35).toString('base64'))
+      const calls: any[] = []
+      const storage = { ...bucket, supportsSignedDownloads:true, async getDownloadUrl(key:string, ttl:number, opts:any) {
+        calls.push({key,ttl,opts})
+        return opts ? 'https://signed.invalid/thumbnail' : 'https://signed.invalid/original'
+      }, readFile(){throw Error('unexpected byte read')} }
+      const direct = createImageLibrary({ db, now:()=>new Date(time), bucket:()=>storage,
+        transaction:()=>{ throw Error('unexpected read transaction') } })
+      const signed = await direct.read(user, image.id, 'url')
+      assert.deepEqual(signed, {delivery:'url',format:'png',size:1024,url:'https://signed.invalid/original',
+        thumbUrl:'https://signed.invalid/thumbnail', expiresAt:new Date(time+300_000).toISOString()})
+      assert.ok(calls.every(call=>call.ttl===300))
+      const projected = await direct.projection(user, {libraryId:image.id})
+      assert.equal(projected.thumbUrl, signed.thumbUrl)
+      await assert.rejects(direct.read('other-reader', image.id, 'url'), {status:404})
+      assert.equal((await owner.findOne({userId:user}))!.version, version)
+      const duringRead = createImageLibrary({db, now:()=>new Date(time), bucket:()=>({...bucket,
+        async readFile(key:string) { const data=await bucket.readFile(key); await library.remove(user,image.id); return data }
+      })})
+      await assert.rejects(duringRead.read(user,image.id), {status:410})
+    })
     await t.test('history migration resumes, deduplicates, preserves unknown time and never evicts held images',async()=>{
       const content=bytes(1024,131),userId='historical-owner',job={_id:'historical-job',userId,status:'succeeded',body:'must remain',resultImages:[{candidateId:0,objectKey:'historical-job/candidate-0.png',mimeType:'image/png'}]}
       await db.collection('user').insertOne({_id:userId} as any)

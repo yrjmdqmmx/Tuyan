@@ -8,9 +8,12 @@ import {useEffect,useRef,useState} from 'react';
 import useBackendHealth from '../hooks/useBackendHealth.js';
 import {API_BASE_DEFAULT} from '../config.js';
 import {workspaceResultDataUrl,workspaceAccountResultDataUrl} from './workspaceResultAsset.js';
-import {buildWorkspaceRequest,startWorkspaceRun,recoverWorkspaceRun,pollWorkspaceRun,workspaceExecutionIssue} from './workspaceExecution.js';
-import {currentTask,currentDraft,workspaceReducer,uid} from './workspaceState.js';
+import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
+import {currentTask,currentDraft,workspaceReducer,uid,locateVersion} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
+const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
+// A dropped stream is retried at most this many times per run, after a pause.
+const STREAM_ATTEMPTS=3,STREAM_RETRY_MS=30000;
 function reviewSummary(review,simulation){
   if(simulation)return '本地模拟 · 未执行模型评审';
   if(typeof review==='string')return review.slice(0,1000);
@@ -24,15 +27,86 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   const plusRequest=createPlusClient(base,userId);
   const [waitingForConnection,setWaitingForConnection]=useState(false);
   const [progressByRunId,setProgressByRunId]=useState({});
-  const live=useRef(true),submitting=useRef(new Set()),polling=useRef(false);
+  const live=useRef(true),submitting=useRef(new Set()),polling=useRef(false),pollAgain=useRef(false);
+  // Live job events per run: {controller, open, done, attempts, retryAt}. Only
+  // the selected task's active run streams; everything else keeps polling.
+  const streams=useRef(new Map());
   useEffect(()=>{live.current=true;return()=>{live.current=false;plusAnswer.current?.(false);plusAnswer.current=null;};},[base]);
+  function closeStream(runId){const entry=streams.current.get(runId);entry?.controller.abort();streams.current.delete(runId);}
+  function pruneStreams(){
+    const s=stateRef.current;
+    for(const runId of [...streams.current.keys()]){
+      const t=s?.tasks.find(task=>task.activeRunId===runId);
+      if(!t||t.deleted||t.syncConflict||t.id!==s.selectedTaskId)closeStream(runId);
+    }
+  }
+  const streamable=(t,run,plus)=>{
+    if(plus||run.history||run.execution.simulation||t.id!==stateRef.current?.selectedTaskId)return false;
+    const entry=streams.current.get(run.id);
+    return !entry||!entry.open&&!entry.done&&entry.attempts<STREAM_ATTEMPTS&&Date.now()>=(entry.retryAt||0);
+  };
+  // One job snapshot applied to the task, from polling or from the event stream.
+  async function applyJob(t,run,job,executor){
+    if(!live.current||stateRef.current.tasks.find(task=>task.id===t.id)?.activeRunId!==run.id)return;
+    setProgressByRunId(current=>({...current,[run.id]:generationProgressSnapshot(job,{taskId:t.id,runId:run.id,base})}));
+    if(run.history){sync.setState(current=>mergeAccountHistory(current,[historyJob(job,run.history.source,userId)]));return;}
+    for(const [i,image]of(job.result_images||[]).entries()){const format=image.mime_type==='image/svg+xml'||/\.svg(?:$|\?)/i.test(image.filename)?'svg':'png';if(format!==run.path)throw Error('返回格式与此执行不一致，未替换已有版本。');if(!image.url&&!image.storage_error)continue;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${run.id}:${image.candidate_id}:${image.filename}`));const versionId=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');if(!live.current)return;
+      // Live events repeat earlier results; skip the download for a version already shown.
+      const task=stateRef.current.tasks.find(task=>task.id===t.id);if(task&&locateVersion(task,versionId))continue;
+      const candidate=Number(image.candidate_id);
+      dispatch({type:'RESULT',taskId:t.id,runId:run.id,candidateId:`${run.id}-${image.candidate_id}`,label:String.fromCharCode(65+i),version:{id:versionId,format,url:image.storage_error?'':image.library_id?await workspaceAccountResultDataUrl(image.library_id,format,base,userId):await workspaceResultDataUrl(image.url,format,base),...(image.library_id?{resultId:image.library_id}:{}),...(image.storage_error?{loadError:image.storage_error}:{}),review:reviewSummary(image.review,run.execution.simulation),...(Number.isSafeInteger(candidate)&&candidate>=0?{jobCandidateId:candidate}:{}),...executor.vectorResultFields(image)}});}
+    if(terminal.includes(job.status))dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:['failed','cancelled'].includes(job.status)?job.error||'执行未完成，已有结果及要求保留。':''});
+    else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:`${run.execution.simulation?'本地模拟 · ':''}${workspaceProgress(job)}`});
+  }
+  function reportFailure(t,run,e){setProgressByRunId(current=>current[run.id]?{...current,[run.id]:{...current[run.id],refreshFailed:true}}:current);dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:e.message+'；保留当前执行并稍后查询。'});}
+  // Server-sent snapshots replace the 5 s poll while the stream is healthy. Any
+  // disconnect, non-SSE response or early end falls back to polling at once.
+  function openStream(t,run,jobId,executor){
+    const previous=streams.current.get(run.id),controller=new AbortController();
+    const entry={controller,open:true,done:false,attempts:(previous?.attempts||0)+1,retryAt:0};
+    streams.current.set(run.id,entry);
+    let reconciled=false,terminalFailed=false;
+    const apply=async job=>{
+      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry||reconciled)return;
+      try{
+        // SSE bypasses Gateway's workspaceExecutionMiddleware, so reconcile any
+        // terminal snapshot through pollWorkspaceRun before finishing the run.
+        if(terminal.includes(job?.status)){
+          const resolved=await executor.pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,jobId);
+          if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
+          if(!resolved)throw Error('执行状态暂时无法确认');
+          await applyJob(t,run,resolved,executor);
+          reconciled=terminal.includes(resolved?.status);
+          return;
+        }
+        await applyJob(t,run,job,executor);
+      }catch(e){
+        if(live.current&&!controller.signal.aborted)reportFailure(t,run,e);
+        if(terminal.includes(job?.status)){terminalFailed=true;throw e;}
+      }
+    };
+    executor.streamWorkspaceRun(base,userId,jobId,{onSnapshot:apply,onUpdate:apply,onStage:apply,onDone:apply,signal:controller.signal}).then(()=>{
+      entry.open=false;
+      if(reconciled){entry.done=true;return;}
+      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
+      entry.retryAt=Date.now()+STREAM_RETRY_MS;
+      if(polling.current)pollAgain.current=true;else void refreshRef.current();
+    },()=>{
+      entry.open=false;
+      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
+      entry.retryAt=Date.now()+STREAM_RETRY_MS;
+      if(!terminalFailed){if(polling.current)pollAgain.current=true;else void refreshRef.current();}
+    });
+  }
   async function refresh(){
     if(polling.current||!live.current||!stateRef.current||!userId)return;
     polling.current=true;
     const activeIds=new Set(stateRef.current.tasks.map(t=>t.activeRunId).filter(Boolean));
     setProgressByRunId(current=>Object.fromEntries(Object.entries(current).filter(([id])=>activeIds.has(id))));
-    try{for(const t of stateRef.current.tasks){const run=t.runs.find(r=>r.id===t.activeRunId&&r.execution);if(t.deleted||t.syncConflict||!run||submitting.current.has(run.id))continue;
+    pruneStreams();
+    try{for(const t of stateRef.current.tasks){const run=t.runs.find(r=>r.id===t.activeRunId&&r.execution);if(t.deleted||t.syncConflict||!run||submitting.current.has(run.id)||streams.current.get(run.id)?.open)continue;
       try{
+        const executor=await loadWorkspaceExecution(),{recoverWorkspaceRun,pollWorkspaceRun}=executor;if(!live.current)return;
         const plus=run.execution.billing==='plus';
         let job,remote;
         if(plus){const result=await plusRequest('/jobs/'+encodeURIComponent(run.id));remote=result.operation;job=result.job;
@@ -42,18 +116,19 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         if(!live.current)return;
         if(!remote?.jobId){if(remote?.status==='failed')dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'执行未获接收，原要求已保留。'});else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:'正在核对提交状态；不会重复发送。'});continue;}
         dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,execution:{jobId:remote.jobId}});dispatch({type:'ACCEPT',taskId:t.id,runId:run.id});
+        if(streamable(t,run,plus)){openStream(t,run,remote.jobId,executor);continue;}
         if(!plus)job=await pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,remote.jobId);if(!live.current||!job)return;
-        if(stateRef.current.tasks.find(task=>task.id===t.id)?.activeRunId!==run.id)continue;
-        setProgressByRunId(current=>({...current,[run.id]:generationProgressSnapshot(job,{taskId:t.id,runId:run.id,base})}));
-        if(run.history){sync.setState(current=>mergeAccountHistory(current,[historyJob(job,run.history.source,userId)]));continue;}
-        for(const [i,image]of(job.result_images||[]).entries()){const format=image.mime_type==='image/svg+xml'||/\.svg(?:$|\?)/i.test(image.filename)?'svg':'png';if(format!==run.path)throw Error('返回格式与此执行不一致，未替换已有版本。');if(!image.url&&!image.storage_error)continue;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${run.id}:${image.candidate_id}:${image.filename}`));const versionId=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');if(!live.current)return;dispatch({type:'RESULT',taskId:t.id,runId:run.id,candidateId:`${run.id}-${image.candidate_id}`,label:String.fromCharCode(65+i),version:{id:versionId,format,url:image.storage_error?'':image.library_id?await workspaceAccountResultDataUrl(image.library_id,format,base,userId):await workspaceResultDataUrl(image.url,format,base),...(image.library_id?{resultId:image.library_id}:{}),...(image.storage_error?{loadError:image.storage_error}:{}),review:reviewSummary(image.review,run.execution.simulation)}});}
-        if(terminal.includes(job.status))dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:['failed','cancelled'].includes(job.status)?job.error||'执行未完成，已有结果及要求保留。':''});
-        else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:`${run.execution.simulation?'本地模拟 · ':''}${workspaceProgress(job)}`});
-      }catch(e){if(live.current){setProgressByRunId(current=>current[run.id]?{...current,[run.id]:{...current[run.id],refreshFailed:true}}:current);dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:e.message+'；保留当前执行并稍后查询。'});}}}
-    }finally{polling.current=false;}
+        await applyJob(t,run,job,executor);
+      }catch(e){if(live.current)reportFailure(t,run,e);}}
+    }finally{polling.current=false;if(pollAgain.current&&live.current){pollAgain.current=false;void refreshRef.current();}}
   }
   const refreshRef=useRef(refresh);refreshRef.current=refresh;
   useEffect(()=>{const tick=()=>void refreshRef.current();tick();const timer=setInterval(tick,5000);const visible=()=>{if(document.visibilityState==='visible')tick();};window.addEventListener('online',tick);document.addEventListener('visibilitychange',visible);window.addEventListener('pageshow',tick);return()=>{clearInterval(timer);window.removeEventListener('online',tick);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',tick);};},[userId]);
+  // Switching account, gateway or unmounting releases every open stream.
+  useEffect(()=>()=>{for(const runId of [...streams.current.keys()])closeStream(runId);},[userId,base]);
+  // Switching task releases the previous stream and lets the newly selected run stream.
+  const selectedTaskId=stateRef.current?.selectedTaskId;
+  useEffect(()=>{if(!selectedTaskId)return;pruneStreams();const t=stateRef.current?.tasks.find(task=>task.id===selectedTaskId);if(t?.activeRunId&&!streams.current.has(t.activeRunId))void refreshRef.current();},[selectedTaskId]);
   async function submit(){
     if(submitting.current.size)return;setError('');if(!userId){setError('请先登录图研，任务执行需要账号归属。草稿已保留。');return;}
     if(!health){setWaitingForConnection(true);void retryHealth();return;}
@@ -61,6 +136,9 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     const draft=currentDraft(stateRef.current);
     const plus=Boolean(draft.settings[draft.mode].plusMode);
     if(plus&&import.meta.env.VITE_PLUS_PREPARATION_UI!=='true'){setError('Plus 执行尚未开放，草稿已保留。');return;}
+    let executor;try{executor=await loadWorkspaceExecution();}catch{if(live.current)setError(EXECUTOR_UNAVAILABLE);return;}
+    if(!live.current)return;
+    const {buildWorkspaceRequest,startWorkspaceRun,workspaceExecutionIssue}=executor;
     const unavailable=plus?'':workspaceExecutionIssue(health);if(unavailable){setError(unavailable);return;}
     let simulation=health.simulation===true;
     if(plus){try{const catalog=await plusRequest('/catalog');if(!catalog.newTasksEnabled)throw Error('Plus 新任务暂未开放');simulation=catalog.executionMode==='simulation';}catch(e){setError(e.message);return;}}

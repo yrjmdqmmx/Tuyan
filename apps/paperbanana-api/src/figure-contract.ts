@@ -1,3 +1,4 @@
+import {materialPlot} from './smart-vector-route.js'
 import {readFile,access} from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -5,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {TAXONOMY_VERSION,getFigureType,validateFigureRequest} from '../../../packages/figure-taxonomy/src/index.js'
 import {validateDeterministicOptions} from '../../../packages/figure-taxonomy/src/plot.js'
 import {selectFigureReferences} from '../../../packages/figure-taxonomy/src/library.js'
-export const FIGURE_FIELDS=['figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','generationPath','sourceMaterials','materialFiles'] as const
+export const FIGURE_FIELDS=['figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','generationPath','vectorEngine','sourceMaterials','materialFiles'] as const
 export function figureRequestFields(body:Record<string,any>) {
  return Object.fromEntries(FIGURE_FIELDS.filter(key=>body[key]!==undefined).map(key=>[key,body[key]]))
 }
@@ -13,7 +14,7 @@ export function validateFigureExecution(body:Record<string,any>) {
  const fail=(message:string,code='FIGURE_INPUT_INVALID')=>{throw Object.assign(new Error(message),{businessCode:code})}
  if(!body.figureTypeId)return
  if(body.figureSpecVersion&&body.figureSpecVersion!==TAXONOMY_VERSION)fail('图型规范版本已变更，请刷新设置再提交。','FIGURE_SPEC_VERSION_MISMATCH')
- if(body.generationPath==='model-v1'){
+ if(body.generationPath==='model-v1'||materialPlot(body)){
   if(!getFigureType(body.figureTypeId))fail('请选择有效图型。');
   if(Buffer.byteLength(JSON.stringify(figureRequestFields(body)))>512_000)fail('材料与图型上下文超过 512 KB 上限。');
   return
