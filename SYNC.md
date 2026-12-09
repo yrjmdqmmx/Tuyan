@@ -23,6 +23,16 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · Phase 2 智能矢量路由、任务事件与图层接口（本地实现）
+
+- [x] Shared / Core。创建任务可传 `generationPath: 'smart-v2'` 和 `vectorEngine: 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'tikz' | 'smiles' | 'recraft' | 'llm-svg'`。原有 `model-v1` 和省略路径的请求沿用原流程。数据图、显式 plot、CSV/TSV/XLSX 材料进入 plot-worker；原表样本与统计摘要按材料 ID 和工作表区分，只覆盖已读行，标准差采用样本标准差。组合图使用 2–12 个独立矢量面板。自动选择优先识别直接提交的 DSL；已适配 Recraft 矢量型号、拓扑和化学图型可分别选用原生矢量、ELK 和 SMILES，其余矢量图由主模型绘制。SVG 带 `data-tuyan-layer`，顺序、坐标系与绘制层叠关系保留。
+- [x] Core / Shared。结果候选和任务首个成功候选可返回只读 `vectorEngineUsed`、`sourceCode: {language,content,filename?}` 和已有的 `layeredDocument`。源码语言为 `python | dot | mermaid | tikz | smiles | elk-json`。纯模型 SVG、Recraft 和拼装图可仅有引擎标识。DOT / SMILES 离线编译；Mermaid 支持常用流程、消息顺序、状态转移和实体关系语句；TikZ 预览支持显式坐标节点和有向连线。未支持的语法返回错误。
+- [x] Core / Gateway / Shared。`GET /api/jobs/:jobId/stream` 经网关转发至 `GET /internal/jobs/:jobId/stream`，主体断言沿用 getJob 的账号、签名游客或管理员。SSE 响应使用 `Cache-Control: no-store, no-transform`。事件的 `data` 均为完整 publicJob JSON，顺序为 `snapshot` → 零个或多个 `update` / `stage` → 终态 `done`。现行成功状态为 `succeeded`，同时识别 `completed / failed / cancelled`。跨进程兜底检查间隔为 1500 ms，15 s 无负载心跳为 SSE 注释。SDK `subscribeJobStream(apiBase,jobId,{onSnapshot,onUpdate,onStage?,onDone,onError,signal,accountId})` 支持 Cookie 和账号绑定，异常断开会 reject，调用方可恢复原轮询。TokenDance 任务调用可复用最近 15 s 的健康非空目录；主动刷新重新查询，空目录、异常和协议不匹配继续阻止调用。
+- [x] Core / Gateway / Shared。`POST /paperbanana-api` 新增 `decomposeImageLayers`。SDK 位于 `@paperbanana/api/figure-layering`。来源三选一：`pngBase64`（解码后最多 10 MiB）、`jobId + candidateId` 或账号的 `resultId`。沿用导出入口的 `X-Tuyan-Figure-Export: 1`、鉴权后 20 MiB 请求体限制和 `Cache-Control: no-store`。`text-extract` 由视觉主模型读取文字，再以 CPU 修补底图；`diagram-vectorize` 识别拓扑并重建四种语义图层，两者使用请求的 BYOK 主模型路由。`ai-rgba-layers` 使用用户的 `apiKeys.fal`，参数 `num_layers` 为 2–8，默认 4，缺少密钥返回 `businessCode: FAL_CREDENTIAL_REQUIRED`。成功响应为 `{code:0,mode,layeredDocument,degradations,warnings}`。模型供应商按用户凭据计费。
+- [x] Core / Gateway / Shared。同入口新增 `patchSvgElements`，传 `svg`（≤5 MiB）、1–32 个唯一且不重叠的 `targetIds`、1–4000 字的 `instruction` 和 BYOK 主模型。通过 `data-tuyan-id` 选择，模型仅收到目标子树、画布范围和定义摘要。替换片段校验通过后按原文位置写回，返回 `{code:0,svg,patchedIds,summary}`。SDK 导出同名函数和带 Request 后缀的别名。
+- [x] Ecosystem。单 Uvicorn 进程以 `ECOSYSTEM_WORKER_MAX_CONCURRENCY` 控制 1–4 个并发槽位（默认 2），`ECOSYSTEM_WORKER_QUEUE_TIMEOUT_SECONDS` 为 0–30 s（默认 2.0），等待超时返回 HTTP 429 / `worker_busy`。`/health.concurrency` 报告生效上限。容器预建只读字体索引，每请求隔离 Matplotlib 可写目录；Semiotic SVG 附带语义图层。
+- [ ] Web。接入引擎选择、源码下载、SSE 与轮询回退、三种拆层模式及选区 Patch；在前端工作树验收画布和下载。
+
 ## 2026-12-09 · Phase 1B 矢量绘图和出版格式导出（本地实现）
 
 - [x] Shared。新增 `@paperbanana/api/figure-export` 的 `exportFigureRequest(apiBase, payload, {signal?, accountId?})` 和 `ExportFigureRequest`、`ExportFigureResponse`、`LayeredFigureDocument`。每次选择一个来源：`source: {kind:'svg', svg}`、`{kind:'png', pngBase64}`、`{kind:'layered', layeredDocument}`，或顶层 `jobId + candidateId` / `resultId`。兼容直接传顶层 `svg`、`pngBase64`、`layeredDocument`。图层按 zIndex 合成，保留位置、可见性、透明度、旋转和语义角色；raster 图层传 PNG。

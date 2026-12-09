@@ -9,7 +9,7 @@ export class FigureExportError extends Error {
   constructor(message: string, readonly status = 400) { super(message) }
 }
 
-interface Storage {
+export interface FigureStorage {
   job(id: string): Promise<any>
   deleted(id: string): Promise<unknown>
   library?: (owner: string, id: string) => Promise<{format: string; base64?: string}>
@@ -29,7 +29,7 @@ function directSource(source: FigureExportSource) {
   return { [key]: (source as any)[key] }
 }
 
-async function resolveSource(input: ExportFigureRequest, principal: JobReadPrincipal, storage: Storage) {
+export async function resolveSource(input: ExportFigureRequest, principal: JobReadPrincipal, storage: FigureStorage) {
   const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
   if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
   const library = async (owner: string, id: string) => {
@@ -82,7 +82,7 @@ function workerPath() {
   return join(process.cwd(), existsSync(relative) ? relative : 'apps/paperbanana-api/' + relative)
 }
 let active = 0
-export async function exportFigure(input: ExportFigureRequest, principal: JobReadPrincipal | undefined, storage: Storage): Promise<ExportFigureResponse> {
+export async function exportFigure(input: ExportFigureRequest, principal: JobReadPrincipal | undefined, storage: FigureStorage): Promise<ExportFigureResponse> {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
   if (active >= 2) throw new FigureExportError('Figure export busy', 429)
   active++

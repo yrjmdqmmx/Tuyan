@@ -1,0 +1,28 @@
+import type {
+  LayeringMode,
+  DecomposeImageLayersResponse,
+  PatchSvgElementsResponse,
+  UniversalRoute,
+  ProviderRegions
+} from '../../types/src/index.js'
+type Options = { signal?: AbortSignal; accountId?: string }
+type MainRoute = { accessProvider: string; modelId: string; bailian?: unknown } | UniversalRoute
+type Byok = {
+  mainRoute?: MainRoute
+  modelRoutes?: { main: MainRoute }
+  apiKeys?: Record<string, string>
+  apiKey?: string
+  providerRegions?: ProviderRegions
+}
+type Source = { pngBase64: string } | { jobId: string; candidateId: number } | { resultId: string }
+export function decomposeImageLayers(
+  apiBase: string,
+  payload: Source & Byok & { mode: LayeringMode; num_layers?: number },
+  options?: Options
+): Promise<DecomposeImageLayersResponse>
+export function patchSvgElements(
+  apiBase: string,
+  payload: Byok & { svg: string; targetIds: string[]; instruction: string },
+  options?: Options
+): Promise<PatchSvgElementsResponse>
+export { decomposeImageLayers as decomposeImageLayersRequest, patchSvgElements as patchSvgElementsRequest }

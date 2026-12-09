@@ -1,3 +1,5 @@
+import {Readable} from "node:stream";
+import {pipeline} from "node:stream/promises";
 import {createPlusReconciler} from './plus-reconciler.js';
 import {createPlusCoreExecutor} from './plus-executor.js';
 import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
@@ -7,6 +9,7 @@ import { createPlusWatcha } from './plus-watcha.js';
 import { createImageLibraryRouter, createImageLibraryBridge } from './image-library.js';
 import { bailianRouteFields } from './bailian-workspace.js';
 import { workspaceExecutionMiddleware } from './workspace-execution.js';
+import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import {workflowRequiredRoles} from './workflow.js';
 import cors from 'cors';
 import express from 'express';
@@ -59,7 +62,7 @@ const ADMIN_BACKEND_ACTIONS = new Set([
 const ADMIN_MUTATING_ACTIONS = new Set(['adminTaskFollowup', 'adminCommunityEdit', 'adminBenchmarkPromptDecision', 'importReferences', 'evaluateJob', 'initDatabase']);
 const MATERIAL_ACTIONS=new Set(['prepareMaterialUpload','finalizeMaterialUpload','getMaterial','listMaterialFiles','readMaterial','deleteMaterial']);
 const MAINTENANCE_ACTIONS = new Set([
-  ...MATERIAL_ACTIONS,
+  ...MATERIAL_ACTIONS, 'patchSvgElements','decomposeImageLayers',
   'tokenDanceResume', 'providerResume', 'tokenDanceAuthorize', 'tokenDanceExchange', 'tokenDancePaymentCreate',
   'createJob',
   'refineImage',
@@ -123,6 +126,34 @@ export function createApp({
   if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,logger});
   app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
+  app.get('/api/jobs/:jobId/stream', asyncRoute(async (request,response) => {
+    const principal = await exportPrincipal(request,response);
+    const options=jobReadOptions(principal);
+    const check=await backend.call({action:'getJob',jobId:request.params.jobId},requestContext(request),options);
+    if (check.status >= 400) return relay(response, check);
+    if (check.data?.code) {
+      const code = Number(check.data.code);
+      return response.status(code >= 400 && code <= 599 ? code : 502).json(check.data);
+    }
+    if(!authorizeJobOwner(check.data?.job,principal))return forbidden(response);
+    if(response.destroyed)return;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    response.once('close',abort);
+    try {
+      const upstream = await backend.stream(request.params.jobId,options,controller.signal);
+      if (controller.signal.aborted) { await upstream.body?.cancel(); return; }
+      if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('text/event-stream') || !upstream.body) {
+        await upstream.body?.cancel();
+        return response.status(upstream.ok ? 502 : upstream.status).json({code:upstream.ok ? 502 : upstream.status,error:'Job stream unavailable'});
+      }
+      response.set({'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
+      response.flushHeaders();
+      await pipeline(Readable.fromWeb(upstream.body),response,{signal:controller.signal});
+    } catch (error) { if (!controller.signal.aborted && !response.headersSent) throw error; }
+    finally { abort(); response.off('close',abort); }
+  }));
+  const figureActions = new Set(['exportFigure','decomposeImageLayers','patchSvgElements']);
   const exportParser = express.json({ limit: '20mb' });
   async function exportPrincipal(request, response) {
     response.set('Cache-Control', 'no-store');
@@ -141,14 +172,14 @@ export function createApp({
     await exportPrincipal(request, response);
     exportParser(request, response, error => {
       if (error) return next(error);
-      if (request.body?.action !== 'exportFigure') return response.status(400).json({ code: 400, error: 'Export action required' });
+      if (!figureActions.has(request.body?.action)) return response.status(400).json({ code: 400, error: 'Export action required' });
       next();
     });
   }));
   app.use(express.json({ limit: '1mb' }));
   // Enforce account access before either workspace execution or the legacy action router.
   app.use('/paperbanana-api', asyncRoute(async (request, _response, next) => {
-    if (request.body?.action === 'exportFigure') { await exportPrincipal(request, _response); return next(); }
+    if (figureActions.has(request.body?.action)) { await exportPrincipal(request, _response); return next(); }
     if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
     if(request.body){delete request.body.plusBilling;delete request.body.plusPreset;}
@@ -273,7 +304,7 @@ export function createApp({
       }
 
       const context = requestContext(request);
-      if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs'].includes(action))) {
+      if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs','decomposeImageLayers','patchSvgElements'].includes(action))) {
         const session = await auth.optionalSession(request);
         const operation = session?.user?.id ? await auth.deletionStore.get(String(session.user.id)) : null;
         if (operation) return response.status(409).json({ code: 409, error: operation.status === 'review_required' ? 'ACCOUNT_DELETION_REVIEW_REQUIRED' : 'ACCOUNT_DELETION_PROCESSING' });
@@ -400,7 +431,7 @@ export function createApp({
         action === 'abortReferenceUpload' ||
         action === 'providerAccountCatalog' || action === 'universalApiCheck'
       ) {
-        const activeRoles = action==='createJob' ? workflowRequiredRoles({...request.body,outputFormat:request.body.outputFormat || request.body.output_format,referenceImageMode:'vision_model'}) : ['main','image','vision'];
+        const activeRoles = action==='createJob' ? workflowRequiredRoles(vectorRoleInput({...request.body,outputFormat:request.body.outputFormat || request.body.output_format,referenceImageMode:'vision_model'})) : ['main','image','vision'];
         // Basic-flow direct vision depends on Core's authoritative model capability.
         // Core checks the actual required roles and trusted auth header before any call.
         const td = ['tokendance', 'custom'].includes(request.body?.provider) || action === 'universalApiCheck' || Object.entries(request.body?.modelRoutes || {}).some(([role, route]) => activeRoles.includes(role) && (role !== 'vision' || request.body?.visionMode !== 'none' && !(action==='createJob' && request.body?.pipelineMode==='vanilla' && request.body?.taskName!=='plot')) && ['tokendance', 'custom'].includes(route?.accessProvider));
@@ -465,15 +496,16 @@ export function createApp({
         return relay(response, await backend.call(body, context, td ? { authUserId: principal.userId } : {}));
       }
 
-      if (action === 'exportFigure') {
+      if (figureActions.has(action)) {
         const principal = await exportPrincipal(request, response);
         const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
-          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout'].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
-        if (Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+        if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
           if (!principal.userId) return forbidden(response);
           if (['source','svg','pngBase64','layeredDocument','jobId','candidateId'].some(key => Object.hasOwn(body,key)) ||
               typeof body.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(body.resultId)) return response.sendStatus(400);
           const image = await auth.workspaceStore.result(principal.userId, body.resultId);
+          if (action==='decomposeImageLayers' && image.format!=='png') return response.sendStatus(422);
           if (!['svg', 'png'].includes(image.format) || !image.base64) return response.sendStatus(422);
           body.source = image.format === 'svg' ? {kind:'svg', svg:Buffer.from(image.base64, 'base64').toString('utf8')} : {kind:'png', pngBase64:image.base64};
           delete body.resultId;

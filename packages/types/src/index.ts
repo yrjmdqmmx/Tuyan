@@ -47,6 +47,12 @@ export type { FigureRequest } from "./figure-taxonomy.js"
 
 export type { BailianWorkspace } from '../../api/src/bailian-workspace.js'
 
+export type VectorEngine = 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'tikz' | 'smiles' | 'recraft' | 'llm-svg'
+export interface VectorJobMetadata {
+  readonly vectorEngineUsed?: string
+  readonly sourceCode?: {language:'python' | 'dot' | 'mermaid' | 'tikz' | 'smiles' | 'elk-json'; content:string; filename?:string}
+  readonly layeredDocument?: LayeredFigureDocument
+}
 export interface LayeredFigureLayer {
   id: string
   name: string
@@ -76,6 +82,20 @@ export interface LayeredFigureDocument {
   layers: LayeredFigureLayer[]
 }
 
+export type LayeringMode = 'text-extract' | 'diagram-vectorize' | 'ai-rgba-layers'
+export interface DecomposeImageLayersResponse {
+  code:0
+  mode:LayeringMode
+  layeredDocument:LayeredFigureDocument
+  degradations:string[]
+  warnings:string[]
+}
+export interface PatchSvgElementsResponse {
+  code:0
+  svg:string
+  patchedIds:string[]
+  summary:string
+}
 export type FigureExportFormat = 'svg' | 'png' | 'tiff' | 'pdf' | 'eps' | 'pptx'
 export type FigureExportSource =
   | {kind: 'svg'; svg: string}

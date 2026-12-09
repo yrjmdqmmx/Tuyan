@@ -1299,3 +1299,31 @@ test('workspace result exports use the existing account-scoped reader including 
     assert.deepEqual(backend.calls.at(-1).body,{action:'exportFigure',format:'pdf',source:{kind:'svg',svg}});
   });
 });
+
+test('job SSE checks the signed principal and cancels its upstream when the reader leaves', async () => {
+  const backend=fakeBackend(async()=>({status:200,data:{code:0,job:{id:'stream-job',userId:'owner'}}}));
+  let opened=0;
+  const closed=Promise.withResolvers();
+  backend.stream=async(id,options,signal)=>{
+    opened++;
+    assert.equal(id,'stream-job');
+    assert.deepEqual(options,{authUserId:'owner'});
+    signal.addEventListener('abort',closed.resolve,{once:true});
+    return new Response(new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('event: snapshot\ndata: {"id":"stream-job"}\n\n'));}}),{headers:{'content-type':'text/event-stream'}});
+  };
+  await withApp({backend},async({baseUrl})=>{
+    const url=baseUrl+'/api/jobs/stream-job/stream';
+    assert.equal((await fetch(url,{headers:{'x-paperbanana-auth-user-id':'owner'}})).status,401);
+    assert.equal((await fetch(url,{headers:{'x-test-session':'other'}})).status,403);
+    assert.equal((await fetch(url,{headers:{'x-test-session':'owner','x-workspace-account':'other'}})).status,409);
+    assert.equal(opened,0);
+    const controller=new AbortController();
+    const response=await fetch(url,{headers:{'x-test-session':'owner'},signal:controller.signal});
+    assert.equal(response.headers.get('x-accel-buffering'),'no');
+    const reader=response.body.getReader();
+    assert.match(new TextDecoder().decode((await reader.read()).value),/event: snapshot/);
+    controller.abort();
+    await Promise.race([closed.promise,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Upstream still open')),2000);timer.unref();})]);
+    assert.equal(opened,1);
+  });
+});

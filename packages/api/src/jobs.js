@@ -1,3 +1,9 @@
+import {readJobStream} from './job-stream.js';
+export function subscribeJobStream(apiBase, jobId, options) {
+  const base=apiBase.replace(/\/+$/, '').replace(/\/paperbanana-api$/, '');
+  return readJobStream(base+'/api/jobs/'+encodeURIComponent(jobId)+'/stream',options,normalizeJob);
+}
+
 import { fetchJson } from './client.js';
 
 const CLIENT_PLATFORM = 'web';
@@ -87,6 +93,7 @@ export async function createJobRequest(apiBase, health, payload) {
       caption: payload.caption,
       infographicCategory: payload.infographicCategory,
       generationPath: payload.generationPath,
+      vectorEngine: payload.vectorEngine,
       sourceMaterials: payload.sourceMaterials,
       materialFiles: payload.materialFiles,
       figureTypeId: payload.figureTypeId,
@@ -506,7 +513,7 @@ function toCorePipeline(mode) {
   return 'planner_critic';
 }
 
-function normalizeJob(job = {}) {
+export function normalizeJob(job = {}) {
   const rawReferenceImages = job.reference_images || job.referenceImages || [];
   const clientPlatform = normalizeClientPlatform(job.clientPlatform) || normalizeClientPlatform(job.client_platform);
   const modelRoutes = normalizeModelRoutes(job.modelRoutes ?? job.model_routes);
@@ -529,7 +536,7 @@ function normalizeJob(job = {}) {
     referenceSelection: job.referenceSelection || null,
     ...(job.generationContext ? {generationContext: job.generationContext} : {}),
     manual_reference_ids: job.manual_reference_ids || job.manualReferenceIds || [],
-    ...Object.fromEntries(['generationPath','sourceMaterials','materialFiles','materialReads','materialCleanup','taskSourceMaterial','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','figureContract','figureInputValidation'].filter(key => job[key] !== undefined).map(key => [key, job[key]])),
+    ...Object.fromEntries(['generationPath','vectorEngine','vectorEngineUsed','sourceCode','layeredDocument','sourceMaterials','materialFiles','materialReads','materialCleanup','taskSourceMaterial','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','figureContract','figureInputValidation'].filter(key => job[key] !== undefined).map(key => [key, job[key]])),
     provider: job.provider,
     modelRoutes,
     visionMode: job.visionMode || job.vision_mode || 'assist',
@@ -584,6 +591,7 @@ function normalizeJob(job = {}) {
       candidate_id: image.candidate_id ?? image.candidateId ?? index,
       ...((image.libraryId||image.library_id)?{library_id:image.libraryId||image.library_id}:{}),
       ...((image.storageError||image.storage_error)?{storage_error:image.storageError||image.storage_error}:{}),
+      ...Object.fromEntries(['vectorEngineUsed','sourceCode','layeredDocument'].filter(k=>image[k]!==undefined).map(k=>[k,image[k]])),
       ...(image.journalCheck ? {journalCheck:image.journalCheck} : {}),
       mime_type: image.mime_type || image.mimeType || '',
       ...(image.review ? { review: image.review } : {}),

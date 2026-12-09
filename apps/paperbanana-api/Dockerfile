@@ -42,6 +42,16 @@ COPY --from=build --chown=node:node --exclude=**/*.[tT][iI][fF] /workspace/apps/
 RUN node assets/figure-export-smoke.cjs
 RUN node assets/svg-review/smoke.cjs
 RUN node assets/material-reader/smoke.mjs
+RUN node --input-type=module <<'NODE'
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { Worker } from 'node:worker_threads';
+for (const [engine, content] of [['graphviz', 'digraph { a -> b }'], ['smiles', 'CCO']]) {
+  const worker = new Worker('./assets/vector-dsl-worker.cjs', { workerData: { engine, content }, execArgv: [] });
+  const [result] = await once(worker, 'message');
+  assert.match(result.svg, /<svg\b/);
+}
+NODE
 RUN node -e 'const sharp=require("sharp");const input=Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQuFr1q/+BiOh/AAA=","base64");const magic=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);sharp(input).png().toBuffer().then((output)=>{if(!output.subarray(0,8).equals(magic))process.exit(1)}).catch(()=>process.exit(1))'
 USER node
 EXPOSE 3000

@@ -1,6 +1,7 @@
 import { bailianRouteFields } from './bailian-workspace.js';
 import { createHash } from 'node:crypto';
 import { readHistoricalExecution, requireHistoricalPause } from './workspace-history-execution.js';
+import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import { workflowRequiredRoles } from './workflow.js';
 import { normalizeUniversalRoute, normalizeUniversalConnection } from './universal-contract.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -71,7 +72,7 @@ export function createWorkspaceExecutionStore({ db, assertActive = async () => {
 export async function resolveWorkspaceModels({libraryStore,user,body,simulation=false,rolesOverride}) {
   const library=await libraryStore.get(user), request=body.workspaceExecution;
   if(library.revision!==request.libraryRevision)throw fail(409,'模型库已更新，请刷新配置后再提交。草稿保持不变。');
-  const roles=rolesOverride||(body.action==='optimizeInputs'?['main']:workflowRequiredRoles(body)), routes={},keys={},customKeys={},regions={},providerConnections={};
+  const roles=rolesOverride||(body.action==='optimizeInputs'?['main']:workflowRequiredRoles(vectorRoleInput(body))), routes={},keys={},customKeys={},regions={},providerConnections={};
   for(const role of roles) {
     const ref=request.models?.[role], entry=library.models.find(m=>m.id===ref?.libraryModelId && m.connectionId===ref.connectionId && m.modelId===ref.modelId && !m.disabled);
     const c=library.connections.find(c=>c.id===entry?.connectionId && !c.disabled);
