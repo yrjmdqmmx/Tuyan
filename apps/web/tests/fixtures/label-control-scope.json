@@ -9,6 +9,7 @@
     "components/BenchmarkRankingFilters.jsx",
     "components/FeedbackDialog.jsx",
     "components/FigureReferencePreferences.jsx",
+    "components/FigureTypeDialog.jsx",
     "components/FigureTypePicker.jsx",
     "components/JournalBookshelf.jsx",
     "components/JournalRulePicker.jsx",

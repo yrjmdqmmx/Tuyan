@@ -8,11 +8,11 @@ import WorkspaceBailianConnection, {cleanBailianConnection} from './WorkspaceBai
 import WorkspaceModelCatalog, {catalogRows} from './WorkspaceModelCatalog.jsx';
 import WorkspaceModelPicker from './WorkspaceModelPicker.jsx';
 import {ModelBrandLogo} from '../components/ModelBrandLogo.jsx';
-import WorkspaceApiSetup from './WorkspaceApiSetup.jsx';
 import ThinkingSettings from '../components/ThinkingSettings.jsx';
 import {workspaceThinking} from './workspaceThinking.js';
-import WorkspaceCustomModel, {CustomConnectionFields,cleanCustomConnection} from './WorkspaceCustomModel.jsx';
-import { useState } from 'react';
+import {CustomConnectionFields,cleanCustomConnection} from './workspaceCustomConnection.jsx';
+import { Suspense, useState } from 'react';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { createPortal } from 'react-dom';
 import { Plus, KeyRound, Link2, RefreshCw, TriangleAlert } from 'lucide-react';
 import { orderModelChannels } from '../lib/modelPresentation.js';
@@ -22,6 +22,19 @@ import WorkspaceDialog from './WorkspaceDialog.jsx';
 import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WorkspaceChannelPicker, { channelLabel } from './WorkspaceChannelPicker.jsx';
 import './workspaceModels.css';
+
+// The advanced API editor (templates, profiles, imports and catalog checks)
+// renders only inside its dialog, so it loads on intent instead of shipping
+// with every visit to model management.
+export const loadWorkspaceApiSetup = () => import('./WorkspaceApiSetup.jsx');
+const WorkspaceApiSetup = lazyWithRetry(loadWorkspaceApiSetup);
+const preloadWorkspaceApiSetup = () => { loadWorkspaceApiSetup().catch(() => {}); };
+// Custom-model capability editing (and the image-size contracts it checks
+// against) is likewise only needed once a custom connection is being edited.
+const WorkspaceCustomModel = lazyWithRetry(() => import('./WorkspaceCustomModel.jsx'));
+function PanelLoading({ label }) {
+  return <div className="tw-panel-loading" role="status" aria-live="polite"><span className="app-route-spinner" aria-hidden="true"/><span>{label}</span></div>;
+}
 
 export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, initialView, headerTarget }) {
   const { library, registry, summary, busy, error, ready } = models;
@@ -54,7 +67,7 @@ export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, init
   const headerActions = <div className="tw-model-top-actions"><button className="tw-text-button" disabled={busy} onClick={() => { models.refresh(); models.retry(); }}><RefreshCw size={16}/>刷新目录</button><button className="tw-primary" disabled={!ready || busy} onClick={() => openConnection()}><Plus size={16}/>添加连接</button></div>;
   return <div className="tw-model-management">
     {headerTarget ? createPortal(headerActions, headerTarget) : headerTarget === undefined && <header className="tw-model-standalone-header"><h1>模型管理</h1>{headerActions}</header>}
-    <nav className="tw-model-tabs" aria-label="模型管理视图">{[['catalog','模型目录',catalogRows(registry,{role:catalogRole}).length],['library','我的模型',visibleModels.length],['connections','渠道连接',library.connections.length]].map(([id,label,count])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}<span>{count}</span></button>)}<button className="tw-model-custom-link" disabled={!ready||busy} onClick={()=>setApiSetup(true)}>自定义 API 与导入</button></nav>
+    <nav className="tw-model-tabs" aria-label="模型管理视图">{[['catalog','模型目录',catalogRows(registry,{role:catalogRole}).length],['library','我的模型',visibleModels.length],['connections','渠道连接',library.connections.length]].map(([id,label,count])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}<span>{count}</span></button>)}<button className="tw-model-custom-link" disabled={!ready||busy} onPointerEnter={preloadWorkspaceApiSetup} onFocus={preloadWorkspaceApiSetup} onClick={()=>setApiSetup(true)}>自定义 API 与导入</button></nav>
     {!models.userId && <p className="tw-info">当前为浏览器模型库。<button onClick={onSignIn}>登录图研</button>后可保存账号连接；现有浏览器密钥不会自动上传。</p>}
     {(error || models.registryStatus !== 'ready') && <p role="status">{error || (models.registryStatus === 'loading' ? '正在读取现有模型目录…' : '模型目录暂时不可用，已有配置仍保留。')}</p>}
     {tab==='catalog' && <WorkspaceModelCatalog key="catalog" models={models} role={catalogRole} onRoleChange={setCatalogRole} onConnection={provider=>{setTab('connections');if(provider!=='tokendance')openConnection(null,provider);}}/>}
@@ -64,12 +77,12 @@ export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, init
       {!library.connections.length && <p className="tw-muted">还没有添加连接。只保存配置不会调用模型。</p>}
     </section>
     <section className="tw-management-section"><h3>自定义模型</h3><p className="tw-muted">标准渠道的型号可直接从模型目录添加。自定义连接可在此填写精确型号及能力。</p><div className="tw-library-controls"><ControlField label={<>自定义连接</>}><MenuSelect value={connection?.provider==='custom'?connection.id:''} onChange={e => setConnectionId(e.target.value)}><option value="">选择连接</option>{library.connections.filter(c => !c.disabled && c.provider==='custom').map(c => <option key={c.id} value={c.id}>{c.label} · {c.id.slice(0, 8)}</option>)}</MenuSelect></ControlField><ControlField label={<>模型角色</>}><MenuSelect value={role} onChange={e => setRole(e.target.value)}>{Object.entries(ROLE_NAMES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</MenuSelect></ControlField></div>
-      {connection?.provider==='custom' && <WorkspaceCustomModel key={`${connection.id}-${role}`} connection={connection} role={role} models={models}/>}
+      {connection?.provider==='custom' && <Suspense fallback={<PanelLoading label="正在载入模型能力配置…"/>}><WorkspaceCustomModel key={`${connection.id}-${role}`} connection={connection} role={role} models={models}/></Suspense>}
     </section></div>}
     {tab==='library' && <WorkspaceModelCatalog key="library" mode="library" models={models} onBrowse={()=>setTab('catalog')} onEditCustom={setEditingCustom}/>}
-    {apiSetup&&<WorkspaceDialog wide title="自定义 API 高级配置" onClose={()=>setApiSetup(false)}><WorkspaceApiSetup models={models} health={health} onUse={onUseApi} onSaved={()=>setApiSetup(false)}/></WorkspaceDialog>}
+    {apiSetup&&<WorkspaceDialog wide title="自定义 API 高级配置" onClose={()=>setApiSetup(false)}><Suspense fallback={<PanelLoading label="正在载入自定义 API 配置…"/>}><WorkspaceApiSetup models={models} health={health} onUse={onUseApi} onSaved={()=>setApiSetup(false)}/></Suspense></WorkspaceDialog>}
     {channelOpen&&<WorkspaceDialog wide title="TokenDance 授权与钱包" onClose={()=>{setChannelOpen(false);void models.refresh();}}><TokenDancePanel controller={models.tokenDance}/></WorkspaceDialog>}
-    {editingCustom&&<WorkspaceDialog wide title="自定义模型能力" onClose={()=>setEditingCustom(null)}><WorkspaceCustomModel entry={editingCustom} connection={library.connections.find(c=>c.id===editingCustom.connectionId)} role={editingCustom.custom.capabilities.imageGeneration?'image':'main'} models={models} onSaved={()=>setEditingCustom(null)}/></WorkspaceDialog>}
+    {editingCustom&&<WorkspaceDialog wide title="自定义模型能力" onClose={()=>setEditingCustom(null)}><Suspense fallback={<PanelLoading label="正在载入模型能力配置…"/>}><WorkspaceCustomModel entry={editingCustom} connection={library.connections.find(c=>c.id===editingCustom.connectionId)} role={editingCustom.custom.capabilities.imageGeneration?'image':'main'} models={models} onSaved={()=>setEditingCustom(null)}/></Suspense></WorkspaceDialog>}
     {form && <WorkspaceDialog className="tw-connection-dialog" title="配置渠道连接" onClose={() => { setForm(null); setSecret(''); }}><form className="tw-connection-form" onSubmit={saveConnection}>
       <div className="tw-connection-fields">
       <div className="tw-connection-basics">
