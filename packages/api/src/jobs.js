@@ -30,8 +30,9 @@ export async function fetchBackendHealth(apiBase, options = {}) {
   const { signal, fresh = false } = options;
   signal?.throwIfAborted();
   const url = apiEndpoint(apiBase);
+  const transport = globalThis.fetch;
   const cached = healthCache.get(url);
-  if (!fresh && cached) {
+  if (!fresh && cached && cached.transport === transport) {
     if (cached.value && cached.expires > Date.now()) return structuredClone(cached.value);
     if (cached.pending && !cached.signal?.aborted) {
       try {
@@ -44,7 +45,7 @@ export async function fetchBackendHealth(apiBase, options = {}) {
       }
     }
   }
-  const entry = { signal, pending: fetchJson(url, { signal }).then(data => {
+  const entry = { signal, transport, pending: fetchJson(url, { signal }).then(data => {
     if (data.runtime !== 'gateway') throw new Error('当前地址不是图研认证网关');
     return { ...data, backendMode: 'gateway' };
   }) };
@@ -52,7 +53,7 @@ export async function fetchBackendHealth(apiBase, options = {}) {
   healthCache.set(url, entry);
   try {
     const value = await entry.pending;
-    if (healthCache.get(url) === entry) healthCache.set(url, { value, expires: Date.now() + 3000 });
+    if (healthCache.get(url) === entry) healthCache.set(url, { value, transport, expires: Date.now() + 3000 });
     return structuredClone(value);
   } catch (error) {
     if (healthCache.get(url) === entry) healthCache.delete(url);

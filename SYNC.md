@@ -37,7 +37,7 @@
 - [x] Shared / Core。任务和历史的结果图、阶段图保留原图 `url`，可选 `thumbUrl` 为单独签名的限宽 640px WebP。SVG 保留矢量原图。`OSS_IMAGE_PROCESS_ENABLED=false` 可关闭缩略图，默认开启。共享 API 增加轻量 `journal-figure-content` 入口；健康读取缓存 3 秒，`fresh:true` 可强制刷新。
 - [x] Gateway。公开 `modelRegistry` 按渠道缓存 30 秒的 JSON / gzip 表示，支持弱 ETag 与 `If-None-Match` 命中返回 304；主动刷新使对应渠道和汇总缓存失效。请求内复用会话查询，未变化的执行轮询跳过写入，工作区版本命中只读 revision，历史执行标识按页批量读取。
 - [x] Core / Gateway。图片查询与物理清理解耦。启动时幂等建立账号历史游标、执行、删除标记、待清理材料、历史图片核对和旧工作区图片清理索引。
-- [ ] Web。接入直链 / inline 回退、缩略图和缓存契约，合并前端后验收。
+- [x] Web。已合入并验收直链 / inline 回退、缩略图回退、品牌图 WebP 压缩、首屏 JS 瘦身（750 kB / gzip 250 kB）与健康/鉴权请求去重。
 
 ## 2026-12-08 · 每周型号目录（未发布）
 
