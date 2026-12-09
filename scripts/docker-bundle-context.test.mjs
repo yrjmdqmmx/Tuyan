@@ -56,5 +56,5 @@ test('Docker COPY destinations follow WORKDIR, multiple sources, flags and stage
 test('Core, benchmark worker and Gateway imports resolve using only actual Docker COPY layouts', () => {
   const results = checkDockerBundles()
   assert.equal(results.length, 3)
-  assert.deepEqual(results.map(row => row.builds.reduce((n, build) => n + build.bundles, 0)), [4, 16, 1])
+  assert.deepEqual(results.map(row => row.builds.reduce((n, build) => n + build.bundles, 0)), [5, 17, 1])
 })

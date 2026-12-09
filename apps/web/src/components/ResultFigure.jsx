@@ -4,6 +4,7 @@ import { reviewStatusText } from '../lib/workflowSettings.js';
 import { useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { resolveImageUrl } from '../utils';
+import { thumbnailSrc, thumbnailFallback } from '../lib/thumbnailSource.js';
 import './journal-rules.css';
 import './resultFigure.css';
 
@@ -35,7 +36,7 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
 
   return (
     <figure>
-      <img style={image.review?.displayBackground === '#ffffff' ? { background: '#ffffff' } : undefined} src={url} alt={`${labelPrefix} ${candidateNumber}`} loading="lazy" />
+      <img style={image.review?.displayBackground === '#ffffff' ? { background: '#ffffff' } : undefined} src={thumbnailSrc(image, value => resolveImageUrl(apiBase, value))} alt={`${labelPrefix} ${candidateNumber}`} loading="lazy" decoding="async" onError={thumbnailFallback(image, value => resolveImageUrl(apiBase, value))} />
       <figcaption className="result-caption">
         <span>{labelPrefix} {candidateNumber} · {format.toUpperCase()}</span>
         {url ? (

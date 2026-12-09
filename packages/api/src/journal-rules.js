@@ -1,5 +1,6 @@
 import {JOURNALS,JOURNAL_ARCHIVES,JOURNAL_SOURCES,JOURNAL_VERSION} from './journal-catalog.js';
-import {FIGURE_TYPES} from '../../figure-taxonomy/src/catalog.js';
+import { journalFigureContent } from './journal-figure-content.js';
+export { journalFigureContent };
 export {JOURNALS,JOURNAL_VERSION,JOURNAL_SOURCES};
 export const JOURNAL_STAGES = {initial:'初次投稿',revision:'修改稿',production:'录用后制作'};
 export const JOURNAL_PURPOSES = {main:'正文图',supplementary:'补充图',graphical_abstract:'图形摘要',toc:'TOC 图',cover:'封面'};
@@ -10,12 +11,6 @@ export function journalError(message) { const e = new Error(message); e.name='Jo
 export function defaultJournalSelection(id) {
   const journal=JOURNALS.find(item=>item.id===id);
   return journal ? {journalId:id,version:JOURNAL_VERSION,stage:'initial',purpose:'main',contentType:'schematic',widthMm:journal.defaults.widthMm,rasterKind:'color'} : null;
-}
-// This is a task classification, not proof that an image contains no research evidence.
-// Composite figures may contain data panels, so retain the numeric-review notice.
-export function journalFigureContent(figureTypeId) {
-  const type=FIGURE_TYPES.find(item=>item.id===figureTypeId);
-  return type ? (['data','composite'].includes(type.kind)?'data':'schematic') : null;
 }
 export function journalSelectionForFigure(input,figureTypeId) {
   if(input?.contentSource!=='figure-type'||!figureTypeId)return input;

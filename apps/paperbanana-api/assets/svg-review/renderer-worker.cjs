@@ -7,12 +7,13 @@ const { createHash } = require('node:crypto')
 const { SaxesParser } = require('saxes')
 const { compileBoundedResvgWasm } = require('./wasm-memory.cjs')
 
+const {systemFaces, localFamily, resolveFontAliases, validateEffect, checkOpacity} = require('./paint-effects.cjs')
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const XML_NS = 'http://www.w3.org/XML/1998/namespace'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
 const XMLNS_NS = 'http://www.w3.org/2000/xmlns/'
 const ELEMENTS = new Set(('svg g defs symbol use path rect circle ellipse line polyline polygon text tspan textPath '
-  + 'linearGradient radialGradient stop clipPath marker title desc metadata style').split(' '))
+  + 'linearGradient radialGradient stop pattern filter feDropShadow feGaussianBlur feOffset feMerge feMergeNode feColorMatrix clipPath marker title desc metadata style').split(' '))
 const TEXT_ELEMENTS = new Set(['text', 'tspan', 'textPath'])
 const FONT_FAMILIES = new Set(['Noto Sans', 'Noto Sans CJK SC', 'Noto Sans Math'])
 const GENERIC_FAMILIES = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'inherit', 'initial'])
@@ -62,7 +63,7 @@ function validate(svg, limits) {
       if (!family) continue
       requestedFamilies.add(family)
       if (requestedFamilies.size > 32) fail('COMPLEXITY', 'too many requested font families')
-      if (!FONT_FAMILIES.has(family) && !GENERIC_FAMILIES.has(family)) {
+      if (!FONT_FAMILIES.has(family) && !GENERIC_FAMILIES.has(family) && !localFamily(family)) {
         issues.add(`Font "${family}" is not bundled; this raster uses the bundled Noto fallback.`)
       }
     }
@@ -82,7 +83,7 @@ function validate(svg, limits) {
     }
     if (/(?:^|[;{])\s*(?:filter|mask|clip-path|mix-blend-mode|isolation)\s*:/i.test(css)) fail('COMPOSITING', 'CSS offscreen effects are unsupported; use at most two bounded clip-path attributes')
     for (const match of css.matchAll(/(?:^|[;{])\s*opacity\s*:\s*([^;}]+)/gi)) {
-      if (!/^(?:0|1)(?:\.0+)?$/.test(match[1].trim())) fail('COMPOSITING', 'group opacity can allocate unbounded intermediate rasters; use leaf fill-opacity/stroke-opacity')
+      checkOpacity(match[1], owner, fail)
     }
     const withoutUrls = css.replace(/url\s*\(\s*(['"]?)([^'"()]*)\1\s*\)/gi, (_, quote, target) => {
       reference(target.trim(), owner)
@@ -95,7 +96,7 @@ function validate(svg, limits) {
     for (const match of css.matchAll(/font-family\s*:\s*([^;}]+)/gi)) fontFamily(match[1])
     for (const match of css.matchAll(/font-size\s*:\s*([^;}]+)/gi)) fontSize(match[1])
     if (/font-(?:weight|style)\s*:\s*(?:bold|[6-9]00|italic|oblique)/i.test(css)) {
-      issues.add('Only regular Noto font faces are bundled; verify requested bold/italic styling in the raster.')
+      issues.add('Verify requested bold/italic styling against installed font faces.')
     }
   }
 
@@ -131,8 +132,8 @@ function validate(svg, limits) {
         fail('UNSAFE', `unsupported active/external attribute ${name}`)
       }
       if (/\b(?:NaN|Infinity)\b/.test(value)) fail('DIMENSIONS', 'non-finite numeric attribute')
-      if (['filter','mask','mix-blend-mode','isolation'].includes(name)) fail('COMPOSITING', 'filter/mask/blending offscreen effects are unsupported')
-      if (name==='opacity' && !/^(?:0|1)(?:\.0+)?$/.test(value.trim())) fail('COMPOSITING', 'nontrivial opacity is unsupported; use leaf fill-opacity/stroke-opacity')
+      if (['mask','mix-blend-mode','isolation'].includes(name)) fail('COMPOSITING', 'filter/mask/blending offscreen effects are unsupported')
+      if (name==='opacity') checkOpacity(value, node, fail)
       node.attrs[name] = value
       if (name === 'id') {
         if (!value || ids.has(value)) fail('REFERENCE', 'empty or duplicate SVG id')
@@ -146,9 +147,10 @@ function validate(svg, limits) {
       if (name === 'font-family') fontFamily(value)
       if (name === 'font-size') fontSize(value)
       if (name === 'font-weight' && /^(?:bold|[6-9]00)$/.test(value) || name === 'font-style' && /^(?:italic|oblique)$/.test(value)) {
-        issues.add('Only regular Noto font faces are bundled; verify requested bold/italic styling in the raster.')
+        issues.add('Verify requested bold/italic styling against installed font faces.')
       }
     }
+    validateEffect(node, fail)
     if (tag.local === 'title') hasTitle = true
     if (node === root) {
       let viewBox
@@ -203,6 +205,23 @@ function validate(svg, limits) {
     return count
   }
   expansion(root, 0)
+  const effectCost = new Map()
+  function checkEffects(node) {
+    if (effectCost.has(node)) return effectCost.get(node)
+    let depth = 0, count = 0
+    for (const child of [...node.children,...node.refs]) {
+      const sub = checkEffects(child)
+      depth = Math.max(depth, sub.depth)
+      count += sub.count
+    }
+    if (node.translucent || node.attrs.filter || ['pattern','filter'].includes(node.name)) depth++
+    if (node.attrs.filter || node.name==='pattern' || node.name==='filter' || node.name.startsWith('fe')) count++
+    if (depth>4 || count>96) fail('COMPOSITING','too many nested or expanded offscreen effects')
+    const cost = {depth,count}
+    effectCost.set(node,cost)
+    return cost
+  }
+  checkEffects(root)
   const clipMemo=new Map()
   const clipCost=node=>{
     if(clipMemo.has(node))return clipMemo.get(node)
@@ -309,6 +328,8 @@ async function render(svg, limits) {
     fail('FONT_UNAVAILABLE', `packaged fonts could not be verified (${error.code || 'invalid font package'})`)
   }
   if (buffers.length !== 3) fail('FONT_UNAVAILABLE', 'Latin, CJK and math fonts are required')
+  const faces = systemFaces()
+  buffers.push(...faces)
   const lookups = buffers.map(glyphLookup)
   for (const character of new Set(validated.text)) {
     const code = character.codePointAt(0)
@@ -327,7 +348,7 @@ async function render(svg, limits) {
   }
   let instance, raster, trapped = false
   try {
-    instance = new Resvg(svg, options)
+    instance = new Resvg(resolveFontAliases(svg), options)
     dimensions(instance.width, instance.height, limits)
     if (instance.imagesToResolve().length) fail('UNSAFE', 'renderer found an external image dependency')
     raster = instance.render()

@@ -87,6 +87,16 @@ export function historyPosition(input: { cursor?: unknown; offset?: unknown }): 
   return { offset, boundary }
 }
 
+export async function ensureJobHistoryIndexes(db: Db) {
+  const jobs = db.collection('paperbanana_jobs')
+  await jobs.createIndex({ userId: 1, createdAt: -1, _id: -1 })
+  await jobs.createIndex({ user_id: 1, createdAt: -1, _id: -1 }, { sparse: true })
+  await jobs.createIndex({ 'materialCleanup.status': 1 }, { partialFilterExpression: { 'materialCleanup.status': 'pending' } })
+  const deletions = db.collection('paperbanana_task_deletions')
+  await deletions.createIndex({ userId: 1 })
+  await deletions.createIndex({ jobId: 1 })
+}
+
 export async function readJobHistory(db: Db, userId: string, owner: Document, body: {
   cursor?: unknown; offset?: number; limit?: number
 }) {
@@ -98,11 +108,13 @@ export async function readJobHistory(db: Db, userId: string, owner: Document, bo
   const query: Document = { ...owner, _id: { $nin: purged.map(marker => marker.jobId) } }
   if (boundary) {
     const tie = { createdAt: boundary.createdAt, _id: { $lt: boundary.id } }
-    // Expression comparison follows the same BSON type order as sort, even
-    // across legacy string/number timestamps. Missing and null tie for last.
-    query.$and = [boundary.createdAt === null ? tie : { $or: [
-      { $expr: { $lt: ['$createdAt', { $literal: boundary.createdAt }] } }, tie,
-    ] }]
+    // Mongo range predicates are type-bracketed. Include lower supported BSON
+    // types explicitly to preserve the historical Date > string > number > null order.
+    const time = boundary.createdAt
+    const lower: Document[] = [{ createdAt: null }]
+    if (time instanceof Date || typeof time === 'string') lower.push({ createdAt: { $type: 'number' } })
+    if (time instanceof Date) lower.push({ createdAt: { $type: 'string' } })
+    query.$and = [time === null ? tie : { $or: [tie, { createdAt: { $lt: time } }, ...lower] }]
   }
   const rows = await db.collection<{ _id: string; createdAt?: Boundary['createdAt'] }>('paperbanana_jobs')
     .find(query, { projection }).sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit + 1).toArray()

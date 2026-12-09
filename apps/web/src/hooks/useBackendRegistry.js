@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { fetchBackendHealth, modelRegistryRequest } from '@paperbanana/api'
+import { modelRegistryRequest } from '@paperbanana/api'
+import { sharedBackendHealth } from '../lib/sharedBackendHealth.js'
 import { presentRegistryModel, sortModelsNewestFirst } from '../lib/modelPresentation.js'
 import useBackendHealth, { boundedRead } from './useBackendHealth.js'
 
 // Only read-only health/catalog requests run here. Late responses cannot replace
 // a newer retry or a different backend's capabilities.
 export default function useBackendRegistry(apiBase, {
-  readHealth = fetchBackendHealth, readRegistry = modelRegistryRequest,
+  readHealth = sharedBackendHealth, readRegistry = modelRegistryRequest,
   refreshMs = 60_000, timeoutMs = 30_000,
 } = {}) {
   const { health, healthError, retryHealth } = useBackendHealth(apiBase, { readHealth, timeoutMs: Math.min(timeoutMs, 15000) })

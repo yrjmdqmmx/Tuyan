@@ -55,15 +55,15 @@ export function createBackendClient({
     }
   }
 
-  async function call(inputBody = {}, requestContext = {}, options = {}) {
-    const body = sanitizeBody(inputBody);
+  function internalHeaders(body, requestContext, options) {
     const headers = transportHeaders(requestContext);
     headers['content-type'] = 'application/json';
 
     if (mode === 'node') {
       headers['x-paperbanana-gateway-token'] = gatewayToken;
       if (options.authUserId) headers['x-paperbanana-auth-user-id'] = safeHeader(options.authUserId, 200);
-      if (body.action === 'getJob' && options.guestOwner) headers['x-paperbanana-guest-owner'] = safeHeader(options.guestOwner, 200);
+      if (['exportFigure','decomposeImageLayers','patchSvgElements'].includes(body.action)) headers['x-tuyan-figure-export'] = '1';
+      if (['getJob', 'exportFigure','decomposeImageLayers','patchSvgElements'].includes(body.action) && options.guestOwner) headers['x-paperbanana-guest-owner'] = safeHeader(options.guestOwner, 200);
       if (options.imageStorage && body.action === 'imageLibrarySave') headers['x-paperbanana-image-storage'] = '1';
       if (options.adminAction) {
         if (!adminTransportToken) {
@@ -76,6 +76,17 @@ export function createBackendClient({
       throw new BackendError(500, 'BACKEND_CONFIG_INVALID', `Unsupported backend mode: ${mode}`);
     }
 
+    return headers;
+  }
+
+  function stream(jobId, options, signal) {
+    const target = new URL('/internal/jobs/' + encodeURIComponent(jobId) + '/stream', url);
+    return fetchImpl(target, {headers:internalHeaders({action:'getJob'}, {}, options), signal, redirect:'error'});
+  }
+
+  async function call(inputBody = {}, requestContext = {}, options = {}) {
+    const body = sanitizeBody(inputBody);
+    const headers = internalHeaders(body, requestContext, options);
     return requestJson(url, {
       method: 'POST',
       headers,
@@ -119,6 +130,7 @@ export function createBackendClient({
   return {
     mode,
     call,
+    stream,
     ready,
     cachedStatus() {
       return { ...readinessStatus };

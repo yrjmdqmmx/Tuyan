@@ -1,0 +1,103 @@
+import { existsSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { Worker } from 'node:worker_threads'
+import type { ExportFigureRequest, ExportFigureResponse, FigureExportSource } from '../../../packages/types/src/index.js'
+import type { JobReadPrincipal } from './server.js'
+
+export class FigureExportError extends Error {
+  constructor(message: string, readonly status = 400) { super(message) }
+}
+
+export interface FigureStorage {
+  job(id: string): Promise<any>
+  deleted(id: string): Promise<unknown>
+  library?: (owner: string, id: string) => Promise<{format: string; base64?: string}>
+  readObject(key: string, owner: string): Promise<Buffer>
+}
+
+export function mayReadJob(owner: string, principal: JobReadPrincipal) {
+  return principal.isAdmin || Boolean(owner && (owner === principal.userId || owner === principal.guestOwner))
+}
+
+function directSource(source: FigureExportSource) {
+  const fields = {svg:'svg', png:'pngBase64', layered:'layeredDocument'}
+  if (!source || !Object.hasOwn(fields, source.kind)) throw new FigureExportError('Invalid figure source')
+  const key = fields[source.kind]
+  if (!key || !Object.hasOwn(source, key) || Object.keys(source).some(k => k !== key && k !== 'kind'))
+    throw new FigureExportError('Invalid figure source')
+  return { [key]: (source as any)[key] }
+}
+
+export async function resolveSource(input: ExportFigureRequest, principal: JobReadPrincipal, storage: FigureStorage) {
+  const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
+  if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
+  const library = async (owner: string, id: string) => {
+    if (!storage.library) throw new FigureExportError('Image library unavailable', 503)
+    const row = await storage.library(owner, id)
+    if (!row.base64) throw new FigureExportError('Result unavailable', 404)
+    if (row.format === 'svg') return {svg:Buffer.from(row.base64,'base64').toString('utf8')}
+    if (row.format === 'png') return {pngBase64:row.base64}
+    throw new FigureExportError('Unsupported result image')
+  }
+  if ('resultId' in input) {
+    if (!principal.userId) throw new FigureExportError('Sign in required', 403)
+    if (typeof input.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(input.resultId)) throw new FigureExportError('Invalid resultId')
+    return library(principal.userId, input.resultId)
+  }
+  if ('jobId' in input) {
+    const {jobId, candidateId} = input
+    if (typeof jobId !== 'string' || !/^[\w-]{1,120}$/.test(jobId) || !Number.isSafeInteger(candidateId) || candidateId < 0)
+      throw new FigureExportError('Invalid candidate reference')
+    const job = await storage.job(jobId)
+    if (!job || await storage.deleted(jobId)) throw new FigureExportError('Task not found', 404)
+    const owner = String(job.userId || job.user_id || '').trim()
+    if (!mayReadJob(owner, principal)) throw new FigureExportError('Job access denied', 403)
+    const images = job.resultImages || job.result_images || []
+    const item = images.find((v: any, i: number) => v && (v.candidateId ?? v.candidate_id ?? i) === candidateId)
+    if (!item) throw new FigureExportError('Result not found', 404)
+    let source
+    if (item.libraryId || item.library_id) {
+      source = await library(owner, item.libraryId || item.library_id)
+    } else {
+      const key = item.objectKey || item.object_key || item.filename
+      if (typeof key !== 'string' || !key.startsWith(jobId + '/') || key.split('/').some(s => !s || !/^[\w.-]+$/.test(s) || s === '.' || s === '..'))
+        throw new FigureExportError('Result unavailable', 404)
+      const bytes = await storage.readObject(key, owner)
+      source = bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a','hex'))
+        ? {pngBase64:bytes.toString('base64')} : {svg:bytes.toString('utf8')}
+    }
+    if (await storage.deleted(jobId)) throw new FigureExportError('Task not found', 404)
+    return source
+  }
+  if ('source' in input) return directSource(input.source)
+  return {[keys[0]]: (input as any)[keys[0]]}
+}
+
+// Both src/ (tsx) and dist/ (esbuild) contain a sibling figure-export directory.
+function workerPath() {
+  if (typeof __dirname === 'string') return join(__dirname, 'figure-export/worker.cjs')
+  if (import.meta.url.startsWith('file:')) return join(dirname(fileURLToPath(import.meta.url)), 'figure-export/worker.cjs')
+  const relative = 'src/figure-export/worker.cjs'
+  return join(process.cwd(), existsSync(relative) ? relative : 'apps/paperbanana-api/' + relative)
+}
+let active = 0
+export async function exportFigure(input: ExportFigureRequest, principal: JobReadPrincipal | undefined, storage: FigureStorage): Promise<ExportFigureResponse> {
+  if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
+  if (active >= 2) throw new FigureExportError('Figure export busy', 429)
+  active++
+  try {
+    const source = await resolveSource(input, principal, storage)
+    const {format, widthMm, heightMm, dpi, background, slideLayout} = input
+    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout},
+      execArgv:[], resourceLimits:{maxOldGenerationSizeMb:320, stackSizeMb:4}})
+    try {
+      return await new Promise<ExportFigureResponse>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new FigureExportError('Figure export timed out', 503)), 45000)
+        worker.once('message', message => { clearTimeout(timer); if (message.error) reject(new FigureExportError(message.error)); else resolve(message.result) })
+        worker.once('error', () => { clearTimeout(timer); reject(new FigureExportError('Export worker failed', 503)) })
+        worker.once('exit', () => { clearTimeout(timer); reject(new FigureExportError('Export worker stopped', 503)) })
+      })
+    } finally { await worker.terminate() }
+  } finally { active-- }
+}

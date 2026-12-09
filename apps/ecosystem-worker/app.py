@@ -2,7 +2,8 @@
 
 import asyncio
 import base64
-import fcntl
+from contextlib import asynccontextmanager
+import math
 import hmac
 from importlib.metadata import PackageNotFoundError, version
 import json
@@ -29,6 +30,36 @@ from validation import (
 BASE = Path(__file__).resolve().parent
 TIMEOUT_SECONDS = 75
 LOG_LIMIT = 64 * 1024
+def bounded_env(name, default, low, high, parse):
+    try:
+        value = parse(os.getenv(name, str(default)))
+        return max(low, min(high, value)) if math.isfinite(value) else default
+    except ValueError:
+        return default
+
+
+CONCURRENCY = bounded_env("ECOSYSTEM_WORKER_MAX_CONCURRENCY", 2, 1, 4, int)
+QUEUE_TIMEOUT = bounded_env("ECOSYSTEM_WORKER_QUEUE_TIMEOUT_SECONDS", 2.0, 0, 30, float)
+slots = asyncio.Semaphore(CONCURRENCY)
+FONT_CACHE = Path("/opt/tuyan-font-cache")
+
+
+@asynccontextmanager
+async def render_slot():
+    if slots.locked():
+        try:
+            async with asyncio.timeout(QUEUE_TIMEOUT):
+                await slots.acquire()
+        except TimeoutError:
+            raise RenderFailure(429, "worker_busy", "Renderer queue timed out; try again shortly.") from None
+    else:
+        await slots.acquire()
+    try:
+        yield
+    finally:
+        slots.release()
+
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -74,7 +105,7 @@ async def health():
             "status": "ok" if ready else "unavailable",
             "versions": installed,
             "python": sys.version.split()[0],
-            "concurrency": 1,
+            "concurrency": CONCURRENCY,
             "timeoutSeconds": TIMEOUT_SECONDS,
             "viznoir": {"cameras": CAMERAS, "colormaps": COLORMAPS},
         },
@@ -86,6 +117,12 @@ def child_env(folder):
     node = shutil.which("node")
     if not node:
         raise RenderFailure(503, "engine_unavailable", "Node renderer is unavailable.")
+    # Matplotlib discards read-only MPLCONFIGDIR. Seed a private writable
+    # directory from the immutable build-time font index (no shared writes).
+    mpl = folder / "mpl"
+    mpl.mkdir(exist_ok=True)
+    for index in FONT_CACHE.glob("fontlist-*.json"):
+        shutil.copyfile(index, mpl / index.name)
     # Explicit allowlist: no worker bearer, cloud credentials, proxies, or API keys.
     return {
         "PATH": str(Path(sys.executable).parent)
@@ -188,15 +225,7 @@ async def supervise(folder, request, command=None):
 
 
 async def render_payload(payload, request=None):
-    # flock coordinates even an accidentally duplicated process on the same host.
-    lock = open(Path(tempfile.gettempdir()) / "tuyan-ecosystem-render.lock", "a")
-    try:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise RenderFailure(
-                429, "worker_busy", "Renderer is busy; try again shortly."
-            ) from None
+    async with render_slot():
         with tempfile.TemporaryDirectory(prefix="tuyan-ecosystem-") as temporary:
             folder = Path(temporary)
             safe_request = dict(payload)
@@ -246,8 +275,6 @@ async def render_payload(payload, request=None):
                 "engineVersion": meta["engineVersion"],
                 "summary": meta["summary"],
             }
-    finally:
-        lock.close()
 
 
 def reject_constant(_):

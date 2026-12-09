@@ -1,4 +1,4 @@
-import { normalizeBailianWorkspace } from './bailian-workspace.js';
+import { bailianRouteFields, normalizeBailianWorkspace } from './bailian-workspace.js';
 import { assertModelLibraryAdditions } from './model-audit.js';
 import { normalizeUniversalConnection, normalizeUniversalRoute } from './universal-contract.js';
 import express from 'express';
@@ -20,16 +20,42 @@ export function cleanModelLibrary(input) {
   } catch (error) { throw error.status ? error : fail(400, '模型库自定义接口配置无效'); }
 }
 
-// Secrets never leave this store. Browser-scoped secrets are not accepted here.
+export function resolveLibraryRoute(library, ref, role) {
+  const model = library.models.find(m => m.id === ref?.libraryModelId && !m.disabled);
+  const connection = library.connections.find(c => c.id === model?.connectionId && !c.disabled);
+  if (!model || !connection || connection.id !== ref.connectionId ||
+      model.modelId !== ref.modelId || connection.provider !== ref.accessProvider)
+    throw fail(400, `${role} 的型号或连接已失效，请重新选择。`);
+
+  const { provider, custom } = connection;
+  if (provider === 'custom') {
+    const saved = normalizeUniversalConnection(model.custom);
+    if (['connectionId', 'baseUrl', 'protocol', 'auth'].some(key => saved[key] !== custom[key]))
+      throw fail(409, '连接已改变，请重新确认型号能力');
+    const route = normalizeUniversalRoute({ accessProvider: provider, modelId: model.modelId, custom: { ...model.custom, ...custom } });
+    return { connection, route };
+  }
+  const route = { accessProvider: provider, modelId: model.modelId, ...bailianRouteFields(provider, model.modelId, connection.bailian) };
+  return { connection, route };
+}
+
+export function customCredentialEntry(connection, apiKey) {
+  return { ...connection.custom, apiKey, ...(connection.expiresAt ? { expiresAt: new Date(connection.expiresAt).toISOString() } : {}) };
+}
+
+// Only account-scoped secrets are persisted, encrypted and bound to the owner and connection.
 export function createModelLibraryStore({ db, secret, assertActive = async () => {} }) {
   const collection = db.collection('workspaceModelLibraries');
   const key = createHash('sha256').update('tuyan-model-library-v1\0').update(secret).digest();
   const owner = user => createHash('sha256').update(String(user)).digest('hex');
   const publicRow = row => ({ revision: row?.revision || 0, connections: (row?.connections || []).map(c => ({ ...c, hasCredential: c.scope === 'account' && !!row.sealed?.[c.id] })), models: row?.models || [] });
   return {
-    async resolve(user, connectionId) {
+    async resolve(user, connectionId, expectedRevision) {
       await assertActive(user);
-      const row = await collection.findOne({ _id: owner(user) }), c = row?.connections.find(c => c.id === connectionId && !c.disabled);
+      const row = await collection.findOne({ _id: owner(user) });
+      if (expectedRevision !== undefined && row?.revision !== expectedRevision)
+        throw fail(409, '模型库已更新，请刷新配置后再提交。');
+      const c = row?.connections.find(c => c.id === connectionId && !c.disabled);
       if (!c) throw fail(400, '连接已停用或不存在');
       if (c.scope !== 'account') return null;
       const sealed = row.sealed?.[connectionId]; if (!sealed) throw fail(400, '账号连接缺少密钥');

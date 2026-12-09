@@ -1,3 +1,12 @@
+export interface JobImageUrls {
+  url: string;
+  thumbUrl?: string;
+}
+
+export type WorkspaceResultDelivery =
+  | ({ delivery: 'url'; format: 'png' | 'svg'; expiresAt: string; size: number } & JobImageUrls)
+  | { delivery: 'inline'; format: 'png' | 'svg'; base64: string; size?: number };
+
 export type ActiveClientPlatform = "web" | "miniprogram";
 export type HistoricalClientPlatform = ActiveClientPlatform | "desktop" | "android" | "ios" | "windows" | "macos" | "harmony";
 /** Compatible with stored jobs from current and retired clients. */
@@ -37,3 +46,77 @@ export type { ModelSpecifications, SpecificationSupport } from './model-specific
 export type { FigureRequest } from "./figure-taxonomy.js"
 
 export type { BailianWorkspace } from '../../api/src/bailian-workspace.js'
+
+export type VectorEngine = 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'tikz' | 'smiles' | 'recraft' | 'llm-svg'
+export interface VectorJobMetadata {
+  readonly vectorEngineUsed?: string
+  readonly sourceCode?: {language:'python' | 'dot' | 'mermaid' | 'tikz' | 'smiles' | 'elk-json'; content:string; filename?:string}
+  readonly layeredDocument?: LayeredFigureDocument
+}
+export interface LayeredFigureLayer {
+  id: string
+  name: string
+  kind: 'svg' | 'raster' | 'text' | 'group'
+  semanticRole?: 'background' | 'axes' | 'data' | 'shapes' | 'connectors' | 'labels' | 'annotations' | 'panel' | 'custom'
+  visible: boolean
+  locked: boolean
+  opacity: number
+  x: number
+  y: number
+  width: number
+  height: number
+  rotation?: number
+  zIndex: number
+  svgContent?: string
+  imageBase64?: string
+  imageMimeType?: 'image/png'
+  metadata?: Record<string, unknown>
+}
+
+export interface LayeredFigureDocument {
+  schemaVersion: 1
+  width: number
+  height: number
+  unit?: 'px' | 'mm'
+  background?: string
+  layers: LayeredFigureLayer[]
+}
+
+export type LayeringMode = 'text-extract' | 'diagram-vectorize' | 'ai-rgba-layers'
+export interface DecomposeImageLayersResponse {
+  code:0
+  mode:LayeringMode
+  layeredDocument:LayeredFigureDocument
+  degradations:string[]
+  warnings:string[]
+}
+export interface PatchSvgElementsResponse {
+  code:0
+  svg:string
+  patchedIds:string[]
+  summary:string
+}
+export type FigureExportFormat = 'svg' | 'png' | 'tiff' | 'pdf' | 'eps' | 'pptx'
+export type FigureExportSource =
+  | {kind: 'svg'; svg: string}
+  | {kind: 'png'; pngBase64: string}
+  | {kind: 'layered'; layeredDocument: LayeredFigureDocument}
+
+export type ExportFigureRequest = (
+  | {source: FigureExportSource}
+  | {svg: string} | {pngBase64: string} | {layeredDocument: LayeredFigureDocument}
+  | {jobId: string; candidateId: number} | {resultId: string}
+) & {
+  format: FigureExportFormat
+  widthMm?: number
+  heightMm?: number
+  dpi?: 300 | 600
+  background?: 'white' | 'transparent'
+  slideLayout?: 'fit' | '16:9' | '4:3'
+}
+export interface ExportFigureResponse {
+  file: {filename: string; mimeType: string; base64: string}
+  widthMm: number
+  heightMm: number
+  degradations: string[]
+}

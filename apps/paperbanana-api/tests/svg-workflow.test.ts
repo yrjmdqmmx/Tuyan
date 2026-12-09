@@ -199,7 +199,7 @@ test('SVG and basic gallery tasks block without vision; basic references contain
 test('an unrenderable generated SVG reports a local render failure with no hidden paid repair',async()=>{
   const r=await createRefineRuntime()
   try {
-    const calls=mock(r,{source:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><filter id="shadow"><feGaussianBlur stdDeviation="2"/></filter></defs><rect width="100" height="100" filter="url(#shadow)"/></svg>'})
+    const calls=mock(r,{source:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><filter id="shadow"><feGaussianBlur stdDeviation="200"/></filter></defs><rect width="100" height="100" filter="url(#shadow)"/></svg>'})
     const job=await create(r,body())
     assert.equal(job.status,'failed')
     assert.deepEqual(calls.map(c=>c.kind),['plan','svg'])

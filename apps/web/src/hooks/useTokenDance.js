@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchJson } from '@paperbanana/api';
+import { focusRefreshGate } from '../lib/focusRefresh.js';
 
 export function captureTokenDanceCallback(location, history) {
   const url = new URL(location.href);
@@ -19,6 +20,11 @@ export function useTokenDance(apiBase, userId, ready) {
   const [payments, setPayments] = useState([]), [historyLoaded, setHistoryLoaded] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const currentUser = useRef(userId); currentUser.current = userId;
+  // An authorization started here is confirmed on the next focus; otherwise
+  // focus re-reads the connection at most once per cooldown.
+  const authorizing = useRef(false);
+  const focusGate = useRef(/** @type {ReturnType<typeof focusRefreshGate> | null} */ (null));
+  focusGate.current ||= focusRefreshGate();
   const context = `${apiBase}\0${userId || ''}`;
   const currentContext = useRef(context); currentContext.current = context;
   const operations = useRef({ context, count: 0 });
@@ -35,10 +41,11 @@ export function useTokenDance(apiBase, userId, ready) {
   const refresh = useCallback(async () => {
     if (!userId) return;
     const result = await request('tokenDanceStatus');
-    if (currentUser.current === userId) setConnection(result);
+    if (currentUser.current === userId) { setConnection(result); if (result?.connected) authorizing.current = false; }
     return result;
   }, [request, userId]);
   useEffect(() => {
+    authorizing.current = false;
     setConnection({ connected: false, available: false }); setWallet(null); setPayment(null); setPayments([]); setHistoryLoaded(false); setError(''); setNotice(''); setBusy(false); setStateContext(context);
     if (ready && userId) refresh().catch(() => {});
   }, [ready, userId, refresh]);
@@ -55,10 +62,11 @@ export function useTokenDance(apiBase, userId, ready) {
     }).catch(err => { if (currentUser.current === userId) setError(err.message); });
   }, [ready, userId, request, refresh]);
   useEffect(() => {
-    const refreshOnFocus = () => { refresh().catch(() => {}); };
+    const refreshOnFocus = () => { if (focusGate.current?.(authorizing.current)) refresh().catch(() => {}); };
     window.addEventListener('focus', refreshOnFocus);
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tuyan-tokendance') : null;
-    if (channel) channel.onmessage = refreshOnFocus;
+    // Another tab reporting a changed connection is always read.
+    if (channel) channel.onmessage = () => { refresh().catch(() => {}); };
     return () => { window.removeEventListener('focus', refreshOnFocus); channel?.close(); };
   }, [refresh]);
   async function perform(operation) {
@@ -70,6 +78,7 @@ export function useTokenDance(apiBase, userId, ready) {
   async function authorize() {
     if (!userId) { setError('请先登录图研，再连接观猹 TokenDance。'); return; }
     const popup = window.open('about:blank', 'tuyan-tokendance', 'popup,width=680,height=760');
+    authorizing.current = Boolean(popup);
     await perform(async () => {
       try {
         const origin = window.location.origin;

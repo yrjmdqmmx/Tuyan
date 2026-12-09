@@ -1,8 +1,8 @@
-import { bailianRouteFields } from './bailian-workspace.js';
+import { customCredentialEntry, resolveLibraryRoute } from './model-library.js';
 import { createHash } from 'node:crypto';
 import { readHistoricalExecution, requireHistoricalPause } from './workspace-history-execution.js';
+import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import { workflowRequiredRoles } from './workflow.js';
-import { normalizeUniversalRoute, normalizeUniversalConnection } from './universal-contract.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const identifier = value => typeof value === 'string' && /^[\w-]{1,160}$/.test(value);
 const terminal = status => ['completed','succeeded','failed','cancelled'].includes(status);
@@ -31,7 +31,10 @@ export function createWorkspaceExecutionStore({ db, assertActive = async () => {
     async claim(user, taskId, runId) {
       await assertActive(user);
       if(await db.collection('workspaceTaskDeletions').findOne({userId:user,taskId}))throw fail(409,'任务已彻底删除。');
-      const document=await db.collection('workspaceDocuments').findOne({userId:user});
+      const document=await db.collection('workspaceDocuments').findOne(
+        { _id: createHash('sha256').update(String(user)).digest('hex') },
+        { projection: { 'state.purgedTasks.id': 1 } },
+      );
       if(document?.state?.purgedTasks?.some(p=>p.id===taskId))throw fail(409,'任务已彻底删除。');
       const existing = await this.get(user,runId); if(existing) { if(existing.taskId!==taskId)throw fail(409,'执行标识已用于其他任务');return {fresh:false,execution:existing}; }
       const lockId=key(user,taskId);
@@ -54,9 +57,11 @@ export function createWorkspaceExecutionStore({ db, assertActive = async () => {
       catch(error){if(error.code!==11000)throw error;throw fail(409,'执行状态已改变，请继续查询状态。');}
       return this.get(user,runId);
     },
-    async update(user,runId,patch) {
+    async update(user,runId,patch,expectedStatus) {
       await assertActive(user);
-      await runs.updateOne({_id:key(user,runId)},{$set:patch});
+      const filter = { _id: key(user,runId) };
+      if (expectedStatus !== undefined) filter.status = expectedStatus;
+      await runs.updateOne(filter,{$set:patch});
       const run=await this.get(user,runId);
       if(run&&terminal(run.status))await locks.deleteOne({_id:key(user,run.taskId),runId});
       return run;
@@ -66,13 +71,9 @@ export function createWorkspaceExecutionStore({ db, assertActive = async () => {
 export async function resolveWorkspaceModels({libraryStore,user,body,simulation=false,rolesOverride}) {
   const library=await libraryStore.get(user), request=body.workspaceExecution;
   if(library.revision!==request.libraryRevision)throw fail(409,'模型库已更新，请刷新配置后再提交。草稿保持不变。');
-  const roles=rolesOverride||(body.action==='optimizeInputs'?['main']:workflowRequiredRoles(body)), routes={},keys={},customKeys={},regions={},providerConnections={};
+  const roles=rolesOverride||(body.action==='optimizeInputs'?['main']:workflowRequiredRoles(vectorRoleInput(body))), routes={},keys={},customKeys={},regions={},providerConnections={};
   for(const role of roles) {
-    const ref=request.models?.[role], entry=library.models.find(m=>m.id===ref?.libraryModelId && m.connectionId===ref.connectionId && m.modelId===ref.modelId && !m.disabled);
-    const c=library.connections.find(c=>c.id===entry?.connectionId && !c.disabled);
-    if(!entry||!c||ref.accessProvider!==c.provider)throw fail(400,`${role} 的型号或连接已失效，请重新选择。`);
-    if(c.provider==='custom'&&['connectionId','baseUrl','protocol','auth'].some(key=>normalizeUniversalConnection(entry.custom)[key]!==c.custom[key]))throw fail(409,'连接已改变，请重新确认型号能力');
-    const route=c.provider==='custom'?normalizeUniversalRoute({accessProvider:'custom',modelId:entry.modelId,custom:{...entry.custom,...c.custom}}):{accessProvider:c.provider,modelId:entry.modelId,...bailianRouteFields(c.provider,entry.modelId,c.bailian)};
+    const { connection: c, route } = resolveLibraryRoute(library, request.models?.[role], role);
     if(JSON.stringify(route)!==JSON.stringify(body.modelRoutes?.[role]))throw fail(409,'模型能力或连接已改变，请重新确认配置。');
     routes[role]=route;
     if(c.provider==='minimax') { if(regions.minimax&&regions.minimax!==c.region)throw fail(400,'同次执行不支持不同区域的稀宇连接'); regions.minimax=c.region; }
@@ -81,7 +82,7 @@ export async function resolveWorkspaceModels({libraryStore,user,body,simulation=
     providerConnections[c.provider]=c.id;
     const credential=simulation?'local-simulation-only':c.scope==='account'?await libraryStore.resolve(user,c.id):request.browserCredentials?.[c.id];
     if(typeof credential!=='string'||!credential.trim())throw fail(400,'当前执行缺少连接密钥，请在模型管理配置。');
-    if(c.provider==='custom')customKeys[c.id]={...c.custom,apiKey:credential,...(c.expiresAt?{expiresAt:new Date(c.expiresAt).toISOString()}:{})};
+    if(c.provider==='custom')customKeys[c.id]=customCredentialEntry(c,credential);
     else {if(keys[c.provider]&&keys[c.provider]!==credential)throw fail(400,'现有执行协议不支持同一渠道同时使用不同密钥；请明确使用同一连接。');keys[c.provider]=credential;}
   }
   if(Object.keys(customKeys).length)keys.custom=JSON.stringify(customKeys);
@@ -165,8 +166,9 @@ export function workspaceExecutionMiddleware({auth,store,libraryStore,workspaceS
       delete req.body.workspaceExecution;
       res.json=data=>{
         const patch=req.body.action==='optimizeInputs'&&typeof data.optimizedText==='string'&&res.statusCode<400?{status:'completed',optimizationResult:{target:data.target,optimizedText:data.optimizedText.slice(0,12000),...(Array.isArray(data.materialWarnings)?{materialWarnings:data.materialWarnings.filter(w=>typeof w==='string')}: {})}}:req.body.action==='getJob'?{status:data.job?.status||prior.status}:data.jobId?{jobId:prior?.historical?prior.jobId:String(data.jobId),status:data.status||'running',...(!prior?.historical?{routes:req.body.modelRoutes,models:Object.fromEntries(Object.keys(req.body.modelRoutes||{}).map(role=>[role,Object.fromEntries(['libraryModelId','connectionId','accessProvider','modelId'].map(k=>[k,envelope.models?.[role]?.[k]]))]))}:{})}:(res.statusCode>=400&&res.statusCode<500||Number(data.code)>=400&&Number(data.code)<500||data.requestState==='not_sent')?{status:resume?'awaiting_provider':'failed'}:{status:resume?'awaiting_provider':'unknown'};
+        if (req.body.action === 'getJob' && patch.status === prior.status) return send(data);
         // Persist acceptance before responding; a crash leaves the slot occupied.
-        void store.update(user,runId,patch).then(()=>send(data)).catch(()=>{res.status(503);send({error:'执行状态保存未完成，请恢复状态；不要重复提交。'});});
+        void store.update(user,runId,patch,req.body.action === 'getJob' ? prior.status : undefined).then(()=>send(data)).catch(()=>{res.status(503);send({error:'执行状态保存未完成，请恢复状态；不要重复提交。'});});
         return res;
       };
       next();

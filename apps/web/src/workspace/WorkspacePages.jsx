@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
 import { adminStatusRequest, submitFeedbackRequest } from '@paperbanana/api';
@@ -18,13 +18,20 @@ const PlusPage = lazy(load.plus);
 const AdminWorkspace = lazy(() => import('../components/admin/AdminWorkspace.jsx'));
 const TokenDancePricing = lazy(() => import('../components/admin/TokenDancePricing.jsx'));
 const Changelog = lazy(() => load.changelog().then(module=>({default:module.ChangelogPage})));
+// The Web client always talks to the gateway, and admin status needs no
+// capability from health, so it is read alongside health instead of after it.
+const GATEWAY = Object.freeze({ runtime: 'gateway', backendMode: 'gateway' });
 export function useWorkspaceAdmin(userId, health) {
   const [identity, setIdentity] = useState('');
+  const [failure, setFailure] = useState(null), [attempt, setAttempt] = useState(0);
+  const healthRef = useRef(health); healthRef.current = health;
   useEffect(() => {
-    let live=true; setIdentity('');
-    if(userId && health) adminStatusRequest(API_BASE_DEFAULT, health).then(value=>{if(live)setIdentity(value.isAdmin?userId:'');}).catch(()=>{});
+    let live=true; setIdentity(''); setFailure(null);
+    if(userId) adminStatusRequest(API_BASE_DEFAULT, GATEWAY).then(value=>{if(live)setIdentity(value.isAdmin?userId:'');}).catch(()=>{if(live)setFailure({userId,health:healthRef.current});});
     return ()=>{live=false;};
-  },[userId,health?.runtime]);
+  },[userId,attempt]);
+  // A read that failed is repeated once, when health is next confirmed.
+  useEffect(() => { if(health && failure?.userId===userId && failure.health!==health) setAttempt(value=>value+1); },[health,failure,userId]);
   return !!userId && identity===userId;
 }
 // A failing page or stale page chunk stays inside the page area; the task
