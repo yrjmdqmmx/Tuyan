@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@alicloud/dm20151123": "^1.10.2",
-    "@alicloud/dysmsapi20170525": "4.6.0",
+    "@alicloud/dysmsapi20170525": "5.1.0",
     "@better-auth/mongo-adapter": "^1.6.0",
     "@modelcontextprotocol/express": "2.0.0",
     "@modelcontextprotocol/node": "2.0.0",
