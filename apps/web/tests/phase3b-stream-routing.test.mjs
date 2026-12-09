@@ -194,7 +194,7 @@ test('publication style becomes figureData.options only for code plots, with eve
 
 // ---- sync and result fields ---------------------------------------------
 test('engine choices and result source metadata stay local and never look like a sync change', () => {
-  assert.deepEqual([...LOCAL_ONLY_FIELDS].sort(), ['figureStyle', 'jobCandidateId', 'sourceCode', 'vectorEngine', 'vectorEngineUsed']);
+  assert.deepEqual([...LOCAL_ONLY_FIELDS].sort(), ['figureStyle', 'jobCandidateId', 'plusImageModel', 'plusMainModel', 'sourceCode', 'vectorEngine', 'vectorEngineUsed']);
   let state = workspaceReducer(running(), { type: 'RESULT', runId: 'run', candidateId: 'a', version: { id: 'v1', format: 'svg', url: SVG_URL } });
   const plain = structuredClone(state);
   const version = state.tasks[0].branches.svg.groups[0].candidates[0].versions[0];

@@ -13,6 +13,7 @@ import {WORKSPACE_PAGE_LOADERS,publicPageForPath} from '../src/workspace/workspa
 import {resolveWorkspaceLocation,workspacePageHref} from '../src/workspace/workspaceRoutes.js';
 import {searchDestinations} from '../src/workspace/workspaceSearch.js';
 import {newWorkspace,workspaceReducer} from '../src/workspace/workspaceState.js';
+import {plusCatalogFixture} from './plus-catalog-fixture.mjs';
 
 const originalFetch=globalThis.fetch,originalMatchMedia=window.matchMedia;
 window.HTMLElement.prototype.scrollIntoView??=function(){this.dataset.scrolled='true';};
@@ -146,24 +147,46 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
   assert.deepEqual(plus(),[]);
 });
 
+// Older gateways answered without plans / tierOrder; the shared contract fills them in.
 const sandbox={enabled:true,paymentConfigured:true,executionMode:'disabled'};
-test('the plan comparison pairs a free BYOK plan with the recommended Plus plan',async()=>{
-  let opened=0;
-  const request=async path=>path==='/catalog'?sandbox:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
-  render(React.createElement(PlusPanel,{userId:'plans',enabled:true,request,onOpenModels:()=>opened++}));
-  const free=await screen.findByRole('article',{name:'免费版'}),plus=screen.getByRole('article',{name:'图研 Plus'});
-  assert.ok(within(free).getByText('¥0'));assert.ok(within(free).getByText('自有 API'));
-  assert.equal(within(free).getAllByRole('listitem').length,4);
-  await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
-  assert.ok(within(plus).getByText('¥39'));assert.ok(within(plus).getByText('2000 积分'));assert.ok(within(plus).getByText('推荐'));
-  assert.ok(within(plus).getByRole('button',{name:'积分换算说明'}));
-  assert.ok(within(plus).getByRole('button',{name:'查看沙箱购买入口'}));
-  assert.equal(within(plus).getAllByRole('listitem').length,5);
-  assert.ok(within(plus).getByText('快速 / 均衡 / 极致 三档智能模式自由切换'));
-  assert.ok(within(plus).getByText('日历月有效 · 不自动续费 · 到期清零不结转'));
-  assert.ok(within(plus).getByText('积分与退款规则'));
-  assert.ok(screen.getByText('沙箱预览'));
-  assert.equal(screen.queryByRole('button',{name:'查看积分与周期'}),null,'no status summary before purchase');
+const TIERS=[['免费版','¥0',null,null],['Plus','¥39','2,000 积分','并发 1'],['Pro','¥99','5,000 积分','并发 2'],['Max','¥249','13,000 积分','并发 3'],['Ultra','¥599','32,000 积分','并发 5']];
+test('five data-driven tiers show price, credits and concurrency; only sellable Plus offers checkout',async()=>{
+  for(const catalog of [plusCatalogFixture(),sandbox]){
+    let opened=0;const checks=[];
+    const request=async(path,body)=>{if(path==='/membership/check')checks.push(body);return path==='/catalog'?catalog:path==='/membership/check'?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/test-purchase'}:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};};
+    const {unmount}=render(React.createElement(PlusPanel,{userId:'plans',enabled:true,request,onOpenModels:()=>opened++}));
+    await screen.findByRole('article',{name:'免费版'});
+    assert.deepEqual(screen.getAllByRole('article').map(card=>card.dataset.tier),['free','plus','pro','max','ultra']);
+    for(const [name,price,credits,concurrency] of TIERS){
+      const card=screen.getByRole('article',{name});
+      assert.ok(within(card).getByText(price),name);
+      if(credits){assert.ok(within(card).getByText(credits),name);assert.ok(within(card).getByText(concurrency),name);assert.ok(within(card).getByRole('button',{name:`${name} 积分说明`}),name);}
+    }
+    const free=screen.getByRole('article',{name:'免费版'}),plus=screen.getByRole('article',{name:'Plus'});
+    assert.ok(within(free).getByText('自有 API'));assert.equal(within(free).getAllByRole('listitem').length,4);
+    await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
+    assert.ok(within(plus).getByText('推荐'));assert.ok(within(plus).getByText('国内优选模型直连'));
+    assert.ok(within(plus).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));assert.ok(within(plus).getByText('绘图 Seedream 5.5'));
+    assert.ok(within(plus).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 5 款模型'));
+    assert.ok(within(plus).getByText('日历月有效 · 不自动续费 · 到期清零不结转'));assert.ok(within(plus).getByText('积分与退款规则'));
+    // Unsold tiers: a status, never a purchase or rules block.
+    for(const name of ['Pro','Max','Ultra']){
+      const card=screen.getByRole('article',{name});
+      assert.deepEqual(within(card).queryAllByRole('button').map(b=>b.getAttribute('aria-label')),[`${name} 积分说明`],name);
+      assert.equal(within(card).queryByRole('link'),null,name);assert.ok(within(card).getByText('即将开放'),name);
+      assert.equal(within(card).queryByText('积分与退款规则'),null,name);
+    }
+    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('文本 Gemini 4 Hydrogen / Claude Sonnet 5.5 / Claude Opus 5.5'));
+    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('绘图 GPT Image 2.6 Flare / GPT Image 2.6 Sunburst'));
+    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('文本 Claude Sonnet 5.5 / Claude Opus 5.5 / Claude Fable 5.2'));
+    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('解锁 Claude Fable 5.2 / GPT-6.2 Astra 超旗舰'));
+    await userEvent.click(within(plus).getByRole('button',{name:'查看沙箱购买入口'}));
+    assert.ok(await within(plus).findByRole('link',{name:'模拟购买 ¥39'}));
+    assert.deepEqual(checks,[{planId:'plus'}]);
+    assert.ok(screen.getByText('沙箱预览'));
+    assert.equal(screen.queryByRole('button',{name:'查看积分与周期'}),null,'no status summary before purchase');
+    unmount();
+  }
 });
 
 test('free plan without navigation reads as available; a disabled service explains itself',async()=>{
@@ -179,24 +202,52 @@ test('free plan without navigation reads as available; a disabled service explai
 test('an active member sees the current plan, a status summary and a three-part credit meter',async()=>{
   const request=async path=>path==='/catalog'?{...sandbox,environment:'live'}:{membership:{status:'active',available:1200,held:300,spent:500,expiresAt:2000000000,cycleId:'c1'},ledger:[]};
   render(React.createElement(PlusPanel,{userId:'member',enabled:true,request}));
-  const meter=await screen.findByRole('img',{name:'本期 2000 积分：可用 1200，预留中 300，已用 500'});
+  const meter=await screen.findByRole('img',{name:'本期 2,000 积分：可用 1,200，预留中 300，已用 500'});
   assert.deepEqual([...meter.children].map(part=>[part.dataset.part,parseFloat(part.style.width)]),[['available',60],['held',15],['spent',25]]);
-  const plus=screen.getByRole('article',{name:'图研 Plus'});
+  const plus=screen.getByRole('article',{name:'Plus'});
   assert.ok(within(plus).getByText('当前方案'));assert.equal(within(plus).queryByText('推荐'),null);
   assert.ok(within(plus).getByRole('button',{name:'核对会员状态'}));
   assert.ok(screen.getByText('管理员内测'));
   const assets=screen.getByRole('region',{name:'我的积分与周期'});
-  assert.ok(within(assets).getByText('会员生效中'));
-  for(const [label,value] of [['可用积分','1200'],['预留中','300'],['本期已用','500']])assert.equal(within(assets).getByText(label).nextElementSibling.textContent,value);
+  assert.ok(within(assets).getByText('会员生效中'));assert.ok(within(assets).getByText('Plus'));
+  for(const [label,value] of [['可用积分','1,200'],['预留中','300'],['本期已用','500']])assert.equal(within(assets).getByText(label).nextElementSibling.textContent,value);
+  assert.match(screen.getByText(/Plus · 会员生效中/).textContent,/有效期至/);
   await userEvent.click(screen.getByRole('button',{name:'查看积分与周期'}));
   assert.equal(document.activeElement,assets);
   assert.ok(screen.getByText('按剩余积分申请退款'));
 });
 
+test('higher active tiers scale the meter and pro-rata refund to that tier and never sell another plan',async()=>{
+  const catalog=plusCatalogFixture({environment:'live'});
+  for(const [tier,name,credits,available,refund,formula] of [
+    ['pro','Pro','5,000',2500,'49.50','2,500 ÷ 5,000 × ¥99'],
+    ['max','Max','13,000',6500,'124.50','6,500 ÷ 13,000 × ¥249'],
+    ['ultra','Ultra','32,000',8000,'149.75','8,000 ÷ 32,000 × ¥599'],
+  ]){
+    const checks=[];
+    const request=async(path,body)=>{if(path==='/membership/check'){checks.push(body);return {membership:{status:'active',planId:tier,cycleId:'c-'+tier,available,held:0,spent:0}};}return path==='/catalog'?catalog:{membership:{status:'active',planId:tier,cycleId:'c-'+tier,available,held:0,spent:0,expiresAt:2000000000},ledger:[]};};
+    const {unmount}=render(React.createElement(PlusPanel,{userId:'member-'+tier,enabled:true,request}));
+    await screen.findByRole('img',{name:`本期 ${credits} 积分：可用 ${available.toLocaleString('en-US')}，预留中 0，已用 0`});
+    const card=screen.getByRole('article',{name});
+    assert.ok(within(card).getByText('当前方案'));assert.ok(within(card).getByText('会员生效中'));assert.equal(within(card).queryByText('即将开放'),null);
+    assert.equal(within(card).queryByRole('button',{name:/购买|核对/}),null,'an unsold tier offers no purchase or check button');
+    const plus=screen.getByRole('article',{name:'Plus'});
+    assert.ok(within(plus).getByText(`已开通 ${name}`));assert.equal(within(plus).queryByRole('button',{name:/购买|核对|查看/}),null);
+    assert.equal(within(plus).queryByText('推荐'),null);
+    assert.equal(screen.getByRole('group',{name:'切换方案'}).querySelector('[aria-pressed="true"]').textContent,name);
+    const assets=screen.getByRole('region',{name:'我的积分与周期'});assert.ok(within(assets).getByText(name));
+    await userEvent.click(screen.getByText('按剩余积分申请退款'));
+    const amount=screen.getByText(/预计可退/);
+    assert.match(amount.textContent,new RegExp(`¥${refund.replace('.','\\.')}`));assert.ok(amount.textContent.includes(formula),amount.textContent);
+    assert.deepEqual(checks,[]);
+    unmount();
+  }
+});
+
 test('credit meter stays within its track when balances exceed the period grant',async()=>{
   const request=async path=>path==='/catalog'?sandbox:{membership:{status:'suspended',available:1800,held:600,spent:0,lockedCredits:600}};
   render(React.createElement(PlusPanel,{userId:'locked',enabled:true,request}));
-  const meter=await screen.findByRole('img',{name:/本期 2000 积分/});
+  const meter=await screen.findByRole('img',{name:/本期 2,000 积分/});
   const total=[...meter.children].reduce((sum,part)=>sum+parseFloat(part.style.width),0);
   assert.ok(Math.abs(total-100)<0.05,String(total));
   assert.ok(screen.getByText(/待处理积分：600/));
@@ -205,37 +256,39 @@ test('credit meter stays within its track when balances exceed the period grant'
   assert.ok(screen.getByText('暂无记录'));
 });
 
-test('compact plan switcher defaults to Plus, scrolls between plans and tracks horizontal swipe',async()=>{
-  const request=async path=>path==='/catalog'?sandbox:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
+test('compact tier switcher defaults to Plus, scrolls between five plans and tracks horizontal swipe',async()=>{
+  const request=async path=>path==='/catalog'?plusCatalogFixture():{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
   const {container}=render(React.createElement(PlusPanel,{userId:'swipe',enabled:true,request}));
-  const freeCard=await screen.findByRole('article',{name:'免费版'}),plusCard=screen.getByRole('article',{name:'图研 Plus'});
+  await screen.findByRole('article',{name:'免费版'});
   const group=screen.getByRole('group',{name:'切换方案'});
-  const freeTab=within(group).getByRole('button',{name:'免费版'}),plusTab=within(group).getByRole('button',{name:'图研 Plus'});
-  assert.equal(plusTab.getAttribute('aria-pressed'),'true');
-  assert.equal(freeTab.getAttribute('aria-pressed'),'false');
+  assert.deepEqual(within(group).getAllByRole('button').map(tab=>tab.textContent),['免费版','Plus','Pro','Max','Ultra']);
+  const tab=name=>within(group).getByRole('button',{name});
+  assert.equal(tab('Plus').getAttribute('aria-pressed'),'true');
+  assert.equal(tab('免费版').getAttribute('aria-pressed'),'false');
 
-  // Simulate a 390px horizontal carousel where Free sits at [16, 346] and Plus at [358, 688].
+  // A 390px carousel: 330px cards with a 12px gap, starting at 16px.
   const track=container.querySelector('.tw-plus-plans');
   const scrolls=[];
-  Object.defineProperties(track,{clientWidth:{configurable:true,value:390},scrollWidth:{configurable:true,value:704}});
-  Object.defineProperties(freeCard,{offsetLeft:{configurable:true,value:16},offsetWidth:{configurable:true,value:330}});
-  Object.defineProperties(plusCard,{offsetLeft:{configurable:true,value:358},offsetWidth:{configurable:true,value:330}});
+  Object.defineProperties(track,{clientWidth:{configurable:true,value:390},scrollWidth:{configurable:true,value:16+5*330+4*12+16}});
+  screen.getAllByRole('article').forEach((card,i)=>Object.defineProperties(card,{offsetLeft:{configurable:true,value:16+i*342},offsetWidth:{configurable:true,value:330}}));
   track.scrollTo=({left,behavior})=>{scrolls.push({left,behavior});track.scrollLeft=left;};
 
-  await userEvent.click(freeTab);
-  assert.equal(freeTab.getAttribute('aria-pressed'),'true');
-  assert.equal(plusTab.getAttribute('aria-pressed'),'false');
+  await userEvent.click(tab('免费版'));
+  assert.equal(tab('免费版').getAttribute('aria-pressed'),'true');
   assert.equal(scrolls.at(-1)?.left,0);
+  await userEvent.click(tab('Max'));
+  assert.equal(tab('Max').getAttribute('aria-pressed'),'true');
+  assert.equal(scrolls.at(-1)?.left,16+3*342-30);
 
-  // Manual swipe to Plus updates the active tab.
+  // Manual swipe to Ultra updates the active tab.
   fireEvent.pointerDown(track);
-  track.scrollLeft=314;
+  track.scrollLeft=16+4*342-30;
   fireEvent.scroll(track);
-  await waitFor(()=>assert.equal(plusTab.getAttribute('aria-pressed'),'true'));
-  assert.equal(freeTab.getAttribute('aria-pressed'),'false');
+  await waitFor(()=>assert.equal(tab('Ultra').getAttribute('aria-pressed'),'true'));
+  assert.equal(tab('Max').getAttribute('aria-pressed'),'false');
 
-  // Tapping the peeking Free card body brings Free into focus.
-  fireEvent.click(freeCard);
-  assert.equal(freeTab.getAttribute('aria-pressed'),'true');
-  assert.equal(scrolls.at(-1)?.left,0);
+  // Tapping a peeking card body brings it into focus.
+  fireEvent.click(screen.getByRole('article',{name:'Pro'}));
+  assert.equal(tab('Pro').getAttribute('aria-pressed'),'true');
+  assert.equal(scrolls.at(-1)?.left,16+2*342-30);
 });

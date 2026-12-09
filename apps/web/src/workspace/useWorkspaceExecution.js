@@ -1,4 +1,5 @@
 import {createPlusClient} from '../plus/plusClient.js';
+import {importWithRetry} from '../lib/chunkRecovery.js';
 import {workspaceProgress} from './workspaceProgress.js';
 import {generationProgressSnapshot} from './generationProgress.js';
 import { historyJob } from '../../../../packages/api/src/workspace-history.mjs';
@@ -11,6 +12,9 @@ import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
 import {currentTask,currentDraft,workspaceReducer,uid,locateVersion} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
+// Managed (admin-only) submission and its confirmation dialog load on first use,
+// so ordinary task shells never download the subscription catalog.
+const loadPlusWorkspace=()=>Promise.all([importWithRetry(()=>import('../plus/plusWorkspace.js')),importWithRetry(()=>import('../plus/PlusTaskConfirm.jsx'))]).then(([module])=>module);
 // A dropped stream is retried at most this many times per run, after a pause.
 const STREAM_ATTEMPTS=3,STREAM_RETRY_MS=30000;
 function reviewSummary(review,simulation){
@@ -135,24 +139,27 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     const draft=currentDraft(stateRef.current);
     const plus=Boolean(draft.settings[draft.mode].plusMode);
     if(plus&&import.meta.env.VITE_PLUS_PREPARATION_UI!=='true'){setError('Plus 执行尚未开放，草稿已保留。');return;}
-    let executor;try{executor=await loadWorkspaceExecution();}catch{if(live.current)setError(EXECUTOR_UNAVAILABLE);return;}
+    let executor,plusModule;try{[executor,plusModule]=await Promise.all([loadWorkspaceExecution(),plus?loadPlusWorkspace():null]);}catch{if(live.current)setError(EXECUTOR_UNAVAILABLE);return;}
     if(!live.current)return;
     const {buildWorkspaceRequest,startWorkspaceRun,workspaceExecutionIssue}=executor;
     const unavailable=plus?'':workspaceExecutionIssue(health);if(unavailable){setError(unavailable);return;}
     let simulation=health.simulation===true;
-    if(plus){try{const catalog=await plusRequest('/catalog');if(!catalog.newTasksEnabled)throw Error('Plus 新任务暂未开放');simulation=catalog.executionMode==='simulation';}catch(e){setError(e.message);return;}}
+    // The member's current cycle decides the tier, its presets and which models may run.
+    let plusContext=null;
+    if(plus){try{const [catalog,account]=await Promise.all([plusRequest('/catalog'),plusRequest('/account')]);if(!catalog.newTasksEnabled)throw Error('托管任务暂未开放');simulation=catalog.executionMode==='simulation';plusContext={catalog,membership:account?.membership||null};}catch(e){setError(e.message);return;}}
     const execution={version:1,simulation,...(plus?{billing:'plus'}:{})};
     setBusy(true);const original=stateRef.current,task=currentTask(original),runId=uid();submitting.current.add(runId);
     let begun=false,requestStarted=false;
     try{
       const started=workspaceReducer(original,{type:'BEGIN',runId,execution}),run=started.tasks.find(t=>t.id===task.id).runs.find(r=>r.id===runId);if(!run)throw Error('请先完成当前任务的输入检查。');
-      const request=buildWorkspaceRequest({task,run,models,plus});
+      const request=buildWorkspaceRequest({task,run,models,plus:Boolean(plusContext)});
+      if(plusContext)plusModule.plusRunSpec({run,body:request,...plusContext}); // Tier, model, size and mask checks precede any upload.
       const issue=plus?'':workspaceExecutionIssue(health,request);if(issue)throw Error(issue);
       dispatch({type:'BEGIN',taskId:task.id,runId,execution});begun=true;
       await sync.ensureSynced();if(!live.current)return;
       if(stateRef.current.tasks.find(t=>t.id===task.id)?.activeRunId!==runId)throw Error('另一标签页已更新本任务的执行，请查看当前进度。');
       requestStarted=true;
-      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:async prepared=>{const {submitPlusWorkspace}=await import('../plus/plusWorkspace.js');return submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,isCurrent:()=>live.current,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})});}}:{})});if(!live.current)return;
+      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>plusModule.submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,...plusContext,isCurrent:()=>live.current,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})})}:{})});if(!live.current)return;
       dispatch({type:'EXECUTION',taskId:task.id,runId,execution:{jobId:result.id}});dispatch({type:'ACCEPT',taskId:task.id,runId});
     }catch(e){if(live.current){if(begun&&(!requestStarted||e.beforeDispatch||!plus&&e.status>=400&&e.status<500))dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});else if(begun)dispatch({type:'EXECUTION',taskId:task.id,runId,stage:'提交状态待核对；不重复发送。'});setError(e.message);}}
     finally{submitting.current.delete(runId);if(live.current)setBusy(false);void refreshRef.current();}
