@@ -1,0 +1,24 @@
+/* Prompt guide dialog: loaded with its lazy chunk, never on the first screen. */
+.tw-prompt-guide-dialog{width:660px}
+.tw-prompt-guide-dialog .tw-dialog-head{flex-shrink:0}
+.tw-prompt-guide{display:grid;gap:20px}
+.tw-prompt-guide h3{margin:0;color:var(--tw-ink);font-size:var(--tuyan-text-base);font-weight:600;line-height:1.5}
+.tw-prompt-guide p{margin:4px 0 0;font-size:var(--tuyan-text-sm);line-height:1.75;color:var(--tw-muted)}
+.tw-prompt-guide .tw-prompt-guide-intro{font-size:var(--tuyan-text-lg);line-height:1.45}
+.tw-prompt-guide-tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;list-style:none;margin:0;padding:0}
+.tw-prompt-guide-tips li{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.tw-prompt-guide-number{display:grid;place-items:center;width:24px;height:24px;flex:none;margin-top:1px;border-radius:50%;background:var(--tuyan-sage-soft);color:var(--tuyan-sage);font-size:var(--tuyan-text-xs);font-weight:650;font-variant-numeric:tabular-nums}
+.tw-prompt-guide-example{padding:16px 18px;background:var(--tuyan-sage-wash);border:1px solid #d5e3da;border-radius:var(--tuyan-radius-md)}
+.tw-prompt-guide-example-heading{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.tw-prompt-guide-example-heading>span{padding:2px 8px;border-radius:var(--tuyan-radius-pill);background:var(--tuyan-surface);color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs)}
+.tw-dialog .tw-prompt-guide-copy{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-left:auto;padding:6px 12px;border:1px solid #c9dbd0;border-radius:var(--tuyan-radius-control);background:var(--tuyan-surface);color:var(--tuyan-sage);font:inherit;font-size:var(--tuyan-text-sm);font-weight:600;cursor:pointer;transition:background-color var(--tuyan-duration-fast) var(--tuyan-ease),border-color var(--tuyan-duration-fast) var(--tuyan-ease)}
+.tw-dialog .tw-prompt-guide-copy:hover:not(:disabled){border-color:var(--tuyan-sage);background:var(--tuyan-sage-soft)}
+.tw-dialog .tw-prompt-guide-copy:disabled{cursor:wait;opacity:.7}
+.tw-prompt-guide-example>p{margin-top:10px;color:var(--tw-ink);user-select:text}
+.tw-prompt-guide .tw-prompt-guide-copy-status{margin-top:10px;padding:8px 12px;border-radius:var(--tuyan-radius-control);background:var(--tuyan-warning-soft);color:var(--tuyan-warning-ink);font-size:var(--tuyan-text-xs);line-height:1.6}
+.tw-prompt-guide .tw-prompt-guide-refine{margin:0;padding:12px 14px;border-left:3px solid var(--tuyan-accent-soft);border-radius:0 var(--tuyan-radius-control) var(--tuyan-radius-control) 0;background:var(--tuyan-paper-soft);color:var(--tuyan-ink-soft)}
+.tw-prompt-guide-refine strong{color:var(--tw-ink);font-weight:600}
+.tw-prompt-guide .tw-prompt-guide-note{margin:0;font-size:var(--tuyan-text-xs);color:var(--tuyan-ink-muted)}
+.tw-prompt-guide-actions{display:flex;justify-content:flex-end}
+.tw-prompt-guide-actions>button{min-width:100px;min-height:40px}
+@media(max-width:767px){.tw-prompt-guide-dialog{width:100%}.tw-prompt-guide{gap:18px}.tw-prompt-guide-tips{grid-template-columns:minmax(0,1fr);gap:14px}.tw-prompt-guide-example{padding:14px}.tw-dialog .tw-prompt-guide-copy{min-height:44px}.tw-prompt-guide-actions>button{width:100%;min-height:44px}}

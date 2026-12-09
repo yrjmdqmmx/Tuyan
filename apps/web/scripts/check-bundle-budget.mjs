@@ -27,21 +27,21 @@ export const BUDGET = Object.freeze({
   // Real first screens: the HTML entry plus the lazy chunks it always awaits
   // before anything is usable, each closed over static imports from Vite's
   // manifest. Limits are a ratchet ~3% above the measured size (2026-12-09,
-  // UI batch 4: figureTypePicker.css moved off the entry stylesheet, bringing
-  // both critical-path CSS budgets back below the batch-1 baseline); lower
-  // them whenever a later batch shrinks the path.
+  // UI batch 5: login, identity, account-dialog and prompt-guide styles load
+  // with their lazy chunks, taking ~12.8 kB off both critical-path CSS
+  // budgets); lower them whenever a later batch shrinks the path.
   criticalPaths: Object.freeze({
     workspace: Object.freeze({
       html: 'index.html',
       chunks: ['WorkspaceRoot', 'WorkspaceHost'],
       js: { raw: 1796 * kB, gzip: 533 * kB },
-      css: { raw: 248 * kB, gzip: 48 * kB },
+      css: { raw: 236 * kB, gzip: 46 * kB },
     }),
     leaderboard: Object.freeze({
       html: 'leaderboard/index.html',
       chunks: ['WorkspaceRoot', 'WorkspaceLeaderboard', 'LeaderboardRoot'],
       js: { raw: 1138 * kB, gzip: 334 * kB },
-      css: { raw: 326 * kB, gzip: 62 * kB },
+      css: { raw: 314 * kB, gzip: 60 * kB },
     }),
   }),
 });

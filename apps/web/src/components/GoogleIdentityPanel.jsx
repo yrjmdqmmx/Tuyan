@@ -1,5 +1,7 @@
 import { appPath } from '../appPaths.js';
 import { Check } from 'lucide-react';
+import './google.css';
+import './social-identity.css';
 
 export default function GoogleIdentityPanel({controller,loggedIn=false}) {
   if(!controller?.status.available)return null;

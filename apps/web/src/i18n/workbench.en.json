@@ -534,7 +534,6 @@
   "部署 Better Auth 网关并配置认证地址后，这里会开放邮箱和密码登录注册。": "Email and password sign-in will be available once the authentication service is configured.",
   "返回生成候选图": "Back to generation",
   "意见反馈": "Feedback",
-  "告诉我们哪里需要修复或改进。": "Tell us what needs fixing or improving.",
   "关闭意见反馈": "Close feedback",
   "反馈内容": "Your feedback",
   "描述遇到的问题、期望的功能或使用体验。": "Describe a problem, a feature request or your experience.",

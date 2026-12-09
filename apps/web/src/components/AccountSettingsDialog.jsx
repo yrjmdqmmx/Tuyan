@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Loader2, ShieldCheck, Trash2, X } from 'lucide-react'
 import { deleteAccountRequest, accountStatusRequest, accountLifecycleMessage } from '../lib/account.js'
 import { formatErrorMessage } from '../utils.js'
+import './accountSettingsDialog.css'
 
 export default function AccountSettingsDialog({ apiBase, email, userId, onClose, onDeleted, productionPreview = false, watcha, wechat, github, google }) {
   const [password, setPassword] = useState('')

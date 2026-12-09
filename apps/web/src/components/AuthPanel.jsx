@@ -12,6 +12,7 @@ import { authClient, LOCAL_CONSUMPTION_TEST } from '../config';
 import { formatErrorMessage } from '../utils';
 import { useEmailVerificationStatus } from '../hooks/useEmailVerificationStatus';
 import WatchaIdentityPanel from './WatchaIdentityPanel';
+import './phone-auth.css';
 
 const VERIFIED_URL = accountPageUrl('email-verified.html');
 const RESET_URL = accountPageUrl('reset-password.html');

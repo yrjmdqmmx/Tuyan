@@ -1,6 +1,7 @@
 import ControlField from './ControlField.jsx';
 import { useEffect, useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import './phone-auth.css';
 
 export default function PhoneCodeForm({controller,purpose='login',onVerified,submitLabel,as:Container='form'}) {
   const codeId = useId();
