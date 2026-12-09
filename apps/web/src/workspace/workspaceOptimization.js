@@ -1,4 +1,4 @@
-import { materialFileRequest, uploadMaterialFileRequest } from '@paperbanana/api';
+import { materialFileRequest, uploadMaterialFileRequest } from '../../../../packages/api/src/jobs.js';
 import { browserFile } from '../lib/browserMaterials.js';
 import { ORIGINAL_SCOPE } from './workspaceSync.js';
 

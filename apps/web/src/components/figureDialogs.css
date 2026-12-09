@@ -15,7 +15,7 @@
 .tw-layer-modes>button>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tw-figure-options{display:grid;gap:10px}
 .tw-figure-options .tw-setting-row{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);align-items:center;gap:12px}
-.tw-figure-options input[type=number]{width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-control);background:var(--tuyan-surface);color:var(--tuyan-ink)}
+.tw-figure-options :is(input[type=number],input[type=text]){width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-control);background:var(--tuyan-surface);color:var(--tuyan-ink)}
 .tw-figure-options input[aria-invalid=true]{border-color:var(--tuyan-danger-border)}
 .tw-figure-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .tw-figure-actions>button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-control);background:var(--tuyan-surface);color:var(--tuyan-ink)}
@@ -41,3 +41,5 @@
 .tw-layer-canvas-dialog .tw-dialog-body{display:flex;flex-direction:column;min-height:0}
 .tw-layer-canvas-dialog .svg-standalone-editor{flex:1;min-height:0}
 @media (max-width:560px){.tw-format-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tw-layer-modes{grid-template-columns:1fr}.tw-figure-options .tw-setting-row{grid-template-columns:1fr;gap:4px}}
+.tw-figure-options>.journal-setting{margin:0}
+.tw-figure-actions>.tw-project-delete{margin-right:auto;color:var(--tuyan-danger);border-color:var(--tuyan-danger-border)}

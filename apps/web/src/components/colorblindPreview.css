@@ -1,0 +1,11 @@
+/* Color vision simulation control and indicator (lazy, with the control). */
+.tw-cvd-control{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--tuyan-ink-muted)}
+.tw-cvd-control>.lucide{flex:none}
+.tw-cvd-control .tw-cvd-select{min-height:30px;padding:2px 22px 2px 6px;font-size:12px;border-color:transparent;background-color:transparent}
+.tw-cvd-control .tw-cvd-select:hover:not(:disabled){background-color:var(--tuyan-paper-soft)}
+.tw-figure-viewport{position:relative}
+.tw-cvd-pill{position:absolute;top:8px;left:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:2px 8px 2px 10px;border:1px solid var(--tuyan-sage);border-radius:999px;background:var(--tuyan-sage-wash);color:var(--tuyan-ink);font-size:var(--tuyan-text-xs);font-weight:600;line-height:1;box-shadow:0 1px 4px #17271d14;cursor:pointer}
+.tw-cvd-pill:hover{background:var(--tuyan-surface)}
+.tw-cvd-pill:focus-visible{outline:2px solid var(--tuyan-sage);outline-offset:2px}
+.tw-cvd-pill>svg{pointer-events:none}
+.svg-viewport>.tw-cvd-pill{top:10px;left:10px}

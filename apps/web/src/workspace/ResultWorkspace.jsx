@@ -3,7 +3,7 @@ import MenuSelect from '../components/MenuSelect.jsx';
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { RouteLoading } from '../components/ErrorBoundary.jsx';
-import { History, Columns2, Download, LoaderCircle, FileImage, AlertCircle, ArrowRight, FileOutput, Layers } from 'lucide-react';
+import { History, Columns2, Download, LoaderCircle, FileImage, AlertCircle, ArrowRight, FileOutput, Layers, ClipboardCheck } from 'lucide-react';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import RatioCanvas from './RatioCanvas.jsx';
 import FigureViewport, { PreviewLoading } from './FigureViewport.jsx';
@@ -38,7 +38,7 @@ function taskVersions(task) {
 }
 export default function ResultWorkspace({ state, dispatch, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, userId, renderRecovery, executionProgress }) {
   const t = currentTask(state), b = currentBranch(state), v = selectedVersion(state), running = activeRun(state);
-  const [panel, setPanel] = useState(null), [compareId, setCompareId] = useState('');
+  const [panel, setPanel] = useState(null), [compareId, setCompareId] = useState(''), [exportPreset, setExportPreset] = useState(null);
   const [downloading,setDownloading]=useState(false);
   const [progressOpen,setProgressOpen]=useState(false);
   const progressTrigger = useRef(null), progressPanelId = useId();
@@ -76,6 +76,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
         <button type="button" onClick={() => open('versions')}><History size={16} /><span>版本</span></button>
         <button type="button" onClick={() => open('compare')} disabled={versions.length < 2}><Columns2 size={16} /><span>比较</span></button>
         {figureLayers && <button type="button" aria-label="图层编辑" onClick={() => open('layers')}><Layers size={16} aria-hidden="true" /><span>图层编辑</span></button>}
+        {figureExport && <button type="button" aria-label="投稿预检" onClick={() => open('preflight')}><ClipboardCheck size={16} aria-hidden="true" /><span>投稿预检</span></button>}
         {figureExport && <button type="button" aria-label="出版级导出" onClick={() => open('publication')}><FileOutput size={16} aria-hidden="true" /><span>出版级导出</span></button>}
         {onDownload ? <button type="button" disabled={downloading} onClick={download}><Download size={16} /><span>{downloading?'准备下载…':`下载 ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>下载 {v.format.toUpperCase()}</span></a>}
       </div>}
@@ -95,7 +96,8 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     {panel === 'versions' && v && <WorkspaceDialog title="版本记录" onClose={() => setPanel(null)}><div className="tw-dialog-lead"><span>{groupLabel(t, group)} · 候选 {candidate.label}</span><InfoTip label="版本记录说明">选择版本后，下方输入将基于该版本继续修改。</InfoTip></div><div className="tw-version-list">{[...candidate.versions].reverse().map(item => <button type="button" key={item.id} aria-pressed={item.id === v.id} onClick={() => showVersion(item.id)}><strong>v{item.number} · {item.origin}</strong><span>{item.parentId ? `基于 v${versionById.get(item.parentId)?.number}` : '初始版本'} · {item.review}</span></button>)}</div></WorkspaceDialog>}
     {panel === 'fullscreen' && v && <WorkspaceDialog fullscreen title={versionLabel(v, true)} onClose={() => setPanel(null)}>{v.loadError?<p role="status">{v.loadError}</p>:<FigureViewport key={v.id} version={v} fullscreen onFullscreen={() => setPanel(null)} />}</WorkspaceDialog>}
     {panel === 'compare' && v && compare && <WorkspaceDialog wide title="版本比较" onClose={() => setPanel(null)}><div className="tw-compare-head"><ControlField className="tw-compare-picker" label={<>与哪个版本比较</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><InfoTip label="版本比较说明">比较仅用于查看，底部输入区的修改对象保持不变。</InfoTip></div><div className="tw-compare"><figure className="is-current"><figcaption><span>当前</span>{versionLabel(v, true)}</figcaption><Preview key={v.id} version={v} /></figure><figure><figcaption><span>对照</span>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div></WorkspaceDialog>}
-    {(panel === 'publication' || panel === 'layers') && v && renderFigureTool?.(panel, v, t.runs.find(r => r.id === v.runId), () => setPanel(null))}
+    {['publication', 'layers', 'preflight'].includes(panel) && v && renderFigureTool?.(panel, v, t.runs.find(r => r.id === v.runId), () => { setPanel(null); setExportPreset(null); },
+      { exportPreset, onExport: (format, widthMm) => { setExportPreset({ format, widthMm }); setPanel('publication'); } })}
     {panel === 'execution' && <WorkspaceDialog className="tw-execution-dialog" title="执行详情" onClose={() => setPanel(null)}><Suspense fallback={<RouteLoading />}><WorkspaceExecutionDetails task={t} dispatch={dispatch} userId={userId} renderRecovery={renderRecovery} onShowVersion={showVersion}/></Suspense></WorkspaceDialog>}
   </section>;
 }

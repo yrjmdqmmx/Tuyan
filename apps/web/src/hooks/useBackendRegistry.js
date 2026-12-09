@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { modelRegistryRequest } from '@paperbanana/api'
+import { modelRegistryRequest } from '../../../../packages/api/src/jobs.js'
 import { sharedBackendHealth } from '../lib/sharedBackendHealth.js'
 import { presentRegistryModel, sortModelsNewestFirst } from '../lib/modelPresentation.js'
 import useBackendHealth, { boundedRead } from './useBackendHealth.js'

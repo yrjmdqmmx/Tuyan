@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Plus } from 'lucide-react';
-import { referenceLibraryRequest } from '@paperbanana/api';
+import { referenceLibraryRequest } from '../../../../packages/api/src/jobs.js';
 import { attachFeaturedTemplateImages, featuredTemplateRequest, FEATURED_TEMPLATE_REFERENCE_IDS } from '../lib/featuredTemplates.js';
 import { appPath } from '../appPaths.js';
 import { API_BASE_DEFAULT } from '../config.js';
