@@ -315,7 +315,8 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       if (!current?.stepId || !service.cipher) throw new Error('任务恢复服务未配置，不能安全提交该渠道任务。')
       if (JSON.stringify(value).length > 256000) throw new Error('渠道恢复元数据超限。')
       await acceptingData(current.task.body.userId)
-      const saved = await steps.updateOne({_id:current.stepId}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
+      const freshRunware=current.task.body.plusBilling&&value.provider==='runware'
+      const saved = await steps.updateOne({_id:current.stepId,...(freshRunware?{state:'running',pending:{$exists:false}}:{})}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
       if (!saved.matchedCount) throw new Error('渠道任务检查点已失效。')
     },
     async reconcileUser(userId: string) {

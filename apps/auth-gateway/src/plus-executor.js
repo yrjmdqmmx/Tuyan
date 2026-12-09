@@ -44,10 +44,14 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       // A final Core billing manifest accounts for every claimed transport,
       // including missing/failed receipts. providerCalls alone is insufficient.
       const manifest=job.plusUsage;
+      if(spec.tier && job.recovery?.canResume===true)return {...safe,billing:'unknown'};
       if(!manifest||manifest.complete!==true||manifest.operationKey!==operationKey||manifest.pricingVersion!==pricing?.version)return {...safe,billing:'unknown'};
-      const calls=(manifest.calls||[]).map(plusProviderUsage);
+      if (!Array.isArray(manifest.calls) || (spec.tier ? manifest.contractVersion!==PLUS_CONTRACT_VERSION
+          : manifest.contractVersion!==undefined && ![1,2,PLUS_CONTRACT_VERSION].includes(manifest.contractVersion))) return {...safe,billing:'unknown'};
+      const calls=manifest.calls.map(plusProviderUsage);
       // Older stored specs predate model selection and always used Bailian.
-      const allowed=spec.mainModel ? [spec.mainModel,spec.imageModel] : [
+      const selected=spec.mainModel?plusTaskSpec(spec):null;
+      const allowed=selected ? [selected.mainModel,selected.imageModel] : [
         'bailian:'+(spec.mode==='fast'?'qwen3.8-flash':'qwen3.8-max-0902'),
         ...(spec.path==='png'?['bailian:qwen-image-3.0-pro']:[]),
       ];

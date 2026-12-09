@@ -1,9 +1,13 @@
+import {isDeepStrictEqual} from 'node:util'
 import {createHash} from 'node:crypto'
 import {plusResponseFormat} from './plus-response-format.js'
 import type {Db} from 'mongodb'
 import {resolvePlusPlan} from './plus-plan.js'
 import {plusProviderUsage,plusImagePixels,seedreamOutputUnit} from '../../../packages/api/src/plus-usage.mjs'
-import {meterPlusUsage,type PlusUsageUnit} from '../../../packages/api/src/plus-metering.mjs'
+import {PLUS_CONTRACT_VERSION} from '../../../packages/api/src/plus.mjs'
+import {OVERSEAS_IMAGE_ENDPOINT,OVERSEAS_TEXT_ENDPOINT} from '../../../packages/api/src/overseas-channels.mjs'
+import {isDataImage,runwareInferenceBody,runwareTaskUuid} from './overseas-channels.js'
+import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit,type PlusUsageUnit} from '../../../packages/api/src/plus-metering.mjs'
 const integer=(n:any):n is number=>Number.isSafeInteger(n)&&n>=0
 const deny=(message:string):never=>{throw Object.assign(new Error(message),{localInputFailure:true,requestState:'not_sent',name:'PlusBudgetValidationError'})}
 type Plan=ReturnType<typeof resolvePlusPlan>
@@ -13,7 +17,19 @@ const positive=(value:unknown):value is number=>integer(value)&&value>0
 function textBound(request:any,limits:any,plan:Plan):Item[]{
   if(request.model!==plan.text.modelId||!Array.isArray(request.messages)||'tools' in request||'functions' in request)deny('套餐文本模型请求不匹配。')
   if(request.n!==undefined&&request.n!==1)deny('套餐文本调用只允许单个输出。')
-  const responseFormat=plusResponseFormat(request)
+  const zenmux=plan.text.provider==='zenmux'
+  if(zenmux){
+    if(request.stream!==false||Object.keys(request).some(k=>!['model','messages','stream','max_tokens'].includes(k)))deny('套餐文本参数不匹配。')
+    const validPart=(part:any)=>{
+      if(part?.type==='text')return Object.keys(part).length===2&&typeof part.text==='string'
+      return part?.type==='image_url'&&Object.keys(part).length===2&&isDataImage(part.image_url?.url)&&Object.keys(part.image_url).length===1
+    }
+    for(const message of request.messages){
+      if(!message||Object.keys(message).length!==2||!['system','user'].includes(message.role))deny('套餐文本输入不匹配。')
+      if(typeof message.content!=='string'&&!(Array.isArray(message.content)&&message.content.every(validPart)))deny('套餐文本输入不匹配。')
+    }
+  }
+  const responseFormat=!zenmux&&plusResponseFormat(request)
   if(responseFormat)request.response_format=responseFormat
   let images=0
   const messages=JSON.stringify(request.messages,(_key,value)=>{
@@ -23,6 +39,12 @@ function textBound(request:any,limits:any,plan:Plan):Item[]{
   const bytes=Buffer.byteLength(messages)+Buffer.byteLength(JSON.stringify(request.response_format||{}))
   if(!integer(limits.maxInputBytes)||bytes>limits.maxInputBytes||!integer(limits.maxImages)||images>limits.maxImages||!integer(limits.maxImageInputTokens)||images&&!limits.maxImageInputTokens||!positive(limits.maxOutputTokens))deny('本次材料超过套餐单次调用预算，未发送。')
   const inputs=item('input_non_cached',bytes+request.messages.length*1024+images*limits.maxImageInputTokens)
+  if(plan.text.provider==='zenmux'){
+    const floor=plan.text.minMaxTokens??1
+    if(!positive(request.max_tokens)||limits.maxOutputTokens<floor)deny('套餐文本输出预算不足。')
+    request.max_tokens=Math.max(floor,Math.min(request.max_tokens,limits.maxOutputTokens,32768))
+    return [inputs,item('output_total',request.max_tokens)]
+  }
   if(request.stream===true)request.stream_options={...request.stream_options,include_usage:true}
   const thinking=request.thinking_budget
   const maxThinking=plan.path==='png'?plan.preset.pngThinkingBudget:Math.max(...Object.values(plan.preset.svgThinkingBudgets))
@@ -60,15 +82,54 @@ function arkImageBound(request:any,limits:any,plan:Plan):Item[]{
   request.watermark=false
   return [item('seedream_input_image',images.length),item(seedreamOutputUnit(pixels!),1)]
 }
+function runwareBound(task:any,body:any,limits:any,plan:Plan):Item[]{
+  const image=plan.image
+  if(image?.provider!=='runware'||task.taskType!=='imageInference'||task.model!==image.modelId||
+      task.numberResults!==1||task.includeCost!==true)return deny('套餐绘图模型不匹配。')
+  if(typeof task.positivePrompt!=='string'||!task.positivePrompt.trim()||!positive(limits.maxInputBytes)||
+      Buffer.byteLength(task.positivePrompt)>limits.maxInputBytes)deny('套餐绘图提示超出预算。')
+  const refs=task.inputs?.referenceImages??[], mask=task.inputs?.maskImage
+  if(!Array.isArray(refs)||!integer(limits.maxImages)||refs.length+Number(mask!==undefined)>limits.maxImages)deny('输入图片数量超出本次预算。')
+
+  // Rebuild the reviewed wire shape for the signed size, ratio and operation.
+  // Unknown provider options could invalidate the single-image price bound.
+  const size=body.imageSize??'2K', ratio=body.aspectRatio??'auto'
+  const expected=runwareInferenceBody({model:image.key, prompt:task.positivePrompt, kind:body.action==='refineImage'?'edit':'generate',
+    referenceImages:refs, maskImage:mask, imageSize:size, aspectRatio:ratio==='auto'&&task.width!==undefined?'1:1':ratio,
+    deliveryMethod:task.deliveryMethod, outputFormat:task.outputFormat})
+  const {taskUUID,...wire}=task
+  const canonical:Record<string,unknown>={...expected}
+  for(const optional of ['outputType','outputFormat','deliveryMethod','includeUsage']){
+    if(!Object.hasOwn(wire,optional))delete canonical[optional]
+  }
+  if(!isDeepStrictEqual(wire,canonical))deny('套餐绘图参数与预留不匹配。')
+  return [item(runwareBoundUnit(body.plusBilling.tariff.rates?.[image.key],size),1)]
+}
+
 export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:any){
   const policy=body.plusBilling,limits=policy?.limits,tariff=policy?.tariff,plan=resolvePlusPlan(body)
   if(tariff?.validated!==true||limits?.validated!==true||!positive(policy.maxCostMicros))deny('套餐预算尚未核准，未调用模型。')
   if(typeof init?.body!=='string')deny('套餐模型请求格式不受支持。')
   let request:any
   try{request=JSON.parse(init!.body as string)}catch{deny('套餐模型请求格式不受支持。')}
-  if(!request||typeof request!=='object'||Array.isArray(request))deny('套餐模型请求格式不受支持。')
-  let items:Item[],selected
+  if(!request||typeof request!=='object'||Array.isArray(request)!==(url===OVERSEAS_IMAGE_ENDPOINT))deny('套餐模型请求格式不受支持。')
+  let items:Item[],selected,taskUUID:string|undefined,pollOnly=false
   switch(url){
+    case OVERSEAS_TEXT_ENDPOINT:
+      selected=plan.text
+      if(selected.provider!=='zenmux'||init?.method?.toUpperCase()!=='POST')return deny('套餐文本渠道不匹配。')
+      items=textBound(request,limits,plan)
+      break
+    case OVERSEAS_IMAGE_ENDPOINT:{
+      selected=plan.image
+      if(selected?.provider!=='runware'||init?.method?.toUpperCase()!=='POST'||request.length!==1||typeof request[0]?.taskUUID!=='string'||!runwareTaskUuid.test(request[0]?.taskUUID))return deny('套餐绘图渠道不匹配。')
+      const task=request[0]
+      taskUUID=task.taskUUID
+      pollOnly=task.taskType==='getResponse'
+      if(pollOnly&&Object.keys(task).some(key=>!['taskType','taskUUID'].includes(key)))deny('无效绘图查询。')
+      items=pollOnly?[]:runwareBound(task,body,limits,plan)
+      break
+    }
     case 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions':
       selected=plan.text
       if(selected.provider!=='bailian')deny('套餐文本渠道不匹配。')
@@ -86,10 +147,14 @@ export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:
       break
     default:return deny('套餐不允许此模型端点。')
   }
-  const measured=meterPlusUsage({calls:[{state:'confirmed',evidence:'provider_usage',receiptId:'upper-bound-only',modelKey:selected.key,modelId:selected.modelId,items}],tariff,creditCostMicros:1,maxCredits:Number.MAX_SAFE_INTEGER})
+  if(selected.provider==='zenmux'||selected.provider==='runware'){
+    const rates=tariff.rates?.[selected.key]
+    if(!reviewedUsdRate(tariff.usdExchangeRates?.[selected.provider])||items.some(({unit})=>!positive(rates?.[unit]?.priceMicros)))deny('套餐费率尚未核准。')
+  }
+  const measured=pollOnly?{modelCostMicros:0}:meterPlusUsage({calls:[{state:'confirmed',evidence:'provider_usage',receiptId:'upper-bound-only',modelKey:selected.key,modelId:selected.modelId,items}],tariff,creditCostMicros:1,maxCredits:Number.MAX_SAFE_INTEGER})
   if(!integer(measured.modelCostMicros)||measured.modelCostMicros>policy.maxCostMicros)deny('单次调用预算超过本任务预留，未发送。')
   const wire=JSON.stringify(request)
-  return {init:{...init,body:wire},upperMicros:measured.modelCostMicros!,provider:selected.provider,modelId:selected.modelId,requestHash:createHash('sha256').update(wire).digest('hex')}
+  return {init:{...init,body:wire},taskUUID,pollOnly,upperMicros:measured.modelCostMicros!,provider:selected.provider,modelId:selected.modelId,requestHash:createHash('sha256').update(wire).digest('hex')}
 }
 export function createPlusBudget(db:Db){
   const budgets=db.collection<any>('paperbanana_plus_budgets'),calls=db.collection<any>('paperbanana_plus_calls')
@@ -110,7 +175,11 @@ export function createPlusBudget(db:Db){
       const usage=plusProviderUsage(row.receipt)
       if(usage.state!=='confirmed')continue
       const metered=meterPlusUsage({calls:[usage],tariff:task.body.plusBilling.tariff,creditCostMicros:1,maxCredits:Number.MAX_SAFE_INTEGER})
-      if(integer(metered.modelCostMicros))await settleBound(task,row,metered.modelCostMicros)
+      if(!integer(metered.modelCostMicros)){
+        await budgets.updateOne({_id:task.jobId,userId:task.body.userId},{$set:{blocked:true}})
+        throw Object.assign(Error('模型费用超出可核对范围。'),{requestState:'unknown',billingStatus:'unknown'})
+      }
+      await settleBound(task,row,metered.modelCostMicros)
     }
   }
   return {
@@ -119,14 +188,22 @@ export function createPlusBudget(db:Db){
       const policy=task.body.plusBilling;if(!policy)return
       if(!task.body.plusPreset||!integer(policy.maxCostMicros)||policy.maxCostMicros<1||typeof policy.operationKey!=='string')deny('无效套餐执行预算。')
       resolvePlusPlan(task.body,{allowLegacy:false})
-      await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:{userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,pricingVersion:policy.pricingVersion,createdAt:new Date()}},{upsert:true})
+      await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:{userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}},{upsert:true})
     },
     async claim(task:any,stepId:string|undefined,url:string,init:RequestInit|undefined){
       if(!task.body.plusBilling)return init
       if(!stepId)deny('套餐调用缺少持久步骤标识。')
       await reconcileReceipts(task)
       const bounded=boundedPlusTransport(url,init,task.body),id=stepId!
-      try{await calls.insertOne({_id:id,userId:task.body.userId,jobId:task.jobId,state:'claiming',provider:bounded.provider,modelId:bounded.modelId,upperMicros:bounded.upperMicros,requestHash:bounded.requestHash,createdAt:new Date()})}catch(error:any){if(error.code!==11000)throw error;deny('原调用已登记，不会再次发送。')}
+      if(bounded.pollOnly){
+        const paid=await calls.findOne({_id:id,jobId:task.jobId,userId:task.body.userId,provider:'runware',modelId:bounded.modelId,taskUUID:bounded.taskUUID,state:{$in:['submitted','reported']}})
+        if(!paid)deny('绘图查询缺少匹配的预留。')
+        const active=await budgets.findOne({_id:task.jobId,userId:task.body.userId,blocked:{$ne:true},
+          maxCostMicros:task.body.plusBilling.maxCostMicros,committedMicros:{$lte:task.body.plusBilling.maxCostMicros}})
+        if(!active)deny('本任务预算已冻结，不能继续查询。')
+        return bounded.init
+      }
+      try{await calls.insertOne({_id:id,userId:task.body.userId,jobId:task.jobId,state:'claiming',provider:bounded.provider,modelId:bounded.modelId,upperMicros:bounded.upperMicros,...(bounded.taskUUID?{taskUUID:bounded.taskUUID}:{}),requestHash:bounded.requestHash,createdAt:new Date()})}catch(error:any){if(error.code!==11000)throw error;deny('原调用已登记，不会再次发送。')}
       const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,maxCostMicros:task.body.plusBilling.maxCostMicros,blocked:{$ne:true},committedMicros:{$lte:task.body.plusBilling.maxCostMicros-bounded.upperMicros}},{$inc:{committedMicros:bounded.upperMicros}})
       if(updated.modifiedCount!==1){await calls.updateOne({_id:id},{$set:{state:'not_sent',reason:'budget_limit'}});deny('本任务已达预留上限，未追加模型调用。')}
       await calls.updateOne({_id:id,state:'claiming'},{$set:{state:'submitted'}})
@@ -147,13 +224,16 @@ export function createPlusBudget(db:Db){
         ...(info.inputImageCount!==undefined?{inputImageCount:info.inputImageCount}:{}),
         ...(info.size!==undefined?{size:info.size}:{}),
       } : {}
-      const receipt={provider:info.provider,model:info.model,requestId:info.requestId,usage,workflowStepId:stepId,...imageEvidence}
+      const overseas=info.provider==='zenmux'||info.provider==='runware'
+      const receipt=overseas?{...info,workflowStepId:stepId}:{provider:info.provider,model:info.model,requestId:info.requestId,usage,workflowStepId:stepId,...imageEvidence}
       // Claims predating v2 carried only a model ID and always used Bailian.
       const channel=info.provider==='bailian'?{$or:[{provider:'bailian'},{provider:{$exists:false}}]}:{provider:info.provider}
-      await calls.updateOne({_id:stepId,jobId:task.jobId,userId:task.body.userId,...channel,modelId:info.model,state:'submitted'},{$set:{state:'reported',receipt,reportedAt:new Date()}})
+      await calls.updateOne({_id:stepId,jobId:task.jobId,userId:task.body.userId,...channel,modelId:overseas?info.modelId:info.model,...(info.provider==='runware'?{taskUUID:info.requestId}:{}),state:'submitted'},{$set:{state:'reported',receipt,reportedAt:new Date()}})
       const row=await calls.findOne({_id:stepId,jobId:task.jobId,userId:task.body.userId})
       if(!row){await budgets.updateOne({_id:task.jobId,userId:task.body.userId},{$set:{blocked:true}});throw Object.assign(Error('模型调用登记缺失，已停止并等待核对。'),{requestState:'unknown',billingStatus:'unknown'})}
-      if(row.state!=='reported'||JSON.stringify(row.receipt)!==JSON.stringify(receipt)){
+      // A poll may renew the asset URL for the same billed result. Preserve the first full receipt.
+      const comparison=info.provider==='runware'?{...receipt,imageURL:row.receipt?.imageURL}:receipt
+      if(row.state!=='reported'||!isDeepStrictEqual(row.receipt,comparison)){
         await budgets.updateOne({_id:task.jobId,userId:task.body.userId},{$set:{blocked:true}})
         await calls.updateOne({_id:stepId,jobId:task.jobId},{$set:{state:'receipt_conflict'}})
         throw Object.assign(Error('同一模型调用的用量回执不一致，已停止后续调用。'),{requestState:'unknown',billingStatus:'unknown'})
@@ -163,7 +243,12 @@ export function createPlusBudget(db:Db){
     async summary(jobId:string,userId:string){
       const budget=await budgets.findOne({_id:jobId,userId});if(!budget)return undefined
       const rows=await calls.find({jobId,userId}).toArray(),sent=rows.filter(r=>r.state!=='not_sent')
-      return {version:1,operationKey:budget.operationKey,pricingVersion:budget.pricingVersion,complete:!budget.blocked&&sent.every(r=>r.state==='reported'&&plusProviderUsage(r.receipt).state==='confirmed'),confirmedUnbilled:!budget.blocked&&sent.length===0,calls:sent.map(r=>r.state==='reported'&&r.receipt||{state:'unknown',workflowStepId:r._id})}
+      const complete=!budget.blocked&&sent.every(row=>{
+        if(row.state!=='reported')return false
+        const call=plusProviderUsage(row.receipt)
+        return call.state==='confirmed'&&(!('billingKind' in call)||integer(budget[settlementKey(row._id)]))
+      })
+      return {version:1,contractVersion:budget.contractVersion,operationKey:budget.operationKey,pricingVersion:budget.pricingVersion,complete,confirmedUnbilled:!budget.blocked&&sent.length===0,calls:sent.map(r=>r.state==='reported'&&r.receipt||{state:'unknown',workflowStepId:r._id})}
     },
     async indexes(){await calls.createIndex({jobId:1,userId:1});await budgets.createIndex({userId:1,operationKey:1},{unique:true})},
   }

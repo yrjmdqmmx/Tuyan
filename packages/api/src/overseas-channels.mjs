@@ -10,18 +10,18 @@ function catalog(provider, protocol, entries) {
 
 const thinkingFloor = {defaultReasoningAware:true, minMaxTokens:2048};
 export const OVERSEAS_TEXT_MODELS = catalog('zenmux', 'zenmux-openai-chat', [
-  {modelId:'anthropic/claude-opus-5.5'},
-  {modelId:'anthropic/claude-sonnet-5.5'},
-  {modelId:'anthropic/claude-haiku-5.5'},
-  {modelId:'anthropic/claude-fable-5.2', minTier:'max'},
-  {modelId:'openai/gpt-6.2-sol'},
-  {modelId:'openai/gpt-6.2-astra', minTier:'max'},
-  {modelId:'openai/gpt-6.1-terra'},
-  {modelId:'openai/gpt-6-luna'},
-  {modelId:'google/gemini-4-carbon', ...thinkingFloor},
-  {modelId:'google/gemini-4-neon', ...thinkingFloor},
-  {modelId:'google/gemini-4-hydrogen', ...thinkingFloor},
-  {modelId:'x-ai/grok-4.7'},
+  {modelId:'anthropic/claude-opus-5.5', label:'Claude Opus 5.5'},
+  {modelId:'anthropic/claude-sonnet-5.5', label:'Claude Sonnet 5.5'},
+  {modelId:'anthropic/claude-haiku-5.5', label:'Claude Haiku 5.5'},
+  {modelId:'anthropic/claude-fable-5.2', label:'Claude Fable 5.2', minTier:'max'},
+  {modelId:'openai/gpt-6.2-sol', label:'GPT-6.2 Sol'},
+  {modelId:'openai/gpt-6.2-astra', label:'GPT-6.2 Astra', minTier:'max'},
+  {modelId:'openai/gpt-6.1-terra', label:'GPT-6.1 Terra'},
+  {modelId:'openai/gpt-6-luna', label:'GPT-6 Luna'},
+  {modelId:'google/gemini-4-carbon', label:'Gemini 4 Carbon', ...thinkingFloor},
+  {modelId:'google/gemini-4-neon', label:'Gemini 4 Neon', ...thinkingFloor},
+  {modelId:'google/gemini-4-hydrogen', label:'Gemini 4 Hydrogen', ...thinkingFloor},
+  {modelId:'x-ai/grok-4.7', label:'Grok 4.7'},
 ].map(entry => ({vision:true, reasoning:true, ...entry})));
 
 const small = Object.freeze(['1K','2K']);
@@ -32,18 +32,18 @@ const resolution = {sizeMode:'resolution', generateSizes:all, editSizes:all, sup
 const openaiDimensions = {sizeMode:'dimensions', generateSizes:small, editSizes:small, supportsUsage:true, supportsMask:true, maxReferenceImages:16};
 const generateOnly = {sizeMode:'dimensions', generateSizes:only2k, editSizes:Object.freeze([]), generateOnly:true, supportsUsage:false, maxReferenceImages:0};
 export const OVERSEAS_IMAGE_MODELS = catalog('runware', 'runware-image-inference', [
-  {modelId:'openai:gpt-image@2.6-flare', ...openaiDimensions, supportsSvg:true},
-  {modelId:'openai:gpt-image@2.6-sunburst', ...openaiDimensions, supportsSvg:true},
-  {modelId:'openai:gpt-image@2.5-flare', ...openaiDimensions},
-  {modelId:'openai:gpt-image@2.5-sunburst', ...openaiDimensions},
-  {modelId:'google:gemini-nano-banana@3', ...resolution, supportsMask:true, supportsSvg:true},
-  {modelId:'google:nano-banana@2.1', ...resolution, supportsMask:false},
-  {modelId:'klingai:kling-image@4.0', sizeMode:'resolution', generateSizes:high, editSizes:high, supportsUsage:false, supportsMask:false, maxReferenceImages:10},
-  {modelId:'bfl:flux@3.1-image', sizeMode:'resolution', generateSizes:all, editSizes:all, supportsUsage:false, supportsMask:true, maxReferenceImages:10, maxMaskReferenceImages:9},
-  {modelId:'xai:grok-imagine@image-2.0', sizeMode:'dimensions', generateSizes:small, editSizes:small, supportsUsage:false, supportsMask:false, maxReferenceImages:5},
-  {modelId:'recraft:v4.1-pro@0', ...generateOnly},
-  {modelId:'recraft:v4-pro@vector', ...generateOnly, outputFormat:'SVG'},
-  {modelId:'ideogram:4.6@0', sizeMode:'dimensions', generateSizes:all, editSizes:small, supportsUsage:false, maxReferenceImages:4},
+  {modelId:'openai:gpt-image@2.6-flare', label:'GPT Image 2.6 Flare', ...openaiDimensions, supportsSvg:true},
+  {modelId:'openai:gpt-image@2.6-sunburst', label:'GPT Image 2.6 Sunburst', ...openaiDimensions, supportsSvg:true},
+  {modelId:'openai:gpt-image@2.5-flare', label:'GPT Image 2.5 Flare', ...openaiDimensions},
+  {modelId:'openai:gpt-image@2.5-sunburst', label:'GPT Image 2.5 Sunburst', ...openaiDimensions},
+  {modelId:'google:gemini-nano-banana@3', label:'Gemini Nano Banana 3', ...resolution, supportsMask:true, supportsSvg:true},
+  {modelId:'google:nano-banana@2.1', label:'Nano Banana 2.1', ...resolution, supportsMask:false},
+  {modelId:'klingai:kling-image@4.0', label:'Kling Image 4.0', sizeMode:'resolution', generateSizes:high, editSizes:high, supportsUsage:false, supportsMask:false, maxReferenceImages:10},
+  {modelId:'bfl:flux@3.1-image', label:'FLUX 3.1 Image', sizeMode:'resolution', generateSizes:all, editSizes:all, supportsUsage:false, supportsMask:true, maxReferenceImages:10, maxMaskReferenceImages:9},
+  {modelId:'xai:grok-imagine@image-2.0', label:'Grok Imagine Image 2.0', sizeMode:'dimensions', generateSizes:small, editSizes:small, supportsUsage:false, supportsMask:false, maxReferenceImages:5},
+  {modelId:'recraft:v4.1-pro@0', label:'Recraft V4.1 Pro', ...generateOnly},
+  {modelId:'recraft:v4-pro@vector', label:'Recraft V4 Pro Vector', ...generateOnly, outputFormat:'SVG'},
+  {modelId:'ideogram:4.6@0', label:'Ideogram 4.6', sizeMode:'dimensions', generateSizes:all, editSizes:small, supportsUsage:false, maxReferenceImages:4},
 ]);
 
 export const OVERSEAS_DEFAULT_IMAGE_MODEL = 'runware:openai:gpt-image@2.6-flare';
