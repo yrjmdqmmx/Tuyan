@@ -1,3 +1,4 @@
+import {PLUS_PRESET_VERSION} from '../../../packages/api/src/plus.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {plusResponseFormat} from '../src/plus-response-format.js'
@@ -15,7 +16,7 @@ test('managed review schema requires all evidence sections; raw SVG and user ins
  assert.equal((plusResponseFormat(wire('visual observer assisting 图研',true)) as any).type,'json_object');
 });
 test('schema input is included in the pre-dispatch bound and never lowers thinking limits',()=>{
- const request=wire('PNG visual review AFTER generation');const policy:any={plusPreset:{mode:'fast'},plusBilling:{maxCostMicros:1000000,tariff:pricing.tariff,limits:{...pricing.transportLimits,maxInputBytes:65536}}};
+ const request=wire('PNG visual review AFTER generation');const policy:any={outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'fast',mainModel:'bailian:qwen3.8-flash',imageModel:'bailian:qwen-image-3.0-pro'},plusBilling:{maxCostMicros:1000000,tariff:pricing.tariff,limits:{...pricing.transportLimits,maxInputBytes:65536}}};
  const url='https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',init={method:'POST',body:JSON.stringify(request)};
  const result=boundedPlusTransport(url,init,policy),sent=JSON.parse(String(result.init.body));assert.equal(sent.thinking_budget,1024);assert.equal(sent.stream_options.include_usage,true);assert.equal(sent.response_format.type,'json_schema');
  policy.plusBilling.limits.maxInputBytes=Buffer.byteLength(JSON.stringify(request.messages))+10;

@@ -823,6 +823,56 @@
       "note": "北京业务空间，图研每次生成一张图片，精修可传一张原图。使用网页设计场景，原图作为主体参考。",
       "suppressFallback": [],
       "verifiedAt": "2026-12-08"
+    },
+    "ark/doubao-seed-2-1-lite-260915": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list",
+        "outputModalities": "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list",
+        "totalContextTokens": "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list",
+        "maxOutputTokens": "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310",
+        "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list"
+      ],
+      "unknownInputModalities": [],
+      "note": "已核对方舟公开模型目录，账号权限待验证。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-09"
+    },
+    "ark/doubao-seedream-5-5-261028": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh",
+        "outputModalities": "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh",
+        "totalContextTokens": "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh",
+        "maxOutputTokens": "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1541523",
+        "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh"
+      ],
+      "unknownInputModalities": [],
+      "note": "已核对方舟公开模型目录，账号权限待验证。",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-09"
     }
   },
   "fireworksServerless": {
@@ -1988,6 +2038,13 @@
       "method": "Operator verified HTTP 200 on the same page and exact section ID on 2026-11-09",
       "evidence": ".audit-input/r14/CODEX_TASK_R14.md",
       "note": "Later GA Imagen 3 generate model (002); Replicate exact version is unconfirmed because its own page returns 404."
+    },
+    "https://www.volcengine.com/docs/82379/1541523": {
+      "status": 200,
+      "contentType": "text/html",
+      "checkedAt": "2026-12-09",
+      "title": "图片生成 API - 火山方舟 - 火山引擎",
+      "sha256": "42c5621a2cc5746766e09bebee9b8d710f21ab14718fabc8e7ea1e06c0e021f5"
     }
   },
   "lifecycleSourceUrls": {

@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const mini = require('../apps/miniprogram/miniprogram/utils/card-presentation.js')
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 
-test('R22C shared and generated Mini presentation agree across all 996 identities and preserve captured quotes', () => {
+test('R22C shared and generated Mini presentation agree across all 998 identities and preserve captured quotes', () => {
   const snapshot = JSON.parse(read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json'))
   for (const row of JSON.parse(read('config/channel-audit/tokendance-rendered-pages-20261130.json')).pages) {
     assert.equal(row.verified, true)
@@ -38,12 +38,19 @@ test('R22C shared and generated Mini presentation agree across all 996 identitie
     }
     count++
   }
-  assert.equal(count, 996)
+  assert.equal(count, 998)
 })
 
 test('R22C solid grey glyphs exceed 3:1 on active card/dialog backgrounds', () => {
   const css = read('apps/web/src/styles.css'), miniCss = read('apps/miniprogram/miniprogram/components/model-picker/model-picker.wxss')
-  const token = name => css.match(new RegExp('--' + name + ': (#[a-f0-9]{6})'))[1]
+  const tokens = read('packages/design-tokens/src/tokens.css')
+  function token(name) {
+    const alias = css.match(new RegExp('--' + name + ': var\\((--tuyan-[a-z-]+)\\)'))?.[1]
+    assert.ok(alias, name + ' must resolve to a shared design token')
+    const color = tokens.match(new RegExp(alias + ': (#[a-f0-9]{6});'))?.[1]
+    assert.ok(color, alias + ' must resolve to a hex color')
+    return color
+  }
   function luminance(hex) {
     const rgb = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
     return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722

@@ -47,7 +47,7 @@ test('the pre-phase-2 static baseline still retains every previously supported m
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 test('every static card retains main supported modalities and all product image-input requirements', () => {
   assert.equal(baseline.commit, 'c7b6a2fc')
-  assert.equal(rows.length, 996)
+  assert.equal(rows.length, 998)
   for (const { provider, model } of rows) {
     const key = provider + '/' + model.id, before = structuredClone(model)
     const card = modelCardSpecifications(provider, model), caps = model.capabilities || {}

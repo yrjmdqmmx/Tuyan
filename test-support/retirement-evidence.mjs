@@ -78,7 +78,7 @@ export function batchExecutionFixture(includeDecember = true) {
       for (const {provider,index,model} of rows) fixture[name][provider].models.splice(index,0,structuredClone(model))
     } else Object.assign(fixture[name], structuredClone(rows))
   }
-  for (const date of includeDecember ? ['20261207','20261208'] : []) {
+  for (const date of includeDecember ? ['20261207','20261208','20261209'] : []) {
     const delta = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-execution-'+date+'.json.gz', import.meta.url))))
     for (const [scope, patches] of Object.entries(delta)) {
       for (const patch of patches) {

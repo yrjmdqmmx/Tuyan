@@ -5725,6 +5725,32 @@
     },
     {
       "provider": "ark",
+      "model": "doubao-seed-2-1-lite-260915",
+      "workflow": "generation",
+      "protocol": "ark-openai-chat",
+      "policy": {
+        "maxCount": 3,
+        "maxBytes": 4194304,
+        "maxTotalBytes": 12582912,
+        "maxDimension": 4096,
+        "maxPixels": 8000000,
+        "minDimension": 1,
+        "maxAspectRatio": 200,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "status": "unconfirmed",
+        "source": "",
+        "note": "该渠道和精确型号未公布完整图片限额，使用平台保守提交额度；上游仍可能拒绝。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "ark",
       "model": "doubao-seed-2-1-pro-260628",
       "workflow": "generation",
       "protocol": "ark-openai-chat",
@@ -5906,6 +5932,30 @@
     {
       "provider": "ark",
       "model": "doubao-seedream-5-0-pro-260628",
+      "workflow": "refine",
+      "protocol": "ark-images",
+      "policy": {
+        "maxCount": 1,
+        "maxBytes": 10000000,
+        "maxTotalBytes": 10000000,
+        "maxDimension": 6000,
+        "maxPixels": 16000000,
+        "minDimension": 15,
+        "maxAspectRatio": 16,
+        "requestMaxBytes": 20000000,
+        "mimeTypes": [
+          "image/png"
+        ],
+        "status": "partial",
+        "source": "https://tokendance.space/docs/ark-image-generations",
+        "note": "单图编辑；生成尺寸与输入尺寸是不同约束。渠道未完整公布输入限额，采用保守提交额度。"
+      },
+      "channelGuide": null,
+      "reviewScope": "Policy mapping; consult the dated audit for individually confirmed fields. Not an entitlement or successful inference check."
+    },
+    {
+      "provider": "ark",
+      "model": "doubao-seedream-5-5-261028",
       "workflow": "refine",
       "protocol": "ark-images",
       "policy": {

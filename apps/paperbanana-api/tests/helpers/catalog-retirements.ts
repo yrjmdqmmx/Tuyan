@@ -176,9 +176,11 @@ export function assertCatalogDelta() {
       assert.match(row.disabledReason, /输出尺寸契约/, key)
     }
   }
+  const arkAdditions=['doubao-seed-2-1-lite-260915','doubao-seedream-5-5-261028']
+  for(const id of arkAdditions)assert.equal(catalog.ark.models.find((row:any)=>row.id===id)?.verified,false,id)
   const november = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/new-models-20261130.json', import.meta.url),'utf8'))
   for (const {provider,id,selectable} of november) assert.equal(catalog[provider].models.find((m:any)=>m.id===id)?.selectable,selectable,provider+'/'+id)
-  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length + december.models.length + december8.models.length)
+  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length + december.models.length + december8.models.length + arkAdditions.length)
 }
 
 export function assertSurvivingDefaults(provider: string, defaults: any) {

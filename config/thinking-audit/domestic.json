@@ -13883,22 +13883,123 @@
       "protocols": [
         "bailian-openai-chat"
       ],
-      "status": "unconfirmed",
-      "statusReason": "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults.",
-      "controls": [],
-      "clearFields": [],
-      "requestMappings": [],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考模式",
+          "type": "enum",
+          "values": [
+            true,
+            false
+          ],
+          "field": "enable_thinking",
+          "default": true
+        },
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "field": "reasoning_effort",
+          "default": "high",
+          "requiresThinking": true,
+          "wireValues": {
+            "medium": "high"
+          }
+        },
+        {
+          "key": "budget",
+          "label": "思考 Token 预算",
+          "type": "integer",
+          "field": "thinking_budget",
+          "min": 1,
+          "max": 262144,
+          "default": 131072
+        }
+      ],
+      "clearFields": [
+        "enable_thinking",
+        "reasoning_effort",
+        "thinking_budget"
+      ],
+      "requestMappings": [
+        {
+          "key": "mode",
+          "field": "enable_thinking",
+          "encoding": "identity",
+          "wireValues": [
+            true,
+            false
+          ]
+        },
+        {
+          "key": "effort",
+          "field": "reasoning_effort",
+          "encoding": "identity",
+          "wireValues": [
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "providerAliases": {
+            "minimal": "low",
+            "medium": "high",
+            "max": "xhigh"
+          }
+        },
+        {
+          "key": "budget",
+          "field": "thinking_budget",
+          "encoding": "identity"
+        }
+      ],
       "constraints": {
-        "neverIncreaseOutputBudget": true
+        "neverIncreaseOutputBudget": true,
+        "outputBudgetRelation": "separate",
+        "mutuallyExclusive": [
+          "effort",
+          "budget"
+        ],
+        "mutuallyExclusiveFields": [
+          "reasoning_effort",
+          "thinking_budget"
+        ],
+        "budgetRequiresThinking": true,
+        "effortRequiresThinking": true,
+        "budgetZeroUnconfirmed": true
       },
-      "conflicts": [],
+      "conflicts": [
+        {
+          "when": {
+            "mode": false
+          },
+          "forbid": [
+            "effort",
+            "budget"
+          ]
+        },
+        {
+          "type": "mutually-exclusive",
+          "keys": [
+            "effort",
+            "budget"
+          ]
+        }
+      ],
       "notes": [
-        "The reviewed source does not establish all thinking controls for this exact channel route. Use provider defaults."
+        "medium 由服务商映射到 high。强度与显式预算互斥。"
       ],
       "sourceUrls": [
         "https://help.aliyun.com/zh/model-studio/qwen4-max"
       ],
-      "checkedAt": "2026-11-30"
+      "checkedAt": "2026-12-09",
+      "exclusiveEffortBudget": true
     },
     {
       "id": "domestic:20261130:bailian:kimi-k3.1-pro-prime",
@@ -14875,6 +14976,122 @@
         "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
       ],
       "checkedAt": "2026-12-08"
+    },
+    {
+      "id": "domestic:20261209:ark:doubao-seed-2-1-lite-260915",
+      "provider": "ark",
+      "modelIds": [
+        "doubao-seed-2-1-lite-260915"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "ark-openai-chat"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "field": "reasoning_effort",
+          "default": "high"
+        }
+      ],
+      "clearFields": [
+        "thinking.type",
+        "reasoning_effort"
+      ],
+      "requestMappings": [
+        {
+          "key": "effort",
+          "field": "reasoning_effort",
+          "encoding": "identity",
+          "wireValues": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "providerAliases": {
+            "none": "minimal",
+            "minimal": "disabled",
+            "xhigh": "high",
+            "max": "high"
+          }
+        }
+      ],
+      "constraints": {
+        "neverIncreaseOutputBudget": true,
+        "outputBudgetRelation": "inclusive",
+        "disabledEffortValues": [
+          "none",
+          "minimal"
+        ]
+      },
+      "conflicts": [],
+      "notes": [
+        "为避免 mode 和 effort 的优先级歧义，只暴露包含关闭档位的 effort；服务商默认删除旧 thinking。"
+      ],
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310",
+        "https://console.volcengine.com/ark/region:cn-beijing/docs/model-list",
+        "https://docs.volcengine.com/docs/ark/deep-thinking?lang=zh",
+        "https://docs.volcengine.com/docs/ark/chat-api?lang=zh&redirect=1"
+      ],
+      "legacyFixedParameters": [
+        {
+          "field": "thinking.type",
+          "value": "disabled",
+          "sourceFile": "apps/paperbanana-api/runtime/handler.ts",
+          "function": "arkShouldDisableThinking"
+        }
+      ],
+      "checkedAt": "2026-12-09"
+    },
+    {
+      "id": "domestic:20261209:ark:doubao-seedream-5-5-261028",
+      "provider": "ark",
+      "modelIds": [
+        "doubao-seedream-5-5-261028"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "ark-images"
+      ],
+      "status": "unsupported",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "单图生成与编辑接口没有可调思考参数。"
+      ],
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1541523",
+        "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh"
+      ],
+      "statusReason": "image-parameters",
+      "checkedAt": "2026-12-09"
     }
   ],
   "excluded": [

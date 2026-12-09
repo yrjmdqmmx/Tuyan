@@ -1,3 +1,7 @@
-export function plusBailianUsage(row:unknown):
+import type {PlusUsageUnit} from './plus-metering.mjs';
+export function plusImagePixels(size:unknown):number|null;
+export function seedreamOutputUnit(pixels:number):'seedream_output_std'|'seedream_output_hd'|'seedream_output_uhd';
+export function plusProviderUsage(row:unknown):
   | {state:'unknown';modelId?:unknown}
-  | {state:'confirmed';evidence:'provider_usage';receiptId:string;workflowStepId:string;modelId:string;items:Array<{unit:string;quantity:number}>};
+  | {state:'confirmed';evidence:'provider_usage';receiptId:string;workflowStepId:string;modelKey:string;modelId:string;items:Array<{unit:PlusUsageUnit;quantity:number}>};
+export const plusBailianUsage:typeof plusProviderUsage;

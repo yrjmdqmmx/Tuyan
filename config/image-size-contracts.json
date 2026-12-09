@@ -12707,6 +12707,15 @@
       "sources": [
         "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
       ]
+    },
+    "ark/doubao-seedream-5-5-261028": {
+      "generation": "tokendance-seedream-5-5",
+      "editing": "tokendance-seedream-5-5",
+      "reviewedAt": "2026-12-09",
+      "sources": [
+        "https://www.volcengine.com/docs/82379/1541523",
+        "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh"
+      ]
     }
   }
 }
