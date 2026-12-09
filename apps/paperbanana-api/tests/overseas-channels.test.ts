@@ -31,8 +31,9 @@ test('ZenMux uses the Singapore policy and Runware retains its existing eligibil
 
 test('ZenMux posts once to the fixed endpoint, with inline vision, bounded output and exact receipts', async () => {
   for (const [model,maxTokens,probe,expected] of [
-    [opus,undefined,false,8192], ['openai/gpt-6.2-astra',50000,false,32768],
-    ['google/gemini-4-neon',24,false,2048], ['google/gemini-4-hydrogen',24,false,2048], ['google/gemini-4-neon',24,true,24],
+    [opus,undefined,false,8192], ['openai/gpt-6.2-astra',50000,false,32768], ['openai/gpt-6-luna',512,false,512],
+    ['google/gemini-4-carbon',24,false,2048], ['google/gemini-4-neon',24,false,2048],
+    ['google/gemini-4-hydrogen',24,false,2048], ['google/gemini-4-neon',24,true,24],
   ] as const) {
     const records:ZenMuxReceipt[] = []
     let calls = 0
@@ -184,10 +185,45 @@ test('a rejected status query can resume without reclassifying or repeating the 
   assert.deepEqual(f.events,['checkpoint','imageInference','getResponse','getResponse','record','asset'])
 })
 
+test('Runware enforces expanded model constraints for FLUX 3.1, Kling 4.0, Grok Imagine 2.0 and GPT-Image 2.5', async () => {
+  const fluxMasked = runwareFixture(task=>output(task.taskUUID))
+  await callRunwareOverseasImage({...imageRequest,model:'bfl:flux@3.1-image',referenceImages:Array(9).fill(inline),maskImage:inline},fluxMasked.io)
+  assert.equal(fluxMasked.tasks[0].resolution,'1K')
+  assert.equal(Object.hasOwn(fluxMasked.tasks[0],'includeUsage'),false)
+  assert.equal(fluxMasked.tasks[0].inputs.referenceImages.length,9)
+
+  const fluxUnmasked = runwareFixture(task=>output(task.taskUUID))
+  await callRunwareOverseasImage({...imageRequest,model:'bfl:flux@3.1-image',referenceImages:Array(10).fill(inline)},fluxUnmasked.io)
+  assert.equal(fluxUnmasked.tasks[0].inputs.referenceImages.length,10)
+
+  const klingDefault = runwareFixture(task=>output(task.taskUUID))
+  await callRunwareOverseasImage({...imageRequest,model:'klingai:kling-image@4.0'},klingDefault.io)
+  assert.equal(klingDefault.tasks[0].resolution,'2K')
+  assert.equal(Object.hasOwn(klingDefault.tasks[0],'settings'),false)
+  assert.equal(Object.hasOwn(klingDefault.tasks[0],'includeUsage'),false)
+
+  const klingRatio = runwareFixture(task=>output(task.taskUUID))
+  await callRunwareOverseasImage({...imageRequest,model:'klingai:kling-image@4.0',imageSize:'2K',aspectRatio:'16:9'},klingRatio.io)
+  assert.deepEqual([klingRatio.tasks[0].width,klingRatio.tasks[0].height,klingRatio.tasks[0].resolution],[2720,1536,undefined])
+
+  const grokDefault = runwareFixture(task=>output(task.taskUUID))
+  await callRunwareOverseasImage({...imageRequest,model:'xai:grok-imagine@image-2.0'},grokDefault.io)
+  assert.deepEqual([grokDefault.tasks[0].width,grokDefault.tasks[0].height,grokDefault.tasks[0].resolution],[1024,1024,undefined])
+
+  const gpt25 = runwareFixture(task=>output(task.taskUUID))
+  await callRunwareOverseasImage({...imageRequest,model:'openai:gpt-image@2.5-flare',imageSize:'1K',aspectRatio:'16:9'},gpt25.io)
+  assert.equal(gpt25.tasks[0].includeUsage,true)
+  assert.deepEqual([gpt25.tasks[0].width,gpt25.tasks[0].height],[1088,608])
+})
+
 test('Runware rejects unsupported edit, size, mask and source inputs before checkpointing',async()=>{
   for (const values of [{model:'unknown'}, {kind:'edit' as const}, {model:'recraft:v4.1-pro@0',kind:'edit' as const,referenceImages:[inline]},
     {referenceImages:Array(15).fill(inline)}, {model:flare,imageSize:'4K'}, {model:'ideogram:4.6@0',imageSize:'4K',referenceImages:[inline]},
     {model:'google:nano-banana@2.1',maskImage:inline,referenceImages:[inline]}, {maskImage:inline},
+    {model:'bfl:flux@3.1-image',referenceImages:Array(10).fill(inline),maskImage:inline},
+    {model:'klingai:kling-image@4.0',imageSize:'1K'}, {model:'klingai:kling-image@4.0',referenceImages:[inline],maskImage:inline},
+    {model:'xai:grok-imagine@image-2.0',imageSize:'4K'}, {model:'xai:grok-imagine@image-2.0',referenceImages:Array(6).fill(inline)},
+    {model:'openai:gpt-image@2.5-flare',outputFormat:'SVG'},
     {referenceImages:['http://invalid.example.org/src']}, {outputFormat:'PDF'}, {aspectRatio:'21:0'}]) {
     const f = runwareFixture(()=>assert.fail())
     await assert.rejects(callRunwareOverseasImage({...imageRequest,...values},f.io),{requestState:'not_sent'})

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, parseUsdCost, parseZenMuxChatReceipt, parseRunwareImageReceipt,
+  OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, OVERSEAS_DEFAULT_IMAGE_MODEL, OVERSEAS_EXTREME_IMAGE_MODEL,
+  OVERSEAS_TIER_PRESETS, OVERSEAS_TIER_PLANS, parseUsdCost, parseZenMuxChatReceipt, parseRunwareImageReceipt,
   resolveOverseasTextModel, resolveOverseasImageModel, runwareDimensionsFor,
 } from './overseas-channels.mjs';
 
@@ -51,7 +52,7 @@ test('Runware receipts attribute image and reasoning tokens and preserve missing
 });
 
 test('hidden catalogs resolve only qualified or exact native identities and are deeply frozen', () => {
-  for (const [catalog,resolve,count] of [[OVERSEAS_TEXT_MODELS,resolveOverseasTextModel,11],[OVERSEAS_IMAGE_MODELS,resolveOverseasImageModel,7]]) {
+  for (const [catalog,resolve,count] of [[OVERSEAS_TEXT_MODELS,resolveOverseasTextModel,12],[OVERSEAS_IMAGE_MODELS,resolveOverseasImageModel,12]]) {
     assert.equal(Object.keys(catalog).length,count);
     assert.ok(Object.isFrozen(catalog));
     for (const [key,entry] of Object.entries(catalog)) {
@@ -63,9 +64,39 @@ test('hidden catalogs resolve only qualified or exact native identities and are 
     }
     for (const value of ['constructor','__proto__','unknown',null,{},'']) assert.throws(() => resolve(value), {code:'OVERSEAS_UNSUPPORTED_MODEL',requestState:'not_sent'});
   }
+  assert.throws(() => resolveOverseasTextModel('google/gemini-3.8-flash'), {code:'OVERSEAS_UNSUPPORTED_MODEL',requestState:'not_sent'});
   assert.equal(resolveOverseasTextModel('anthropic/claude-fable-5.2').minTier,'max');
   assert.equal(resolveOverseasTextModel('openai/gpt-6.2-astra').minTier,'max');
-  assert.equal(resolveOverseasTextModel('google/gemini-4-hydrogen').minMaxTokens,2048);
+  assert.equal(resolveOverseasTextModel('openai/gpt-6-luna').minTier,'pro');
+  for (const model of ['google/gemini-4-carbon','google/gemini-4-neon','google/gemini-4-hydrogen']) {
+    assert.equal(resolveOverseasTextModel(model).minMaxTokens,2048);
+  }
+  assert.equal(resolveOverseasImageModel('openai:gpt-image@2.5-flare').supportsSvg,undefined);
+  assert.equal(resolveOverseasImageModel('openai:gpt-image@2.6-flare').supportsSvg,true);
+  assert.equal(resolveOverseasImageModel('bfl:flux@3.1-image').maxMaskReferenceImages,9);
+  assert.equal(OVERSEAS_DEFAULT_IMAGE_MODEL,'runware:openai:gpt-image@2.6-flare');
+  assert.equal(OVERSEAS_EXTREME_IMAGE_MODEL,'runware:openai:gpt-image@2.6-sunburst');
+
+  assert.ok(Object.isFrozen(OVERSEAS_TIER_PRESETS) && Object.isFrozen(OVERSEAS_TIER_PLANS));
+  for (const [tier,priceFen,credits,maxConcurrent] of [['pro',9900,5000,2],['max',24900,13000,3],['ultra',59900,32000,5]]) {
+    const plan = OVERSEAS_TIER_PLANS[tier];
+    assert.ok(Object.isFrozen(plan) && Object.isFrozen(plan.presets));
+    assert.deepEqual([plan.id,plan.priceFen,plan.credits,plan.maxConcurrent,plan.creditCostMicros,plan.sellable],
+      ['tuyan-' + tier,priceFen,credits,maxConcurrent,10000,false]);
+    for (const mode of ['fast','balanced','extreme']) {
+      const entry = plan.presets[mode];
+      assert.ok(Object.isFrozen(entry));
+      const text = resolveOverseasTextModel(entry.mainModel);
+      const image = resolveOverseasImageModel(entry.imageModel);
+      assert.equal(entry.mainModel,text.key);
+      assert.equal(entry.imageModel,image.key);
+      if (tier === 'pro') assert.equal(text.minTier,'pro');
+    }
+  }
+  assert.equal(OVERSEAS_TIER_PRESETS.pro.fast.mainModel,'zenmux:google/gemini-4-hydrogen');
+  assert.equal(OVERSEAS_TIER_PRESETS.pro.balanced.imageModel,OVERSEAS_DEFAULT_IMAGE_MODEL);
+  assert.equal(OVERSEAS_TIER_PRESETS.pro.extreme.imageModel,OVERSEAS_EXTREME_IMAGE_MODEL);
+  assert.equal(OVERSEAS_TIER_PRESETS.max.extreme.mainModel,'zenmux:anthropic/claude-fable-5.2');
 });
 
 test('Runware dimensions resolve standard ratios, aliases and only declared size tiers', () => {
@@ -74,10 +105,14 @@ test('Runware dimensions resolve standard ratios, aliases and only declared size
       for (const ratio of ['1:1','16:9','9:16','4:3','3:4','3:2','2:3']) {
         const {width,height} = runwareDimensionsFor(model,ratio,size);
         assert.ok(width > 0 && height > 0);
-        if (model.sizeMode === 'dimensions') assert.ok(width % 32 === 0 && height % 32 === 0);
+        if (model.sizeMode === 'dimensions') {
+          const step = model.modelId === 'xai:grok-imagine@image-2.0' ? 16 : 32;
+          assert.ok(width % step === 0 && height % step === 0);
+        }
         const [w,h] = ratio.split(':').map(Number);
         assert.ok(Math.abs(width/height/(w/h)-1) < 0.04);
-        if (model.modelId.startsWith('openai:')) assert.ok(width*height >= 655360);
+        if (model.modelId.startsWith('openai:')) assert.ok(width*height >= 655360 && width <= 3840 && height <= 3840);
+        if (model.modelId === 'bfl:flux@3.1-image') assert.ok(width*height >= 250000 && width*height <= 16822272);
       }
     }
     for (const [alias,ratio] of [['landscape','16:9'],['portrait','9:16'],['square','1:1']]) {
@@ -87,8 +122,16 @@ test('Runware dimensions resolve standard ratios, aliases and only declared size
   assert.deepEqual(runwareDimensionsFor('recraft:v4.1-pro@0','16:9','2K'),{width:2688,height:1536});
   assert.deepEqual(runwareDimensionsFor('google:gemini-nano-banana@3','16:9','1K'),{width:1344,height:756});
   assert.deepEqual(runwareDimensionsFor('google:nano-banana@2.1','16:9','1K'),{width:1376,height:768});
+  assert.deepEqual(runwareDimensionsFor('klingai:kling-image@4.0','16:9','2K'),{width:2720,height:1536});
+  assert.deepEqual(runwareDimensionsFor('klingai:kling-image@4.0','9:16','4K'),{width:3072,height:5440});
+  assert.deepEqual(runwareDimensionsFor('xai:grok-imagine@image-2.0','9:16','1K'),{width:720,height:1280});
+  assert.deepEqual(runwareDimensionsFor('xai:grok-imagine@image-2.0','3:4','2K'),{width:1776,height:2368});
+  assert.deepEqual(runwareDimensionsFor('xai:grok-imagine@image-2.0','2:3','2K'),{width:1664,height:2496});
   assert.deepEqual(runwareDimensionsFor('ideogram:4.6@0','9:16','4K'),{width:2304,height:4096});
   assert.throws(() => runwareDimensionsFor('recraft:v4.1-pro@0','16:9','1K'),/DIMENSIONS/);
+  assert.throws(() => runwareDimensionsFor('klingai:kling-image@4.0','16:9','1K'),/DIMENSIONS/);
+  assert.throws(() => runwareDimensionsFor('xai:grok-imagine@image-2.0','16:9','4K'),/DIMENSIONS/);
   assert.throws(() => runwareDimensionsFor('openai:gpt-image@2.6-flare','16:9','4K'),/DIMENSIONS/);
+  assert.throws(() => runwareDimensionsFor('openai:gpt-image@2.5-sunburst','16:9','4K'),/DIMENSIONS/);
   assert.throws(() => runwareDimensionsFor('ideogram:4.6@0','5:0','1K'),/DIMENSIONS/);
 });

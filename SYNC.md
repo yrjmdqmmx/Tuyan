@@ -25,8 +25,8 @@
 
 ## 2026-12-09 · 海外模型后端通道（本地实现）
 
-- [x] Shared / Core。新增 ZenMux 文本与 Runware 图像的内部模型契约、执行器和美元费用回执。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。
-- [x] Gateway。托管配置支持可选的 `PLUS_ZENMUX_API_KEY`、`PLUS_RUNWARE_API_KEY`。当前 Plus 模型池沿用百炼和方舟。
+- [x] Shared / Core。新增 ZenMux 12 款文本与 Runware 12 款图像的内部模型契约、执行器、美元费用回执，以及 Pro / Max / Ultra 默认预设与未开售档位规格（默认生图 `openai:gpt-image@2.6-flare` / 极致 `openai:gpt-image@2.6-sunburst`，支持多厂自选模型池；`claude-fable-5.2` 与 `gpt-6.2-astra` 为 `max` 及以上档位）。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。
+- [x] Gateway。托管配置支持可选的 `PLUS_ZENMUX_API_KEY`、`PLUS_RUNWARE_API_KEY`。当前 Plus 模型池沿用百炼和方舟，Pro / Max / Ultra 暂未接入计费开售。
 - [x] Web / 小程序。本次内部模型契约不进入公开 BYOK 目录，两端本轮无需改动。
 
 ## 2026-12-09 · 订阅档位与 Plus 多渠道模型契约（本地实现）

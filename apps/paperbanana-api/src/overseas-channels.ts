@@ -117,7 +117,10 @@ function runwareBody(input:ImageInput) {
   const kind = input.kind ?? (referenceImages.length ? 'edit' : 'generate')
   if (kind !== 'generate' && kind !== 'edit') invalid('RUNWARE_INVALID_OPERATION')
   if (kind === 'edit' && (model.generateOnly || !referenceImages.length)) invalid('RUNWARE_EDIT_UNSUPPORTED')
-  if (input.maskImage !== undefined && (!model.supportsMask || !referenceImages.length || !runwareSource(input.maskImage))) invalid('RUNWARE_INVALID_MASK')
+  if (input.maskImage !== undefined && (
+    !model.supportsMask || !referenceImages.length || !runwareSource(input.maskImage)
+    || (model.maxMaskReferenceImages !== undefined && referenceImages.length > model.maxMaskReferenceImages)
+  )) invalid('RUNWARE_INVALID_MASK')
   const imageSize = input.imageSize ?? model.generateSizes[0]
   if (!(kind === 'edit' || referenceImages.length ? model.editSizes : model.generateSizes).includes(imageSize)) invalid('RUNWARE_UNSUPPORTED_SIZE')
   const explicitRatio = input.aspectRatio && input.aspectRatio !== 'auto' ? input.aspectRatio : null
