@@ -2,15 +2,24 @@ import {PLUS_PRESETS,PLUS_PRESET_VERSION,resolvePlusTextModel,resolvePlusImageMo
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import type {ThinkingSnapshotRole} from '../../../packages/types/src/thinking.js'
 
-export type PlusPresetRequest={version:string;mode:PlusMode;mainModel:string;imageModel?:string}
+export type PlusPresetRequest={version:string;mode:PlusMode;mainModel?:string;imageModel?:string}
 export type PlusPhase='material'|'plan'|'code'|'observation'|'review'
+export const LEGACY_PLUS_PRESET_VERSION='bailian-plus-20261031-v1'
+const LEGACY_V1_MAX=Object.freeze({key:'bailian:qwen3.8-max-0902',provider:'bailian',modelId:'qwen3.8-max-0902',label:'Qwen3.8 Max',protocol:'bailian-openai-chat',thinkingControl:'budget',minTier:'plus'})
+const LEGACY_V1_IMAGE=resolvePlusImageModel('bailian:qwen-image-3.0-pro')
 function invalid():never {throw Object.assign(new Error('Plus 模型或预算快照不一致，未发送模型请求。'),{name:'ThinkingConfigValidationError',localInputFailure:true,requestState:'not_sent',statusCode:400})}
 export function plusPhase(stage:string):PlusPhase{return stage==='rendering'||stage==='refining'?'code':stage==='review'?'review':stage==='reference_analysis'?'observation':'plan'}
 
-export function resolvePlusPlan(body:any) {
+export function resolvePlusPlan(body:any,{allowLegacy=true}:{allowLegacy?:boolean}={}) {
   const marker=body.plusPreset as PlusPresetRequest|undefined
   const path=body.action==='refineImage'?'png':body.outputFormat
-  if(!marker||marker.version!==PLUS_PRESET_VERSION||typeof marker.mode!=='string'||!Object.hasOwn(PLUS_PRESETS,marker.mode)||!['png','svg'].includes(path))invalid()
+  if(!marker||typeof marker.mode!=='string'||!Object.hasOwn(PLUS_PRESETS,marker.mode)||!['png','svg'].includes(path))invalid()
+  if(allowLegacy&&marker.version===LEGACY_PLUS_PRESET_VERSION){
+    if(marker.mainModel!==undefined||marker.imageModel!==undefined)invalid()
+    const text=marker.mode==='fast'?resolvePlusTextModel('bailian:qwen3.8-flash'):LEGACY_V1_MAX
+    return {preset:PLUS_PRESETS[marker.mode],path,text,image:path==='png'?LEGACY_V1_IMAGE:undefined}
+  }
+  if(marker.version!==PLUS_PRESET_VERSION)invalid()
   try{
     const text=resolvePlusTextModel(marker.mainModel)
     const image=path==='png'?resolvePlusImageModel(marker.imageModel):undefined

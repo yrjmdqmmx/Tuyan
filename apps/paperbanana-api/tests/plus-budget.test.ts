@@ -2,6 +2,7 @@ import {PLUS_PRESET_VERSION} from '../../../packages/api/src/plus.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {boundedPlusTransport,createPlusBudget} from '../src/plus-budget.js'
+import {LEGACY_PLUS_PRESET_VERSION} from '../src/plus-plan.js'
 import {memoryDb} from '../../../test-support/memory-db.mjs'
 import {fixturePlusPricing as pricing} from '../../../test-support/plus-fixture.mjs'
 const url='https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
@@ -124,4 +125,15 @@ test('pre-v2 submitted Bailian claims reconcile after upgrade without redispatch
     usage:{prompt_tokens:100,completion_tokens:20,prompt_tokens_details:{cached_tokens:0}}})
   assert.equal((await budget.summary(task.jobId,task.body.userId))?.complete,true)
   assert.equal((await db.collection('paperbanana_plus_budgets').findOne({_id:task.jobId})).committedMicros,140)
+})
+
+test('persisted v1 Plus snapshots can still claim Bailian transport on resume while prepare rejects new v1 admissions',async()=>{
+  const v1Body={...body(200000),plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'fast'}}
+  const guarded=boundedPlusTransport(url,init(),v1Body)
+  assert.equal(guarded.provider,'bailian');assert.equal(guarded.modelId,'qwen3.8-flash')
+  const imageUrl='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation'
+  const img=boundedPlusTransport(imageUrl,payload({model:'qwen-image-3.0-pro',input:{messages:[{content:[{text:'v1'}]}]},parameters:{size:'1024*1024'}}),v1Body)
+  assert.equal(img.provider,'bailian');assert.equal(img.modelId,'qwen-image-3.0-pro')
+  const db=memoryDb(),budget=createPlusBudget(db as any)
+  await assert.rejects(budget.prepare({jobId:'legacy-new-admission',body:v1Body}),/预算快照/)
 })

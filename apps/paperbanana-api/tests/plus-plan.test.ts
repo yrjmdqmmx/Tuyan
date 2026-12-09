@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {plusThinking,plusPhase} from '../src/plus-plan.js'
+import {plusThinking,plusPhase,LEGACY_PLUS_PRESET_VERSION} from '../src/plus-plan.js'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import {PLUS_PRESETS,PLUS_PRESET_VERSION,type PlusMode} from '../../../packages/api/src/plus.mjs'
 import {memoryDb} from '../../../test-support/memory-db.mjs'
@@ -64,4 +64,17 @@ test('Qwen4 accepts explicit budgets and maps medium effort to its documented hi
  assert.equal(select({mode:true,budget:262144}).thinking_budget,262144)
  assert.throws(()=>select({mode:true,budget:1,effort:'low'}))
  assert.throws(()=>select({mode:false,budget:1}))
+})
+
+test('persisted v1 Plus snapshots remain executable during resume while new v1 admissions are rejected',async()=>{
+ const v1Max=compileThinkingSelection({provider:'bailian',modelId:'qwen3.8-max-0902',protocol:'bailian-openai-chat',options:{mode:true,budget:1024}},'main')
+ const v1Image=compileThinkingSelection({provider:'bailian',modelId:'qwen-image-3.0-pro',protocol:'bailian-multimodal-generation',options:{}},'image')
+ const v1Body={outputFormat:'png',plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'balanced'}}
+ assert.equal(plusThinking(v1Body,v1Max,'main','plan')!.wire.thinking_budget,1024)
+ assert.equal(plusThinking(v1Body,v1Image,'image'),v1Image)
+ assert.equal(plusThinking({outputFormat:'svg',plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'fast'}},snapshot('fast'),'main','code')!.wire.thinking_budget,1024)
+ assert.throws(()=>plusThinking({...v1Body,plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'balanced',mainModel:'bailian:qwen4-max'}},v1Max,'main'),/预算快照/)
+ const db=memoryDb(),service=createTokenDanceService({db:db as any,secret:Buffer.alloc(32,23).toString('base64'),fetcher:async()=>{throw Error('External calls forbidden in this test')}})
+ const workflow=createProviderWorkflow({db:db as any,service})
+ await assert.rejects(workflow.prepare({jobId:'legacy-admission',kind:'create',routeSecrets:{bailian:'fixture'},body:{...v1Body,userId:'plus-fixture-owner'}}),/预算快照/)
 })

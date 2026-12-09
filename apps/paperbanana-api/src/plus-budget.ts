@@ -118,6 +118,7 @@ export function createPlusBudget(db:Db){
     async prepare(task:any){
       const policy=task.body.plusBilling;if(!policy)return
       if(!task.body.plusPreset||!integer(policy.maxCostMicros)||policy.maxCostMicros<1||typeof policy.operationKey!=='string')deny('无效套餐执行预算。')
+      resolvePlusPlan(task.body,{allowLegacy:false})
       await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:{userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,pricingVersion:policy.pricingVersion,createdAt:new Date()}},{upsert:true})
     },
     async claim(task:any,stepId:string|undefined,url:string,init:RequestInit|undefined){

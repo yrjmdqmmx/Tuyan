@@ -1,6 +1,6 @@
 import {createPlusBudget} from './plus-budget.js'
 import { operationalMetrics } from './operational-metrics.js'
-import {plusThinking,plusPhase,type PlusPhase} from './plus-plan.js'
+import {plusThinking,plusPhase,resolvePlusPlan,type PlusPhase} from './plus-plan.js'
 import {sourceProtocolMismatch,assertSourceProtocolTask,type SourceProtocolSnapshot} from './source-provenance.js'
 import { normalizeUniversalRoute, universalCredential, UniversalApiError } from '../../../packages/api/src/universal-api.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -172,6 +172,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
   // them. Legacy direct run() callers retain their historical checkpoint path.
   async function prepare(task: Task) {
     if(task.body.plusBilling&&!plusEnabled)throw Object.assign(new Error('Plus 模型执行尚未启用'),{name:'PlusBudgetValidationError',localInputFailure:true,requestState:'not_sent'})
+    if(task.body.plusPreset)resolvePlusPlan(task.body,{allowLegacy:false})
     if (!isManaged(task) && (!task.body.userId || task.body.userId.startsWith('guest:'))) return
     task.admissionVersion = 1
     await saveSnapshot(task)
