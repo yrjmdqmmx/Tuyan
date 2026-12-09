@@ -101,6 +101,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     const leaf=node.children.length?node.querySelector('tspan:not(:has(tspan))'):node;
     if(!leaf||leaf.children.length){onError('此文字包含复杂路径或混排，请选择一个独立文字片段。');return;}
     const id=leaf.getAttribute('data-tuyan-id');if(!id)return;
+    if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
     gesture.current=null;setSelected([id]);setTextEdit({id,value:leaf.textContent});
   }
   current.current={svg,readOnly,blocked,selected,marqueeMode,snapEnabled,panMode:usingPan,pan,zoom,mutate,transformNodes,onChange,onError};
@@ -109,11 +110,12 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     const wheel=event=>{event.preventDefault();if(gesture.current)return;const state=current.current;if(event.ctrlKey||event.metaKey){const r=view.getBoundingClientRect();zoomTo(state.zoom*Math.exp(-event.deltaY*.01),{x:event.clientX-r.left-r.width/2,y:event.clientY-r.top-r.height/2});}else setPan(p=>({x:p.x-event.deltaX,y:p.y-event.deltaY}));};
     const release=event=>{if(event.type==='blur'||event.code==='Space')setSpacePan(false);};
     view.addEventListener('wheel',wheel,{passive:false});window.addEventListener('keyup',release);window.addEventListener('blur',release);
-    return()=>{view.removeEventListener('wheel',wheel);window.removeEventListener('keyup',release);window.removeEventListener('blur',release);};
+    return()=>{if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);view.removeEventListener('wheel',wheel);window.removeEventListener('keyup',release);window.removeEventListener('blur',release);};
   },[]);
   useLayoutEffect(()=>{
     if(!host.current)return;
     const shadow=host.current.shadowRoot||host.current.attachShadow({mode:'open'});
+    if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
     shadow.replaceChildren();rendered.current=null;gesture.current=null;setHover(null);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);
     if(!svg){parsed.current=null;return;}
     try {

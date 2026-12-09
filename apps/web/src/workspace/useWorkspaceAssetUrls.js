@@ -16,10 +16,11 @@ export const assetRefsKey = state => [...assetRefsOf(state)].sort().join('\n');
 // effect reruns only when results are added or removed, and each loading round
 // re-renders once however many stored images it resolves.
 export default function useWorkspaceAssetUrls(state, assets = workspaceAssets()) {
-  const urls = useRef(new Map()), missing = useRef(new Set()), loading = useRef(new Set()), mounted = useRef(true);
+  const urls = useRef(new Map()), missing = useRef(new Set()), loading = useRef(new Set()), mounted = useRef(true), liveRefs = useRef(NO_REFS);
   const [revision, setRevision] = useState(0);
   const refKey = useMemo(() => assetRefsKey(state), [state]);
   const refs = useMemo(() => refKey ? new Set(refKey.split('\n')) : NO_REFS, [refKey]);
+  liveRefs.current = refs;
   const projected = useMemo(() => {
     if (!refs.size) return state;
     return mapVersionUrls(state, version => {
@@ -44,8 +45,8 @@ export default function useWorkspaceAssetUrls(state, assets = workspaceAssets())
     Promise.allSettled(pending.map(ref => {
       loading.current.add(ref);
       return assets.blob(ref).then(blob => {
-        if (mounted.current && !urls.current.has(ref)) urls.current.set(ref, URL.createObjectURL(blob));
-      }, () => { missing.current.add(ref); }).finally(() => { loading.current.delete(ref); });
+        if (mounted.current && liveRefs.current.has(ref) && !urls.current.has(ref)) urls.current.set(ref, URL.createObjectURL(blob));
+      }, () => { if (mounted.current && liveRefs.current.has(ref)) missing.current.add(ref); }).finally(() => { loading.current.delete(ref); });
     })).then(() => { if (mounted.current) setRevision(n => n + 1); });
   }, [refs, assets]);
   useEffect(() => {
