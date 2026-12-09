@@ -14,7 +14,7 @@ export const DIRECT_ELIGIBLE_HOSTS: readonly string[] = [
 const targetHosts = new Set([
   'bedrock-runtime.us-east-1.amazonaws.com', 'bedrock-runtime.us-east-2.amazonaws.com', 'bedrock-runtime.us-west-2.amazonaws.com',
   'api.openai.com',
-  'api.anthropic.com',
+  'api.anthropic.com', 'zenmux.ai',
   'api.x.ai',
   'external.api.recraft.ai',
   'api.bfl.ai', 'api.eu.bfl.ai', 'api.us.bfl.ai',

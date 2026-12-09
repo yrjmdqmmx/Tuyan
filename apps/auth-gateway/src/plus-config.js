@@ -15,7 +15,12 @@ export function loadPlusConfig(env={}) {
   const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(env.PLUS_PRICING_FILE||'', 'utf8'))):undefined;
   if(pricing&&pricing.creditCostMicros!==PLUS_PRODUCT.creditCostMicros)throw Error('PLUS_CREDIT_CONVERSION_MISMATCH');
   const bailianApiKey=modelExecutionEnabled?String(env.PLUS_BAILIAN_API_KEY||''):'';
-  const providerApiKeys={bailian:bailianApiKey,ark:modelExecutionEnabled?String(env.PLUS_ARK_API_KEY||''):''};
+  const providerApiKeys={
+    bailian:bailianApiKey,
+    ark:modelExecutionEnabled ? String(env.PLUS_ARK_API_KEY || '') : '',
+    zenmux:modelExecutionEnabled ? String(env.PLUS_ZENMUX_API_KEY || '') : '',
+    runware:modelExecutionEnabled ? String(env.PLUS_RUNWARE_API_KEY || '') : '',
+  };
   if(modelExecutionEnabled && enabledPlusModels(pricing).some(key=>!providerApiKeys[key.split(':')[0]]?.trim()))throw Error('PLUS_MODEL_NOT_CONFIGURED');
   // Live resources never fall back to sandbox credentials or entitlements.
   const resourcePrefix=environment==='live'?'PLUS_WATCHA_LIVE_':'PLUS_WATCHA_SANDBOX_';

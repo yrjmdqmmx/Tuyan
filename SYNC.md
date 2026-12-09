@@ -30,6 +30,12 @@
 - [x] Gateway。Web 预检沿用登录或签名游客 Cookie、`X-Tuyan-Figure-Export: 1`、20 MiB 上限与 no-store。独立 `POST /mcp/tools` 接收 Bearer，JSON 上限 2 MiB。凭据由注入的 `verifyMcpCredential(token,request)` 或 `MCP_TOOLS_API_KEYS`（JSON 数组，字段 `id, sha256, tier, scopes?, rateLimitPerMinute?`）核验；无配置返回 503，凭据无效返回 401，每主体默认每分钟 30 次，scopes 如配置则按完整工具名或 `*` 授权。匿名 `/mcp` 继续提供公开知识。认证工具另有 `tuyan.validate_svg / compile_dsl / compile_topology / render_plot / preflight_figure / export_figure`（共用 `tuyan.` 前缀），经内部网关身份断言调用。绘图接收有来源和单位的结构化数据；预检/导出只接收内联图件。全部工具无需付费模型。
 - [x] Web（本地验证，Phase 4）。结果栏（PNG / SVG）和任务画布在「出版级导出」旁提供按需加载的「投稿预检」，期刊默认取任务或所属项目的规则，否则为通用出版规范；幅宽可选 85、175 或自定义 10–1000 mm。选了期刊时幅宽写入 `journalSelection.widthMm`，不同时传 `journalId`。报告列出关键指标、色觉审计（易混淆颜色对用 `simulateHex` 显示模拟色和 ΔE）、规范检查与 `notice`。可编辑来源勾选修复项后先以 `autoFix` 预览前后对比：画布须点「应用到画布」才写入，并记为一步撤销；已保存的 SVG 结果只下载修复副本；PNG 不发送 `autoFix`。导出类修复转到出版级导出，预选 TIFF 300 DPI 或矢量 PDF 及幅宽。预览图和画布可切换五种色觉模拟，滤镜只作用于显示元素。侧栏「论文项目」按 `figureOrder` 显示 Fig. N；新图件继承期刊、出版色板（Viridis 无对应矢量色板，不继承）和幅宽。任务菜单可移入、移出项目和调整顺序；删除项目需确认，图件保留为未分组任务。同步按字段三方合并，删除优先；无项目工作区的指纹不变；游客导入时重映射 ID。首屏模块改为直接引用 `packages/api/src/jobs.js` 和 `client.js`，不再经包入口，以便色觉模型留在按需分块中；workspace 首屏 JS 为 769.45 kB（gzip 259.24 kB），在 780 kB / 260 kB 上限内。
 
+## 2026-12-09 · 海外模型后端通道（本地实现）
+
+- [x] Shared / Core。新增 ZenMux 12 款文本与 Runware 12 款图像的内部模型契约、执行器、美元费用回执，以及 Pro / Max / Ultra 默认预设与未开售档位规格（默认生图 `openai:gpt-image@2.6-flare` / 极致 `openai:gpt-image@2.6-sunburst`，支持多厂自选模型池；`claude-fable-5.2` 与 `gpt-6.2-astra` 为 `max` 及以上档位）。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。
+- [x] Gateway。托管配置支持可选的 `PLUS_ZENMUX_API_KEY`、`PLUS_RUNWARE_API_KEY`。当前 Plus 模型池沿用百炼和方舟，Pro / Max / Ultra 暂未接入计费开售。
+- [x] Web / 小程序。本次内部模型契约不进入公开 BYOK 目录，两端本轮无需改动。
+
 ## 2026-12-09 · Phase 2 智能矢量路由、任务事件与图层接口（本地实现）
 
 - [x] Gateway / Shared。拆层与 SVG Patch 可选传 `credentialSource: {libraryRevision, main?: {libraryModelId, connectionId, accessProvider, modelId}, falConnectionId?: string}`。引用账号模型库须有登录会话和受信任的前端 Origin。网关从当前账号及指定版本重建路由，版本或随请求提交的主路由不一致返回 409。Patch、`text-extract` 和 `diagram-vectorize` 读取 `main`；`ai-rgba-layers` 仅读取启用的账号 fal 连接。账号 BYOK 仅在网关到 Core 的本次请求内解密注入，浏览器连接沿用请求密钥，TokenDance 由 Core 按网关认证的账号解析。凭据引用止于网关，响应使用 `Cache-Control: no-store`。
