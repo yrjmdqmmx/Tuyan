@@ -8,14 +8,17 @@ import { insertRasterLayer, readRasterFile } from '../lib/rasterLayer.js';
 import { matrixAttribute, multiply, parseTransform, scale, translate } from '../lib/svgMatrix.js';
 import { DOCUMENT_BACKGROUND, LAYER_ATTR, LAYER_KIND, LAYER_NAME, isSemanticLayer } from '../lib/svgSemanticLayers.js';
 
-export const FAL_GUIDANCE = 'AI 透明分层使用你自己的 fal 密钥。请在「模型配置」添加 fal 连接，并选择“保存在本浏览器”。';
+export const FAL_GUIDANCE = 'AI 透明分层使用你自己的 fal 密钥。请在「模型配置」添加并启用 fal 连接。';
+export const CONFLICT_HINT = '未自动重新提交。刷新模型配置并确认后，可再次提交。';
 export const MAX_PATCH_TARGETS = 32;
 const HEX64 = /^[a-f0-9]{64}$/;
 
 /**
  * BYOK main-model fields for decomposeImageLayers / patchSvgElements, built at
- * call time from the selected main model. The key is read from this browser
- * and only placed in the request body; callers must not keep the result.
+ * call time from the selected main model. A browser key is read here and only
+ * placed in the request body; an account key is referenced by the library
+ * revision and connection, and the gateway resolves it for that one request.
+ * Callers must not keep the result.
  */
 export function figureMainAccess({ models, settings, base, userId }) {
   const ref = settings?.models?.main, library = models?.library;
@@ -25,24 +28,42 @@ export function figureMainAccess({ models, settings, base, userId }) {
   if (option.reason) throw Error(`主模型暂不可用：${option.reason}`);
   if (ref.connectionId !== entry.connectionId || ref.modelId !== entry.modelId) throw Error('已选主模型发生变化，请在「模型配置」重新选择。');
   const c = option.connection, route = workspaceModelRoute(c, entry), access = { mainRoute: route };
+  // TokenDance sends the route only; Core resolves it from the authenticated account.
   if (c.provider !== 'tokendance') {
-    // Account-stored keys are only resolved inside workspace executions.
-    if (c.scope !== 'browser') throw Error('此功能使用本浏览器保存的主模型密钥或 TokenDance 连接；当前连接的密钥保存在账号中。');
-    const key = globalThis.localStorage?.getItem(browserCredentialKey(base, userId, c)) || '';
-    if (!key) throw Error('当前浏览器缺少主模型连接的密钥。');
-    access.apiKeys = { [route.accessProvider]: key };
+    if (c.scope === 'account') access.credentialSource = { libraryRevision: library.revision, main: { libraryModelId: entry.id, connectionId: c.id, accessProvider: c.provider, modelId: entry.modelId } };
+    else if (c.scope === 'browser') {
+      const key = globalThis.localStorage?.getItem(browserCredentialKey(base, userId, c)) || '';
+      if (!key) throw Error('当前浏览器缺少主模型连接的密钥。');
+      access.apiKeys = { [route.accessProvider]: key };
+    } else throw Error('主模型连接的保存位置无效，请在「模型配置」重新保存。');
   }
   if (c.provider === 'minimax' && c.region) access.providerRegions = { minimax: c.region };
   return access;
 }
-/** `apiKeys.fal` from a browser-stored fal connection, or null. */
+/**
+ * The first enabled fal connection with a key: `apiKeys.fal` from this
+ * browser, or a `credentialSource.falConnectionId` reference to an account
+ * key. Null when there is none.
+ */
 export function falAccess({ models, base, userId }) {
-  for (const c of models?.library?.connections || []) {
-    if (c.provider !== 'fal' || c.disabled || c.scope !== 'browser') continue;
+  const library = models?.library;
+  for (const c of library?.connections || []) {
+    if (c.provider !== 'fal' || c.disabled) continue;
+    if (c.scope === 'account' && c.hasCredential) return { credentialSource: { libraryRevision: library.revision, falConnectionId: c.id } };
+    if (c.scope !== 'browser') continue;
     const key = globalThis.localStorage?.getItem(browserCredentialKey(base, userId, c));
     if (key) return { apiKeys: { fal: key } };
   }
   return null;
+}
+/**
+ * A 409 means the account, the model library revision or the main route
+ * changed after the dialog read them. The message is shown; the paid request
+ * is never resent automatically.
+ */
+export function figureConflictMessage(error) {
+  if (error?.status !== 409) return '';
+  return error.message === 'ACCOUNT_CHANGED' ? '登录账号已变化，请刷新账号状态后再提交。' : error.message || '模型配置已变化。';
 }
 export const falCredentialMissing = error => error?.details?.businessCode === 'FAL_CREDENTIAL_REQUIRED' || error?.businessCode === 'FAL_CREDENTIAL_REQUIRED';
 

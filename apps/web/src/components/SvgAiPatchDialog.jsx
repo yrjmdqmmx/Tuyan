@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LoaderCircle, WandSparkles } from 'lucide-react';
 import { patchSvgElementsRequest } from '@paperbanana/api/figure-layering';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
-import { acceptPatchedSvg, figureMainAccess, patchTargets } from '../workspace/workspaceFigureTools.js';
+import FigureConflictAlert from './FigureConflictAlert.jsx';
+import { acceptPatchedSvg, figureConflictMessage, figureMainAccess, patchTargets } from '../workspace/workspaceFigureTools.js';
 import './figureDialogs.css';
 
 export const MAX_PATCH_INSTRUCTION = 4000;
@@ -13,7 +14,7 @@ export const MAX_PATCH_INSTRUCTION = 4000;
  * own SVG safety parse; cancel or failure leaves it untouched.
  */
 export default function SvgAiPatchDialog({ svg, targetIds, models, settings, base, userId, onApply, onOpenModels, onClose, request = patchSvgElementsRequest }) {
-  const [instruction, setInstruction] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [instruction, setInstruction] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(''), [conflict, setConflict] = useState('');
   const controller = useRef(null), fieldId = useId();
   useEffect(() => () => controller.current?.abort(), []);
   const scope = useMemo(() => { try { return { ids: patchTargets(svg, targetIds) }; } catch (e) { return { error: e.message }; } }, [svg, targetIds]);
@@ -21,7 +22,7 @@ export default function SvgAiPatchDialog({ svg, targetIds, models, settings, bas
   async function submit(event) {
     event.preventDefault();
     if (busy || !scope.ids || !text || tooLong) return;
-    setError('');
+    setError(''); setConflict('');
     const abort = controller.current = new AbortController();
     setBusy(true);
     try {
@@ -32,10 +33,13 @@ export default function SvgAiPatchDialog({ svg, targetIds, models, settings, bas
       onApply(next, response.summary || `已修改 ${scope.ids.length} 个对象`);
       onClose();
     } catch (e) {
-      if (!abort.signal.aborted) setError(e.status === 401 || e.status === 403 ? '请先登录后再使用 AI 修改。' : e.status === 429 ? 'AI 修改服务繁忙，请稍后再试。' : e.message || 'AI 修改失败，画布保持不变。');
+      if (abort.signal.aborted) return;
+      // Library or route changed: report it and wait for the user to resubmit.
+      if (e.status === 409) setConflict(figureConflictMessage(e));
+      else setError(e.status === 401 || e.status === 403 ? '请先登录后再使用 AI 修改。' : e.status === 429 ? 'AI 修改服务繁忙，请稍后再试。' : e.message || 'AI 修改失败，画布保持不变。');
     } finally { if (controller.current === abort) { controller.current = null; setBusy(false); } }
   }
-  const modelError = /模型配置|主模型/.test(error);
+  const modelError = /模型配置|主模型|连接/.test(error);
   return <WorkspaceDialog title="AI 修改所选对象" className="tw-figure-dialog" onClose={() => { controller.current?.abort(); onClose(); }}>
     <form className="tw-patch-form" onSubmit={submit}>
       {scope.ids && <p className="tw-figure-subject">已选 {scope.ids.length} 个对象</p>}
@@ -43,6 +47,7 @@ export default function SvgAiPatchDialog({ svg, targetIds, models, settings, bas
       <label htmlFor={fieldId}>修改要求</label>
       <textarea id={fieldId} rows={4} maxLength={MAX_PATCH_INSTRUCTION} value={instruction} disabled={busy || !scope.ids} placeholder="例如：改成蓝色描边，字号加大" onChange={e => { setInstruction(e.target.value); setError(''); }} autoFocus />
       <p className="tw-figure-cost">将调用「模型配置」中的主模型，按你的供应商计费；只改所选对象，可撤销。</p>
+      {conflict && <FigureConflictAlert message={conflict} models={models} onOpenModels={onOpenModels} onClose={onClose} />}
       {error && <div className="tw-figure-error" role="alert"><p>{error}</p>{modelError && onOpenModels && <button type="button" onClick={() => { onClose(); onOpenModels(); }}>前往模型配置</button>}</div>}
       {busy && <p className="tw-muted" role="status">正在生成修改…</p>}
       <div className="tw-figure-actions">

@@ -7,7 +7,8 @@ import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
 import { RouteLoading } from './ErrorBoundary.jsx';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { workspaceVersionBlob } from '../workspace/workspaceResultAsset.js';
-import { FAL_GUIDANCE, falAccess, falCredentialMissing, figureMainAccess, layeredCanvas, rasterCanvas, rasterLayerPng, replaceRasterLayer, versionReference } from '../workspace/workspaceFigureTools.js';
+import FigureConflictAlert from './FigureConflictAlert.jsx';
+import { FAL_GUIDANCE, falAccess, falCredentialMissing, figureConflictMessage, figureMainAccess, layeredCanvas, rasterCanvas, rasterLayerPng, replaceRasterLayer, versionReference } from '../workspace/workspaceFigureTools.js';
 import './figureDialogs.css';
 
 const WorkspaceSvgEditor = lazyWithRetry(() => import('../workspace/WorkspaceSvgEditor.jsx'));
@@ -28,13 +29,13 @@ export default function ImageLayeringDialog({ version, run, svg, layerId, models
   const inCanvas = !!layerId;
   const modes = LAYERING_MODES.filter(mode => !inCanvas || mode.id !== 'canvas');
   const [mode, setMode] = useState(modes[0].id), [layers, setLayers] = useState('4');
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [falMissing, setFalMissing] = useState(false), [canvas, setCanvas] = useState(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [conflict, setConflict] = useState(''), [falMissing, setFalMissing] = useState(false), [canvas, setCanvas] = useState(null);
   const controller = useRef(null), edited = useRef(false), baseline = useRef(null);
   useEffect(() => () => controller.current?.abort(), []);
   const context = { models, settings, base, userId };
   async function start() {
     if (busy) return;
-    setError(''); setFalMissing(false);
+    setError(''); setConflict(''); setFalMissing(false);
     const abort = controller.current = new AbortController();
     setBusy(true);
     try {
@@ -51,6 +52,8 @@ export default function ImageLayeringDialog({ version, run, svg, layerId, models
     } catch (e) {
       if (abort.signal.aborted) return;
       if (falCredentialMissing(e)) setFalMissing(true);
+      // Library or route changed: report it and wait for the user to resubmit.
+      else if (e.status === 409) setConflict(figureConflictMessage(e));
       else setError(e.status === 401 || e.status === 403 ? '请先登录后再使用图层工具。' : e.status === 429 ? '拆层服务繁忙，请稍后再试。' : e.message || '拆层失败，原图保持不变。');
     } finally { if (controller.current === abort) { controller.current = null; setBusy(false); } }
   }
@@ -65,12 +68,13 @@ export default function ImageLayeringDialog({ version, run, svg, layerId, models
   const selected = LAYERING_MODES.find(item => item.id === mode);
   return <WorkspaceDialog title={inCanvas ? '拆分位图层' : '图层编辑'} className="tw-figure-dialog" onClose={() => { controller.current?.abort(); onClose(); }}>
     <div className="tw-layer-modes" role="group" aria-label="图层处理方式">
-      {modes.map(({ id, label, note, icon: Icon }) => <button type="button" key={id} aria-pressed={mode === id} disabled={busy} onClick={() => { setMode(id); setError(''); setFalMissing(false); }}><Icon size={18} aria-hidden="true" /><span><strong>{label}</strong><small>{note}</small></span></button>)}
+      {modes.map(({ id, label, note, icon: Icon }) => <button type="button" key={id} aria-pressed={mode === id} disabled={busy} onClick={() => { setMode(id); setError(''); setConflict(''); setFalMissing(false); }}><Icon size={18} aria-hidden="true" /><span><strong>{label}</strong><small>{note}</small></span></button>)}
     </div>
     {mode === 'ai-rgba-layers' && <div className="tw-figure-options"><ControlField className="tw-setting-row" label={<>图层数</>}><MenuSelect value={layers} disabled={busy} onChange={e => setLayers(e.target.value)}>{[2, 3, 4, 5, 6, 7, 8].map(n => <option key={n} value={String(n)}>{n}</option>)}</MenuSelect></ControlField></div>}
     {COSTS[mode] && <p className="tw-figure-cost">{COSTS[mode]}</p>}
     {falMissing && <div className="tw-figure-error" role="alert"><p>{FAL_GUIDANCE}</p>{onOpenModels && <button type="button" onClick={() => { onClose(); onOpenModels(); }}>前往模型配置</button>}</div>}
-    {error && <div className="tw-figure-error" role="alert"><p>{error}</p>{onOpenModels && /模型配置|主模型/.test(error) && <button type="button" onClick={() => { onClose(); onOpenModels(); }}>前往模型配置</button>}</div>}
+    {conflict && <FigureConflictAlert message={conflict} models={models} onOpenModels={onOpenModels} onClose={onClose} />}
+    {error && <div className="tw-figure-error" role="alert"><p>{error}</p>{onOpenModels && /模型配置|主模型|连接/.test(error) && <button type="button" onClick={() => { onClose(); onOpenModels(); }}>前往模型配置</button>}</div>}
     {busy && <p className="tw-muted" role="status">{mode === 'canvas' ? '正在打开画布…' : '正在拆层，通常需要数十秒…'}</p>}
     <div className="tw-figure-actions">
       <button type="button" className="tw-figure-primary" disabled={busy} onClick={start}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true" /> : <selected.icon size={16} aria-hidden="true" />}{mode === 'canvas' ? '打开画布' : inCanvas ? '拆分并替换图层' : '开始拆层'}</button>
