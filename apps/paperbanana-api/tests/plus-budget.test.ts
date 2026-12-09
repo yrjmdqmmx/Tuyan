@@ -90,7 +90,9 @@ test('Ark text caps inclusive output, streams usage and binds endpoint, model an
 test('Ark image rejects unbudgeted options and bounds the submitted size and all input images',()=>{
   const task=arkBody(),request={model:seed,size:'2048x2048',image:['input']}
   assert.equal(boundedPlusTransport(arkImage,payload(request),task).upperMicros,110000)
-  assert.equal(JSON.parse(boundedPlusTransport(arkImage,payload(request),task).init.body).response_format,'b64_json')
+  const sentArk=JSON.parse(boundedPlusTransport(arkImage,payload(request),task).init.body)
+  assert.equal(sentArk.response_format,'b64_json')
+  assert.equal(sentArk.watermark,false)
   for(const changes of [{tools:[]},{web_search:false},{stream:true},{sequential_image_generation:'auto'},{layer_decomposition:true},{output_format:'svg'},{n:2},{image:Array(5).fill('x')},{size:'1K'},{size:'959x960'},{size:'3000x3000'}])
     assert.throws(()=>boundedPlusTransport(arkImage,payload({...request,...changes}),task))
   assert.throws(()=>boundedPlusTransport(arkImage,payload(request),body()))

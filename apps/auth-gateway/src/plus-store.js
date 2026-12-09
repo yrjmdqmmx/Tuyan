@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {PLUS_PRODUCT} from '../../../packages/api/src/plus.mjs';
+import {PLUS_PRODUCT,SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
 import {plusRefundFen} from '../../../packages/api/src/plus-metering.mjs';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const digest=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -112,7 +112,9 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
     },
     async reserve(user,{key,expectedCycleId,planId='plus',fingerprint,credits,pricingVersion,spec,pricing,workspace}){
       await assertActive(user);
-      if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>PLUS_PRODUCT.credits)throw fail('PLUS_INVALID_RESERVATION',400);
+      const plan=SUBSCRIPTION_PLANS[planId];
+      const maxPlanCredits=plan?.managedExecution&&integer(plan.credits)?plan.credits:PLUS_PRODUCT.credits;
+      if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>maxPlanCredits)throw fail('PLUS_INVALID_RESERVATION',400);
       const id=operationId(user,key),old=await operations.findOne({_id:id});
       if(old){if(old.fingerprint!==fingerprint||old.credits!==credits||old.pricingVersion!==pricingVersion)throw fail('PLUS_IDEMPOTENCY_CONFLICT');return {created:false,operation:old};}
       const cycle=await current(user);
@@ -186,7 +188,10 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       if(cycle?.status==='refund_requested')return {cycleId:cycle._id,refundFen:cycle.refundFen,status:'requested'};
       if(!cycle||publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
       if(cycle.held!==0||await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>0)throw fail('PLUS_REFUND_RECONCILIATION_REQUIRED');
-      const refundFen=plusRefundFen(cycle.available,PLUS_PRODUCT.credits,PLUS_PRODUCT.priceFen);
+      const plan=SUBSCRIPTION_PLANS[cycle.planId??'plus'];
+      const refundCredits=plan?.managedExecution&&integer(plan.credits)&&plan.credits>0?plan.credits:PLUS_PRODUCT.credits;
+      const refundPaidFen=plan?.managedExecution&&integer(plan.priceFen)&&plan.priceFen>0?plan.priceFen:PLUS_PRODUCT.priceFen;
+      const refundFen=plusRefundFen(cycle.available,refundCredits,refundPaidFen);
       if(refundFen<=0)throw fail('PLUS_NO_REFUNDABLE_CREDITS');
       await cycles.updateOne({_id:cycle._id},{$set:{status:'refund_requested',refundFen,refundRequestedAt:now()}});
       await audit(user,cycle._id,`${cycle._id}:refund-request`,'refund_requested',0,0,{refundFen});

@@ -64,6 +64,7 @@ function arkImageBound(request:any,limits:any,plan:Plan):Item[]{
   const images=request.image===undefined?[]:Array.isArray(request.image)?request.image:[request.image]
   if(!integer(limits.maxImages)||images.length>limits.maxImages||images.some((v:unknown)=>typeof v!=='string'||!v.trim()))deny('输入图片数量超出本次预算。')
   request.response_format='b64_json'
+  request.watermark=false
   return [item('seedream_input_image',images.length),item(seedreamOutputUnit(pixels!),1)]
 }
 export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:any){
