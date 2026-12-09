@@ -25,7 +25,7 @@
 
 ## 2026-12-09 · 订阅档位与 Plus 多渠道模型契约（本地实现）
 
-- [x] Shared。订阅目录按 Free、Plus、Pro、Max、Ultra 排序。Plus 沿用每月 39 元、2000 积分，后三档规划中。PNG 默认使用方舟 Seedream 5.5，均衡和极致模式使用百炼 Qwen4 Max。请求可选 `mainModel` 和 `imageModel`，报价以规范化的 `provider:modelId` 绑定模型。
+- [x] Shared。订阅目录按 Free、Plus、Pro、Max、Ultra 排序。Plus 沿用每月 39 元、2000 积分，后三档规划中。Plus 文本池仅包含百炼 `qwen4-max` 与 `qwen3.8-flash`（不含豆包大语言模型）；图像池包含方舟 `doubao-seedream-5-5-261028`（默认）、百炼 `qwen-image-3.0-pro` 与 `wan2.7-image-pro`。请求可选 `mainModel` 和 `imageModel`，报价以规范化的 `provider:modelId` 绑定模型。
 - [x] Gateway。周期的 `planId` 使用档位名，历史会员周期按 `plus` 读取。目录返回 `plans`、`tierOrder`、`modelPool`。托管模式按启用模型检查 `PLUS_BAILIAN_API_KEY` 和 `PLUS_ARK_API_KEY`。定价文件可用 `enabledModels` 限制模型，并须覆盖默认预设。`modelTaskCaps` 以 SVG 的文本模型键或 PNG 的 `文本模型键|图片模型键` 覆盖对应的 `taskCaps[path]`，二者均按模式和操作给出单候选、单轮预留。未审核模板保持关闭。
 - [x] Core。托管能力版本 2，按选定路由限制出站模型、密钥、分辨率和用量。按预留时的费率核对各渠道回执，缺少账单依据时保留预留。
 - [ ] Web。接入模型选择和多档订阅展示。绘图设置应按选中图片模型的 provider 读取画幅。现有组件固定从百炼目录查找，遇到新的方舟默认值会显示通用画幅列表。

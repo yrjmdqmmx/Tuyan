@@ -39,7 +39,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    ].map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
    return Response.json({...receipt,choices:[{finish_reason:'stop',message:{content}}]});
   });
-  for(const variant of ['svg','png','png-edit','ark-text','wan','qima']){
+  for(const variant of ['svg','png','png-edit','qwen4','wan','qima']){
    const path=variant==='svg'?'svg':'png',kind=variant==='png-edit'?'edit':'generate';
    const operationKey='runtime-'+variant,workspace=fixturePlusWorkspace(path);workspace.runId=operationKey;workspace.request.retrievalSetting='none'
    if(kind==='edit'){
@@ -48,12 +48,12 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     const finalized=await r.post({action:'finalizeMaterialUpload',materialId:upload.id});assert.equal(finalized.data.code,0);
     Object.assign(workspace.request,{action:'refineImage',editInstruction:'Keep the Input and Output labels; change their color to navy.',sourceImageUpload:{materialId:upload.id}});
    }
-   const request=plusModelRequest(workspace,{path,kind,mode:'fast',...(variant==='ark-text'?{mainModel:'doubao-seed-2-1-lite-260915'}:{}),...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark'},operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:fixturePlusPricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
+   const request=plusModelRequest(workspace,{path,kind,mode:variant==='qwen4'?'balanced':'fast',...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark'},operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:fixturePlusPricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
    const response=await r.invoke({...request,userId:'refine-owner'});assert.equal(response.code,0,JSON.stringify(response));await r.legacy.drainJobAdmission()
    const result=await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'}),job=result.job
    assert.equal(job.status,'succeeded',JSON.stringify({error:job.error,progress:job.candidateProgress,usage:job.plusUsage}));assert.ok(job.resultImages.length);assert.equal(job.plusUsage.complete,true);assert.equal(job.plusUsage.operationKey,operationKey)
    if(kind==='edit'){assert.equal(job.candidateProgress[0].review.status,'passed',JSON.stringify(job.stages));assert.ok(job.plusUsage.calls.length>=5)}
-   if(variant==='ark-text')assert.ok(job.plusUsage.calls.some((c:any)=>c.model==='doubao-seed-2-1-lite-260915'));
+   if(variant==='qwen4')assert.ok(job.plusUsage.calls.some((c:any)=>c.model==='qwen4-max'));
    if(path==='png')assert.ok(job.plusUsage.calls.some((c:any)=>c.model===request.imageModelName));
    assert.ok(job.plusUsage.calls.length>=3);assert.ok(job.plusUsage.calls.every((c:any)=>plusBailianUsage(c).state==='confirmed'))
    const recovered=await r.invoke({action:'getPlusOperation',operationKey,userId:'refine-owner'});assert.equal(recovered.job.id,response.jobId)

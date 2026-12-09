@@ -27,5 +27,5 @@ export function plusThinking(body:any,snapshot:ThinkingSnapshotRole|undefined,ro
   if(role==='image')return snapshot
   const stage=role==='vision'&&phase!=='material'?'observation':phase
   const budget=path==='png'?preset.pngThinkingBudget:preset.svgThinkingBudgets[stage]
-  return compileThinkingSelection({...snapshot,options:text.thinkingControl==='budget'?{mode:true,budget}:{effort:preset.arkEffort}},role)
+  return compileThinkingSelection({...snapshot,options:{mode:true,budget}},role)
 }

@@ -47,16 +47,16 @@ test('PNG refinement uses fixed PNG budgets after execution normalization drops 
  }
 })
 
-test('the signed role selects Ark effort, leaves image snapshots intact, and rejects swapped models',()=>{
- const text='doubao-seed-2-1-pro-260915',image='doubao-seedream-5-5-261028'
- const task={outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'balanced',mainModel:'ark:'+text,imageModel:'ark:'+image}}
- const ark=compileThinkingSelection({provider:'ark',modelId:text,protocol:'ark-openai-chat',options:{effort:'low'}},'main')
- assert.deepEqual(plusThinking(task,ark,'main','code')?.wire,{reasoning_effort:'medium'})
+test('the signed role keeps Ark image snapshots intact and rejects swapped or excluded text models',()=>{
+ const image='doubao-seedream-5-5-261028'
+ const task={outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'balanced',mainModel:'bailian:qwen4-max',imageModel:'ark:'+image}}
  const original=compileThinkingSelection({provider:'ark',modelId:image,protocol:'ark-images',options:{}},'image')
  assert.equal(plusThinking(task,original,'image'),original)
  assert.throws(()=>plusThinking(task,{...original,provider:'bailian'},'image'),/预算快照/)
- assert.throws(()=>plusThinking(task,snapshot('balanced'),'vision'),/预算快照/)
- assert.throws(()=>plusThinking({...task,outputFormat:'svg'},ark,'main'),/预算快照/)
+ assert.throws(()=>plusThinking(task,snapshot('fast'),'vision'),/预算快照/)
+ const ark=compileThinkingSelection({provider:'ark',modelId:'doubao-seed-2-1-pro-260915',protocol:'ark-openai-chat',options:{effort:'medium'}},'main')
+ assert.throws(()=>plusThinking({outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'balanced',mainModel:'ark:doubao-seed-2-1-pro-260915',imageModel:'ark:'+image}},ark,'main'),/预算快照/)
+ assert.throws(()=>plusThinking({...task,outputFormat:'svg'},snapshot('balanced'),'main'),/预算快照/)
 })
 test('Qwen4 accepts explicit budgets and maps medium effort to its documented high wire value',()=>{
  const select=(options:any)=>compileThinkingSelection({provider:'bailian',modelId:'qwen4-max',protocol:'bailian-openai-chat',options},'main').wire

@@ -18,7 +18,7 @@ export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
 export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
 const sizes = Object.freeze(['1K', '2K']);
 function textModel(provider, modelId, label) {
-  return {provider, modelId, label, protocol:provider+'-openai-chat', thinkingControl:provider==='ark'?'effort':'budget'};
+  return {provider, modelId, label, protocol:provider+'-openai-chat', thinkingControl:'budget'};
 }
 function imageModel(provider, modelId, label, billingKind, generateSizes=sizes) {
   return {provider, modelId, label, billingKind, generateSizes, editSizes:sizes,
@@ -34,8 +34,6 @@ export const PLUS_MODEL_POOL = Object.freeze({
   text: pool([
     textModel('bailian','qwen4-max','Qwen4 Max'),
     textModel('bailian','qwen3.8-flash','Qwen3.8 Flash'),
-    textModel('ark','doubao-seed-2-1-pro-260915','Doubao Seed 2.1 Pro'),
-    textModel('ark','doubao-seed-2-1-lite-260915','Doubao Seed 2.1 Lite'),
   ]),
   image: pool([
     imageModel('ark',PLUS_IMAGE_MODEL,'Seedream 5.5','ark_seedream_55'),
@@ -54,14 +52,14 @@ function resolveModel(entries, ref) {
 export const resolvePlusTextModel = ref => resolveModel(PLUS_MODEL_POOL.text,ref);
 export const resolvePlusImageModel = ref => resolveModel(PLUS_MODEL_POOL.image,ref);
 const svgStages = (material,plan,code,observation,review) => Object.freeze({material,plan,code,observation,review});
-function preset(label, mainModel, pngThinkingBudget, svgThinkingBudgets, arkEffort, arkMaxOutputTokens) {
+function preset(label, mainModel, pngThinkingBudget, svgThinkingBudgets) {
   return Object.freeze({label, mainProvider:'bailian', mainModel, imageProvider:PLUS_DEFAULT_IMAGE_PROVIDER,
-    imageModel:PLUS_IMAGE_MODEL, pngThinkingBudget, svgThinkingBudgets, arkEffort, arkMaxOutputTokens});
+    imageModel:PLUS_IMAGE_MODEL, pngThinkingBudget, svgThinkingBudgets});
 }
 export const PLUS_PRESETS = Object.freeze({
-  fast: preset('快速','qwen3.8-flash',1024,svgStages(512,1024,1024,512,512),'low',8192),
-  balanced: preset('均衡','qwen4-max',1024,svgStages(1024,2048,4096,512,1024),'medium',12288),
-  extreme: preset('极致','qwen4-max',4096,svgStages(1024,4096,8192,1024,2048),'high',16384),
+  fast: preset('快速','qwen3.8-flash',1024,svgStages(512,1024,1024,512,512)),
+  balanced: preset('均衡','qwen4-max',1024,svgStages(1024,2048,4096,512,1024)),
+  extreme: preset('极致','qwen4-max',4096,svgStages(1024,4096,8192,1024,2048)),
 });
 export function plusTaskSpec(input={}) {
   const {path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;

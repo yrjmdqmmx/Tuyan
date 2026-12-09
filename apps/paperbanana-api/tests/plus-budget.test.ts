@@ -70,22 +70,16 @@ test('visible output can be smaller than thinking budget; the cost bound include
 
 const arkChat='https://ark.cn-beijing.volces.com/api/v3/chat/completions'
 const arkImage='https://ark.cn-beijing.volces.com/api/v3/images/generations'
-const lite='doubao-seed-2-1-lite-260915',seed='doubao-seedream-5-5-261028'
+const seed='doubao-seedream-5-5-261028'
 function arkBody(){
   const task=body(500000)
-  task.plusPreset.mainModel='ark:'+lite
   task.plusPreset.imageModel='ark:'+seed
   return task
 }
 const payload=(wire:any)=>({method:'POST',body:JSON.stringify(wire)})
-test('Ark text caps inclusive output, streams usage and binds endpoint, model and effort',()=>{
-  const spec=arkBody(),request={model:lite,messages:[{role:'user',content:'test'}],reasoning_effort:'low',stream:true,max_tokens:20000}
-  const guarded=boundedPlusTransport(arkChat,payload(request),spec)
-  const wire=JSON.parse(guarded.init.body)
-  assert.equal(wire.max_tokens,8192);assert.equal(wire.max_completion_tokens,8192);assert.equal(wire.stream_options.include_usage,true)
-  assert.equal(JSON.parse(boundedPlusTransport(arkChat,payload({...request,max_completion_tokens:512}),spec).init.body).max_tokens,512)
-  for(const changes of [{tools:[]},{functions:[]},{n:2},{model:'qwen3.8-flash'},{reasoning_effort:'high'}])assert.throws(()=>boundedPlusTransport(arkChat,payload({...request,...changes}),spec))
-  assert.throws(()=>boundedPlusTransport(url,payload(request),spec))
+test('Ark text endpoint is excluded from Plus managed transport',()=>{
+  const spec=arkBody(),request={model:'doubao-seed-2-1-lite-260915',messages:[{role:'user',content:'test'}],reasoning_effort:'low'}
+  assert.throws(()=>boundedPlusTransport(arkChat,payload(request),spec),/端点/)
 })
 test('Ark image rejects unbudgeted options and bounds the submitted size and all input images',()=>{
   const task=arkBody(),request={model:seed,size:'2048x2048',image:['input']}

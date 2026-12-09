@@ -24,13 +24,6 @@ function textBound(request:any,limits:any,plan:Plan):Item[]{
   if(!integer(limits.maxInputBytes)||bytes>limits.maxInputBytes||!integer(limits.maxImages)||images>limits.maxImages||!integer(limits.maxImageInputTokens)||images&&!limits.maxImageInputTokens||!positive(limits.maxOutputTokens))deny('本次材料超过套餐单次调用预算，未发送。')
   const inputs=item('input_non_cached',bytes+request.messages.length*1024+images*limits.maxImageInputTokens)
   if(request.stream===true)request.stream_options={...request.stream_options,include_usage:true}
-  if(plan.text.provider==='ark'){
-    if(request.reasoning_effort!==plan.preset.arkEffort)deny('套餐思考强度不匹配。')
-    const cap=Math.min(plan.preset.arkMaxOutputTokens,limits.maxOutputTokens)
-    request.max_completion_tokens=Math.min(positive(request.max_completion_tokens)?request.max_completion_tokens:cap,cap)
-    if(request.max_tokens!==undefined)request.max_tokens=Math.min(positive(request.max_tokens)?request.max_tokens:cap,request.max_completion_tokens)
-    return [inputs,item('output_total',request.max_completion_tokens)]
-  }
   const thinking=request.thinking_budget
   const maxThinking=plan.path==='png'?plan.preset.pngThinkingBudget:Math.max(...Object.values(plan.preset.svgThinkingBudgets))
   if(request.enable_thinking===false||!positive(thinking)||thinking>maxThinking||request.reasoning_effort!==undefined)deny('套餐思考用量上限不匹配，未发送。')
@@ -77,9 +70,8 @@ export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:
   let items:Item[],selected
   switch(url){
     case 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions':
-    case 'https://ark.cn-beijing.volces.com/api/v3/chat/completions':
       selected=plan.text
-      if(url.startsWith('https://ark.')!==(selected.provider==='ark'))deny('套餐文本渠道不匹配。')
+      if(selected.provider!=='bailian')deny('套餐文本渠道不匹配。')
       items=textBound(request,limits,plan)
       break
     case 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation':

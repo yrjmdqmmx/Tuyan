@@ -11,14 +11,14 @@ import {fixturePlusPricing as pricing,fixturePlusWorkspace} from '../../../test-
 import {memoryDb} from '../../../test-support/memory-db.mjs';
 
 const flash='bailian:qwen3.8-flash',max='bailian:qwen4-max',seed='ark:doubao-seedream-5-5-261028';
-const lite='ark:doubao-seed-2-1-lite-260915',wan='bailian:wan2.7-image-pro',qima='bailian:qwen-image-3.0-pro';
+const wan='bailian:wan2.7-image-pro',qima='bailian:qwen-image-3.0-pro';
 test('model defaults, aliases, dimensions and tier contracts are deterministic',()=>{
   assert.equal(plusTaskSpec().mainModel,flash);
   for(const mode of ['balanced','extreme'])assert.deepEqual([plusTaskSpec({mode}).mainModel,plusTaskSpec({mode}).imageModel],[max,seed]);
   assert.equal(JSON.stringify(plusTaskSpec({mainModel:'qwen4-max',imageModel:'wan2.7-image-pro',imageSize:'4K'})),JSON.stringify(plusTaskSpec({imageSize:'4K',imageModel:wan,mainModel:max})));
   for(const kind of ['generate','edit'])for(const imageModel of [seed,qima])assert.throws(()=>plusTaskSpec({kind,imageModel,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
   assert.throws(()=>plusTaskSpec({kind:'edit',imageModel:wan,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
-  for(const mainModel of ['bailian:qwen4-35b-a3b',seed,'constructor',null])assert.throws(()=>plusTaskSpec({mainModel}),/PLUS_UNSUPPORTED_MODEL/);
+  for(const mainModel of ['bailian:qwen4-35b-a3b','ark:doubao-seed-2-1-pro-260915','ark:doubao-seed-2-1-lite-260915',seed,'constructor',null])assert.throws(()=>plusTaskSpec({mainModel}),/PLUS_UNSUPPORTED_MODEL/);
   assert.throws(()=>plusTaskSpec({imageModel:flash}),/PLUS_UNSUPPORTED_MODEL/);
   assert.equal(Object.hasOwn(plusTaskSpec({path:'svg',imageModel:seed}),'imageModel'),false);
   assert.deepEqual(SUBSCRIPTION_TIER_ORDER,['free','plus','pro','max','ultra']);
@@ -29,12 +29,12 @@ test('model defaults, aliases, dimensions and tier contracts are deterministic',
 test('managed requests carry only selected provider credentials and role options',()=>{
   const apiKeys={bailian:'fixture-b',ark:'fixture-a'};
   for(const [path,mainModel,imageModel,providers] of [
-    ['svg',lite,undefined,['ark']],['png',flash,qima,['bailian']],['png',max,seed,['bailian','ark']],['png',lite,seed,['ark']],
+    ['svg',max,undefined,['bailian']],['png',flash,qima,['bailian']],['png',max,seed,['bailian','ark']],['png',flash,wan,['bailian']],
   ]){
     const body=plusModelRequest(fixturePlusWorkspace(path),{path,mode:'balanced',mainModel,imageModel},{apiKeys,operationKey:'test',budget:{}});
     assert.deepEqual(Object.keys(body.apiKeys),providers);
     assert.deepEqual(body.modelRoutes.main,body.modelRoutes.vision);
-    assert.deepEqual(body.thinkingConfig.roles.main.options,mainModel===lite?{effort:'medium'}:{mode:true,budget:1024});
+    assert.deepEqual(body.thinkingConfig.roles.main.options,{mode:true,budget:1024});
     assert.equal(body.plusPreset.mainModel,mainModel);assert.equal(body.plusPreset.imageModel,imageModel);
   }
   assert.throws(()=>plusModelRequest(fixturePlusWorkspace('png'),{},{apiKey:'only-bailian',budget:{}}),/NOT_CONFIGURED/);
@@ -72,7 +72,7 @@ test('image charges use exact pixel boundaries, receipt counts and reported bill
 });
 test('reviewed prices enforce complete rate ladders, route caps, enablement and safe arithmetic',()=>{
   const subset={...pricing,enabledModels:[flash,max,seed]};
-  assert.throws(()=>plusPreparedQuote({mainModel:lite},subset),/NOT_AVAILABLE/);
+  assert.throws(()=>plusPreparedQuote({imageModel:wan},subset),/NOT_AVAILABLE/);
   assert.throws(()=>validatePlusPricing({...pricing,enabledModels:[flash,max]}),/NOT_VALIDATED/);
   for(const [key,field] of [[seed,'seedream_output_hd'],['qwen3.8-flash','input_cached'],['qwen-image-3.0-pro','qima_input_1k']]){
     const broken=structuredClone(pricing);
@@ -81,10 +81,10 @@ test('reviewed prices enforce complete rate ladders, route caps, enablement and 
   }
   const caps=structuredClone(pricing.taskCaps.png);
   caps.fast.generate=37;
-  const override={...pricing,modelTaskCaps:{[lite+'|'+wan]:caps,[lite]:caps}};
-  assert.equal(plusPreparedQuote({mainModel:lite,imageModel:wan,candidates:2,reviews:3},override).credits,222);
-  assert.equal(plusPreparedQuote({path:'svg',mainModel:lite},override).credits,37);
-  assert.equal(plusPreparedQuote({mainModel:lite,imageModel:qima},override).credits,400);
+  const override={...pricing,modelTaskCaps:{[max+'|'+wan]:caps,[max]:caps}};
+  assert.equal(plusPreparedQuote({mainModel:max,imageModel:wan,candidates:2,reviews:3},override).credits,222);
+  assert.equal(plusPreparedQuote({path:'svg',mainModel:max},override).credits,37);
+  assert.equal(plusPreparedQuote({mainModel:max,imageModel:qima},override).credits,400);
   caps.fast.generate=Number.MAX_SAFE_INTEGER;
   assert.throws(()=>validatePlusPricing(override),/NOT_VALIDATED/);
 });
@@ -100,9 +100,9 @@ test('cycle migration, plan restrictions and quote binding survive provider chan
   await cycles.updateOne({_id:membership.cycleId},{$unset:{planId:''}});
   assert.equal((await store.summary('owner')).planId,'plus');
   const catalog=service.catalog();assert.deepEqual(catalog.plans,SUBSCRIPTION_PLANS);assert.equal(catalog.modelPool.image[seed].available,true);
-  const workspace=fixturePlusWorkspace('png'),input={workspace,mainModel:lite,imageModel:wan};
+  const workspace=fixturePlusWorkspace('png'),input={workspace,mainModel:max,imageModel:seed};
   const quote=await service.quote('owner',input),submit=spec=>service.submit('owner',{key:workspace.runId,quote:quote.token,workspace,spec});
-  await assert.rejects(submit({...input,imageModel:seed}),/QUOTE_MISMATCH/);
+  await assert.rejects(submit({...input,imageModel:wan}),/QUOTE_MISMATCH/);
   await assert.rejects(submit({...input,mainModel:flash}),/QUOTE_MISMATCH/);
   delete config.providerApiKeys.ark;
   assert.equal(service.catalog().modelPool.image[seed].available,false);
@@ -112,5 +112,5 @@ test('cycle migration, plan restrictions and quote binding survive provider chan
   await assert.rejects(service.quote('owner',input),/MODEL_NOT_AVAILABLE/);
   await cycles.updateOne({_id:membership.cycleId},{$set:{planId:'plus'}});
   const op=await submit(input);
-  assert.equal(op.spec.mainModel,lite);assert.equal(op.spec.imageModel,wan);assert.equal(op.planId,'plus');
+  assert.equal(op.spec.mainModel,max);assert.equal(op.spec.imageModel,seed);assert.equal(op.planId,'plus');
 });

@@ -33,7 +33,7 @@ export function plusModelRequest(workspace,specInput,{apiKeys,apiKey,operationKe
   }
   const route=({provider,modelId})=>({accessProvider:provider,modelId});
   const thinking=({provider,modelId,protocol},options)=>({provider,modelId,protocol,options});
-  const textThinking=thinking(text,text.thinkingControl==='budget'?{mode:true,budget:preset.pngThinkingBudget}:{effort:preset.arkEffort});
+  const textThinking=thinking(text,{mode:true,budget:preset.pngThinkingBudget});
   return {...w.request,configurationMode:"advanced",provider:text.provider,mainModelName:text.modelId,referenceVisionModelName:text.modelId,
     ...(image?{imageModelName:image.modelId}:{}),
     modelRoutes:{main:route(text),vision:route(text),...(image?{image:route(image)}:{})},
