@@ -67,7 +67,7 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
       </div>
       <nav className="tw-tasks" aria-label="创作任务">
         {pinned.length > 0 && <section><h2>置顶</h2>{rows(pinned)}</section>}
-        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && <p className="tw-muted">还没有任务</p>}</section>
+        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
       </nav>
       {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label="草稿">
         <section><h2>草稿</h2>{rows(drafts)}</section>

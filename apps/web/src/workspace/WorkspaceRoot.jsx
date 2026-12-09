@@ -25,8 +25,8 @@ export default function WorkspaceRoot({ preview = false }) {
   useEffect(() => { if (!publicPage) loadWorkspaceHost().catch(() => {}); }, [publicPage]);
   return <WorkspaceAccount loginRequested={isLoginEntry(navigation.route.search)} beforeSignOut={() => beforeExit.current?.()} requireLogin={AUTH_REQUIRED && !publicPage}>{account => !account.user && publicPage
     ? <PublicWorkspaceHost account={account} navigation={navigation}/>
-    : account.accountPending && !account.user ? <p role="status">正在确认账号并载入任务…</p>
-      : <Suspense fallback={<RouteLoading label="正在载入任务工作区…" />}><WorkspaceHost key={account.user?.id || 'guest'} account={account} beforeExit={beforeExit} preview={preview} navigation={navigation}/></Suspense>}</WorkspaceAccount>;
+    : account.accountPending && !account.user ? <RouteLoading variant="workspace" label="正在确认账号并载入任务…" />
+      : <Suspense fallback={<RouteLoading variant="workspace" label="正在载入任务工作区…" />}><WorkspaceHost key={account.user?.id || 'guest'} account={account} beforeExit={beforeExit} preview={preview} navigation={navigation}/></Suspense>}</WorkspaceAccount>;
 }
 // Anonymous public navigation never initializes task/model stores or execution.
 function PublicWorkspaceHost({account, navigation}) {

@@ -31,6 +31,8 @@ export const workspaceColors = Object.freeze({
   muted: "#696f6b",
   border: "#e4e7e4",
   accent: "#315f51",
+  hover: "#eceeeb",
+  selected: "#e7ebe5",
 });
 
 /**

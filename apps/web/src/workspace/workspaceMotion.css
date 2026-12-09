@@ -5,7 +5,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   :where(body:has(.tw-preview-root), .tw-shell, .tw-dialog, .tw-resource-popover) :is(button, [role="button"], summary):not(:disabled):not([aria-disabled="true"]):hover { translate: 0 -1px; }
-  :where(body:has(.tw-preview-root), .tw-shell, .tw-dialog, .tw-resource-popover) a:hover { color: #315f51; }
+  :where(body:has(.tw-preview-root), .tw-shell, .tw-dialog, .tw-resource-popover) a:hover { color: var(--tuyan-sage); }
   :where(.tw-shell, .tw-dialog, .tw-resource-popover) button:not(:disabled):hover .lucide-search { animation: tw-search-turn 560ms cubic-bezier(.22,.7,.25,1) both; }
 }
 :where(body:has(.tw-preview-root), .tw-shell, .tw-dialog, .tw-resource-popover) :is(button, [role="button"], summary):not(:disabled):not([aria-disabled="true"]):active { translate: 0 0; scale: .97; }
@@ -15,6 +15,11 @@
    Orthographic 3D rotation keeps that axis fixed and the line art two-sided. */
 :where(.tw-shell, .tw-dialog, .tw-resource-popover) .lucide-search { transform-box: view-box; transform-origin: 87.5% 87.5%; backface-visibility: visible; }
 @keyframes tw-search-turn { from { transform: rotate3d(1, 1, 0, 0deg); } to { transform: rotate3d(1, 1, 0, 360deg); } }
+
+/* Running path: a quiet ring pulses around the dot; the dot itself stays put. */
+.tw-path-running { position: relative; display: inline-block; flex: none; }
+.tw-path-running::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--tuyan-sage); opacity: 0; animation: tw-path-pulse 1.8s var(--tuyan-ease) infinite; }
+@keyframes tw-path-pulse { 0% { transform: scale(.6); opacity: .7; } 70%, 100% { transform: scale(1.5); opacity: 0; } }
 
 /* The indicator stays mounted as the selected option changes. */
 .tw-shell .tw-segmented {
@@ -26,7 +31,7 @@
   flex-shrink: 0;
   gap: 0;
   padding: var(--tw-segment-inset);
-  background: #f0f2ee;
+  background: var(--tw-selected);
   border-radius: 999px;
 }
 .tw-segment-indicator {
@@ -35,7 +40,7 @@
   width: calc((100% - var(--tw-segment-inset) * 2) / var(--tw-segment-count));
   border-radius: inherit;
   background: #fff;
-  box-shadow: 0 1px 4px #203b2e14, 0 0 0 1px #203b2e04;
+  box-shadow: 0 1px 3px rgb(23 21 19 / 10%), 0 0 0 1px rgb(23 21 19 / 4%);
   transform: translateX(calc(var(--tw-segment-index) * 100%));
   transition: transform 320ms cubic-bezier(.22,.8,.24,1);
   pointer-events: none;
@@ -46,31 +51,32 @@
   min-width: 0;
   border-radius: 999px;
   background: transparent;
-  color: #727972;
+  color: var(--tuyan-ink-muted);
   box-shadow: none;
   white-space: nowrap;
   translate: none;
   scale: 1;
 }
-.tw-shell .tw-segmented > button[aria-pressed="true"] { background: transparent; color: #244d40; font-weight: 600; }
-.tw-shell .tw-segmented > button:hover:not([aria-pressed="true"]) { background: #dfe6de80; color: #244d40; }
+.tw-shell .tw-segmented > button[aria-pressed="true"] { background: transparent; color: var(--tuyan-sage-hover); font-weight: 600; }
+.tw-shell .tw-segmented > button:hover:not([aria-pressed="true"]) { background: rgb(255 255 255 / 55%); color: var(--tuyan-sage-hover); }
 .tw-shell .tw-segmented > button:active { scale: .96; }
 .tw-shell .tw-paths { min-width: 238px; }
 .tw-shell .tw-mode { --tw-segment-inset: 3px; width: 116px; }
-.tw-shell .tw-mode > button { padding: 5px 10px; min-height: 30px; font-size: 12px; }
+.tw-shell .tw-mode > button { padding: 5px 10px; min-height: 30px; font-size: var(--tuyan-text-xs); }
 @media (max-width: 767px) {
   .tw-shell .tw-paths { min-width: 0; }
   .tw-shell .tw-mode { width: 100px; }
-  .tw-shell .tw-mode > button { padding: 5px 7px; font-size: 11px; min-height: 32px; }
+  .tw-shell .tw-mode > button { padding: 5px 7px; font-size:var(--tuyan-text-xs); min-height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :where(body:has(.tw-preview-root), .tw-shell, .tw-dialog, .tw-resource-popover) :is(button, [role="button"], summary, a),
   .tw-segment-indicator, .tw-resources-chevron, .tw-account-chevron { transition: none !important; translate: none !important; scale: 1 !important; }
   :where(.tw-shell, .tw-dialog, .tw-resource-popover) .lucide-search { animation: none !important; }
+  .tw-path-running::after { animation: none !important; opacity: 0 !important; }
 }
 
 .tw-composer-region > .tw-composer-summary { margin:5px 0 0; padding:0 24px; justify-content:flex-start; }
-.tw-composer-region > .tw-composer-summary .tw-composer-settings-summary { text-align:left; padding:3px 0; min-height:24px; font-size:11px; line-height:1.6; }
+.tw-composer-region > .tw-composer-summary .tw-composer-settings-summary { text-align:left; padding:3px 0; min-height:24px; font-size:var(--tuyan-text-xs); line-height:1.6; }
 .tw-composer-actions { display:flex; align-items:center; gap:5px; }
 
 @media (max-width:767px) {
