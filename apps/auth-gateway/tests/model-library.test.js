@@ -15,6 +15,7 @@ test('account secrets use authenticated encryption bound to account+connection a
  assert.equal(await store.resolve('A','connection'),seed.credentials.connection);await assert.rejects(store.resolve('B','connection'),{status:400});
  assert.deepEqual((await store.get('B')).models,[]);await assert.rejects(store.put('A',seed),{status:409});
  const next=await store.put('A',{...saved,connections:saved.connections.map(c=>({...c,scope:'browser'}))});assert.equal(next.connections[0].hasCredential,false);assert.deepEqual([...db.rows.values()][0].sealed,{});
+ await assert.rejects(store.resolve('A','connection',saved.revision),{status:409});
 });
 test('browser secrets, malformed identity and unrelated API key fields cannot enter the encrypted account library',async()=>{
  const store=createModelLibraryStore({db:database(),secret:'fixture'});

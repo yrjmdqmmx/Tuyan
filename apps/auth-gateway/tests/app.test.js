@@ -7,6 +7,7 @@ import test from 'node:test';
 import { createAccountDeletionService, createDeletionStore } from '../src/account-deletion.js';
 import { memoryDb } from '../../../test-support/memory-db.mjs';
 import { createApp } from '../src/app.js';
+import { createModelLibraryStore } from '../src/model-library.js';
 import { loadGatewayConfig } from '../src/config.js';
 import { createGuestToken, readGuestIdentity } from '../src/guest-identity.js';
 
@@ -1282,6 +1283,170 @@ test('exportFigure binds sessions before large-body parsing and only forwards ex
     await post(baseUrl,saved,{'x-test-session':'admin-id'});
     assert.equal(backend.calls.at(-1).options.adminAction,true);
     assert.equal(backend.calls.at(-1).options.adminUserId,'admin-id');
+  });
+});
+
+const figureHeaders = { origin: config().frontendOrigins[0], 'x-test-session': 'owner', 'x-tuyan-figure-export': '1' };
+const figurePatch = { action: 'patchSvgElements', svg: '<svg/>', targetIds: ['label'], instruction: 'Edit label' };
+const figureRgba = { action: 'decomposeImageLayers', mode: 'ai-rgba-layers', pngBase64: 'cG5n' };
+const mainRef = { libraryModelId: 'main', connectionId: 'writer', accessProvider: 'minimax', modelId: 'fixture-model' };
+
+async function figureLibrary() {
+  const store = createModelLibraryStore({ db: memoryDb(), secret: 'fixture-encryption-key' });
+  const saved = await store.put('owner', {
+    revision: 0,
+    connections: [
+      { id: 'writer', provider: 'minimax', region: 'cn', scope: 'account', label: 'Writer' },
+      { id: 'layers', provider: 'fal', scope: 'account', label: 'Layers' },
+      { id: 'disabled', provider: 'fal', scope: 'account', disabled: true, label: 'Disabled' },
+      { id: 'browser', provider: 'fal', scope: 'browser', label: 'Browser' },
+      { id: 'empty', provider: 'fal', scope: 'account', label: 'No key' },
+      { id: 'td', provider: 'tokendance', scope: 'authorization', label: 'TokenDance' },
+    ],
+    models: [
+      { id: 'main', connectionId: 'writer', modelId: mainRef.modelId },
+      { id: 'td-model', connectionId: 'td', modelId: 'fixture-td' },
+      { id: 'retired', connectionId: 'writer', modelId: mainRef.modelId, disabled: true },
+      { id: 'off-model', connectionId: 'disabled', modelId: 'fixture-off' },
+      { id: 'unset-model', connectionId: 'empty', modelId: 'fixture-unset' },
+      { id: 'local', connectionId: 'browser', modelId: 'fixture-local' },
+    ],
+    credentials: { writer: 'fixture-account-main', layers: 'fixture-account-fal', disabled: 'fixture-account-disabled' },
+  });
+  return { store, libraryRevision: saved.revision };
+}
+
+test('figure actions forward only the selected decrypted key and canonical main route', async () => {
+  const { store, libraryRevision } = await figureLibrary();
+  const resolutions = [];
+  const auth = fakeAuth({ modelLibraryStore: { ...store, resolve(...args) {
+    resolutions.push(args);
+    return store.resolve(...args);
+  } } });
+  const logs = [];
+  const logger = Object.fromEntries(['info','warn','error'].map(level => [level, (...args) => logs.push(args)]));
+  await withApp({ auth, logger }, async ({ baseUrl, backend }) => {
+    const credentialSource = { libraryRevision, main: mainRef, falConnectionId: 'layers' };
+    for (const input of [figurePatch, { ...figureRgba, mode: 'text-extract' }, { ...figureRgba, mode: 'diagram-vectorize' }]) {
+      const payload = { ...input, credentialSource, apiKeys: { minimax: 'obsolete' }, providerRegions: { minimax: 'global' } };
+      const response = await post(baseUrl, payload, figureHeaders);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(await response.json(), { code: 0, ok: true });
+      assert.deepEqual(backend.calls.at(-1).body, { ...input, mainRoute: { accessProvider: 'minimax', modelId: mainRef.modelId },
+        apiKeys: { minimax: 'fixture-account-main' }, providerRegions: { minimax: 'cn' } });
+    }
+    const response = await post(baseUrl, { ...figureRgba, credentialSource, apiKeys: { other: 'browser-value' } }, figureHeaders);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { code: 0, ok: true });
+    assert.deepEqual(backend.calls.at(-1).body, { ...figureRgba, apiKeys: { other: 'browser-value', fal: 'fixture-account-fal' } });
+    assert.deepEqual(resolutions, ['writer','writer','writer','layers'].map(id => ['owner', id, libraryRevision]));
+    assert.doesNotMatch(JSON.stringify(logs), /fixture-account-|browser-value/);
+  });
+});
+
+test('figure main routes bind custom keys to their endpoint and Bailian keys to their workspace', async () => {
+  const store = createModelLibraryStore({ db: memoryDb(), secret: 'fixture-encryption-key' });
+  const custom = { version: 1, connectionId: 'custom', protocol: 'openai-chat', baseUrl: 'https://model.example/v1', auth: 'bearer' };
+  const limits = { maxBytes: 10000, maxDimension: 100, maxPixels: 10000, mimeTypes: ['image/png'] };
+  const expiresAt = 1800000000000;
+  const bailian = { workspaceId: 'fixture-space', region: 'cn-beijing' };
+  const saved = await store.put('owner', {
+    revision: 0,
+    connections: [
+      { id: 'custom', label: 'Custom', provider: 'custom', scope: 'account', custom, expiresAt },
+      { id: 'bailian', label: 'Bailian', provider: 'bailian', scope: 'account', bailian },
+    ],
+    models: [
+      { id: 'custom-model', connectionId: 'custom', modelId: 'fixture-model', custom: { ...custom,
+        capabilities: { text: true, vision: true, imageGeneration: false, imageEditing: false },
+        inputLimits: { ...limits, maxCount: 1, maxTotalBytes: 10000, requestMaxBytes: 20000 }, outputLimits: limits } },
+      { id: 'bailian-model', connectionId: 'bailian', modelId: 'deepseek-v4.1-flash-1017' },
+    ],
+    credentials: { custom: 'fixture-custom', bailian: 'fixture-bailian' },
+  });
+  await withApp({ auth: fakeAuth({ modelLibraryStore: store }) }, async ({ baseUrl, backend }) => {
+    for (const model of saved.models) {
+      const connection = saved.connections.find(c => c.id === model.connectionId);
+      const main = { libraryModelId: model.id, connectionId: connection.id, accessProvider: connection.provider, modelId: model.modelId };
+      const payload = { ...figurePatch, credentialSource: { libraryRevision: saved.revision, main } };
+      const mainRoute = { modelId: model.modelId, accessProvider: connection.provider, ...(model.custom ? {custom: model.custom} : {bailian}) };
+      const altered = model.custom ? { custom: { ...model.custom, baseUrl: 'https://other.example/v1' } } : { bailian: { ...bailian, workspaceId: 'other' } };
+      const calls = backend.calls.length;
+      assert.equal((await post(baseUrl, { ...payload, mainRoute: { ...mainRoute, ...altered } }, figureHeaders)).status, 409);
+      assert.equal(backend.calls.length, calls);
+      assert.equal((await post(baseUrl, { ...payload, mainRoute }, figureHeaders)).status, 200);
+      const {body} = backend.calls.at(-1);
+      assert.deepEqual(body.mainRoute, mainRoute);
+      if (model.custom) assert.deepEqual(JSON.parse(body.apiKeys.custom), {
+        custom: { ...connection.custom, apiKey: 'fixture-custom', expiresAt: new Date(expiresAt).toISOString() },
+      });
+      else assert.deepEqual(body.apiKeys, { bailian: 'fixture-bailian' });
+    }
+  });
+});
+
+test('figure TokenDance uses the session identity with and without a library reference, and browser keys stay request-scoped', async () => {
+  const { store, libraryRevision } = await figureLibrary();
+  const auth = fakeAuth({ modelLibraryStore: { ...store, resolve: assert.fail } });
+  await withApp({ auth }, async ({ baseUrl, backend }) => {
+    const mainRoute = { accessProvider: 'tokendance', modelId: 'fixture-td' };
+    const main = { ...mainRoute, libraryModelId: 'td-model', connectionId: 'td' };
+    for (const input of [{ mainRoute }, { credentialSource: { libraryRevision, main } }]) {
+      const response = await post(baseUrl, { ...figurePatch, ...input, userId: 'other', authUserId: 'other' }, figureHeaders);
+      assert.equal(response.status, 200);
+      assert.equal(backend.calls.at(-1).options.authUserId, 'owner');
+      assert.deepEqual(backend.calls.at(-1).body, { ...figurePatch, mainRoute });
+    }
+    const local = { accessProvider: 'fal', modelId: 'fixture-local', libraryModelId: 'local', connectionId: 'browser' };
+    const apiKeys = { fal: 'fixture-browser-only' };
+    const response = await post(baseUrl, { ...figurePatch, credentialSource: { libraryRevision, main: local }, apiKeys }, figureHeaders);
+    assert.equal(response.status, 200);
+    assert.deepEqual(backend.calls.at(-1).body, { ...figurePatch, mainRoute: { accessProvider: 'fal', modelId: 'fixture-local' }, apiKeys });
+  });
+});
+
+test('figure credential gates reject untrusted, stale, disabled and mismatched references before Core', async () => {
+  const { store, libraryRevision } = await figureLibrary();
+  const auth = fakeAuth({ modelLibraryStore: store });
+  const main = { ...figurePatch, credentialSource: { libraryRevision, main: mainRef } };
+  const settings = config();
+  const guest = createGuestToken({ random: Buffer.alloc(32,9).toString('base64url'), expiresAt: 1_800_000_600, secret: settings.guestCookie.secret });
+  await withApp({ auth, appConfig: settings }, async ({ baseUrl, backend }) => {
+    for (const [headers, status] of [
+      [{ origin: figureHeaders.origin }, 401],
+      [{ origin: figureHeaders.origin, cookie: settings.guestCookie.name + '=' + guest }, 401],
+      [{ 'x-test-session': 'owner' }, 403],
+      [{ ...figureHeaders, origin: 'https://untrusted.example' }, 403],
+      [{ ...figureHeaders, 'x-test-session': 'other' }, 409],
+    ]) {
+      const response = await post(baseUrl, main, headers);
+      assert.equal(response.status, status);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      if (status === 403) assert.equal((await response.json()).error, 'INVALID_ORIGIN');
+    }
+    const withMain = fields => ({ ...figurePatch, credentialSource: { libraryRevision, main: { ...mainRef, ...fields } } });
+    const withFal = falConnectionId => ({ ...figureRgba, credentialSource: { libraryRevision, falConnectionId } });
+    for (const [payload, status] of [
+      [{ ...main, credentialSource: { libraryRevision: 0, main: mainRef } }, 409],
+      [{ ...main, mainRoute: { accessProvider: 'minimax', modelId: 'different' } }, 409],
+      [{ ...main, modelRoutes: { main: { accessProvider: 'custom', modelId: mainRef.modelId } } }, 409],
+      [withMain({ libraryModelId: 'retired' }), 400], [withMain({ connectionId: 'td' }), 400],
+      [withMain({ accessProvider: 'other' }), 400], [withMain({ modelId: 'different' }), 400],
+      [withMain({ libraryModelId: 'off-model', connectionId: 'disabled', accessProvider: 'fal', modelId: 'fixture-off' }), 400],
+      [withMain({ libraryModelId: 'unset-model', connectionId: 'empty', accessProvider: 'fal', modelId: 'fixture-unset' }), 400],
+      ...['writer','disabled','empty','browser','unknown'].map(id => [withFal(id), 400]),
+    ]) {
+      const response = await post(baseUrl, payload, figureHeaders);
+      assert.equal(response.status, status);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.doesNotMatch(await response.text(), /fixture-account-/);
+    }
+    assert.equal(backend.calls.length, 0);
+  });
+  await withApp({}, async ({ baseUrl, backend }) => {
+    assert.equal((await post(baseUrl, main, figureHeaders)).status, 409);
+    assert.equal(backend.calls.length, 0);
   });
 });
 

@@ -9,6 +9,7 @@ import { createPlusWatcha } from './plus-watcha.js';
 import { createImageLibraryRouter, createImageLibraryBridge } from './image-library.js';
 import { bailianRouteFields } from './bailian-workspace.js';
 import { workspaceExecutionMiddleware } from './workspace-execution.js';
+import { applyFigureCredentials } from './figure-credentials.js';
 import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import {workflowRequiredRoles} from './workflow.js';
 import cors from 'cors';
@@ -102,6 +103,7 @@ export function createApp({
         if (!origin || origins.has(origin)) return callback(null, true);
         const error = new Error('Origin not allowed');
         error.status = 403;
+        error.code = 'INVALID_ORIGIN';
         return callback(error);
       },
       credentials: true,
@@ -182,7 +184,11 @@ export function createApp({
     if (figureActions.has(request.body?.action)) { await exportPrincipal(request, _response); return next(); }
     if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
-    if(request.body){delete request.body.plusBilling;delete request.body.plusPreset;}
+    if (request.body) {
+      delete request.body.plusBilling;
+      delete request.body.plusPreset;
+      delete request.body.credentialSource;
+    }
 
     if (request.method === 'POST' && config.requireLogin !== false && !PUBLIC_READ_ACTIONS.has(String(request.body?.action || 'health'))) {
       await requireSession(auth, request);
@@ -499,7 +505,8 @@ export function createApp({
       if (figureActions.has(action)) {
         const principal = await exportPrincipal(request, response);
         const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
-          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+        await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
         if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
           if (!principal.userId) return forbidden(response);
           if (['source','svg','pngBase64','layeredDocument','jobId','candidateId'].some(key => Object.hasOwn(body,key)) ||
@@ -562,6 +569,9 @@ export function createApp({
   );
 
   app.use((error, _request, response, next) => {
+    // CORS can reject a figure request before its body or principal is available.
+    if (error.code === 'INVALID_ORIGIN' && /^\/paperbanana-api\/?$/i.test(_request.path))
+      return response.set('Cache-Control', 'no-store').status(403).json({ code: 403, error: 'INVALID_ORIGIN' });
     if (error?.type === 'entity.too.large') {
       return response.status(413).json({ code: 413, error: 'Request body too large' });
     }

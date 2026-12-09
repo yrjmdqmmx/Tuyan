@@ -1,9 +1,8 @@
-import { bailianRouteFields } from './bailian-workspace.js';
+import { customCredentialEntry, resolveLibraryRoute } from './model-library.js';
 import { createHash } from 'node:crypto';
 import { readHistoricalExecution, requireHistoricalPause } from './workspace-history-execution.js';
 import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import { workflowRequiredRoles } from './workflow.js';
-import { normalizeUniversalRoute, normalizeUniversalConnection } from './universal-contract.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const identifier = value => typeof value === 'string' && /^[\w-]{1,160}$/.test(value);
 const terminal = status => ['completed','succeeded','failed','cancelled'].includes(status);
@@ -74,11 +73,7 @@ export async function resolveWorkspaceModels({libraryStore,user,body,simulation=
   if(library.revision!==request.libraryRevision)throw fail(409,'模型库已更新，请刷新配置后再提交。草稿保持不变。');
   const roles=rolesOverride||(body.action==='optimizeInputs'?['main']:workflowRequiredRoles(vectorRoleInput(body))), routes={},keys={},customKeys={},regions={},providerConnections={};
   for(const role of roles) {
-    const ref=request.models?.[role], entry=library.models.find(m=>m.id===ref?.libraryModelId && m.connectionId===ref.connectionId && m.modelId===ref.modelId && !m.disabled);
-    const c=library.connections.find(c=>c.id===entry?.connectionId && !c.disabled);
-    if(!entry||!c||ref.accessProvider!==c.provider)throw fail(400,`${role} 的型号或连接已失效，请重新选择。`);
-    if(c.provider==='custom'&&['connectionId','baseUrl','protocol','auth'].some(key=>normalizeUniversalConnection(entry.custom)[key]!==c.custom[key]))throw fail(409,'连接已改变，请重新确认型号能力');
-    const route=c.provider==='custom'?normalizeUniversalRoute({accessProvider:'custom',modelId:entry.modelId,custom:{...entry.custom,...c.custom}}):{accessProvider:c.provider,modelId:entry.modelId,...bailianRouteFields(c.provider,entry.modelId,c.bailian)};
+    const { connection: c, route } = resolveLibraryRoute(library, request.models?.[role], role);
     if(JSON.stringify(route)!==JSON.stringify(body.modelRoutes?.[role]))throw fail(409,'模型能力或连接已改变，请重新确认配置。');
     routes[role]=route;
     if(c.provider==='minimax') { if(regions.minimax&&regions.minimax!==c.region)throw fail(400,'同次执行不支持不同区域的稀宇连接'); regions.minimax=c.region; }
@@ -87,7 +82,7 @@ export async function resolveWorkspaceModels({libraryStore,user,body,simulation=
     providerConnections[c.provider]=c.id;
     const credential=simulation?'local-simulation-only':c.scope==='account'?await libraryStore.resolve(user,c.id):request.browserCredentials?.[c.id];
     if(typeof credential!=='string'||!credential.trim())throw fail(400,'当前执行缺少连接密钥，请在模型管理配置。');
-    if(c.provider==='custom')customKeys[c.id]={...c.custom,apiKey:credential,...(c.expiresAt?{expiresAt:new Date(c.expiresAt).toISOString()}:{})};
+    if(c.provider==='custom')customKeys[c.id]=customCredentialEntry(c,credential);
     else {if(keys[c.provider]&&keys[c.provider]!==credential)throw fail(400,'现有执行协议不支持同一渠道同时使用不同密钥；请明确使用同一连接。');keys[c.provider]=credential;}
   }
   if(Object.keys(customKeys).length)keys.custom=JSON.stringify(customKeys);

@@ -7,7 +7,14 @@ import type {
 } from '../../types/src/index.js'
 type Options = { signal?: AbortSignal; accountId?: string }
 type MainRoute = { accessProvider: string; modelId: string; bailian?: unknown } | UniversalRoute
+export type FigureCredentialSource = {
+  libraryRevision: number
+  main?: { libraryModelId: string; connectionId: string; accessProvider: string; modelId: string }
+  /** Account-scoped fal connection used only by ai-rgba-layers. */
+  falConnectionId?: string
+}
 type Byok = {
+  credentialSource?: FigureCredentialSource
   mainRoute?: MainRoute
   modelRoutes?: { main: MainRoute }
   apiKeys?: Record<string, string>
