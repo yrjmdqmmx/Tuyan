@@ -14,7 +14,7 @@ import {modalityIconStates} from '../../../packages/api/src/modality-presentatio
 import {titleIssues,dialogIssues,reviewBaseline} from '../../../test-support/source-titles-r24.mjs'
 afterEach(cleanup)
 
-test('R24 I2 all 984 Web evidence dialogs and nine notices have readable styled links and clean copy',t=>{
+test('R24 I2 all 996 Web evidence dialogs and nine notices have readable styled links and clean copy',t=>{
  t.mock.timers.enable({apis:['Date'],now:Date.parse(frozenTime)})
  const css=fs.readFileSync(new URL('../src/components/ModelSpecifications.css',import.meta.url),'utf8')
  assert.match(css,/\.tw-dialog\.model-evidence-dialog a\.model-evidence-source\s*\{[^}]*color: var\(--tuyan-accent-ink, #825c0e\)/)
@@ -63,7 +63,7 @@ test('R24 I2 all 984 Web evidence dialogs and nine notices have readable styled 
    }
   }
  }finally{style.remove()}
- assert.equal(cards,984);assert.equal(rows,2276);assert.equal(notices,73)
+ assert.equal(cards,996);assert.equal(rows,2291);assert.equal(notices,73)
  t.diagnostic(JSON.stringify({cards,rows,notices,titleFindings:0,copyFindings:0}))
 })
 

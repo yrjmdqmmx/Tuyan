@@ -8626,6 +8626,55 @@
         }
       },
       "auto": "square"
+    },
+    "vidu-i25": {
+      "mode": "pixels",
+      "tiers": {
+        "1K": {
+          "targetEdge": 1024
+        },
+        "2K": {
+          "targetEdge": 2048
+        },
+        "4K": {
+          "targetEdge": 3840
+        }
+      },
+      "alignment": 16,
+      "minSide": 16,
+      "maxSide": 3840,
+      "minPixels": 655360,
+      "maxPixels": 8294400,
+      "maxRatio": 3,
+      "separator": "*",
+      "auto": "omit"
+    },
+    "kling-v4": {
+      "mode": "ratio",
+      "tiers": {
+        "2K": {},
+        "4K": {},
+        "8K": {}
+      },
+      "ratios": [
+        "9:16",
+        "2:3",
+        "3:4",
+        "1:1",
+        "4:3",
+        "3:2",
+        "16:9",
+        "21:9"
+      ],
+      "auto": "omit"
+    },
+    "kling-v4-long": {
+      "mode": "inherit",
+      "tiers": {
+        "1K": {},
+        "2K": {}
+      },
+      "auto": "omit"
     }
   },
   "routes": {
@@ -12624,6 +12673,40 @@
         "https://developer.ideogram.ai/v2/api-reference/images/precise-edit/ideogram-4-6.md"
       ],
       "notes": "生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。"
+    },
+    "bailian/vidu/vidu-i2.5-fos_reference2image": {
+      "generation": "vidu-i25",
+      "editing": "vidu-i25",
+      "reviewedAt": "2026-12-08",
+      "sources": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-fos-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ]
+    },
+    "bailian/vidu/vidu-i2.5-solis_reference2image": {
+      "generation": "vidu-i25",
+      "editing": "vidu-i25",
+      "reviewedAt": "2026-12-08",
+      "sources": [
+        "https://help.aliyun.com/zh/model-studio/vidu-i2-5-solis-reference2image",
+        "https://help.aliyun.com/zh/model-studio/vidu-image-generation-api-reference"
+      ]
+    },
+    "bailian/kling/kling-v4-image-generation": {
+      "generation": "kling-v4",
+      "editing": "kling-v4",
+      "reviewedAt": "2026-12-08",
+      "sources": [
+        "https://help.aliyun.com/zh/model-studio/kling-image-generation-api-reference"
+      ]
+    },
+    "bailian/kling/kling-v4-long-image-generation": {
+      "generation": "kling-v4-long",
+      "editing": "kling-v4-long",
+      "reviewedAt": "2026-12-08",
+      "sources": [
+        "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
+      ]
     }
   }
 }
