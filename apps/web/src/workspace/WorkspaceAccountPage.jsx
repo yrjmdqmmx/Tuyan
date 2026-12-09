@@ -1,12 +1,11 @@
 import GithubIdentityPanel from '../components/GithubIdentityPanel.jsx';
 import GoogleIdentityPanel from '../components/GoogleIdentityPanel.jsx';
 import WechatIdentityPanel from '../components/WechatIdentityPanel.jsx';
-import PlusPanel from '../components/PlusPanel.jsx';
-import '../components/plus.css';
 import PhoneBindingPanel from '../components/PhoneBindingPanel.jsx';
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useCallback, useState } from 'react';
-import { ChevronRight, HardDrive, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { ChevronRight, HardDrive, LogOut, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { PLUS_PRODUCT } from '../../../../packages/api/src/plus.mjs';
 import { defaultAvatarUrl, AUTH_BASE_DEFAULT } from '../config.js';
 import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WatchaIdentityPanel from '../components/WatchaIdentityPanel.jsx';
@@ -21,7 +20,7 @@ import './account-profile.css';
 
 const SECTION_ICONS = { profile: UserRound, account: ShieldCheck, storage: HardDrive };
 
-export default function WorkspaceAccountPage({ isAdmin = false, preview = false, account, sync, state, models, onExport, onOpenTask, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
+export default function WorkspaceAccountPage({ isAdmin = false, preview = false, account, sync, state, models, onExport, onOpenTask, onOpenPlus, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
   const [localSection,setLocalSection]=useState(null);
   const selectedSection = section === undefined ? localSection : section;
   const page = selectedSection || 'profile';
@@ -52,7 +51,7 @@ export default function WorkspaceAccountPage({ isAdmin = false, preview = false,
       </div>
       <section hidden={page!=='profile'} aria-label="使用情况">{account.user&&<><h3 className="tw-usage-title">使用情况</h3><DrawingActivity key={`activity:${userId}`} userId={userId} request={request}/></>}</section>
       <div hidden={page!=='account'}>
-    <PlusPanel enabled={isAdmin && !preview} key={`plus:${userId}`} userId={userId} apiBase={apiBase}/>
+    {isAdmin && !preview && account.user && onOpenPlus && <PlusEntry onOpen={onOpenPlus}/>}
     {account.user && <GithubIdentityPanel controller={account.github} loggedIn/>}
     {account.user && <GoogleIdentityPanel controller={account.google} loggedIn/>}
     {account.user && <WechatIdentityPanel controller={account.wechat} loggedIn/>}
@@ -66,4 +65,17 @@ export default function WorkspaceAccountPage({ isAdmin = false, preview = false,
       </div>
     </div>
   </div>;
+}
+
+// Admin-only entry: the subscription itself lives on its own page, so the
+// account page neither loads the Plus panel nor calls the Plus API.
+function PlusEntry({ onOpen }) {
+  return <section className="tw-management-section tw-plus-entry" aria-labelledby="tw-plus-entry-title">
+    <span className="tw-plus-entry-icon" aria-hidden="true"><Sparkles size={20}/></span>
+    <div className="tw-plus-entry-copy">
+      <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">Plus 订阅</h3><span className="tw-plus-entry-tag">仅管理员可见</span></div>
+      <p>¥{PLUS_PRODUCT.priceFen / 100} / 月 · {PLUS_PRODUCT.credits} 积分</p>
+    </div>
+    <button type="button" className="tw-secondary tw-plus-entry-action" onClick={onOpen}>管理套餐与积分<ChevronRight size={16} aria-hidden="true"/></button>
+  </section>;
 }

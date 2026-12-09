@@ -31,7 +31,7 @@ const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   </div>);
 });
 
-export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, accountPending = false, user, mobile = false, page = 'workspace' }) {
+export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false, user, mobile = false, page = 'workspace' }) {
   const [resources, setResources] = useState(false);
   const { pinned, recent, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
@@ -75,7 +75,7 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
     </div>
     <div className={mobile ? "tw-mobile-nav-footer" : "tw-sidebar-account-slot"}>
       {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />新建任务</button>}
-      <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} accountPending={accountPending} />
+      <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />
     </div>
   </aside>;
 }

@@ -6,6 +6,8 @@ export const WORKSPACE_PAGE_LOADERS = Object.freeze({
   changelog: () => import('../components/ChangelogRoot.jsx'),
   guide: () => import('../components/GuidePanel.jsx'),
   ecosystem: () => import('./EcosystemPage.jsx'),
+  // Admin-only subscription page; never preloaded by a public entry.
+  plus: () => import('../plus/PlusPage.jsx'),
 });
 
 // Public HTML entries know their page from the path alone, without the router

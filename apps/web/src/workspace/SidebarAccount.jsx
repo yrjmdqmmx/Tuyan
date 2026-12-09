@@ -1,14 +1,14 @@
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, LogIn, LogOut, MoreHorizontal, Settings, ShieldCheck } from 'lucide-react';
+import { ChevronRight, LogIn, LogOut, MoreHorizontal, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import { appPath } from '../appPaths.js';
 import { defaultAvatarUrl } from '../config.js';
 import SidebarTooltip from './SidebarTooltip.jsx';
 
 const ITEM_SELECTOR = '[role="menuitem"]:not(:disabled)';
 
-function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSignOut, onAccountSettings, onAdmin, accountPending = false }) {
+function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false }) {
   const panel = useRef(null), closeRef = useRef(onClose);
   closeRef.current = onClose;
   const noticeId = useId();
@@ -70,6 +70,7 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
       <div className="tw-account-separator" role="separator" />
       {onAccountSettings ? <button type="button" role="menuitem" tabIndex={-1} disabled={accountPending} onClick={() => run(onAccountSettings)}>{settingsContent}</button>
         : <a role="menuitem" tabIndex={-1} href={appPath('/?view=account')} onClick={() => onClose(true)}>{settingsContent}</a>}
+      {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" onClick={() => run(onPlus)}><Sparkles size={20} aria-hidden="true"/><span>Plus 套餐</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
       {user && onAdmin && <button type="button" role="menuitem" tabIndex={-1} onClick={() => run(onAdmin)}><ShieldCheck size={20} aria-hidden="true"/><span>站长页</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
       <div className="tw-account-separator" role="separator" />
       <button type="button" role="menuitem" tabIndex={-1} disabled={!authAction || accountPending} aria-describedby={!authAction ? noticeId : undefined} onClick={() => run(authAction)}>{user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}<span>{user ? '退出登录' : '登录 / 注册'}</span></button>
@@ -80,12 +81,12 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
   return createPortal(menu, triggerRef.current?.closest('[role="dialog"]') || document.body);
 }
 
-export default function SidebarAccount({ compact = false, mobile = false, user, onSignIn, onSignOut, onAccountSettings, onAdmin, accountPending = false }) {
+export default function SidebarAccount({ compact = false, mobile = false, user, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false }) {
   const [open, setOpen] = useState(false), trigger = useRef(null), id = useId();
   const label = accountPending ? '正在检查账号状态' : user ? '账户与设置' : '登录图研';
   function close(restoreFocus) { setOpen(false); if (restoreFocus) trigger.current?.focus({ preventScroll: true }); }
   const button = <button type="button" ref={trigger} className={mobile ? 'tw-mobile-account' : compact ? 'tw-rail-control tw-rail-account' : 'tw-account'} onClick={() => setOpen(value => !value)} aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}>
     {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? '图研用户' : (accountPending ? '正在检查账号状态' : '登录图研'))}</strong><small>{user ? '账户与设置' : '登录后同步任务与结果'}</small></span><MoreHorizontal size={19} aria-hidden="true" /></>}
   </button>;
-  return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} accountPending={accountPending} />}</>;
+  return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />}</>;
 }

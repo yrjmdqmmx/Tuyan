@@ -116,3 +116,8 @@
   .tw-template-apply p { max-width: none; }
   .tw-page .ops-workspace--embedded .ops-nav { gap: 16px; }
 }
+
+/* A page the current account cannot open: a quiet notice with one way back. */
+.tw-page-unavailable { max-width: 420px; margin: 12vh auto 0; text-align: center; }
+.tw-page .tw-page-unavailable h2 { margin: 0 0 8px; color: var(--tuyan-ink); font-size: var(--tuyan-text-lg); font-weight: 650; }
+.tw-page-unavailable p { margin: 0 0 20px; color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-base); }

@@ -30,6 +30,7 @@ export const SEARCH_ENTRIES = [
   { id:'research-ecosystem', name:'他山科研生态', group:'功能', description:'浏览他山收录的科研可视化工具', aliases:['他山','科研生态','科研工具','Tashan'], keywords:['数据可视化','图表','三维','数据探索'], target:{page:'ecosystem'} },
   ...ECOSYSTEM_TOOLS.map(tool => ({id:`ecosystem-${tool.id}`, name:tool.name, group:'工具', description:`${tool.engine} · ${tool.description}`, aliases:tool.aliases, keywords:tool.keywords, target:{page:'ecosystem',tool:tool.id}})),
   ...RESOURCE_ENTRIES,
+  { id:'plus', name:'Plus 套餐', group:'功能', description:'查看 Plus 方案、积分与会员周期', aliases:['订阅','会员','积分','Plus','套餐'], keywords:['定价','价格','退款','积分记录'], admin:true, target:{page:'plus'} },
   { id:'admin', name:'站长页', group:'功能', description:'打开站长管理后台', aliases:['管理后台','站长后台','admin'], keywords:['运营','管理'], admin:true, target:{page:'admin'} },
   { id:'community-review', name:'社区评估题审核', group:'功能', description:'打开社区评估题审核页面', aliases:['评估题审核','社区审核'], keywords:['评测','审核'], admin:true, target:{page:'prompt-review'} },
 ];
@@ -38,9 +39,10 @@ const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCa
 const terms = query => String(query).normalize('NFKC').trim().split(/\s+/).map(normalize).filter(Boolean);
 const indexes = SEARCH_ENTRIES.map(entry => ({entry, name:normalize(entry.name), aliases:entry.aliases.map(normalize), text:normalize([entry.name,entry.description,...entry.aliases,...entry.keywords].join(' '))}));
 
-export function searchDestinations(query, {isAdmin = false, models = true, settings = true, account = true, pages = true, svg = true, composer = true, optimize = true} = {}) {
+export function searchDestinations(query, {isAdmin = false, plus = isAdmin, models = true, settings = true, account = true, pages = true, svg = true, composer = true, optimize = true} = {}) {
   const words = terms(query), exact = normalize(query);
   return indexes.filter(({entry,text}) => (!entry.admin || isAdmin)
+    && (entry.target.page === 'plus' ? isAdmin && plus : true)
     && (entry.target.page === 'models' || entry.target.panel === 'models' ? models : true)
     && (entry.target.panel === 'settings' ? settings : true)
     && (entry.target.page === 'account' ? account : true)

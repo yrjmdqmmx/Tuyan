@@ -15,6 +15,7 @@ export const WORKSPACE_PAGES = Object.freeze({
   leaderboard: '排行榜',
   'prompt-review': '社区评估题审核',
   admin: '站长页',
+  plus: 'Plus 套餐',
   ecosystem: '他山科研生态',
   'not-found': '页面未找到',
 });
@@ -31,6 +32,7 @@ export function workspacePageId(value) {
 export const workspacePageLabel = value => WORKSPACE_PAGES[workspacePageId(value)] || '';
 
 export const PUBLIC_WORKSPACE_PAGES = new Set(['changelog', 'leaderboard', 'guide', 'agents', 'contact', 'miniprogram', 'not-found']);
-export const WIDE_WORKSPACE_PAGES = new Set(['models', 'leaderboard', 'ecosystem', 'admin', 'prompt-review', 'account']);
+// Plus is admin-only: wide, routable by `?view=plus`, and never a public page.
+export const WIDE_WORKSPACE_PAGES = new Set(['models', 'leaderboard', 'ecosystem', 'admin', 'prompt-review', 'account', 'plus']);
 // Only pages whose interface is fully translated follow the English preference.
 export const TRANSLATED_WORKSPACE_PAGES = new Set(['leaderboard']);
