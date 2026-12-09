@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · 海外模型后端通道（本地实现）
+
+- [x] Shared / Core。新增 ZenMux 文本与 Runware 图像的内部模型契约、执行器和美元费用回执。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。
+- [x] Gateway。托管配置支持可选的 `PLUS_ZENMUX_API_KEY`、`PLUS_RUNWARE_API_KEY`。当前 Plus 模型池沿用百炼和方舟。
+- [x] Web / 小程序。本次内部模型契约不进入公开 BYOK 目录，两端本轮无需改动。
+
 ## 2026-12-09 · 订阅档位与 Plus 多渠道模型契约（本地实现）
 
 - [x] Shared。订阅目录按 Free、Plus、Pro、Max、Ultra 排序。Plus 沿用每月 39 元、2000 积分，后三档规划中。Plus 文本池仅包含百炼 `qwen4-max` 与 `qwen3.8-flash`（不含豆包大语言模型）；图像池包含方舟 `doubao-seedream-5-5-261028`（默认）、百炼 `qwen-image-3.0-pro` 与 `wan2.7-image-pro`。请求可选 `mainModel` 和 `imageModel`，报价以规范化的 `provider:modelId` 绑定模型。

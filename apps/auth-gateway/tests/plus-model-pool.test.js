@@ -1,4 +1,9 @@
 import test from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {loadPlusConfig} from '../src/plus-config.js';
 import assert from 'node:assert/strict';
 import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs';
@@ -113,4 +118,22 @@ test('cycle migration, plan restrictions and quote binding survive provider chan
   await cycles.updateOne({_id:membership.cycleId},{$set:{planId:'plus'}});
   const op=await submit(input);
   assert.equal(op.spec.mainModel,max);assert.equal(op.spec.imageModel,seed);assert.equal(op.planId,'plus');
+});
+
+test('optional overseas credentials leave domestic managed startup and public pool intact',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'plus-overseas-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const file=join(dir,'pricing.json');
+  await writeFile(file,JSON.stringify({...pricing,creditCostMicros:PLUS_PRODUCT.creditCostMicros}));
+  const env={PLUS_ENABLED:'true',PLUS_EXECUTION_MODE:'managed',PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_PRICING_FILE:file,
+    PLUS_BAILIAN_API_KEY:randomUUID(),PLUS_ARK_API_KEY:randomUUID()};
+  const domestic=loadPlusConfig(env);
+  assert.equal(domestic.modelExecutionEnabled,true);
+  assert.deepEqual(domestic.providerApiKeys,{bailian:env.PLUS_BAILIAN_API_KEY,ark:env.PLUS_ARK_API_KEY,zenmux:'',runware:''});
+  const optional={PLUS_ZENMUX_API_KEY:randomUUID(),PLUS_RUNWARE_API_KEY:randomUUID()};
+  const withOverseas=loadPlusConfig({...env,...optional});
+  assert.deepEqual(withOverseas.providerApiKeys,{...domestic.providerApiKeys,zenmux:optional.PLUS_ZENMUX_API_KEY,runware:optional.PLUS_RUNWARE_API_KEY});
+  assert.throws(()=>loadPlusConfig({...env,...optional,PLUS_ARK_API_KEY:''}),/PLUS_MODEL_NOT_CONFIGURED/);
+  assert.deepEqual(Object.keys(PLUS_MODEL_POOL.text),[max,flash]);
+  assert.deepEqual(Object.keys(PLUS_MODEL_POOL.image),[seed,qima,wan]);
 });

@@ -265,16 +265,21 @@ test('new native channels require a durable journal; partial TokenHub checkpoint
 
 test('Runware generation has native task fields and polls through rate limits without re-submission',async()=>{
   let uuid='',polls=0,pending:any
+  const usage={promptTokens:11,completionTokens:20}
+  const receipts:any[]=[]
   const {io,calls}=fixture((_url,init)=>{
     const body=JSON.parse(String(init.body))[0]
-    if(body.taskType==='imageInference') { uuid=body.taskUUID;assert.equal(pending.taskId,uuid);assert.equal(body.model,'alibaba:qwen-image@2512');assert.equal(body.inputs,undefined);assert.equal(body.deliveryMethod,'async');assert.equal(body.includeCost,true);return Response.json({data:[{taskUUID:uuid}]}) }
+    if(body.taskType==='imageInference') { uuid=body.taskUUID;assert.equal(pending.taskId,uuid);assert.equal(body.model,'alibaba:qwen-image@2512');assert.equal(body.inputs,undefined);assert.equal(body.deliveryMethod,'async');assert.equal(body.includeCost,true);assert.equal(body.includeUsage,undefined);return Response.json({data:[{taskUUID:uuid}]}) }
     assert.equal(body.taskType,'getResponse');assert.equal(body.taskUUID,uuid)
     if(++polls===1)return new Response('',{status:429,headers:{'Retry-After':'1'}})
-    return Response.json({data:[{taskUUID:uuid,imageURL:'https://asset.invalid/result.png',cost:0.01}]})
+    return Response.json({data:[{taskUUID:uuid,imageURL:'https://asset.invalid/result.png',cost:0.01,usage}]})
   })
+  io.record=async value=>{receipts.push(value)}
   io.pollTimeoutMs=5000;io.pending=async()=>pending;io.checkpoint=async value=>{pending=value}
   assert.equal(await callExtendedImageChannel({...defaults,provider:'runware',model:'alibaba:qwen-image@2512'},io),png)
   assert.equal(calls.filter(call=>String(call.init.body).includes('imageInference')).length,1)
+  assert.deepEqual(receipts[0].usage,usage)
+  assert.equal(receipts[0].reportedCost.amount,0.01)
   const before=calls.length
   await assert.rejects(callExtendedImageChannel({...defaults,provider:'runware',model:'alibaba:qwen-image@2512',prompt:'x'.repeat(32001)}, {...io,pending:async()=>undefined}),/提示词/)
   assert.equal(calls.length,before)

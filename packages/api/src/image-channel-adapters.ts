@@ -106,6 +106,7 @@ export function buildAuditedRunwareImage(input:ImageChannelInput,taskUUID:string
   const c=auditedChannelContract('runware',input.model)
   if(!c||!(input.source?c.editing:c.generation))throw Object.assign(new Error('该型号不支持所选图像操作。'),{localInputFailure:true,requestState:'not_sent'})
   const body:any={taskType:'imageInference',taskUUID,model:input.model,positivePrompt:input.prompt,outputType:'URL',outputFormat:'PNG',deliveryMethod:'async',includeCost:true,numberResults:1}
+  if(c.schema?.properties?.includeUsage) body.includeUsage = true
   if(input.size.width&&input.size.height){body.width=input.size.width;body.height=input.size.height}
   if(input.model==='alibaba:qwen-image-edit@2511'||input.model==='alibaba:qwen-image@2512')body.steps=30
   if(input.source) {
@@ -239,7 +240,7 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
     while (io.now() < deadline) {
       if (state?.errors?.length) return terminal('Runware 原任务失败，请核对渠道记录与费用。')
       const row = state?.data?.find((item:any) => item.taskUUID === checkpoint?.taskId && item.imageURL)
-      if (row) return completed(row.imageURL, {reportedCost:typeof row.cost === 'number' && Number.isFinite(row.cost) ? {amount:row.cost,currency:'USD',source:'provider-response'} : null, seed:row.seed ?? null})
+      if (row) return completed(row.imageURL, {usage:row.usage ?? null, reportedCost:typeof row.cost === 'number' && Number.isFinite(row.cost) ? {amount:row.cost,currency:'USD',source:'provider-response'} : null, seed:row.seed ?? null})
       await io.sleep(Math.min(io.pollIntervalMs ?? Math.min(15000,1500 * 2 ** Math.min(attempt++,3)), Math.max(0,deadline-io.now())))
       if (io.now() >= deadline) break
       let response:Response

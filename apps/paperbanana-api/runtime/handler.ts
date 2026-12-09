@@ -1,3 +1,4 @@
+import { callZenMuxChat } from '../src/overseas-channels.js'
 import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
 import { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
@@ -139,7 +140,7 @@ function isProviderEgressUnavailable(error: any): boolean {
   return error?.code === providerEgressUnavailableCode
 }
 
-type Provider = 'openrouter' | 'gemini' | 'openai' | 'bailian' | 'ark' | 'deepseek' | 'kimi' | 'zhipu' | 'siliconflow' | 'anthropic' | 'recraft' | 'xai' | 'bfl' | 'stability' | 'ideogram' | 'minimax' | 'mistral' | 'together' | 'fireworks' | 'fal' | 'replicate' | 'runware' | 'tokenhub' | 'xiaomi' | 'sensenova' | 'stepfun' | 'qianfan' | 'iflytek' | 'longcat' | 'antling' | 'novita' | 'tokendance' | 'custom'
+type Provider = 'openrouter' | 'gemini' | 'openai' | 'bailian' | 'ark' | 'deepseek' | 'kimi' | 'zhipu' | 'siliconflow' | 'anthropic' | 'recraft' | 'xai' | 'bfl' | 'stability' | 'ideogram' | 'minimax' | 'mistral' | 'together' | 'fireworks' | 'fal' | 'replicate' | 'zenmux' | 'runware' | 'tokenhub' | 'xiaomi' | 'sensenova' | 'stepfun' | 'qianfan' | 'iflytek' | 'longcat' | 'antling' | 'novita' | 'tokendance' | 'custom'
 type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
 type OutputFormat = 'png' | 'svg'
 type TaskName = 'diagram' | 'plot'
@@ -400,7 +401,7 @@ export function toRefineExecutionBody(body: RefineImageBody): RefineExecutionBod
 
 const routeContractVersion = 1 as const
 const modelIdMaxLength = 120
-const recognizedRouteProviders = new Set<Provider>(['openrouter', 'gemini', 'openai', 'bailian', 'ark', 'deepseek', 'kimi', 'zhipu', 'siliconflow', 'anthropic', 'recraft', 'xai', 'bfl', 'stability', 'ideogram', 'minimax', 'mistral', 'together', 'fireworks', 'fal', 'replicate', 'runware', 'tokenhub', 'xiaomi', 'sensenova', 'stepfun', 'qianfan', 'iflytek', 'longcat', 'antling', 'novita', 'tokendance', 'custom'])
+const recognizedRouteProviders = new Set<Provider>(['openrouter', 'gemini', 'openai', 'bailian', 'ark', 'deepseek', 'kimi', 'zhipu', 'siliconflow', 'anthropic', 'recraft', 'xai', 'bfl', 'stability', 'ideogram', 'minimax', 'mistral', 'together', 'fireworks', 'fal', 'replicate', 'zenmux', 'runware', 'tokenhub', 'xiaomi', 'sensenova', 'stepfun', 'qianfan', 'iflytek', 'longcat', 'antling', 'novita', 'tokendance', 'custom'])
 
 function modelRouteError(message: string, businessCode = 'MODEL_ROUTE_INVALID') {
   const error: any = new Error(message)
@@ -7976,7 +7977,7 @@ async function callVisionModelRaw(
 ): Promise<string> {
   if (provider === 'custom') return universalText({accessProvider: 'custom', modelId: model, custom}, apiKey, referenceVisionSystemPrompt(), referenceVisionUserPrompt(methodContent, caption), images)
   if (!images.length) return ''
-  if (provider === 'bailian' && bailianWorkspaceModel(model)) return callTextModelRaw(provider, model, apiKey, referenceVisionSystemPrompt(), referenceVisionUserPrompt(methodContent, caption), images, {bailian, thinkingRole: thinkingRole || 'vision'})
+  if (provider === 'zenmux' || (provider === 'bailian' && bailianWorkspaceModel(model))) return callTextModelRaw(provider, model, apiKey, referenceVisionSystemPrompt(), referenceVisionUserPrompt(methodContent, caption), images, {bailian, thinkingRole: thinkingRole || 'vision'})
   assertVisionInputBudget(provider, model, images)
   if (['xiaomi','tokenhub','runware','sensenova','stepfun','qianfan','iflytek','longcat', 'antling','replicate'].includes(provider)) return callAuditedTextChannel(provider,model,apiKey,referenceVisionSystemPrompt(),referenceVisionUserPrompt(methodContent,caption),images)
   if (provider === 'tokendance') {
@@ -8114,6 +8115,11 @@ async function callTextModelRaw(
     throw new ReferenceUploadValidationError('此百炼型号仅支持文本输入，请移除参考图或重新选择型号。')
   }
   assertVisionInputBudget(provider, model, images)
+  if (provider === 'zenmux') {
+    const inline = await Promise.all(images.map(async image => `data:${image.mimeType};base64,${await visionImageBase64(image, 'ZenMux reference image')}`))
+    return (await callZenMuxChat({model, apiKey, system, prompt:user, images:inline, signal:policy.signal},
+      {fetch:runtimeFetch, record:providerWorkflow.record})).text
+  }
   if (['xiaomi','tokenhub','runware','sensenova','stepfun','qianfan','iflytek','longcat', 'antling','replicate'].includes(provider)) return callAuditedTextChannel(provider,model,apiKey,system,user,images,policy.signal)
   if (provider === 'tokendance') {
     await assertTokenDanceLiveModel(model, 'openai:chat-completions')
@@ -8481,6 +8487,7 @@ async function callImageModelRaw(
   edit?: ImageChannelInput['edit'],
   bailian?: BailianWorkspace,
 ): Promise<string> {
+  if (provider === 'zenmux') throw Object.assign(new Error('ZenMux supports text and vision only.'), {requestState:'not_sent', localInputFailure:true})
   if (provider === 'custom') return universalImage({accessProvider: 'custom', modelId: model, custom}, apiKey, prompt, aspectRatio, sourceImage, imageSize, edit)
   model = normalizeModelName(provider, model)
   assertModelRegion(provider, model, region)
