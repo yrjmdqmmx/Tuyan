@@ -65,3 +65,14 @@
 .tw-account-page .tw-account-top-actions>button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid #dce1dc;border-radius:10px;background:#fff;cursor:pointer}
 .tw-account-top-actions>.tw-account-delete-entry{color:#a53732;border-color:#ead4d1}
 .tw-account-top-actions>.tw-account-delete-entry:hover{background:#fff5f3}
+
+/* Admin-only Plus entry: one compact card that opens the standalone page. */
+.tw-account-page .tw-plus-entry{display:flex;align-items:center;gap:16px;margin:24px 0 4px;padding:18px 20px;border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-card);background:linear-gradient(180deg,var(--tuyan-sage-wash),var(--tuyan-surface) 72%);box-shadow:var(--tuyan-shadow-xs)}
+.tw-plus-entry-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:var(--tuyan-radius-md);background:var(--tuyan-sage-soft);color:var(--tuyan-sage)}
+.tw-plus-entry-copy{flex:1;min-width:0}
+.tw-plus-entry-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tw-account-page .tw-plus-entry h3{margin:0;color:var(--tuyan-ink);font-size:var(--tuyan-text-md);font-weight:650}
+.tw-plus-entry-tag{padding:2px 8px;border-radius:var(--tuyan-radius-pill);background:var(--tuyan-accent-wash);color:var(--tuyan-accent-ink);font-size:var(--tuyan-text-xs);font-weight:550}
+.tw-account-page .tw-plus-entry-copy p{margin:4px 0 0;color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-sm);font-variant-numeric:tabular-nums}
+.tw-account-page .tw-plus-entry .tw-plus-entry-action{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:8px 14px;border-radius:var(--tuyan-radius-control);color:var(--tuyan-sage);font-weight:600}
+@media(max-width:767px){.tw-account-page .tw-plus-entry{flex-wrap:wrap;padding:16px}.tw-account-page .tw-plus-entry .tw-plus-entry-action{width:100%;justify-content:center;min-height:44px}}
