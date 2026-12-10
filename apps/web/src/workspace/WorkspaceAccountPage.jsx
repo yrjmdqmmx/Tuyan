@@ -3,7 +3,7 @@ import GoogleIdentityPanel from '../components/GoogleIdentityPanel.jsx';
 import WechatIdentityPanel from '../components/WechatIdentityPanel.jsx';
 import PhoneBindingPanel from '../components/PhoneBindingPanel.jsx';
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, HardDrive, LogOut, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react';
 import { PLUS_PRODUCT } from '../../../../packages/api/src/plus.mjs';
 import { defaultAvatarUrl, AUTH_BASE_DEFAULT } from '../config.js';
@@ -27,6 +27,8 @@ export default function WorkspaceAccountPage({ isAdmin = false, preview = false,
   const overview = mobile && !selectedSection;
   const selectSection = onSectionChange || setLocalSection;
   const userId = account.user?.id;
+  // Login methods and the Watcha panel below need the providers' status.
+  useEffect(() => { account.requestIdentityStatus?.(); }, [account.requestIdentityStatus]);
   const request = useCallback(async(path,body,signal)=>{
     const response=await fetch(`${apiBase}/api/account/profile${path}`,{method:body===undefined?'GET':'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});
     const result=await response.json().catch(()=>({}));

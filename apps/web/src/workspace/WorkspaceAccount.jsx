@@ -32,10 +32,21 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
     setPanel(afterLogin.current === 'settings' ? 'settings' : null);
     afterLogin.current = null;
   }, [auth.refresh]);
-  const wechat = useWechat(apiBase, user?.id, enabled && !productionPreview, authenticated);
-  const github = useGithub(apiBase, user?.id, enabled && !productionPreview, authenticated);
-  const google = useGoogle(apiBase, user?.id, enabled && !productionPreview, authenticated);
-  const watcha = useWatcha(apiBase, user?.id, enabled, authenticated);
+  // Identity providers read their status only where it is shown: the login
+  // dialog or page, account settings, or a page that asks for it. Once read
+  // for an identity the controllers stay live (a popup in flight keeps its
+  // listeners); a different identity starts idle again.
+  const forcedLogin = requireLogin && !user;
+  const identityKey = user?.id || '';
+  const [identityDemand, setIdentityDemand] = useState(/** @type {string | null} */ (null));
+  const identityShown = (forcedLogin && !auth.isPending) || panel === 'login' || panel === 'settings';
+  const identityActive = identityShown || identityDemand === identityKey;
+  useEffect(() => { if (identityShown) setIdentityDemand(identityKey); }, [identityShown, identityKey]);
+  const requestIdentityStatus = useCallback(() => setIdentityDemand(identityKey), [identityKey]);
+  const wechat = useWechat(apiBase, user?.id, enabled && !productionPreview && identityActive, authenticated);
+  const github = useGithub(apiBase, user?.id, enabled && !productionPreview && identityActive, authenticated);
+  const google = useGoogle(apiBase, user?.id, enabled && !productionPreview && identityActive, authenticated);
+  const watcha = useWatcha(apiBase, user?.id, enabled && identityActive, authenticated);
   function login(destination = null) { loadAuthPanel().catch(() => {}); setError(''); afterLogin.current = destination; setPanel('login'); }
   const closeSettings = useCallback(() => setPanel(null), []);
   async function signOut() {
@@ -64,7 +75,6 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
     ? '账号服务暂时不可用，尚未确认登录状态。任务与草稿已保留，请稍后重新检查。'
     : authStatus === 429 ? '账号检查过于频繁，请稍后重试。任务与草稿已保留。'
       : '暂时无法检查登录状态，任务与草稿已保留。请确认连接后重试。' : '');
-  const forcedLogin = requireLogin && !user;
   // A confirmed anonymous visitor is likely to sign in: warm the login chunk when idle.
   const anonymous = enabled && !auth.isPending && !user;
   useEffect(() => {
@@ -76,7 +86,7 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
   }, [anonymous]);
   async function recheck() { setError(''); await auth.refresh(); }
   return <>
-    {forcedLogin ? <WorkspaceLogin apiBase={apiBase} pending={auth.isPending} message={message} onRecheck={recheck} signingOut={signingOut} client={client} watcha={watcha} wechat={wechat} github={github} google={google} onAuthenticated={authenticated} /> : children({ user, watcha, wechat, github, google, onSignIn: () => login(), onSignOut: signOut, onAccountSettings: () => user ? setPanel('settings') : login('settings'), refreshAccount: auth.refresh, beforeEmailChange: beforeSignOut,
+    {forcedLogin ? <WorkspaceLogin apiBase={apiBase} pending={auth.isPending} message={message} onRecheck={recheck} signingOut={signingOut} client={client} watcha={watcha} wechat={wechat} github={github} google={google} onAuthenticated={authenticated} /> : children({ user, watcha, wechat, github, google, onSignIn: () => login(), onSignOut: signOut, onAccountSettings: () => user ? setPanel('settings') : login('settings'), refreshAccount: auth.refresh, requestIdentityStatus, beforeEmailChange: beforeSignOut,
       onEmailChanged: async () => { action.current++; auth.clear(); afterLogin.current=null; setError('登录邮箱已更换，请使用新邮箱重新登录。'); setPanel('login'); },
       accountPending: auth.isPending || signingOut })}
     {message && !forcedLogin && <div className="tw-auth-message" role="alert"><span>{message}</span>{!signingOut && <button type="button" disabled={auth.isPending} onClick={recheck}>{auth.isPending ? '正在检查…' : '重新检查'}</button>}</div>}

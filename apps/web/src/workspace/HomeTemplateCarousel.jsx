@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Plus } from 'lucide-react';
-import { referenceLibraryRequest } from '@paperbanana/api';
+import { referenceLibraryRequest } from '../../../../packages/api/src/jobs.js';
 import { attachFeaturedTemplateImages, featuredTemplateRequest, FEATURED_TEMPLATE_REFERENCE_IDS } from '../lib/featuredTemplates.js';
 import { appPath } from '../appPaths.js';
 import { API_BASE_DEFAULT } from '../config.js';
@@ -151,7 +151,7 @@ export default function HomeTemplateCarousel({ onApply, stopped = false, paused 
               if (index !== active) { setActive(index); return; }
               triggerRef.current=event.currentTarget; setSelectedId(template.id);
             }}>
-            <img src={localImage(template)} alt={`${template.title}参考图`} draggable="false" onError={event => { const fallback = localImage(template,false); if (event.currentTarget.getAttribute('src') !== fallback) event.currentTarget.src=fallback; }}/>
+            <img src={localImage(template)} alt={`${template.title}参考图`} draggable="false" loading={visible ? 'eager' : 'lazy'} decoding="async" onError={event => { const fallback = localImage(template,false); if (event.currentTarget.getAttribute('src') !== fallback) event.currentTarget.src=fallback; }}/>
             <span className="tw-home-template-label"><strong>{template.title}</strong><small>{categories[template.category]}</small><ArrowUpRight size={14} aria-hidden="true"/></span>
           </button>;
         })}</div>
@@ -159,7 +159,7 @@ export default function HomeTemplateCarousel({ onApply, stopped = false, paused 
     </section>
     {selected && createPortal(<WorkspaceDialog title={selected.title} wide returnFocusRef={triggerRef} onClose={() => setSelectedId('')}>
       <div className="tw-template-detail">
-        <img src={localImage(selected,false)} alt={`${selected.title}参考图`}/>
+        <img src={localImage(selected,false)} alt={`${selected.title}参考图`} decoding="async"/>
         <details className="tw-template-source"><summary>论文原图仅参考结构 · 来源与许可</summary><p>{selected.attribution || (sourceError ? '来源信息暂未加载。' : '正在加载来源信息…')}</p>
           {sourceError && <button type="button" onClick={() => setAttempt(value=>value+1)}>重试加载来源</button>}
           <div>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer">查看原论文 <ArrowUpRight size={14}/></a>}{selected.licenseUrl && <a href={selected.licenseUrl} target="_blank" rel="noreferrer">查看许可 <ArrowUpRight size={14}/></a>}</div>

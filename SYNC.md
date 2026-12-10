@@ -23,6 +23,62 @@
 
 ## 条目（最新在上）
 
+## 2026-12-09 · Phase 4 期刊预检与色盲审计、论文项目契约、认证可执行 MCP 工具（本地实现）
+
+- [x] Shared。SDK `@paperbanana/api/figure-preflight` 提供 `preflightFigureRequest(apiBase,payload,{signal?,accountId?})`；`@paperbanana/api/colorblind` 导出五种视图、线性 RGB 的 SVG 矩阵、模拟与 OKLab 色差。工作区 v1 可选 `projects: PaperProject[]`、`task.projectId`，支持期刊、色板、字体、幅宽和 `figureOrder`。最多 100 个项目；排序引用在用任务，彻底删除时同步清除引用。空项目集合省略，旧快照序列化格式保持兼容。
+- [x] Core。动作 `preflightFigure` 复用 `exportFigure` 的三种内联来源与任务/图库归属鉴权；可选 `journalSelection` 或 `journalId` 及阶段、用途、内容、栅格类型和幅宽。无期刊时默认 85 mm，通用字号与线宽参考值为 6 pt、0.25 pt。响应含 `checks, policy, notice, typography, strokes, embeddedRasterMinDpi, panelLabels, hasWhiteBackground, colorblind, fixes`。期刊状态沿用 checked / unmet / uncheckable / pending。可编辑来源可传 `autoFix: {scaleMinFontPt?, minStrokePt?, whiteBackground?}`，返回修复副本、`appliedFixes` 和重新测量的 `afterSummary`。位图不推断字号；色板审计仅覆盖抽样颜色。
+- [x] Gateway。Web 预检沿用登录或签名游客 Cookie、`X-Tuyan-Figure-Export: 1`、20 MiB 上限与 no-store。独立 `POST /mcp/tools` 接收 Bearer，JSON 上限 2 MiB。凭据由注入的 `verifyMcpCredential(token,request)` 或 `MCP_TOOLS_API_KEYS`（JSON 数组，字段 `id, sha256, tier, scopes?, rateLimitPerMinute?`）核验；无配置返回 503，凭据无效返回 401，每主体默认每分钟 30 次，scopes 如配置则按完整工具名或 `*` 授权。匿名 `/mcp` 继续提供公开知识。认证工具另有 `tuyan.validate_svg / compile_dsl / compile_topology / render_plot / preflight_figure / export_figure`（共用 `tuyan.` 前缀），经内部网关身份断言调用。绘图接收有来源和单位的结构化数据；预检/导出只接收内联图件。全部工具无需付费模型。
+- [x] Web（本地验证，Phase 4）。结果栏（PNG / SVG）和任务画布在「出版级导出」旁提供按需加载的「投稿预检」，期刊默认取任务或所属项目的规则，否则为通用出版规范；幅宽可选 85、175 或自定义 10–1000 mm。选了期刊时幅宽写入 `journalSelection.widthMm`，不同时传 `journalId`。报告列出关键指标、色觉审计（易混淆颜色对用 `simulateHex` 显示模拟色和 ΔE）、规范检查与 `notice`。可编辑来源勾选修复项后先以 `autoFix` 预览前后对比：画布须点「应用到画布」才写入，并记为一步撤销；已保存的 SVG 结果只下载修复副本；PNG 不发送 `autoFix`。导出类修复转到出版级导出，预选 TIFF 300 DPI 或矢量 PDF 及幅宽。预览图和画布可切换五种色觉模拟，滤镜只作用于显示元素。侧栏「论文项目」按 `figureOrder` 显示 Fig. N；新图件继承期刊、出版色板（Viridis 无对应矢量色板，不继承）和幅宽。任务菜单可移入、移出项目和调整顺序；删除项目需确认，图件保留为未分组任务。同步按字段三方合并，删除优先；无项目工作区的指纹不变；游客导入时重映射 ID。首屏模块改为直接引用 `packages/api/src/jobs.js` 和 `client.js`，不再经包入口，以便色觉模型留在按需分块中；workspace 首屏 JS 为 769.45 kB（gzip 259.24 kB），在 780 kB / 260 kB 上限内。
+
+## 2026-12-10 · 五档订阅托管契约 v3（本地实现）
+
+- [x] Shared / Gateway。订阅目录返回 Free、Plus、Pro、Max、Ultra 的 `plans`、`tierOrder`、按付费档位分组的 `presets` 和带 `minTier / enabled / available` 的 `modelPool`。Plus 及以上按会员周期授予积分，并发上限依次为 1、2、3、5。Pro / Max / Ultra 的 `sellable` 为 false。会员核对可指定 `planId`，支付适配器用 `access(userId, {planId})` 核对权益，旧周期和未带档位的授权沿用 Plus。
+- [x] Shared / Core。统一模型池包含 5 个国内模型、12 个 ZenMux 文本模型和 12 个 Runware 图像模型。省略 `enabledModels` 时仅启用 `DOMESTIC_PLUS_MODEL_KEYS`。新任务使用 `tuyan-sub-20261210-v3`；已保存的 v1 / v2 任务可按原模型恢复。海外模型先按审核费率预留人民币费用上界，按 `usd_receipt` 的整数 nano-USD 与预留时的汇率逐次向上取整到微元。缺失回执继续占用预留。Runware 恢复仅轮询原 UUID。
+- [x] Web（本地验证，公开入口仍关闭）。订阅页按 `tierOrder` 展示五档的价格、积分、并发与主要模型；仅 `sellable` 档位显示购买，核对时提交 `planId`；Pro / Max / Ultra 显示「即将开放」，已持有时显示当前方案。积分条、退款估算、流水与模拟任务按会员 `planId` 计算。托管模式保留三档预设，可按厂商分组改选文本与绘图模型；档位不足或不可用的型号置灰。尺寸取自所选型号的 `generateSizes / editSizes`；比例读取方舟或百炼型号卡，Runware 使用 7 种标准比例加自动；仅生成型号不能修改原图，遮罩只对 `supportsMask` 开放。报价与提交携带 `tier` 和规范化的 `mainModel / imageModel`，确认框显示档位、模型和最大预留。普通账号不请求订阅目录，托管代码按需加载。限制：自选模型只存在本机，不在共享同步白名单内。
+- [ ] 小程序。恢复订阅入口时使用相同目录、预设、可用性和操作限制；海外托管模型不加入公开 BYOK 选择器。
+
+## 2026-12-09 · 海外模型后端通道（本地实现）
+
+- [x] Shared / Core。新增 ZenMux 12 款文本与 Runware 12 款图像的内部模型契约、执行器、美元费用回执，以及 Pro / Max / Ultra 默认预设与未开售档位规格（默认生图 `openai:gpt-image@2.6-flare` / 极致 `openai:gpt-image@2.6-sunburst`，支持多厂自选模型池；`claude-fable-5.2` 与 `gpt-6.2-astra` 为 `max` 及以上档位）。ZenMux 使用新加坡出口，Runware 按任务 UUID 恢复查询。
+- [x] Gateway。托管配置支持可选的 `PLUS_ZENMUX_API_KEY`、`PLUS_RUNWARE_API_KEY`。当前 Plus 模型池沿用百炼和方舟，Pro / Max / Ultra 暂未接入计费开售。
+- [x] Web / 小程序。本次内部模型契约不进入公开 BYOK 目录，两端本轮无需改动。
+
+## 2026-12-09 · Phase 2 智能矢量路由、任务事件与图层接口（本地实现）
+
+- [x] Gateway / Shared。拆层与 SVG Patch 可选传 `credentialSource: {libraryRevision, main?: {libraryModelId, connectionId, accessProvider, modelId}, falConnectionId?: string}`。引用账号模型库须有登录会话和受信任的前端 Origin。网关从当前账号及指定版本重建路由，版本或随请求提交的主路由不一致返回 409。Patch、`text-extract` 和 `diagram-vectorize` 读取 `main`；`ai-rgba-layers` 仅读取启用的账号 fal 连接。账号 BYOK 仅在网关到 Core 的本次请求内解密注入，浏览器连接沿用请求密钥，TokenDance 由 Core 按网关认证的账号解析。凭据引用止于网关，响应使用 `Cache-Control: no-store`。
+- [x] Web（本地验证）。主模型连接保存在账号时，拆层与 Patch 提交 `mainRoute` 和 `credentialSource: {libraryRevision, main}`，不带 `apiKeys`；AI 透明分层取第一个启用且有密钥的 fal 连接，浏览器连接仍传 `apiKeys.fal`，账号连接只传 `credentialSource.falConnectionId`。409 时显示服务端原因（`ACCOUNT_CHANGED` 转为账号已变化），提供「刷新模型配置」和「前往模型配置」，由用户手动再次提交，不自动重发。浏览器密钥和 TokenDance 仅传路由的请求保持不变。
+- [x] Shared / Core。创建任务可传 `generationPath: 'smart-v2'` 和 `vectorEngine: 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'tikz' | 'smiles' | 'recraft' | 'llm-svg'`。原有 `model-v1` 和省略路径的请求沿用原流程。数据图、显式 plot、CSV/TSV/XLSX 材料进入 plot-worker；原表样本与统计摘要按材料 ID 和工作表区分，只覆盖已读行，标准差采用样本标准差。组合图使用 2–12 个独立矢量面板。自动选择优先识别直接提交的 DSL；已适配 Recraft 矢量型号、拓扑和化学图型可分别选用原生矢量、ELK 和 SMILES，其余矢量图由主模型绘制。SVG 带 `data-tuyan-layer`，顺序、坐标系与绘制层叠关系保留。
+- [x] Core / Shared。结果候选和任务首个成功候选可返回只读 `vectorEngineUsed`、`sourceCode: {language,content,filename?}` 和已有的 `layeredDocument`。源码语言为 `python | dot | mermaid | tikz | smiles | elk-json`。纯模型 SVG、Recraft 和拼装图可仅有引擎标识。DOT / SMILES 离线编译；Mermaid 支持常用流程、消息顺序、状态转移和实体关系语句；TikZ 预览支持显式坐标节点和有向连线。未支持的语法返回错误。
+- [x] Core / Gateway / Shared。`GET /api/jobs/:jobId/stream` 经网关转发至 `GET /internal/jobs/:jobId/stream`，主体断言沿用 getJob 的账号、签名游客或管理员。SSE 响应使用 `Cache-Control: no-store, no-transform`。事件的 `data` 均为完整 publicJob JSON，顺序为 `snapshot` → 零个或多个 `update` / `stage` → 终态 `done`。现行成功状态为 `succeeded`，同时识别 `completed / failed / cancelled`。跨进程兜底检查间隔为 1500 ms，15 s 无负载心跳为 SSE 注释。SDK `subscribeJobStream(apiBase,jobId,{onSnapshot,onUpdate,onStage?,onDone,onError,signal,accountId})` 支持 Cookie 和账号绑定，异常断开会 reject，调用方可恢复原轮询。TokenDance 任务调用可复用最近 15 s 的健康非空目录；主动刷新重新查询，空目录、异常和协议不匹配继续阻止调用。
+- [x] Core / Gateway / Shared。`POST /paperbanana-api` 新增 `decomposeImageLayers`。SDK 位于 `@paperbanana/api/figure-layering`。来源三选一：`pngBase64`（解码后最多 10 MiB）、`jobId + candidateId` 或账号的 `resultId`。沿用导出入口的 `X-Tuyan-Figure-Export: 1`、鉴权后 20 MiB 请求体限制和 `Cache-Control: no-store`。`text-extract` 由视觉主模型读取文字，再以 CPU 修补底图；`diagram-vectorize` 识别拓扑并重建四种语义图层，两者使用请求的 BYOK 主模型路由。`ai-rgba-layers` 使用用户的 `apiKeys.fal`，参数 `num_layers` 为 2–8，默认 4，缺少密钥返回 `businessCode: FAL_CREDENTIAL_REQUIRED`。成功响应为 `{code:0,mode,layeredDocument,degradations,warnings}`。模型供应商按用户凭据计费。
+- [x] Core / Gateway / Shared。同入口新增 `patchSvgElements`，传 `svg`（≤5 MiB）、1–32 个唯一且不重叠的 `targetIds`、1–4000 字的 `instruction` 和 BYOK 主模型。通过 `data-tuyan-id` 选择，模型仅收到目标子树、画布范围和定义摘要。替换片段校验通过后按原文位置写回，返回 `{code:0,svg,patchedIds,summary}`。SDK 导出同名函数和带 Request 后缀的别名。
+- [x] Ecosystem。单 Uvicorn 进程以 `ECOSYSTEM_WORKER_MAX_CONCURRENCY` 控制 1–4 个并发槽位（默认 2），`ECOSYSTEM_WORKER_QUEUE_TIMEOUT_SECONDS` 为 0–30 s（默认 2.0），等待超时返回 HTTP 429 / `worker_busy`。`/health.concurrency` 报告生效上限。容器预建只读字体索引，每请求隔离 Matplotlib 可写目录；Semiotic SVG 附带语义图层。
+- [x] Web（本地验证，Phase 3B）。矢量路径新建 SVG 提交 `generationPath: 'smart-v2'` 与 `vectorEngine`（默认 `auto`）；PNG、SVG 修改和无材料数据图在 `auto` 下保留 `model-v1`。指定引擎但缺少 CSV/TSV/XLSX、选 Recraft 但未配 Recraft 型号时，提交前提示，不发送。走 plot 时出版样式写入 `figureData.options`。版本记录 `vectorEngineUsed`、`sourceCode` 和 `jobCandidateId`；结果工具栏、执行详情和渠道记录显示引擎，可复制或下载源码。当前任务的活动执行改用 SSE，断开、非 SSE 响应或提前结束时立即回到 5 s 轮询；每个执行最多重连 3 次、间隔 30 s；切换任务或账号、卸载时中止。PNG 结果的「图层编辑」提供四种方式：直接进画布（背景位图层，不发请求）、抽离文字、流程图转矢量、AI 透明分层（2–8 层，缺少可用 fal 连接时引导到模型配置）。画布内位图层可原位拆分。选区 1–32 个对象可做 AI Patch，结果通过 SVG 安全解析后记为一步撤销；失败或取消时画布不变。拆层与 Patch 可使用本浏览器保存的密钥、账号保存的密钥（经 `credentialSource` 由网关解析）或 TokenDance 连接。限制：`vectorEngine`、`figureStyle` 和版本源码等字段仅保存在本机，不在共享同步白名单内；材料型代码图的色板、网格和数值标签以模型提示传入，DPI、幅宽和透明度可直接生效。
+
+## 2026-12-09 · Phase 1B 矢量绘图和出版格式导出（本地实现）
+
+- [x] Shared。新增 `@paperbanana/api/figure-export` 的 `exportFigureRequest(apiBase, payload, {signal?, accountId?})` 和 `ExportFigureRequest`、`ExportFigureResponse`、`LayeredFigureDocument`。每次选择一个来源：`source: {kind:'svg', svg}`、`{kind:'png', pngBase64}`、`{kind:'layered', layeredDocument}`，或顶层 `jobId + candidateId` / `resultId`。兼容直接传顶层 `svg`、`pngBase64`、`layeredDocument`。图层按 zIndex 合成，保留位置、可见性、透明度、旋转和语义角色；raster 图层传 PNG。
+- [x] Core。`POST /paperbanana-api`、`action: "exportFigure"` 接受 `format: pdf | eps | png | tiff | pptx | svg`，返回 `{code:0, file:{filename,mimeType,base64}, widthMm, heightMm, degradations:string[]}`。可选 `widthMm / heightMm`，只传一边时按原图比例推导；默认 85 mm 宽（毫米画布沿用文档宽度）、300 DPI，可选 600 DPI。PNG 可设 `background: white | transparent`，TIFF 固定白底 8-bit RGB / LZW。PDF 嵌入 Noto 字体；PPTX 的 `slideLayout` 为 `fit | 16:9 | 4:3`，矢量标记与文本可编辑，位图作为独立图片。EPS 透明度按白底处理。局部位图、效果和箭头近似在 `degradations` 中说明。
+- [x] Gateway。导出需要登录会话或未过期的签名游客 Cookie；任务复用 getJob 的用户、游客与管理员传输断言。图库与旧工作区的 resultId 只读当前账号。SDK 设置 `X-Tuyan-Figure-Export: 1`，Gateway 鉴权后为该 action 开放 20 MiB JSON；Core 同时校验内部传输；其他 action 沿用原限制。响应为 `Cache-Control: no-store`。分层文档上限 15 MiB / 256 层，栅格画布上限 8192 px 单边 / 24 MP，并发满返回 429。
+- [x] Plot Worker / Figure Taxonomy。Worker 接受 `dpi / width_mm / height_mm / transparent / export_formats`，仍返回 `image_base64`，可从同一画布附加 `svg_base64 / pdf_base64 / eps_base64`。SVG 用 `data-tuyan-layer` 标记面板、坐标轴、数据、图例与标注。确定性绘图从 `figureData.options` 读取色板、标题、网格、数值、透明度、DPI、物理宽度与适用图型的方向、误差棒和显著性标注。柱图支持 `bar.v1` 分组、`bar.v2` 堆叠和 `bar.v4` 误差区间。自由 Python 绘图每个候选全程最多两次纯文本快修，正式评审轮次独立计算。
+- [x] Web（本地验证，Phase 3B）。「出版级导出」对话框按需加载，支持 PDF / EPS / PPTX / TIFF / PNG / SVG；幅宽可选 85 mm、175 mm 或自定义 10–500 mm。PNG / TIFF 可选 300 或 600 DPI，PNG 可选白底或透明，PPTX 可选适配、16:9 或 4:3。结果版本依次按 `resultId`、`jobId + candidateId`、内联字节确定来源；任务画布和他山独立画布以 `layeredDocument` 导出。下载后列出 `degradations`。渠道记录中，除生产历史外，PNG 候选均可转换为白底 LZW TIFF。版本化离线图型目录仍把柱图变体标为 `unavailable`，本轮后端已验证的变体是 `bar.v1 / bar.v2 / bar.v4`。
+
+## 2026-12-09 · 工作区读取、结果直链与缩略图（Phase 1A）
+
+- [x] Core / Gateway。已登录账号可用 `GET /api/workspace/results/:id?delivery=url` 获取 `{delivery:"url",format,url,thumbUrl?,expiresAt,size}`。原图保留 PNG 或 SVG，签名有效期最多 300 秒，并受图片到期时间限制。`expiresAt` 为 ISO 时间，`size` 为原图字节数。没有 OSS 签名能力时返回 `{delivery:"inline",format,base64,size?}`。默认调用保留原有 `{resultId,format,base64}`。所有权、账号切换校验、删除可见性和 `Cache-Control: no-store` 继续生效。
+- [x] Shared / Core。任务和历史的结果图、阶段图保留原图 `url`，可选 `thumbUrl` 为单独签名的限宽 640px WebP。SVG 保留矢量原图。`OSS_IMAGE_PROCESS_ENABLED=false` 可关闭缩略图，默认开启。共享 API 增加轻量 `journal-figure-content` 入口；健康读取缓存 3 秒，`fresh:true` 可强制刷新。
+- [x] Gateway。公开 `modelRegistry` 按渠道缓存 30 秒的 JSON / gzip 表示，支持弱 ETag 与 `If-None-Match` 命中返回 304；主动刷新使对应渠道和汇总缓存失效。请求内复用会话查询，未变化的执行轮询跳过写入，工作区版本命中只读 revision，历史执行标识按页批量读取。
+- [x] Core / Gateway。图片查询与物理清理解耦。启动时幂等建立账号历史游标、执行、删除标记、待清理材料、历史图片核对和旧工作区图片清理索引。
+- [x] Web。已合入并验收直链 / inline 回退、缩略图回退、品牌图 WebP 压缩、首屏 JS 瘦身（750 kB / gzip 250 kB）与健康/鉴权请求去重。
+
+## 2026-12-09 · 订阅档位与 Plus 多渠道模型契约（本地实现）
+
+- [x] Shared。订阅目录按 Free、Plus、Pro、Max、Ultra 排序。Plus 沿用每月 39 元、2000 积分，后三档规划中。Plus 文本池仅包含百炼 `qwen4-max` 与 `qwen3.8-flash`（不含豆包大语言模型）；图像池包含方舟 `doubao-seedream-5-5-261028`（默认）、百炼 `qwen-image-3.0-pro` 与 `wan2.7-image-pro`。请求可选 `mainModel` 和 `imageModel`，报价以规范化的 `provider:modelId` 绑定模型。
+- [x] Gateway。周期的 `planId` 使用档位名，历史会员周期按 `plus` 读取。目录返回 `plans`、`tierOrder`、`modelPool`。托管模式按启用模型检查 `PLUS_BAILIAN_API_KEY` 和 `PLUS_ARK_API_KEY`。定价文件可用 `enabledModels` 限制模型，并须覆盖默认预设。`modelTaskCaps` 以 SVG 的文本模型键或 PNG 的 `文本模型键|图片模型键` 覆盖对应的 `taskCaps[path]`，二者均按模式和操作给出单候选、单轮预留。未审核模板保持关闭。
+- [x] Core。托管能力版本 2，按选定路由限制出站模型、密钥、分辨率和用量。按预留时的费率核对各渠道回执，缺少账单依据时保留预留。
+- [x] Web（本地验证，公开入口仍关闭）。模型选择与五档展示见 2026-12-10 条目。托管模式的绘图设置按所选图片模型的 provider 读取画幅：Seedream 读方舟，Qwen / Wan 读百炼，不再固定查百炼。
+- [ ] 小程序。接入模型选择和多档订阅展示。
+
 ## 2026-12-08 · 每周型号目录（未发布）
 
 - [x] Shared / Core / Gateway。增加 9 个文本及多模态生文身份、两款百炼 Vidu i2.5 和两款 Kling V4。百炼 MiniMax M4 始终开启思考。Vidu 只传自定义像素尺寸或省略，普通 Kling 支持 2K/4K/8K，长图走网页设计场景并只传 1K/2K 分辨率。

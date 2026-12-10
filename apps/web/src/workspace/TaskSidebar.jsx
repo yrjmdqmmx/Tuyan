@@ -1,6 +1,8 @@
 import TaskActionMenu from './TaskActionMenu.jsx';
-import { memo, useMemo, useRef, useState } from 'react';
+import { Suspense, memo, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PanelLeftClose, Plus, Search, Boxes, ChartNoAxesColumn, BookOpen, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
+import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
 import { logoUrl } from '../config.js';
 import { isFormalTask, savedTaskDrafts, taskUpdatedAt } from './workspaceState.js';
 import ResourceLinks from './ResourceLinks.jsx';
@@ -8,37 +10,42 @@ import SidebarAccount from './SidebarAccount.jsx';
 import SidebarTooltip, { searchShortcut } from './SidebarTooltip.jsx';
 import TashanLogo from './TashanLogo.jsx';
 
+// Paper projects: folders render once a project exists; the editor opens on demand.
+const TaskProjectFolders = lazy(() => import('./TaskProjectFolders.jsx'));
+const PaperProjectDialog = lazy(() => import('./PaperProjectDialog.jsx'));
+
 // Row data that the list actually renders. Typing in a draft changes the task
 // tree but rarely these fields, so the list keeps its previous identity.
-const rowOf = t => ({ id: t.id, title: t.title, pinned: !!t.pinned, activeRunId: t.activeRunId || null, running: t.runs.some(r => r.id === t.activeRunId), failed: !t.runs.some(r => r.id === t.activeRunId) && t.runs.at(-1)?.status === 'failed' });
-const sameRows = (a, b) => a.length === b.length && a.every((row, i) => Object.keys(row).every(key => row[key] === b[i][key]));
+export const rowOf = t => ({ id: t.id, title: t.title, pinned: !!t.pinned, activeRunId: t.activeRunId || null, running: t.runs.some(r => r.id === t.activeRunId), failed: !t.runs.some(r => r.id === t.activeRunId) && t.runs.at(-1)?.status === 'failed' });
+export const sameRows = (a, b) => a.length === b.length && a.every((row, i) => Object.keys(row).every(key => row[key] === b[i][key]));
 export function useTaskRows(tasks) {
   const previous = useRef({ pinned: [], recent: [], drafts: [] });
   return useMemo(() => {
-    const visible = tasks.filter(t => !t.deleted && !t.archived && isFormalTask(t)).sort((a,b)=>taskUpdatedAt(b)-taskUpdatedAt(a)).map(rowOf);
-    const fresh = { pinned: visible.filter(t => t.pinned), recent: visible.filter(t => !t.pinned), drafts: savedTaskDrafts(tasks).map(rowOf) };
+    // Project figures are listed only inside their project folder.
+    const visible = tasks.filter(t => !t.deleted && !t.archived && !t.projectId && isFormalTask(t)).sort((a,b)=>taskUpdatedAt(b)-taskUpdatedAt(a)).map(rowOf);
+    const fresh = { pinned: visible.filter(t => t.pinned), recent: visible.filter(t => !t.pinned), drafts: savedTaskDrafts(tasks).filter(t => !t.projectId).map(rowOf) };
     const next = Object.fromEntries(Object.entries(fresh).map(([key, rows]) => [key, sameRows(rows, previous.current[key]) ? previous.current[key] : rows]));
     previous.current = next;
     return next;
   }, [tasks]);
 }
-const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
+export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   return rows.map(t => <div data-task-id={t.id} className={`tw-task-row ${selectedId === t.id ? 'is-selected' : ''}`} key={t.id}>
     <button type="button" className="tw-task-select" onClick={() => actions.select(t.id)} aria-current={selectedId === t.id ? 'page' : undefined} title={t.title}>
-      <span className="tw-task-title">{t.title}</span>{t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-error-dot" aria-label="执行失败">!</span> : null}
+      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<span className="tw-task-title">{t.title}</span>{t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-error-dot" aria-label="执行失败">!</span> : null}
     </button>
-    <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} />
+    <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} projects={actions.projects} />
   </div>);
 });
 
 export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false, user, mobile = false, page = 'workspace' }) {
-  const [resources, setResources] = useState(false);
+  const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null);
   const { pinned, recent, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
-  function create() { dispatch({ type: 'CREATE_TASK' }); onNavigate('workspace'); if (mobile) onClose(); }
+  function create(projectId) { dispatch({ type: 'CREATE_TASK', ...(typeof projectId === 'string' && { projectId }) }); onNavigate('workspace'); if (mobile) onClose(); }
   // Stable callbacks let the memoized rows skip renders; they always call the
   // latest handlers. Menus receive the full task so actions see current data.
-  const latest = useRef(); latest.current = { select, onRename, onDelete, dispatch, tasks: state.tasks };
+  const latest = useRef(); latest.current = { select, onRename, onDelete, dispatch, tasks: state.tasks, projects: state.projects || [] };
   const canDelete = !!onDelete;
   const actions = useMemo(() => ({
     canDelete,
@@ -46,6 +53,7 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
     select: id => latest.current.select(id),
     rename: row => latest.current.onRename(latest.current.tasks.find(t => t.id === row.id) || row),
     remove: (row, trigger) => latest.current.onDelete?.(latest.current.tasks.find(t => t.id === row.id) || row, trigger),
+    projects: () => latest.current.projects,
   }), [canDelete]);
   const selectedId = page === 'workspace' ? state.selectedTaskId : null;
   const rows = list => <TaskRows rows={list} selectedId={selectedId} actions={actions} />;
@@ -66,8 +74,11 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
         {resources && <ResourceLinks onNavigate={onNavigate} page={page} />}
       </div>
       <nav className="tw-tasks" aria-label="创作任务">
+        <section className="tw-projects"><div className="tw-section-head"><h2>论文项目</h2><button type="button" className="tw-icon" aria-label="新建论文项目" onClick={() => setProjectEditor({})}><Plus size={15} aria-hidden="true" /></button></div>
+          {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
+        </section>
         {pinned.length > 0 && <section><h2>置顶</h2>{rows(pinned)}</section>}
-        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
+        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && !state.projects?.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
       </nav>
       {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label="草稿">
         <section><h2>草稿</h2>{rows(drafts)}</section>
@@ -77,5 +88,6 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
       {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />新建任务</button>}
       <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />
     </div>
+    {projectEditor && createPortal(<Suspense fallback={null}><PaperProjectDialog project={projectEditor.project} tasks={state.tasks} dispatch={dispatch} onClose={() => setProjectEditor(null)} /></Suspense>, document.body)}
   </aside>;
 }

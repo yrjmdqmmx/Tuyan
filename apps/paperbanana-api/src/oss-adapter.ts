@@ -106,6 +106,7 @@ export function createOssAdapter(
   function bucket(name: string) {
     if (name !== config.bucket) throw new Error(`Unexpected OSS bucket: ${name}`)
     return {
+      supportsSignedDownloads: true,
       async getUploadUrl(
         key: string,
         expires: number,
@@ -124,8 +125,9 @@ export function createOssAdapter(
           ['Content-Length'],
         )
       },
-      async getDownloadUrl(key: string, expires: number): Promise<string> {
-        return publicSigner.signatureUrlV4('GET', expires, undefined, key)
+      async getDownloadUrl(key: string, expires: number, options?: { process?: string }): Promise<string> {
+        const request = options?.process ? { queries: { 'x-oss-process': options.process } } : undefined
+        return publicSigner.signatureUrlV4('GET', expires, request, key)
       },
       async put(key: string, content: unknown, metadata: Record<string, unknown> = {}): Promise<unknown> {
         return serverClient.put(key, content, { headers: normalizeHeaders(metadata) })

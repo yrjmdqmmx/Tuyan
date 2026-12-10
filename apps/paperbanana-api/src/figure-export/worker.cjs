@@ -1,0 +1,105 @@
+'use strict'
+const {parentPort,workerData}=require('node:worker_threads')
+const {readFileSync}=require('node:fs')
+const {join}=require('node:path')
+const {createHash}=require('node:crypto')
+const sharp=require('sharp')
+const {compose,numeric,stringify,node,parse,walk}=require('./scene.cjs')
+const {labelObjects}=require('./drawing.cjs')
+const {compileBoundedResvgWasm}=require('../../assets/svg-review/wasm-memory.cjs')
+const {systemFaces,resolveFontAliases}=require('../../assets/svg-review/paint-effects.cjs')
+const fonts=join(__dirname,'../../assets/svg-review/fonts')
+const mime={svg:'image/svg+xml',png:'image/png',tiff:'image/tiff',pdf:'application/pdf',eps:'application/postscript',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}
+
+async function pdf(doc,w,h,notice) {
+  const PDF=require('pdfkit'),svgToPDF=require('svg-to-pdfkit')
+  const page=new PDF({size:[w,h],margin:0,compress:true})
+  const chunks=[]
+  const complete=new Promise((resolve,reject)=>page.on('data',chunk=>chunks.push(chunk)).once('error',reject).once('end',()=>resolve(Buffer.concat(chunks))))
+  // Split fallback runs without changing the SVG's positioned text/tspans.
+  const files={latin:'NotoSans-Regular.ttf',cjk:'NotoSansCJKsc-Regular.otf',math:'NotoSansMath-Regular.ttf'}
+  const faces=Object.fromEntries(Object.entries(files).map(([k,v])=>[k,page.font(join(fonts,v))._font.font]))
+  function fallback(n){
+    for(const child of n.children)if(typeof child==='object')fallback(child)
+    if(!['text','tspan','textPath'].includes(n.tag))return
+    n.children=n.children.flatMap(c=>{
+      if(typeof c!=='string')return [c]
+      const runs=[]
+      for(const char of c){
+        const match=Object.keys(faces).find(k=>faces[k].hasGlyphForCodePoint(char.codePointAt(0)))
+        if(!match)notice('嵌入的 Noto 字体缺少部分字符')
+        const key=match||'latin'
+        if(runs.at(-1)?.key===key)runs.at(-1).value+=char
+        else runs.push({key,value:char})
+      }
+      return runs.map(run=>node('tspan',{'font-family':'tuyan-'+run.key},[run.value]))
+    })
+  }
+  fallback(doc)
+  walk(doc,n=>{if(n.attrs.filter)notice('PDF 转换器不保留 SVG 滤镜效果')})
+  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,preserveAspectRatio:'none',fontCallback:(family,bold,italic,options)=>{
+      options.fauxBold=bold; options.fauxItalic=italic
+      if(bold||italic)notice('PDF 使用嵌入 Noto 正文字体合成粗体或斜体')
+      return join(fonts,files[String(family).replace('tuyan-','')]||files.latin)
+    },
+    imageCallback:v=>{if(!v.startsWith('data:image/png;base64,'))throw Error('Invalid PDF image');return Buffer.from(v.split(',')[1],'base64')},
+    documentCallback:()=>[],warningCallback:()=>notice('部分 SVG 特性无法在 PDF 中精确表示')})
+  page.end()
+  return complete
+}
+async function encode(input) {
+  const format=input.format
+  if(!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
+  const {doc,w,h,mm}=await compose(input)
+  const widthMm=numeric(input.widthMm??(input.heightMm?input.heightMm*w/h:mm??85),.1,1500,'widthMm'),heightMm=numeric(input.heightMm??widthMm*h/w,.1,1500,'heightMm')
+  const dpi=input.dpi??300,pxW=Math.max(1,Math.round(widthMm*dpi/25.4)),pxH=Math.max(1,Math.round(heightMm*dpi/25.4))
+  const checkPixels=()=>{if(Math.max(pxW,pxH)>8192||pxW*pxH>24_000_000)throw Error('Raster exceeds 8192 px edge / 24 MP limit')}
+  const degradations=new Set()
+  const notice=text=>degradations.add(text)
+  if(!doc.attrs.viewBox)doc.attrs.viewBox='0 0 '+w+' '+h
+  doc.attrs.preserveAspectRatio='none'
+  if(format==='svg' && !doc.attrs['data-tuyan-layer'])doc.attrs['data-tuyan-layer']='panel'
+  if(input.background==='white'||format==='tiff'){
+    const [x,y,width,height]=doc.attrs.viewBox.trim().split(/[ ,]+/).map(Number)
+    doc.children.unshift(node('rect',{x,y,width,height,fill:'white'}))
+  }
+  let bytes
+  if(format==='svg'){
+    Object.assign(doc.attrs,{width:widthMm+'mm',height:heightMm+'mm'})
+    walk(doc,n=>{if(n.tag==='image'&&n.attrs['xlink:href']){n.attrs.href=n.attrs['xlink:href'];delete n.attrs['xlink:href']}})
+    bytes=Buffer.from(stringify(doc))
+  }else if(format==='pdf'){
+    bytes=await pdf(doc,widthMm*72/25.4,heightMm*72/25.4,notice)
+  }else{
+    const {Resvg,initWasm}=require('@resvg/resvg-wasm')
+    const wasm=compileBoundedResvgWasm(readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')),256*1024*1024)
+    await initWasm(wasm.module)
+    const buffers=JSON.parse(readFileSync(join(fonts,'manifest.json'))).fonts.map(f=>{
+      const data=readFileSync(join(fonts,f.file))
+      if(createHash('sha256').update(data).digest('hex')!==f.sha256)throw Error('Invalid packaged font')
+      return data
+    })
+    const opts={font:{fontBuffers:[...buffers,...systemFaces()],defaultFontFamily:'Noto Sans',sansSerifFamily:'Noto Sans'},languages:['zh-CN','en']}
+    function render(svg){
+      checkPixels()
+      const instance=new Resvg(resolveFontAliases(svg),opts),image=instance.render()
+      const png=Buffer.from(image.asPng());image.free();instance.free()
+      return png
+    }
+    if(format==='png'||format==='tiff'){
+      Object.assign(doc.attrs,{width:pxW,height:pxH})
+      const png=render(stringify(doc))
+      const pipeline=sharp(png).withMetadata({density:dpi})
+      bytes=format==='png'?await pipeline.png().toBuffer():await pipeline.flatten({background:'white'}).toColourspace('srgb').tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'}).toBuffer()
+    }else{
+      const objects=labelObjects(doc,format)
+      const instance=new Resvg(resolveFontAliases(stringify(doc)),opts)
+      const scene=parse(instance.toString());instance.free()
+      const writer=require('./vector.cjs')[format]
+      bytes=await writer(scene,{width:widthMm*72/25.4,height:heightMm*72/25.4,pxW,pxH,layout:input.slideLayout||'fit',render,objects,notice})
+    }
+  }
+  if(bytes.length>40*1024*1024)throw Error('Export exceeds 40 MiB')
+  return {file:{filename:'tuyan-figure.'+format,mimeType:mime[format],base64:bytes.toString('base64')},widthMm,heightMm,degradations:[...degradations]}
+}
+encode(workerData).then(result=>parentPort.postMessage({result}),e=>parentPort.postMessage({error:String(e.message).slice(0,400)}))

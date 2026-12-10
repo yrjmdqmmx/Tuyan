@@ -1,10 +1,14 @@
+import {randomUUID} from 'node:crypto'
+import {OVERSEAS_TEXT_ENDPOINT,OVERSEAS_IMAGE_ENDPOINT,parseRunwareImageReceipt} from '../../../packages/api/src/overseas-channels.mjs'
+import {PLUS_PRESET_VERSION,plusTaskSpec} from '../../../packages/api/src/plus.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {boundedPlusTransport,createPlusBudget} from '../src/plus-budget.js'
+import {LEGACY_PLUS_PRESET_VERSION,LEGACY_V2_PRESET_VERSION} from '../src/plus-plan.js'
 import {memoryDb} from '../../../test-support/memory-db.mjs'
-import {fixturePlusPricing as pricing} from '../../../test-support/plus-fixture.mjs'
+import {fixtureOverseasPricing,fixturePlusPricing as pricing} from '../../../test-support/plus-fixture.mjs'
 const url='https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
-const body=(maxCostMicros=100000)=>({userId:'fixture-owner',plusPreset:{mode:'fast'},plusBilling:{operationKey:'fixture-op',maxCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}})
+const body=(maxCostMicros=100000)=>({userId:'fixture-owner',outputFormat:'png',plusPreset:{version:PLUS_PRESET_VERSION,mode:'fast',mainModel:'bailian:qwen3.8-flash',imageModel:'bailian:qwen-image-3.0-pro'},plusBilling:{operationKey:'fixture-op',maxCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}})
 const init=()=>({method:'POST',body:JSON.stringify({model:'qwen3.8-flash',messages:[{role:'user',content:'fixture'}],thinking_budget:1024,max_tokens:99999})})
 test('budget checks final wire model, endpoint, image count and output cap before dispatch',()=>{
  const guarded=boundedPlusTransport(url,init(),body());assert.equal(JSON.parse(String(guarded.init.body)).max_tokens,16384)
@@ -66,3 +70,129 @@ test('visible output can be smaller than thinking budget; the cost bound include
  // Fixture output tariff is 2 micro-CNY/token; empty messages cost 4 bytes.
  assert.equal(result.upperMicros,4+2*(512+1024));
 });
+
+const arkChat='https://ark.cn-beijing.volces.com/api/v3/chat/completions'
+const arkImage='https://ark.cn-beijing.volces.com/api/v3/images/generations'
+const seed='doubao-seedream-5-5-261028'
+function arkBody(){
+  const task=body(500000)
+  task.plusPreset.imageModel='ark:'+seed
+  return task
+}
+const payload=(wire:any)=>({method:'POST',body:JSON.stringify(wire)})
+test('Ark text endpoint is excluded from Plus managed transport',()=>{
+  const spec=arkBody(),request={model:'doubao-seed-2-1-lite-260915',messages:[{role:'user',content:'test'}],reasoning_effort:'low'}
+  assert.throws(()=>boundedPlusTransport(arkChat,payload(request),spec),/端点/)
+})
+test('Ark image rejects unbudgeted options and bounds the submitted size and all input images',()=>{
+  const task=arkBody(),request={model:seed,size:'2048x2048',image:['input']}
+  assert.equal(boundedPlusTransport(arkImage,payload(request),task).upperMicros,110000)
+  const sentArk=JSON.parse(boundedPlusTransport(arkImage,payload(request),task).init.body)
+  assert.equal(sentArk.response_format,'b64_json')
+  assert.equal(sentArk.watermark,false)
+  for(const changes of [{tools:[]},{web_search:false},{stream:true},{sequential_image_generation:'auto'},{layer_decomposition:true},{output_format:'svg'},{n:2},{image:Array(5).fill('x')},{size:'1K'},{size:'959x960'},{size:'3000x3000'}])
+    assert.throws(()=>boundedPlusTransport(arkImage,payload({...request,...changes}),task))
+  assert.throws(()=>boundedPlusTransport(arkImage,payload(request),body()))
+})
+test('Wan bounds one charged image; 4K is limited to generation without an edit source',()=>{
+  const task=body(200000);task.plusPreset.imageModel='bailian:wan2.7-image-pro'
+  const wire={model:'wan2.7-image-pro',input:{messages:[{content:[{text:'generate'}]}]},parameters:{size:'4096*4096',n:8,seed:12}}
+  const endpoint='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation'
+  const result=boundedPlusTransport(endpoint,payload(wire),task)
+  assert.equal(result.upperMicros,100000)
+  assert.deepEqual(JSON.parse(result.init.body).parameters,{size:'4096*4096',n:1,watermark:false})
+  assert.throws(()=>boundedPlusTransport(endpoint,payload(wire),{...task,action:'refineImage'}))
+  assert.throws(()=>boundedPlusTransport(endpoint,payload({...wire,input:{messages:[{content:[{image:'input'}]}]}}),task))
+})
+test('Ark receipts reconcile the exact claimed provider, tier and input count; missing usage retains the hold',async()=>{
+  const db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'ark-job',body:arkBody()}
+  await budget.prepare(task)
+  const request=payload({model:seed,image:'input',size:'2048x2048'})
+  await budget.claim(task,'image',arkImage,request)
+  await budget.record(task,'image',{provider:'ark',model:seed,requestId:'image-1',inputImageCount:1,size:'1024x1024',usage:{generated_images:1,total_tokens:10,output_tokens:9}})
+  assert.equal((await db.collection('paperbanana_plus_budgets').findOne({_id:task.jobId})).committedMicros,60000)
+  const summary=await budget.summary(task.jobId,task.body.userId)
+  assert.equal(summary?.complete,true);assert.deepEqual(summary?.calls[0].usage,{generated_images:1,output_tokens:9,total_tokens:10})
+  await budget.claim(task,'missing',arkImage,request)
+  await budget.record(task,'missing',{provider:'ark',model:seed,requestId:'image-2',size:'1024x1024',usage:{generated_images:1}})
+  assert.equal((await budget.summary(task.jobId,task.body.userId))?.complete,false)
+  assert.equal((await db.collection('paperbanana_plus_budgets').findOne({_id:task.jobId})).committedMicros,170000)
+})
+test('pre-v2 submitted Bailian claims reconcile after upgrade without redispatch',async()=>{
+  const db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'legacy-job',body:body()}
+  await budget.prepare(task)
+  await budget.claim(task,'old-step',url,init())
+  await db.collection('paperbanana_plus_calls').updateOne({_id:'old-step'},{$unset:{provider:''}})
+  await budget.record(task,'old-step',{provider:'bailian',model:'qwen3.8-flash',requestId:'old-receipt',
+    usage:{prompt_tokens:100,completion_tokens:20,prompt_tokens_details:{cached_tokens:0}}})
+  assert.equal((await budget.summary(task.jobId,task.body.userId))?.complete,true)
+  assert.equal((await db.collection('paperbanana_plus_budgets').findOne({_id:task.jobId})).committedMicros,140)
+})
+
+test('persisted v1 Plus snapshots can still claim Bailian transport on resume while prepare rejects new v1 admissions',async()=>{
+  const v1Body={...body(200000),plusPreset:{version:LEGACY_PLUS_PRESET_VERSION,mode:'fast'}}
+  const guarded=boundedPlusTransport(url,init(),v1Body)
+  assert.equal(guarded.provider,'bailian');assert.equal(guarded.modelId,'qwen3.8-flash')
+  const imageUrl='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation'
+  const img=boundedPlusTransport(imageUrl,payload({model:'qwen-image-3.0-pro',input:{messages:[{content:[{text:'v1'}]}]},parameters:{size:'1024*1024'}}),v1Body)
+  assert.equal(img.provider,'bailian');assert.equal(img.modelId,'qwen-image-3.0-pro')
+  const db=memoryDb(),budget=createPlusBudget(db as any)
+  await assert.rejects(budget.prepare({jobId:'legacy-new-admission',body:v1Body}),/预算快照/)
+})
+
+function overseasBody(){
+  const {tier,mode,mainModel,imageModel}=plusTaskSpec({tier:'pro'})
+  const pricing=fixtureOverseasPricing()
+  return {...body(),imageSize:'2K',aspectRatio:'1:1',plusPreset:{version:PLUS_PRESET_VERSION,tier,mode,mainModel,imageModel},
+    plusBilling:{...body(200000).plusBilling,tariff:pricing.tariff}}
+}
+test('ZenMux bounds final messages, images and tokens at the selected endpoint with the Gemini floor',()=>{
+  const task=overseasBody(),request={model:'google/gemini-4-hydrogen',messages:[{role:'user',content:'test'}],stream:false,max_tokens:100}
+  const bound=(wire:any)=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload(wire),task)
+  assert.equal(JSON.parse(bound(request).init.body).max_tokens,2048)
+  const maximum=bound({...request,max_tokens:32768})
+  assert.equal(JSON.parse(maximum.init.body).max_tokens,task.plusBilling.limits.maxOutputTokens)
+  for(const change of [{stream:true},{tools:[]},{functions:[]},{thinking_budget:1024},{model:'google/gemini-4-neon'},
+    {messages:[{role:'user',content:'x'.repeat(9000)}]},
+    {messages:[{role:'user',content:Array(5).fill({type:'image_url',image_url:{url:'data:image/png;base64,QQ=='}})}]}])assert.throws(()=>bound({...request,...change}))
+  task.plusBilling.maxCostMicros=10
+  assert.throws(()=>bound(request),/预算/)
+})
+test('Runware bounds exact model, arguments, size, mask and batch; polls are free only for the claimed task',async()=>{
+  const fixture=overseasBody(),db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'runware-claim',body:fixture}
+  const id=randomUUID(),model='openai:gpt-image@2.6-flare'
+  const submit={taskType:'imageInference',taskUUID:id,model,positivePrompt:'figure',numberResults:1,includeCost:true,width:2048,height:2048}
+  const poll={taskType:'getResponse',taskUUID:id}
+  const bound=(batch:any)=>boundedPlusTransport(OVERSEAS_IMAGE_ENDPOINT,payload(batch),fixture)
+  for(const change of [{numberResults:2},{includeCost:false},{width:1024},{resolution:'4K'},{taskUUID:'invalid'},
+    {model:'other'},{extraPricingOption:true},{inputs:{maskImage:id}},{inputs:{referenceImages:['invalid']}},
+    {inputs:{referenceImages:Array(5).fill(id)}}])assert.throws(()=>bound([{...submit,...change}]))
+  assert.throws(()=>bound([submit,poll]));assert.throws(()=>bound([{...poll,model}]))
+  assert.equal(bound([poll]).upperMicros,0)
+  assert.equal(bound([submit]).upperMicros,100000)
+  const claim=(step:string,wire:any)=>budget.claim(task,step,OVERSEAS_IMAGE_ENDPOINT,payload([wire]))
+  await budget.prepare(task)
+  await assert.rejects(claim('step',poll))
+  await claim('step',submit)
+  await assert.rejects(claim('step',submit))
+  await assert.rejects(claim('step',{...poll,taskUUID:randomUUID()}))
+  await assert.rejects(claim('other',poll))
+  await claim('step',poll);await claim('step',poll)
+  const collection=db.collection('paperbanana_plus_budgets'),filter={_id:task.jobId}
+  assert.equal((await collection.findOne(filter)).committedMicros,100000)
+  const receipt=parseRunwareImageReceipt(model,{taskUUID:id,cost:'0.014285715'})
+  await assert.rejects(budget.record(task,'step',receipt),/超过预留/)
+  assert.equal((await collection.findOne(filter)).blocked,true)
+  await assert.rejects(claim('step',poll))
+  assert.equal((await budget.summary(task.jobId,fixture.userId))?.complete,false)
+})
+test('only v3 admits new tasks; v2 pinned domestic models and stage budgets remain executable on resume',async()=>{
+  const task=body()
+  task.plusPreset.version=LEGACY_V2_PRESET_VERSION
+  const db=memoryDb(),budget=createPlusBudget(db as any)
+  await assert.rejects(budget.prepare({jobId:'old',body:task}),/预算快照/)
+  assert.equal(boundedPlusTransport(url,init(),task).modelId,'qwen3.8-flash')
+  const overseas=overseasBody()
+  overseas.plusPreset.version=LEGACY_V2_PRESET_VERSION
+  assert.throws(()=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload({}),overseas),/预算快照/)
+})

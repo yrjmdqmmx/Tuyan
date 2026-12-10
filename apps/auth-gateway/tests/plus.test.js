@@ -23,7 +23,7 @@ test('Plus defaults off; live is admin-only, isolated and never simulated',()=>{
 });
 test('prepared model configuration cannot change the approved one-cent credit conversion',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'plus-conversion-')),path=join(dir,'synthetic.json');
- const env={PLUS_ENABLED:'true',PLUS_EXECUTION_MODE:'managed',PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_BAILIAN_API_KEY:'fixture-only',PLUS_PRICING_FILE:path};
+ const env={PLUS_ENABLED:'true',PLUS_EXECUTION_MODE:'managed',PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_BAILIAN_API_KEY:'fixture-only',PLUS_ARK_API_KEY:'fixture-ark',PLUS_PRICING_FILE:path};
  try{
   await writeFile(path,JSON.stringify(fixturePlusPricing));assert.throws(()=>loadPlusConfig(env),/CONVERSION_MISMATCH/);
   await writeFile(path,JSON.stringify({...fixturePlusPricing,creditCostMicros:10000}));assert.equal(loadPlusConfig(env).pricing.creditCostMicros,10000);

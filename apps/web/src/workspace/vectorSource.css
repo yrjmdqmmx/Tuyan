@@ -1,0 +1,7 @@
+/* Engine badge and source actions of vector results (lazy). */
+.tw-vector-source{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.tw-engine-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--tuyan-radius-pill);background:var(--tuyan-sage-wash);color:var(--tuyan-sage-active);font-size:var(--tuyan-text-xs);font-weight:600;white-space:nowrap}
+.tw-vector-source>button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 8px;border-radius:7px;color:var(--tuyan-ink-soft);font-size:var(--tuyan-text-xs)}
+.tw-vector-source>button:hover{background:var(--tuyan-paper-soft);color:var(--tuyan-ink)}
+.tw-vector-source>button:focus-visible{outline:2px solid var(--tuyan-sage);outline-offset:1px}
+@media(max-width:1023px){.tw-vector-source>button>span{display:none}}

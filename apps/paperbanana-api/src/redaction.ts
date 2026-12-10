@@ -155,7 +155,7 @@ export function redactEvidenceText(text: string, secrets: Array<string | undefin
 export function redactPublicValue(value: any, key = '', artifact = false, secrets: Array<string | undefined> = []): any {
   if (isSensitiveKey(key) || (!artifact && ['code','state'].includes(key.toLowerCase()))) return '[REDACTED]'
   if (typeof value === 'string') {
-    if (artifact && key === 'url') return redactMediaUrl(value, secrets)
+    if (artifact && (key === 'url' || key === 'thumbUrl')) return redactMediaUrl(value, secrets)
     return artifact ? redactEvidenceText(value, secrets) : redactSecretText(value, secrets)
   }
   if (Array.isArray(value)) return value.map(entry => redactPublicValue(entry, '', artifact, secrets))

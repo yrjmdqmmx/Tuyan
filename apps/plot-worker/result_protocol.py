@@ -10,6 +10,9 @@ import time
 
 HEADER = struct.Struct("!4sIII")
 MAGIC = b"PLT1"
+EXTENDED_MAGIC = b"PLT2"
+EXTRA_HEADER = struct.Struct("!II")
+DOCUMENT_SIGNATURES = {"pdf": b"%PDF-", "eps": b"%!PS-Adobe-"}
 MAX_METADATA = 1024 * 1024
 MAX_PNG = 32 * 1024 * 1024
 MAX_SVG = 16 * 1024 * 1024
@@ -25,11 +28,17 @@ def _check_sizes(metadata, png, svg):
         raise ValueError("render output exceeds frame limit")
 
 
-def write_frame(fd, metadata, png=b"", svg=b""):
+def write_frame(fd, metadata, png=b"", svg=b"", documents=None):
     encoded = json.dumps(metadata, allow_nan=False, separators=(",", ":")).encode("utf-8")
     sizes = len(encoded), len(png), len(svg)
     _check_sizes(*sizes)
-    for part in (HEADER.pack(MAGIC, *sizes), encoded, png, svg):
+    documents = documents or {}
+    extra = [documents.get(fmt, b"") for fmt in DOCUMENT_SIGNATURES]
+    extended = bool(documents)
+    extra_header = EXTRA_HEADER.pack(*(len(data) for data in extra)) if extended else b""
+    if sum(sizes) + HEADER.size + len(extra_header) + sum(map(len, extra)) > MAX_FRAME:
+        raise ValueError("render output exceeds frame limit")
+    for part in (HEADER.pack(EXTENDED_MAGIC if extended else MAGIC, *sizes), extra_header, encoded, png, svg, *extra):
         remaining = memoryview(part)
         while remaining:
             remaining = remaining[os.write(fd, remaining):]
@@ -73,7 +82,7 @@ def _metadata(raw, png_size, svg_size, vector_output):
     return meta
 
 
-def read_result(fd, deadline, vector_output):
+def read_result(fd, deadline, vector_output, documents=()):
     """The parent reads only bytes. Validate each length before reading its body."""
     os.set_blocking(fd, False)
     with selectors.DefaultSelector() as selector:
@@ -97,11 +106,18 @@ def read_result(fd, deadline, vector_output):
             return data
 
         magic, meta_size, png_size, svg_size = HEADER.unpack(exact(HEADER.size, header=True))
-        if magic != MAGIC:
+        if magic not in (MAGIC, EXTENDED_MAGIC) or magic == EXTENDED_MAGIC and not documents:
             raise ValueError("invalid result header")
         _check_sizes(meta_size, png_size, svg_size)
+        extras = EXTRA_HEADER.unpack(exact(EXTRA_HEADER.size)) if magic == EXTENDED_MAGIC else (0, 0)
+        if sum(extras) + HEADER.size + EXTRA_HEADER.size + meta_size + png_size + svg_size > MAX_FRAME and magic == EXTENDED_MAGIC:
+            raise ValueError("render output exceeds frame limit")
         meta = _metadata(exact(meta_size), png_size, svg_size, vector_output)
         png, svg = exact(png_size), exact(svg_size)
+        expected = set(documents) if meta["ok"] else set()
+        if {fmt for fmt, size in zip(DOCUMENT_SIGNATURES, extras) if size} != expected:
+            raise ValueError("unexpected document formats")
+        files = {fmt: exact(size) for fmt, size in zip(DOCUMENT_SIGNATURES, extras) if size}
         if chunk(1):
             raise ValueError("trailing result bytes")
 
@@ -119,4 +135,8 @@ def read_result(fd, deadline, vector_output):
             raise ValueError("render output digest mismatch")
         result["svg_base64"] = base64.b64encode(svg).decode("ascii")
         result["render_validation"] = validation
+    for fmt, data in files.items():
+        if not data.startswith(DOCUMENT_SIGNATURES[fmt]):
+            raise ValueError("invalid document signature")
+        result[fmt + "_base64"] = base64.b64encode(data).decode("ascii")
     return result

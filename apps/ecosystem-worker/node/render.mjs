@@ -23,5 +23,13 @@ if (chart === 'sankey') {
 }
 const svg = renderChart(component,props,{format:'svg'});
 if (!svg.includes('<svg') || !svg.includes('</svg>')) throw new Error('Renderer returned no SVG');
-fs.writeFileSync('output.svg',svg);
+// The input here is Semiotic's server-generated markup. Add attributes in
+// place so chart transforms, clipping and painter order are preserved.
+const layered = svg.replace(/<(g|path|rect|circle|ellipse|line|polyline|polygon|text)(?=[\s/>])([^<>]*?)>/g, (tag,name,attrs) => {
+  if (tag.includes('data-tuyan-layer=')) return tag;
+  const hint=/\bclass="([^"]*)"/.exec(attrs)?.[1] || '';
+  const role=/axis|tick|grid/i.test(hint) ? 'axes' : name==='text' ? 'labels' : /legend|annotation/i.test(hint) ? 'annotations' : /background/i.test(hint) ? 'background' : name==='g' ? '' : 'data';
+  return role ? tag.replace('<'+name, '<'+name+' data-tuyan-layer="'+role+'"') : tag;
+});
+fs.writeFileSync('output.svg',layered);
 fs.writeFileSync('result.json',JSON.stringify({format:'svg',engineVersion:require('semiotic/package.json').version,summary:{chart,rows:data.length,renderedRows:rows.length,omittedRows:data.length-rows.length,columns:Object.keys(data[0]),x:o.x,y:o.y,group:o.group??null,renderer:'semiotic/server.renderChart'}}));

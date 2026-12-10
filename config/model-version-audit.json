@@ -26668,6 +26668,32 @@
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "doubao-seed-2-1-lite-260915",
+      "displayName": "Doubao Seed 2.1 Lite (260915)",
+      "kind": "unconfirmed",
+      "versionId": "doubao-seed-2-1-lite-260915",
+      "checkedAt": "2026-12-09",
+      "sourceUrls": [
+        "https://console.volcengine.com/ark/region%3Acn-beijing/docs/model-list"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "方舟官方目录列出此模型 ID，权重快照的固定性待确认。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "doubao-seedream-5-5-261028",
+      "displayName": "Doubao Seedream 5.5 (261028)",
+      "kind": "unconfirmed",
+      "versionId": "doubao-seedream-5-5-261028",
+      "checkedAt": "2026-12-09",
+      "sourceUrls": [
+        "https://console.volcengine.com/ark/region%3Acn-beijing/docs/model-list"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "方舟官方目录列出此模型 ID，权重快照的固定性待确认。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

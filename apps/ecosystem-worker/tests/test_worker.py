@@ -198,6 +198,8 @@ async def test_disconnect_kills_child(tmp_path):
 @pytest.mark.asyncio
 async def test_busy_and_temp_cleanup(tmp_path, monkeypatch):
     monkeypatch.setattr(worker.tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(worker, "slots", asyncio.Semaphore(1))
+    monkeypatch.setattr(worker, "QUEUE_TIMEOUT", 0.01)
     entered = asyncio.Event()
     release = asyncio.Event()
 
@@ -272,3 +274,40 @@ async def test_uploaded_mesh_decoded_once_before_renderer(client, monkeypatch):
     response = await client.post("/render", json=payload)
     assert response.status_code == 503
     assert len(decoded) == 1
+
+
+@pytest.mark.asyncio
+async def test_two_slots_wake_queued_request(monkeypatch):
+    monkeypatch.setattr(worker, "slots", asyncio.Semaphore(2))
+    monkeypatch.setattr(worker, "QUEUE_TIMEOUT", 0.5)
+    entered = asyncio.Event()
+
+    async def waiter():
+        async with worker.render_slot():
+            entered.set()
+
+    async with worker.render_slot():
+        async with worker.render_slot():
+            task = asyncio.create_task(waiter())
+            await asyncio.sleep(0)
+            assert not entered.is_set()
+        await asyncio.wait_for(entered.wait(), timeout=0.3)
+        await task
+
+
+def test_children_get_independent_copies_of_the_font_index(tmp_path, monkeypatch):
+    cache = tmp_path / "font-cache"
+    cache.mkdir()
+    index = cache / "fontlist-v1.json"
+    index.write_text('{"version":1}')
+    monkeypatch.setattr(worker, "FONT_CACHE", cache)
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    first_index = Path(worker.child_env(first)["MPLCONFIGDIR"]) / index.name
+    second_index = Path(worker.child_env(second)["MPLCONFIGDIR"]) / index.name
+    assert first_index.read_bytes() == second_index.read_bytes() == index.read_bytes()
+    first_index.write_text("updated")
+    assert second_index.read_bytes() == index.read_bytes()
+    assert first_index.read_bytes() != index.read_bytes()

@@ -225,3 +225,15 @@ test('business envelopes never poison or heal probe-derived readiness', async ()
   await client.call({ action: 'createJob' });
   assert.deepEqual(client.cachedStatus(), unhealthySnapshot);
 });
+
+test('export forwards only the server asserted guest identity and the scoped body-parser marker', async () => {
+  let headers;
+  const client = createBackendClient({mode:'node',url:'http://core/paperbanana-api',timeoutMs:1000,gatewayToken:'fixture',
+    fetchImpl:async (_url,init) => {headers=init.headers;return jsonResponse({code:0});}});
+  await client.call({action:'exportFigure'}, {}, {guestOwner:'guest:fixture'});
+  assert.equal(headers['x-paperbanana-guest-owner'],'guest:fixture');
+  assert.equal(headers['x-tuyan-figure-export'],'1');
+  await client.call({action:'health'}, {}, {guestOwner:'guest:fixture'});
+  assert.equal(headers['x-tuyan-figure-export'],undefined);
+  assert.equal(headers['x-paperbanana-guest-owner'],undefined);
+});

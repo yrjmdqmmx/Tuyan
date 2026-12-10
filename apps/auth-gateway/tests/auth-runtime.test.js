@@ -18,6 +18,9 @@ function fakeDatabase() {
       async createIndex() {},
       async deleteMany(query) { operations.push(['account.deleteMany', query]); },
     },
+    workspaceExecutions: { async createIndex() {} },
+    workspaceTaskDeletions: { async createIndex() {} },
+    workspaceResults: { async createIndex() {} },
     sessionReadRateLimit: { async createIndex() {} },
     accountDeletionOperations: { async createIndex() {} },
     accountVerificationTokens: { async createIndex() {} },
@@ -62,11 +65,11 @@ test('auth runtime connects only when constructed and exposes readiness and grac
     }
     async close() { events.push('close'); }
   }
-  let betterConfig;
+  let betterConfig, sessionReads = 0;
   const fakeAuth = {
     handler: async () => Response.json({ ok: true }),
     api: {
-      async getSession() { return { user: { id: 'u1' } }; },
+      async getSession() { sessionReads++; return { user: { id: 'u1' } }; },
       async verifyPassword() { return { status: true }; },
       async signOut() {
         return { headers: { getSetCookie: () => ['session=; Max-Age=0'] } };
@@ -99,6 +102,16 @@ test('auth runtime connects only when constructed and exposes readiness and grac
     'connect',
     'db:paperbanana_auth',
   ]);
+  const request = { headers: {} };
+  const [first, concurrent] = await Promise.all([runtime.optionalSession(request), runtime.optionalSession(request)]);
+  assert.deepEqual(first, concurrent);
+  await runtime.optionalSession(request);
+  assert.equal(sessionReads, 1);
+  await runtime.optionalSession({ headers: {} });
+  assert.equal(sessionReads, 2);
+  await runtime.clearSessionCookie(request, { append() {} });
+  await runtime.optionalSession(request);
+  assert.equal(sessionReads, 3);
   assert.equal(betterConfig.database.adapterDb, db);
   assert.equal(betterConfig.advanced.useSecureCookies, true);
   assert.equal(betterConfig.emailAndPassword.minPasswordLength, 8);

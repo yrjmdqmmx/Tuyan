@@ -20,7 +20,8 @@ export function normalizeWatchaAccess(data, nowSeconds=Math.floor(Date.now()/100
   return {access:'purchase_required',...(data.purchase?.url?{purchaseUrl:safePurchaseUrl(data.purchase.url)}:{})};
 }
 export function createPlusWatcha({config,fetchImpl=fetch,now=()=>Date.now()}){
-  return {async access(userId){
+  return {async access(userId,{planId='plus'}={}){
+    if(planId!=='plus')throw failure('PLUS_PAYMENT_NOT_CONFIGURED');
     if(!config.enabled||!['sandbox','live'].includes(config.environment)||!config.paymentConfigured)throw failure('PLUS_PAYMENT_NOT_CONFIGURED');
     let response,data;
     try{

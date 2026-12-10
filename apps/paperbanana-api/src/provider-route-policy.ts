@@ -14,7 +14,7 @@ export const DIRECT_ELIGIBLE_HOSTS: readonly string[] = [
 const targetHosts = new Set([
   'bedrock-runtime.us-east-1.amazonaws.com', 'bedrock-runtime.us-east-2.amazonaws.com', 'bedrock-runtime.us-west-2.amazonaws.com',
   'api.openai.com',
-  'api.anthropic.com',
+  'api.anthropic.com', 'zenmux.ai',
   'api.x.ai',
   'external.api.recraft.ai',
   'api.bfl.ai', 'api.eu.bfl.ai', 'api.us.bfl.ai',
@@ -29,5 +29,5 @@ const targetHosts = new Set([
 export function isOfficialEgressHost(hostname: string): boolean {
   // Azure resource names vary. Classify them for REQUIRED proxy routing only;
   // the proxy still requires an operator-added exact resource hostname ACL. No wildcard egress grant.
-  return targetHosts.has(hostname) || /^[a-z0-9][a-z0-9-]{1,62}\.(?:openai\.azure\.com|services\.ai\.azure\.com)$/.test(hostname) || /^api\.[a-z0-9.-]+\.bfl\.ai$/.test(hostname)
+  return targetHosts.has(hostname) || /^(?:[a-z0-9-]+\.)*fal\.media$/.test(hostname) || /^[a-z0-9][a-z0-9-]{1,62}\.(?:openai\.azure\.com|services\.ai\.azure\.com)$/.test(hostname) || /^api\.[a-z0-9.-]+\.bfl\.ai$/.test(hostname)
 }

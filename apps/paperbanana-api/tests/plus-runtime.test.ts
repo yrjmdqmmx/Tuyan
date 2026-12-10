@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createRefineRuntime} from './helpers/native-asset-fixture.js'
-import {fixturePlusPricing,fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs'
+import {fixtureOverseasPricing,fixturePlusPricing,fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs'
 import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs'
 import {createProviderWorkflow} from '../src/provider-workflow.js'
 import {plusBailianUsage} from '../../../packages/api/src/plus-usage.mjs'
@@ -9,16 +9,34 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
  const r:any=await createRefineRuntime({tokenDance:true});let sequence=0
  try{
   const workflow=createProviderWorkflow({db:r.db,service:r.tokenDanceService,plusEnabled:true});await workflow.ensureIndexes();r.legacy.configureProviderWorkflow(workflow)
+  const paidTasks=new Map<string,any>()
+  let interruptPoll=true
   r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
    const u=String(url);
    if(u.startsWith(r.baseUrl+'/objects/')){const o=r.objects.get(decodeURIComponent(u.slice((r.baseUrl+'/objects/').length)));return new Response(o?new Uint8Array(o.bytes):'',{status:o?200:404,headers:{'Content-Type':o?.mimeType||'image/png'}})}
+   if(u==='https://fixture.invalid/managed.png'){assert.equal(init.method,'GET');assert.equal(init.headers?.Authorization,undefined);return new Response(r.image,{headers:{'Content-Type':'image/png'}})}
    if(u==='https://generated.invalid/plus.png')return new Response(r.image,{headers:{'Content-Type':'image/png'}});
-   assert.equal(new URL(u).origin,'https://dashscope.aliyuncs.com');
+   if(u==='https://api.runware.ai/v1'){
+    const [task]=JSON.parse(init.body)
+    if(task.taskType==='imageInference'){
+      assert.equal(paidTasks.has(task.taskUUID),false)
+      paidTasks.set(task.taskUUID,task)
+      return Response.json({data:[{taskUUID:task.taskUUID,status:'processing'}]})
+    }
+    assert.equal(task.taskType,'getResponse')
+    assert.ok(paidTasks.has(task.taskUUID))
+    if(interruptPoll){interruptPoll=false;return new Response(null,{status:503})}
+    return Response.json({data:[{taskUUID:task.taskUUID,imageURL:'https://fixture.invalid/managed.png',imageUUID:'fixture-image',cost:'0.000012345'}]})
+   }
+   assert.ok(['https://zenmux.ai','https://dashscope.aliyuncs.com','https://ark.cn-beijing.volces.com'].includes(new URL(u).origin));
+   if(u.endsWith('/images/generations')){const wire=JSON.parse(init.body);assert.equal(wire.response_format,'b64_json');assert.match(wire.size,/^\d+x\d+$/);return Response.json({id:'fixture-'+(++sequence),data:[{b64_json:r.image.toString('base64'),size:wire.size}],usage:{generated_images:1,total_tokens:20,output_tokens:20}});}
    r.providerCalls.push({url:u,options:init});
    if(u.endsWith('/multimodal-generation/generation')){const p=JSON.parse(init.body).parameters;assert.equal(p.n,1);assert.equal(p.watermark,false);return Response.json({request_id:'fixture-'+(++sequence),output:{choices:[{message:{content:[{image:'https://generated.invalid/plus.png'}]}}]},usage:{input_image_count:0,output_image_count:1,input_image_type:'qima_input_1k',output_image_type:'qima_output_1k'}});}
    const wire=JSON.parse(init.body),system=JSON.stringify(wire.instructions||wire.messages?.filter((m:any)=>m.role==='system')||'');
    const user=typeof wire.input==='string'?wire.input:[...(Array.isArray(wire.input)?wire.input:[]),...(wire.messages||[])].filter((m:any)=>m.role==='user').flatMap((m:any)=>typeof m.content==='string'?[m.content]:m.content.filter((p:any)=>['text','input_text'].includes(p.type)).map((p:any)=>p.text)).join('\n');
-   assert.equal(wire.enable_thinking,true);assert.ok(wire.thinking_budget>0);assert.ok(wire.max_tokens<=16384);
+   if(u.includes('volces.com')){assert.equal(wire.reasoning_effort,'low');assert.ok(wire.max_completion_tokens<=8192)}
+   else if(u.includes('zenmux.ai')){assert.equal(wire.thinking_budget,undefined);assert.equal(wire.stream,false);assert.ok(wire.max_tokens>=2048)}
+   else {assert.equal(wire.enable_thinking,true);assert.ok(wire.thinking_budget>0);assert.ok(wire.max_tokens<=16384)}
    let content;
    if(system.includes('material-aware scientific figure planner'))content=JSON.stringify({status:'ready',missingInputs:[],plan:{drawing:'A labeled workflow from input to output. Synthetic fixture only.'}});
    else if(system.includes('Lead Visual Designer'))content=JSON.stringify({status:'ready',missingInputs:[],plan:{drawing:'Use a clear left-to-right layout, dark text and aligned boxes.'}});
@@ -28,17 +46,17 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     const c=JSON.parse(user);content=JSON.stringify({version:c.version,...(c.svgHash?{svgHash:c.svgHash,code:{status:'passed',findings:[]}}:{pngHash:c.pngHash}),numericReview:{applicable:false,reason:'Synthetic workflow contains no quantitative geometry',checks:[]},visual:{status:'passed',findings:[]},uncertainties:[],revised_description:'No changes needed.'});
    }else if(system.includes('visual observer assisting'))content=JSON.stringify({content:'Synthetic workflow',actual_text:['Input','Output'],layout:'left to right',connections:['Input to Output'],problems:[],suggestions:[],uncertainties:[]});
    else throw Error('Unexpected mocked stage '+system.slice(0,100));
-   assert.equal(wire.stream_options.include_usage,true);
-   const receipt={id:'fixture-'+(++sequence),usage:{prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:200}};
-   if(streaming)return new Response([
+   if(wire.stream)assert.equal(wire.stream_options.include_usage,true);
+   const receipt={id:'fixture-'+(++sequence),usage:{...(u.includes('zenmux.ai')?{cost:'0.000000123'}:{}),prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:200}};
+   if(streaming && wire.stream)return new Response([
     {id:receipt.id,choices:[{index:0,delta:{reasoning_content:'not visible'}}]},
     {id:receipt.id,choices:[{index:0,delta:{content},finish_reason:'stop'}]},
     {...receipt,choices:[]}, {...receipt,choices:[]},
    ].map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
    return Response.json({...receipt,choices:[{finish_reason:'stop',message:{content}}]});
   });
-  for(const variant of ['svg','png','png-edit']){
-   const path=variant==='svg'?'svg':'png',kind=variant==='png-edit'?'edit':'generate';
+  for(const variant of ['svg','png','png-edit','qwen4','wan','qima',...(streaming?[]:['pro','pro-edit'])]){
+   const path=variant==='svg'?'svg':'png',kind=variant.endsWith('-edit')?'edit':'generate';
    const operationKey='runtime-'+variant,workspace=fixturePlusWorkspace(path);workspace.runId=operationKey;workspace.request.retrievalSetting='none'
    if(kind==='edit'){
     const prepared=await r.post({action:'prepareMaterialUpload',files:[{filename:'synthetic-source.png',size:r.image.length}]});assert.equal(prepared.data.code,0);const upload=prepared.data.uploads[0];
@@ -46,11 +64,33 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     const finalized=await r.post({action:'finalizeMaterialUpload',materialId:upload.id});assert.equal(finalized.data.code,0);
     Object.assign(workspace.request,{action:'refineImage',editInstruction:'Keep the Input and Output labels; change their color to navy.',sourceImageUpload:{materialId:upload.id}});
    }
-   const request=plusModelRequest(workspace,{path,kind,mode:'fast',candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKey:'fixture-not-a-key',operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:fixturePlusPricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
+   const overseas=variant.startsWith('pro')
+   const pricing=overseas?fixtureOverseasPricing():fixturePlusPricing
+   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
    const response=await r.invoke({...request,userId:'refine-owner'});assert.equal(response.code,0,JSON.stringify(response));await r.legacy.drainJobAdmission()
+   if(variant==='pro'){
+    const failed=(await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'})).job
+    assert.equal(failed.recovery.canResume,true,JSON.stringify(failed.recovery))
+    assert.equal(failed.plusUsage.complete,false)
+    assert.equal(paidTasks.size,1)
+    await workflow.resume(response.jobId,'refine-owner',r.legacy.resumeTokenDanceJob)
+    await r.legacy.drainJobAdmission()
+    assert.equal(paidTasks.size,1,'resuming must only poll the original Runware UUID')
+   }
    const result=await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'}),job=result.job
    assert.equal(job.status,'succeeded',JSON.stringify({error:job.error,progress:job.candidateProgress,usage:job.plusUsage}));assert.ok(job.resultImages.length);assert.equal(job.plusUsage.complete,true);assert.equal(job.plusUsage.operationKey,operationKey)
    if(kind==='edit'){assert.equal(job.candidateProgress[0].review.status,'passed',JSON.stringify(job.stages));assert.ok(job.plusUsage.calls.length>=5)}
+   if(variant==='qwen4')assert.ok(job.plusUsage.calls.some((c:any)=>c.model==='qwen4-max'));
+   if(overseas){
+    assert.equal(job.plusUsage.contractVersion,3)
+    const images=job.plusUsage.calls.filter((c:any)=>c.provider==='runware')
+    assert.ok(images.length>0)
+    for(const image of images){
+      assert.equal(image.modelId,request.imageModelName);assert.equal(image.reportedCost.costNanoUsd,12345)
+      assert.equal(image.imageUUID,'fixture-image');assert.equal(Boolean(paidTasks.get(image.requestId)?.inputs?.referenceImages?.length),kind==='edit')
+    }
+    assert.ok(job.plusUsage.calls.some((c:any)=>c.provider==='zenmux'&&c.reportedCost.costNanoUsd===123))
+   }else if(path==='png')assert.ok(job.plusUsage.calls.some((c:any)=>c.model===request.imageModelName));
    assert.ok(job.plusUsage.calls.length>=3);assert.ok(job.plusUsage.calls.every((c:any)=>plusBailianUsage(c).state==='confirmed'))
    const recovered=await r.invoke({action:'getPlusOperation',operationKey,userId:'refine-owner'});assert.equal(recovered.job.id,response.jobId)
   }

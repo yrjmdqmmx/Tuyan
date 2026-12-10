@@ -118,6 +118,11 @@ _PLOT_WORKER_TOKEN: Optional[str] = load_worker_token()
 
 
 class RenderRequest(BaseModel):
+    dpi: Optional[int] = Field(None, ge=100, le=600)
+    width_mm: Optional[float] = Field(None, gt=0, le=2000)
+    height_mm: Optional[float] = Field(None, gt=0, le=2000)
+    transparent: Optional[bool] = None
+    export_formats: Optional[list[str]] = None
     code: str = Field(..., description="Python/matplotlib source to render.")
     token: Optional[str] = Field(None, description="Auth token (alt to header).")
     vector_output: bool = Field(False, description="Return PNG and editable vector SVG from the same scene.")
@@ -162,4 +167,5 @@ async def render(
         return JSONResponse(status_code=503, headers={"Retry-After": "1"},
                             content={"ok": False, "error": "render capacity exceeded"})
     return await admission.run(partial(run_render, req.code, timeout_s=WALL_CLOCK_TIMEOUT_S,
-                                       vector_output=req.vector_output))
+                                       vector_output=req.vector_output, **{k: getattr(req, k) for k in
+                                       ("dpi","width_mm","height_mm","transparent","export_formats") if getattr(req,k) is not None}))

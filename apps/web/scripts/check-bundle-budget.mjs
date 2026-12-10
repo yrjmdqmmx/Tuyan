@@ -34,6 +34,12 @@ export const BUDGET = Object.freeze({
   // ~111 kB off leaderboard CSS); lower them whenever a later batch shrinks
   // the path.
   //
+  // JS limits: ~4% above Phase 1A (2026-12-09). Journal rules, the executor,
+  // the model catalog, model audit, thinking settings, reference upload policy
+  // and TokenDance recovery left the first screen: workspace JS 1743.55 ->
+  // 750.00 kB (gzip 515.30 -> 250.34 kB); leaderboard JS 963.78 kB (gzip
+  // 276.50 kB) through the shared WorkspaceRoot.
+  //
   // The leaderboard screen is WorkspaceRoot plus the lazy WorkspaceLeaderboard
   // chunk, whose static closure holds the ranking itself (BenchmarkPage,
   // Pareto, filters, methodology) and the session provider. If
@@ -43,13 +49,13 @@ export const BUDGET = Object.freeze({
     workspace: Object.freeze({
       html: 'index.html',
       chunks: ['WorkspaceRoot', 'WorkspaceHost'],
-      js: { raw: 1794 * kB, gzip: 530 * kB },
+      js: { raw: 780 * kB, gzip: 260 * kB },
       css: { raw: 129 * kB, gzip: 28.3 * kB },
     }),
     leaderboard: Object.freeze({
       html: 'leaderboard/index.html',
       chunks: ['WorkspaceRoot', 'WorkspaceLeaderboard'],
-      js: { raw: 1123 * kB, gzip: 327 * kB },
+      js: { raw: 1002 * kB, gzip: 287 * kB },
       css: { raw: 199 * kB, gzip: 39.7 * kB },
     }),
   }),

@@ -148,6 +148,7 @@ _SPAWN_ENV_LOCK = threading.Lock()
 # cannot reach os via a fresh import.
 # ---------------------------------------------------------------------------
 _ALLOWED_TOP_LEVEL = {
+    "seaborn", "scipy", "statsmodels",
     "matplotlib",
     "mpl_toolkits",   # matplotlib 3d / axes_grid helpers
     "numpy",
@@ -229,6 +230,28 @@ _DENIED_MODULES = {
 }
 
 
+# Public statistical functions available to generated plots. Resolve lazily:
+# an ordinary matplotlib plot does not import the optional statistical stack.
+_STATISTICAL_API = {
+    "seaborn": "axes_style barplot boxplot boxenplot catplot color_palette countplot despine displot ecdfplot heatmap histplot jointplot kdeplot lineplot lmplot pairplot pointplot regplot relplot scatterplot set_context set_palette set_style set_theme stripplot swarmplot violinplot",
+    "scipy": "stats cluster interpolate signal",
+    "scipy.stats": "norm t f chi2 uniform binom poisson beta gamma lognorm expon rankdata sem zscore gaussian_kde describe bootstrap pearsonr spearmanr kendalltau linregress ttest_ind ttest_rel ttest_1samp mannwhitneyu wilcoxon kruskal f_oneway shapiro chi2_contingency fisher_exact probplot",
+    "scipy.cluster": "hierarchy vq",
+    "scipy.cluster.hierarchy": "linkage dendrogram fcluster leaves_list",
+    "scipy.cluster.vq": "kmeans kmeans2 vq whiten",
+    "scipy.interpolate": "interp1d griddata CubicSpline PchipInterpolator make_interp_spline",
+    "scipy.signal": "find_peaks savgol_filter correlate",
+    "statsmodels": "api formula stats",
+    "statsmodels.api": "OLS WLS GLS GLM Logit add_constant",
+    "statsmodels.formula": "api",
+    "statsmodels.formula.api": "ols wls gls glm logit",
+    "statsmodels.stats": "api multicomp anova",
+    "statsmodels.stats.api": "anova_lm multipletests pairwise_tukeyhsd DescrStatsW",
+    "statsmodels.stats.multicomp": "pairwise_tukeyhsd MultiComparison",
+    "statsmodels.stats.anova": "anova_lm AnovaRM",
+}
+
+
 def _build_guarded_import():
     """Return a restricted __import__ used inside the child's exec globals.
 
@@ -241,8 +264,32 @@ def _build_guarded_import():
     """
     real_import = __import__  # the genuine builtin, captured in the child
 
+    from importlib import import_module
+    from types import ModuleType
+
+    views = {}
+
+    def view(name):
+        if name not in views:
+            module = ModuleType(name)
+            allowed = _STATISTICAL_API[name].split()
+
+            def attribute(key):
+                if key not in allowed:
+                    raise AttributeError(f"unsupported statistical attribute '{key}'")
+                child = name + "." + key
+                return view(child) if child in _STATISTICAL_API else getattr(import_module(name), key)
+
+            module.__getattr__ = attribute
+            views[name] = module
+        return views[name]
+
     def guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
         top = name.split(".", 1)[0]
+        if top in ("seaborn", "scipy", "statsmodels"):
+            if level or name not in _STATISTICAL_API or any(key not in _STATISTICAL_API[name].split() for key in (fromlist or ())):
+                raise ImportError(f"unsupported statistical import from '{name}'")
+            return view(name if fromlist else top)
         if top in _DENIED_MODULES or name in _DENIED_MODULES:
             raise ImportError(f"import of '{name}' is not permitted in the sandbox")
         if top not in _ALLOWED_TOP_LEVEL:
@@ -364,7 +411,8 @@ def _sanitize_error(name: str, detail: str) -> str:
         return name
 
 
-def _render(code_text: str, vector_output: bool):
+def _render(code_text: str, vector_output: bool, options=None):
+    options = options or {}
     _apply_resource_limits()
 
     # Force headless backend BEFORE pyplot is configured for display.
@@ -405,6 +453,16 @@ def _render(code_text: str, vector_output: bool):
 
     buf = io.BytesIO()
     fig = plt.gcf()
+    dpi = options.get("dpi", RENDER_DPI)
+    width, height = options.get("width_mm"), options.get("height_mm")
+    if width or height:
+        w, h = fig.get_size_inches()
+        fig.set_size_inches((width or height * w/h)/25.4, (height or width * h/w)/25.4)
+    canvas_width, canvas_height = fig.get_size_inches()
+    if options and (any(n <= 0 or n * dpi > 8192 for n in (canvas_width, canvas_height))
+                    or canvas_width * canvas_height * dpi**2 > 24_000_000):
+        raise ValueError("Requested physical canvas exceeds pixel limit")
+    transparent = options.get("transparent", False)
     # Typed plots export both formats from this exact scene. Freeze layout
     # after Agg's measurement so a different backend cannot reflow labels.
     if vector_output:
@@ -417,13 +475,13 @@ def _render(code_text: str, vector_output: bool):
         fig.canvas.draw()
         fig.set_layout_engine("none")
     target = getattr(fig, "_tuyan_target_pixels", None)
-    if target is not None:
+    if target is not None and not (width or height or "dpi" in options):
         if type(target) is not int or target not in (1024, 1536, 2048, 3072, 4096):
             raise ValueError("Unsupported Tuyan plot resolution")
         dpi = target / max(fig.get_size_inches())
-        fig.savefig(buf, format="png", dpi=dpi)
+        fig.savefig(buf, format="png", dpi=dpi, transparent=transparent)
     else:
-        plt.savefig(buf, format="png", bbox_inches="tight", dpi=RENDER_DPI)
+        fig.savefig(buf, format="png", bbox_inches=None if options else "tight", dpi=dpi, transparent=transparent)
     metadata = {"ok": True}
     svg_bytes = b""
     if vector_output:
@@ -431,13 +489,31 @@ def _render(code_text: str, vector_output: bool):
         import hashlib
         import xml.etree.ElementTree as ET
         svg_buf = io.BytesIO()
-        fig.savefig(svg_buf, format="svg", metadata={"Date": None})
+        fig.savefig(svg_buf, format="svg", transparent=transparent, metadata={"Date": None})
         svg_bytes = svg_buf.getvalue()
         tree = ET.fromstring(svg_bytes)
         # Strip Matplotlib's RDF metadata and DTD by reserializing the tree.
         for child in list(tree):
             if child.tag.split("}")[-1] == "metadata":
                 tree.remove(child)
+        tree.set("data-tuyan-layer", "panel")
+        def annotate(element, inherited=""):
+            identifier = element.get("id", "")
+            role = inherited
+            if identifier.startswith("legend_"):
+                role = "legend"
+            elif inherited not in ("axes", "legend"):
+                if identifier.startswith(("matplotlib.axis", "xtick_", "ytick_")):
+                    role = "axes"
+                elif identifier.startswith("text_"):
+                    role = "annotations"
+                elif identifier.startswith(("line2d_", "PathCollection_", "PolyCollection_", "QuadMesh_", "patch_")):
+                    role = "background" if identifier in ("patch_1", "patch_2") else "data"
+            if role != inherited:
+                element.set("data-tuyan-layer", role)
+            for child in element:
+                annotate(child, role)
+        annotate(tree)
         ET.register_namespace("", "http://www.w3.org/2000/svg")
         ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
         svg_bytes = ET.tostring(tree, encoding="utf-8")
@@ -458,30 +534,43 @@ def _render(code_text: str, vector_output: bool):
             "pngHash": hashlib.sha256(buf.getbuffer()).hexdigest(),
             "svgHash": hashlib.sha256(svg_bytes).hexdigest(),
         }
+    documents = {}
+    for fmt in options.get("export_formats", []):
+        if fmt in ("pdf", "eps"):
+            stream = io.BytesIO()
+            fig.savefig(stream, format=fmt, dpi=dpi, transparent=transparent)
+            documents[fmt] = stream.getvalue()
     plt.close("all")
-    return metadata, buf.getvalue(), svg_bytes
+    return metadata, buf.getvalue(), svg_bytes, documents
 
 
-def _child_render(code_text, writer, vector_output):
+def _child_render(code_text, writer, vector_output, options=None):
     with writer:
         try:
-            metadata, png, svg = _render(code_text, vector_output)
-            write_frame(writer.fileno(), metadata, png, svg)
+            write_frame(writer.fileno(), *_render(code_text, vector_output, options))
         except BaseException as error:
             detail = _sanitize_error(type(error).__name__, error)[:MAX_ERROR]
             write_frame(writer.fileno(), {"ok": False, "error": detail})
 
 
-def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_output: bool = False) -> Dict[str, Any]:
+def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_output: bool = False, **options) -> Dict[str, Any]:
     """Spawn a secret-free interpreter and accept one bounded byte frame."""
     if not isinstance(code_text, str) or not code_text.strip():
         return {"ok": False, "error": "empty code"}
 
+    formats = options.get("export_formats", [])
+    if (not isinstance(formats, list) or len(formats) > 4 or any(f not in ("png","svg","pdf","eps") for f in formats)
+            or len(formats) != len(set(formats))
+            or type(options.get("dpi", RENDER_DPI)) is not int or not 100 <= options.get("dpi", RENDER_DPI) <= 600
+            or type(options.get("transparent", False)) is not bool
+            or any(type(options[k]) not in (float,int) or not 0 < options[k] <= 2000 for k in ("width_mm","height_mm") if k in options)):
+        return {"ok": False, "error": "invalid render options"}
+    vector_output = vector_output or "svg" in formats
     ctx = mp.get_context("spawn")
     # On POSIX a simplex Pipe is os.pipe(). Spawn transfers only the write
     # descriptor to the child. Neither end uses Connection.send/recv.
     reader, writer = ctx.Pipe(duplex=False)
-    proc = ctx.Process(target=_child_render, args=(code_text, writer, vector_output), daemon=True)
+    proc = ctx.Process(target=_child_render, args=(code_text, writer, vector_output) + ((options,) if options else ()), daemon=True)
     with reader, writer:
         with _SPAWN_ENV_LOCK:
             saved_env = dict(os.environ)
@@ -498,7 +587,7 @@ def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_out
             writer.close()  # EOF now reflects the child's writer only.
             deadline = time.monotonic() + timeout_s
             try:
-                result = read_result(reader.fileno(), deadline, vector_output)
+                result = read_result(reader.fileno(), deadline, vector_output, set(formats) & {"pdf","eps"})
             except EOFError:
                 result = None  # A child killed by a signal may have written nothing.
             proc.join(max(0, deadline - time.monotonic()))

@@ -1,11 +1,13 @@
-/* Plus controls inside the task workspace: the composer's billing source and
-   the reservation dialog. Loaded with the workspace host (both can appear on
-   any task), so it stays small; buttons reuse the workspace family. */
-.tw-plus-source { display: flex; margin: 0 0 8px; }
-.tw-plus-source select { max-width: 160px; }
+/* Managed-task confirmation dialog. Loaded with PlusTaskConfirm only when a
+   managed task asks for confirmation; buttons reuse the workspace family. */
 .tw-plus-confirm { display: grid; gap: 14px; }
 .tw-plus-confirm-spec { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tw-plus-confirm-spec > li { padding: 3px 10px; border: 1px solid var(--tuyan-sage-soft); border-radius: var(--tuyan-radius-pill); background: var(--tuyan-sage-wash); color: var(--tuyan-sage); font-size: var(--tuyan-text-xs); font-weight: 550; line-height: 1.6; }
+.tw-plus-confirm-spec > li[data-kind="tier"] { border-color: var(--tuyan-accent-soft); background: var(--tuyan-accent-wash); color: var(--tuyan-accent-ink); font-weight: 650; }
+.tw-plus-confirm-models { display: grid; gap: 6px; margin: 0; }
+.tw-plus-confirm-models > div { display: grid; grid-template-columns: 3em minmax(0, 1fr); align-items: baseline; gap: 10px; }
+.tw-plus-confirm-models dt { color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-sm); }
+.tw-plus-confirm-models dd { min-width: 0; margin: 0; color: var(--tuyan-ink); font-weight: 600; overflow-wrap: anywhere; }
 .tw-plus-confirm-credits { display: block; padding: 16px 18px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-md); background: var(--tuyan-paper-soft); color: var(--tuyan-ink); font-size: var(--tuyan-text-2xl); font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .tw-plus-confirm > p { margin: 0; color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-sm); line-height: 1.7; }
 .tw-plus-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

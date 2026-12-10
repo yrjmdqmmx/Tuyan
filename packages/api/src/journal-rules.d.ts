@@ -14,7 +14,7 @@ export const JOURNAL_LEVELS:Record<string,string>;
 export const JOURNAL_STATUS:Record<string,string>;
 export const JOURNAL_SETTINGS_KEY:string;
 export function defaultJournalSelection(id:string):JournalSelection|null;
-export function journalFigureContent(figureTypeId?:string):'schematic'|'data'|null;
+export { journalFigureContent } from './journal-figure-content.js';
 export function journalSelectionForFigure(input:JournalSelection|null,figureTypeId?:string):JournalSelection|null;
 export function journalSnapshot(input:unknown):JournalSnapshot|null;
 export function journalError(message:string):never;

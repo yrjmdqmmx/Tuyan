@@ -1,6 +1,6 @@
 import {createPlusBudget} from './plus-budget.js'
 import { operationalMetrics } from './operational-metrics.js'
-import {plusThinking,plusPhase,type PlusPhase} from './plus-plan.js'
+import {plusThinking,plusPhase,resolvePlusPlan,type PlusPhase} from './plus-plan.js'
 import {sourceProtocolMismatch,assertSourceProtocolTask,type SourceProtocolSnapshot} from './source-provenance.js'
 import { normalizeUniversalRoute, universalCredential, UniversalApiError } from '../../../packages/api/src/universal-api.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -172,6 +172,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
   // them. Legacy direct run() callers retain their historical checkpoint path.
   async function prepare(task: Task) {
     if(task.body.plusBilling&&!plusEnabled)throw Object.assign(new Error('Plus 模型执行尚未启用'),{name:'PlusBudgetValidationError',localInputFailure:true,requestState:'not_sent'})
+    if(task.body.plusPreset)resolvePlusPlan(task.body,{allowLegacy:false})
     if (!isManaged(task) && (!task.body.userId || task.body.userId.startsWith('guest:'))) return
     task.admissionVersion = 1
     await saveSnapshot(task)
@@ -314,7 +315,8 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       if (!current?.stepId || !service.cipher) throw new Error('任务恢复服务未配置，不能安全提交该渠道任务。')
       if (JSON.stringify(value).length > 256000) throw new Error('渠道恢复元数据超限。')
       await acceptingData(current.task.body.userId)
-      const saved = await steps.updateOne({_id:current.stepId}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
+      const freshRunware=current.task.body.plusBilling&&value.provider==='runware'
+      const saved = await steps.updateOne({_id:current.stepId,...(freshRunware?{state:'running',pending:{$exists:false}}:{})}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
       if (!saved.matchedCount) throw new Error('渠道任务检查点已失效。')
     },
     async reconcileUser(userId: string) {
@@ -371,6 +373,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     async ensureIndexes() {
       if(plusEnabled)await plusBudget.indexes()
       for (const collection of [executions, steps, chunks]) await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      await executions.createIndex({ userId: 1, state: 1 })
       await steps.createIndex({ jobId: 1, state: 1 })
     },
     async remove(userId: string) { for (const collection of [executions, steps, chunks]) await collection.deleteMany({ userId }) },

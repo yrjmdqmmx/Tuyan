@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_DEFAULT, LOCAL_CONSUMPTION_TEST } from '../config.js';
 import useBackendRegistry from '../hooks/useBackendRegistry.js';
-import { browserCredentialKey, emptyLibrary } from './workspaceModels.js';
+import { browserCredentialKey, emptyLibrary } from './workspaceModelKeys.js';
 import {useTokenDance} from '../hooks/useTokenDance.js';
 import { tokenDanceLibraryAddition } from './tokenDanceLibrary.js';
-import { assertModelLibraryAdditions } from '../lib/modelAudit.js';
+import { importWithRetry } from '../lib/chunkRecovery.js';
+
+// Lifecycle audit (with the generated model catalog) is only needed to save.
+const loadModelAudit = () => importWithRetry(() => import('../lib/modelAudit.js'));
 
 export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   const catalog = useBackendRegistry(base, { refreshMs: 0, timeoutMs: 60000 });
@@ -34,6 +37,7 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
     if (lock.current || !ready) return false;
     lock.current = true; setBusy(true); setError('');
     try {
+      const { assertModelLibraryAdditions } = await loadModelAudit();
       assertModelLibraryAdditions(next, library.revision ? library : null, Date.now(), intent);
       const connections = next.connections.map(({ hasCredential, ...c }) => c);
       const body = { revision: library.revision, connections, models: next.models, intent };

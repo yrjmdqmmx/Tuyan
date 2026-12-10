@@ -7,12 +7,14 @@ import http from 'node:http'
 
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 
+import { streamJob } from './job-stream.js'
 import { historyPosition } from './job-history.js'
 import { redactLogValue } from './redaction.js'
 import { parseOpsQuery, OpsQueryError } from '../../../packages/api/src/ops-read-contract.mjs'
 
 export type JobReadPrincipal = { userId?: string; guestOwner?: string; isAdmin?: boolean }
 export type CoreContext = {
+  mcpPrincipal?: string
   jobReadPrincipal?: JobReadPrincipal
   request: { method: string }
   body: Record<string, unknown>
@@ -69,6 +71,7 @@ const corsHeaders = {
   'Access-Control-Max-Age': '86400',
 }
 
+const figureActions = new Set(['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'])
 const adminActions = new Set([
   ...ADMIN_OPERATIONS_ACTIONS,
   'adminJobs',
@@ -156,9 +159,31 @@ export function createApp({
   const app = express()
   app.disable('x-powered-by')
   const standardJsonParser = express.json({ limit: '1mb', strict: false })
+  const mcpParser = express.json({limit:'2mb'})
+  const exportParser = express.json({ limit: '20mb' })
   const scientificV2FreezeJsonParser = express.json({ limit: '8mb', strict: false })
   const imageLibraryJsonParser = express.json({ limit: '14mb', strict: false })
   app.use((request, response, next) => {
+    if (request.method === 'POST' && request.path === '/paperbanana-api' && request.get('x-tuyan-figure-export') === '1') {
+      response.set('Cache-Control', 'no-store')
+      if (!tokensMatch(request.get('x-paperbanana-gateway-token') || '', config.gatewayToken)) return response.sendStatus(401)
+      if (!safeLegacyHeader(request.get('x-paperbanana-auth-user-id'),200) && !safeLegacyHeader(request.get('x-paperbanana-guest-owner'),200)?.startsWith('guest:')) return response.status(403).json({code:403,error:'Job access denied'})
+      return exportParser(request, response, error => {
+        if (error) return next(error)
+        if (!figureActions.has(request.body?.action)) return response.sendStatus(400)
+        next()
+      })
+    }
+    if (request.method === 'POST' && request.path === '/paperbanana-api' && request.get('x-paperbanana-mcp-principal')) {
+      response.set('Cache-Control','no-store')
+      if (!tokensMatch(request.get('x-paperbanana-gateway-token') || '',config.gatewayToken)) return response.sendStatus(401)
+      if (!/^[a-f0-9]{64}$/.test(request.get('x-paperbanana-mcp-principal')!)) return response.sendStatus(403)
+      return mcpParser(request,response,error=>{
+        if (error) return next(error)
+        if (request.body?.action !== 'mcpExecuteTool') return response.sendStatus(400)
+        next()
+      })
+    }
     const declaredScientificOperation = request.get(scientificV2AdminOperationHeader)
     const protectedFreezeTransport = request.method === 'POST'
       && request.path === '/paperbanana-api'
@@ -237,7 +262,7 @@ export function createApp({
     })
   }
 
-  async function invokeLegacy(request: Request, response: Response) {
+  async function invokeLegacy(request: Request, response: Response, streamId?: string) {
     const token = request.get('x-paperbanana-gateway-token') || ''
     const gatewayTransport = tokensMatch(token, config.gatewayToken)
     const discoveryTransport = Boolean(config.benchmarkDiscoveryToken && tokensMatch(token, config.benchmarkDiscoveryToken))
@@ -245,7 +270,7 @@ export function createApp({
       return response.status(401).json({ code: 401, error: 'Unauthorized internal transport' })
     }
 
-    const incoming = request.method === 'GET' ? request.query : request.body
+    const incoming = streamId ? {action:'getJob',jobId:streamId} : request.method === 'GET' ? request.query : request.body
     const body = transportBody(incoming, config)
     const action = String(body.action || '')
     if (discoveryTransport && !gatewayTransport && action !== 'modelRegistry') {
@@ -271,7 +296,7 @@ export function createApp({
       response.setHeader('Cache-Control', 'no-store')
     }
     const tokenDanceAction = action === 'providerResume' || (TOKENDANCE_ACTIONS as readonly string[]).includes(action) || action === 'adminTokenDancePricing'
-    const usesTokenDance = ['createJob', 'refineImage', 'optimizeInputs'].includes(action) && (body.provider === 'tokendance' || (body.mainRoute as any)?.accessProvider === 'tokendance' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'tokendance'))
+    const usesTokenDance = ['createJob', 'refineImage', 'optimizeInputs','patchSvgElements','decomposeImageLayers'].includes(action) && (body.provider === 'tokendance' || (body.mainRoute as any)?.accessProvider === 'tokendance' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'tokendance'))
     // Client-supplied TD keys and identities are never authoritative.
     if (body.apiKeys && typeof body.apiKeys === 'object') { body.apiKeys = { ...(body.apiKeys as object) }; delete (body.apiKeys as any).tokendance }
     if (usesTokenDance || tokenDanceAction) {
@@ -299,8 +324,11 @@ export function createApp({
         return response.status(status).json({ code: status, error: ['TokenDanceError','UniversalApiError'].includes(error?.name) ? error.message : '渠道连接或任务恢复服务暂不可用。', recoveryAction: error?.recoveryAction, retryAfterSeconds: error?.retryAfterSeconds || 0, uncertain: Boolean(error?.uncertain) })
       }
     }
+    const mcpPrincipal = request.get('x-paperbanana-mcp-principal')
+    if (action === 'mcpExecuteTool' && !(gatewayTransport && /^[a-f0-9]{64}$/.test(mcpPrincipal || ''))) return response.sendStatus(403)
     let jobReadPrincipal: JobReadPrincipal | undefined
-    if (action === 'getJob') {
+    if (action === 'getJob' || figureActions.has(action)) {
+      if (figureActions.has(action)) response.set('Cache-Control', 'no-store')
       const userId = safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200)
       const guestOwner = safeLegacyHeader(request.get('x-paperbanana-guest-owner'), 200)
       const isAdmin = Boolean(userId && isAdminTransport && request.get('x-paperbanana-admin-user-id') === userId)
@@ -382,15 +410,18 @@ export function createApp({
       request: { method: request.method },
       body,
       headers: handlerHeaders(request),
+      ...(action==='mcpExecuteTool' ? {mcpPrincipal} : {}),
       ...(jobReadPrincipal ? { jobReadPrincipal } : {}),
       response: {
-        setHeader(name, value) { response.setHeader(name, value) },
+        setHeader(name, value) { if(!response.headersSent) response.setHeader(name, value) },
         status(code) { response.status(code) },
       },
     }
 
     try {
+      if (streamId) return streamJob(streamId,response,async () => handler(ctx))
       const result = await handler(ctx)
+      if (figureActions.has(action) && (result as any)?.code >= 400) return response.status((result as any).code).send(result)
       if (action === 'getJob' && (result as any)?.code === 403) return response.status(403).send(result)
       return response.status(200).send(result)
     } catch (error) {
@@ -399,8 +430,9 @@ export function createApp({
     }
   }
 
-  app.get('/paperbanana-api', invokeLegacy)
-  app.post('/paperbanana-api', invokeLegacy)
+  app.get('/internal/jobs/:jobId/stream', (req,res) => invokeLegacy(req,res,req.params.jobId))
+  app.get('/paperbanana-api', (req,res) => invokeLegacy(req,res))
+  app.post('/paperbanana-api', (req,res) => invokeLegacy(req,res))
 
   app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
     if ((error as { type?: string })?.type === 'entity.too.large') {
@@ -418,5 +450,8 @@ export function createApp({
 }
 
 export function createServer(dependencies: AppDependencies): http.Server {
-  return http.createServer(createApp(dependencies))
+  const server = http.createServer(createApp(dependencies))
+  server.keepAliveTimeout = 65_000
+  server.headersTimeout = 66_000
+  return server
 }

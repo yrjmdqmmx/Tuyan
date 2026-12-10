@@ -1,22 +1,91 @@
-// Public subscription contract. These are product presets, not a validated tariff.
-export const PLUS_PRODUCT = Object.freeze({ id:'tuyan-plus', name:'Plus', priceFen:3900, currency:'CNY', credits:2000, creditCostMicros:10000, period:'calendar_month', rollover:false, autoRenew:false });
-export const PLUS_PRESET_VERSION = 'bailian-plus-20261031-v1';
-const svgStages = (material,plan,code,observation,review) => ({material,plan,code,observation,review});
-export const PLUS_PRESETS = Object.freeze({
-  fast: {label:'快速',mainModel:'qwen3.8-flash',pngThinkingBudget:1024,svgThinkingBudgets:svgStages(512,1024,1024,512,512)},
-  balanced: {label:'均衡',mainModel:'qwen3.8-max-0902',pngThinkingBudget:1024,svgThinkingBudgets:svgStages(1024,2048,4096,512,1024)},
-  extreme: {label:'极致',mainModel:'qwen3.8-max-0902',pngThinkingBudget:4096,svgThinkingBudgets:svgStages(1024,4096,8192,1024,2048)},
+import {OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, OVERSEAS_TIER_PLANS} from './overseas-channels.mjs';
+
+export const SUBSCRIPTION_TIER_ORDER = Object.freeze(['free', 'plus', 'pro', 'max', 'ultra']);
+export const PLUS_PRODUCT = Object.freeze({
+  id: 'tuyan-plus', name: 'Plus', priceFen: 3900, currency: 'CNY', credits: 2000,
+  creditCostMicros: 10000, period: 'calendar_month', rollover: false, autoRenew: false,
 });
-export const PLUS_IMAGE_MODEL = 'qwen-image-3.0-pro';
-export const PLUS_CONTRACT_VERSION = 1;
+export const PLUS_PRESET_VERSION = 'tuyan-sub-20261210-v3';
+export const PLUS_CONTRACT_VERSION = 3;
+export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
+export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
+const sizes = Object.freeze(['1K', '2K']);
+function textModel(provider, modelId, label) {
+  return {provider, modelId, label, protocol:provider+'-openai-chat', thinkingControl:'budget'};
+}
+function imageModel(provider, modelId, label, billingKind, generateSizes=sizes) {
+  return {provider, modelId, label, billingKind, generateSizes, editSizes:sizes,
+    protocol:provider==='ark'?'ark-images':'bailian-multimodal-generation'};
+}
+function pool(entries) {
+  return Object.freeze(Object.fromEntries(entries.map(entry => {
+    const key = entry.provider + ':' + entry.modelId;
+    return [key, Object.freeze({...entry, key, minTier:'plus'})];
+  })));
+}
+const domestic = {
+  text: pool([
+    textModel('bailian','qwen4-max','Qwen4 Max'),
+    textModel('bailian','qwen3.8-flash','Qwen3.8 Flash'),
+  ]),
+  image: pool([
+    imageModel('ark',PLUS_IMAGE_MODEL,'Seedream 5.5','ark_seedream_55'),
+    imageModel('bailian','qwen-image-3.0-pro','Qwen Image 3.0 Pro','bailian_qima'),
+    imageModel('bailian','wan2.7-image-pro','Wan 2.7 Image Pro','bailian_charged_images',Object.freeze([...sizes,'4K'])),
+  ]),
+};
+export const DOMESTIC_PLUS_MODEL_KEYS = Object.freeze([...Object.keys(domestic.text), ...Object.keys(domestic.image)]);
+function managedPool(domesticModels, overseasModels) {
+  return Object.freeze({...domesticModels, ...Object.fromEntries(Object.entries(overseasModels).map(([key, model]) =>
+    [key, Object.freeze({...model, billingKind:'usd_receipt'})]))});
+}
+export const PLUS_MODEL_POOL = Object.freeze({
+  text: managedPool(domestic.text, OVERSEAS_TEXT_MODELS),
+  image: managedPool(domestic.image, OVERSEAS_IMAGE_MODELS),
+});
+function resolveModel(entries, ref) {
+  if (typeof ref === 'string') {
+    if (Object.hasOwn(entries,ref)) return entries[ref];
+    const matches = Object.values(entries).filter(entry => entry.modelId === ref);
+    if (matches.length === 1) return matches[0];
+  }
+  throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
+}
+export const resolvePlusTextModel = ref => resolveModel(PLUS_MODEL_POOL.text,ref);
+export const resolvePlusImageModel = ref => resolveModel(PLUS_MODEL_POOL.image,ref);
+const svgStages = (material,plan,code,observation,review) => Object.freeze({material,plan,code,observation,review});
+function preset(label, mainModel, pngThinkingBudget, svgThinkingBudgets) {
+  return Object.freeze({label, mainProvider:'bailian', mainModel, imageProvider:PLUS_DEFAULT_IMAGE_PROVIDER,
+    imageModel:PLUS_IMAGE_MODEL, pngThinkingBudget, svgThinkingBudgets});
+}
+export const PLUS_PRESETS = Object.freeze({
+  fast: preset('快速','qwen3.8-flash',1024,svgStages(512,1024,1024,512,512)),
+  balanced: preset('均衡','qwen4-max',1024,svgStages(1024,2048,4096,512,1024)),
+  extreme: preset('极致','qwen4-max',4096,svgStages(1024,4096,8192,1024,2048)),
+});
+export const SUBSCRIPTION_PLANS = Object.freeze({
+  free: Object.freeze({...PLUS_PRODUCT, id:'tuyan-free', tier:'free', name:'Free', status:'active', sellable:false, priceFen:0, credits:0, period:null, maxConcurrent:0, managedExecution:false}),
+  plus: Object.freeze({...PLUS_PRODUCT, tier:'plus', status:'active', sellable:true, maxConcurrent:1, managedExecution:true, presets:PLUS_PRESETS}),
+  ...Object.fromEntries(Object.entries(OVERSEAS_TIER_PLANS).map(([tier, plan]) =>
+    [tier, Object.freeze({...plan, status:'active', managedExecution:true})])),
+});
 export function plusTaskSpec(input={}) {
-  const {path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;
-  if(!['png','svg'].includes(path)||!Object.hasOwn(PLUS_PRESETS,mode)||!['generate','edit'].includes(kind))throw Error('PLUS_INVALID_TASK');
+  const {tier='plus',path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;
+  if(!['png','svg'].includes(path)||typeof mode!=='string'||!Object.hasOwn(PLUS_PRESETS,mode)||!['generate','edit'].includes(kind))throw Error('PLUS_INVALID_TASK');
   if(!Number.isSafeInteger(candidates)||candidates<1||candidates>6||!Number.isSafeInteger(reviews)||reviews<1||reviews>5)throw Error('PLUS_INVALID_COUNTS');
   if(kind==='edit'&&candidates!==1)throw Error('PLUS_EDIT_SINGLE_CANDIDATE');
-  if(!['1K','2K','4K'].includes(imageSize)||typeof aspectRatio!=='string'||aspectRatio.length>32)throw Error('PLUS_INVALID_DIMENSIONS');
-  if(path==='png'&&imageSize==='4K')throw Error('PLUS_UNSUPPORTED_MODEL_DIMENSIONS');
-  return {path,mode,kind,candidates,reviews,imageSize,aspectRatio};
+  if(typeof aspectRatio!=='string'||aspectRatio.length>32||path==='svg'&&!['1K','2K','4K'].includes(imageSize))throw Error('PLUS_INVALID_DIMENSIONS');
+  if(typeof tier!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,tier)||!SUBSCRIPTION_PLANS[tier].managedExecution)throw Error('PLUS_INVALID_TIER');
+  const preset=SUBSCRIPTION_PLANS[tier].presets[mode];
+  const {mainModel=preset.mainModel,imageModel=preset.imageModel}=input;
+  const text=resolvePlusTextModel(mainModel), image=resolvePlusImageModel(imageModel);
+  if([text,image].some(model=>SUBSCRIPTION_TIER_ORDER.indexOf(model.minTier)>SUBSCRIPTION_TIER_ORDER.indexOf(tier))) {
+    throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
+  }
+  const spec={tier,path,mode,kind,candidates,reviews,imageSize,aspectRatio,mainModel:text.key};
+  if(path==='svg')return spec;
+  if(kind==='edit'&&image.generateOnly||!(kind==='edit'?image.editSizes:image.generateSizes).includes(imageSize))throw Error('PLUS_UNSUPPORTED_MODEL_DIMENSIONS');
+  return {...spec,imageModel:image.key};
 }
 // Fixture-only values exercise reservation/settlement. Never publish these as
 // actual charges, infer provider cost, or enable paid dispatch from this table.

@@ -6,7 +6,11 @@ const fail=(status,message)=>Object.assign(Error(message),{status});
 export function taskDeletionStore({db,key,get,assertActive,retainResults=false}) {
   const operations=db.collection('workspaceTaskDeletions');
   return {
-    async pendingDeletions(userId) {await assertActive(userId);const next=await operations.findOne({userId,complete:false});return next?[next]:[];},
+    async pendingDeletions(userId) {
+      await assertActive(userId);
+      // Process one deletion per poll. A second row tells us more work remains.
+      return operations.find({userId,complete:false}).limit(2).toArray();
+    },
     async beginDelete(userId, taskId, revision) {
       await assertActive(userId);
       if(typeof taskId!=='string'||! /^[\w-]{1,160}$/.test(taskId))throw fail(400,'INVALID_TASK');
@@ -43,7 +47,11 @@ export function taskDeletionStore({db,key,get,assertActive,retainResults=false})
       await operations.insertOne(operation);
       return operation;
     },
-    async finishDelete(userId,taskId) {await assertActive(userId);await operations.updateOne({_id:key(userId)+':'+taskId},{$set:{complete:true},$unset:{jobIds:''}});return get(userId);},
+    async finishDelete(userId, taskId, { returnWorkspace = true } = {}) {
+      await assertActive(userId);
+      await operations.updateOne({ _id: key(userId)+':'+taskId }, { $set: { complete: true }, $unset: { jobIds:'' } });
+      if (returnWorkspace) return get(userId);
+    },
   };
 }
 
