@@ -69,6 +69,7 @@ IDENTITY_PATTERNS = {
 # be enabled by the production configuration patcher.
 PLUS_PATTERNS = {
  'PLUS_ENABLED': r'true|false', 'PLUS_ADMIN_ONLY': r'true',
+ 'PLUS_ADMIN_PILOT_PLAN': r'plus|pro|max|ultra',
  'PLUS_PAYMENT_ENVIRONMENT': r'live', 'PLUS_EXECUTION_MODE': r'disabled|managed',
  **{key: r'true|false' for key in ['PLUS_MODEL_EXECUTION_ENABLED', 'PLUS_NEW_PURCHASES_ENABLED', 'PLUS_NEW_TASKS_ENABLED', 'PLUS_BACKGROUND_RECONCILIATION_ENABLED', 'PLUS_LIVE_COMMERCE_READY']},
  'PLUS_BAILIAN_API_KEY': r'[A-Za-z0-9_.-]{20,512}',
@@ -126,6 +127,10 @@ def validate(m):
         if set(change) - {'image', 'env'}: raise ValueError('unknown change')
         if 'image' in change and not re.fullmatch(r'(?:[a-z0-9./:_-]+@)?sha256:[a-f0-9]{64}', change['image']): raise ValueError('image must be immutable')
         env = change.get('env', {})
+        if env.get('PLUS_ADMIN_PILOT_PLAN') is not None and (
+            env.get('PLUS_ENABLED') == 'false' or env.get('PLUS_NEW_PURCHASES_ENABLED') == 'true'
+        ):
+            raise ValueError('administrator Plus pilot requires enabled Plus and paused purchases')
         if HK_ROUTE_KEYS.intersection(env):
             if name != 'core' or not all(key in env and env[key] is None for key in HK_ROUTE_KEYS):
                 raise ValueError('remove both Hong Kong route settings together on Core')
@@ -144,6 +149,8 @@ def validate(m):
                 if name != 'core' or value not in {'true', 'false'}: raise ValueError('invalid Core Plus preparation switch')
                 continue
             if key in PLUS_PATTERNS:
+                if key == 'PLUS_ADMIN_PILOT_PLAN' and name in {'gateway', 'cn-gateway'} and value is None:
+                    continue  # Remove the optional grant from the environment.
                 if name not in {'gateway', 'cn-gateway'} or not isinstance(value, str) or not re.fullmatch(PLUS_PATTERNS[key], value): raise ValueError('invalid administrator Plus configuration')
                 continue
             if key in IDENTITY_PATTERNS:

@@ -1,0 +1,27 @@
+export function assertAdminPilotConfig({enabled, adminOnly, newPurchasesEnabled, adminPilotPlan}) {
+  if (!['plus', 'pro', 'max', 'ultra'].includes(adminPilotPlan)) throw Error('PLUS_INVALID_ADMIN_PILOT_PLAN');
+  if (enabled !== true || adminOnly !== true) throw Error('PLUS_ADMIN_PILOT_REQUIRES_ADMIN_ONLY');
+  if (newPurchasesEnabled !== false) throw Error('PLUS_ADMIN_PILOT_FORBIDS_PURCHASES');
+}
+
+export function plusStoreNamespace(config) {
+  return config.adminPilotPlan
+    ? `admin-pilot:${config.environment}:${config.adminPilotPlan}`
+    : `${config.environment}:${config.applicationId}:${config.entitlementId}`;
+}
+
+export function createAdminPilotPayment({config, now = () => Date.now()}) {
+  return {
+    async access() {
+      assertAdminPilotConfig(config);
+      const date = new Date(now());
+      const year = date.getUTCFullYear(), month = date.getUTCMonth();
+      return {
+        access: 'granted',
+        planId: config.adminPilotPlan,
+        startsAt: Math.floor(Date.UTC(year, month, 1) / 1000),
+        expiresAt: Math.floor(Date.UTC(year, month + 1, 1) / 1000),
+      };
+    },
+  };
+}

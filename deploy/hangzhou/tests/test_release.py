@@ -40,6 +40,26 @@ class SafetyTests(unittest.TestCase):
   for service,key,value in bad:
    m=manifest();m['services']={service:{'env':{key:value}}}
    with self.assertRaises(ValueError):r.validate(m)
+ def test_optional_admin_pilot_plan_is_gateway_only_and_removable(self):
+  key = 'PLUS_ADMIN_PILOT_PLAN'
+  def validate(service, settings):
+   m = manifest()
+   m['services'] = {service: {'env': settings}}
+   r.validate(m)
+  for service in ['gateway', 'cn-gateway']:
+   for plan in ['plus', 'pro', 'max', 'ultra', None]:
+    with self.subTest(service=service, plan=plan):
+     validate(service, {key: plan})
+  self.assertEqual(r.patch_env('PLUS_ENABLED=true\n' + key + '=pro\n', {key: None}), 'PLUS_ENABLED=true\n')
+  for service, settings in [
+   ('core', {key: 'pro'}), ('plot', {key: None}), ('gateway', {key: 'free'}),
+   ('gateway', {key: 'Pro'}), ('gateway', {key: 'pro\nPLUS_ENABLED=true'}),
+   ('gateway', {key: 'plus', 'PLUS_ENABLED': 'false'}),
+   ('gateway', {key: 'plus', 'PLUS_NEW_PURCHASES_ENABLED': 'true'}),
+   ('gateway', {key: 'plus', 'PLUS_ADMIN_ONLY': 'false'}),
+  ]:
+   with self.subTest(service=service, settings=settings), self.assertRaises(ValueError):
+    validate(service, settings)
  def test_identity_configuration_is_gateway_only_and_cannot_enable_sms(self):
   settings={'GOOGLE_OAUTH_ENABLED':'true','GITHUB_OAUTH_ENABLED':'true','AUTH_SMS_ENABLED':'false','AUTH_SMS_DELIVERY_ENABLED':'false','WECHAT_OAUTH_ENABLED':'false','AUTH_IDENTITY_PROXY_URL':'http://10.78.0.1:3129','GOOGLE_CLIENT_ID':'123-localfixture.apps.googleusercontent.com','GOOGLE_CLIENT_SECRET':'fixture-'+'x'*24,'GITHUB_CLIENT_ID':'fixtureclientid','GITHUB_CLIENT_SECRET':'x'*40}
   for service in ['gateway','cn-gateway']:

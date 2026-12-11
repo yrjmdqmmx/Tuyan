@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
 import {fixtureOverseasPricing, fixturePlusPricing, fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs';
 import {memoryDb} from '../../../test-support/memory-db.mjs';
 import {DOMESTIC_PLUS_MODEL_KEYS,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
@@ -8,6 +10,9 @@ import {enabledPlusModels,validatePlusPricing} from '../src/plus-pricing.js';
 import {createPlusCoreExecutor} from '../src/plus-executor.js';
 import {createPlusService} from '../src/plus-service.js';
 import {createPlusStore} from '../src/plus-store.js';
+import {createApp} from '../src/app.js';
+import {loadPlusConfig} from '../src/plus-config.js';
+import {plusStoreNamespace} from '../src/plus-admin-pilot.js';
 
 const now=()=>2000_000;
 const granted={access:'granted',startsAt:1000,expiresAt:1000+30*86400};
@@ -98,4 +103,108 @@ test('a SKU lookup uses adapter evidence, protects a different active cycle and 
   assert.equal((await service.check('owner')).membership.planId,'pro');
   await assert.rejects(service.check('owner',{planId:'constructor'}),/INVALID_TIER/);
   assert.deepEqual(calls,['pro','max','pro']);
+});
+
+test('live pilot HTTP routes grant, quote, recover and settle in a separate ledger for each tier', async () => {
+  const db = memoryDb(), user = 'pilot-owner', jobs = new Map(), cycles = new Set();
+  const workspace = fixturePlusWorkspace('svg');
+  const storeFor = config => createPlusStore({db, namespace:plusStoreNamespace(config), assertActive:async () => {}});
+  const paidConfig = {environment:'live', applicationId:'original-app', entitlementId:'original-entitlement'};
+  assert.equal(plusStoreNamespace(paidConfig), 'live:original-app:original-entitlement');
+  const paid = storeFor(paidConfig);
+  const start = Math.floor(Date.now() / 1000) - 100;
+  const paidCycle = await paid.reconcile(user, {access:'granted', startsAt:start, expiresAt:start + 30 * 86400});
+
+  for (const tier of ['plus', 'pro', 'max', 'ultra']) {
+    const plus = loadPlusConfig({
+      NODE_ENV:'production', PLUS_ENABLED:'true', PLUS_ADMIN_ONLY:'true', PLUS_ADMIN_PILOT_PLAN:tier,
+      PLUS_PAYMENT_ENVIRONMENT:'live', PLUS_EXECUTION_MODE:'managed', PLUS_NEW_TASKS_ENABLED:'true',
+      PLUS_MODEL_EXECUTION_ENABLED:'true', PLUS_BAILIAN_API_KEY:'fixture-bailian', PLUS_ZENMUX_API_KEY:'fixture-zenmux',
+      PLUS_PRICING_FILE:fileURLToPath(new URL('../billing/plus-20261211-v3.json', import.meta.url)),
+    });
+    const store = storeFor(plus);
+    const backend = {async call(body) {
+      if (body.action === 'health') return {status:200, data:{plusManagedContractVersion:3}};
+      if (body.action === 'createJob') {
+        const key = body.plusBilling.operationKey;
+        assert.ok(!jobs.has(key), 'Core operation key must be unique across pilot tiers');
+        const receipt = tier === 'plus'
+          ? {provider:'bailian', model:body.mainModelName, requestId:'fixture-call',
+            usage:{prompt_tokens:100, completion_tokens:50, prompt_tokens_details:{cached_tokens:0}}}
+          : parseZenMuxChatReceipt(body.mainModelName, {id:'fixture-call', usage:{cost:'0.001'}});
+        jobs.set(key, {id:'job-' + tier, userId:user, status:'succeeded', plusUsage:{
+          contractVersion:3, complete:true, pricingVersion:plus.pricing.version, operationKey:key,
+          calls:[{...receipt, workflowStepId:'fixture-step'}],
+        }});
+        // Core accepted the job; the response was lost. Recovery must find this tier's original.
+        throw Error('fixture response lost');
+      }
+      assert.ok(['getPlusOperation', 'getJob'].includes(body.action));
+      const job = body.action === 'getPlusOperation' ? jobs.get(body.operationKey)
+        : [...jobs.values()].find(job => job.id === body.jobId);
+      return {status:200, data:{job}};
+    }};
+    const auth = {
+      webHandler:async () => { throw Error('unexpected auth route'); },
+      plusStore:store, optionalSession:async req => ({user:{id:req.get('X-Test-User')}}),
+      workspaceStore:{get:async () => ({state:{tasks:[{id:workspace.taskId, activeRunId:workspace.runId,
+        runs:[{id:workspace.runId, status:'submitting'}]}]}})},
+    };
+    const app = createApp({auth, backend, isMaintenance:() => false,
+      config:{trustProxy:1, frontendOrigins:[], adminUserIds:new Set([user]), authSecret:'signed-fixture', plus}});
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const request = async (path, body, identity=user) => {
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/api/plus/${path}`, {
+        method:body ? 'POST' : 'GET',
+        headers:{'X-Test-User':identity, 'X-Workspace-Account':identity, 'Content-Type':'application/json'},
+        body:body && JSON.stringify(body),
+      });
+      return {status:response.status, data:await response.json()};
+    };
+    try {
+      assert.equal((await request('membership/check', {planId:'ultra'}, 'ordinary-user')).status, 403);
+      assert.equal((await store.history('ordinary-user')).entries.length, 0);
+      const catalog = (await request('catalog')).data;
+      assert.equal(catalog.paymentConfigured, false);
+      assert.equal(catalog.newPurchasesEnabled, false);
+      assert.equal(catalog.modelPool.image['runware:ideogram:4.6@0'].available, false);
+      assert.equal(catalog.modelPool.text['zenmux:openai/gpt-6.2-sol'].available, true);
+      const grant = await request('membership/check', {planId:'ultra'});
+      assert.equal(grant.status, 200);
+      assert.equal(grant.data.purchaseUrl, undefined);
+      assert.equal(grant.data.membership.planId, tier);
+      assert.equal(grant.data.membership.available, SUBSCRIPTION_PLANS[tier].credits);
+      cycles.add(grant.data.membership.cycleId);
+      if (tier !== 'plus') {
+        const unavailable = await request('quote', {workspace:fixturePlusWorkspace('png'), imageModel:'runware:ideogram:4.6@0'});
+        assert.equal(unavailable.data.code, 'PLUS_MODEL_NOT_AVAILABLE');
+      }
+      const spec = {path:'svg', mode:'fast'};
+      const quote = await request('quote', {workspace, ...spec});
+      assert.equal(quote.status, 200);
+      assert.equal(quote.data.spec.tier, tier);
+      const args = {key:workspace.runId, quote:quote.data.token, workspace, spec};
+      const submit = await request('jobs', args);
+      assert.equal(submit.data.code, 'PLUS_SUBMISSION_UNKNOWN');
+      assert.equal((await store.summary(user)).held, quote.data.credits);
+      const settled = await request('jobs/' + workspace.runId);
+      assert.equal(settled.status, 200);
+      assert.equal(settled.data.operation.jobId, 'job-' + tier);
+      assert.equal(settled.data.operation.status, 'settled');
+      assert.equal((await request('jobs', args)).data.status, 'settled');
+      const membership = await store.summary(user);
+      assert.equal(membership.held, 0);
+      assert.equal(membership.spent, 1);
+      assert.equal(membership.available, SUBSCRIPTION_PLANS[tier].credits - 1);
+      assert.deepEqual((await store.history(user)).entries.map(row => row.kind).sort(), ['grant','reserve','settle']);
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+  }
+  assert.equal(cycles.size, 4);
+  assert.ok(!cycles.has(paidCycle.cycleId));
+  assert.equal(jobs.size, 4);
+  assert.deepEqual(await paid.summary(user), paidCycle);
+  assert.equal((await paid.history(user)).entries.length, 1);
 });

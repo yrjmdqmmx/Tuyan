@@ -1,9 +1,10 @@
 import test,{afterEach,before} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import {cleanup,render,screen,within} from '@testing-library/react';
+import {act,cleanup,render,renderHook,screen,waitFor,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {newWorkspace,newDraft,workspaceReducer,currentDraft} from '../src/workspace/workspaceState.js';
+import {newWorkspace,newDraft,workspaceReducer,currentDraft,currentTask} from '../src/workspace/workspaceState.js';
+import useWorkspaceExecution from '../src/workspace/useWorkspaceExecution.js';
 import {cleanWorkspace} from '../../../packages/api/src/workspace-sync.mjs';
 import {buildWorkspaceRequest,startWorkspaceRun} from '../src/workspace/workspaceExecution.js';
 import {plusRunSpec,submitPlusWorkspace} from '../src/plus/plusWorkspace.js';
@@ -199,4 +200,84 @@ test('managed edits reject a stale refineMask belonging to a replaced source bef
  const task=state.tasks[0],run=task.runs[0];
  assert.throws(()=>buildWorkspaceRequest({task,run,models:{},plus:true}),/遮罩属于另一张原图/);
  assert.throws(()=>plusRunSpec({run,body:{action:'refineImage',imageSize:'2K',aspectRatio:'16:9',numCandidates:1,maxCriticRounds:0},catalog,membership}),/遮罩属于另一张原图/);
+});
+
+// ---- admin monthly pilot (2026-12-11) ---------------------------------------
+// The production build has no Plus preparation flag: only the live catalog and
+// the reconciled cycle decide whether a managed task may be quoted.
+const pilotCatalog=extra=>plusCatalogFixture({environment:'live',executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false,newTasksEnabled:true,...extra});
+const pilotHealth={code:0,ok:true,runtime:'gateway',workspaceExecutionContractVersion:1};
+function pilotHook(t,{catalog=pilotCatalog(),account={membership:{planId:'free',status:'inactive',available:0,held:0,spent:0}},check={membership:{status:'active',planId:'pro',cycleId:'pilot-2026-12',available:5000,held:0,spent:0}}}={}){
+ let state=newWorkspace('pilot-task');state=workspaceReducer(state,{type:'SET_PATH',path:'svg'});const draft=currentDraft(state);
+ state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{text:'绘制管理员试点流程',settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'balanced',figureTypeId:'method_framework'}}}});
+ const stateRef={current:state},calls=[],synced=[];
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  const path=new URL(String(url)).pathname;
+  if(!path.startsWith('/api/plus/'))return Response.json(pilotHealth);
+  const route=path.slice('/api/plus'.length),body=init?.body?JSON.parse(init.body):undefined;calls.push({route,body});
+  const fixed={'/catalog':catalog,'/account':account,'/membership/check':check}[route],reply=typeof fixed==='function'?fixed():fixed;
+  if(reply instanceof Response)return reply;
+  if(reply)return Response.json(reply);
+  if(route==='/quote')return Response.json({token:'pilot-quote',credits:120,simulation:false,expiresAt:Date.now()+60000,spec:plusTaskSpec(body)});
+  if(route==='/jobs')return Response.json({key:body.key,status:'running',jobId:'pilot-job'});
+  return Response.json({operation:{status:'running',jobId:'pilot-job'},job:{id:'pilot-job',status:'running',result_images:[]}});
+ });
+ const options={stateRef,dispatch:action=>{stateRef.current=workspaceReducer(stateRef.current,action);},sync:{ensureSynced:async()=>{}},models:{},userId:'pilot-admin',base:'https://pilot.invalid',onPlusMembership:(...args)=>synced.push(args)};
+ const view=renderHook(()=>useWorkspaceExecution(options));
+ return {...view,stateRef,calls,synced,routes:()=>calls.map(c=>c.route)};
+}
+test('production build submits a managed pilot task after reconciling the calendar-month cycle',async t=>{
+ const {result,stateRef,calls,synced,routes}=pilotHook(t);
+ await waitFor(()=>assert.ok(result.current.health));
+ let submitting;act(()=>{submitting=result.current.submit();});
+ await waitFor(()=>assert.ok(result.current.plusConfirmation,result.current.error));
+ assert.deepEqual(routes().slice(0,2).sort(),['/account','/catalog']);
+ assert.deepEqual(routes().slice(2),['/membership/check','/quote']);
+ assert.deepEqual(calls[2].body,{},'the pilot tier is decided by the gateway');
+ // The reconciled Pro cycle, not the stale inactive read, sets the tier.
+ const quote=calls.find(c=>c.route==='/quote').body;assert.equal(quote.tier,'pro');
+ assert.equal(result.current.plusConfirmation.spec.tier,'pro');assert.equal(result.current.plusConfirmation.quote.simulation,false);
+ assert.deepEqual(synced,[['pilot-admin',{status:'active',planId:'pro',cycleId:'pilot-2026-12',available:5000,held:0,spent:0}]]);
+ await act(async()=>{result.current.answerPlus(true);await submitting;});
+ assert.equal(result.current.error,'');
+ const run=currentTask(stateRef.current).runs[0];
+ assert.equal(run.execution.billing,'plus');assert.equal(run.execution.simulation,false);assert.equal(run.execution.jobId,'pilot-job');assert.equal(run.accepted,true);
+ assert.equal(calls.filter(c=>c.route==='/jobs').length,1);assert.equal(calls.find(c=>c.route==='/jobs').body.key,run.id);
+});
+test('an active cycle is not re-checked before quoting',async t=>{
+ const {result,routes}=pilotHook(t,{account:{membership:{status:'active',planId:'plus',cycleId:'c1',available:2000,held:0,spent:0}}});
+ await waitFor(()=>assert.ok(result.current.health));
+ act(()=>{void result.current.submit();});
+ await waitFor(()=>assert.ok(result.current.plusConfirmation,result.current.error));
+ assert.equal(routes().includes('/membership/check'),false);
+ act(()=>result.current.answerPlus(false));
+ await waitFor(()=>assert.match(result.current.error,/已取消/));
+});
+for(const [name,options,message,checked] of [
+ ['new tasks are paused',{catalog:pilotCatalog({newTasksEnabled:false})},/^托管任务暂未开放/,false],
+ ['managed execution has no paid models',{catalog:pilotCatalog({paidExecutionEnabled:false})},/^托管任务暂未开放/,false],
+ ['the executor is disabled',{catalog:pilotCatalog({executionMode:'disabled'})},/^托管任务暂未开放/,false],
+ ['the gateway refuses a non-admin',{catalog:()=>Response.json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'},{status:403})},/^暂未向该账号开放$/,false],
+ ['the pilot check still reports no cycle',{check:{membership:{planId:'free',status:'inactive'}}},/^会员权益尚未生效/,true],
+ ['purchases are open and the member has not paid',{catalog:pilotCatalog({paymentConfigured:true,newPurchasesEnabled:true})},/^会员权益尚未生效/,false],
+])test(`managed submission stays blocked before upload or quote when ${name}`,async t=>{
+ const {result,stateRef,routes}=pilotHook(t,options);
+ await waitFor(()=>assert.ok(result.current.health));
+ await act(()=>result.current.submit());
+ assert.match(result.current.error,message);
+ assert.equal(routes().includes('/quote')||routes().includes('/jobs'),false);
+ assert.equal(routes().includes('/membership/check'),checked,'a check that could open checkout never runs');
+ assert.equal(currentTask(stateRef.current).runs.length,0);assert.equal(currentTask(stateRef.current).activeRunId,null);
+ assert.equal(currentDraft(stateRef.current).text,'绘制管理员试点流程');
+});
+test('a pilot without the Ark key names the unavailable preset and accepts an available pick',async()=>{
+ const catalog=pilotCatalog({available:entry=>entry.provider==='bailian'});
+ const {run,prepared}=pngFixture({plusMode:'fast'});
+ assert.throws(()=>plusRunSpec({run,body:prepared,catalog,membership:{status:'active',planId:'plus'}}),/Seedream 5\.5 暂不可用，请在绘图设置改选绘图模型/);
+ const picked=pngFixture({plusMode:'fast',plusImageModel:'bailian:wan2.7-image-pro'});
+ assert.equal(plusRunSpec({run:picked.run,body:picked.prepared,catalog,membership:{status:'active',planId:'plus'}}).imageModel,'bailian:wan2.7-image-pro');
+ renderManagedSettings({catalog});
+ assert.match(screen.getByRole('status').textContent,/Seedream 5\.5 暂不可用/);
+ assert.deepEqual(menuOptions(screen.getByRole('combobox',{name:'绘图模型'})).find(o=>o.value==='ark:doubao-seedream-5-5-261028'),{value:'ark:doubao-seedream-5-5-261028',textContent:'Seedream 5.5 · 暂不可用',disabled:true});
+ assert.equal(menuOptions(screen.getByRole('combobox',{name:'绘图模型'})).find(o=>o.value==='bailian:wan2.7-image-pro').disabled,false);
 });

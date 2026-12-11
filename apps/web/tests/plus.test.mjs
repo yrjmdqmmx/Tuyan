@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {afterEach,test} from 'node:test';
 import React from 'react';
-import {cleanup,render,renderHook,screen,fireEvent,waitFor} from '@testing-library/react';
+import {act,cleanup,render,renderHook,screen,fireEvent,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlusPanel,{PlusSimulationTasks} from '../src/components/PlusPanel.jsx';
 import {usePlusAvailability,usePlusManaged} from '../src/plus/usePlusAvailability.js';
 import {plusCatalogFixture,domesticOnly} from './plus-catalog-fixture.mjs';
 afterEach(cleanup);
 test('a payment query timeout removes the purchase link and keeps a query action',async()=>{
- let checks=0;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'disabled'}:path==='/account'?{membership:{status:'inactive'}}:++checks===1?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/test-purchase'}:Promise.reject(Error('查询超时'));
+ let checks=0;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'}:path==='/account'?{membership:{status:'inactive'}}:++checks===1?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/test-purchase'}:Promise.reject(Error('查询超时'));
  render(React.createElement(PlusPanel,{userId:'payment-unknown',enabled:true,request}));await userEvent.click(await screen.findByRole('button',{name:'查看沙箱购买入口'}));
  await screen.findByRole('link',{name:'模拟购买 ¥39'});await userEvent.click(screen.getByRole('button',{name:'查询购买结果'}));await screen.findByText('查询超时');
  assert.ok(screen.queryByRole('link',{name:'模拟购买 ¥39'})===null);assert.ok(screen.getByRole('button',{name:'查询购买结果'}));
@@ -25,7 +25,7 @@ test('refund waits for unresolved tasks from previous cycles even when current h
  const button=screen.getByRole('button',{name:'确认提交退款申请'});assert.equal(button.disabled,true);await userEvent.click(button);assert.equal(refunds,0);
  await userEvent.click(screen.getByText('积分流程演练'));assert.ok(screen.getByRole('button',{name:'查询原任务并结算'}));
 });
-const catalog={enabled:true,paymentConfigured:true,executionMode:'disabled'},inactive={membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
+const catalog={enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'},inactive={membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
 test('account refresh after reserving keeps one task panel and allows the original task to settle',async()=>{
  let operation=null,submits=0,polls=0;
  const request=async(path,body)=>{
@@ -97,15 +97,17 @@ test('live admin purchase text distinguishes actual payment from sandbox simulat
  assert.ok(await screen.findByRole('link',{name:'支付 ¥39'}));
  assert.equal(screen.queryByText('沙箱预览'),null);assert.ok(screen.getByText(/本次支付 ¥39/));
 });
+const openCatalog={enabled:true,newTasksEnabled:true,executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false};
 test('Plus mode availability requires an admin and a current server response',async()=>{
  const original=globalThis.fetch;const pending=[],paths=[];
  globalThis.fetch=url=>{paths.push(new URL(String(url)).pathname);return new Promise(r=>pending.push({url:String(url),resolve:r}))};
  const answer=async(path,body)=>{await waitFor(()=>assert.ok(pending.some(p=>p.url.endsWith(path))));const i=pending.findIndex(p=>p.url.endsWith(path));pending.splice(i,1)[0].resolve(Response.json(body));};
  try{
   const {result,rerender}=renderHook(({id,admin,base})=>usePlusManaged(id,admin,base),{initialProps:{id:'ordinary',admin:false,base:'https://api.invalid'}});
-  assert.deepEqual(result.current,{enabled:false,catalog:null,membership:null});assert.equal(paths.length,0,'ordinary accounts make no request');
+  const view=({enabled,catalog,membership})=>({enabled,catalog,membership});
+  assert.deepEqual(view(result.current),{enabled:false,catalog:null,membership:null});assert.equal(paths.length,0,'ordinary accounts make no request');
   rerender({id:'admin',admin:true,base:'https://api.invalid'});
-  await answer('/api/plus/catalog',{newTasksEnabled:true,tierOrder:['free','plus','pro']});
+  await answer('/api/plus/catalog',{...openCatalog,tierOrder:['free','plus','pro']});
   await waitFor(()=>assert.equal(result.current.enabled,true));
   // The cycle (tier) is read only after managed tasks are confirmed open.
   await answer('/api/plus/account',{membership:{status:'active',planId:'pro'}});
@@ -113,19 +115,36 @@ test('Plus mode availability requires an admin and a current server response',as
   assert.deepEqual(result.current.catalog.tierOrder,['free','plus','pro']);
   rerender({id:'admin',admin:true,base:'https://other.invalid'});assert.equal(result.current.enabled,false);assert.equal(result.current.membership,null);
   rerender({id:'ordinary',admin:false,base:'https://other.invalid'});
-  await answer('/api/plus/catalog',{newTasksEnabled:true});
+  await answer('/api/plus/catalog',openCatalog);
   await new Promise(r=>setTimeout(r,10));
   assert.equal(result.current.enabled,false);
   assert.deepEqual(paths,['/api/plus/catalog','/api/plus/account','/api/plus/catalog']);
  }finally{globalThis.fetch=original;}
 });
 test('a closed managed service reads the catalog once and never the member cycle',async()=>{
- const original=globalThis.fetch,paths=[];
- globalThis.fetch=async url=>{paths.push(new URL(String(url)).pathname);return Response.json({newTasksEnabled:false});};
+ const original=globalThis.fetch;
  try{
+  // Paused tasks, a disabled executor, or managed mode without paid models keep the composer toggle hidden.
+  for(const catalog of [{...openCatalog,newTasksEnabled:false},{...openCatalog,executionMode:'disabled'},{...openCatalog,paidExecutionEnabled:false},{...openCatalog,enabled:false}]){
+   const paths=[];globalThis.fetch=async url=>{paths.push(new URL(String(url)).pathname);return Response.json(catalog);};
+   const {result,unmount}=renderHook(()=>usePlusAvailability('admin',true,'https://api.invalid'));
+   await waitFor(()=>assert.deepEqual(paths,['/api/plus/catalog']));await new Promise(r=>setTimeout(r,10));
+   assert.equal(result.current,false,JSON.stringify(catalog));assert.deepEqual(paths,['/api/plus/catalog']);unmount();
+  }
+  // Simulation needs no paid models.
+  const paths=[];globalThis.fetch=async url=>{const path=new URL(String(url)).pathname;paths.push(path);return Response.json(path.endsWith('/catalog')?{...openCatalog,executionMode:'simulation',paidExecutionEnabled:false}:{membership:{status:'active'}});};
   const {result}=renderHook(()=>usePlusAvailability('admin',true,'https://api.invalid'));
-  await waitFor(()=>assert.deepEqual(paths,['/api/plus/catalog']));await new Promise(r=>setTimeout(r,10));
-  assert.equal(result.current,false);assert.deepEqual(paths,['/api/plus/catalog']);
+  await waitFor(()=>assert.equal(result.current,true));await waitFor(()=>assert.deepEqual(paths,['/api/plus/catalog','/api/plus/account']));
+ }finally{globalThis.fetch=original;}
+});
+test('a reconciled cycle updates the managed tier only for the same account',async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async url=>Response.json(String(url).endsWith('/catalog')?openCatalog:{membership:{planId:'free',status:'inactive'}});
+ try{
+  const {result}=renderHook(()=>usePlusManaged('admin',true,'https://api.invalid'));
+  await waitFor(()=>assert.equal(result.current.membership?.status,'inactive'));
+  act(()=>result.current.setMembership('someone-else',{status:'active',planId:'max'}));assert.equal(result.current.membership.status,'inactive');
+  act(()=>result.current.setMembership('admin',{status:'active',planId:'pro'}));assert.deepEqual(result.current.membership,{status:'active',planId:'pro'});
  }finally{globalThis.fetch=original;}
 });
 
