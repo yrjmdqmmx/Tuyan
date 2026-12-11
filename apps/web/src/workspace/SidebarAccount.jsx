@@ -88,9 +88,9 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
     <div className="tw-account-identity"><img src={user?.image || defaultAvatarUrl} alt="" /><div><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? '图研用户' : (accountPending ? '正在检查账号状态' : '未登录'))}</strong><small>{user ? (user.name && visibleAccountEmail(user.email) ? visibleAccountEmail(user.email) : '已登录图研账号') : '登录后同步任务与结果'}</small></div></div>
     <div role="menu" aria-label="账户菜单" id={id}>
       <div className="tw-account-separator" role="separator" />
+      {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" aria-label={plusLabel(plusSummary)} onClick={() => run(onPlus)}><PlusStatus summary={plusSummary}/></button>}
       {onAccountSettings ? <button type="button" role="menuitem" tabIndex={-1} disabled={accountPending} onClick={() => run(onAccountSettings)}>{settingsContent}</button>
         : <a role="menuitem" tabIndex={-1} href={appPath('/?view=account')} onClick={() => onClose(true)}>{settingsContent}</a>}
-      {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" aria-label={plusLabel(plusSummary)} onClick={() => run(onPlus)}><PlusStatus summary={plusSummary}/></button>}
       {user && onAdmin && <button type="button" role="menuitem" tabIndex={-1} onClick={() => run(onAdmin)}><ShieldCheck size={20} aria-hidden="true"/><span>站长页</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
       <div className="tw-account-separator" role="separator" />
       <button type="button" role="menuitem" tabIndex={-1} disabled={!authAction || accountPending} aria-describedby={!authAction ? noticeId : undefined} onClick={() => run(authAction)}>{user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}<span>{user ? '退出登录' : '登录 / 注册'}</span></button>

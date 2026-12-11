@@ -79,7 +79,7 @@ test('the account menu shows Plus only for admins outside preview and opens the 
   render(React.createElement(Shell,{isAdmin:true,plusAccess:true,admin:true}));
   const menu=await openAccountMenu();
   const items=within(menu).getAllByRole('menuitem').map(item=>item.textContent);
-  assert.deepEqual(items.slice(0,3),['账户设置','订阅套餐','站长页']);
+  assert.deepEqual(items.slice(0,3),['订阅套餐','账户设置','站长页']);
   await userEvent.click(within(menu).getByRole('menuitem',{name:'订阅套餐'}));
   assert.ok(screen.getByRole('heading',{level:1,name:'Plus 套餐'}));
   assert.equal(new URL(window.location.href).searchParams.get('view'),'plus');

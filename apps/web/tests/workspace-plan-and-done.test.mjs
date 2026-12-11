@@ -87,7 +87,11 @@ async function openAccount(props) {
 test('the account menu shows the active plan, balance, reserved credits and a meter', async () => {
   let opened = 0;
   const menu = await openAccount({ onPlus: () => { opened += 1; }, plusSummary: plusSummaryOf(catalog, activeUltra) });
+  const items = within(menu).getAllByRole('menuitem');
   const item = within(menu).getByRole('menuitem', { name: 'Ultra 套餐，可用 31,681 / 40,000 积分，预留 1,200' });
+  const settings = within(menu).getByRole('menuitem', { name: '账户设置' });
+  assert.equal(items.indexOf(item), 0);
+  assert.equal(items.indexOf(settings), 1);
   assert.ok(within(item).getByText('Ultra 套餐'));
   assert.ok(within(item).getByText('31,681 / 40,000 积分'));
   assert.ok(within(item).getByText('预留 1,200'));
