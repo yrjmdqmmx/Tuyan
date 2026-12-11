@@ -1,7 +1,7 @@
 import TaskActionMenu from './TaskActionMenu.jsx';
 import { Suspense, memo, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PanelLeftClose, Plus, Search, Boxes, ChartNoAxesColumn, BookOpen, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
+import { PanelLeftClose, Plus, Search, Boxes, ChartNoAxesColumn, BookOpen, Check, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
 import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
 import { logoUrl } from '../config.js';
 import { isFormalTask, savedTaskDrafts, taskUpdatedAt } from './workspaceState.js';
@@ -16,14 +16,16 @@ const PaperProjectDialog = lazy(() => import('./PaperProjectDialog.jsx'));
 
 // Row data that the list actually renders. Typing in a draft changes the task
 // tree but rarely these fields, so the list keeps its previous identity.
-export const rowOf = t => ({ id: t.id, title: t.title, pinned: !!t.pinned, activeRunId: t.activeRunId || null, running: t.runs.some(r => r.id === t.activeRunId), failed: !t.runs.some(r => r.id === t.activeRunId) && t.runs.at(-1)?.status === 'failed' });
+export const rowOf = t => ({ id: t.id, title: t.title, pinned: !!t.pinned, done: !!t.done, projectId: t.projectId || null, activeRunId: t.activeRunId || null, running: t.runs.some(r => r.id === t.activeRunId), failed: !t.runs.some(r => r.id === t.activeRunId) && t.runs.at(-1)?.status === 'failed' });
 export const sameRows = (a, b) => a.length === b.length && a.every((row, i) => Object.keys(row).every(key => row[key] === b[i][key]));
 export function useTaskRows(tasks) {
-  const previous = useRef({ pinned: [], recent: [], drafts: [] });
+  const previous = useRef({ pinned: [], recent: [], done: [], drafts: [] });
   return useMemo(() => {
-    // Project figures are listed only inside their project folder.
+    // Project figures are listed only inside their project folder; finished
+    // ungrouped tasks and drafts move to the collapsed 已搞定 list.
     const visible = tasks.filter(t => !t.deleted && !t.archived && !t.projectId && isFormalTask(t)).sort((a,b)=>taskUpdatedAt(b)-taskUpdatedAt(a)).map(rowOf);
-    const fresh = { pinned: visible.filter(t => t.pinned), recent: visible.filter(t => !t.pinned), drafts: savedTaskDrafts(tasks).filter(t => !t.projectId).map(rowOf) };
+    const drafts = savedTaskDrafts(tasks).filter(t => !t.projectId).map(rowOf), active = visible.filter(t => !t.done);
+    const fresh = { pinned: active.filter(t => t.pinned), recent: active.filter(t => !t.pinned), done: [...visible, ...drafts].filter(t => t.done), drafts: drafts.filter(t => !t.done) };
     const next = Object.fromEntries(Object.entries(fresh).map(([key, rows]) => [key, sameRows(rows, previous.current[key]) ? previous.current[key] : rows]));
     previous.current = next;
     return next;
@@ -32,15 +34,15 @@ export function useTaskRows(tasks) {
 export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   return rows.map(t => <div data-task-id={t.id} className={`tw-task-row ${selectedId === t.id ? 'is-selected' : ''}`} key={t.id}>
     <button type="button" className="tw-task-select" onClick={() => actions.select(t.id)} aria-current={selectedId === t.id ? 'page' : undefined} title={t.title}>
-      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<span className="tw-task-title">{t.title}</span>{t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-error-dot" aria-label="执行失败">!</span> : null}
+      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<span className="tw-task-title">{t.title}</span>{t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-error-dot" aria-label="执行失败">!</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label="已搞定"><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
     </button>
-    <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} projects={actions.projects} />
+    <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} projects={actions.projects} onNewProject={actions.newProject} />
   </div>);
 });
 
-export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false, user, mobile = false, page = 'workspace' }) {
-  const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null);
-  const { pinned, recent, drafts } = useTaskRows(state.tasks);
+export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
+  const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null), [doneOpen, setDoneOpen] = useState(false);
+  const { pinned, recent, done, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
   function create(projectId) { dispatch({ type: 'CREATE_TASK', ...(typeof projectId === 'string' && { projectId }) }); onNavigate('workspace'); if (mobile) onClose(); }
   // Stable callbacks let the memoized rows skip renders; they always call the
@@ -54,6 +56,8 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
     rename: row => latest.current.onRename(latest.current.tasks.find(t => t.id === row.id) || row),
     remove: (row, trigger) => latest.current.onDelete?.(latest.current.tasks.find(t => t.id === row.id) || row, trigger),
     projects: () => latest.current.projects,
+    // Creates a project and files this task in it.
+    newProject: row => setProjectEditor({ assignTaskId: row.id }),
   }), [canDelete]);
   const selectedId = page === 'workspace' ? state.selectedTaskId : null;
   const rows = list => <TaskRows rows={list} selectedId={selectedId} actions={actions} />;
@@ -78,7 +82,8 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
           {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
         </section>
         {pinned.length > 0 && <section><h2>置顶</h2>{rows(pinned)}</section>}
-        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && !state.projects?.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
+        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && !done.length && !state.projects?.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
+        {done.length > 0 && <section className="tw-done-section"><h2><button type="button" className="tw-done-toggle" aria-label={`已搞定，${done.length} 个任务`} aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}><span>已搞定</span><small>{done.length}</small><ChevronDown size={14} aria-hidden="true" /></button></h2>{doneOpen && rows(done)}</section>}
       </nav>
       {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label="草稿">
         <section><h2>草稿</h2>{rows(drafts)}</section>
@@ -86,8 +91,8 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
     </div>
     <div className={mobile ? "tw-mobile-nav-footer" : "tw-sidebar-account-slot"}>
       {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />新建任务</button>}
-      <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />
+      <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />
     </div>
-    {projectEditor && createPortal(<Suspense fallback={null}><PaperProjectDialog project={projectEditor.project} tasks={state.tasks} dispatch={dispatch} onClose={() => setProjectEditor(null)} /></Suspense>, document.body)}
+    {projectEditor && createPortal(<Suspense fallback={null}><PaperProjectDialog project={projectEditor.project} assignTaskId={projectEditor.assignTaskId} tasks={state.tasks} dispatch={dispatch} onClose={() => setProjectEditor(null)} /></Suspense>, document.body)}
   </aside>;
 }

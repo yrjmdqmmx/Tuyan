@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 // A shared moving selection surface for task paths and setting depth.
-export default function WorkspaceSegments({ label, value, options, onChange, className = '' }) {
+export default function WorkspaceSegments({ label, value, options, onChange, className = '', disabled = false }) {
   const buttons = useRef([]);
   const index = Math.max(0, options.findIndex(option => option.value === value));
   function move(event, current) {
@@ -15,6 +15,6 @@ export default function WorkspaceSegments({ label, value, options, onChange, cla
   }
   return <div className={`tw-segmented ${className}`} role="group" aria-label={label} style={{ '--tw-segment-count': options.length, '--tw-segment-index': index }}>
     <span className="tw-segment-indicator" aria-hidden="true" />
-    {options.map((option, i) => <button type="button" key={option.value} ref={element => { buttons.current[i] = element; }} aria-pressed={option.value === value} onClick={() => { if (option.value !== value) onChange(option.value); }} onKeyDown={event => move(event, i)}>{option.label}{option.suffix}</button>)}
+    {options.map((option, i) => <button type="button" key={option.value} ref={element => { buttons.current[i] = element; }} aria-pressed={option.value === value} disabled={disabled} onClick={() => { if (option.value !== value) onChange(option.value); }} onKeyDown={event => move(event, i)}>{option.label}{option.suffix}</button>)}
   </div>;
 }

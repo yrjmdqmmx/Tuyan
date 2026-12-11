@@ -36,6 +36,18 @@ test('legacy snapshots retain exactly the same JSON', () => {
   state.tasks[0].projectId = null;
   assert.equal(JSON.stringify(cleanWorkspace({ ...state, projects: [] })), json);
 });
+test('task completion preserves explicit booleans and absence in legacy snapshots', () => {
+  const state = workspace();
+  assert.equal(Object.hasOwn(cleanWorkspace(state).tasks[0], 'done'), false);
+  for (const done of [true, false]) {
+    state.tasks[0].done = done;
+    assert.equal(cleanWorkspace(state).tasks[0].done, done);
+  }
+  for (const invalid of [1, 'true', null]) {
+    state.tasks[0].done = invalid;
+    assert.throws(() => cleanWorkspace(state), {status: 400});
+  }
+});
 test('invalid metadata and dangling or duplicate references reject the snapshot', () => {
   const bad = [
     (s) => (s.tasks[0].deleted = true),

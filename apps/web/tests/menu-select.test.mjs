@@ -50,6 +50,6 @@ test('task actions have arrow navigation, dismissal and exact task identity',asy
 
 test('running task cannot be deleted and keyboard navigation skips the disabled action',async()=>{
  let deleted=false;render(h(TaskActionMenu,{task:{id:'run',title:'运行中',activeRunId:'job'},dispatch:()=>{},onRename:()=>{},onDelete:()=>{deleted=true;}}));
- const user=userEvent.setup();await user.tab();await user.keyboard('{ArrowUp}');assert.equal(document.activeElement,screen.getByRole('menuitem',{name:'置顶'}));
+ const user=userEvent.setup();await user.tab();await user.keyboard('{ArrowUp}');assert.equal(document.activeElement,screen.getByRole('menuitem',{name:'标记已搞定'}));
  const remove=screen.getByRole('menuitem',{name:'删除'});assert.equal(remove.disabled,true);fireEvent.click(remove);assert.equal(deleted,false);
 });

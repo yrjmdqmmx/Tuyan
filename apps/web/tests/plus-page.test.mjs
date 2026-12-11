@@ -72,15 +72,15 @@ test('the account menu shows Plus only for admins outside preview and opens the 
   for(const props of [{isAdmin:false},{isAdmin:true,plusAccess:false}]){
     const {unmount}=render(React.createElement(Shell,props));
     const menu=await openAccountMenu();
-    assert.equal(within(menu).queryByRole('menuitem',{name:'Plus 套餐'}),null,JSON.stringify(props));
+    assert.equal(within(menu).queryByRole('menuitem',{name:'订阅套餐'}),null,JSON.stringify(props));
     unmount();
   }
   const {calls,plus}=recordFetch();
   render(React.createElement(Shell,{isAdmin:true,plusAccess:true,admin:true}));
   const menu=await openAccountMenu();
   const items=within(menu).getAllByRole('menuitem').map(item=>item.textContent);
-  assert.deepEqual(items.slice(0,3),['账户设置','Plus 套餐','站长页']);
-  await userEvent.click(within(menu).getByRole('menuitem',{name:'Plus 套餐'}));
+  assert.deepEqual(items.slice(0,3),['账户设置','订阅套餐','站长页']);
+  await userEvent.click(within(menu).getByRole('menuitem',{name:'订阅套餐'}));
   assert.ok(screen.getByRole('heading',{level:1,name:'Plus 套餐'}));
   assert.equal(new URL(window.location.href).searchParams.get('view'),'plus');
   assert.ok(screen.getByRole('main').querySelector('.tw-page.tw-page-wide'));
@@ -118,11 +118,12 @@ test('WorkspacePages gates Plus on admin, access and a signed-in account before 
     await userEvent.click(screen.getByRole('button',{name:'返回任务'}));assert.equal(closed,1);
     unmount();
   }
-  const {plus}=recordFetch();const pages=[];
-  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:true,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page)}));
+  const {plus}=recordFetch();const pages=[];const memberships=[];
+  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:true,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page),onPlusMembership:m=>memberships.push(m)}));
   await userEvent.click(await screen.findByRole('button',{name:'前往模型管理'}));
   assert.deepEqual(pages,['models']);
   assert.equal(plus().length,2);
+  assert.ok(memberships.length>=1,'WorkspacePages propagates Plus membership updates back to the host');
 });
 
 const accountProps={account:{user,onSignIn(){},onSignOut(){},onAccountSettings(){},refreshAccount:async()=>{}},state:newWorkspace('plus-account'),sync:{saveStatus:'已同步',retry(){}},models:{tokenDance:{connection:{connected:false},userId:null}},onExport(){},apiBase:'http://127.0.0.1:9999',section:'account'};
@@ -145,6 +146,17 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
   assert.equal(opened,1);
   await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
   assert.deepEqual(plus(),[]);
+});
+
+test('account settings shows the live plan and balance for an active cycle',async()=>{
+  const {plus}=recordFetch();
+  const summary={planName:'Ultra',tier:'ultra',active:true,available:31681,held:1200,total:40000,status:'active'};
+  render(React.createElement(WorkspaceAccountPage,{...accountProps,isAdmin:true,plusSummary:summary,onOpenPlus(){}}));
+  const entry=screen.getByRole('region',{name:'Plus 订阅'});
+  assert.match(entry.textContent,/Ultra · 可用 31,681 \/ 40,000 积分 · 预留 1,200/);
+  assert.doesNotMatch(entry.textContent,/¥39/,'the entry price is only a fallback');
+  await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
+  assert.deepEqual(plus(),[],'the summary comes from the host, not a new request');
 });
 
 // Older gateways answered without plans / tierOrder; the shared contract fills them in.

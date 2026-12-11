@@ -1,0 +1,19 @@
+/* Project and 已搞定 controls beside the task title (TaskHeaderMeta). */
+.tw-task-meta{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+.tw-shell .tw-task-meta>button{display:inline-flex;align-items:center;gap:5px;min-height:28px;border:1px solid var(--tw-border);border-radius:999px;background:#fff;color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-xs);line-height:1.2;white-space:nowrap}
+.tw-shell .tw-task-project{max-width:180px;padding:3px 8px 3px 9px}
+.tw-task-project>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.tw-task-project>svg{flex:none}
+.tw-shell .tw-task-project[data-assigned]{border-color:transparent;background:var(--tuyan-sage-wash);color:var(--tuyan-sage-active)}
+.tw-shell .tw-task-project[aria-expanded=true]{border-color:var(--tuyan-sage)}
+.tw-shell .tw-task-done{padding:3px 10px 3px 8px}
+.tw-shell .tw-task-done:hover{color:var(--tuyan-sage)}
+.tw-shell .tw-task-done[aria-pressed=true]{border-color:var(--tuyan-sage);background:var(--tuyan-sage);color:#fff}
+.tw-shell .tw-task-done[aria-pressed=true]:hover{background:var(--tuyan-sage-hover);color:#fff}
+.tw-task-menu-popover [aria-current=true]{color:var(--tuyan-sage-active);font-weight:600}
+/* Narrow headers keep the icons; names stay available to assistive technology. */
+@media(max-width:1099px){
+  .tw-shell .tw-task-meta>button{justify-content:center;width:30px;height:30px;min-height:30px;padding:0}
+  .tw-task-meta>button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tw-task-project>svg:last-child{display:none}
+}
+@media(max-width:767px){.tw-shell .tw-task-meta>button{width:32px;height:32px;min-height:32px}}

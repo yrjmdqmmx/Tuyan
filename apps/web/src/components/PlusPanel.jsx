@@ -39,8 +39,9 @@ function planScrollTarget(track,card){
   return Math.min(max,Math.max(0,centered));
 }
 
-export default function PlusPanel({userId,apiBase='',enabled=false,request:providedRequest,onOpenModels}){
+export default function PlusPanel({userId,apiBase='',enabled=false,request:providedRequest,onOpenModels,onMembershipChange}){
   const request=useCallback((...args)=>providedRequest?providedRequest(...args):createPlusClient(apiBase,userId)(...args),[providedRequest,apiBase,userId]);
+  const onMembershipRef=useRef(onMembershipChange);onMembershipRef.current=onMembershipChange;
   const [catalog,setCatalog]=useState(null),[account,setAccount]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [purchase,setPurchase]=useState(null),[paymentState,setPaymentState]=useState('idle'),[closed,setClosed]=useState(false);
   const [activePlan,setActivePlan]=useState('plus'),[checkoutTier,setCheckoutTier]=useState(null);
@@ -54,6 +55,7 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
     Promise.all([request('/catalog',undefined,controller.signal),request('/account',undefined,controller.signal)]).then(([c,a])=>{if(generation.current===id){
       const m=a?.membership||{};
       setCatalog(c);setAccount(a);setPaymentState(a?.checkoutPending?'pending':'idle');
+      if(a?.membership)onMembershipRef.current?.(a.membership);
       if(m.cycleId||m.status==='active')setActivePlan(memberTier(m,c));
     }}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(e.message);}});
     return()=>{++generation.current;controller.abort();};
@@ -117,7 +119,7 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
     if(event.target?.closest?.('button,a,summary,input,select'))return;
     selectPlan(plan);
   }
-  async function refresh(){const id=generation.current,a=await request('/account');if(generation.current===id)setAccount(a);}
+  async function refresh(){const id=generation.current,a=await request('/account');if(generation.current===id){setAccount(a);if(a?.membership)onMembershipRef.current?.(a.membership);}}
   async function checkPayment(tier){
     if(busy)return;const id=generation.current;setBusy(true);setError('');setCheckoutTier(tier);setPaymentState('checking');
     // The pilot tier is set by the gateway, so its check names no plan.
@@ -125,6 +127,7 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
     const purchasable=!pilot&&catalog?.newPurchasesEnabled===true&&catalog.paymentConfigured===true&&catalogPlan(catalog,tier)?.sellable===true;
     try{const result=await request('/membership/check',pilot?{}:{planId:tier});if(generation.current!==id)return;
       setAccount(a=>({...a,membership:result.membership}));
+      if(result.membership)onMembershipRef.current?.(result.membership);
       if(result.membership.status==='active'){setPurchase(null);setPaymentState('confirmed');await refresh();}
       else{const url=purchasable&&result.purchaseUrl||null;setPurchase(url);setPaymentState(result.purchaseBlocked?'blocked':result.purchasePaused?'paused':url?'pending':'unavailable');}
     }catch(e){if(generation.current===id){setError(e.message);setPurchase(null);setPaymentState('unknown');if(e.code==='PLUS_PAYMENT_PERIOD_REVIEW')await refresh();}}

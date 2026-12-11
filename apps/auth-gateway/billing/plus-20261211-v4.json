@@ -1,0 +1,1630 @@
+{
+  "version": "plus-20261211-v4",
+  "checkedAt": "2026-12-11",
+  "validated": true,
+  "creditCostMicros": 10000,
+  "enabledModels": [
+    "bailian:qwen4-max",
+    "bailian:qwen3.8-flash",
+    "ark:doubao-seedream-5-5-261028",
+    "bailian:qwen-image-3.0-pro",
+    "bailian:wan2.7-image-pro",
+    "zenmux:anthropic/claude-opus-5.5",
+    "zenmux:anthropic/claude-sonnet-5.5",
+    "zenmux:anthropic/claude-haiku-5.5",
+    "zenmux:anthropic/claude-fable-5.2",
+    "zenmux:openai/gpt-6.2-sol",
+    "zenmux:openai/gpt-6.2-astra",
+    "zenmux:openai/gpt-6.1-terra",
+    "zenmux:openai/gpt-6-luna",
+    "zenmux:google/gemini-4-carbon",
+    "zenmux:google/gemini-4-neon",
+    "zenmux:google/gemini-4-hydrogen",
+    "zenmux:x-ai/grok-4.7",
+    "runware:openai:gpt-image@2.6-flare",
+    "runware:openai:gpt-image@2.6-sunburst",
+    "runware:openai:gpt-image@2.5-flare",
+    "runware:openai:gpt-image@2.5-sunburst",
+    "runware:google:gemini-nano-banana@3",
+    "runware:google:nano-banana@2.1",
+    "runware:klingai:kling-image@4.0",
+    "runware:bfl:flux@3.1-image",
+    "runware:xai:grok-imagine@image-2.0",
+    "runware:recraft:v4.1-pro@0",
+    "runware:recraft:v4-pro@vector",
+    "runware:ideogram:4.6@0"
+  ],
+  "transportLimits": {
+    "validated": true,
+    "maxInputBytes": 131072,
+    "maxImages": 4,
+    "maxImageInputTokens": 4096,
+    "maxOutputTokens": 16384
+  },
+  "tariff": {
+    "version": "tariff-20261211-v4",
+    "validated": true,
+    "notes": [
+      "Qwen4 Max (CNY 0.50/M) and Qwen3.8 Flash (CNY 0.10/M) Beijing cached-input rates match official DashScope documentation checked on 2026-12-11; confirm actual account billing lines before public launch.",
+      "Runware size rows reserve one image call. ZenMux and Runware settle on provider-reported USD at CNY 7.00/USD. Token-priced models have variable totals.",
+      "Gemini reserves USD 0.12/0.18/0.30. The calibration allows four references, 8192 prompt tokens and 8192 thinking tokens over the image floor. GPT Image reserves 2.5 times its v3 estimate, with at least USD 0.086016 additional room for 4096 prompt tokens and four 2048-token inputs. Other Runware models reserve twice the v3 estimate.",
+      "Overseas route caps cover eight PNG or ten SVG text calls, including one 64 KiB review, two four-image observations and 16 KiB per other call. They include the largest supported image size twice for generation or once for editing, plus 12.5% headroom, rounded up to 10 credits."
+    ],
+    "usdExchangeRates": {
+      "zenmux": {
+        "microsPerUsd": 7000000,
+        "source": "https://www.chinamoney.com.cn/",
+        "checkedAt": "2026-12-11"
+      },
+      "runware": {
+        "microsPerUsd": 7000000,
+        "source": "https://www.chinamoney.com.cn/",
+        "checkedAt": "2026-12-11"
+      }
+    },
+    "rates": {
+      "bailian:qwen4-max": {
+        "input_non_cached": {
+          "priceMicros": 10000000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        },
+        "input_cached": {
+          "priceMicros": 500000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 30000000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "bailian:qwen3.8-flash": {
+        "input_non_cached": {
+          "priceMicros": 800000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        },
+        "input_cached": {
+          "priceMicros": 100000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen3-8-flash",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 2700000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "bailian:qwen-image-3.0-pro": {
+        "qima_input_1k": {
+          "priceMicros": 20000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        },
+        "qima_input_2k": {
+          "priceMicros": 20000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        },
+        "qima_output_1k": {
+          "priceMicros": 250000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        },
+        "qima_output_2k": {
+          "priceMicros": 500000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "bailian:wan2.7-image-pro": {
+        "charged_images": {
+          "priceMicros": 500000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/wan2-7-image-pro",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "ark:doubao-seedream-5-5-261028": {
+        "seedream_input_image": {
+          "priceMicros": 50000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        },
+        "seedream_output_std": {
+          "priceMicros": 130000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        },
+        "seedream_output_hd": {
+          "priceMicros": 230000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        },
+        "seedream_output_uhd": {
+          "priceMicros": 350000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:anthropic/claude-opus-5.5": {
+        "input_non_cached": {
+          "priceMicros": 28000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 140000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:anthropic/claude-sonnet-5.5": {
+        "input_non_cached": {
+          "priceMicros": 14000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 70000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:anthropic/claude-haiku-5.5": {
+        "input_non_cached": {
+          "priceMicros": 3500000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 17500000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:anthropic/claude-fable-5.2": {
+        "input_non_cached": {
+          "priceMicros": 56000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 280000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:openai/gpt-6.2-sol": {
+        "input_non_cached": {
+          "priceMicros": 28000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 105000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:openai/gpt-6.2-astra": {
+        "input_non_cached": {
+          "priceMicros": 112000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 420000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:openai/gpt-6.1-terra": {
+        "input_non_cached": {
+          "priceMicros": 14000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 52500000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:openai/gpt-6-luna": {
+        "input_non_cached": {
+          "priceMicros": 1400000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 5250000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:google/gemini-4-carbon": {
+        "input_non_cached": {
+          "priceMicros": 28000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 140000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:google/gemini-4-neon": {
+        "input_non_cached": {
+          "priceMicros": 21000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 105000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:google/gemini-4-hydrogen": {
+        "input_non_cached": {
+          "priceMicros": 10500000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 52500000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "zenmux:x-ai/grok-4.7": {
+        "input_non_cached": {
+          "priceMicros": 28000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 84000000,
+          "perUnits": 1000000,
+          "source": "https://zenmux.ai/api/v1/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:openai:gpt-image@2.6-flare": {
+        "runware_image_1k": {
+          "priceMicros": 1750000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-6-flare",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 3500000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-6-flare",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:openai:gpt-image@2.6-sunburst": {
+        "runware_image_1k": {
+          "priceMicros": 1750000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-6-sunburst",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 3850000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-6-sunburst",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:openai:gpt-image@2.5-flare": {
+        "runware_image_1k": {
+          "priceMicros": 980000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-5-flare",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 1750000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-5-flare",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:openai:gpt-image@2.5-sunburst": {
+        "runware_image_1k": {
+          "priceMicros": 1400000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-5-sunburst",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 3150000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/openai-gpt-image-2-5-sunburst",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:google:gemini-nano-banana@3": {
+        "runware_image_1k": {
+          "priceMicros": 840000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 1260000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_4k": {
+          "priceMicros": 2100000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:google:nano-banana@2.1": {
+        "runware_image_1k": {
+          "priceMicros": 840000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/google-nano-banana-2-1",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 1260000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/google-nano-banana-2-1",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_4k": {
+          "priceMicros": 2100000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/google-nano-banana-2-1",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:klingai:kling-image@4.0": {
+        "runware_image_2k": {
+          "priceMicros": 882000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/klingai-image-4-0",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_4k": {
+          "priceMicros": 1316000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/klingai-image-4-0",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:bfl:flux@3.1-image": {
+        "runware_image_1k": {
+          "priceMicros": 420000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/bfl-flux-3-1-image",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 840000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/bfl-flux-3-1-image",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_4k": {
+          "priceMicros": 3920000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/bfl-flux-3-1-image",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:xai:grok-imagine@image-2.0": {
+        "runware_image_1k": {
+          "priceMicros": 840000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/xai-grok-imagine-image-2-0",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 1120000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/xai-grok-imagine-image-2-0",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:recraft:v4.1-pro@0": {
+        "runware_image_2k": {
+          "priceMicros": 2940000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/recraft-v4-1-pro",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:recraft:v4-pro@vector": {
+        "runware_image_2k": {
+          "priceMicros": 4200000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/recraft-v4-pro-vector",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "runware:ideogram:4.6@0": {
+        "runware_image_1k": {
+          "priceMicros": 3080000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/ideogram-4-6",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_2k": {
+          "priceMicros": 3080000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/ideogram-4-6",
+          "checkedAt": "2026-12-11"
+        },
+        "runware_image_4k": {
+          "priceMicros": 8400000,
+          "perUnits": 1,
+          "source": "https://runware.ai/docs/models/ideogram-4-6",
+          "checkedAt": "2026-12-11"
+        }
+      }
+    }
+  },
+  "taskCaps": {
+    "png": {
+      "fast": {"generate": 120, "edit": 120},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "svg": {
+      "fast": {"generate": 60, "edit": 60},
+      "balanced": {"generate": 180, "edit": 180},
+      "extreme": {"generate": 300, "edit": 300}
+    }
+  },
+  "modelTaskCaps": {
+    "bailian:qwen4-max": {
+      "fast": {"generate": 120, "edit": 120},
+      "balanced": {"generate": 180, "edit": 180},
+      "extreme": {"generate": 300, "edit": 300}
+    },
+    "bailian:qwen4-max|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 210, "edit": 210},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "bailian:qwen4-max|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 210, "edit": 210},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "bailian:qwen4-max|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 210, "edit": 210},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "bailian:qwen4-max|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 1520, "edit": 1130},
+      "balanced": {"generate": 1520, "edit": 1130},
+      "extreme": {"generate": 1600, "edit": 1210}
+    },
+    "bailian:qwen4-max|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 1600, "edit": 1170},
+      "balanced": {"generate": 1600, "edit": 1170},
+      "extreme": {"generate": 1680, "edit": 1250}
+    },
+    "bailian:qwen4-max|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1130, "edit": 930},
+      "balanced": {"generate": 1130, "edit": 930},
+      "extreme": {"generate": 1210, "edit": 1010}
+    },
+    "bailian:qwen4-max|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 1440, "edit": 1090},
+      "balanced": {"generate": 1440, "edit": 1090},
+      "extreme": {"generate": 1520, "edit": 1170}
+    },
+    "bailian:qwen4-max|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1210, "edit": 970},
+      "balanced": {"generate": 1210, "edit": 970},
+      "extreme": {"generate": 1290, "edit": 1050}
+    },
+    "bailian:qwen4-max|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1210, "edit": 970},
+      "balanced": {"generate": 1210, "edit": 970},
+      "extreme": {"generate": 1290, "edit": 1050}
+    },
+    "bailian:qwen4-max|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 1030, "edit": 880},
+      "balanced": {"generate": 1030, "edit": 880},
+      "extreme": {"generate": 1110, "edit": 960}
+    },
+    "bailian:qwen4-max|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 1620, "edit": 1170},
+      "balanced": {"generate": 1620, "edit": 1170},
+      "extreme": {"generate": 1700, "edit": 1260}
+    },
+    "bailian:qwen4-max|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 990, "edit": 860},
+      "balanced": {"generate": 990, "edit": 860},
+      "extreme": {"generate": 1070, "edit": 940}
+    },
+    "bailian:qwen4-max|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 1390, "edit": 1060},
+      "balanced": {"generate": 1390, "edit": 1060},
+      "extreme": {"generate": 1480, "edit": 1150}
+    },
+    "bailian:qwen4-max|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1680, "edit": 1210},
+      "balanced": {"generate": 1680, "edit": 1210},
+      "extreme": {"generate": 1760, "edit": 1290}
+    },
+    "bailian:qwen4-max|runware:ideogram:4.6@0": {
+      "fast": {"generate": 2620, "edit": 1080},
+      "balanced": {"generate": 2620, "edit": 1080},
+      "extreme": {"generate": 2710, "edit": 1160}
+    },
+    "bailian:qwen3.8-flash|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 860, "edit": 460},
+      "balanced": {"generate": 860, "edit": 460},
+      "extreme": {"generate": 860, "edit": 470}
+    },
+    "bailian:qwen3.8-flash|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 930, "edit": 500},
+      "balanced": {"generate": 930, "edit": 500},
+      "extreme": {"generate": 940, "edit": 510}
+    },
+    "bailian:qwen3.8-flash|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 460, "edit": 260},
+      "balanced": {"generate": 460, "edit": 260},
+      "extreme": {"generate": 470, "edit": 350}
+    },
+    "bailian:qwen3.8-flash|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 780, "edit": 420},
+      "balanced": {"generate": 780, "edit": 420},
+      "extreme": {"generate": 780, "edit": 430}
+    },
+    "bailian:qwen3.8-flash|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 540, "edit": 300},
+      "balanced": {"generate": 540, "edit": 300},
+      "extreme": {"generate": 550, "edit": 350}
+    },
+    "bailian:qwen3.8-flash|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 540, "edit": 300},
+      "balanced": {"generate": 540, "edit": 300},
+      "extreme": {"generate": 550, "edit": 350}
+    },
+    "bailian:qwen3.8-flash|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 360, "edit": 220},
+      "balanced": {"generate": 360, "edit": 220},
+      "extreme": {"generate": 370, "edit": 350}
+    },
+    "bailian:qwen3.8-flash|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 950, "edit": 510},
+      "balanced": {"generate": 950, "edit": 510},
+      "extreme": {"generate": 960, "edit": 520}
+    },
+    "bailian:qwen3.8-flash|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 320, "edit": 190},
+      "balanced": {"generate": 320, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "bailian:qwen3.8-flash|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 730, "edit": 400},
+      "balanced": {"generate": 730, "edit": 400},
+      "extreme": {"generate": 740, "edit": 410}
+    },
+    "bailian:qwen3.8-flash|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1010, "edit": 540},
+      "balanced": {"generate": 1010, "edit": 540},
+      "extreme": {"generate": 1020, "edit": 550}
+    },
+    "bailian:qwen3.8-flash|runware:ideogram:4.6@0": {
+      "fast": {"generate": 1960, "edit": 410},
+      "balanced": {"generate": 1960, "edit": 410},
+      "extreme": {"generate": 1970, "edit": 420}
+    },
+    "zenmux:anthropic/claude-opus-5.5": {
+      "fast": {"generate": 2130, "edit": 2130},
+      "balanced": {"generate": 2130, "edit": 2130},
+      "extreme": {"generate": 2130, "edit": 2130}
+    },
+    "zenmux:anthropic/claude-opus-5.5|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 1880, "edit": 1820},
+      "balanced": {"generate": 1880, "edit": 1820},
+      "extreme": {"generate": 1880, "edit": 1820}
+    },
+    "zenmux:anthropic/claude-opus-5.5|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 1890, "edit": 1820},
+      "balanced": {"generate": 1890, "edit": 1820},
+      "extreme": {"generate": 1890, "edit": 1820}
+    },
+    "zenmux:anthropic/claude-opus-5.5|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 1870, "edit": 1820},
+      "balanced": {"generate": 1870, "edit": 1820},
+      "extreme": {"generate": 1870, "edit": 1820}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 2550, "edit": 2150},
+      "balanced": {"generate": 2550, "edit": 2150},
+      "extreme": {"generate": 2550, "edit": 2150}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 2630, "edit": 2190},
+      "balanced": {"generate": 2630, "edit": 2190},
+      "extreme": {"generate": 2630, "edit": 2190}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 2150, "edit": 1960},
+      "balanced": {"generate": 2150, "edit": 1960},
+      "extreme": {"generate": 2150, "edit": 1960}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 2470, "edit": 2110},
+      "balanced": {"generate": 2470, "edit": 2110},
+      "extreme": {"generate": 2470, "edit": 2110}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 2230, "edit": 2000},
+      "balanced": {"generate": 2230, "edit": 2000},
+      "extreme": {"generate": 2230, "edit": 2000}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 2230, "edit": 2000},
+      "balanced": {"generate": 2230, "edit": 2000},
+      "extreme": {"generate": 2230, "edit": 2000}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 2060, "edit": 1910},
+      "balanced": {"generate": 2060, "edit": 1910},
+      "extreme": {"generate": 2060, "edit": 1910}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 2640, "edit": 2200},
+      "balanced": {"generate": 2640, "edit": 2200},
+      "extreme": {"generate": 2640, "edit": 2200}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 2010, "edit": 1890},
+      "balanced": {"generate": 2010, "edit": 1890},
+      "extreme": {"generate": 2010, "edit": 1890}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 2420, "edit": 2090},
+      "balanced": {"generate": 2420, "edit": 2090},
+      "extreme": {"generate": 2420, "edit": 2090}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 2700, "edit": 2230},
+      "balanced": {"generate": 2700, "edit": 2230},
+      "extreme": {"generate": 2700, "edit": 2230}
+    },
+    "zenmux:anthropic/claude-opus-5.5|runware:ideogram:4.6@0": {
+      "fast": {"generate": 3650, "edit": 2110},
+      "balanced": {"generate": 3650, "edit": 2110},
+      "extreme": {"generate": 3650, "edit": 2110}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5": {
+      "fast": {"generate": 1070, "edit": 1070},
+      "balanced": {"generate": 1070, "edit": 1070},
+      "extreme": {"generate": 1070, "edit": 1070}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 1010, "edit": 940},
+      "balanced": {"generate": 1010, "edit": 940},
+      "extreme": {"generate": 1010, "edit": 940}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 1010, "edit": 950},
+      "balanced": {"generate": 1010, "edit": 950},
+      "extreme": {"generate": 1010, "edit": 950}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 990, "edit": 940},
+      "balanced": {"generate": 990, "edit": 940},
+      "extreme": {"generate": 990, "edit": 940}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 1670, "edit": 1280},
+      "balanced": {"generate": 1670, "edit": 1280},
+      "extreme": {"generate": 1670, "edit": 1280}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 1750, "edit": 1320},
+      "balanced": {"generate": 1750, "edit": 1320},
+      "extreme": {"generate": 1750, "edit": 1320}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1280, "edit": 1080},
+      "balanced": {"generate": 1280, "edit": 1080},
+      "extreme": {"generate": 1280, "edit": 1080}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 1590, "edit": 1240},
+      "balanced": {"generate": 1590, "edit": 1240},
+      "extreme": {"generate": 1590, "edit": 1240}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1350, "edit": 1120},
+      "balanced": {"generate": 1350, "edit": 1120},
+      "extreme": {"generate": 1350, "edit": 1120}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1350, "edit": 1120},
+      "balanced": {"generate": 1350, "edit": 1120},
+      "extreme": {"generate": 1350, "edit": 1120}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 1180, "edit": 1030},
+      "balanced": {"generate": 1180, "edit": 1030},
+      "extreme": {"generate": 1180, "edit": 1030}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 1760, "edit": 1320},
+      "balanced": {"generate": 1760, "edit": 1320},
+      "extreme": {"generate": 1760, "edit": 1320}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 1130, "edit": 1010},
+      "balanced": {"generate": 1130, "edit": 1010},
+      "extreme": {"generate": 1130, "edit": 1010}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 1540, "edit": 1210},
+      "balanced": {"generate": 1540, "edit": 1210},
+      "extreme": {"generate": 1540, "edit": 1210}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1830, "edit": 1350},
+      "balanced": {"generate": 1830, "edit": 1350},
+      "extreme": {"generate": 1830, "edit": 1350}
+    },
+    "zenmux:anthropic/claude-sonnet-5.5|runware:ideogram:4.6@0": {
+      "fast": {"generate": 2770, "edit": 1230},
+      "balanced": {"generate": 2770, "edit": 1230},
+      "extreme": {"generate": 2770, "edit": 1230}
+    },
+    "zenmux:anthropic/claude-haiku-5.5": {
+      "fast": {"generate": 270, "edit": 270},
+      "balanced": {"generate": 270, "edit": 270},
+      "extreme": {"generate": 300, "edit": 300}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 350, "edit": 290},
+      "balanced": {"generate": 350, "edit": 290},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 350, "edit": 290},
+      "balanced": {"generate": 350, "edit": 290},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 340, "edit": 280},
+      "balanced": {"generate": 340, "edit": 280},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 1010, "edit": 620},
+      "balanced": {"generate": 1010, "edit": 620},
+      "extreme": {"generate": 1010, "edit": 620}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 1090, "edit": 660},
+      "balanced": {"generate": 1090, "edit": 660},
+      "extreme": {"generate": 1090, "edit": 660}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 620, "edit": 420},
+      "balanced": {"generate": 620, "edit": 420},
+      "extreme": {"generate": 620, "edit": 420}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 930, "edit": 580},
+      "balanced": {"generate": 930, "edit": 580},
+      "extreme": {"generate": 930, "edit": 580}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 700, "edit": 460},
+      "balanced": {"generate": 700, "edit": 460},
+      "extreme": {"generate": 700, "edit": 460}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 700, "edit": 460},
+      "balanced": {"generate": 700, "edit": 460},
+      "extreme": {"generate": 700, "edit": 460}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 520, "edit": 370},
+      "balanced": {"generate": 520, "edit": 370},
+      "extreme": {"generate": 520, "edit": 370}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 1110, "edit": 670},
+      "balanced": {"generate": 1110, "edit": 670},
+      "extreme": {"generate": 1110, "edit": 670}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 480, "edit": 350},
+      "balanced": {"generate": 480, "edit": 350},
+      "extreme": {"generate": 480, "edit": 350}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 890, "edit": 560},
+      "balanced": {"generate": 890, "edit": 560},
+      "extreme": {"generate": 890, "edit": 560}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1170, "edit": 700},
+      "balanced": {"generate": 1170, "edit": 700},
+      "extreme": {"generate": 1170, "edit": 700}
+    },
+    "zenmux:anthropic/claude-haiku-5.5|runware:ideogram:4.6@0": {
+      "fast": {"generate": 2110, "edit": 570},
+      "balanced": {"generate": 2110, "edit": 570},
+      "extreme": {"generate": 2110, "edit": 570}
+    },
+    "zenmux:anthropic/claude-fable-5.2": {
+      "fast": {"generate": 4260, "edit": 4260},
+      "balanced": {"generate": 4260, "edit": 4260},
+      "extreme": {"generate": 4260, "edit": 4260}
+    },
+    "zenmux:anthropic/claude-fable-5.2|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 3640, "edit": 3580},
+      "balanced": {"generate": 3640, "edit": 3580},
+      "extreme": {"generate": 3640, "edit": 3580}
+    },
+    "zenmux:anthropic/claude-fable-5.2|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 3640, "edit": 3580},
+      "balanced": {"generate": 3640, "edit": 3580},
+      "extreme": {"generate": 3640, "edit": 3580}
+    },
+    "zenmux:anthropic/claude-fable-5.2|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 3630, "edit": 3570},
+      "balanced": {"generate": 3630, "edit": 3570},
+      "extreme": {"generate": 3630, "edit": 3570}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 4300, "edit": 3910},
+      "balanced": {"generate": 4300, "edit": 3910},
+      "extreme": {"generate": 4300, "edit": 3910}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 4380, "edit": 3950},
+      "balanced": {"generate": 4380, "edit": 3950},
+      "extreme": {"generate": 4380, "edit": 3950}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 3910, "edit": 3710},
+      "balanced": {"generate": 3910, "edit": 3710},
+      "extreme": {"generate": 3910, "edit": 3710}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 4220, "edit": 3870},
+      "balanced": {"generate": 4220, "edit": 3870},
+      "extreme": {"generate": 4220, "edit": 3870}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 3990, "edit": 3750},
+      "balanced": {"generate": 3990, "edit": 3750},
+      "extreme": {"generate": 3990, "edit": 3750}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 3990, "edit": 3750},
+      "balanced": {"generate": 3990, "edit": 3750},
+      "extreme": {"generate": 3990, "edit": 3750}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 3810, "edit": 3660},
+      "balanced": {"generate": 3810, "edit": 3660},
+      "extreme": {"generate": 3810, "edit": 3660}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 4400, "edit": 3960},
+      "balanced": {"generate": 4400, "edit": 3960},
+      "extreme": {"generate": 4400, "edit": 3960}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 3770, "edit": 3640},
+      "balanced": {"generate": 3770, "edit": 3640},
+      "extreme": {"generate": 3770, "edit": 3640}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 4180, "edit": 3850},
+      "balanced": {"generate": 4180, "edit": 3850},
+      "extreme": {"generate": 4180, "edit": 3850}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 4460, "edit": 3990},
+      "balanced": {"generate": 4460, "edit": 3990},
+      "extreme": {"generate": 4460, "edit": 3990}
+    },
+    "zenmux:anthropic/claude-fable-5.2|runware:ideogram:4.6@0": {
+      "fast": {"generate": 5400, "edit": 3860},
+      "balanced": {"generate": 5400, "edit": 3860},
+      "extreme": {"generate": 5400, "edit": 3860}
+    },
+    "zenmux:openai/gpt-6.2-sol": {
+      "fast": {"generate": 1810, "edit": 1810},
+      "balanced": {"generate": 1810, "edit": 1810},
+      "extreme": {"generate": 1810, "edit": 1810}
+    },
+    "zenmux:openai/gpt-6.2-sol|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 1630, "edit": 1560},
+      "balanced": {"generate": 1630, "edit": 1560},
+      "extreme": {"generate": 1630, "edit": 1560}
+    },
+    "zenmux:openai/gpt-6.2-sol|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 1630, "edit": 1570},
+      "balanced": {"generate": 1630, "edit": 1570},
+      "extreme": {"generate": 1630, "edit": 1570}
+    },
+    "zenmux:openai/gpt-6.2-sol|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 1610, "edit": 1560},
+      "balanced": {"generate": 1610, "edit": 1560},
+      "extreme": {"generate": 1610, "edit": 1560}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 2290, "edit": 1900},
+      "balanced": {"generate": 2290, "edit": 1900},
+      "extreme": {"generate": 2290, "edit": 1900}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 2370, "edit": 1930},
+      "balanced": {"generate": 2370, "edit": 1930},
+      "extreme": {"generate": 2370, "edit": 1930}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1900, "edit": 1700},
+      "balanced": {"generate": 1900, "edit": 1700},
+      "extreme": {"generate": 1900, "edit": 1700}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 2210, "edit": 1860},
+      "balanced": {"generate": 2210, "edit": 1860},
+      "extreme": {"generate": 2210, "edit": 1860}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1970, "edit": 1740},
+      "balanced": {"generate": 1970, "edit": 1740},
+      "extreme": {"generate": 1970, "edit": 1740}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1970, "edit": 1740},
+      "balanced": {"generate": 1970, "edit": 1740},
+      "extreme": {"generate": 1970, "edit": 1740}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 1800, "edit": 1650},
+      "balanced": {"generate": 1800, "edit": 1650},
+      "extreme": {"generate": 1800, "edit": 1650}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 2380, "edit": 1940},
+      "balanced": {"generate": 2380, "edit": 1940},
+      "extreme": {"generate": 2380, "edit": 1940}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 1750, "edit": 1630},
+      "balanced": {"generate": 1750, "edit": 1630},
+      "extreme": {"generate": 1750, "edit": 1630}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 2160, "edit": 1830},
+      "balanced": {"generate": 2160, "edit": 1830},
+      "extreme": {"generate": 2160, "edit": 1830}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 2450, "edit": 1970},
+      "balanced": {"generate": 2450, "edit": 1970},
+      "extreme": {"generate": 2450, "edit": 1970}
+    },
+    "zenmux:openai/gpt-6.2-sol|runware:ideogram:4.6@0": {
+      "fast": {"generate": 3390, "edit": 1850},
+      "balanced": {"generate": 3390, "edit": 1850},
+      "extreme": {"generate": 3390, "edit": 1850}
+    },
+    "zenmux:openai/gpt-6.2-astra": {
+      "fast": {"generate": 7230, "edit": 7230},
+      "balanced": {"generate": 7230, "edit": 7230},
+      "extreme": {"generate": 7230, "edit": 7230}
+    },
+    "zenmux:openai/gpt-6.2-astra|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 6120, "edit": 6050},
+      "balanced": {"generate": 6120, "edit": 6050},
+      "extreme": {"generate": 6120, "edit": 6050}
+    },
+    "zenmux:openai/gpt-6.2-astra|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 6120, "edit": 6060},
+      "balanced": {"generate": 6120, "edit": 6060},
+      "extreme": {"generate": 6120, "edit": 6060}
+    },
+    "zenmux:openai/gpt-6.2-astra|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 6100, "edit": 6050},
+      "balanced": {"generate": 6100, "edit": 6050},
+      "extreme": {"generate": 6100, "edit": 6050}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 6780, "edit": 6390},
+      "balanced": {"generate": 6780, "edit": 6390},
+      "extreme": {"generate": 6780, "edit": 6390}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 6860, "edit": 6420},
+      "balanced": {"generate": 6860, "edit": 6420},
+      "extreme": {"generate": 6860, "edit": 6420}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 6390, "edit": 6190},
+      "balanced": {"generate": 6390, "edit": 6190},
+      "extreme": {"generate": 6390, "edit": 6190}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 6700, "edit": 6350},
+      "balanced": {"generate": 6700, "edit": 6350},
+      "extreme": {"generate": 6700, "edit": 6350}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 6460, "edit": 6230},
+      "balanced": {"generate": 6460, "edit": 6230},
+      "extreme": {"generate": 6460, "edit": 6230}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 6460, "edit": 6230},
+      "balanced": {"generate": 6460, "edit": 6230},
+      "extreme": {"generate": 6460, "edit": 6230}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 6290, "edit": 6140},
+      "balanced": {"generate": 6290, "edit": 6140},
+      "extreme": {"generate": 6290, "edit": 6140}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 6870, "edit": 6430},
+      "balanced": {"generate": 6870, "edit": 6430},
+      "extreme": {"generate": 6870, "edit": 6430}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 6240, "edit": 6120},
+      "balanced": {"generate": 6240, "edit": 6120},
+      "extreme": {"generate": 6240, "edit": 6120}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 6650, "edit": 6320},
+      "balanced": {"generate": 6650, "edit": 6320},
+      "extreme": {"generate": 6650, "edit": 6320}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 6940, "edit": 6460},
+      "balanced": {"generate": 6940, "edit": 6460},
+      "extreme": {"generate": 6940, "edit": 6460}
+    },
+    "zenmux:openai/gpt-6.2-astra|runware:ideogram:4.6@0": {
+      "fast": {"generate": 7880, "edit": 6340},
+      "balanced": {"generate": 7880, "edit": 6340},
+      "extreme": {"generate": 7880, "edit": 6340}
+    },
+    "zenmux:openai/gpt-6.1-terra": {
+      "fast": {"generate": 910, "edit": 910},
+      "balanced": {"generate": 910, "edit": 910},
+      "extreme": {"generate": 910, "edit": 910}
+    },
+    "zenmux:openai/gpt-6.1-terra|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 880, "edit": 820},
+      "balanced": {"generate": 880, "edit": 820},
+      "extreme": {"generate": 880, "edit": 820}
+    },
+    "zenmux:openai/gpt-6.1-terra|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 880, "edit": 820},
+      "balanced": {"generate": 880, "edit": 820},
+      "extreme": {"generate": 880, "edit": 820}
+    },
+    "zenmux:openai/gpt-6.1-terra|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 870, "edit": 810},
+      "balanced": {"generate": 870, "edit": 810},
+      "extreme": {"generate": 870, "edit": 810}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 1540, "edit": 1150},
+      "balanced": {"generate": 1540, "edit": 1150},
+      "extreme": {"generate": 1540, "edit": 1150}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 1620, "edit": 1190},
+      "balanced": {"generate": 1620, "edit": 1190},
+      "extreme": {"generate": 1620, "edit": 1190}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1150, "edit": 950},
+      "balanced": {"generate": 1150, "edit": 950},
+      "extreme": {"generate": 1150, "edit": 950}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 1460, "edit": 1110},
+      "balanced": {"generate": 1460, "edit": 1110},
+      "extreme": {"generate": 1460, "edit": 1110}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1230, "edit": 990},
+      "balanced": {"generate": 1230, "edit": 990},
+      "extreme": {"generate": 1230, "edit": 990}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1230, "edit": 990},
+      "balanced": {"generate": 1230, "edit": 990},
+      "extreme": {"generate": 1230, "edit": 990}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 1050, "edit": 900},
+      "balanced": {"generate": 1050, "edit": 900},
+      "extreme": {"generate": 1050, "edit": 900}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 1640, "edit": 1190},
+      "balanced": {"generate": 1640, "edit": 1190},
+      "extreme": {"generate": 1640, "edit": 1190}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 1010, "edit": 880},
+      "balanced": {"generate": 1010, "edit": 880},
+      "extreme": {"generate": 1010, "edit": 880}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 1410, "edit": 1080},
+      "balanced": {"generate": 1410, "edit": 1080},
+      "extreme": {"generate": 1410, "edit": 1080}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1700, "edit": 1230},
+      "balanced": {"generate": 1700, "edit": 1230},
+      "extreme": {"generate": 1700, "edit": 1230}
+    },
+    "zenmux:openai/gpt-6.1-terra|runware:ideogram:4.6@0": {
+      "fast": {"generate": 2640, "edit": 1100},
+      "balanced": {"generate": 2640, "edit": 1100},
+      "extreme": {"generate": 2640, "edit": 1100}
+    },
+    "zenmux:openai/gpt-6-luna": {
+      "fast": {"generate": 100, "edit": 100},
+      "balanced": {"generate": 180, "edit": 180},
+      "extreme": {"generate": 300, "edit": 300}
+    },
+    "zenmux:openai/gpt-6-luna|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 200, "edit": 140},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 210, "edit": 150},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 190, "edit": 140},
+      "balanced": {"generate": 220, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 870, "edit": 470},
+      "balanced": {"generate": 870, "edit": 470},
+      "extreme": {"generate": 870, "edit": 470}
+    },
+    "zenmux:openai/gpt-6-luna|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 950, "edit": 510},
+      "balanced": {"generate": 950, "edit": 510},
+      "extreme": {"generate": 950, "edit": 510}
+    },
+    "zenmux:openai/gpt-6-luna|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 470, "edit": 280},
+      "balanced": {"generate": 470, "edit": 280},
+      "extreme": {"generate": 470, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 790, "edit": 430},
+      "balanced": {"generate": 790, "edit": 430},
+      "extreme": {"generate": 790, "edit": 430}
+    },
+    "zenmux:openai/gpt-6-luna|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 550, "edit": 320},
+      "balanced": {"generate": 550, "edit": 320},
+      "extreme": {"generate": 550, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 550, "edit": 320},
+      "balanced": {"generate": 550, "edit": 320},
+      "extreme": {"generate": 550, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 380, "edit": 230},
+      "balanced": {"generate": 380, "edit": 230},
+      "extreme": {"generate": 380, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 960, "edit": 520},
+      "balanced": {"generate": 960, "edit": 520},
+      "extreme": {"generate": 960, "edit": 520}
+    },
+    "zenmux:openai/gpt-6-luna|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 330, "edit": 210},
+      "balanced": {"generate": 330, "edit": 220},
+      "extreme": {"generate": 350, "edit": 350}
+    },
+    "zenmux:openai/gpt-6-luna|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 740, "edit": 410},
+      "balanced": {"generate": 740, "edit": 410},
+      "extreme": {"generate": 740, "edit": 410}
+    },
+    "zenmux:openai/gpt-6-luna|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1020, "edit": 550},
+      "balanced": {"generate": 1020, "edit": 550},
+      "extreme": {"generate": 1020, "edit": 550}
+    },
+    "zenmux:openai/gpt-6-luna|runware:ideogram:4.6@0": {
+      "fast": {"generate": 1970, "edit": 430},
+      "balanced": {"generate": 1970, "edit": 430},
+      "extreme": {"generate": 1970, "edit": 430}
+    },
+    "zenmux:google/gemini-4-carbon": {
+      "fast": {"generate": 2130, "edit": 2130},
+      "balanced": {"generate": 2130, "edit": 2130},
+      "extreme": {"generate": 2130, "edit": 2130}
+    },
+    "zenmux:google/gemini-4-carbon|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 1880, "edit": 1820},
+      "balanced": {"generate": 1880, "edit": 1820},
+      "extreme": {"generate": 1880, "edit": 1820}
+    },
+    "zenmux:google/gemini-4-carbon|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 1890, "edit": 1820},
+      "balanced": {"generate": 1890, "edit": 1820},
+      "extreme": {"generate": 1890, "edit": 1820}
+    },
+    "zenmux:google/gemini-4-carbon|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 1870, "edit": 1820},
+      "balanced": {"generate": 1870, "edit": 1820},
+      "extreme": {"generate": 1870, "edit": 1820}
+    },
+    "zenmux:google/gemini-4-carbon|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 2550, "edit": 2150},
+      "balanced": {"generate": 2550, "edit": 2150},
+      "extreme": {"generate": 2550, "edit": 2150}
+    },
+    "zenmux:google/gemini-4-carbon|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 2630, "edit": 2190},
+      "balanced": {"generate": 2630, "edit": 2190},
+      "extreme": {"generate": 2630, "edit": 2190}
+    },
+    "zenmux:google/gemini-4-carbon|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 2150, "edit": 1960},
+      "balanced": {"generate": 2150, "edit": 1960},
+      "extreme": {"generate": 2150, "edit": 1960}
+    },
+    "zenmux:google/gemini-4-carbon|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 2470, "edit": 2110},
+      "balanced": {"generate": 2470, "edit": 2110},
+      "extreme": {"generate": 2470, "edit": 2110}
+    },
+    "zenmux:google/gemini-4-carbon|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 2230, "edit": 2000},
+      "balanced": {"generate": 2230, "edit": 2000},
+      "extreme": {"generate": 2230, "edit": 2000}
+    },
+    "zenmux:google/gemini-4-carbon|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 2230, "edit": 2000},
+      "balanced": {"generate": 2230, "edit": 2000},
+      "extreme": {"generate": 2230, "edit": 2000}
+    },
+    "zenmux:google/gemini-4-carbon|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 2060, "edit": 1910},
+      "balanced": {"generate": 2060, "edit": 1910},
+      "extreme": {"generate": 2060, "edit": 1910}
+    },
+    "zenmux:google/gemini-4-carbon|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 2640, "edit": 2200},
+      "balanced": {"generate": 2640, "edit": 2200},
+      "extreme": {"generate": 2640, "edit": 2200}
+    },
+    "zenmux:google/gemini-4-carbon|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 2010, "edit": 1890},
+      "balanced": {"generate": 2010, "edit": 1890},
+      "extreme": {"generate": 2010, "edit": 1890}
+    },
+    "zenmux:google/gemini-4-carbon|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 2420, "edit": 2090},
+      "balanced": {"generate": 2420, "edit": 2090},
+      "extreme": {"generate": 2420, "edit": 2090}
+    },
+    "zenmux:google/gemini-4-carbon|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 2700, "edit": 2230},
+      "balanced": {"generate": 2700, "edit": 2230},
+      "extreme": {"generate": 2700, "edit": 2230}
+    },
+    "zenmux:google/gemini-4-carbon|runware:ideogram:4.6@0": {
+      "fast": {"generate": 3650, "edit": 2110},
+      "balanced": {"generate": 3650, "edit": 2110},
+      "extreme": {"generate": 3650, "edit": 2110}
+    },
+    "zenmux:google/gemini-4-neon": {
+      "fast": {"generate": 1600, "edit": 1600},
+      "balanced": {"generate": 1600, "edit": 1600},
+      "extreme": {"generate": 1600, "edit": 1600}
+    },
+    "zenmux:google/gemini-4-neon|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 1440, "edit": 1380},
+      "balanced": {"generate": 1440, "edit": 1380},
+      "extreme": {"generate": 1440, "edit": 1380}
+    },
+    "zenmux:google/gemini-4-neon|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 1450, "edit": 1390},
+      "balanced": {"generate": 1450, "edit": 1390},
+      "extreme": {"generate": 1450, "edit": 1390}
+    },
+    "zenmux:google/gemini-4-neon|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 1430, "edit": 1380},
+      "balanced": {"generate": 1430, "edit": 1380},
+      "extreme": {"generate": 1430, "edit": 1380}
+    },
+    "zenmux:google/gemini-4-neon|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 2110, "edit": 1710},
+      "balanced": {"generate": 2110, "edit": 1710},
+      "extreme": {"generate": 2110, "edit": 1710}
+    },
+    "zenmux:google/gemini-4-neon|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 2190, "edit": 1750},
+      "balanced": {"generate": 2190, "edit": 1750},
+      "extreme": {"generate": 2190, "edit": 1750}
+    },
+    "zenmux:google/gemini-4-neon|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1710, "edit": 1520},
+      "balanced": {"generate": 1710, "edit": 1520},
+      "extreme": {"generate": 1710, "edit": 1520}
+    },
+    "zenmux:google/gemini-4-neon|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 2030, "edit": 1680},
+      "balanced": {"generate": 2030, "edit": 1680},
+      "extreme": {"generate": 2030, "edit": 1680}
+    },
+    "zenmux:google/gemini-4-neon|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1790, "edit": 1560},
+      "balanced": {"generate": 1790, "edit": 1560},
+      "extreme": {"generate": 1790, "edit": 1560}
+    },
+    "zenmux:google/gemini-4-neon|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1790, "edit": 1560},
+      "balanced": {"generate": 1790, "edit": 1560},
+      "extreme": {"generate": 1790, "edit": 1560}
+    },
+    "zenmux:google/gemini-4-neon|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 1620, "edit": 1470},
+      "balanced": {"generate": 1620, "edit": 1470},
+      "extreme": {"generate": 1620, "edit": 1470}
+    },
+    "zenmux:google/gemini-4-neon|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 2200, "edit": 1760},
+      "balanced": {"generate": 2200, "edit": 1760},
+      "extreme": {"generate": 2200, "edit": 1760}
+    },
+    "zenmux:google/gemini-4-neon|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 1570, "edit": 1450},
+      "balanced": {"generate": 1570, "edit": 1450},
+      "extreme": {"generate": 1570, "edit": 1450}
+    },
+    "zenmux:google/gemini-4-neon|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 1980, "edit": 1650},
+      "balanced": {"generate": 1980, "edit": 1650},
+      "extreme": {"generate": 1980, "edit": 1650}
+    },
+    "zenmux:google/gemini-4-neon|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 2270, "edit": 1790},
+      "balanced": {"generate": 2270, "edit": 1790},
+      "extreme": {"generate": 2270, "edit": 1790}
+    },
+    "zenmux:google/gemini-4-neon|runware:ideogram:4.6@0": {
+      "fast": {"generate": 3210, "edit": 1670},
+      "balanced": {"generate": 3210, "edit": 1670},
+      "extreme": {"generate": 3210, "edit": 1670}
+    },
+    "zenmux:google/gemini-4-hydrogen": {
+      "fast": {"generate": 800, "edit": 800},
+      "balanced": {"generate": 800, "edit": 800},
+      "extreme": {"generate": 800, "edit": 800}
+    },
+    "zenmux:google/gemini-4-hydrogen|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 790, "edit": 720},
+      "balanced": {"generate": 790, "edit": 720},
+      "extreme": {"generate": 790, "edit": 720}
+    },
+    "zenmux:google/gemini-4-hydrogen|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 790, "edit": 730},
+      "balanced": {"generate": 790, "edit": 730},
+      "extreme": {"generate": 790, "edit": 730}
+    },
+    "zenmux:google/gemini-4-hydrogen|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 780, "edit": 720},
+      "balanced": {"generate": 780, "edit": 720},
+      "extreme": {"generate": 780, "edit": 720}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 1450, "edit": 1060},
+      "balanced": {"generate": 1450, "edit": 1060},
+      "extreme": {"generate": 1450, "edit": 1060}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 1530, "edit": 1100},
+      "balanced": {"generate": 1530, "edit": 1100},
+      "extreme": {"generate": 1530, "edit": 1100}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1060, "edit": 860},
+      "balanced": {"generate": 1060, "edit": 860},
+      "extreme": {"generate": 1060, "edit": 860}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 1370, "edit": 1020},
+      "balanced": {"generate": 1370, "edit": 1020},
+      "extreme": {"generate": 1370, "edit": 1020}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1140, "edit": 900},
+      "balanced": {"generate": 1140, "edit": 900},
+      "extreme": {"generate": 1140, "edit": 900}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1140, "edit": 900},
+      "balanced": {"generate": 1140, "edit": 900},
+      "extreme": {"generate": 1140, "edit": 900}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 960, "edit": 810},
+      "balanced": {"generate": 960, "edit": 810},
+      "extreme": {"generate": 960, "edit": 810}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 1550, "edit": 1100},
+      "balanced": {"generate": 1550, "edit": 1100},
+      "extreme": {"generate": 1550, "edit": 1100}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 920, "edit": 790},
+      "balanced": {"generate": 920, "edit": 790},
+      "extreme": {"generate": 920, "edit": 790}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 1320, "edit": 990},
+      "balanced": {"generate": 1320, "edit": 990},
+      "extreme": {"generate": 1320, "edit": 990}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 1610, "edit": 1140},
+      "balanced": {"generate": 1610, "edit": 1140},
+      "extreme": {"generate": 1610, "edit": 1140}
+    },
+    "zenmux:google/gemini-4-hydrogen|runware:ideogram:4.6@0": {
+      "fast": {"generate": 2550, "edit": 1010},
+      "balanced": {"generate": 2550, "edit": 1010},
+      "extreme": {"generate": 2550, "edit": 1010}
+    },
+    "zenmux:x-ai/grok-4.7": {
+      "fast": {"generate": 1620, "edit": 1620},
+      "balanced": {"generate": 1620, "edit": 1620},
+      "extreme": {"generate": 1620, "edit": 1620}
+    },
+    "zenmux:x-ai/grok-4.7|ark:doubao-seedream-5-5-261028": {
+      "fast": {"generate": 1470, "edit": 1410},
+      "balanced": {"generate": 1470, "edit": 1410},
+      "extreme": {"generate": 1470, "edit": 1410}
+    },
+    "zenmux:x-ai/grok-4.7|bailian:qwen-image-3.0-pro": {
+      "fast": {"generate": 1480, "edit": 1410},
+      "balanced": {"generate": 1480, "edit": 1410},
+      "extreme": {"generate": 1480, "edit": 1410}
+    },
+    "zenmux:x-ai/grok-4.7|bailian:wan2.7-image-pro": {
+      "fast": {"generate": 1460, "edit": 1400},
+      "balanced": {"generate": 1460, "edit": 1400},
+      "extreme": {"generate": 1460, "edit": 1400}
+    },
+    "zenmux:x-ai/grok-4.7|runware:openai:gpt-image@2.6-flare": {
+      "fast": {"generate": 2130, "edit": 1740},
+      "balanced": {"generate": 2130, "edit": 1740},
+      "extreme": {"generate": 2130, "edit": 1740}
+    },
+    "zenmux:x-ai/grok-4.7|runware:openai:gpt-image@2.6-sunburst": {
+      "fast": {"generate": 2210, "edit": 1780},
+      "balanced": {"generate": 2210, "edit": 1780},
+      "extreme": {"generate": 2210, "edit": 1780}
+    },
+    "zenmux:x-ai/grok-4.7|runware:openai:gpt-image@2.5-flare": {
+      "fast": {"generate": 1740, "edit": 1540},
+      "balanced": {"generate": 1740, "edit": 1540},
+      "extreme": {"generate": 1740, "edit": 1540}
+    },
+    "zenmux:x-ai/grok-4.7|runware:openai:gpt-image@2.5-sunburst": {
+      "fast": {"generate": 2060, "edit": 1700},
+      "balanced": {"generate": 2060, "edit": 1700},
+      "extreme": {"generate": 2060, "edit": 1700}
+    },
+    "zenmux:x-ai/grok-4.7|runware:google:gemini-nano-banana@3": {
+      "fast": {"generate": 1820, "edit": 1580},
+      "balanced": {"generate": 1820, "edit": 1580},
+      "extreme": {"generate": 1820, "edit": 1580}
+    },
+    "zenmux:x-ai/grok-4.7|runware:google:nano-banana@2.1": {
+      "fast": {"generate": 1820, "edit": 1580},
+      "balanced": {"generate": 1820, "edit": 1580},
+      "extreme": {"generate": 1820, "edit": 1580}
+    },
+    "zenmux:x-ai/grok-4.7|runware:klingai:kling-image@4.0": {
+      "fast": {"generate": 1640, "edit": 1490},
+      "balanced": {"generate": 1640, "edit": 1490},
+      "extreme": {"generate": 1640, "edit": 1490}
+    },
+    "zenmux:x-ai/grok-4.7|runware:bfl:flux@3.1-image": {
+      "fast": {"generate": 2230, "edit": 1790},
+      "balanced": {"generate": 2230, "edit": 1790},
+      "extreme": {"generate": 2230, "edit": 1790}
+    },
+    "zenmux:x-ai/grok-4.7|runware:xai:grok-imagine@image-2.0": {
+      "fast": {"generate": 1600, "edit": 1470},
+      "balanced": {"generate": 1600, "edit": 1470},
+      "extreme": {"generate": 1600, "edit": 1470}
+    },
+    "zenmux:x-ai/grok-4.7|runware:recraft:v4.1-pro@0": {
+      "fast": {"generate": 2010, "edit": 1680},
+      "balanced": {"generate": 2010, "edit": 1680},
+      "extreme": {"generate": 2010, "edit": 1680}
+    },
+    "zenmux:x-ai/grok-4.7|runware:recraft:v4-pro@vector": {
+      "fast": {"generate": 2290, "edit": 1820},
+      "balanced": {"generate": 2290, "edit": 1820},
+      "extreme": {"generate": 2290, "edit": 1820}
+    },
+    "zenmux:x-ai/grok-4.7|runware:ideogram:4.6@0": {
+      "fast": {"generate": 3240, "edit": 1690},
+      "balanced": {"generate": 3240, "edit": 1690},
+      "extreme": {"generate": 3240, "edit": 1690}
+    }
+  }
+}

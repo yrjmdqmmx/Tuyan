@@ -1,62 +1,73 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import test from 'node:test';
 import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, PLUS_PRODUCT, SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
-import {OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS} from '../../../packages/api/src/overseas-channels.mjs';
+import {OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, OVERSEAS_IMAGE_ENDPOINT, parseRunwareImageReceipt} from '../../../packages/api/src/overseas-channels.mjs';
+import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs';
+import {plusProviderUsage} from '../../../packages/api/src/plus-usage.mjs';
+import {meterPlusUsage} from '../../../packages/api/src/plus-metering.mjs';
+import {memoryDb} from '../../../test-support/memory-db.mjs';
 import {plusPreparedQuote, validatePlusPricing} from '../src/plus-pricing.js';
 
-const pricing = JSON.parse(readFileSync(new URL('../billing/plus-20261211-v3.json', import.meta.url)));
+const load = version => JSON.parse(readFileSync(new URL('../billing/plus-20261211-' + version + '.json', import.meta.url)));
+const v3 = load('v3'), v4 = load('v4');
+const coreRequire = createRequire(new URL('../../paperbanana-api/package.json', import.meta.url));
+const {tsImport} = coreRequire('tsx/esm/api');
+const {boundedPlusTransport, createPlusBudget} = await tsImport('../../paperbanana-api/src/plus-budget.ts', import.meta.url);
 const domestic = new Set(DOMESTIC_PLUS_MODEL_KEYS);
 const modes = Object.keys(PLUS_PRESETS);
 const kinds = ['generate', 'edit'];
 
-test('v3 pricing loads all 29 models and covers each generated image size at its own rate', () => {
-  assert.deepEqual(validatePlusPricing(pricing), pricing);
-  assert.equal(pricing.version, 'plus-20261211-v3');
-  assert.equal(pricing.validated, true);
-  assert.equal(pricing.tariff.version, 'tariff-20261211-v3');
-  assert.equal(pricing.creditCostMicros, 10000);
-  assert.equal(pricing.creditCostMicros, PLUS_PRODUCT.creditCostMicros);
-  assert.equal(pricing.enabledModels.length, 29);
-  assert.deepEqual(pricing.enabledModels, [...domestic, ...Object.keys(OVERSEAS_TEXT_MODELS), ...Object.keys(OVERSEAS_IMAGE_MODELS)]);
-  assert.deepEqual(new Set(Object.keys(pricing.tariff.rates)), new Set(pricing.enabledModels));
-  for (const rates of Object.values(pricing.tariff.rates)) {
-    for (const rate of Object.values(rates)) assert.equal(rate.checkedAt, '2026-12-11');
-  }
-  for (const {key, generateSizes} of Object.values(OVERSEAS_IMAGE_MODELS)) {
-    assert.deepEqual(Object.keys(pricing.tariff.rates[key]), generateSizes.map(size => 'runware_image_' + size.toLowerCase()));
-  }
-});
+for (const [version, pricing] of [['v3', v3], ['v4', v4]]) {
+  test(version + ' loads all 29 models and covers each generated image size at its own rate', () => {
+    assert.deepEqual(validatePlusPricing(pricing), pricing);
+    assert.equal(pricing.version, 'plus-20261211-' + version);
+    assert.equal(pricing.validated, true);
+    assert.equal(pricing.tariff.version, 'tariff-20261211-' + version);
+    assert.equal(pricing.creditCostMicros, 10000);
+    assert.equal(pricing.creditCostMicros, PLUS_PRODUCT.creditCostMicros);
+    assert.equal(pricing.enabledModels.length, 29);
+    assert.deepEqual(pricing.enabledModels, [...domestic, ...Object.keys(OVERSEAS_TEXT_MODELS), ...Object.keys(OVERSEAS_IMAGE_MODELS)]);
+    assert.deepEqual(new Set(Object.keys(pricing.tariff.rates)), new Set(pricing.enabledModels));
+    for (const rates of Object.values(pricing.tariff.rates)) {
+      for (const rate of Object.values(rates)) assert.equal(rate.checkedAt, '2026-12-11');
+    }
+    for (const {key, generateSizes} of Object.values(OVERSEAS_IMAGE_MODELS)) {
+      assert.deepEqual(Object.keys(pricing.tariff.rates[key]), generateSizes.map(size => 'runware_image_' + size.toLowerCase()));
+    }
+  });
 
-test('single-candidate tier presets quote on both paths and domestic routes retain the base caps', () => {
-  const expected = {png:[120, 220, 350], svg:[60, 180, 300]};
-  for (const tier of ['plus', 'pro', 'max', 'ultra']) {
-    for (const path of ['svg', 'png']) {
-      for (const [i, mode] of modes.entries()) {
-        for (const kind of kinds) {
-          const quote = plusPreparedQuote({tier, path, mode, kind}, pricing);
-          assert.equal(quote.pricingVersion, pricing.version);
-          assert.equal(quote.simulation, false);
-          assert.ok(quote.credits <= SUBSCRIPTION_PLANS[tier].credits);
-          if (tier === 'plus') assert.equal(quote.credits, expected[path][i]);
+  test(version + ' single-candidate tier presets quote on both paths and keep domestic default caps', () => {
+    const expected = {png:[120, 220, 350], svg:[60, 180, 300]};
+    for (const tier of ['plus', 'pro', 'max', 'ultra']) {
+      for (const path of ['svg', 'png']) {
+        for (const [i, mode] of modes.entries()) {
+          for (const kind of kinds) {
+            const quote = plusPreparedQuote({tier, path, mode, kind}, pricing);
+            assert.equal(quote.pricingVersion, pricing.version);
+            assert.equal(quote.simulation, false);
+            assert.ok(quote.credits <= SUBSCRIPTION_PLANS[tier].credits);
+            if (tier === 'plus') assert.equal(quote.credits, expected[path][i]);
+          }
         }
       }
     }
-  }
-});
+  });
+}
 
 // Mirror Core's request envelope: up to two messages, input bytes plus image tokens.
 // A managed ZenMux request sets max_tokens=8192. Bailian also meters the thinking budget.
 function textCost(model, mode) {
-  const limits = pricing.transportLimits;
+  const limits = v3.transportLimits;
   const input = limits.maxInputBytes + 2 * 1024 + limits.maxImages * limits.maxImageInputTokens;
   const output = model.provider === 'zenmux' ? 8192 : limits.maxOutputTokens + PLUS_PRESETS[mode].pngThinkingBudget;
-  const rates = pricing.tariff.rates[model.key];
+  const rates = v3.tariff.rates[model.key];
   return Math.ceil(input * rates.input_non_cached.priceMicros / rates.input_non_cached.perUnits
     + output * rates.output_total.priceMicros / rates.output_total.perUnits);
 }
 
-function imageCost(model, size) {
+function imageCost(pricing, model, size) {
   if (!model) return 0;
   const rates = pricing.tariff.rates[model.key];
   const refs = pricing.transportLimits.maxImages;
@@ -69,7 +80,8 @@ function imageCost(model, size) {
   }
 }
 
-test('every selectable route fits its entry tier and covers the calibrated pilot workload', () => {
+test('v3 legacy routes retain their original reservations', () => {
+  const pricing = v3;
   for (const text of Object.values(PLUS_MODEL_POOL.text)) {
     for (const image of [null, ...Object.values(PLUS_MODEL_POOL.image)]) {
       const route = image ? text.key + '|' + image.key : text.key;
@@ -90,7 +102,7 @@ test('every selectable route fits its entry tier and covers the calibrated pilot
           // Complex materials can introduce more calls; Core enforces the remaining budget per call.
           const textMicros = textCost(text, mode) * (image ? 8 : 10);
           for (const size of image?.[kind + 'Sizes'] ?? ['2K']) {
-            const imageMicros = imageCost(image, size) * (kind === 'generate' ? 2 : 1);
+            const imageMicros = imageCost(pricing, image, size) * (kind === 'generate' ? 2 : 1);
             assert.ok(credits * pricing.creditCostMicros >= (textMicros + imageMicros) * 1.125, route);
           }
         }
@@ -101,4 +113,133 @@ test('every selectable route fits its entry tier and covers the calibrated pilot
   const one = plusPreparedQuote(custom, pricing);
   assert.equal(one.credits, pricing.modelTaskCaps[custom.mainModel + '|' + custom.imageModel].fast.generate);
   assert.equal(plusPreparedQuote({...custom, candidates:2, reviews:3}, pricing).credits, 6 * one.credits);
+});
+
+function budgetBody(pricing, selection) {
+  const quote = plusPreparedQuote(selection, pricing);
+  const request = {action:'createJob', outputFormat:quote.path, requirements:'test figure'};
+  return plusModelRequest({taskId:'task', runId:'run', request}, quote, {
+    apiKeys:{bailian:'fixture', zenmux:'fixture', runware:'fixture'}, operationKey:'test-operation',
+    budget:{maxCostMicros:quote.credits * pricing.creditCostMicros, pricingVersion:pricing.version,
+      tariff:pricing.tariff, limits:pricing.transportLimits},
+  });
+}
+
+test('v4 admits a 64 KiB managed Critic through the Core budget and enforces the 128 KiB ceiling', () => {
+  assert.equal(v3.transportLimits.maxInputBytes, 32768);
+  assert.deepEqual(v4.transportLimits, {...v3.transportLimits, maxInputBytes:131072});
+  assert.deepEqual(v4.taskCaps, v3.taskCaps);
+  assert.deepEqual(v4.modelTaskCaps['bailian:qwen4-max'], v3.modelTaskCaps['bailian:qwen4-max']);
+  const url = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+  for (const path of ['png','svg']) {
+    for (const model of ['qwen3.8-flash','qwen4-max']) {
+      const selection = {path, mainModel:'bailian:' + model, imageModel:'bailian:qwen-image-3.0-pro'};
+      const current = budgetBody(v4, selection), legacy = budgetBody(v3, selection);
+      const request = {model, thinking_budget:path === 'png' ? 1024 : 512,
+        messages:[{role:'system', content:path === 'png' ? 'PNG visual review AFTER generation' : 'SVG visual AND code review'},
+          {role:'user', content:''}]};
+      const wire = () => ({method:'POST', body:JSON.stringify(request)});
+      const formatted = JSON.parse(boundedPlusTransport(url, wire(), current).init.body);
+      assert.equal(formatted.response_format.type, 'json_schema');
+      const overhead = Buffer.byteLength(JSON.stringify(formatted.messages)) + Buffer.byteLength(JSON.stringify(formatted.response_format));
+      request.messages[1].content = 'a'.repeat(65536 - overhead);
+      assert.throws(() => boundedPlusTransport(url, wire(), legacy), /材料超过/);
+      const {upperMicros} = boundedPlusTransport(url, wire(), current);
+      assert.ok(upperMicros <= current.plusBilling.maxCostMicros);
+      if (model === 'qwen4-max') assert.equal(upperMicros, path === 'png' ? 1198080 : 1182720);
+      request.messages[1].content += 'a'.repeat(65537);
+      assert.throws(() => boundedPlusTransport(url, wire(), current), /材料超过/);
+    }
+  }
+});
+
+test('v4 releases the Gemini 1K reservation after the reported USD 0.047226 receipt', async () => {
+  const model = 'google:gemini-nano-banana@3', imageModel = 'runware:' + model;
+  const selection = {tier:'pro', mainModel:'zenmux:openai/gpt-6-luna', imageModel, imageSize:'1K', aspectRatio:'auto'};
+  const body = budgetBody(v4, selection);
+  const db = memoryDb(), budget = createPlusBudget(db), task = {jobId:'test-job', body:{...body, userId:'test-owner'}};
+  const taskUUID = '00000000-0000-4000-8000-000000000001';
+  const init = {method:'POST', body:JSON.stringify([{taskType:'imageInference', model, taskUUID, positivePrompt:'one diagram',
+    resolution:'1K', numberResults:1, includeCost:true}])};
+  await budget.prepare(task);
+  await budget.claim(task, 'render', OVERSEAS_IMAGE_ENDPOINT, init);
+  const held = await db.collection('paperbanana_plus_calls').findOne({_id:'render'});
+  assert.equal(held.upperMicros, 840000);
+  const receipt = parseRunwareImageReceipt(model, {taskUUID, cost:'0.047226',
+    usage:{promptTokensDetails:{textTokens:1669}, completionTokensDetails:{reasoningTokens:1483, imageTokens:1120}}});
+  await budget.record(task, 'render', receipt);
+  const summary = await budget.summary(task.jobId, task.body.userId);
+  assert.equal(summary.complete, true);
+  const metered = meterPlusUsage({calls:summary.calls.map(plusProviderUsage), tariff:v4.tariff,
+    creditCostMicros:v4.creditCostMicros, maxCredits:body.plusBilling.maxCostMicros / v4.creditCostMicros});
+  assert.equal(metered.modelCostMicros, 330582);
+  assert.equal(metered.actualCredits, 34);
+  assert.ok(metered.modelCostMicros > imageCost(v3, PLUS_MODEL_POOL.image[imageModel], '1K'));
+  assert.equal((await db.collection('paperbanana_plus_budgets').findOne({_id:task.jobId})).committedMicros, 330582);
+});
+
+test('v4 size bounds are ordered and cover the reviewed reference and token allowances', () => {
+  assert.equal(v4.checkedAt, '2026-12-11');
+  for (const [key, model] of Object.entries(OVERSEAS_IMAGE_MODELS)) {
+    let previous = 0;
+    for (const size of model.generateSizes) {
+      const bound = imageCost(v4, PLUS_MODEL_POOL.image[key], size);
+      const floor = imageCost(v3, PLUS_MODEL_POOL.image[key], size);
+      assert.ok(bound >= previous, key + ' ' + size);
+      const fx = v4.tariff.usdExchangeRates.runware.microsPerUsd;
+      if (model.modelId.startsWith('google:')) {
+        const floorUsd = { '1K':0.0336, '2K':0.0504, '4K':model.modelId.endsWith('@3') ? 0.1134 : 0.0756 }[size];
+        const perRef = model.modelId.endsWith('@3') ? 0.00168 : 0.00028;
+        assert.ok(bound >= fx * (floorUsd + 4 * perRef + 8192 * (1.5 + 7.5) / 1e6), key);
+      } else if (model.modelId.startsWith('openai:')) {
+        assert.ok(bound >= floor * 2.5 && bound >= floor + fx * (4096 * 5 + 4 * 2048 * 8) / 1e6, key);
+      } else {
+        assert.ok(bound >= Math.ceil(floor * 1.5), key);
+      }
+      previous = bound;
+    }
+  }
+});
+
+// Two four-image observations, one 64 KiB text review, and 16 KiB for each other call.
+// PNG has eight text calls. SVG reserves two more for code generation and revision.
+function reviewedTextWorkload(text, path, mode) {
+  const rates = v4.tariff.rates[text.key], limits = v4.transportLimits;
+  const preset = PLUS_PRESETS[mode];
+  const thinking = path === 'png' ? preset.pngThinkingBudget : Math.max(...Object.values(preset.svgThinkingBudgets));
+  const outputTokens = text.provider === 'zenmux' ? 8192 : limits.maxOutputTokens + thinking;
+  function bound(bytes, refs) {
+    const inputTokens = bytes + 2 * 1024 + refs * limits.maxImageInputTokens;
+    return Math.ceil(inputTokens * rates.input_non_cached.priceMicros / rates.input_non_cached.perUnits
+      + outputTokens * rates.output_total.priceMicros / rates.output_total.perUnits);
+  }
+  return bound(65536, 0) + 2 * bound(16384, limits.maxImages) + (path === 'png' ? 5 : 7) * bound(16384, 0);
+}
+
+test('every selectable v4 quote fits its entry tier and overseas work retains 12.5% headroom', () => {
+  for (const text of Object.values(PLUS_MODEL_POOL.text)) {
+    for (const image of [null, ...Object.values(PLUS_MODEL_POOL.image)]) {
+      const path = image ? 'png' : 'svg';
+      const tier = SUBSCRIPTION_PLANS[image?.minTier]?.credits > SUBSCRIPTION_PLANS[text.minTier].credits ? image.minTier : text.minTier;
+      for (const mode of modes) {
+        for (const kind of kinds) {
+          for (const imageSize of image?.[kind + 'Sizes'] ?? ['2K']) {
+            const input = {tier, path, mode, kind, mainModel:text.key, imageModel:image?.key, imageSize};
+            const {credits} = plusPreparedQuote(input, v4);
+            assert.ok(credits <= SUBSCRIPTION_PLANS[tier].credits * 0.8, JSON.stringify(input));
+            if (tier === 'plus') continue;
+            const workload = reviewedTextWorkload(text, path, mode)
+              + imageCost(v4, image, imageSize) * (kind === 'generate' ? 2 : 1);
+            assert.ok(credits * v4.creditCostMicros >= workload * 1.125, JSON.stringify(input));
+          }
+        }
+      }
+    }
+  }
+  for (const imageSize of ['1K','2K','4K']) {
+    const input = {tier:'pro', mainModel:'zenmux:openai/gpt-6-luna', imageModel:'runware:google:gemini-nano-banana@3', imageSize};
+    const one = plusPreparedQuote(input, v4);
+    assert.ok(one.credits >= 350 && one.credits <= 550);
+    assert.equal(plusPreparedQuote({...input, candidates:2, reviews:3}, v4).credits, 6 * one.credits);
+  }
 });

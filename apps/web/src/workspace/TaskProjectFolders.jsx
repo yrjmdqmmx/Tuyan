@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronRight, Folder, FolderInput, FolderMinus, Pencil, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronRight, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Plus } from 'lucide-react';
 import { projectFigures } from './workspaceState.js';
 import { TaskRows, rowOf, sameRows } from './TaskSidebar.jsx';
 
 /**
  * Paper project folders in the task sidebar (loaded once a project exists).
  * Figures are numbered in the project's figure order; archived figures are
- * hidden here as in the other task lists.
+ * hidden here as in the other task lists. Finished figures keep their number.
  */
 export default function TaskProjectFolders({ projects, tasks, selectedId, actions, onCreate, onEdit }) {
   const [collapsed, setCollapsed] = useState(() => new Set());
@@ -43,17 +43,27 @@ export default function TaskProjectFolders({ projects, tasks, selectedId, action
   });
 }
 
-/** Task menu items for paper projects; `act` closes the menu, then runs the action. */
-export function ProjectMenuItems({ task, projects, dispatch, act }) {
+/**
+ * Paper project items; `act` closes the menu, then runs the action. The task
+ * menu reorders and moves a figure; the header `picker` lists every project
+ * with the current one checked. `onNewProject` creates one and files the task.
+ */
+export function ProjectMenuItems({ task, projects, dispatch, act, onNewProject, picker = false }) {
   const assign = projectId => act(() => dispatch({ type: 'ASSIGN_TASK_PROJECT', taskId: task.id, projectId }));
   const move = offset => act(() => dispatch({ type: 'REORDER_PROJECT_FIGURES', id: task.projectId, taskId: task.id, offset }));
-  const targets = projects.filter(p => p.id !== task.projectId);
+  const targets = picker ? projects : projects.filter(p => p.id !== task.projectId);
+  const remove = task.projectId && <button type="button" role="menuitem" tabIndex={-1} onClick={() => assign(null)}><FolderMinus size={15} aria-hidden="true" />移出项目</button>;
   return <>
-    {task.projectId && <>
+    {!picker && task.projectId && <>
       <button type="button" role="menuitem" tabIndex={-1} disabled={task.figure === 1} onClick={() => move(-1)}><ArrowUp size={15} aria-hidden="true" />图件上移</button>
       <button type="button" role="menuitem" tabIndex={-1} disabled={task.last} onClick={() => move(1)}><ArrowDown size={15} aria-hidden="true" />图件下移</button>
-      <button type="button" role="menuitem" tabIndex={-1} onClick={() => assign(null)}><FolderMinus size={15} aria-hidden="true" />移出项目</button>
+      {remove}
     </>}
-    {targets.length > 0 && <div role="group" aria-label="移入论文项目" className="tw-task-menu-group">{targets.map(p => <button type="button" role="menuitem" tabIndex={-1} key={p.id} onClick={() => assign(p.id)}><FolderInput size={15} aria-hidden="true" /><span>移入 {p.title}</span></button>)}</div>}
+    {targets.length > 0 && <div role="group" aria-label={picker ? '论文项目' : '移入论文项目'} className="tw-task-menu-group">{targets.map(p => {
+      const current = p.id === task.projectId, Icon = current ? Check : picker ? Folder : FolderInput;
+      return <button type="button" role="menuitem" tabIndex={-1} key={p.id} aria-current={current || undefined} onClick={() => current ? act(() => {}) : assign(p.id)}><Icon size={15} aria-hidden="true" /><span>{picker ? p.title : `移入 ${p.title}`}</span></button>;
+    })}</div>}
+    {picker && remove}
+    {onNewProject && <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => onNewProject(task))}><FolderPlus size={15} aria-hidden="true" />{projects.length && !picker ? '新建并移入…' : '新建论文项目…'}</button>}
   </>;
 }
