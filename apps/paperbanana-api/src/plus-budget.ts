@@ -18,6 +18,7 @@ const positive=(value:unknown):value is number=>integer(value)&&value>0
 function textBound(request:any,limits:any,plan:Plan):Item[]{
   if(request.model!==plan.text.modelId||!Array.isArray(request.messages)||'tools' in request||'functions' in request)deny('套餐文本模型请求不匹配。')
   if(request.n!==undefined&&request.n!==1)deny('套餐文本调用只允许单个输出。')
+  if(plan.path==='optimize' && (request.messages.length!==2 || request.messages[0]?.role!=='system' || request.messages[1]?.role!=='user'))deny('套餐优化只允许单次双消息请求。')
   const zenmux=plan.text.provider==='zenmux'
   if(zenmux){
     if(request.stream!==false||Object.keys(request).some(k=>!['model','messages','stream','max_tokens'].includes(k)))deny('套餐文本参数不匹配。')
@@ -48,7 +49,7 @@ function textBound(request:any,limits:any,plan:Plan):Item[]{
   }
   if(request.stream===true)request.stream_options={...request.stream_options,include_usage:true}
   const thinking=request.thinking_budget
-  const maxThinking=plan.path==='png'?plan.preset.pngThinkingBudget:Math.max(...Object.values(plan.preset.svgThinkingBudgets))
+  const maxThinking=plan.path==='svg'?Math.max(...Object.values(plan.preset.svgThinkingBudgets)):plan.preset.pngThinkingBudget
   if(request.enable_thinking===false||!positive(thinking)||thinking>maxThinking||request.reasoning_effort!==undefined)deny('套餐思考用量上限不匹配，未发送。')
   const cap=limits.maxOutputTokens
   request.max_tokens=Math.min(positive(request.max_tokens)?request.max_tokens:cap,cap)
@@ -196,7 +197,18 @@ export function createPlusBudget(db:Db){
       const policy=task.body.plusBilling;if(!policy)return
       if(!task.body.plusPreset||!integer(policy.maxCostMicros)||policy.maxCostMicros<1||typeof policy.operationKey!=='string')deny('无效套餐执行预算。')
       resolvePlusPlan(task.body,{allowLegacy:false})
-      await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:{userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}},{upsert:true})
+      const fields={userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}
+      if(task.kind==='optimize'){
+        // Only the first invocation owns this synchronous operation, including material reads.
+        await budgets.insertOne({_id:task.jobId,...fields,optimizeStatus:'running'})
+      }else{
+        await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:fields},{upsert:true})
+      }
+    },
+    async finishOptimize(task:any,result:{code:number;businessCode?:string},chunks:number){
+      const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,optimizeStatus:'running'},
+        {$set:{optimizeStatus:result.code===0?'succeeded':'failed',resultCode:result.code,businessCode:result.businessCode??null,resultChunks:chunks}})
+      if(updated.modifiedCount!==1)throw Error('Plus optimization finalization failed')
     },
     async claim(task:any,stepId:string|undefined,url:string,init:RequestInit|undefined){
       if(!task.body.plusBilling){
@@ -230,8 +242,14 @@ export function createPlusBudget(db:Db){
         {$set:{bailianTaskId:taskId}},{writeConcern:{w:'majority',j:true}})
       if(bound.matchedCount!==1)throw Object.assign(new Error('百炼任务与原预留不匹配，请核对原调用。'),{uncertain:true,requestState:'unknown'})
     },
-    async notSent(task:any,stepId:string|undefined){
+    async notSent(task:any,stepId:string|undefined,{beforeClaim=false}={}){
       if(!task.body.plusBilling||!stepId)return
+      if(beforeClaim){
+        // Preserve an existing claim even when the transport outcome is unknown.
+        await calls.updateOne({_id:stepId,jobId:task.jobId,userId:task.body.userId},
+          {$setOnInsert:{state:'not_sent',reason:'stopped_before_claim',createdAt:new Date()}},{upsert:true})
+        return
+      }
       const row=await calls.findOne({_id:stepId,jobId:task.jobId,userId:task.body.userId,state:'submitted'})
       if(!row)return
       const updated=await calls.updateOne({_id:stepId,jobId:task.jobId,state:'submitted'},{$set:{state:'not_sent',reason:'stopped_before_transport'}})
@@ -268,12 +286,13 @@ export function createPlusBudget(db:Db){
     async summary(jobId:string,userId:string){
       const budget=await budgets.findOne({_id:jobId,userId});if(!budget)return undefined
       const rows=await calls.find({jobId,userId}).toArray(),sent=rows.filter(r=>r.state!=='not_sent')
-      const complete=!budget.blocked&&sent.every(row=>{
+      const finalized=budget.optimizeStatus!=='running'
+      const complete=finalized&&!budget.blocked&&sent.every(row=>{
         if(row.state!=='reported')return false
         const call=plusProviderUsage(row.receipt)
-        return call.state==='confirmed'&&(!('billingKind' in call)||integer(budget[settlementKey(row._id)]))
+        return call.state==='confirmed'&&(!(budget.optimizeStatus||'billingKind' in call)||integer(budget[settlementKey(row._id)]))
       })
-      return {version:1,contractVersion:budget.contractVersion,operationKey:budget.operationKey,pricingVersion:budget.pricingVersion,complete,confirmedUnbilled:!budget.blocked&&sent.length===0,calls:sent.map(r=>r.state==='reported'&&r.receipt||{state:'unknown',workflowStepId:r._id})}
+      return {version:1,contractVersion:budget.contractVersion,operationKey:budget.operationKey,pricingVersion:budget.pricingVersion,...(budget.optimizeStatus?{optimizeStatus:budget.optimizeStatus,resultCode:budget.resultCode,businessCode:budget.businessCode,resultChunks:budget.resultChunks}:{}),complete,confirmedUnbilled:complete&&sent.length===0,calls:sent.map(r=>r.state==='reported'&&r.receipt||{state:'unknown',workflowStepId:r._id})}
     },
     async indexes(){await calls.createIndex({jobId:1,userId:1});await budgets.createIndex({userId:1,operationKey:1},{unique:true})},
   }

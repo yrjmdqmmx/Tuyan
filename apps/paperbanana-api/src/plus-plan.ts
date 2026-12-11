@@ -1,4 +1,4 @@
-import {PLUS_PRESETS,PLUS_PRESET_VERSION,resolvePlusTextModel,resolvePlusImageModel,plusTaskSpec,type ManagedTier,type PlusMode} from '../../../packages/api/src/plus.mjs'
+import {PLUS_PRESETS,PLUS_PRESET_VERSION,resolvePlusTextModel,resolvePlusImageModel,plusOptimizeSpec,plusTaskSpec,type ManagedTier,type PlusMode} from '../../../packages/api/src/plus.mjs'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import type {ThinkingSnapshotRole} from '../../../packages/types/src/thinking.js'
 
@@ -14,6 +14,13 @@ export function plusPhase(stage:string):PlusPhase{return stage==='rendering'||st
 export function resolvePlusPlan(body:any,{allowLegacy=true}:{allowLegacy?:boolean}={}) {
   const marker=body.plusPreset as PlusPresetRequest|undefined
   const path=body.action==='refineImage'?'png':body.outputFormat
+  if (body.action === 'optimizeInputs') {
+    if (marker?.version !== PLUS_PRESET_VERSION || !marker.tier || !marker.mode || marker.imageModel !== undefined) invalid()
+    const spec = plusOptimizeSpec(marker), text = resolvePlusTextModel(spec.mainModel)
+    if (marker.mainModel !== text.key || body.mainRoute?.accessProvider !== text.provider || body.mainRoute?.modelId !== text.modelId) invalid()
+    const preset=PLUS_PRESETS[spec.mode]
+    return {preset:{...preset,pngThinkingBudget:Math.min(1024,preset.pngThinkingBudget)}, path:'optimize', text, image:undefined}
+  }
   if(!marker||typeof marker.mode!=='string'||!Object.hasOwn(PLUS_PRESETS,marker.mode)||!['png','svg'].includes(path))invalid()
   if(allowLegacy&&marker.version===LEGACY_PLUS_PRESET_VERSION){
     if(marker.tier!==undefined||marker.mainModel!==undefined||marker.imageModel!==undefined)invalid()
@@ -43,6 +50,6 @@ export function plusThinking(body:any,snapshot:ThinkingSnapshotRole|undefined,ro
     return snapshot
   }
   const stage=role==='vision'&&phase!=='material'?'observation':phase
-  const budget=path==='png'?preset.pngThinkingBudget:preset.svgThinkingBudgets[stage]
+  const budget=path==='svg'?preset.svgThinkingBudgets[stage]:preset.pngThinkingBudget
   return compileThinkingSelection({...snapshot,options:{mode:true,budget}},role)
 }
