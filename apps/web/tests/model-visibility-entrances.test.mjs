@@ -76,14 +76,14 @@ for (const compact of [false, true]) test(`legacy and saved pickers hide missing
 });
 
 test('missing channel models cannot expose thinking controls or enter ordinary presets', () => {
-  const model = { id: 'gpt-5', roles: ['main'], protocol: 'openai-chat-completions', selectable: true };
-  const exactRegistry = { thinkingContractVersion: 1, providers: { openai: { defaults: { main: 'gpt-5' }, models: [model] } }, catalogHealth: { openai: { state: 'ready', issues: [{ id: 'gpt-5', reason: 'missing_live' }] } } };
-  const settings = { roles: { main: { provider: 'openai', modelId: 'gpt-5', protocol: 'openai-chat-completions', options: {} } } };
+  const model = { id: 'gpt-5.4', roles: ['main'], protocol: 'openai-chat-completions', selectable: true };
+  const exactRegistry = { thinkingContractVersion: 1, providers: { openai: { defaults: { main: 'gpt-5.4' }, models: [model] } }, catalogHealth: { openai: { state: 'ready', issues: [{ id: 'gpt-5.4', reason: 'missing_live' }] } } };
+  const settings = { roles: { main: { provider: 'openai', modelId: 'gpt-5.4', protocol: 'openai-chat-completions', options: {} } } };
   const view = render(React.createElement(ThinkingSettings, { role: 'main', settings, registry: { thinkingContractVersion: 1 }, onChange() {} }));
   assert.ok(screen.getByRole('combobox'));
   view.rerender(React.createElement(ThinkingSettings, { role: 'main', settings, registry: exactRegistry, onChange() {} }));
   assert.equal(Boolean(screen.queryByRole('region')), false);
-  assert.match(modelOption({ id: 'saved', connectionId: 'direct', modelId: 'gpt-5' }, library, exactRegistry, 'main', 'png').reason, /未收录/);
+  assert.match(modelOption({ id: 'saved', connectionId: 'direct', modelId: 'gpt-5.4' }, library, exactRegistry, 'main', 'png').reason, /未收录/);
   assert.equal(modelMissingFromCatalog(registry, 'tokendance', 'missing'), false);
   assert.equal(modelMissingFromCatalog(registry, 'custom', 'absent'), false);
   assert.equal(modelMissingFromCatalog(null, 'openai', 'absent'), false);
