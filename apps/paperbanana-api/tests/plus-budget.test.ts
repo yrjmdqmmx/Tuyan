@@ -87,7 +87,7 @@ test('Ark text endpoint is excluded from Plus managed transport',()=>{
 test('Ark image rejects unbudgeted options and bounds the submitted size and all input images',()=>{
   const task=arkBody(),request={model:seed,size:'2048x2048',image:['input']}
   assert.equal(boundedPlusTransport(arkImage,payload(request),task).upperMicros,110000)
-  const sentArk=JSON.parse(boundedPlusTransport(arkImage,payload(request),task).init.body)
+  const sentArk=JSON.parse(String(boundedPlusTransport(arkImage,payload(request),task).init.body))
   assert.equal(sentArk.response_format,'b64_json')
   assert.equal(sentArk.watermark,false)
   for(const changes of [{tools:[]},{web_search:false},{stream:true},{sequential_image_generation:'auto'},{layer_decomposition:true},{output_format:'svg'},{n:2},{image:Array(5).fill('x')},{size:'1K'},{size:'959x960'},{size:'3000x3000'}])
@@ -100,7 +100,7 @@ test('Wan bounds one charged image; 4K is limited to generation without an edit 
   const endpoint='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation'
   const result=boundedPlusTransport(endpoint,payload(wire),task)
   assert.equal(result.upperMicros,100000)
-  assert.deepEqual(JSON.parse(result.init.body).parameters,{size:'4096*4096',n:1,watermark:false})
+  assert.deepEqual(JSON.parse(String(result.init.body)).parameters,{size:'4096*4096',n:1,watermark:false})
   assert.throws(()=>boundedPlusTransport(endpoint,payload(wire),{...task,action:'refineImage'}))
   assert.throws(()=>boundedPlusTransport(endpoint,payload({...wire,input:{messages:[{content:[{image:'input'}]}]}}),task))
 })
@@ -149,9 +149,9 @@ function overseasBody(){
 test('ZenMux bounds final messages, images and tokens at the selected endpoint with the Gemini floor',()=>{
   const task=overseasBody(),request={model:'google/gemini-4-hydrogen',messages:[{role:'user',content:'test'}],stream:false,max_tokens:100}
   const bound=(wire:any)=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload(wire),task)
-  assert.equal(JSON.parse(bound(request).init.body).max_tokens,2048)
+  assert.equal(JSON.parse(String(bound(request).init.body)).max_tokens,2048)
   const maximum=bound({...request,max_tokens:32768})
-  assert.equal(JSON.parse(maximum.init.body).max_tokens,task.plusBilling.limits.maxOutputTokens)
+  assert.equal(JSON.parse(String(maximum.init.body)).max_tokens,task.plusBilling.limits.maxOutputTokens)
   for(const change of [{stream:true},{tools:[]},{functions:[]},{thinking_budget:1024},{model:'google/gemini-4-neon'},
     {messages:[{role:'user',content:'x'.repeat(9000)}]},
     {messages:[{role:'user',content:Array(5).fill({type:'image_url',image_url:{url:'data:image/png;base64,QQ=='}})}]}])assert.throws(()=>bound({...request,...change}))
@@ -195,4 +195,81 @@ test('only v3 admits new tasks; v2 pinned domestic models and stage budgets rema
   const overseas=overseasBody()
   overseas.plusPreset.version=LEGACY_V2_PRESET_VERSION
   assert.throws(()=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload({}),overseas),/预算快照/)
+})
+
+const asyncImageUrl='https://dashscope.aliyuncs.com/api/v1/services/aigc/image-generation/generation'
+const taskUrl='https://dashscope.aliyuncs.com/api/v1/tasks/'
+const qwen='qwen-image-3.0-pro'
+const asyncImageRequest={
+  ...payload({model:qwen,input:{messages:[{content:[{text:'draw'}]}]},parameters:{size:'1024*1024',n:3,seed:55}}),
+  headers:{'X-DashScope-Async':'enable'},
+}
+
+test('Bailian async submits preserve headers and apply the synchronous single-image bound',()=>{
+  const task=body(200000), request=asyncImageRequest
+  const sync=boundedPlusTransport(asyncImageUrl.replace('/image-generation/','/multimodal-generation/'), request, task)
+  const forms: HeadersInit[]=[new Headers({'x-dashScope-Async':'enable','x-test':'ok'}),
+    {'X-DASHSCOPE-ASYNC':'ENABLE','x-test':'ok'},[['X-DashScope-Async','enable'],['x-test','ok']]]
+  for(const headers of forms){
+    const bounded=boundedPlusTransport(asyncImageUrl,{...request,headers},task)
+    assert.equal(bounded.init.headers,headers)
+    assert.equal(bounded.init.body,sync.init.body)
+    assert.equal(bounded.upperMicros,sync.upperMicros)
+    assert.equal(bounded.pollOnly,false)
+  }
+  const invalidSubmits:RequestInit[]=[{...request,method:'PUT'},{...request,headers:{}},{...request,headers:{'x-dashscope-async':'disable'}}]
+  for(const invalid of invalidSubmits)
+    assert.throws(()=>boundedPlusTransport(asyncImageUrl,invalid,task))
+  assert.throws(()=>boundedPlusTransport(asyncImageUrl,request,arkBody()))
+  const get={method:'GET'}
+  for(const suffix of ['','a/b','%2F','a?x=1','a#hash','a'.repeat(161)]){
+    assert.throws(()=>boundedPlusTransport(taskUrl+suffix,get,task))
+  }
+  assert.throws(()=>boundedPlusTransport(taskUrl+'valid',{...get,body:''},task))
+  assert.throws(()=>boundedPlusTransport(taskUrl+'valid',{method:'POST'},task))
+  assert.throws(()=>boundedPlusTransport(taskUrl+'valid',get,arkBody()))
+  assert.throws(()=>boundedPlusTransport(taskUrl.replace('.com/','.com.example/')+'valid',get,task))
+})
+
+test('Bailian binds only an async paid step, refuses conflicts, and permits only bound polls under an active budget',async()=>{
+  const db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'bailian-job',body:body(500000)}
+  const id='fixture-1_A', step='image-step'
+  const poll=(taskId=id,stepId=step)=>budget.claim(task,stepId,taskUrl+taskId,{method:'GET'})
+  const bind=(taskId=id,stepId=step)=>budget.bindBailianTask(task,stepId,qwen,taskId)
+  const filter={_id:task.jobId}
+  const budgets=db.collection('paperbanana_plus_budgets')
+  await budget.prepare(task)
+  const missingBudget={...task,body:{...task.body,plusBilling:undefined}}
+  await assert.rejects(budget.claim(missingBudget,step,asyncImageUrl,asyncImageRequest))
+  await assert.rejects(budget.claim(missingBudget,step,taskUrl+id,{method:'GET'}))
+  await assert.rejects(bind())
+  await budget.claim(task,step,asyncImageUrl,asyncImageRequest)
+  const held=(await budgets.findOne(filter)).committedMicros
+  assert.ok(held>0)
+  // Crash after the submission but before binding: neither polling nor another paid POST is allowed.
+  await assert.rejects(poll())
+  await assert.rejects(budget.claim(task,step,asyncImageUrl,asyncImageRequest))
+  await assert.rejects(bind('bad/id'))
+  await assert.rejects(budget.bindBailianTask(task,step,'other-model',id))
+  await assert.rejects(budget.bindBailianTask({...task,body:{...task.body,userId:'other'}},step,qwen,id))
+  await Promise.all([bind(),bind()])
+  await assert.rejects(bind('another-id'))
+  await assert.rejects(poll('another-id'))
+  await assert.rejects(poll(id,'other-step'))
+  await budget.claim(task,'sync-step',asyncImageUrl.replace('/image-generation/','/multimodal-generation/'),asyncImageRequest)
+  await assert.rejects(bind(id,'sync-step'))
+  await budget.notSent(task,'sync-step')
+  assert.equal((await poll())?.body,undefined)
+  await poll()
+  assert.equal((await budgets.findOne(filter)).committedMicros,held)
+  const receipt={provider:'bailian',model:qwen,requestId:'first-poll',usage:{
+    input_image_count:0,input_image_type:'qima_input_1k',output_image_count:1,output_image_type:'qima_output_1k'}}
+  await budget.record(task,step,receipt)
+  await poll()
+  await budget.record(task,step,{...receipt,requestId:'refreshed-poll'})
+  const summary=await budget.summary(task.jobId,task.body.userId)
+  assert.equal(summary?.complete,true)
+  assert.deepEqual(summary?.calls.map(call=>call.requestId),['first-poll'])
+  await budgets.updateOne(filter,{$set:{blocked:true}})
+  await assert.rejects(poll())
 })

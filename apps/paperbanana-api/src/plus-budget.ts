@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto'
 import {plusResponseFormat} from './plus-response-format.js'
 import type {Db} from 'mongodb'
 import {resolvePlusPlan} from './plus-plan.js'
+import {BAILIAN_ASYNC_IMAGE_URL, BAILIAN_MULTIMODAL_URL, BAILIAN_TASK_PREFIX, validBailianTaskId} from './bailian-image-task.js'
 import {plusProviderUsage,plusImagePixels,seedreamOutputUnit} from '../../../packages/api/src/plus-usage.mjs'
 import {PLUS_CONTRACT_VERSION} from '../../../packages/api/src/plus.mjs'
 import {OVERSEAS_IMAGE_ENDPOINT,OVERSEAS_TEXT_ENDPOINT} from '../../../packages/api/src/overseas-channels.mjs'
@@ -109,6 +110,11 @@ function runwareBound(task:any,body:any,limits:any,plan:Plan):Item[]{
 export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:any){
   const policy=body.plusBilling,limits=policy?.limits,tariff=policy?.tariff,plan=resolvePlusPlan(body)
   if(tariff?.validated!==true||limits?.validated!==true||!positive(policy.maxCostMicros))deny('套餐预算尚未核准，未调用模型。')
+  if(url.startsWith(BAILIAN_TASK_PREFIX)){
+    const bailianTaskId=url.slice(BAILIAN_TASK_PREFIX.length)
+    if(plan.image?.provider!=='bailian'||init?.method?.toUpperCase()!=='GET'||init.body!=null||!validBailianTaskId(bailianTaskId))return deny('无效百炼绘图查询。')
+    return {init:{...init,redirect:'error' as const},pollOnly:true,upperMicros:0,provider:plan.image.provider,modelId:plan.image.modelId,bailianTaskId}
+  }
   if(typeof init?.body!=='string')deny('套餐模型请求格式不受支持。')
   let request:any
   try{request=JSON.parse(init!.body as string)}catch{deny('套餐模型请求格式不受支持。')}
@@ -135,9 +141,11 @@ export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:
       if(selected.provider!=='bailian')deny('套餐文本渠道不匹配。')
       items=textBound(request,limits,plan)
       break
-    case 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation':
+    case BAILIAN_ASYNC_IMAGE_URL:
+    case BAILIAN_MULTIMODAL_URL:
       selected=plan.image
       if(selected?.provider!=='bailian')return deny('套餐绘图渠道不匹配。')
+      if(url===BAILIAN_ASYNC_IMAGE_URL&&(init?.method?.toUpperCase()!=='POST'||new Headers(init.headers).get('x-dashscope-async')?.toLowerCase()!=='enable'))return deny('无效百炼异步提交。')
       items=bailianImageBound(request,limits,body,plan)
       break
     case 'https://ark.cn-beijing.volces.com/api/v3/images/generations':
@@ -154,7 +162,7 @@ export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:
   const measured=pollOnly?{modelCostMicros:0}:meterPlusUsage({calls:[{state:'confirmed',evidence:'provider_usage',receiptId:'upper-bound-only',modelKey:selected.key,modelId:selected.modelId,items}],tariff,creditCostMicros:1,maxCredits:Number.MAX_SAFE_INTEGER})
   if(!integer(measured.modelCostMicros)||measured.modelCostMicros>policy.maxCostMicros)deny('单次调用预算超过本任务预留，未发送。')
   const wire=JSON.stringify(request)
-  return {init:{...init,body:wire},taskUUID,pollOnly,upperMicros:measured.modelCostMicros!,provider:selected.provider,modelId:selected.modelId,requestHash:createHash('sha256').update(wire).digest('hex')}
+  return {init:{...init,body:wire,...(url===BAILIAN_ASYNC_IMAGE_URL?{redirect:'error' as const}:{})},taskUUID,pollOnly,upperMicros:measured.modelCostMicros!,provider:selected.provider,modelId:selected.modelId,requestHash:createHash('sha256').update(wire).digest('hex')}
 }
 export function createPlusBudget(db:Db){
   const budgets=db.collection<any>('paperbanana_plus_budgets'),calls=db.collection<any>('paperbanana_plus_calls')
@@ -191,23 +199,36 @@ export function createPlusBudget(db:Db){
       await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:{userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}},{upsert:true})
     },
     async claim(task:any,stepId:string|undefined,url:string,init:RequestInit|undefined){
-      if(!task.body.plusBilling)return init
+      if(!task.body.plusBilling){
+        if(task.body.plusPreset&&(url===BAILIAN_ASYNC_IMAGE_URL||url.startsWith(BAILIAN_TASK_PREFIX)))deny('套餐绘图预算缺失。')
+        return init
+      }
       if(!stepId)deny('套餐调用缺少持久步骤标识。')
       await reconcileReceipts(task)
       const bounded=boundedPlusTransport(url,init,task.body),id=stepId!
       if(bounded.pollOnly){
-        const paid=await calls.findOne({_id:id,jobId:task.jobId,userId:task.body.userId,provider:'runware',modelId:bounded.modelId,taskUUID:bounded.taskUUID,state:{$in:['submitted','reported']}})
+        const binding=bounded.bailianTaskId?{provider:'bailian',bailianTaskId:bounded.bailianTaskId}:{provider:'runware',taskUUID:bounded.taskUUID}
+        const paid=await calls.findOne({_id:id,jobId:task.jobId,userId:task.body.userId,...binding,modelId:bounded.modelId,state:{$in:['submitted','reported']}})
         if(!paid)deny('绘图查询缺少匹配的预留。')
         const active=await budgets.findOne({_id:task.jobId,userId:task.body.userId,blocked:{$ne:true},
           maxCostMicros:task.body.plusBilling.maxCostMicros,committedMicros:{$lte:task.body.plusBilling.maxCostMicros}})
         if(!active)deny('本任务预算已冻结，不能继续查询。')
         return bounded.init
       }
-      try{await calls.insertOne({_id:id,userId:task.body.userId,jobId:task.jobId,state:'claiming',provider:bounded.provider,modelId:bounded.modelId,upperMicros:bounded.upperMicros,...(bounded.taskUUID?{taskUUID:bounded.taskUUID}:{}),requestHash:bounded.requestHash,createdAt:new Date()})}catch(error:any){if(error.code!==11000)throw error;deny('原调用已登记，不会再次发送。')}
+      try{await calls.insertOne({_id:id,userId:task.body.userId,jobId:task.jobId,state:'claiming',provider:bounded.provider,modelId:bounded.modelId,upperMicros:bounded.upperMicros,...(bounded.taskUUID?{taskUUID:bounded.taskUUID}:{}),...(url===BAILIAN_ASYNC_IMAGE_URL?{bailianTaskId:null}:{}),requestHash:bounded.requestHash,createdAt:new Date()})}catch(error:any){if(error.code!==11000)throw error;deny('原调用已登记，不会再次发送。')}
       const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,maxCostMicros:task.body.plusBilling.maxCostMicros,blocked:{$ne:true},committedMicros:{$lte:task.body.plusBilling.maxCostMicros-bounded.upperMicros}},{$inc:{committedMicros:bounded.upperMicros}})
       if(updated.modifiedCount!==1){await calls.updateOne({_id:id},{$set:{state:'not_sent',reason:'budget_limit'}});deny('本任务已达预留上限，未追加模型调用。')}
       await calls.updateOne({_id:id,state:'claiming'},{$set:{state:'submitted'}})
       return bounded.init
+    },
+    async bindBailianTask(task:any,stepId:string|undefined,model:string,taskId:string){
+      if(!task.body.plusBilling||!stepId||!validBailianTaskId(taskId))deny('无效百炼任务绑定。')
+      const image=resolvePlusPlan(task.body).image
+      if(image?.provider!=='bailian'||image.modelId!==model)deny('套餐绘图模型不匹配。')
+      const bound=await calls.updateOne({_id:stepId,jobId:task.jobId,userId:task.body.userId,state:'submitted',
+        provider:'bailian',modelId:model,bailianTaskId:{$exists:true,$in:[null,taskId]}},
+        {$set:{bailianTaskId:taskId}},{writeConcern:{w:'majority',j:true}})
+      if(bound.matchedCount!==1)throw Object.assign(new Error('百炼任务与原预留不匹配，请核对原调用。'),{uncertain:true,requestState:'unknown'})
     },
     async notSent(task:any,stepId:string|undefined){
       if(!task.body.plusBilling||!stepId)return
@@ -232,13 +253,17 @@ export function createPlusBudget(db:Db){
       const row=await calls.findOne({_id:stepId,jobId:task.jobId,userId:task.body.userId})
       if(!row){await budgets.updateOne({_id:task.jobId,userId:task.body.userId},{$set:{blocked:true}});throw Object.assign(Error('模型调用登记缺失，已停止并等待核对。'),{requestState:'unknown',billingStatus:'unknown'})}
       // A poll may renew the asset URL for the same billed result. Preserve the first full receipt.
-      const comparison=info.provider==='runware'?{...receipt,imageURL:row.receipt?.imageURL}:receipt
+      // A repeated DashScope GET can have a new HTTP request_id for the same task.
+      const boundBailian=info.provider==='bailian'&&validBailianTaskId(row.bailianTaskId)
+      const comparison=boundBailian?{...receipt,requestId:row.receipt?.requestId}
+        :info.provider==='runware'?{...receipt,imageURL:row.receipt?.imageURL}:receipt
       if(row.state!=='reported'||!isDeepStrictEqual(row.receipt,comparison)){
         await budgets.updateOne({_id:task.jobId,userId:task.body.userId},{$set:{blocked:true}})
         await calls.updateOne({_id:stepId,jobId:task.jobId},{$set:{state:'receipt_conflict'}})
         throw Object.assign(Error('同一模型调用的用量回执不一致，已停止后续调用。'),{requestState:'unknown',billingStatus:'unknown'})
       }
       await reconcileReceipts(task)
+      if(boundBailian)return {...info,requestId:row.receipt.requestId}
     },
     async summary(jobId:string,userId:string){
       const budget=await budgets.findOne({_id:jobId,userId});if(!budget)return undefined

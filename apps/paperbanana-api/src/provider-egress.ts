@@ -1,9 +1,9 @@
 import {
+  Agent,
   Dispatcher,
   ProxyAgent,
   Request as UndiciRequest,
   fetch as undiciFetch,
-  getGlobalDispatcher,
 } from 'undici'
 import type { BodyInit as UndiciBodyInit } from 'undici'
 
@@ -11,6 +11,8 @@ import type { ServiceConfig } from './config.js'
 import { DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS, isOfficialEgressHost } from './provider-route-policy.js'
 
 export const PROVIDER_EGRESS_UNAVAILABLE_MESSAGE = '海外模型出口暂不可用，请稍后重试。'
+export const PROVIDER_EGRESS_HEADERS_TIMEOUT_MS = 660_000
+export const PROVIDER_EGRESS_BODY_TIMEOUT_MS = 660_000
 
 type ProviderEgressConfig = ServiceConfig['providerEgress']
 type CompatibleRequest = string | URL | globalThis.Request | UndiciRequest
@@ -187,12 +189,18 @@ export function createProviderEgress(
     createProxyAgent?(proxyUrl: string): Dispatcher
   } = {},
 ) {
-  const directDispatcher = dependencies.directDispatcher || getGlobalDispatcher()
+  const timeouts = {
+    headersTimeout: PROVIDER_EGRESS_HEADERS_TIMEOUT_MS,
+    bodyTimeout: PROVIDER_EGRESS_BODY_TIMEOUT_MS,
+  }
+  const directDispatcher = dependencies.directDispatcher ?? new Agent(timeouts)
+  const ownedDirect = dependencies.directDispatcher ? undefined : directDispatcher
+  const createProxy = dependencies.createProxyAgent ?? (uri => new ProxyAgent({ uri, ...timeouts }))
   const proxyDispatcher = config.mode === 'sg-required'
-    ? (dependencies.createProxyAgent?.(config.proxyUrl) || new ProxyAgent(config.proxyUrl))
+    ? createProxy(config.proxyUrl)
     : undefined
   const hongkongDispatcher = config.mode === 'sg-required' && config.hongkong
-    ? (dependencies.createProxyAgent?.(config.hongkong.proxyUrl) || new ProxyAgent(config.hongkong.proxyUrl))
+    ? createProxy(config.hongkong.proxyUrl)
     : undefined
   let state: 'ready' | 'degraded' = 'degraded'
   let closePromise: Promise<void> | undefined
@@ -221,7 +229,7 @@ export function createProviderEgress(
       return state
     },
     close(): Promise<void> {
-      closePromise ||= Promise.all([proxyDispatcher?.close(), hongkongDispatcher?.close()]).then(() => {})
+      closePromise ||= Promise.all([ownedDirect?.close(), proxyDispatcher?.close(), hongkongDispatcher?.close()]).then(() => {})
       return closePromise
     },
   }
