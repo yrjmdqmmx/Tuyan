@@ -6264,7 +6264,7 @@ test('catalog repair: every native image model dispatches generation or edit wit
       assert.equal(new Headers(init?.headers).has('authorization'), false)
       return new Response(nativeFixturePng, { headers: { 'content-type': 'image/png' } })
     }
-    if (url.includes('/api/v1/tasks/')) return Response.json({ output: { task_status: 'SUCCEEDED', results: [{ url: 'https://fixture.example/output.png' }] } })
+    if (url.includes('/api/v1/tasks/')) return Response.json({ output: { task_status: 'SUCCEEDED', results: [{ url: 'https://fixture.example/output.png' }], choices: [{message:{content:[{image:'https://fixture.example/output.png'}]}}] } })
     const body = JSON.parse(String(init?.body))
     assert.equal(body.model, current.model.id)
     submissions++
@@ -6292,6 +6292,11 @@ test('catalog repair: every native image model dispatches generation or edit wit
         } else { assert.ok(url.endsWith('/text2image/image-synthesis')); assert.match(body.parameters.size, /^\d+\*\d+$/) }
         assert.equal(body.parameters.n, 1)
         return Response.json({ output: { task_id: 'fixture-task' } })
+      }
+      if (/^(?:qwen-image-3\.0|wan2\.7-image)(?:-pro)?$/.test(model.id)) {
+        assert.ok(url.endsWith('/image-generation/generation'))
+        assert.equal(new Headers(init?.headers).get('X-DashScope-Async'),'enable')
+        return Response.json({output:{task_id:'fixture-task'}})
       }
       assert.ok(url.endsWith('/multimodal-generation/generation'))
       return Response.json({ output: { choices: [{ message: { content: [{ image: 'https://fixture.example/output.png' }] } }] } })

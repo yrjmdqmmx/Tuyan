@@ -15,6 +15,7 @@ import type { ExportFigureRequest, PreflightFigureRequest } from '../../../packa
 import {createPlotRepair} from '../src/plot-code-repair.js'
 import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
+import { BAILIAN_ASYNC_IMAGE_URL, BAILIAN_MULTIMODAL_URL, BAILIAN_TASK_PREFIX, checkBailianTaskOutput, checkpointedMultimodalModel, runBailianImageTask } from '../src/bailian-image-task.js'
 import { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
 export { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
 import { redactSecretText, redactPublicValue, redactClientIp, redactMediaValue, redactEvidenceText } from '../src/redaction.js'
@@ -125,8 +126,14 @@ async function runtimeFetch(input: string | URL | Request, init?: RequestInit): 
     } catch { /* Ordinary non-JSON/multipart inference request. */ }
   }
   const submitting = Boolean(call && !['GET', 'HEAD'].includes(method) && !resultPoll)
-  let preparedInit=applyThinkingTransport(url, init, providerWorkflow.thinking?.())
-  if (resultPoll && providerWorkflow.plusUsageEnabled?.()) {
+  const thinking = providerWorkflow.thinking?.()
+  // These four models use the same multimodal body and thinking contract for both delivery modes.
+  const thinkingUrl = url === BAILIAN_ASYNC_IMAGE_URL && thinking?.provider === 'bailian' && thinking.role === 'image'
+    && thinking.protocol === 'bailian-multimodal-generation' && checkpointedMultimodalModel.test(thinking.modelId) ? BAILIAN_MULTIMODAL_URL : url
+  let preparedInit=applyThinkingTransport(thinkingUrl, init, thinking)
+  const managedTask = providerWorkflow.plusUsageEnabled?.() && (url === BAILIAN_ASYNC_IMAGE_URL || url.startsWith(BAILIAN_TASK_PREFIX))
+  if (managedTask && !providerWorkflow.beforeTransport) throw new Error('套餐绘图预算校验未配置。')
+  if (!submitting && (managedTask || resultPoll && providerWorkflow.plusUsageEnabled?.())) {
     preparedInit=await providerWorkflow.beforeTransport!(url,preparedInit)
   }
   if (submitting) {
@@ -4282,6 +4289,7 @@ type ProviderWorkflowHooks = {
   plusManagedAvailable?():boolean
   plusOperation?(userId:string,operationKey:string):Promise<string|null>
   beforeTransport?(url:string,init:RequestInit|undefined):Promise<RequestInit|undefined>
+  bindBailianTask?(model:string,taskId:string):Promise<void>
   billingSummary?(jobId:string,userId:string):Promise<any>
   stage?<T>(stage:string,operation:()=>Promise<T>):Promise<T>
   plusUsageEnabled?():boolean
@@ -9516,23 +9524,13 @@ function viduImageSize(model: string, ratio: AspectRatio, resolution: string) {
 
 async function callBailianAsyncImage(model: string, apiKey: string, prompt: string, ratio: AspectRatio, resolution: string, source: NormalizedSourceImage | null, origin = 'https://dashscope.aliyuncs.com'): Promise<string> {
   const journal = providerWorkflow.active?.() ? providerWorkflow : undefined
-  if (!journal?.pending || !journal.checkpoint) throw Object.assign(new Error('缺少百炼任务恢复能力，未提交生图请求。'), {localInputFailure:true, requestState:'not_sent'})
-  const previous = await journal.pending()
-  if (previous && (previous.provider !== 'bailian' || previous.model !== model || previous.failed || !previous.taskId || !/^[a-zA-Z0-9_-]{1,160}$/.test(previous.taskId))) {
-    throw Object.assign(new Error('百炼任务检查点无效，请核对原调用。'), {uncertain:true, requestState:'unknown'})
-  }
-  const taskId = previous?.taskId || await submitBailianImageTask(model, apiKey, prompt, ratio, resolution, source, origin)
-  if (!previous) await journal.checkpoint({provider:'bailian', model, taskId})
-  try {
+  return runBailianImageTask(model, journal, () => submitBailianImageTask(model, apiKey, prompt, ratio, resolution, source, origin), async taskId => {
     const result = await pollBailianImageTask(taskId, apiKey, undefined, origin)
     const imageUrl = extractDashScopeImageUrl(result) || result.output?.results?.find((item: any) => item.url)?.url
     if (!imageUrl) throw new Error(`Bailian task ${taskId} succeeded without an image`)
     const image = await fetchImageAsBase64(imageUrl, 'Bailian generated image download', maxProviderImageBytes)
     return model === 'kling/kling-v4-image-generation' && resolution === '8K' ? await normalizeKling8kImage(image) : image
-  } catch (error: any) {
-    if (error?.terminal) throw error
-    throw Object.assign(new Error(error.message, {cause:error}), {pollOnly:true, recoveryAction:'resume', requestState:'unknown', uncertain:false})
-  }
+  })
 }
 
 async function submitBailianImageTask(model: string, apiKey: string, prompt: string, ratio: AspectRatio, resolution: string, source: NormalizedSourceImage | null, origin: string): Promise<string> {
@@ -9600,28 +9598,31 @@ async function submitBailianImageTask(model: string, apiKey: string, prompt: str
   }
   // A failed/timed-out POST may already have created a billable task. Submit
   // once; retry only the read-only polling operation, never recreate the task.
-  const response = await fetchWithRetry(`${origin}/api/v1/services/aigc/${endpoint}`, {
+  return postBailianImageTask(`${origin}/api/v1/services/aigc/${endpoint}`, apiKey, model, {model, input, parameters})
+}
+
+async function postBailianImageTask(url: string, apiKey: string, model: string, body: object) {
+  const response = await fetchWithRetry(url, {
     method: 'POST',
+    redirect: 'error',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-DashScope-Async': 'enable' },
-    body: JSON.stringify({ model, input, parameters }),
+    body: JSON.stringify(body),
   }, `bailian async image model ${model}`, 1)
   const submitted = await parseDashScopeResponse(response, 1024 * 1024, 'Bailian task submission')
-  const taskId = submitted.output?.task_id
-  if (typeof taskId !== 'string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(taskId)) throw new Error('Bailian did not return a valid task ID')
-  return taskId
+  return submitted.output?.task_id
 }
 
 export async function pollBailianImageTask(taskId: string, apiKey: string, policy = { intervalMs: 5000, timeoutMs: 600000 }, origin = 'https://dashscope.aliyuncs.com'): Promise<any> {
   const deadline = Date.now() + policy.timeoutMs
   while (Date.now() < deadline) {
     const response = await fetchWithRetry(`${origin}/api/v1/tasks/${encodeURIComponent(taskId)}`, {
-      method: 'GET', headers: { Authorization: `Bearer ${apiKey}` },
+      method: 'GET', redirect: 'error', headers: { Authorization: `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
     }, `bailian image task ${taskId}`, 2)
-    const data = await parseDashScopeResponse(response, 1024 * 1024, 'Bailian task response')
+    const data = await parseDashScopeResponse(response, 1024 * 1024, 'Bailian task response', taskId)
     const status = data.output?.task_status
     if (status === 'SUCCEEDED') return data
-    if (status !== 'PENDING' && status !== 'RUNNING') throw Object.assign(new Error(`Bailian task ${taskId}: ${status || 'missing status'} ${data.output?.message || data.output?.code || ''}`), {terminal: true})
+    if (status !== 'PENDING' && status !== 'RUNNING') throw new Error(`Bailian task ${taskId}: ${status || 'missing status'} ${data.output?.message || data.output?.code || ''}`)
     await sleep(Math.min(policy.intervalMs, Math.max(0, deadline - Date.now())))
   }
   throw new Error(`Bailian task ${taskId} timed out; do not submit a duplicate task`)
@@ -9671,35 +9672,34 @@ async function callBailianImage(
   if (size) parameters.size = size
   if (/^wan2\.7-image/.test(model)) parameters.thinking_mode = true
   if (/^qwen-image-(?:2\.[01]|3\.0)/.test(model)) parameters.prompt_extend = true
-  const content: any[] = []
-  if (source) content.push({ image: /^wan2\.7-image(?:-pro)?$/.test(model) ? await wan27SourceDataUrl(source) : /^qwen-image-3\.0(?:-pro)?$/.test(model) ? await qwen3SourceDataUrl(source) : await toBailianImageUrl(source.remoteUrl || source.dataUrl) })
-  content.push({ text: prompt })
-  const response = await fetchWithRetry('https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation', {
+  async function requestBody() {
+    const content: any[] = []
+    if (source) content.push({ image: /^wan2\.7-image(?:-pro)?$/.test(model) ? await wan27SourceDataUrl(source) : /^qwen-image-3\.0(?:-pro)?$/.test(model) ? await qwen3SourceDataUrl(source) : await toBailianImageUrl(source.remoteUrl || source.dataUrl) })
+    content.push({ text: prompt })
+    return {model, input:{messages:[{role:'user', content}]}, parameters}
+  }
+  const journal = checkpointedMultimodalModel.test(model) && providerWorkflow.active?.() ? providerWorkflow : undefined
+  async function deliver(data: any) {
+    const imageUrl = extractDashScopeImageUrl(data)
+    // A download failure does not erase an already billed image.
+    if (journal || providerWorkflow.plusUsageEnabled?.()) await providerWorkflow.record({provider:'bailian', model, protocol:'bailian-multimodal-generation',
+      operation:source?'image_edit':'image', requestId:data.request_id||null, usage:data.usage||null, imageSize, size, billingStatus:'unconfirmed'})
+    if (!imageUrl) throw new Error('阿里百炼图片模型没有返回图片地址')
+    return fetchImageAsBase64(imageUrl, 'Bailian generated image download', maxProviderImageBytes)
+  }
+  if (journal) return runBailianImageTask(model, journal,
+    async () => postBailianImageTask(BAILIAN_ASYNC_IMAGE_URL, apiKey, model, await requestBody()),
+    async taskId => deliver(await pollBailianImageTask(taskId, apiKey)))
+  const response = await fetchWithRetry(BAILIAN_MULTIMODAL_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      model,
-      input: {
-        messages: [
-          {
-            role: 'user',
-            content,
-          },
-        ],
-      },
-      parameters,
-    }),
+    body: JSON.stringify(await requestBody()),
   }, `bailian image model ${model}`)
   const data = await parseDashScopeResponse(response, maxProviderImageResponseBytes, 'Bailian image response')
-  const imageUrl = extractDashScopeImageUrl(data)
-  // Persist usage before downloading output: a failed download can still have
-  // consumed a billable image. This is usage evidence, not an invoice claim.
-  if(providerWorkflow.plusUsageEnabled?.())await providerWorkflow.record({provider:'bailian',model,protocol:'bailian-multimodal-generation',operation:source?'image_edit':'image',requestId:data.request_id||null,usage:data.usage||null,imageSize,size,billingStatus:'unconfirmed'})
-  if (!imageUrl) throw new Error('阿里百炼图片模型没有返回图片地址')
-  return await fetchImageAsBase64(imageUrl, 'Bailian generated image download', maxProviderImageBytes)
+  return deliver(data)
 }
 
 function extractDashScopeImageUrl(data: any) {
@@ -9951,7 +9951,7 @@ export async function fetchWithRetry(url: string, options: RequestInit | undefin
     try {
       return await runtimeFetch(url, options)
     } catch (error: any) {
-      if (error?.workflowStopped || error?.uncertain) throw error
+      if (error?.workflowStopped || error?.uncertain || error?.billingStatus === 'unknown') throw error
       if (isLocalInputFailure(error)) throw error
       lastError = error
       if (options?.signal && (options.signal.aborted || error?.name === 'AbortError' || error?.code === 'ABORT_ERR')) {
@@ -10528,10 +10528,11 @@ function parseModelResponseText(response: Response, text: string, provider?: Pro
   return data
 }
 
-async function parseDashScopeResponse(response: Response, maxBytes?: number, label = 'DashScope response') {
+async function parseDashScopeResponse(response: Response, maxBytes?: number, label = 'DashScope response', taskId?: string) {
   const data = maxBytes
     ? await parseBoundedModelResponse(response, maxBytes, label)
     : await parseModelResponse(response)
+  if (taskId) checkBailianTaskOutput(taskId, data?.output)
   if (data?.status_code && data.status_code !== 200) {
     const declaredStatus = Number(data.status_code)
     const error = new Error(data?.message || data?.code || `DashScope HTTP ${data.status_code}`) as Error & { status: number }

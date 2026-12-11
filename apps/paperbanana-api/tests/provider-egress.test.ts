@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  Client,
+  type Dispatcher,
   MockAgent,
   Request as UndiciRequest,
   getGlobalDispatcher,
@@ -12,6 +15,8 @@ import {
 } from 'undici'
 
 import {
+  PROVIDER_EGRESS_BODY_TIMEOUT_MS,
+  PROVIDER_EGRESS_HEADERS_TIMEOUT_MS,
   PROVIDER_EGRESS_UNAVAILABLE_MESSAGE,
   createProviderEgress,
 } from '../src/provider-egress.js'
@@ -59,6 +64,30 @@ async function withMockRouting(
 
 test('request and URL compatibility does not depend on realm-specific instanceof checks', () => {
   assert.doesNotMatch(fs.readFileSync(sourcePath, 'utf8'), /\binstanceof\b/)
+})
+
+test('owned direct, SG and HK clients use 660s headers and body timeouts and close together', async t => {
+  // Inspect the actual HTTP clients constructed by the pinned Undici version, before any socket opens.
+  const { kHeadersTimeout, kBodyTimeout } = createRequire(import.meta.url)('undici/lib/core/symbols.js')
+  const observed: number[][] = []
+  t.mock.method(Client.prototype, 'dispatch', function(this: Client, options: Dispatcher.DispatchOptions) {
+    observed.push([options.headersTimeout ?? Reflect.get(this,kHeadersTimeout), options.bodyTimeout ?? Reflect.get(this,kBodyTimeout)])
+    throw new Error('fixture stopped before network')
+  })
+  const egress = createProviderEgress({mode:'sg-required', proxyUrl, hongkong:{proxyUrl:'http://127.0.0.1:3129', hosts:['openrouter.ai']}})
+  const urls = ['https://dashscope.aliyuncs.com/fixture','https://api.openai.com/fixture','https://openrouter.ai/fixture']
+  try {
+    for (const url of urls) await assert.rejects(egress.fetch(url))
+    assert.equal(PROVIDER_EGRESS_HEADERS_TIMEOUT_MS,660000)
+    assert.equal(PROVIDER_EGRESS_BODY_TIMEOUT_MS,660000)
+    assert.deepEqual(observed, urls.map(() => [660000,660000]))
+  } finally {
+    const closing = egress.close()
+    assert.strictEqual(egress.close(),closing)
+    await closing
+  }
+  for (const url of urls) await assert.rejects(egress.fetch(url))
+  assert.equal(observed.length,3)
 })
 
 test('credential-bearing request URLs are rejected without dispatching or echoing credentials', async () => {
@@ -290,8 +319,9 @@ test('non-target dispatch uses the direct dispatcher captured at construction', 
   })
 })
 
-test('closing provider egress closes its single proxy dispatcher exactly once', async () => {
+test('closing provider egress closes its single proxy dispatcher exactly once', async t => {
   await withMockRouting('sg-required', async ({ direct, proxy }) => {
+    const directClose = t.mock.method(direct, 'close')
     let closes = 0
     const close = proxy.close.bind(proxy)
     proxy.close = async () => { closes += 1; await close() }
@@ -303,6 +333,7 @@ test('closing provider egress closes its single proxy dispatcher exactly once', 
     await egress.close()
     await egress.close()
     assert.equal(closes, 1)
+    assert.equal(directClose.mock.callCount(),0)
   })
 })
 

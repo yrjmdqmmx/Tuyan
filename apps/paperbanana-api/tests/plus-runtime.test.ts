@@ -10,12 +10,17 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
  try{
   const workflow=createProviderWorkflow({db:r.db,service:r.tokenDanceService,plusEnabled:true});await workflow.ensureIndexes();r.legacy.configureProviderWorkflow(workflow)
   const paidTasks=new Map<string,any>()
+  const bailianTasks=new Map<string,string>()
+  let interruptQwenDownload=true, lastImageModel=""
   let interruptPoll=true
   r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
    const u=String(url);
    if(u.startsWith(r.baseUrl+'/objects/')){const o=r.objects.get(decodeURIComponent(u.slice((r.baseUrl+'/objects/').length)));return new Response(o?new Uint8Array(o.bytes):'',{status:o?200:404,headers:{'Content-Type':o?.mimeType||'image/png'}})}
    if(u==='https://fixture.invalid/managed.png'){assert.equal(init.method,'GET');assert.equal(init.headers?.Authorization,undefined);return new Response(r.image,{headers:{'Content-Type':'image/png'}})}
-   if(u==='https://generated.invalid/plus.png')return new Response(r.image,{headers:{'Content-Type':'image/png'}});
+   if(u==='https://generated.invalid/plus.png'){
+    if(lastImageModel==='qwen-image-3.0-pro'&&interruptQwenDownload){interruptQwenDownload=false;return new Response(null,{status:503})}
+    return new Response(r.image,{headers:{'Content-Type':'image/png'}})
+   }
    if(u==='https://api.runware.ai/v1'){
     const [task]=JSON.parse(init.body)
     if(task.taskType==='imageInference'){
@@ -31,7 +36,19 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    assert.ok(['https://zenmux.ai','https://dashscope.aliyuncs.com','https://ark.cn-beijing.volces.com'].includes(new URL(u).origin));
    if(u.endsWith('/images/generations')){const wire=JSON.parse(init.body);assert.equal(wire.response_format,'b64_json');assert.match(wire.size,/^\d+x\d+$/);return Response.json({id:'fixture-'+(++sequence),data:[{b64_json:r.image.toString('base64'),size:wire.size}],usage:{generated_images:1,total_tokens:20,output_tokens:20}});}
    r.providerCalls.push({url:u,options:init});
-   if(u.endsWith('/multimodal-generation/generation')){const p=JSON.parse(init.body).parameters;assert.equal(p.n,1);assert.equal(p.watermark,false);return Response.json({request_id:'fixture-'+(++sequence),output:{choices:[{message:{content:[{image:'https://generated.invalid/plus.png'}]}}]},usage:{input_image_count:0,output_image_count:1,input_image_type:'qima_input_1k',output_image_type:'qima_output_1k'}});}
+   if(u.endsWith('/image-generation/generation')){
+    const {model,parameters}=JSON.parse(init.body),id='image-'+(++sequence)
+    assert.equal(new Headers(init.headers).get('x-dashscope-async'),'enable')
+    assert.equal(parameters.n,1);assert.equal(parameters.watermark,false)
+    bailianTasks.set(id,model)
+    return Response.json({output:{task_id:id}})
+   }
+   if(u.startsWith('https://dashscope.aliyuncs.com/api/v1/tasks/')){
+    const id=u.slice(u.lastIndexOf('/')+1)
+    assert.ok(bailianTasks.has(id));assert.equal(init.method,'GET')
+    lastImageModel=bailianTasks.get(id)!
+    return Response.json({request_id:'poll-'+(++sequence),output:{task_id:id,task_status:'SUCCEEDED',choices:[{message:{content:[{image:'https://generated.invalid/plus.png'}]}}]},usage:{input_image_count:0,output_image_count:1,input_image_type:'qima_input_1k',output_image_type:'qima_output_1k'}})
+   }
    const wire=JSON.parse(init.body),system=JSON.stringify(wire.instructions||wire.messages?.filter((m:any)=>m.role==='system')||'');
    const user=typeof wire.input==='string'?wire.input:[...(Array.isArray(wire.input)?wire.input:[]),...(wire.messages||[])].filter((m:any)=>m.role==='user').flatMap((m:any)=>typeof m.content==='string'?[m.content]:m.content.filter((p:any)=>['text','input_text'].includes(p.type)).map((p:any)=>p.text)).join('\n');
    if(u.includes('volces.com')){assert.equal(wire.reasoning_effort,'low');assert.ok(wire.max_completion_tokens<=8192)}
@@ -68,6 +85,15 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    const pricing=overseas?fixtureOverseasPricing():fixturePlusPricing
    const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
    const response=await r.invoke({...request,userId:'refine-owner'});assert.equal(response.code,0,JSON.stringify(response));await r.legacy.drainJobAdmission()
+   if(variant==='qima'){
+    const failed=(await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'})).job
+    assert.equal(failed.recovery.canResume,true,JSON.stringify(failed.recovery))
+    assert.equal(failed.plusUsage.calls.filter((call:any)=>call.model==='qwen-image-3.0-pro').length,1)
+    const submits=bailianTasks.size
+    await workflow.resume(response.jobId,'refine-owner',r.legacy.resumeTokenDanceJob)
+    await r.legacy.drainJobAdmission()
+    assert.equal(bailianTasks.size,submits,'resume must only poll the bound Bailian task')
+   }
    if(variant==='pro'){
     const failed=(await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'})).job
     assert.equal(failed.recovery.canResume,true,JSON.stringify(failed.recovery))

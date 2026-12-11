@@ -297,6 +297,11 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     plusManagedAvailable:()=>plusEnabled,
     transportNotSent:async()=>{const current=context.getStore();if(current)await plusBudget.notSent(current.task,current.stepId)},
     beforeTransport:async (url:string,init:RequestInit|undefined)=>{const current=context.getStore();return current?plusBudget.claim(current.task,current.stepId,url,init):init},
+    async bindBailianTask(model:string,taskId:string){
+      const current=context.getStore()
+      if(!current)throw new Error('百炼任务缺少活动步骤。')
+      await plusBudget.bindBailianTask(current.task,current.stepId,model,taskId)
+    },
     plusOperation:(userId:string,operationKey:string)=>plusBudget.find(userId,operationKey),
     billingSummary:(jobId:string,userId:string)=>plusBudget.summary(jobId,userId),
     prepare, cancelPrepared, run, call, reconcile, active:()=>Boolean(context.getStore()),
@@ -315,8 +320,8 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       if (!current?.stepId || !service.cipher) throw new Error('任务恢复服务未配置，不能安全提交该渠道任务。')
       if (JSON.stringify(value).length > 256000) throw new Error('渠道恢复元数据超限。')
       await acceptingData(current.task.body.userId)
-      const freshRunware=current.task.body.plusBilling&&value.provider==='runware'
-      const saved = await steps.updateOne({_id:current.stepId,...(freshRunware?{state:'running',pending:{$exists:false}}:{})}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
+      const firstManagedTask=current.task.body.plusBilling&&['runware','bailian'].includes(value.provider)
+      const saved = await steps.updateOne({_id:current.stepId,...(firstManagedTask?{state:'running',pending:{$exists:false}}:{})}, {$set:{pending:service.cipher.seal(value,current.stepId + ':pending'), pendingFailed:Boolean(value.failed), state:value.failed ? 'unknown' : 'awaiting'}}, {writeConcern:{w:'majority',j:true}})
       if (!saved.matchedCount) throw new Error('渠道任务检查点已失效。')
     },
     async reconcileUser(userId: string) {
@@ -331,8 +336,8 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     async key(original: string) { const current = context.getStore(); return current ? (await service.credential(current.task.body.userId)).key : original },
     async record(info: unknown) { const current = context.getStore(); if (current) {
       const thinking = current.thinkingRole ? plusThinking(current.task.body,current.task.body.thinkingSnapshot?.roles?.[current.thinkingRole],current.thinkingRole,current.plusPhase) : undefined
-      await plusBudget.record(current.task,current.stepId,info)
-      const entry=current.task.body.plusPreset?{...(info as object),workflowStepId:current.stepId,plusPhase:current.plusPhase}:info
+      const recorded=await plusBudget.record(current.task,current.stepId,info)??info
+      const entry=current.task.body.plusPreset?{...(recorded as object),workflowStepId:current.stepId,plusPhase:current.plusPhase}:recorded
       await jobs.updateOne({ _id: current.task.jobId }, { $addToSet: { providerCalls: thinking ? {...(entry as object), thinking} : entry } } as any)
     } },
     async resume(jobId: string, userId: string, enqueue: (task: any) => Promise<any>, customKeys?: string) {
