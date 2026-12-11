@@ -16,9 +16,10 @@ const WIDTHS = [['', '不指定'], ['85', '单栏 85 mm'], ['175', '双栏 175 m
 /**
  * Create, edit or delete a paper / grant project. Unset optional fields are
  * sent empty so the reducer omits them (the sync contract rejects null).
- * Deleting a project keeps its figures as ungrouped tasks.
+ * Deleting a project keeps its figures as ungrouped tasks. A new project
+ * created with `assignTaskId` takes that task as its next figure.
  */
-export default function PaperProjectDialog({ project, tasks = [], dispatch, onClose }) {
+export default function PaperProjectDialog({ project, assignTaskId = null, tasks = [], dispatch, onClose }) {
   const [title, setTitle] = useState(project?.title || ''), [kind, setKind] = useState(project?.kind || 'paper');
   const [journalSelection, setJournalSelection] = useState(project?.journalSelection || null);
   const [paletteId, setPaletteId] = useState(project?.paletteId || ''), [fontFamily, setFontFamily] = useState(project?.fontFamily || '');
@@ -31,8 +32,9 @@ export default function PaperProjectDialog({ project, tasks = [], dispatch, onCl
   function save(event) {
     event.preventDefault();
     if (!title.trim() || widthInvalid) return;
-    const patch = { title: title.trim(), kind, journalSelection, paletteId, fontFamily, widthMm }, at = Date.now();
-    dispatch(project ? { type: 'UPDATE_PROJECT', id: project.id, patch, at } : { type: 'CREATE_PROJECT', id: uid(), patch, at });
+    const patch = { title: title.trim(), kind, journalSelection, paletteId, fontFamily, widthMm }, at = Date.now(), id = project?.id || uid();
+    dispatch(project ? { type: 'UPDATE_PROJECT', id, patch, at } : { type: 'CREATE_PROJECT', id, patch, at });
+    if (!project && assignTaskId) dispatch({ type: 'ASSIGN_TASK_PROJECT', taskId: assignTaskId, projectId: id, at });
     onClose();
   }
   function remove() { dispatch({ type: 'DELETE_PROJECT', id: project.id }); onClose(); }
@@ -67,7 +69,7 @@ export default function PaperProjectDialog({ project, tasks = [], dispatch, onCl
       {widthInvalid && <p className="tw-figure-error" role="alert">幅宽需在 10–500 mm 之间。</p>}
       <div className="tw-figure-actions">
         {project && <button type="button" className="tw-project-delete" onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" />删除项目</button>}
-        <button type="submit" className="tw-figure-primary" disabled={!title.trim() || widthInvalid}>{project ? '保存' : '创建项目'}</button>
+        <button type="submit" className="tw-figure-primary" disabled={!title.trim() || widthInvalid}>{project ? '保存' : assignTaskId ? '创建并移入' : '创建项目'}</button>
       </div>
     </form>
   </WorkspaceDialog>;

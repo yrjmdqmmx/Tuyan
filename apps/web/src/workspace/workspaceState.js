@@ -203,6 +203,14 @@ export function workspaceReducer(state, action) {
       if(action.baseTitle!==undefined&&t.title!==action.baseTitle&&t.title!==action.title.trim()){s.tasks.push({...copy(t),id:uid(),title:action.title.trim().slice(0,105)+' · 冲突副本',automaticTitle:false,deleted:false,activeRunId:null,syncConflict:{taskId:t.id,fields:['title']}});return s;}
       t.title = action.title.trim().slice(0, 120) || '新任务'; t.automaticTitle = false; break;
     case 'PIN': t.pinned = !t.pinned; break;
+    // Completion is reversible and keeps the task in its project and history;
+    // an unfinished task omits the field, like tasks saved before it existed.
+    case 'TOGGLE_DONE': case 'DONE': {
+      const done = action.type === 'DONE' ? !!action.done : !t.done;
+      if (done === !!t.done) return state;
+      if (done) t.done = true; else delete t.done;
+      t.updatedAt = at; break;
+    }
     case 'ARCHIVE': t.archived = !t.archived; break;
     case 'SET_PATH':
       if (!PATHS[action.path] || action.path === t.path) return state;

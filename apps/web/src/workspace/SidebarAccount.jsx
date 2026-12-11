@@ -8,7 +8,27 @@ import SidebarTooltip from './SidebarTooltip.jsx';
 
 const ITEM_SELECTOR = '[role="menuitem"]:not(:disabled)';
 
-function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false }) {
+const credits = value => value.toLocaleString('en-US');
+// Plan and credit status for admins with subscription access. An active cycle
+// shows its balance over the tier's grant; otherwise the entry opens the plans.
+function PlusStatus({ summary }) {
+  const active = !!summary?.active && summary.total > 0;
+  const title = active ? `${summary.planName} 套餐` : '订阅套餐';
+  const balance = active && `${credits(summary.available)} / ${credits(summary.total)} 积分`;
+  return <>
+    <Sparkles size={20} aria-hidden="true"/>
+    <span className="tw-account-plan">
+      <span className="tw-account-plan-title">{title}</span>
+      {active && <><span className="tw-account-plan-credits"><span>{balance}</span>{summary.held > 0 && <small>预留 {credits(summary.held)}</small>}</span>
+        <span className="tw-account-plan-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, summary.available / summary.total * 100)}%` }}/></span></>}
+    </span>
+    <ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/>
+  </>;
+}
+const plusLabel = summary => summary?.active && summary.total > 0
+  ? `${summary.planName} 套餐，可用 ${credits(summary.available)} / ${credits(summary.total)} 积分${summary.held > 0 ? `，预留 ${credits(summary.held)}` : ''}` : '订阅套餐';
+
+function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false }) {
   const panel = useRef(null), closeRef = useRef(onClose);
   closeRef.current = onClose;
   const noticeId = useId();
@@ -70,7 +90,7 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
       <div className="tw-account-separator" role="separator" />
       {onAccountSettings ? <button type="button" role="menuitem" tabIndex={-1} disabled={accountPending} onClick={() => run(onAccountSettings)}>{settingsContent}</button>
         : <a role="menuitem" tabIndex={-1} href={appPath('/?view=account')} onClick={() => onClose(true)}>{settingsContent}</a>}
-      {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" onClick={() => run(onPlus)}><Sparkles size={20} aria-hidden="true"/><span>Plus 套餐</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
+      {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" aria-label={plusLabel(plusSummary)} onClick={() => run(onPlus)}><PlusStatus summary={plusSummary}/></button>}
       {user && onAdmin && <button type="button" role="menuitem" tabIndex={-1} onClick={() => run(onAdmin)}><ShieldCheck size={20} aria-hidden="true"/><span>站长页</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
       <div className="tw-account-separator" role="separator" />
       <button type="button" role="menuitem" tabIndex={-1} disabled={!authAction || accountPending} aria-describedby={!authAction ? noticeId : undefined} onClick={() => run(authAction)}>{user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}<span>{user ? '退出登录' : '登录 / 注册'}</span></button>
@@ -81,12 +101,12 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
   return createPortal(menu, triggerRef.current?.closest('[role="dialog"]') || document.body);
 }
 
-export default function SidebarAccount({ compact = false, mobile = false, user, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false }) {
+export default function SidebarAccount({ compact = false, mobile = false, user, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false }) {
   const [open, setOpen] = useState(false), trigger = useRef(null), id = useId();
   const label = accountPending ? '正在检查账号状态' : user ? '账户与设置' : '登录图研';
   function close(restoreFocus) { setOpen(false); if (restoreFocus) trigger.current?.focus({ preventScroll: true }); }
   const button = <button type="button" ref={trigger} className={mobile ? 'tw-mobile-account' : compact ? 'tw-rail-control tw-rail-account' : 'tw-account'} onClick={() => setOpen(value => !value)} aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}>
     {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? '图研用户' : (accountPending ? '正在检查账号状态' : '登录图研'))}</strong><small>{user ? '账户与设置' : '登录后同步任务与结果'}</small></span><MoreHorizontal size={19} aria-hidden="true" /></>}
   </button>;
-  return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />}</>;
+  return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />}</>;
 }

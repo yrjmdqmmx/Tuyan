@@ -1,0 +1,31 @@
+import { Suspense, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, CircleCheck, Folder } from 'lucide-react';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+import { MenuPopover, useMenuTrigger } from './TaskActionMenu.jsx';
+import { ProjectMenuItems } from './TaskProjectFolders.jsx';
+import './taskHeaderMeta.css';
+
+const PaperProjectDialog = lazyWithRetry(() => import('./PaperProjectDialog.jsx'));
+
+/**
+ * Beside the task title: the paper project the task is filed in, changed in
+ * one step from a menu (or a new project created around it), and a reversible
+ * 已搞定 toggle. Loaded after the shell, so it stays off the first-screen path.
+ */
+export default function TaskHeaderMeta({ taskId, projectId = null, done = false, projects = [], dispatch }) {
+  const menu = useMenuTrigger(), [creating, setCreating] = useState(false);
+  const project = projectId ? projects.find(p => p.id === projectId) : null, task = { id: taskId, projectId };
+  return <div className="tw-task-meta">
+    <button type="button" className="tw-task-project" data-assigned={project ? 'true' : undefined} aria-label={project ? `论文项目：${project.title}` : '归类项目'} title={project?.title} {...menu.props}>
+      <Folder size={14} aria-hidden="true" /><span>{project ? project.title : '归类项目'}</span><ChevronDown size={13} aria-hidden="true" />
+    </button>
+    {menu.open && <MenuPopover id={menu.id} label="论文项目" triggerRef={menu.trigger} firstIndex={menu.firstIndex.current} align="start" onClose={menu.close}>
+      <ProjectMenuItems picker task={task} projects={projects} dispatch={dispatch} act={menu.act} onNewProject={() => setCreating(true)} />
+    </MenuPopover>}
+    <button type="button" className="tw-task-done" aria-label="已搞定" aria-pressed={done} onClick={() => dispatch({ type: 'TOGGLE_DONE', taskId })}>
+      <CircleCheck size={15} aria-hidden="true" /><span>已搞定</span>
+    </button>
+    {creating && createPortal(<Suspense fallback={null}><PaperProjectDialog assignTaskId={taskId} dispatch={dispatch} onClose={() => setCreating(false)} /></Suspense>, document.body)}
+  </div>;
+}

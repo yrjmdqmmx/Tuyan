@@ -10,6 +10,10 @@ export const LEGACY_WORKSPACE_KEY = 'tuyan.workspace-ui-preview.v1';
 export const ORIGINAL_SCOPE = 'workspace-ui-preview:local';
 // Saved results missing from this browser are read a few at a time.
 export const HYDRATE_CONCURRENCY = 4;
+// History entries (and their signed URLs) are reused for this long.
+export const HISTORY_SCAN_TTL_MS = 240_000;
+// Per-tab recovery copies: only recent, reference-only ones survive cleanup.
+export const BACKUP_MAX_AGE_MS = 24 * 60 * 60 * 1000, BACKUP_MAX_KEEP = 3;
 /**
  * Runs `worker` over `items` with at most `limit` in flight. The first failure
  * stops new work and rejects once the running items have settled.
@@ -41,7 +45,8 @@ function canonical(value, context = '') {
   // Workspaces without paper projects keep their original fingerprint.
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
     LOCAL_ONLY_FIELDS.includes(key) || key==='projects'&&!value.projects?.length || key==='projectId'&&value.projectId==null ||
-    key==='deleted'&&!value.deleted || ['url','loadError'].includes(key)&&(value.resultId || value.history) || ['status','browserSaved'].includes(key)&&value.clientFileId ||
+    // An explicit `done: false` equals a legacy task without the field.
+    ['deleted','done'].includes(key)&&!value[key] ||['url','loadError'].includes(key)&&(value.resultId || value.history) || ['status','browserSaved'].includes(key)&&value.clientFileId ||
     key==='selectedTaskId'&&value.tasks || key==='path'&&value.branches ||
     ['targetId','lastTargetId','groupId','candidateId','versionId','navRevision','unreadVersionId'].includes(key)&&value.groups&&value.draft ||
     key==='viewedVersionId'&&value.versions
@@ -277,14 +282,19 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
   }
   /** @type {Map<string, { expires: number, job: import('./workspaceHistory.js').HistoryJob }>} */
   const historyCache=new Map();let hydratedDeletions=null;
+  // Start time of the last complete history scan and the jobs it looked for.
+  // Within its TTL a job that scan did not return stays unavailable instead of
+  // re-reading every page on each sync; a newly referenced job still rescans.
+  let historySyncedAt=0,historyChecked=new Set();
   const historyReader=createHistoryReader(position=>readAccountHistory({baseUrl,userId,fetcher,...position}));
+  const clearHistory=()=>{resultCache.clear();historyCache.clear();historyReader.clear();historySyncedAt=0;historyChecked=new Set();};
   /**
    * @param {import('./workspaceHistory.js').HistoryPage} [page] An offset, a `nextCursor` string or `{ cursor }`.
    * @param {{ force?: boolean }} [options]
    */
   async function history(page=0, options) {
     const data=await historyReader.read(page, options);
-    for(const job of data.jobs)historyCache.set(job.id,{expires:Date.now()+240000,job});
+    for(const job of data.jobs)historyCache.set(job.id,{expires:Date.now()+HISTORY_SCAN_TTL_MS,job});
     return data;
   }
   // Reads every history page into the result cache. Cursor pages come first;
@@ -293,7 +303,7 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
   async function readAllHistory() {
     /** @type {import('./workspaceHistory.js').HistoryPage} */
     let page=0;
-    const seen=new Set(),cursors=new Set();
+    const seen=new Set(),cursors=new Set(),started=Date.now();
     for(;;) {
       const data=await history(page);
       const fresh=data.jobs.filter(job=>!seen.has(job.id));fresh.forEach(job=>seen.add(job.id));
@@ -303,15 +313,20 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
       if(typeof page!=='number' || typeof next!=='number' || next<=page)break;
       page=next;
     }
+    // Every job this scan returned expires no earlier than `started` + TTL.
+    historySyncedAt=started;
   }
   async function hydrate(wireState, existing) {
     if (!wireState) return null;
     const deleted=JSON.stringify(wireState.purgedTasks||[]);
-    if(hydratedDeletions!==null && deleted!==hydratedDeletions){resultCache.clear();historyCache.clear();historyReader.clear();}
+    if(hydratedDeletions!==null && deleted!==hydratedDeletions)clearHistory();
     hydratedDeletions=deleted;
     const out = cleanWorkspace(wireState), known = new Map(versionsOf(existing || {tasks:[]}).filter(v=>v.resultId && v.url).map(v=>[v.resultId,v.url]));
-    if(versionsOf(out).some(v=>v.history && (!historyCache.has(v.history.jobId) || historyCache.get(v.history.jobId).expires<Date.now()))){
-      try {await readAllHistory();}
+    const jobs=new Set(versionsOf(out).filter(v=>v.history).map(v=>v.history.jobId));
+    const scanned=historySyncedAt>0&&Date.now()-historySyncedAt<HISTORY_SCAN_TTL_MS;
+    const stale=id=>historyCache.has(id)?historyCache.get(id).expires<Date.now():!(scanned&&historyChecked.has(id));
+    if([...jobs].some(stale)){
+      try {await readAllHistory();historyChecked=jobs;}
       catch(error){if(error.status===401 || error.status===409)throw error;}
     }
     const missing=[];
@@ -350,14 +365,14 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
     for (const t of out.tasks) for (const d of [...Object.values(t.branches).flatMap(b=>[b.draft,...Object.values(b.refinements)]), ...t.runs.map(r=>r.input)]) for (const a of d.attachments) { a.status='local'; a.browserSaved=true; }
     return out;
   }
-  return { history, deleteTask:async(taskId,revision)=>{const saved=await request('/tasks/'+encodeURIComponent(taskId),'DELETE',{revision});resultCache.clear();historyCache.clear();historyReader.clear();return saved;}, get:revision=>request(Number.isSafeInteger(revision)?`?revision=${revision}`:''), put:(revision,state)=>request('','PUT',{revision,state}), wire, hydrate };
+  return { history, deleteTask:async(taskId,revision)=>{const saved=await request('/tasks/'+encodeURIComponent(taskId),'DELETE',{revision});clearHistory();return saved;}, get:revision=>request(Number.isSafeInteger(revision)?`?revision=${revision}`:''), put:(revision,state)=>request('','PUT',{revision,state}), wire, hydrate };
 }
 
 /**
  * @typedef {ReturnType<typeof createWorkspaceClient>} WorkspaceClient
  * @typedef {ReturnType<typeof createWorkspaceCache>} WorkspaceCache
  * @typedef {object} WorkspaceSyncOptions
- * @property {Pick<WorkspaceCache, 'read' | 'write'> & Partial<Pick<WorkspaceCache, 'backup'>>} cache
+ * @property {Pick<WorkspaceCache, 'read' | 'write'> & Partial<Pick<WorkspaceCache, 'backup' | 'delete' | 'pruneBackups'>>} cache
  * @property {string} key
  * @property {WorkspaceClient | null} [client] Absent for guests, who keep drafts in this browser only.
  * @property {() => object} [legacy]
@@ -375,6 +390,10 @@ export class WorkspaceSyncController {
     this.cache=cache;this.key=key;this.client=client;this.legacy=legacy;this.notify=notify;this.broadcast=broadcast;
     this.recoveryId=recoveryId;this.restoreId=restoreId;this.purgeLocal=purgeLocal;this.assets=assets;
     this.purgedLocally='';this.state=null;this.persistTimer=null;this.persistDue=null;this.draining=false;this.base=null;this.cacheBase=null;this.revision=0;this.cacheRevision=0;this.queue=Promise.resolve();this.disposed=false;this.blocked=false;this.running=false;this.generation=0;this.importedGuest=false;this.notice='';
+    /** @type {object | null} State object the main snapshot last stored. */
+    this.durable=null;
+    /** @type {Promise<void> | null} Background recovery-copy cleanup started by init(). */
+    this.housekeeping=null;
   }
   // The canonical fingerprint of the current state is computed at most once per
   // state object; every reassignment invalidates it.
@@ -399,7 +418,17 @@ export class WorkspaceSyncController {
       else if(saved){Object.assign(this,{state:saved.state,base:saved.base,revision:saved.revision,cacheRevision:saved.cacheRevision,importedGuest:saved.importedGuest||false});this.cacheBase=clone(saved.state);}
       else this.state=this.client?newWorkspace():this.legacy();
       this.emit('local');await this.persist();if(this.client&&!this.blocked)this.schedule(0);
+      // Recovery copies are cleaned in the background once the main snapshot is durable.
+      if(this.durable&&!this.blocked)this.housekeeping=this.cleanBackups().catch(()=>{});
     }catch(error){this.blocked=true;this.emit('error',error.message);}
+  }
+  tabKey(id){return `${this.key}:tab:${id}`;}
+  // The restored copy is superseded by the durable main snapshot and this tab's
+  // own copy. Stale copies of closed tabs, including legacy ones that still hold
+  // inline images, are removed so later writes never rescan them.
+  async cleanBackups() {
+    if(this.restoreId&&this.restoreId!==this.recoveryId)await this.cache.delete?.(this.tabKey(this.restoreId));
+    await this.cache.pruneBackups?.(this.key,this.recoveryId?[this.tabKey(this.recoveryId)]:[],{maxAgeMs:BACKUP_MAX_AGE_MS,maxKeep:BACKUP_MAX_KEEP});
   }
   // High-frequency draft edits may defer the local write; structural changes
   // (tasks, runs, results, deletion) still persist immediately.
@@ -461,6 +490,8 @@ export class WorkspaceSyncController {
           const previous=this.cacheRevision;
           try {
             this.cacheRevision=await this.cache.write(this.key,previous,snapshot);this.cacheBase=clone(snapshot.state);this.blocked=false;
+            // The main snapshot now holds exactly this state object.
+            this.durable=this.current;
             await this.backup();
             if(this.cacheRevision!==previous)this.broadcast({key:this.key,cacheRevision:this.cacheRevision});
             if(!this.running&&this.status!=='error')this.emit(this.client?(this.matchesBase()?'synced':'pending'):'local');
@@ -547,12 +578,20 @@ export class WorkspaceSyncController {
     // A deferred draft write still reaches local storage, without notifying the
     // unmounted view or starting account sync.
     const pending=this.persistPending&&this.state&&!this.blocked;
-    if(pending){this.draining=true;void this.persist().finally(()=>{this.draining=false;});}
+    if(pending){this.draining=true;this.queue=this.persist().finally(()=>{this.draining=false;});}
     else{clearTimeout(this.persistTimer);this.persistTimer=null;}
     this.disposed=true;clearTimeout(this.timer);
+    // A clean exit leaves its state in the main snapshot; this tab's recovery
+    // copy is then redundant. Any failed or skipped write keeps the copy.
+    const id=this.recoveryId;
+    if(id&&this.cache.delete)void this.queue.then(()=>{if(!this.blocked&&this.durable&&this.durable===this.current)return this.cache.delete(this.tabKey(id));}).catch(()=>{});
   }
 }
 
+/** Whether a stored snapshot still holds any of these tasks (or their conflict copies). */
+function holdsTasks(snapshot,ids) {
+  return ['state','base','cacheBase'].some(field=>snapshot[field]?.tasks?.some(t=>ids.has(t.id)||ids.has(t.syncConflict?.taskId)));
+}
 function scrubSnapshot(snapshot,markers=[]) {
   return {...snapshot,...Object.fromEntries(['state','base','cacheBase'].filter(k=>snapshot[k]).map(k=>[k,applyTaskDeletions(snapshot[k],markers)]))};
 }
@@ -582,7 +621,35 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
       });
     },
     async read(key) { const d=await db(); return new Promise((resolve,reject)=>{const r=d.transaction('snapshots').objectStore('snapshots').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);}); },
-    async backup(key,value) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots'), root=key.split(':tab:')[0], r=store.get(root);r.onsuccess=()=>store.put({...scrubSnapshot(value,r.result?.state?.purgedTasks),key});tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(Error('本机恢复草稿保存失败，请保持页面打开。'));}); },
+    // `savedAt` dates each per-tab copy for cleanup; copies without it predate it.
+    async backup(key,value) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots'), root=key.split(':tab:')[0], r=store.get(root);r.onsuccess=()=>store.put({...scrubSnapshot(value,r.result?.state?.purgedTasks),key,savedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(Error('本机恢复草稿保存失败，请保持页面打开。'));}); },
+    async delete(key) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete(key);tx.oncomplete=()=>resolve(undefined);tx.onerror=tx.onabort=()=>reject(tx.error||Error('本机恢复草稿清理失败。'));}); },
+    /**
+     * Deletes `${key}:tab:*` copies other than `keepKeys` that lack `savedAt`,
+     * hold inline result images, are older than `maxAgeMs`, or fall outside the
+     * `maxKeep` newest. Keys are listed first and each value is read in its own
+     * short transaction, so a large legacy row never holds up snapshot writes.
+     * @param {string} key @param {string[]} [keepKeys] @param {{ maxAgeMs?: number, maxKeep?: number, now?: number }} [options]
+     * @returns {Promise<string[]>} the deleted keys
+     */
+    async pruneBackups(key,keepKeys=[],{maxAgeMs=BACKUP_MAX_AGE_MS,maxKeep=BACKUP_MAX_KEEP,now=Date.now()}={}) {
+      const d=await db(),keep=new Set(keepKeys),prefix=key+':tab:';
+      const keys=await new Promise((resolve,reject)=>{const r=d.transaction('snapshots').objectStore('snapshots').getAllKeys();r.onsuccess=()=>resolve(r.result.filter(k=>typeof k==='string'&&k.startsWith(prefix)&&!keep.has(k)));r.onerror=()=>reject(r.error);});
+      /** @param {(row: any) => boolean} remove @param {string[]} list @returns {Promise<Map<string, number>>} */
+      const visit=(list,remove)=>new Promise((resolve,reject)=>{
+        const tx=d.transaction('snapshots','readwrite'),s=tx.objectStore('snapshots'),kept=new Map();
+        for(const k of list){const r=s.get(k);r.onsuccess=()=>{const row=r.result;if(!row)return;if(remove(row))s.delete(k);else kept.set(k,row.savedAt);};}
+        tx.oncomplete=()=>resolve(kept);tx.onerror=tx.onabort=()=>reject(tx.error||Error('本机恢复草稿清理失败。'));
+      });
+      const inline=row=>{try{return ['state','base','cacheBase'].some(field=>inlineResults(row[field]));}catch{return true;}};
+      const stale=row=>!Number.isFinite(row.savedAt)||now-row.savedAt>maxAgeMs||inline(row);
+      const fresh=new Map();
+      for(const k of keys)for(const [kept,savedAt] of await visit([k],stale))fresh.set(kept,savedAt);
+      const extra=[...fresh].sort((a,b)=>b[1]-a[1]).slice(Math.max(0,maxKeep)).map(([k])=>k);
+      // A copy rewritten since it was read is live again and stays.
+      const survived=extra.length?await visit(extra,row=>row.savedAt===fresh.get(row.key)):new Map();
+      return keys.filter(k=>!fresh.has(k)||extra.includes(k)&&!survived.has(k));
+    },
     async write(key, expected, value) {
       const d=await db(); return new Promise((resolve,reject)=>{
         const tx=d.transaction('snapshots','readwrite'), s=tx.objectStore('snapshots'); let revision, conflict=false;
@@ -597,7 +664,13 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
           if(sameContent){revision=previous.cacheRevision;return;}
           if ((previous?.cacheRevision||0)!==expected) { conflict=true; tx.abort(); return; }
           revision=expected+1; s.put({...value,key,cacheRevision:revision});
-          if(value.state.purgedTasks?.length){const cursor=s.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;if(c.key!==key&&String(c.key).startsWith(key+':tab:'))c.update(scrubSnapshot(c.value,value.state.purgedTasks));c.continue();};}
+          // Recovery copies are rescanned only when this write adds a deletion,
+          // and rewritten only when they still hold a removed task.
+          const markers=value.state.purgedTasks||[],known=new Set((previous?.state?.purgedTasks||[]).map(p=>p.id));
+          if(markers.some(p=>!known.has(p.id))){
+            const ids=new Set(markers.map(p=>p.id)),keys=s.getAllKeys();
+            keys.onsuccess=()=>{for(const k of keys.result)if(typeof k==='string'&&k.startsWith(key+':tab:')){const row=s.get(k);row.onsuccess=()=>{if(row.result&&holdsTasks(row.result,ids))s.put(scrubSnapshot(row.result,markers));};}};
+          }
         };
         tx.oncomplete=()=>resolve(revision);tx.onerror=tx.onabort=()=>reject(conflict ? Object.assign(Error('另一标签页已有更新，正在合并本机草稿。'),{code:'LOCAL_CONFLICT'}) : Error('本机保存失败，请保持页面打开并导出草稿。'));
       });
