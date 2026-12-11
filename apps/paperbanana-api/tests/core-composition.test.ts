@@ -6109,7 +6109,7 @@ test('catalog repair: OpenAI generation and edit send the selected native dimens
   } finally { legacy.configureRuntimeFetch() }
 })
 
-test('catalog repair: old GPT-5 sampling is omitted for main and vision requests', async () => {
+test('catalog repair: reasoning GPT-5.4 Mini sampling is omitted for main and vision requests', async () => {
   const legacy = await loadLegacy()
   const calls: any[] = []
   legacy.configureRuntimeFetch(async (_url, options) => {
@@ -6117,8 +6117,8 @@ test('catalog repair: old GPT-5 sampling is omitted for main and vision requests
     return Response.json({ choices: [{ message: { content: 'done' } }] })
   })
   try {
-    await legacy.callTextModel('openai', 'gpt-5-mini', 'fixture-key', 'system', 'user')
-    await legacy.callVisionModel('openai', 'gpt-5-mini', 'fixture-key', 'method', 'caption', [{ url: 'https://example.com/ref.png', mimeType: 'image/png' }])
+    await legacy.callTextModel('openai', 'gpt-5.4-mini', 'fixture-key', 'system', 'user')
+    await legacy.callVisionModel('openai', 'gpt-5.4-mini', 'fixture-key', 'method', 'caption', [{ url: 'https://example.com/ref.png', mimeType: 'image/png' }])
     for (const body of calls) for (const field of ['temperature', 'top_p', 'logprobs', 'reasoning_effort']) assert.equal(field in body, false)
   } finally { legacy.configureRuntimeFetch() }
 })
@@ -6230,7 +6230,7 @@ test('catalog repair: per-model OpenAI sampling and Responses completion contrac
     return String(input).endsWith('/responses') ? Response.json({ status: 'completed', output_text: 'ok' }) : Response.json({ choices: [{ message: { content: 'ok' } }] })
   })
   try {
-    for (const id of ['gpt-5.1', 'gpt-5.2', 'gpt-4o-mini', 'gpt-5-mini', 'gpt-5.2-pro', 'gpt-5.3-codex']) await legacy.callTextModel('openai', id, 'fixture-only', 'system', 'user')
+    for (const id of ['gpt-5.1', 'gpt-5.2', 'gpt-4o-mini', 'gpt-5.4-mini', 'gpt-5.2-pro', 'gpt-5.3-codex']) await legacy.callTextModel('openai', id, 'fixture-only', 'system', 'user')
     for (const b of bodies.slice(0, 2)) { assert.equal(b.reasoning_effort, 'none'); assert.equal(typeof b.temperature, 'number') }
     assert.equal(typeof bodies[2].temperature, 'number')
     for (const b of bodies.slice(3)) for (const field of ['temperature', 'top_p', 'logprobs', 'reasoning_effort']) assert.equal(Object.hasOwn(b, field), false, `${b.model}/${field}`)
