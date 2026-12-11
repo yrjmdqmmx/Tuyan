@@ -69,6 +69,32 @@ test('a failed final write keeps the recovery copy',async()=>{
   assert.equal(currentDraft((await cache.read('g:tab:tab')).state).text,'unsaved');
 });
 
+test('a second edit arriving during a pending write keeps the recovery copy on dispose',async()=>{
+  const cache=createWorkspaceCache(new IDBFactory());
+  const c=new WorkspaceSyncController({cache,key:'g',recoveryId:'tab',legacy:()=>newWorkspace('t')});
+  await c.init();await c.housekeeping;
+  const realWrite=cache.write;
+  let releaseWrite,inWrite;
+  const entered=new Promise(resolve=>{inWrite=resolve;});
+  const gate=new Promise(resolve=>{releaseWrite=resolve;});
+  let intercept=true;
+  cache.write=async(...args)=>{
+    if(intercept){intercept=false;inWrite();await gate;}
+    return realWrite.apply(cache,args);
+  };
+  try{
+    c.setState(typed('first edit'));
+    await entered;
+    c.setState(typed('second edit'));
+    c.dispose();
+    releaseWrite();
+    await c.queue;
+    await new Promise(resolve=>setTimeout(resolve,0));
+  }finally{cache.write=realWrite;}
+  assert.equal(currentDraft((await cache.read('g')).state).text,'first edit');
+  assert.ok(await cache.read('g:tab:tab'),'the recovery copy is retained when dispose interrupts a newer edit');
+});
+
 test('cache.write rescans recovery copies only for a new deletion and rewrites only copies holding a removed task',async()=>{
   const indexed=new IDBFactory(),cache=createWorkspaceCache(indexed);
   const state=newWorkspace('keep');state.tasks.push(newTask('x'),newTask('y'));

@@ -486,12 +486,13 @@ export class WorkspaceSyncController {
           if(this.purgeLocal&&deletionKey!==this.purgedLocally){await this.purgeLocal(this.state);this.purgedLocally=deletionKey;}
           this.base=applyTaskDeletions(this.base,this.state.purgedTasks);this.cacheBase=applyTaskDeletions(this.cacheBase,this.state.purgedTasks);
           if(inlineResults(this.state)||inlineResults(this.base)){await this.externalizeAssets();if(this.stopped)return;}
+          const written=this.current;
           const snapshot=clone({state:this.state,base:this.base,revision:this.revision,importedGuest:this.importedGuest});
           const previous=this.cacheRevision;
           try {
             this.cacheRevision=await this.cache.write(this.key,previous,snapshot);this.cacheBase=clone(snapshot.state);this.blocked=false;
-            // The main snapshot now holds exactly this state object.
-            this.durable=this.current;
+            // The main snapshot holds exactly the state object captured before the write.
+            this.durable=written;
             await this.backup();
             if(this.cacheRevision!==previous)this.broadcast({key:this.key,cacheRevision:this.cacheRevision});
             if(!this.running&&this.status!=='error')this.emit(this.client?(this.matchesBase()?'synced':'pending'):'local');

@@ -57,12 +57,13 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const alive = useRef(true), lock = useRef(false), timers = useRef(new Set());
   const dispatch = useCallback(action => setState(s => {const next=workspaceReducer(s, action);stateRef.current=next;return next;}, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState]);
   // Admin status comes from execution health, so the Plus hook follows execution; a ref bridges the cycle back.
-  const plusMembership=useRef(null);
-  const execution=useWorkspaceExecution({stateRef,dispatch,sync,models,userId:account.user?.id,onPlusMembership:(owner,membership)=>plusMembership.current?.(owner,membership)});
+  const plusMembership=useRef(null),plusRefresh=useRef(null);
+  const execution=useWorkspaceExecution({stateRef,dispatch,sync,models,userId:account.user?.id,onPlusMembership:(owner,membership)=>plusMembership.current?.(owner,membership),onPlusRefresh:()=>plusRefresh.current?.()});
   const displayState=useWorkspaceAssetUrls(useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT));
   const isAdmin=useWorkspaceAdmin(account.user?.id,execution.health);
   const plus=usePlusManaged(account.user?.id,isAdmin,API_BASE_DEFAULT),plusEnabled=plus.enabled;
   plusMembership.current=plus.setMembership;
+  plusRefresh.current=plus.refreshMembership;
   const plusPlanName=plus.catalog?.plans?.[plus.membership?.planId]?.name||'Plus';
   // The Plus page and its entries are admin-only and never shown in preview.
   const plusAccess=Boolean(isAdmin&&!preview&&account.user);
@@ -152,7 +153,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
       renderOptimize={children=><WorkspaceOptimize stateRef={stateRef} models={models} userId={account.user?.id} health={execution.health} sync={sync} dispatch={dispatch}>{children}</WorkspaceOptimize>}
       renderAccount={(navigation={}) => slot(<WorkspaceAccountPage isAdmin={isAdmin} plusSummary={plusSummary} {...navigation} preview={preview} account={account} sync={sync} state={state} models={models} onExport={exportDraft}/>)}
       renderSettings={({focusSection} = {}) => slot(<WorkspaceDrawingSettings plus={plusEnabled?plus:null} focusSection={focusSection} target={refinementTarget(state)} userId={account.user?.id} base={API_BASE_DEFAULT} draft={d} path={path} editing={!!currentBranch(state).versionId || d.attachments.some(a=>a.purpose==='source')} models={models} onChange={next => dispatch({ type: 'EDIT_DRAFT', patch: { settings: { ...d.settings, [d.mode]: next } } })}/>)}
-      renderPage={(page,onClose,onNavigate,options) => <WorkspacePages {...options} key={options.pageId} page={page} onClose={onClose} onNavigate={onNavigate} account={account} models={models} health={execution.health} isAdmin={isAdmin} plusAccess={plusAccess}/>}
+      renderPage={(page,onClose,onNavigate,options) => <WorkspacePages {...options} key={options.pageId} page={page} onClose={onClose} onNavigate={onNavigate} account={account} models={models} health={execution.health} isAdmin={isAdmin} plusAccess={plusAccess} onPlusMembership={membership => plus.setMembership(account.user?.id, membership)}/>}
     />
 
   </div>;

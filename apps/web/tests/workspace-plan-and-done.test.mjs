@@ -151,6 +151,14 @@ test('search marks finished tasks', () => {
   assert.doesNotMatch(indexSearchTasks(open.tasks)[0].description, /已搞定/);
 });
 
+test('CREATE_TASK does not reuse a completed draft', () => {
+  let s = reduce(newWorkspace('a'), { type: 'EDIT_DRAFT', patch: { text: '旧草稿' } }, { type: 'TOGGLE_DONE', taskId: 'a' });
+  s = workspaceReducer(s, { type: 'CREATE_TASK', id: 'fresh' });
+  assert.equal(s.selectedTaskId, 'fresh');
+  assert.equal(task(s, 'fresh').done, undefined);
+  assert.equal(task(s, 'a').done, true);
+});
+
 // ---- sidebar -----------------------------------------------------------------
 function Sidebar({ initial, onState }) {
   const [state, dispatch] = useReducer(workspaceReducer, initial);

@@ -24,7 +24,7 @@ function reviewSummary(review,simulation){
   if(typeof review==='string')return review.slice(0,1000);
   return ({passed:'模型评审通过',issues_found:'模型评审发现问题',modified_unreviewed:'修改后的版本尚未复审',review_failed:'模型评审未完成'})[review?.status]||'未提供评审结论';
 }
-export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership}){
+export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership,onPlusRefresh}){
   const {health,healthError,healthStatus,retryHealth}=useBackendHealth(base);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[plusConfirmation,setPlusConfirmation]=useState(null);
   const plusAnswer=useRef(null);
@@ -115,7 +115,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         const plus=run.execution.billing==='plus';
         let job,remote;
         if(plus){const result=await plusRequest('/jobs/'+encodeURIComponent(run.id));remote=result.operation;job=result.job;
-          if(['released','settled'].includes(remote.status)&&!job){dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:remote.status==='settled'?'费用已核对，但未恢复到输出；请联系支持，原执行记录已保留。':remote.settlement?.kind==='not_sent'?'本次未调用模型，预留积分已释放。':'已确认未产生模型计费，预留积分已释放。'});continue;}
+          if(['released','settled'].includes(remote.status)&&!job){dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:remote.status==='settled'?'费用已核对，但未恢复到输出；请联系支持，原执行记录已保留。':remote.settlement?.kind==='not_sent'?'本次未调用模型，预留积分已释放。':'已确认未产生模型计费，预留积分已释放。'});void onPlusRefresh?.();continue;}
           if(job&&['completed','failed','cancelled'].includes(job.status)&&!['settled','released'].includes(remote.status))job={...job,status:'awaiting_provider'};
         }else remote=run.execution.jobId?{jobId:run.execution.jobId}:await recoverWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id);
         if(!live.current)return;
@@ -124,6 +124,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         if(streamable(t,run,plus)){openStream(t,run,remote.jobId,executor);continue;}
         if(!plus)job=await pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,remote.jobId);if(!live.current||!job)return;
         await applyJob(t,run,job,executor);
+        if(plus&&terminal.includes(job.status))void onPlusRefresh?.();
       }catch(e){if(live.current)reportFailure(t,run,e);}}
     }finally{polling.current=false;if(pollAgain.current&&live.current){pollAgain.current=false;void refreshRef.current();}}
   }
@@ -174,14 +175,15 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
       requestStarted=true;
       const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>plusModule.submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,...plusContext,isCurrent:()=>live.current,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})})}:{})});if(!live.current)return;
       dispatch({type:'EXECUTION',taskId:task.id,runId,execution:{jobId:result.id}});dispatch({type:'ACCEPT',taskId:task.id,runId});
-    }catch(e){if(live.current){if(begun&&(!requestStarted||e.beforeDispatch||!plus&&e.status>=400&&e.status<500))dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});else if(begun)dispatch({type:'EXECUTION',taskId:task.id,runId,stage:'提交状态待核对；不重复发送。'});setError(e.message);}}
+      if(plus)void onPlusRefresh?.();
+    }catch(e){if(live.current){if(begun&&(!requestStarted||e.beforeDispatch||!plus&&e.status>=400&&e.status<500))dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});else if(begun)dispatch({type:'EXECUTION',taskId:task.id,runId,stage:'提交状态待核对；不重复发送。'});if(plus&&requestStarted&&!e.beforeDispatch)void onPlusRefresh?.();setError(e.message);}}
     finally{submitting.current.delete(runId);if(live.current)setBusy(false);void refreshRef.current();}
   }
   async function closeUnaccepted(){
     const t=currentTask(stateRef.current),run=t.runs.find(r=>r.id===t.activeRunId);
     if(!run?.execution||run.accepted||busy)return;
     try {
-      if(run.execution.billing==='plus'){await plusRequest('/jobs/'+encodeURIComponent(run.id)+'/cancel',{});if(live.current)dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'未发出的提交已关闭，原输入保留。'});return;}
+      if(run.execution.billing==='plus'){await plusRequest('/jobs/'+encodeURIComponent(run.id)+'/cancel',{});if(live.current){dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'未发出的提交已关闭，原输入保留。'});void onPlusRefresh?.();}return;}
       const response=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceCloseUnaccepted',workspaceExecution:{version:1,taskId:run.execution.taskId||t.id,runId:run.id}}),signal:AbortSignal.timeout(15000)});
       const data=await response.json();if(!response.ok)throw Error(data.error||'暂时无法确认提交状态');
       if(live.current)dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'未被服务接收的提交已取消，输入已保留。'});

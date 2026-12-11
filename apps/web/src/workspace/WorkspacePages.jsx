@@ -40,7 +40,7 @@ export default function WorkspacePages({page, pageId, ...props}) {
   const id = workspacePageId(pageId) || workspacePageId(page);
   return <ErrorBoundary className="is-inline" resetKey={id} onReset={props.onClose}><WorkspacePageContent {...props} page={id}/></ErrorBoundary>;
 }
-function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin,plusAccess=false}) {
+function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin,plusAccess=false,onPlusMembership}) {
   const [feedback,setFeedback]=useState({busy:false,error:'',success:false});
   async function submit(payload){setFeedback({busy:true,error:'',success:false});try{await submitFeedbackRequest(API_BASE_DEFAULT,health,{...payload,platform:'web',clientVersion:CLIENT_VERSION});setFeedback({busy:false,error:'',success:true});return true;}catch(error){setFeedback({busy:false,error:error.message,success:false});return false;}}
   const dialogs={agents:AgentConnectionDialog,contact:ContactDialog,miniprogram:MiniProgramDialog};
@@ -54,7 +54,7 @@ function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask
   if(page==='guide')return <Suspense fallback={<p role="status">正在加载使用教程…</p>}><GuidePanel workspace onStart={onClose} onContact={()=>onNavigate('contact')} registryVersion={models.registry?.registryVersion} providerLabels={Object.keys(models.registry?.providers||{})}/></Suspense>;
   if(page==='changelog')return <Suspense fallback={<p>正在加载更新日志…</p>}><Changelog embedded/></Suspense>;
   // Plus stays admin-only: without access the page neither loads its chunk nor calls /api/plus.
-  if(page==='plus')return plusAccess && isAdmin && account?.user ? <Suspense fallback={<p role="status">正在加载 Plus 套餐…</p>}><PlusPage userId={account.user.id} apiBase={AUTH_BASE_DEFAULT} onOpenModels={()=>onNavigate('models')}/></Suspense> : <section className="tw-page-unavailable" aria-labelledby="tw-page-unavailable-title"><h2 id="tw-page-unavailable-title">页面暂不可用</h2><p>当前账号无法访问此页面。</p><button type="button" className="tw-secondary" onClick={onClose}>返回任务</button></section>;
+  if(page==='plus')return plusAccess && isAdmin && account?.user ? <Suspense fallback={<p role="status">正在加载 Plus 套餐…</p>}><PlusPage userId={account.user.id} apiBase={AUTH_BASE_DEFAULT} onOpenModels={()=>onNavigate('models')} onMembershipChange={onPlusMembership}/></Suspense> : <section className="tw-page-unavailable" aria-labelledby="tw-page-unavailable-title"><h2 id="tw-page-unavailable-title">页面暂不可用</h2><p>当前账号无法访问此页面。</p><button type="button" className="tw-secondary" onClick={onClose}>返回任务</button></section>;
   if(page==='admin'||page==='prompt-review')return isAdmin && account.user ? <Suspense fallback={<p role="status">正在加载站长后台…</p>}><div className="tw-admin-page">{LOCAL_CONSUMPTION_TEST&&<p className="tw-page-notice">本地预览读取正式后台数据；运营写入请在正式站点处理。</p>}<AdminWorkspace embedded onNavigate={navigation?.navigateHref} locationKey={navigation?.route.href} defaultSection={page==='prompt-review'?'community':'overview'} apiBase={API_BASE_DEFAULT} health={health}/><details className="tw-admin-pricing"><summary>TokenDance 产品方分润价目</summary><TokenDancePricing apiBase={API_BASE_DEFAULT}/></details></div></Suspense> : <p role="status">需要站长账号。后台接口会独立校验权限。</p>;
   return null;
 }

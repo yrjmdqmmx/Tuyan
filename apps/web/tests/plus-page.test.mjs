@@ -118,11 +118,12 @@ test('WorkspacePages gates Plus on admin, access and a signed-in account before 
     await userEvent.click(screen.getByRole('button',{name:'返回任务'}));assert.equal(closed,1);
     unmount();
   }
-  const {plus}=recordFetch();const pages=[];
-  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:true,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page)}));
+  const {plus}=recordFetch();const pages=[];const memberships=[];
+  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:true,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page),onPlusMembership:m=>memberships.push(m)}));
   await userEvent.click(await screen.findByRole('button',{name:'前往模型管理'}));
   assert.deepEqual(pages,['models']);
   assert.equal(plus().length,2);
+  assert.ok(memberships.length>=1,'WorkspacePages propagates Plus membership updates back to the host');
 });
 
 const accountProps={account:{user,onSignIn(){},onSignOut(){},onAccountSettings(){},refreshAccount:async()=>{}},state:newWorkspace('plus-account'),sync:{saveStatus:'已同步',retry(){}},models:{tokenDance:{connection:{connected:false},userId:null}},onExport(){},apiBase:'http://127.0.0.1:9999',section:'account'};
