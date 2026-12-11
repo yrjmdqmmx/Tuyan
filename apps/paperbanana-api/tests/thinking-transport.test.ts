@@ -76,8 +76,13 @@ test('actual image builders preserve quality/size while injecting documented nat
     r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
       const href=String(url)
       if(href==='https://assets.example.org/fixture.png')return new Response(new Uint8Array(r.output),{headers:{'Content-Type':'image/png'}})
+      if(href==='https://dashscope.aliyuncs.com/api/v1/tasks/thinking-fixture')return Response.json({output:{task_status:'SUCCEEDED',choices:[{message:{content:[{image:'https://assets.example.org/fixture.png'}]}}]}})
       if(init.method==='POST') {
         const body=JSON.parse(init.body);captured.push({url:href,body});const task=Array.isArray(body)?body[0]:body
+        if(href==='https://dashscope.aliyuncs.com/api/v1/services/aigc/image-generation/generation'){
+          assert.equal(new Headers(init.headers).get('x-dashscope-async'),'enable')
+          return Response.json({output:{task_id:'thinking-fixture'}})
+        }
         if(href.includes('runware.ai'))return Response.json({data:[{taskUUID:task.taskUUID,imageURL:'https://assets.example.org/fixture.png',status:'success'}]})
         if(href.includes('queue.fal.run'))return Response.json({request_id:'fixture',status_url:'https://queue.fal.run/fal-ai/fixture/requests/fixture/status',response_url:'https://queue.fal.run/fal-ai/fixture/requests/fixture'})
         if(href.includes('replicate.com'))return Response.json({id:'fixture',status:'succeeded',output:['https://assets.example.org/fixture.png'],urls:{get:'https://api.replicate.com/v1/predictions/fixture'}})

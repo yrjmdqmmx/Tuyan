@@ -148,8 +148,9 @@ test('explicit generation-only image thinking uses an audited text redraw instea
   const png=await sharp({create:{width:512,height:512,channels:3,background:'#ffffff'}}).png().toBuffer()
   r.legacy.configureRuntimeFetch(async(input:any,init:any={})=>{
    const url=String(input);if(url.endsWith('/models'))return Response.json({data:[]});if(url==='https://fixture.invalid/iteration.png')return new Response(png,{headers:{'Content-Type':'image/png'}})
+   if(url.endsWith('/tasks/iteration-'+generated))return Response.json({output:{task_status:'SUCCEEDED',choices:[{message:{content:[{image:'https://fixture.invalid/iteration.png'}]}}]}})
    const wire=JSON.parse(String(init.body));wires.push(wire)
-   if(wire.input?.messages){generated++;assert.equal(imageUrls(wire).length,0);assert.equal(wire.parameters.thinking_mode,true);return Response.json({output:{choices:[{message:{content:[{image:'https://fixture.invalid/iteration.png'}]}}]}})}
+   if(wire.input?.messages){generated++;assert.equal(imageUrls(wire).length,0);assert.equal(wire.parameters.thinking_mode,true);return Response.json({output:{task_id:'iteration-'+generated}})}
    return Response.json({choices:[{message:{content:JSON.stringify(wire).includes('PNG visual review AFTER generation')?pngFixtureDecision(wire,'Complete revised plan: A points to B; increase spacing and preserve labels.'):'Draw A pointing to B with clear labels.'}}]})
   })
   const accepted=await r.post({action:'createJob',provider:'bailian',apiKeys:{bailian:'fixture-only'},modelRoutes:{main:{accessProvider:'bailian',modelId:'qwen3.7-plus'},image:{accessProvider:'bailian',modelId:'wan2.7-image-pro'}},thinkingConfig:{version:1,roles:{image:{provider:'bailian',modelId:'wan2.7-image-pro',protocol:'bailian-multimodal-generation',options:{mode:true}}}},visionMode:'none',methodContent:'A points to B in the original workflow. Keep both labels and the directed relation.',caption:'Flow',outputFormat:'png',imageSize:'1K',aspectRatio:'1:1',pipelineMode:'planner_critic',retrievalSetting:'none',numCandidates:1,maxCriticRounds:1})
