@@ -6,6 +6,7 @@ import {plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
 import {MANAGED_MODES,MODE_LABELS,catalogPlan,catalogTierOrder,formatCredits,formatYuan,imageSizesFor,managedModelGroups,managedTaskIssue,memberTier,resolveManagedModels,tierModelHighlights} from '../plus/plusCatalog.js';
 import {managedModelOptions} from '../plus/managedModelOptions.jsx';
 import {createPlusClient} from '../plus/plusClient.js';
+import {adminPilot} from '../plus/plusGate.js';
 import './plus.css';
 export {createPlusClient} from '../plus/plusClient.js';
 
@@ -119,10 +120,13 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
   async function refresh(){const id=generation.current,a=await request('/account');if(generation.current===id)setAccount(a);}
   async function checkPayment(tier){
     if(busy)return;const id=generation.current;setBusy(true);setError('');setCheckoutTier(tier);setPaymentState('checking');
-    try{const result=await request('/membership/check',{planId:tier});if(generation.current!==id)return;
+    // The pilot tier is set by the gateway, so its check names no plan.
+    const pilot=adminPilot(catalog);
+    const purchasable=!pilot&&catalog?.newPurchasesEnabled===true&&catalog.paymentConfigured===true&&catalogPlan(catalog,tier)?.sellable===true;
+    try{const result=await request('/membership/check',pilot?{}:{planId:tier});if(generation.current!==id)return;
       setAccount(a=>({...a,membership:result.membership}));
       if(result.membership.status==='active'){setPurchase(null);setPaymentState('confirmed');await refresh();}
-      else{setPurchase(result.purchaseUrl||null);setPaymentState(result.purchaseBlocked?'blocked':result.purchasePaused?'paused':result.purchaseUrl?'pending':'unavailable');}
+      else{const url=purchasable&&result.purchaseUrl||null;setPurchase(url);setPaymentState(result.purchaseBlocked?'blocked':result.purchasePaused?'paused':url?'pending':'unavailable');}
     }catch(e){if(generation.current===id){setError(e.message);setPurchase(null);setPaymentState('unknown');if(e.code==='PLUS_PAYMENT_PERIOD_REVIEW')await refresh();}}
     finally{if(generation.current===id)setBusy(false);}
   }
@@ -141,7 +145,9 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
   // Legacy cycles carry no planId and are Plus.
   const cycleTier=member.cycleId||active?memberTier(member,catalog):null,cyclePlan=catalogPlan(catalog,cycleTier||'plus');
   const statusTier=checkoutTier||(cycleTier&&cyclePlan.sellable?cycleTier:plans.find(plan=>plan.sellable)?.tier);
-  const paymentText=PAYMENT_TEXT[paymentState]||(!catalog.paymentConfigured?(live?'开通准备中':'沙箱凭证尚未配置'):live?(catalog.newPurchasesEnabled?'':'暂未开放购买'):'本页为沙箱，不产生真实扣款。');
+  // Pilot admins check their monthly grant without any checkout.
+  const pilot=adminPilot(catalog),canCheck=catalog.paymentConfigured===true||pilot;
+  const paymentText=PAYMENT_TEXT[paymentState]||(pilot?'':!catalog.paymentConfigured?(live?'开通准备中':'沙箱凭证尚未配置'):live?(catalog.newPurchasesEnabled?'':'暂未开放购买'):'本页为沙箱，不产生真实扣款。');
 
   function planAction(plan){
     const tier=plan.tier,own=cycleTier===tier;
@@ -154,9 +160,9 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
       :<p className="tw-plus-plan-current" data-state="soon">即将开放</p>;
     if(cycleTier&&!own&&HOLDING_STATES.has(status))return <p className="tw-plus-plan-current">{`已开通 ${cyclePlan.name}`}</p>;
     const mine=tier===statusTier,price=planPrice(plan);
-    const cta=busy&&mine?'正在查询…':mine&&['pending','unknown','left'].includes(paymentState)?'查询购买结果':own&&status==='expired'?'查看续购入口':own?'核对会员状态':catalog.newPurchasesEnabled===false?'查询会员状态':live?`购买 ${plan.name}`:'查看沙箱购买入口';
+    const cta=busy&&mine?'正在查询…':mine&&['pending','unknown','left'].includes(paymentState)?'查询购买结果':own&&status==='expired'&&!pilot?'查看续购入口':own?'核对会员状态':pilot||catalog.newPurchasesEnabled!==true?'查询会员状态':live?`购买 ${plan.name}`:'查看沙箱购买入口';
     return <>
-      <button type="button" className={`tw-primary tw-plus-button${purchase&&mine&&!active?' is-subdued':''}`} onClick={()=>checkPayment(tier)} disabled={busy||!catalog.paymentConfigured}>{cta}</button>
+      <button type="button" className={`tw-primary tw-plus-button${purchase&&mine&&!active?' is-subdued':''}`} onClick={()=>checkPayment(tier)} disabled={busy||!canCheck}>{cta}</button>
       {purchase&&mine&&<div className="tw-plus-paybar">
         <div className="tw-plus-paybar-actions">
           {!active&&<a className="tw-plus-pay" href={purchase} target="_blank" rel="noopener noreferrer" onClick={()=>setPaymentState('pending')}>{live?`支付 ¥${price}`:`模拟购买 ¥${price}`}<ArrowUpRight size={16} aria-hidden="true"/></a>}
