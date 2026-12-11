@@ -1,6 +1,7 @@
 import type { ServiceLogger } from './server.js'
 
 type ClosableServer = {
+  closeIdleConnections?(): void
   close(callback: (error?: Error) => void): void
 }
 
@@ -34,12 +35,17 @@ export function createGracefulShutdown({
     stopAdmission()
     completion = (async () => {
       let failure: unknown
+      // A socket serving a response now may become idle after the first sweep.
+      const reap = server.closeIdleConnections && setInterval(() => server.closeIdleConnections?.(), 1000).unref()
       try {
         await new Promise<void>((resolve, reject) => {
           server.close((error) => error ? reject(error) : resolve())
+          server.closeIdleConnections?.()
         })
       } catch (error) {
         failure = error
+      } finally {
+        clearInterval(reap)
       }
       try {
         await drainJobs()

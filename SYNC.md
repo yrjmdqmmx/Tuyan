@@ -23,6 +23,15 @@
 
 ## 条目（最新在上）
 
+## 2026-12-11 · 套餐积分优化输入
+
+- [x] Shared / Gateway。登录后向 `POST /api/plus/optimize` 发送 JSON，并设置 `X-Workspace-Account` 为当前账号 ID。请求为 `{key, mode?, mainModel?, target, inputs, materialFiles?}`。操作编号 `key` 为 3–160 个英文字母、数字或 `._:-` 字符。模式可选 `fast | balanced | extreme`，默认 fast。省略 mainModel 时采用当前套餐该模式的文本型号。服务端从会籍确定套餐。
+- [x] Shared。target 为 `methodContent | caption | negativePrompt | editInstruction`。inputs 必含字符串 methodContent（≤12000）、caption（≤1000）、negativePrompt（≤1000），可带 editInstruction（≤2000），长度按 JS 字符串计。优化修改指令或图注时对应字段必填，优化方法时允许只传附件。优化负面提示时，前三个文本字段至少一项非空或有附件。materialFiles 为最多 10 个 `{id}`，沿用已上传材料的账号归属校验。
+- [x] Core / Gateway。Core 的 health 返回 `plusOptimizePrepared:true` 与当前 plusManagedContractVersion 后，网关才会发送托管 `optimizeInputs`。主模型路由、密钥、plusPreset、plusBilling、单次调用预算均由服务端组装。预算使用现有 v4 费率；百炼按 token 用量、ZenMux 按美元回执结算并释放剩余预留。本地模拟预留并结算 1 积分。
+- [x] Gateway。成功响应为 `{target, optimizedText, materialWarnings:string[], actualCredits, membership, simulation}`。失败响应为 `{code,error}`。积分不足为 HTTP 409 / PLUS_INSUFFICIENT_CREDITS，材料读取失败为 MATERIAL_READ_ERROR。网络中断或回执待核对时保留原 key，通过 `GET /api/plus/jobs/:key` 查询 operation 与 job；同一 key、相同输入可重取已完成结果，结果缓存有效期 7 天。相同 key 配不同输入返回 HTTP 409 / PLUS_IDEMPOTENCY_CONFLICT。
+- [x] Core。按账号与 operationKey 建立独立优化预算，固定一个付费步骤。内部 `getPlusOperation` 查询返回当前状态、持久化 plusUsage 与仍有效的成功结果。材料读取中和回执不完整时保留预留；已确认未发送可全额释放，已有有效回执但输出校验失败时仅结算实际用量。
+- [ ] Web. 在积分模式接入方法与修改指令优化，保留操作编号以处理断线查询，并按返回的 membership 更新余额。
+
 ## 2026-12-11 · 百炼图片异步任务恢复（本地实现）
 
 - [x] Core。Qwen Image 3.0 和 Wan 2.7 Image（含 Pro）在工作流中单次提交异步任务。Plus 将供应商任务 ID 绑定到当前步骤的调用预留后保存恢复点。恢复时仅查询已绑定任务，成功回执在下载前持久化。缺少有效绑定或费用证据时保留原预留。

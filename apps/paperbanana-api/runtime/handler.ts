@@ -1,3 +1,4 @@
+import {optimizeInputLimits as inputOptimizationLimits} from '../../../packages/api/src/plus-request.mjs'
 import { OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, runwareDimensionsFor } from '../../../packages/api/src/overseas-channels.mjs'
 import { resolvePlusPlan } from '../src/plus-plan.js'
 import { callZenMuxChat, callRunwareOverseasImage } from '../src/overseas-channels.js'
@@ -1277,12 +1278,6 @@ let importCache: BenchImportCache | null = null
 const modelRegistryVersion = '2026-11-09.v43'
 const inputOptimizationContractVersion = 1 as const
 const inputOptimizationTimeoutMs = 45_000
-const inputOptimizationLimits: Record<InputOptimizationTarget, number> = {
-  methodContent: 12_000,
-  caption: 1_000,
-  negativePrompt: 1_000,
-  editInstruction: 2_000,
-}
 const referenceCorpusVersion = 'zh-CN.v2'
 const canonicalImageResolutions: ImageResolution[] = ['512', '1K', '1.5K', '2K', '3K', '4K', '8K', 'auto']
 const canonicalFixedAspectRatios: FixedAspectRatio[] = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '21:9', '1:4', '4:1']
@@ -4286,6 +4281,8 @@ async function universalApiCheck(body: any) {
 type ProviderWorkflowHooks = {
   reconcile?(jobId: string): Promise<unknown>
   transportNotSent?():Promise<void>
+  optimize?(body:any,operation:(body:OptimizeInputsBody)=>Promise<any>):Promise<any>
+  readOptimize?(id:string,userId:string):Promise<any>
   plusManagedAvailable?():boolean
   plusOperation?(userId:string,operationKey:string):Promise<string|null>
   beforeTransport?(url:string,init:RequestInit|undefined):Promise<RequestInit|undefined>
@@ -4388,6 +4385,7 @@ export function drainJobAdmission() {
 // ADMIN_TOKEN-gated actions are intentionally NOT listed here.
 const identityScopedActions = new Set([
   ...materialActions,
+  'getPlusOperation',
   'createJob',
   'refineImage',
   'optimizeInputs',
@@ -4427,7 +4425,7 @@ export default async function (ctx: CoreContext) {
       const denied = requireTrustedCaller(body)
       if (denied) return denied
     }
-    if (materialActions.has(action)||['optimizeInputs', 'submitFeedback', 'prepareReferenceUpload', 'finalizeReferenceUpload', 'abortReferenceUpload'].includes(action)) {
+    if (materialActions.has(action)||(action==='optimizeInputs'&&!Object.hasOwn(body,'plusBilling'))||['submitFeedback', 'prepareReferenceUpload', 'finalizeReferenceUpload', 'abortReferenceUpload'].includes(action)) {
       await bindAccountGeneration(body as any)
     }
     if ((action === 'createJob' || action === 'refineImage') && body.clientPlatform && !normalizeClientPlatform(body.clientPlatform)) {
@@ -4435,12 +4433,14 @@ export default async function (ctx: CoreContext) {
     }
 
     if (action === 'health') {
-      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0 })
+      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:Boolean(providerWorkflow.optimize && providerWorkflow.thinkingAvailable?.() && providerWorkflow.plusManagedAvailable?.()), plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0 })
     }
     if(materialActions.has(action))return await materialAction(body as any)
     if(action==='getPlusOperation'){
       if(typeof body.userId!=='string'||typeof body.operationKey!=='string'||!providerWorkflow.plusOperation)return badRequest('Plus 查询不可用');
-      const id=await providerWorkflow.plusOperation(body.userId,body.operationKey);return id?getJob(id, {userId: body.userId}):ok({job:null});
+      const id=await providerWorkflow.plusOperation(body.userId,body.operationKey);
+      if(id?.startsWith('opt:'))return ok({job:await providerWorkflow.readOptimize?.(id,body.userId)??null})
+      return id?getJob(id, {userId: body.userId}):ok({job:null});
     }
     if (action === 'createJob') {
       return await createJob(body as CreateJobBody, ctx)
@@ -4449,6 +4449,10 @@ export default async function (ctx: CoreContext) {
       return await refineImage(body as RefineImageBody, ctx)
     }
     if (action === 'optimizeInputs') {
+      if(Object.hasOwn(body,'plusBilling')||Object.hasOwn(body,'plusPreset')){
+        if(!providerWorkflow.optimize)return {...fail('套餐优化尚未启用。',503),businessCode:'PLUS_CORE_NOT_PREPARED',requestState:'not_sent'}
+        return await providerWorkflow.optimize(body,async input=>{await bindAccountGeneration(input);return workflowExecution.run({},()=>optimizeInputs(input))})
+      }
       return await optimizeInputs(body as OptimizeInputsBody)
     }
     if (action === 'prepareReferenceUpload') {
@@ -5065,7 +5069,7 @@ async function optimizeInputs(body: OptimizeInputsBody) {
 
   try {
     assertAuditedModelAvailable(provider, modelId)
-    const registry = await registryForModelRoute(normalizeModelRoute(route, 'main'))
+    const registry = managedOverseasRegistries(body).get(provider) ?? await registryForModelRoute(normalizeModelRoute(route, 'main'))
     const entry = registry.models.find((candidate) => candidate.id === modelId)
     if (!entry || entry.selectable !== true || !entry.roles.includes('main')) {
       return invalidInputOptimizationRoute()
