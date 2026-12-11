@@ -32,14 +32,34 @@ class SafetyTests(unittest.TestCase):
   self.assertEqual(r.with_agent_host_mount(inline),actual)
   with self.assertRaises(ValueError):r.with_agent_host_mount(text.replace('volumes:','other:'))
  def test_plus_patch_is_live_admin_gateway_only_and_rejects_unsafe_values(self):
-  settings={'PLUS_ENABLED':'true','PLUS_ADMIN_ONLY':'true','PLUS_PAYMENT_ENVIRONMENT':'live','PLUS_EXECUTION_MODE':'disabled','PLUS_NEW_PURCHASES_ENABLED':'false','PLUS_NEW_TASKS_ENABLED':'false','PLUS_LIVE_COMMERCE_READY':'false','PLUS_PAYMENT_RETURN_URL':'https://tuyansci.cn/?view=account&section=account'}
+  settings={'PLUS_ENABLED':'true','PLUS_ADMIN_ONLY':'true','PLUS_PAYMENT_ENVIRONMENT':'live','PLUS_EXECUTION_MODE':'disabled','PLUS_NEW_PURCHASES_ENABLED':'false','PLUS_NEW_TASKS_ENABLED':'false','PLUS_LIVE_COMMERCE_READY':'false','PLUS_PAYMENT_RETURN_URL':'https://tuyansci.cn/?view=account&section=account','PLUS_ARK_API_KEY':'fixture-ark-'+'x'*24,'PLUS_ZENMUX_API_KEY':'fixture-zenmux-'+'x'*24,'PLUS_RUNWARE_API_KEY':'fixture-runware-'+'x'*24}
   for service in ['gateway','cn-gateway']:
    m=manifest();m['services']={service:{'env':settings}};r.validate(m)
   m=manifest();m['services']={'core':{'env':{'PAPERBANANA_PLUS_PREPARED':'false'}}};r.validate(m)
-  bad=[('gateway','PAPERBANANA_PLUS_PREPARED','true'),('core','PLUS_ENABLED','true'),('gateway','PLUS_ADMIN_ONLY','false'),('gateway','PLUS_PAYMENT_ENVIRONMENT','sandbox'),('gateway','PLUS_EXECUTION_MODE','simulation'),('gateway','PLUS_BAILIAN_API_KEY','x\nOTHER=value'),('gateway','PLUS_PAYMENT_RETURN_URL','https://example.com/'),('gateway','PLUS_PRICING_FILE','/tmp/unreviewed.json'),('gateway','PLUS_WATCHA_SANDBOX_API_KEY','fixture-'+'x'*30)]
+  bad=[('gateway','PAPERBANANA_PLUS_PREPARED','true'),('core','PLUS_ENABLED','true'),('gateway','PLUS_ADMIN_ONLY','false'),('gateway','PLUS_PAYMENT_ENVIRONMENT','sandbox'),('gateway','PLUS_EXECUTION_MODE','simulation'),('gateway','PLUS_BAILIAN_API_KEY','x\nOTHER=value'),('gateway','PLUS_ARK_API_KEY','short'),('gateway','PLUS_ZENMUX_API_KEY','x\nOTHER=value'),('gateway','PLUS_RUNWARE_API_KEY','$(id)'+'x'*24),('gateway','PLUS_PAYMENT_RETURN_URL','https://example.com/'),('gateway','PLUS_PRICING_FILE','/tmp/unreviewed.json'),('gateway','PLUS_WATCHA_SANDBOX_API_KEY','fixture-'+'x'*30)]
   for service,key,value in bad:
    m=manifest();m['services']={service:{'env':{key:value}}}
    with self.assertRaises(ValueError):r.validate(m)
+ def test_optional_admin_pilot_plan_is_gateway_only_and_removable(self):
+  key = 'PLUS_ADMIN_PILOT_PLAN'
+  def validate(service, settings):
+   m = manifest()
+   m['services'] = {service: {'env': settings}}
+   r.validate(m)
+  for service in ['gateway', 'cn-gateway']:
+   for plan in ['plus', 'pro', 'max', 'ultra', None]:
+    with self.subTest(service=service, plan=plan):
+     validate(service, {key: plan})
+  self.assertEqual(r.patch_env('PLUS_ENABLED=true\n' + key + '=pro\n', {key: None}), 'PLUS_ENABLED=true\n')
+  for service, settings in [
+   ('core', {key: 'pro'}), ('plot', {key: None}), ('gateway', {key: 'free'}),
+   ('gateway', {key: 'Pro'}), ('gateway', {key: 'pro\nPLUS_ENABLED=true'}),
+   ('gateway', {key: 'plus', 'PLUS_ENABLED': 'false'}),
+   ('gateway', {key: 'plus', 'PLUS_NEW_PURCHASES_ENABLED': 'true'}),
+   ('gateway', {key: 'plus', 'PLUS_ADMIN_ONLY': 'false'}),
+  ]:
+   with self.subTest(service=service, settings=settings), self.assertRaises(ValueError):
+    validate(service, settings)
  def test_identity_configuration_is_gateway_only_and_cannot_enable_sms(self):
   settings={'GOOGLE_OAUTH_ENABLED':'true','GITHUB_OAUTH_ENABLED':'true','AUTH_SMS_ENABLED':'false','AUTH_SMS_DELIVERY_ENABLED':'false','WECHAT_OAUTH_ENABLED':'false','AUTH_IDENTITY_PROXY_URL':'http://10.78.0.1:3129','GOOGLE_CLIENT_ID':'123-localfixture.apps.googleusercontent.com','GOOGLE_CLIENT_SECRET':'fixture-'+'x'*24,'GITHUB_CLIENT_ID':'fixtureclientid','GITHUB_CLIENT_SECRET':'x'*40}
   for service in ['gateway','cn-gateway']:
@@ -87,8 +107,9 @@ class SafetyTests(unittest.TestCase):
   for key in ['PAPERBANANA_CANDIDATE_CONCURRENCY','PAPERBANANA_SINGLE_REPLICA']:
    m=manifest();m['services']={'core':{'env':{key:'2'}}}
    with self.assertRaises(ValueError):r.validate(m)
- def test_authorized_eight_global_two_per_owner_and_bounded_queue(self):
-  m=manifest();m['services']={'core':{'env':{'PAPERBANANA_MAX_ACTIVE_JOBS':'8','PAPERBANANA_MAX_JOBS_PER_OWNER':'2','PAPERBANANA_MAX_JOBS_PER_IP':'40','PAPERBANANA_MAX_PENDING_JOBS':'32'}}};r.validate(m)
+ def test_authorized_eight_global_five_per_owner_and_bounded_queue(self):
+  m=manifest();m['services']={'core':{'env':{'PAPERBANANA_MAX_ACTIVE_JOBS':'8','PAPERBANANA_MAX_JOBS_PER_OWNER':'5','PAPERBANANA_MAX_JOBS_PER_IP':'40','PAPERBANANA_MAX_PENDING_JOBS':'32'}}};r.validate(m)
+  m['services']['core']['env']['PAPERBANANA_MAX_JOBS_PER_OWNER']='8';r.validate(m)
   m['services']['core']['env']['PAPERBANANA_MAX_PENDING_JOBS']='0';r.validate(m)
  def test_immutable_release_and_environment_only_change(self):
   m=manifest();r.validate(m)

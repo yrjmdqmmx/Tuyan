@@ -148,7 +148,7 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
 });
 
 // Older gateways answered without plans / tierOrder; the shared contract fills them in.
-const sandbox={enabled:true,paymentConfigured:true,executionMode:'disabled'};
+const sandbox={enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'};
 const TIERS=[['免费版','¥0',null,null],['Plus','¥39','2,000 积分','并发 1'],['Pro','¥99','5,000 积分','并发 2'],['Max','¥249','13,000 积分','并发 3'],['Ultra','¥599','32,000 积分','并发 5']];
 test('five data-driven tiers show price, credits and concurrency; only sellable Plus offers checkout',async()=>{
   for(const catalog of [plusCatalogFixture(),sandbox]){
@@ -291,4 +291,46 @@ test('compact tier switcher defaults to Plus, scrolls between five plans and tra
   fireEvent.click(screen.getByRole('article',{name:'Pro'}));
   assert.equal(tab('Pro').getAttribute('aria-pressed'),'true');
   assert.equal(scrolls.at(-1)?.left,16+2*342-30);
+});
+
+// Admin monthly pilot: tasks open, no checkout configured, purchases closed.
+test('an admin pilot checks the monthly grant without any purchase entry',async()=>{
+  const catalog=plusCatalogFixture({environment:'live',executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false,newTasksEnabled:true});
+  const granted={status:'active',planId:'pro',cycleId:'pilot-2026-12',available:5000,held:0,spent:0,expiresAt:1798761600};
+  let cycle={planId:'free',status:'inactive',available:0,held:0,spent:0};const checks=[];
+  // A stray purchase URL from the server is never rendered while purchases are closed.
+  const request=async(path,body)=>{if(path==='/membership/check'){checks.push(body);cycle=granted;return {membership:granted,purchaseUrl:'https://pay.watcha.cn/never'};}return path==='/catalog'?catalog:{membership:cycle,ledger:[]};};
+  render(React.createElement(PlusPanel,{userId:'pilot',enabled:true,request}));
+  const plus=await screen.findByRole('article',{name:'Plus'});
+  assert.equal(screen.queryByText('开通准备中'),null);
+  assert.equal(screen.queryByRole('button',{name:/购买/}),null);
+  const check=within(plus).getByRole('button',{name:'查询会员状态'});
+  assert.equal(check.disabled,false);
+  await userEvent.click(check);
+  const pro=screen.getByRole('article',{name:'Pro'});
+  await within(pro).findByText('当前方案');
+  assert.ok(within(pro).getByText('会员生效中'));assert.ok(within(plus).getByText('已开通 Pro'));
+  assert.deepEqual(checks,[{}],'the gateway decides the pilot tier');
+  assert.equal(screen.queryByRole('link'),null);
+  assert.ok(within(screen.getByRole('region',{name:'我的积分与周期'})).getByText('Pro'));
+});
+
+test('a missing checkout keeps purchases closed and the check disabled outside the pilot',async()=>{
+  for(const extra of [{newTasksEnabled:false},{paidExecutionEnabled:false},{newPurchasesEnabled:true}]){
+    const catalog=plusCatalogFixture({environment:'live',executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false,newTasksEnabled:true,...extra});
+    const {unmount}=render(React.createElement(PlusPanel,{userId:'not-pilot',enabled:true,request:async path=>path==='/catalog'?catalog:{membership:{status:'inactive'},ledger:[]}}));
+    const plus=await screen.findByRole('article',{name:'Plus'});
+    assert.equal(within(plus).getByRole('button',{name:/查询会员状态|购买 Plus/}).disabled,true,JSON.stringify(extra));
+    assert.ok(within(plus).getByText('开通准备中'),JSON.stringify(extra));
+    unmount();
+  }
+});
+
+test('a purchase link needs open purchases, a configured checkout and a sellable plan',async()=>{
+  const catalog=plusCatalogFixture({environment:'live',paymentConfigured:true,newPurchasesEnabled:false});
+  render(React.createElement(PlusPanel,{userId:'closed-sales',enabled:true,request:async path=>path==='/catalog'?catalog:path==='/membership/check'?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/never'}:{membership:{status:'inactive'},ledger:[]}}));
+  const plus=await screen.findByRole('article',{name:'Plus'});
+  await userEvent.click(within(plus).getByRole('button',{name:'查询会员状态'}));
+  await within(plus).findByText('暂时无法购买，请稍后查询');
+  assert.equal(screen.queryByRole('link'),null);
 });

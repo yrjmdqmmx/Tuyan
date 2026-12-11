@@ -22,7 +22,7 @@ SERVICES = {
 }
 OSS_KEYS = {'PAPERBANANA_BUCKET', 'OSS_REGION', 'OSS_INTERNAL_ENDPOINT', 'OSS_PUBLIC_ENDPOINT', 'PAPERBANANA_OSS_SERVER_ENDPOINT_MODE',
  'PAPERBANANA_BENCH_OSS_BUCKET', 'PAPERBANANA_BENCH_OSS_REGION', 'PAPERBANANA_BENCH_OSS_INTERNAL_ENDPOINT', 'PAPERBANANA_BENCH_OSS_PUBLIC_ENDPOINT', 'PAPERBANANA_BENCH_OSS_SERVER_ENDPOINT_MODE'}
-ADMISSION_BOUNDS = {'PAPERBANANA_MAX_ACTIVE_JOBS': (1, 8), 'PAPERBANANA_MAX_JOBS_PER_OWNER': (1, 2), 'PAPERBANANA_MAX_JOBS_PER_IP': (1, 40), 'PAPERBANANA_MAX_PENDING_JOBS': (0, 32)}
+ADMISSION_BOUNDS = {'PAPERBANANA_MAX_ACTIVE_JOBS': (1, 8), 'PAPERBANANA_MAX_JOBS_PER_OWNER': (1, 8), 'PAPERBANANA_MAX_JOBS_PER_IP': (1, 40), 'PAPERBANANA_MAX_PENDING_JOBS': (0, 32)}
 ADMISSION_KEYS = set(ADMISSION_BOUNDS)
 AGENT_HOST_MOUNT = '/var/lib/tuyan-observation/agent:/run/tuyan-ops-host:ro'
 AGENT_HOST_FILE = '/run/tuyan-ops-host/hz-latest.json'
@@ -69,9 +69,13 @@ IDENTITY_PATTERNS = {
 # be enabled by the production configuration patcher.
 PLUS_PATTERNS = {
  'PLUS_ENABLED': r'true|false', 'PLUS_ADMIN_ONLY': r'true',
+ 'PLUS_ADMIN_PILOT_PLAN': r'plus|pro|max|ultra',
  'PLUS_PAYMENT_ENVIRONMENT': r'live', 'PLUS_EXECUTION_MODE': r'disabled|managed',
  **{key: r'true|false' for key in ['PLUS_MODEL_EXECUTION_ENABLED', 'PLUS_NEW_PURCHASES_ENABLED', 'PLUS_NEW_TASKS_ENABLED', 'PLUS_BACKGROUND_RECONCILIATION_ENABLED', 'PLUS_LIVE_COMMERCE_READY']},
- 'PLUS_BAILIAN_API_KEY': r'[A-Za-z0-9_-]{20,512}',
+ 'PLUS_BAILIAN_API_KEY': r'[A-Za-z0-9_.-]{20,512}',
+ 'PLUS_ARK_API_KEY': r'[A-Za-z0-9_.-]{20,512}',
+ 'PLUS_ZENMUX_API_KEY': r'[A-Za-z0-9_.-]{20,512}',
+ 'PLUS_RUNWARE_API_KEY': r'[A-Za-z0-9_.-]{20,512}',
  'PLUS_WATCHA_LIVE_API_KEY': r'[A-Za-z0-9_-]{20,512}',
  'PLUS_WATCHA_APPLICATION_ID': r'app_[a-z0-9]{16,80}',
  'PLUS_WATCHA_LIVE_SKU_ID': r'sku_[a-z0-9]{16,80}',
@@ -123,6 +127,10 @@ def validate(m):
         if set(change) - {'image', 'env'}: raise ValueError('unknown change')
         if 'image' in change and not re.fullmatch(r'(?:[a-z0-9./:_-]+@)?sha256:[a-f0-9]{64}', change['image']): raise ValueError('image must be immutable')
         env = change.get('env', {})
+        if env.get('PLUS_ADMIN_PILOT_PLAN') is not None and (
+            env.get('PLUS_ENABLED') == 'false' or env.get('PLUS_NEW_PURCHASES_ENABLED') == 'true'
+        ):
+            raise ValueError('administrator Plus pilot requires enabled Plus and paused purchases')
         if HK_ROUTE_KEYS.intersection(env):
             if name != 'core' or not all(key in env and env[key] is None for key in HK_ROUTE_KEYS):
                 raise ValueError('remove both Hong Kong route settings together on Core')
@@ -141,6 +149,8 @@ def validate(m):
                 if name != 'core' or value not in {'true', 'false'}: raise ValueError('invalid Core Plus preparation switch')
                 continue
             if key in PLUS_PATTERNS:
+                if key == 'PLUS_ADMIN_PILOT_PLAN' and name in {'gateway', 'cn-gateway'} and value is None:
+                    continue  # Remove the optional grant from the environment.
                 if name not in {'gateway', 'cn-gateway'} or not isinstance(value, str) or not re.fullmatch(PLUS_PATTERNS[key], value): raise ValueError('invalid administrator Plus configuration')
                 continue
             if key in IDENTITY_PATTERNS:

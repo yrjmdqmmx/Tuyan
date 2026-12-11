@@ -1,4 +1,5 @@
 import {createPlusClient} from '../plus/plusClient.js';
+import {managedTasksOpen} from '../plus/plusGate.js';
 import {importWithRetry} from '../lib/chunkRecovery.js';
 import {workspaceProgress} from './workspaceProgress.js';
 import {generationProgressSnapshot} from './generationProgress.js';
@@ -12,6 +13,7 @@ import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
 import {currentTask,currentDraft,workspaceReducer,uid,locateVersion} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
+const PLUS_CLOSED='托管任务暂未开放，草稿已保留。',PLUS_INACTIVE='会员权益尚未生效，请在 Plus 套餐页核对；草稿已保留。';
 // Managed (admin-only) submission and its confirmation dialog load on first use,
 // so ordinary task shells never download the subscription catalog.
 const loadPlusWorkspace=()=>Promise.all([importWithRetry(()=>import('../plus/plusWorkspace.js')),importWithRetry(()=>import('../plus/PlusTaskConfirm.jsx'))]).then(([module])=>module);
@@ -22,7 +24,7 @@ function reviewSummary(review,simulation){
   if(typeof review==='string')return review.slice(0,1000);
   return ({passed:'模型评审通过',issues_found:'模型评审发现问题',modified_unreviewed:'修改后的版本尚未复审',review_failed:'模型评审未完成'})[review?.status]||'未提供评审结论';
 }
-export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT}){
+export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership}){
   const {health,healthError,healthStatus,retryHealth}=useBackendHealth(base);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[plusConfirmation,setPlusConfirmation]=useState(null);
   const plusAnswer=useRef(null);
@@ -138,15 +140,26 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     setWaitingForConnection(false);
     const draft=currentDraft(stateRef.current);
     const plus=Boolean(draft.settings[draft.mode].plusMode);
-    if(plus&&import.meta.env.VITE_PLUS_PREPARATION_UI!=='true'){setError('Plus 执行尚未开放，草稿已保留。');return;}
     let executor,plusModule;try{[executor,plusModule]=await Promise.all([loadWorkspaceExecution(),plus?loadPlusWorkspace():null]);}catch{if(live.current)setError(EXECUTOR_UNAVAILABLE);return;}
     if(!live.current)return;
     const {buildWorkspaceRequest,startWorkspaceRun,workspaceExecutionIssue}=executor;
     const unavailable=plus?'':workspaceExecutionIssue(health);if(unavailable){setError(unavailable);return;}
     let simulation=health.simulation===true;
-    // The member's current cycle decides the tier, its presets and which models may run.
+    // The live catalog opens managed tasks; the member's current cycle decides
+    // the tier, its presets and which models may run. Both precede any upload.
     let plusContext=null;
-    if(plus){try{const [catalog,account]=await Promise.all([plusRequest('/catalog'),plusRequest('/account')]);if(!catalog.newTasksEnabled)throw Error('托管任务暂未开放');simulation=catalog.executionMode==='simulation';plusContext={catalog,membership:account?.membership||null};}catch(e){setError(e.message);return;}}
+    if(plus){try{
+      const owner=userId,[catalog,account]=await Promise.all([plusRequest('/catalog'),plusRequest('/account')]);
+      if(!managedTasksOpen(catalog))throw Error(PLUS_CLOSED);
+      let membership=account?.membership||null;
+      // A pilot cycle is granted on the first check of each calendar month. With
+      // purchases closed the check can never open a checkout, so it runs once here.
+      if(membership?.status!=='active'&&catalog.newPurchasesEnabled!==true)membership=(await plusRequest('/membership/check',{}))?.membership||membership;
+      if(!live.current)return;
+      if(membership?.status!=='active')throw Error(PLUS_INACTIVE);
+      onPlusMembership?.(owner,membership);
+      simulation=catalog.executionMode==='simulation';plusContext={catalog,membership};
+    }catch(e){if(live.current)setError(e.message);return;}}
     const execution={version:1,simulation,...(plus?{billing:'plus'}:{})};
     setBusy(true);const original=stateRef.current,task=currentTask(original),runId=uid();submitting.current.add(runId);
     let begun=false,requestStarted=false;

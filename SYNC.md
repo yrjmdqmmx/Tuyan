@@ -23,6 +23,13 @@
 
 ## 条目（最新在上）
 
+## 2026-12-11 · 管理员月度托管试点（本地实现）
+
+- [x] Gateway。可选 `PLUS_ADMIN_PILOT_PLAN=plus|pro|max|ultra` 仅在启用 Plus、仅限管理员且关闭购买时生效。权益按 UTC 自然月授予，账本和 Core 任务核对按环境、试点档位隔离。托管执行须有至少一个可用文本模型和一个可用图像模型。正常支付继续使用 Watcha。
+- [x] Gateway。费率文件 `apps/auth-gateway/billing/plus-20261211-v3.json` 覆盖 29 个模型（百炼 Qwen3.8 Flash / Qwen4 Max 缓存命中单价按 2026-12-11 北京官方价 ¥0.10 / ¥0.50 百万 token；快速 SVG 自选 Qwen4 Max 设 120 积分预留避免大输入触发预算拦停）；海外图像按尺寸预留、按供应商实收美元回执以 ¥7.00/USD 结算。
+- [x] Deploy。杭州发布清单仅允许 Gateway 设置四个试点档位，传 `null` 可移除该配置。
+- [x] Web（本地验证）。托管入口与提交不再读取构建期 `VITE_PLUS_PREPARATION_UI`，只按实时目录开放：`enabled` 与 `newTasksEnabled` 为 true，且 `executionMode='simulation'`，或 `executionMode='managed'` 并且 `paidExecutionEnabled=true`；否则提示托管任务暂未开放，`/catalog` 的 403 / 404 显示网关原因。会员未生效且 `newPurchasesEnabled` 不为 true 时，提交前调用一次 `POST /membership/check`（空 body，档位由网关决定）；仍未生效则在上传和报价前拦下。核对后的档位同步到绘图设置和输入框。预设或所选模型 `available=false` 时，报价前提示改选，绘图设置将该型号置灰。试点状态（任务开放、`paymentConfigured=false`、`newPurchasesEnabled` 不为 true）下，订阅页可直接核对本月权益。只有 `newPurchasesEnabled=true`、`paymentConfigured=true` 且方案 `sellable` 时才显示购买链接。
+
 ## 2026-12-09 · Phase 4 期刊预检与色盲审计、论文项目契约、认证可执行 MCP 工具（本地实现）
 
 - [x] Shared。SDK `@paperbanana/api/figure-preflight` 提供 `preflightFigureRequest(apiBase,payload,{signal?,accountId?})`；`@paperbanana/api/colorblind` 导出五种视图、线性 RGB 的 SVG 矩阵、模拟与 OKLab 色差。工作区 v1 可选 `projects: PaperProject[]`、`task.projectId`，支持期刊、色板、字体、幅宽和 `figureOrder`。最多 100 个项目；排序引用在用任务，彻底删除时同步清除引用。空项目集合省略，旧快照序列化格式保持兼容。

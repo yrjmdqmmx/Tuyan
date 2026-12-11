@@ -55,10 +55,13 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const [statusOpen,setStatusOpen]=useState(false);
   const alive = useRef(true), lock = useRef(false), timers = useRef(new Set());
   const dispatch = useCallback(action => setState(s => {const next=workspaceReducer(s, action);stateRef.current=next;return next;}, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState]);
-  const execution=useWorkspaceExecution({stateRef,dispatch,sync,models,userId:account.user?.id});
+  // Admin status comes from execution health, so the Plus hook follows execution; a ref bridges the cycle back.
+  const plusMembership=useRef(null);
+  const execution=useWorkspaceExecution({stateRef,dispatch,sync,models,userId:account.user?.id,onPlusMembership:(owner,membership)=>plusMembership.current?.(owner,membership)});
   const displayState=useWorkspaceAssetUrls(useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT));
   const isAdmin=useWorkspaceAdmin(account.user?.id,execution.health);
   const plus=usePlusManaged(account.user?.id,isAdmin,API_BASE_DEFAULT),plusEnabled=plus.enabled;
+  plusMembership.current=plus.setMembership;
   const plusPlanName=plus.catalog?.plans?.[plus.membership?.planId]?.name||'Plus';
   // The Plus page and its entries are admin-only and never shown in preview.
   const plusAccess=Boolean(isAdmin&&!preview&&account.user);
