@@ -23,3 +23,4 @@ export function resolvePlusTextModel(ref:unknown):PlusTextModel;
 export function resolvePlusImageModel(ref:unknown):PlusImageModel;
 export function plusTaskSpec(input?:unknown):{tier:ManagedTier;path:'png'|'svg';mode:PlusMode;kind:'generate'|'edit';candidates:number;reviews:number;imageSize:string;aspectRatio:string;mainModel:string;imageModel?:string};
 export function plusSimulationQuote(input?:unknown):ReturnType<typeof plusTaskSpec>&{credits:number;pricingVersion:string;simulation:boolean};
+export function plusOptimizeSpec(input?:unknown):{kind:"optimize";tier:ManagedTier;mode:PlusMode;mainModel:string};

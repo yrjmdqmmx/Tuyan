@@ -1,5 +1,5 @@
-import {reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
-import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
+import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, SUBSCRIPTION_PLANS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
 const models = {...PLUS_MODEL_POOL.text, ...PLUS_MODEL_POOL.image};
 const units = {
@@ -99,4 +99,34 @@ export function plusPreparedQuote(input, pricing) {
   const caps = pricing.modelTaskCaps?.[selected.join('|')] ?? pricing.taskCaps[spec.path];
   const credits = caps[spec.mode][spec.kind] * spec.candidates * spec.reviews;
   return {...spec, credits, pricingVersion: pricing.version, simulation: false};
+}
+
+export function plusOptimizeQuote(input, request, pricing) {
+  const spec = plusOptimizeSpec(input);
+  validatePlusPricing(pricing);
+  if (!enabledPlusModels(pricing).includes(spec.mainModel))
+    throw Object.assign(Error('PLUS_MODEL_NOT_AVAILABLE'), {code:'PLUS_MODEL_NOT_AVAILABLE', status:409});
+  const text = PLUS_MODEL_POOL.text[spec.mainModel];
+  const transport = pricing.transportLimits;
+  const hasMaterials = request.materialFiles.length > 0;
+  // Core embeds the inputs as JSON in a chat message, then JSON-encodes the wire body.
+  const inputPayloadBytes = Buffer.byteLength(JSON.stringify(JSON.stringify(request.inputs)));
+  const limits = {...transport,
+    maxImages:hasMaterials ? transport.maxImages : 0,
+    maxInputBytes:hasMaterials ? transport.maxInputBytes : Math.min(transport.maxInputBytes, Math.max(32768, inputPayloadBytes + 16384)),
+    maxOutputTokens:Math.max(text.minMaxTokens ?? 1, Math.min(4096, transport.maxOutputTokens)),
+  };
+  const thinking = text.provider === 'bailian' ? Math.min(1024, PLUS_PRESETS[spec.mode].pngThinkingBudget) : 0;
+  const items = [
+    {unit:'input_non_cached', quantity:limits.maxInputBytes + 2 * 1024 + limits.maxImages * limits.maxImageInputTokens},
+    {unit:'output_total', quantity:limits.maxOutputTokens + thinking},
+  ];
+  const upper = meterPlusUsage({calls:[{state:'confirmed', evidence:'provider_usage', receiptId:'upper-bound-only', modelKey:text.key, modelId:text.modelId, items}],
+    tariff:pricing.tariff, creditCostMicros:pricing.creditCostMicros, maxCredits:Number.MAX_SAFE_INTEGER});
+  if (upper.billing !== 'confirmed_usage') invalid();
+  const credits = Math.max(1, upper.actualCredits);
+  if (credits > SUBSCRIPTION_PLANS[spec.tier].credits) throw Object.assign(Error('PLUS_INSUFFICIENT_CREDITS'), {code:'PLUS_INSUFFICIENT_CREDITS', status:409});
+  const maxCostMicros = credits * pricing.creditCostMicros;
+  if (!Number.isSafeInteger(maxCostMicros) || maxCostMicros < upper.modelCostMicros) invalid();
+  return {credits, limits, maxCostMicros};
 }

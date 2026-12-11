@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import http from 'node:http'
+import {once} from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -33,6 +35,46 @@ test('graceful shutdown stops admission and drains tracked jobs before closing r
   releaseDrain()
   await completion
   assert.deepEqual(calls, ['admission.stop', 'server.close', 'jobs.drain', 'runtime.close'])
+})
+
+test('SIGTERM closes idle HTTP/1.1 sockets and waits for the in-flight response', {timeout:5000}, async t => {
+  const active = Promise.withResolvers<http.ServerResponse>()
+  const server = http.createServer((req, res) => {
+    if (req.url === '/active') active.resolve(res)
+    else res.end('ready')
+  })
+  server.keepAliveTimeout = 60000
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const {port} = server.address() as import('node:net').AddressInfo
+  const agent = new http.Agent({keepAlive:true})
+  t.after(() => { agent.destroy(); server.closeAllConnections(); server.close() })
+  function get(path:string) {
+    return new Promise<string>((resolve,reject) => {
+      const req = http.get({host:'127.0.0.1',port,path,agent}, res => {
+        let data=''
+        res.setEncoding('utf8').on('data',chunk=>{data+=chunk}).on('end',()=>resolve(data)).on('error',reject)
+      })
+      req.on('error',reject)
+    })
+  }
+  const inFlight = get('/active'), response = await active.promise
+  assert.equal(await get('/ready'), 'ready')
+  const idleSocket = Object.values(agent.freeSockets).flat()[0]!
+  const idleClosed = once(idleSocket,'close')
+  const calls:string[]=[]
+  const shutdown = createGracefulShutdown({
+    server:{close(cb){calls.push('close');server.close(cb)},closeIdleConnections(){calls.push('idle');server.closeIdleConnections()}},
+    stopAdmission(){}, async drainJobs(){calls.push('drain')}, async closeRuntime(){calls.push('runtime')},
+    logger:{info(){},warn(){},error(){}},forceExit(){assert.fail('unexpected forced exit')},
+  })
+  const done = shutdown('SIGTERM')
+  await idleClosed
+  assert.deepEqual(calls,['close','idle'])
+  response.end('complete')
+  assert.equal(await inFlight,'complete')
+  await done
+  assert.deepEqual(calls.slice(-2),['drain','runtime'])
 })
 
 test('a second termination signal requests a force exit without closing Mongo under the first drain', async () => {

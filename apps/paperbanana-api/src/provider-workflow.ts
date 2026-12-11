@@ -1,3 +1,4 @@
+import {runPlusOptimize,readPlusOptimize} from './plus-optimize.js'
 import {createPlusBudget} from './plus-budget.js'
 import { operationalMetrics } from './operational-metrics.js'
 import {plusThinking,plusPhase,resolvePlusPlan,type PlusPhase} from './plus-plan.js'
@@ -85,7 +86,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
   }
   async function call<T>(descriptor: unknown, operation: () => Promise<T>, role?: 'main'|'vision'|'image'): Promise<T> {
     const current = context.getStore()
-    if (!current) return operation()
+    if (!current || current.task.kind==='optimize') return operation()
     assertCallsAllowed(current)
     const thinkingRole = role || (Array.isArray(descriptor) ? ({text:'main',vision:'vision',image:'image'} as const)[descriptor[0] as 'text'|'vision'|'image'] : undefined)
     const phase=Array.isArray(descriptor)&&descriptor[0]==='materials'?'material':current.plusPhase
@@ -294,6 +295,14 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     return updated.modifiedCount ? 'interrupted' : 'unchanged'
   }
   return {
+    async optimize(body:any,operation:(input:any)=>Promise<any>){
+      if(!plusEnabled||!service.cipher)return {code:503,businessCode:'PLUS_CORE_NOT_PREPARED',requestState:'not_sent'}
+      return runPlusOptimize(body,plusBudget,(task,stepId)=>{
+        const current:Context={task,stepId,scope:'optimize',counts:new Map(),fatal:{},thinkingRole:'main'}
+        return context.run(current,()=>operation(task.body))
+      },writeResult)
+    },
+    readOptimize:(id:string,userId:string)=>readPlusOptimize(id,userId,plusBudget,readResult),
     plusManagedAvailable:()=>plusEnabled,
     transportNotSent:async()=>{const current=context.getStore();if(current)await plusBudget.notSent(current.task,current.stepId)},
     beforeTransport:async (url:string,init:RequestInit|undefined)=>{const current=context.getStore();return current?plusBudget.claim(current.task,current.stepId,url,init):init},
@@ -337,6 +346,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     async record(info: unknown) { const current = context.getStore(); if (current) {
       const thinking = current.thinkingRole ? plusThinking(current.task.body,current.task.body.thinkingSnapshot?.roles?.[current.thinkingRole],current.thinkingRole,current.plusPhase) : undefined
       const recorded=await plusBudget.record(current.task,current.stepId,info)??info
+      if(current.task.kind==='optimize')return
       const entry=current.task.body.plusPreset?{...(recorded as object),workflowStepId:current.stepId,plusPhase:current.plusPhase}:recorded
       await jobs.updateOne({ _id: current.task.jobId }, { $addToSet: { providerCalls: thinking ? {...(entry as object), thinking} : entry } } as any)
     } },

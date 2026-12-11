@@ -276,6 +276,10 @@ export function createApp({
     if (discoveryTransport && !gatewayTransport && action !== 'modelRegistry') {
       return response.status(403).json({ code: 403, error: 'Discovery transport is read-only' })
     }
+    if (action === 'getPlusOperation' || (action === 'optimizeInputs' && Object.hasOwn(body,'plusBilling'))) {
+      const owner = safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200)
+      if (!owner || body.userId !== owner) return response.status(403).json({code:403,error:'Plus operation access denied'})
+    }
     const adminTransport = request.get('x-paperbanana-admin-transport-token') || ''
     const isAdminTransport = Boolean(
       config.adminTransportToken

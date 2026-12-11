@@ -69,6 +69,18 @@ export const SUBSCRIPTION_PLANS = Object.freeze({
   ...Object.fromEntries(Object.entries(OVERSEAS_TIER_PLANS).map(([tier, plan]) =>
     [tier, Object.freeze({...plan, status:'active', managedExecution:true})])),
 });
+export function plusOptimizeSpec(input = {}) {
+  const {tier = 'plus', mode = 'fast'} = input;
+  if (typeof tier !== 'string' || !Object.hasOwn(SUBSCRIPTION_PLANS, tier) || !SUBSCRIPTION_PLANS[tier].managedExecution)
+    throw Object.assign(Error('PLUS_INVALID_TIER'), {code:'PLUS_INVALID_TIER', status:400});
+  if (typeof mode !== 'string' || !Object.hasOwn(PLUS_PRESETS, mode))
+    throw Object.assign(Error('PLUS_OPTIMIZE_INVALID_INPUT'), {code:'PLUS_OPTIMIZE_INVALID_INPUT', status:400});
+  const {mainModel = SUBSCRIPTION_PLANS[tier].presets[mode].mainModel} = input;
+  const text = resolvePlusTextModel(mainModel);
+  if (SUBSCRIPTION_TIER_ORDER.indexOf(text.minTier) > SUBSCRIPTION_TIER_ORDER.indexOf(tier))
+    throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
+  return {kind:'optimize', tier, mode, mainModel:text.key};
+}
 export function plusTaskSpec(input={}) {
   const {tier='plus',path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;
   if(!['png','svg'].includes(path)||typeof mode!=='string'||!Object.hasOwn(PLUS_PRESETS,mode)||!['generate','edit'].includes(kind))throw Error('PLUS_INVALID_TASK');

@@ -1,7 +1,7 @@
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
-import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
-import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
-import {enabledPlusModels,plusPreparedQuote} from './plus-pricing.js';
+import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {optimizeInputLimits,plusOptimizeRequest,plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
+import {enabledPlusModels,plusOptimizeQuote,plusPreparedQuote} from './plus-pricing.js';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function createPlusService({config,store,payment,secret,executor,now=()=>Date.now()}){
@@ -65,6 +65,90 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(plusWorkspaceRequest(input.workspace,input))||JSON.stringify(plusTaskSpec(quote))!==JSON.stringify(plusTaskSpec(input)))throw fail('PLUS_QUOTE_MISMATCH');
     return quote;
   }
+  async function settleJob(user,key,operation,job){
+    // An audited terminal ledger is final; later result reads must not replace
+    // its evidence or charge it again (especially after manual reconciliation).
+    if(['settled','released'].includes(operation.status))return {operation,job};
+    if(job.status==='completed'&&['confirmed_usage','simulation_usage'].includes(job.billing)&&Number.isSafeInteger(job.actualCredits)){
+      if(job.billing==='simulation_usage'&&config.executionMode!=='simulation')throw fail('PLUS_INVALID_SETTLEMENT',503);
+      await store.settle(user,key,{kind:'success',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});
+      operation=await store.operation(user,key);
+    }else if(job.status==='failed'&&job.billing==='confirmed_usage'&&Number.isSafeInteger(job.actualCredits)){
+      await store.settle(user,key,{kind:'partial_failure',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});operation=await store.operation(user,key);
+    }else if(['failed','completed'].includes(job.status)&&job.billing==='confirmed_unbilled'){
+      await store.settle(user,key,{kind:'unbilled',evidenceId:operation.jobId});operation=await store.operation(user,key);
+    }else if(['failed','completed'].includes(job.status)){await store.markUnknown(user,key);operation=await store.operation(user,key);}
+    return {operation,job};
+  }
+  async function poll(user,key){
+    let operation=await store.operation(user,key);
+    if(!operation)throw fail('PLUS_OPERATION_NOT_FOUND',404);
+    if(operation.spec?.kind==='optimize' && (operation.pricingVersion==='simulation-only-v1')!==(config.executionMode==='simulation'))throw fail('PLUS_RESULT_PENDING',503);
+    if(!operation.jobId&&executor?.find&&(operation.dispatchedAt||['submitting','unknown'].includes(operation.status))){const found=await executor.find({userId:String(user),operationKey:key,spec:operation.spec});if(found){await store.acceptJob(user,key,found);operation=await store.operation(user,key);}}
+    if(!operation.jobId||!executor)return {operation};
+    const privateOperation=store.execution?await store.execution(user,key):operation;
+    // Only the original server-recorded job may be queried. There is no
+    // public endpoint accepting claimed usage, refund proof or a job result.
+    let job;try{job=await executor.get({userId:String(user),id:operation.jobId,spec:operation.spec,credits:operation.credits,pricing:privateOperation.pricing,operationKey:key});}catch{throw fail('PLUS_RESULT_PENDING',503);}
+    return settleJob(user,key,operation,job);
+  }
+  async function optimizeResult(user,request,{operation,job}){
+    if(operation.status==='unknown')throw fail('PLUS_SUBMISSION_UNKNOWN',503);
+    if(!['released','settled'].includes(operation.status))throw fail('PLUS_RESULT_PENDING',409);
+    if(operation.settlement?.kind!=='success')throw fail(job?.businessCode??'PLUS_OPTIMIZE_FAILED',job?.errorStatus??409);
+    const output=job?.simulation?simulateOptimization(request):job;
+    if(!output?.optimizedText||output.target!==request.target)throw fail('PLUS_OPTIMIZE_RESULT_UNAVAILABLE',409);
+    return {target:output.target,optimizedText:output.optimizedText,materialWarnings:output.materialWarnings,
+      actualCredits:operation.settlement.actualCredits,membership:await store.summary(user),simulation:job.simulation};
+  }
+  async function optimize(user,payload){
+    const {key,mode,mainModel}=payload??{};
+    if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key))throw fail('PLUS_OPTIMIZE_INVALID_INPUT',400);
+    const request=plusOptimizeRequest(payload);
+    const simulation=config.executionMode==='simulation';
+    const old=await store.operation(user,key);
+    if(old){
+      if(old.spec?.kind!=='optimize')throw fail('PLUS_IDEMPOTENCY_CONFLICT');
+      const spec=plusOptimizeSpec({tier:old.planId,mode,mainModel});
+      if((await store.execution(user,key)).fingerprint!==hash({spec,request}))throw fail('PLUS_IDEMPOTENCY_CONFLICT');
+      return optimizeResult(user,request,await poll(user,key));
+    }
+    if(config.newTasksEnabled!==true)throw fail('PLUS_NEW_TASKS_PAUSED',503);
+    if(!simulation && !(config.executionMode==='managed' && config.modelExecutionEnabled && config.pricing && executor?.optimize))
+      throw fail('PLUS_EXECUTION_DISABLED',503);
+    const {membership}=await check(user,{exposePurchase:false});
+    if(membership.status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
+    const spec=plusOptimizeSpec({tier:membership.planId,mode,mainModel});
+    checkModels(spec,membership);
+    const pricing=simulation?undefined:config.pricing;
+    const {credits,limits,maxCostMicros}=simulation?{credits:1}:plusOptimizeQuote(spec,request,pricing);
+    if(credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
+    const userId=String(user);
+    if(!simulation){
+      if(typeof executor.preflight!=='function')throw fail('PLUS_CORE_NOT_PREPARED',503);
+      await executor.preflight({userId,spec,pricing});
+    }
+    const reservation=await store.reserve(user,{key,expectedCycleId:membership.cycleId,planId:spec.tier,
+      fingerprint:hash({spec,request}),credits,pricingVersion:pricing?.version??'simulation-only-v1',spec,pricing});
+    if(!reservation.created)return optimizeResult(user,request,await poll(user,key));
+    let dispatched=false,job;
+    try {
+      dispatched=await store.claimDispatch(user,key);
+      if(!dispatched)throw fail('PLUS_OPERATION_CLOSED');
+      job=simulation?{id:'plus-sim-'+hash([userId,key]),status:'completed',simulation:true,billing:'simulation_usage',actualCredits:1}
+        :await executor.optimize({userId,operationKey:key,spec,request,credits,limits,maxCostMicros,pricing});
+      await store.acceptJob(user,key,job.id);
+    }catch(error){
+      if(!dispatched){
+        if((await store.operation(user,key))?.status==='reserved')await store.settle(user,key,{kind:'not_sent',evidenceId:'admission-not-sent'});
+      }
+      else if(error.confirmedNotSent)await store.settle(user,key,{kind:'unbilled',evidenceId:'core-confirmed-not-sent'});
+      else {await store.markUnknown(user,key);throw fail('PLUS_SUBMISSION_UNKNOWN',503);}
+      throw error;
+    }
+    const settled=await settleJob(user,key,await store.operation(user,key),job);
+    return optimizeResult(user,request,settled);
+  }
   return {
     catalog(){return {plans:SUBSCRIPTION_PLANS,tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:Object.fromEntries(SUBSCRIPTION_TIER_ORDER.filter(tier=>SUBSCRIPTION_PLANS[tier].managedExecution).map(tier=>[tier,SUBSCRIPTION_PLANS[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
@@ -113,29 +197,8 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       }
       return store.operation(user,key);
     },
-    async poll(user,key){
-      let operation=await store.operation(user,key);
-      if(!operation)throw fail('PLUS_OPERATION_NOT_FOUND',404);
-      if(!operation.jobId&&executor?.find&&(operation.dispatchedAt||['submitting','unknown'].includes(operation.status))){const found=await executor.find({userId:String(user),operationKey:key});if(found){await store.acceptJob(user,key,found);operation=await store.operation(user,key);}}
-      if(!operation.jobId||!executor)return {operation};
-      const privateOperation=store.execution?await store.execution(user,key):operation;
-      // Only the original server-recorded job may be queried. There is no
-      // public endpoint accepting claimed usage, refund proof or a job result.
-      let job;try{job=await executor.get({userId:String(user),id:operation.jobId,spec:operation.spec,credits:operation.credits,pricing:privateOperation.pricing,operationKey:key});}catch{throw fail('PLUS_RESULT_PENDING',503);}
-      // An audited terminal ledger is final; later result reads must not replace
-      // its evidence or charge it again (especially after manual reconciliation).
-      if(['settled','released'].includes(operation.status))return {operation,job};
-      if(job.status==='completed'&&['confirmed_usage','simulation_usage'].includes(job.billing)&&Number.isSafeInteger(job.actualCredits)){
-        if(job.billing==='simulation_usage'&&config.executionMode!=='simulation')throw fail('PLUS_INVALID_SETTLEMENT',503);
-        await store.settle(user,key,{kind:'success',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});
-        operation=await store.operation(user,key);
-      }else if(job.status==='failed'&&job.billing==='confirmed_usage'&&Number.isSafeInteger(job.actualCredits)){
-        await store.settle(user,key,{kind:'partial_failure',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});operation=await store.operation(user,key);
-      }else if(['failed','completed'].includes(job.status)&&job.billing==='confirmed_unbilled'){
-        await store.settle(user,key,{kind:'unbilled',evidenceId:operation.jobId});operation=await store.operation(user,key);
-      }else if(['failed','completed'].includes(job.status)){await store.markUnknown(user,key);operation=await store.operation(user,key);}
-      return {operation,job};
-    },
+    poll,
+    optimize,
   };
 }
 
@@ -143,9 +206,16 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
 // here. Real execution requires a separate, calibrated adapter and review gate.
 export function createPlusSimulationExecutor(){return {
   async submit({userId,operationKey}){return {id:'plus-sim-'+hash([userId,operationKey])};},
+  async find({userId,operationKey,spec}){return spec.kind==='optimize'?'plus-sim-'+hash([userId,operationKey]):null;},
   async get({id,spec}){
+    if(spec.kind==='optimize')return {id,status:'completed',simulation:true,billing:'simulation_usage',actualCredits:1};
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640"><rect width="960" height="640" fill="#f4f7f5"/><rect x="160" y="200" width="220" height="140" rx="24" fill="#dce9df"/><path d="M400 270H550" stroke="#31533e" stroke-width="6"/><rect x="580" y="200" width="220" height="140" rx="24" fill="#c0d7c6"/><text x="480" y="440" text-anchor="middle" font-size="28" font-family="sans-serif" fill="#31533e">LOCAL SIMULATION — NO MODEL CALL</text></svg>';
     const png=spec.path==='png'?(await (await import('sharp')).default(Buffer.from(svg)).png().toBuffer()).toString('base64'):'';
     return {id,status:'completed',simulation:true,billing:'simulation_usage',actualCredits:plusSimulationQuote(spec).credits,result_images:Array.from({length:spec.candidates},(_,i)=>({candidate_id:i+1,filename:`simulation-${i+1}.${spec.path}`,mime_type:spec.path==='svg'?'image/svg+xml':'image/png',url:spec.path==='svg'?'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64'):'data:image/png;base64,'+png,review:'本地模拟，未调用模型'}))};
   },
 };}
+
+function simulateOptimization({target,inputs}){
+  const examples={methodContent:'按实验顺序整理研究方法。',caption:'概括图中的主要流程。',negativePrompt:'避免遮挡标注。',editInstruction:'按所列要求修改图像。'};
+  return {target,optimizedText:('模拟优化：'+(inputs[target]?.trim()||examples[target])).slice(0, optimizeInputLimits[target]),materialWarnings:[]};
+}

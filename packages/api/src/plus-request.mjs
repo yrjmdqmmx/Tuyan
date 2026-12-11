@@ -42,3 +42,27 @@ export function plusModelRequest(workspace,specInput,{apiKeys,apiKey,operationKe
     apiKeys:selectedKeys,plusPreset:{version:PLUS_PRESET_VERSION,tier:spec.tier,mode:spec.mode,mainModel:text.key,...(image?{imageModel:image.key}:{})},
     plusBilling:{version:1,operationKey,taskId:w.taskId,runId:w.runId,...budget}};
 }
+
+export const optimizeInputLimits = Object.freeze({methodContent:12000, caption:1000, negativePrompt:1000, editInstruction:2000});
+
+export function plusOptimizeRequest(value) {
+  const invalid = () => { throw Object.assign(Error('PLUS_OPTIMIZE_INVALID_INPUT'), {code:'PLUS_OPTIMIZE_INVALID_INPUT', status:400}); };
+  const {target, inputs, materialFiles = []} = value ?? {};
+  if (typeof target !== 'string' || !Object.hasOwn(optimizeInputLimits, target) || !inputs || typeof inputs !== 'object' || Array.isArray(inputs)) invalid();
+  const fields = {};
+  for (const [name, limit] of Object.entries(optimizeInputLimits)) {
+    if (name === 'editInstruction' && inputs[name] === undefined && target !== name) continue;
+    if (typeof inputs[name] !== 'string' || inputs[name].length > limit) invalid();
+    fields[name] = inputs[name];
+  }
+  if (!Array.isArray(materialFiles) || materialFiles.length > 10) invalid();
+  const files = materialFiles.map(file => {
+    if (typeof file?.id !== 'string' || !/^[\w-]{1,160}$/.test(file.id)) invalid();
+    return {id:file.id};
+  });
+  if (target === 'methodContent' && !fields.methodContent.trim() && !files.length ||
+      target === 'caption' && !fields.caption.trim() ||
+      target === 'editInstruction' && !fields.editInstruction.trim() ||
+      target !== 'editInstruction' && !files.length && ![fields.methodContent, fields.caption, fields.negativePrompt].some(s => s.trim())) invalid();
+  return {target, inputs:fields, materialFiles:files};
+}

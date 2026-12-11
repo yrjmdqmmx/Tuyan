@@ -197,7 +197,7 @@ export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', p
         <div className="tw-mobile-composer-options" inert={!expanded ? true : undefined} aria-hidden={!expanded ? true : undefined}>
           {modeControl}
           <span className="tw-toolbar-spacer" />
-          {!isPlus && onOptimize && <button type="button" aria-label={optimizing ? '优化中…' : '优化输入'} title={optimizing ? '优化中…' : '优化输入'} disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={19} /></button>}
+          {onOptimize && <button type="button" aria-label={optimizing ? '优化中…' : '优化输入'} title={optimizing ? '优化中…' : '优化输入'} disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={19} /></button>}
           {!isPlus&&<button type="button" aria-label="模型配置" title="模型配置" onClick={onModels}><Boxes size={20} /></button>}
           <button type="button" aria-label="绘图设置" title="绘图设置" onClick={onSettings}><SlidersHorizontal size={20} /></button>
         </div>
@@ -207,7 +207,7 @@ export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', p
         {modeControl}
         <div className="tw-toolbar-spacer" />
         <div className="tw-composer-actions">
-        {!isPlus && onOptimize && <button type="button" className="tw-tool" disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={17} /><span>{optimizing ? '优化中…' : '优化输入'}</span></button>}
+        {onOptimize && <button type="button" className="tw-tool" disabled={busy || !!run || optimizing} data-composer-action="optimize" onClick={optimize}><Sparkles size={17} /><span>{optimizing ? '优化中…' : '优化输入'}</span></button>}
         {!isPlus&&<button type="button" className="tw-tool" onClick={onModels}><Boxes size={17} /><span>模型配置</span></button>}
         <button type="button" className="tw-tool" onClick={onSettings}><SlidersHorizontal size={17} /><span>绘图设置</span></button>
         {sendButton}
