@@ -6,6 +6,14 @@ import { API_BASE_DEFAULT } from '../config.js';
 import { uid, currentTask, currentBranch, currentDraft, draftOf } from './workspaceState.js';
 import { withOptimizationMaterials } from './workspaceOptimization.js';
 
+const TERMINAL_PLUS_OPTIMIZE_CODES = new Set([
+  'PLUS_OPTIMIZE_INVALID_INPUT', 'PLUS_OPTIMIZE_FAILED', 'PLUS_OPTIMIZE_RESULT_UNAVAILABLE',
+  'MATERIAL_READ_ERROR', 'PLUS_IDEMPOTENCY_CONFLICT', 'PLUS_OPERATION_CLOSED',
+  'PLUS_INSUFFICIENT_CREDITS', 'PLUS_CONCURRENCY_LIMIT', 'PLUS_MEMBERSHIP_REQUIRED',
+  'PLUS_NEW_TASKS_PAUSED', 'PLUS_EXECUTION_DISABLED', 'PLUS_CORE_NOT_PREPARED',
+  'PLUS_UNSUPPORTED_MODEL', 'PLUS_MODEL_NOT_AVAILABLE', 'PLUS_MODEL_NOT_CONFIGURED', 'PLUS_DISABLED',
+]);
+
 export default function WorkspaceOptimize({ stateRef, models, userId, health, sync, dispatch, plusEnabled = false, plusSimulation = false, onPlusMembership, onPlusRefresh, children }) {
   const pending = useRef(false), alive = useRef(true), request = useRef(null);
   const [result, setResult] = useState(null), [progress, setProgress] = useState(''), [error, setError] = useState('');
@@ -51,7 +59,7 @@ export default function WorkspaceOptimize({ stateRef, models, userId, health, sy
           } catch { data = null; }
           if (!response?.ok || data?.target !== target || typeof data.optimizedText !== 'string' || !data.optimizedText.trim()) {
             onPlusRefresh?.();
-            if (!response?.ok && typeof data?.code === 'string' && data.code !== 'PLUS_SUBMISSION_UNKNOWN' && data.code !== 'PLUS_RESULT_PENDING' && request.current === attempt) request.current = null;
+            if (!response?.ok && TERMINAL_PLUS_OPTIMIZE_CODES.has(data?.code) && request.current === attempt) request.current = null;
             throw Error(data?.error || '优化结果待核对，请稍后重试；积分不会重复扣除。');
           }
           return data;

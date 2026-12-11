@@ -139,9 +139,11 @@ test('Plus optimization of an existing version sends the edit instruction target
  assert.equal(body.target, 'editInstruction'); assert.equal(body.inputs.editInstruction, 'change color'); assert.equal(body.inputs.methodContent, 'change color');
 });
 
-test('Plus keeps the operation key across unconfirmed outcomes and starts a fresh key after a terminal failure', async () => {
+test('Plus keeps the operation key across unconfirmed and transient retry outcomes and starts a fresh key after a terminal failure', async () => {
  const replies = [
   () => Response.json({ code: 'PLUS_SUBMISSION_UNKNOWN', error: '提交结果待核对，请稍后重试。' }, { status: 503 }),
+  () => Response.json({ code: 'PLUS_RATE_LIMIT', error: '操作较频繁，请稍后再试' }, { status: 429 }),
+  () => Response.json({ code: 'PLUS_REQUEST_FAILED', error: '暂时无法完成，请保留当前任务并稍后查询' }, { status: 503 }),
   () => { throw TypeError('network down'); },
   () => success(),
   () => Response.json({ code: 'PLUS_OPTIMIZE_FAILED', error: '优化未完成，积分已按实际用量结算。' }, { status: 422 }),
@@ -150,14 +152,16 @@ test('Plus keeps the operation key across unconfirmed outcomes and starts a fres
  let refreshes = 0; const calls = plusFetch((call, all) => replies[all.length - 1]());
  render(React.createElement(PlusHarness, { onPlusRefresh: () => refreshes++ }));
  click('优化输入'); await screen.findByText('提交结果待核对，请稍后重试。'); assert.equal(refreshes, 1);
- click('优化输入'); await screen.findByText('优化结果待核对，请稍后重试；积分不会重复扣除。'); assert.equal(refreshes, 2);
- click('优化输入'); await screen.findByText('优化稿 · 3 积分'); assert.equal(refreshes, 2);
+ click('优化输入'); await screen.findByText('操作较频繁，请稍后再试'); assert.equal(refreshes, 2);
+ click('优化输入'); await screen.findByText('暂时无法完成，请保留当前任务并稍后查询'); assert.equal(refreshes, 3);
+ click('优化输入'); await screen.findByText('优化结果待核对，请稍后重试；积分不会重复扣除。'); assert.equal(refreshes, 4);
+ click('优化输入'); await screen.findByText('优化稿 · 3 积分'); assert.equal(refreshes, 4);
  const keys = optimizeCalls(calls).map(c => c.body.key);
- assert.equal(new Set(keys).size, 1); assert.deepEqual(optimizeCalls(calls)[2].body, optimizeCalls(calls)[0].body);
- click('优化输入'); await screen.findByText('优化未完成，积分已按实际用量结算。'); assert.equal(refreshes, 3);
- assert.notEqual(optimizeCalls(calls)[3].body.key, keys[0]);
+ assert.equal(new Set(keys).size, 1); assert.deepEqual(optimizeCalls(calls)[4].body, optimizeCalls(calls)[0].body);
+ click('优化输入'); await screen.findByText('优化未完成，积分已按实际用量结算。'); assert.equal(refreshes, 5);
+ assert.notEqual(optimizeCalls(calls)[5].body.key, keys[0]);
  click('优化输入'); await screen.findByText('优化稿 · 2 积分');
- assert.notEqual(optimizeCalls(calls)[4].body.key, optimizeCalls(calls)[3].body.key);
+ assert.notEqual(optimizeCalls(calls)[6].body.key, optimizeCalls(calls)[5].body.key);
  assert.equal(calls.some(c => c.url.includes('/paperbanana-api')), false);
 });
 
