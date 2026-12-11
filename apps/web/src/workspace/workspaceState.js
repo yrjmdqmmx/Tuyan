@@ -148,12 +148,12 @@ export function workspaceReducer(state, action) {
   if (action.type === 'CREATE_TASK') {
     const project = action.projectId && s.projects?.find(p => p.id === action.projectId);
     if (action.projectId && !project) return state;
-    // Ungrouped: reuse the saved draft. In a project: reuse a still-blank figure only.
-    const drafts = project ? s.tasks.filter(t => !t.deleted && !t.archived && t.projectId === project.id && !isFormalTask(t) && t.automaticTitle && !t.runs.length && !Object.values(t.branches).some(b => hasRequirements(b.draft)))
-      : savedTaskDrafts(s.tasks).filter(t => !t.projectId);
+    // Ungrouped: reuse an unfinished saved draft. In a project: reuse a still-blank, unfinished figure only.
+    const drafts = project ? s.tasks.filter(t => !t.deleted && !t.archived && !t.done && t.projectId === project.id && !isFormalTask(t) && t.automaticTitle && !t.runs.length && !Object.values(t.branches).some(b => hasRequirements(b.draft)))
+      : savedTaskDrafts(s.tasks).filter(t => !t.projectId && !t.done);
     const draft = drafts.find(t => t.id === s.selectedTaskId) || drafts[0];
     if (draft) { s.selectedTaskId = draft.id; return s; }
-    let task = s.tasks.find(t => !t.deleted && !t.archived && !taskHasContent(t));
+    let task = s.tasks.find(t => !t.deleted && !t.archived && !t.done && !taskHasContent(t));
     if (task) task.path = currentTask(s)?.path || task.path;
     else { task = newTask(action.id || uid(), currentTask(s)?.path || 'png'); s.tasks.unshift(task); }
     if (project) { task.projectId = project.id; seedFromProject(task, project); normalizeProjects(s); }
@@ -203,6 +203,14 @@ export function workspaceReducer(state, action) {
       if(action.baseTitle!==undefined&&t.title!==action.baseTitle&&t.title!==action.title.trim()){s.tasks.push({...copy(t),id:uid(),title:action.title.trim().slice(0,105)+' · 冲突副本',automaticTitle:false,deleted:false,activeRunId:null,syncConflict:{taskId:t.id,fields:['title']}});return s;}
       t.title = action.title.trim().slice(0, 120) || '新任务'; t.automaticTitle = false; break;
     case 'PIN': t.pinned = !t.pinned; break;
+    // Completion is reversible and keeps the task in its project and history;
+    // an unfinished task omits the field, like tasks saved before it existed.
+    case 'TOGGLE_DONE': case 'DONE': {
+      const done = action.type === 'DONE' ? !!action.done : !t.done;
+      if (done === !!t.done) return state;
+      if (done) t.done = true; else delete t.done;
+      t.updatedAt = at; break;
+    }
     case 'ARCHIVE': t.archived = !t.archived; break;
     case 'SET_PATH':
       if (!PATHS[action.path] || action.path === t.path) return state;

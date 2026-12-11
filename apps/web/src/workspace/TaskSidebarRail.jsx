@@ -6,7 +6,7 @@ import ResourcePopover from './ResourcePopover.jsx';
 import SidebarAccount from './SidebarAccount.jsx';
 import TashanLogo from './TashanLogo.jsx';
 
-export default function TaskSidebarRail({ onExpand, onSearch, onCreate, onModels, onNavigate, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, accountPending = false, user, page }) {
+export default function TaskSidebarRail({ onExpand, onSearch, onCreate, onModels, onNavigate, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, page }) {
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const resourcesTrigger = useRef(null), resourcesId = useId();
   function closeResources(restoreFocus) {
@@ -26,7 +26,7 @@ export default function TaskSidebarRail({ onExpand, onSearch, onCreate, onModels
       <SidebarTooltip label="他山科研生态"><button type="button" className="tw-rail-control" onClick={() => onNavigate('ecosystem')} aria-label="他山科研生态" aria-current={page === 'ecosystem' ? 'page' : undefined}><TashanLogo /></button></SidebarTooltip>
       <SidebarTooltip label="资源与帮助" disabled={resourcesOpen}><button type="button" className="tw-rail-control" ref={resourcesTrigger} onClick={() => setResourcesOpen(open => !open)} aria-label="资源与帮助" aria-haspopup="menu" aria-expanded={resourcesOpen} aria-controls={resourcesOpen ? resourcesId : undefined}><BookOpen size={20} aria-hidden="true" /></button></SidebarTooltip>
     </nav>
-    <SidebarAccount compact user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} accountPending={accountPending} />
+    <SidebarAccount compact user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />
     {resourcesOpen && <ResourcePopover id={resourcesId} triggerRef={resourcesTrigger} onClose={closeResources} onNavigate={onNavigate} />}
   </aside>;
 }

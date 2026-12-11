@@ -11,6 +11,7 @@ import WorkspaceSegments from './WorkspaceSegments.jsx';
 import { currentTask, currentBranch, currentDraft, refinementTarget, locateVersion, activeRun, versionLabel, PATHS, submitIssue } from './workspaceState.js';
 
 const TEXT_FIELDS = ['text', 'caption', 'avoid'];
+const credits = value => value.toLocaleString('en-US');
 export const DRAFT_COMMIT_DELAY_MS = 200;
 const textOf = d => ({ text: d.text, caption: d.caption, avoid: d.avoid });
 // Admission checks see the characters on screen, not only committed ones.
@@ -101,7 +102,7 @@ function measureTextarea(ref, input) {
   measure.style.width = `${input.clientWidth}px`;
   return measure;
 }
-export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
@@ -162,7 +163,6 @@ export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', s
   function submit(e) { e.preventDefault(); local.commit(); if (!issue) onSubmit(); }
   function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label="任务输入区">
-    {plusUi&&<div className="tw-plus-source"><MenuSelect aria-label="模型使用方式" value={isPlus?'plus':'personal'} disabled={busy||!!run} onChange={e=>setPlus(e.target.value==='plus'?'fast':null)}><option value="personal">我的模型</option><option value="plus">{`${plusPlanName} 积分`}</option></MenuSelect></div>}
     {target ? <div className="tw-target">
       {!target.loadError && target.url && <img src={thumbnailSrc(target)} alt="修改目标缩略图" decoding="async" onError={thumbnailFallback(target)} />}
       <ControlField className="tw-target-picker" label={<span>当前修改对象</span>}><MenuSelect aria-label="当前修改对象" value={target.id} onChange={e => dispatch({ type: 'VIEW', versionId: e.target.value })}>{targets.map(v => <option key={v.id} value={v.id}>{versionLabel(v, true)}{v.loadError ? ' · 图片不可用' : ''}</option>)}</MenuSelect></ControlField>
@@ -170,6 +170,13 @@ export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', s
     </div> : <div className="tw-composer-intent"><span>{source ? `修改对象：${source.filename}` : run ? '正在生成，可准备下一轮要求' : '新方案'} · {PATHS[t.path]}</span></div>}
     <div className="tw-composer-topline">
       {onPromptGuide && <button type="button" className="tw-prompt-guide-trigger" aria-haspopup="dialog" onClick={onPromptGuide}><Lightbulb size={15} aria-hidden="true" /><span>提示词建议</span></button>}
+      {plusUi && <div className="tw-source-switch">
+        <WorkspaceSegments className="tw-source" label="模型使用方式" value={isPlus ? 'plus' : 'personal'} disabled={busy || !!run} onChange={value => setPlus(value === 'plus' ? 'fast' : null)}
+          options={[{ value: 'plus', label: <><Sparkles size={13} aria-hidden="true" />{plusPlanName} 积分</> }, { value: 'personal', label: '我的模型' }]} />
+        {isPlus && plusSummary?.active && <button type="button" className="tw-plus-balance" onClick={onOpenPlus} disabled={!onOpenPlus}
+          aria-label={`可用 ${credits(plusSummary.available)} 积分${plusSummary.held > 0 ? `，预留 ${credits(plusSummary.held)}` : ''}，查看套餐`}
+          title={plusSummary.held > 0 ? `预留 ${credits(plusSummary.held)} 积分` : undefined}>{credits(plusSummary.available)} 积分</button>}
+      </div>}
       {mobile && summary}
     </div>
     <form className="tw-composer" onSubmit={submit}>

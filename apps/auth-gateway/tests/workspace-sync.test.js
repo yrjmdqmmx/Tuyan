@@ -31,8 +31,23 @@ test('HTTP routes require live identity, matching account header and trusted wri
  try{
   assert.equal((await request('GET',{Cookie:''})).status,401);assert.equal((await request('GET',{'X-Workspace-Account':'B'})).status,409);
   assert.equal((await request('PUT',{Origin:'http://evil.test'},{revision:0,state:newWorkspace()})).status,403);
-  assert.equal((await request('PUT',{}, {revision:0,state:newWorkspace('a')})).status,200);
-  const r=await request();assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).revision,1);
+  const state = newWorkspace('a');
+  state.tasks.push(...['b','c'].map(id => newWorkspace(id).tasks[0]));
+  state.tasks[0].done = true;
+  state.tasks[1].done = false;
+  assert.equal((await request('PUT', {}, {revision:0, state})).status, 200);
+  for (const invalid of [1, 'true', null]) {
+    state.tasks[0].done = invalid;
+    assert.equal((await request('PUT', {}, {revision:1, state})).status, 400);
+  }
+  const r = await request();
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const saved = await r.json();
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.state.tasks[0].done, true);
+  assert.equal(saved.state.tasks[1].done, false);
+  assert.equal(Object.hasOwn(saved.state.tasks[2], 'done'), false);
  }finally{await new Promise(r=>server.close(r));}
 });
 
