@@ -489,18 +489,18 @@
     "descriptionSource": "https://journal.psych.ac.cn/xlxb/CN/column/column1.shtml",
     "checkedOn": "2026-10-16",
     "cover": {
-      "sourceUrl": "https://journal.psych.ac.cn/xlxb/CN/article/showOldVolumnList.do",
-      "acquiredOn": "2026-10-16",
-      "issue": null,
-      "usageNote": "封面版权归原权利人；已核对来源页，未取得覆盖本封面的独立再分发授权。仅作本地开发中的期刊识别展示，公开分发前仍需确认使用权；不将论文的开放许可推定为封面许可。",
-      "src": "/journal-covers/acta-psychologica-sinica.d761268784.webp",
-      "assetUrl": "https://journal.psych.ac.cn/xlxb/fileup/0439-755X/COVER/20260729162856.jpg",
-      "kind": "official-display",
-      "width": 113,
-      "height": 159,
-      "sha256": "d761268784ff776d98308f22fd2efaa3c8761c4aef46be305a7a466195c517ce",
-      "originalSha256": "1b642515a45856030b60a83b41ff4e28db00184f90779a4d052ef548752a5293",
-      "note": "官网仅取得小尺寸封面缩略图；保持原比例，未用放大或生成补细节。"
+      "sourceUrl": "https://psych.cas.cn/journal/",
+      "assetUrl": "https://psych.cas.cn/journal/xlxb/images/P020220323351604986485.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/acta-psychologica-sinica.6bd96685b4.webp",
+      "width": 250,
+      "height": 328,
+      "sha256": "6bd96685b4f099e285a3c1fb4caf1aa5be07302b0e0711b49a5f331d31e62f39",
+      "originalSha256": "a5b4c6fea47ff054fa81cea3a04a8ffe1986282fe66e34d9ed5e6fccb5e5f497",
+      "acquiredOn": "2026-12-14",
+      "issue": "2021 年第 53 卷第 2 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "主办单位学术期刊总览中的完整封面，使用 250 × 328 原始尺寸替换 113 × 159 的过刊缩略图。"
     }
   },
   "advances-psychological-science": {
@@ -519,18 +519,18 @@
     "descriptionSource": "https://journal.psych.ac.cn/xlkxjz/CN/column/column1.shtml",
     "checkedOn": "2026-10-16",
     "cover": {
-      "sourceUrl": "https://journal.psych.ac.cn/xlkxjz/CN/article/showOldVolumnList.do",
-      "acquiredOn": "2026-10-16",
-      "issue": null,
-      "usageNote": "封面版权归原权利人；已核对来源页，未取得覆盖本封面的独立再分发授权。仅作本地开发中的期刊识别展示，公开分发前仍需确认使用权；不将论文的开放许可推定为封面许可。",
-      "src": "/journal-covers/advances-psychological-science.ff363f9c43.webp",
-      "assetUrl": "https://journal.psych.ac.cn/xlkxjz/fileup/1671-3710/COVER/20260720181050.jpg",
-      "kind": "official-display",
-      "width": 110,
-      "height": 155,
-      "sha256": "ff363f9c431f021dc996ba90897bc0b0ed0d367c6ee2b0005820f1339b3d821b",
-      "originalSha256": "16dd5631bfbe59a4eb3c6490c63a0f617f2d48dd8a325c3d326b879454d20529",
-      "note": "官网仅取得小尺寸封面缩略图；保持原比例，未用放大或生成补细节。"
+      "sourceUrl": "https://psych.cas.cn/journal/",
+      "assetUrl": "https://psych.cas.cn/journal/xlkxjz/images/P020220323353523208094.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/advances-psychological-science.a53b0ef173.webp",
+      "width": 250,
+      "height": 328,
+      "sha256": "a53b0ef173489e85d33508e0a9c3fa04b23ec7215e986012eb0bf0d171a7e9f5",
+      "originalSha256": "fa1477d7373b7f86a0728da8b0f3d555fe156ce5320dba91a6ce2ee44679a2fc",
+      "acquiredOn": "2026-12-14",
+      "issue": "2021 年第 29 卷第 2 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "主办单位学术期刊总览中的完整封面，使用 250 × 328 原始尺寸替换 110 × 155 的过刊缩略图。"
     }
   },
   "library-information-service": {
@@ -916,8 +916,18 @@
     "coverTitle": "Science",
     "imprint": "AAAS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://cemps.cas.cn/kyjz/kyjz2026/202603/t20260319_8161832.html",
+      "assetUrl": "https://cemps.cas.cn/kyjz/kyjz2026/202603/W020260319718462547416.png",
+      "kind": "issue",
+      "src": "/journal-covers/science.ae7318c755.webp",
+      "width": 503,
+      "height": 640,
+      "sha256": "ae7318c755f82d5c4fd0e2a9630680a186485f75e814759368ca8d46aaec8b76",
+      "originalSha256": "6f1e0a461fcb1690b0d4896aa801c86fa8d4413ee1125f5241984857c369359b",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 391 · Issue 6791 · 2026-03-19",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "封面论文作者所在机构发布的整张 Perennial Growth 封面。卷期另据论文记录核对。"
     }
   },
   "cell": {
@@ -941,8 +951,18 @@
     "coverTitle": "Cell",
     "imprint": "CELL PRESS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://shop.elsevier.com/journals/cell/0092-8674",
+      "assetUrl": "https://secure-ecsd.elsevier.com/covers/80/Tango2/largest/00928674.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/cell.5d5b7145eb.webp",
+      "width": 269,
+      "height": 350,
+      "sha256": "5d5b7145ebb7e8221b18a42c5ef849c02b0fc748182673958d932b11f9cce134",
+      "originalSha256": "6aa93d93953a6abd3fcfa815d2a77c82dd13ed0089712e7f675bbd433500dc72",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 189 · Issue 22 · 2026-10-29",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "出版商期刊商品页的封面原图。固定地址可能随期换图，日期以本次下载为准。"
     }
   },
   "pnas": {
@@ -965,8 +985,18 @@
     "coverTitle": "PNAS",
     "imprint": "NAS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.idsse.ac.cn/yjjz/2024/202505/t20250509_7648626.html",
+      "assetUrl": "https://www.idsse.ac.cn/yjjz/2024/202505/W020250509389500682800.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/pnas.c8b6de5e23.webp",
+      "width": 477,
+      "height": 640,
+      "sha256": "c8b6de5e23f1fa96d0a43421b06ea6222fa6f2b88434eedac787a85ee592f588",
+      "originalSha256": "abe484645474733a846b068717a2d6a1892bab0b7179e1a9eec25e7d9ba237b8",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 121 · Issue 43 · 2024-10-22",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "封面论文作者所在机构发布的完整期次封面，期次取自图片页眉。"
     }
   },
   "lancet": {
@@ -989,8 +1019,18 @@
     "coverTitle": "The\nLancet",
     "imprint": "ELSEVIER",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://shop.elsevier.com/journals/the-lancet/0140-6736",
+      "assetUrl": "https://secure-ecsd.elsevier.com/covers/80/Tango2/largest/01406736.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/lancet.134874021a.webp",
+      "width": 270,
+      "height": 350,
+      "sha256": "134874021a3e155503adb1cb089e6cf64b4e5ecf8a28d43fc2dbfb6b564b91f8",
+      "originalSha256": "12a16e902a4b86d9f026cc4a02c41176e6e900022e669debe70cda2f0162f521",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 408 · Issue 10567 · 2026-11-07",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "出版商期刊商品页的气候与健康主题封面。固定地址可能随期换图，卷期与首日另据当期文章核对。"
     }
   },
   "nejm": {
@@ -1013,8 +1053,18 @@
     "coverTitle": "NEJM",
     "imprint": "MMS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.nejmadsales.org/wp-content/uploads/2017-US-Media-Kit.pdf#page=3",
+      "assetUrl": "https://www.nejmadsales.org/wp-content/uploads/2017-US-Media-Kit.pdf",
+      "kind": "issue",
+      "src": "/journal-covers/nejm.484778912f.webp",
+      "width": 220,
+      "height": 280,
+      "sha256": "484778912f4d7dc5c5a72b69ad4df58c7328bfc28311d9e4e68c3d75f5c696f6",
+      "originalSha256": "fddf4502b0ae665d16ef1307627aae3705971d16cafabb7e9d69cdf5b2e2ed29",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 368 · Issue 18 · 2013-05-02",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "取自 2017 年公开资料第 3 页独立嵌入的完整期次封面（PDF 图像对象 96），按文档色彩空间解码。卷期另据当期文章核对。 嵌入 JPEG 的 SHA-256 为 6274fc995616e4531f2f755e1bddaa187fa1985a234e179b16297885362dd7d2。"
     }
   },
   "jama": {
@@ -1036,8 +1086,18 @@
     "coverTitle": "JAMA",
     "imprint": "AMA",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://cdn.jamanetwork.com/DocumentLibrary/Marketing/jn-rate-catalog-2026.pdf#page=4",
+      "assetUrl": "https://cdn.jamanetwork.com/DocumentLibrary/Marketing/jn-rate-catalog-2026.pdf",
+      "kind": "issue",
+      "src": "/journal-covers/jama.f9c715d1b9.webp",
+      "width": 363,
+      "height": 485,
+      "sha256": "f9c715d1b973910bd38f8a66a6a6e74922a8aeb6bf4e9795beebd971eeb4b5fd",
+      "originalSha256": "0147222753fa36d19ec276f0b716582aab08f51a55f590ea067dc44e04e31e0b",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 333 · Issue 1 · 2025-01-07",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "取自公开目录第 4 页独立嵌入的完整期次封面（PDF 图像对象 17），主题为 Ethics and Medical Research。 嵌入 JPEG 的 SHA-256 为 7288f863af14db6191724810c84cc3fef1bbc96fe605e80028af497f0063b57a。"
     }
   },
   "bmj": {
@@ -1061,8 +1121,18 @@
     "coverTitle": "The BMJ",
     "imprint": "BMJ GROUP",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://bmjgroup.com/about-us/sustainability/",
+      "assetUrl": "https://bmjgroup.com/wp-content/uploads/2026/08/2025-climate-issue-cover.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/bmj.637ebf8b08.webp",
+      "width": 360,
+      "height": 480,
+      "sha256": "637ebf8b08874207b0237e85eee9a8801c1cf36e27c708ef0ab812198d7707de",
+      "originalSha256": "d092e2315f76eda637fe6c582b32a5b57fd756a9e2ee757d7d1edfaaf7429930",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 391 · Issue 8475 · 2025 年气候特刊",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "BMJ Group 可持续发展专题展示的 Brazil and the Climate Crisis 封面，卷期来自图片所链接的期次目录。"
     }
   },
   "nature-communications": {
@@ -1087,8 +1157,18 @@
     "coverTitle": "Nature\nCommun.",
     "imprint": "NATURE",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.natureasia.com/ja-jp/ncomms/",
+      "assetUrl": "https://www.natureasia.com/static/common/ncomms/img/ncomms-cimage.jpg",
+      "kind": "official-display",
+      "src": "/journal-covers/nature-communications.1b360f0c8a.webp",
+      "width": 483,
+      "height": 640,
+      "sha256": "1b360f0c8a419c26ea6a4cd1f640888d25c16e55e4e42b1d5652b54303e469aa",
+      "originalSha256": "fe36ff978f0afbb02c25af8f0bc27d9f0a682edd149222cde98d0b0c17384a10",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "Nature Portfolio 日文介绍页明确标注为 Nature Communications 封面，图中未标卷期。"
     }
   },
   "nature-medicine": {
@@ -1111,8 +1191,19 @@
     "coverTitle": "Nature\nMedicine",
     "imprint": "NATURE",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.nature.com/nm/volumes/32/issues/12",
+      "assetUrl": "https://media.springernature.com/w440/springer-static/cover-hires/journal/41591/32/12",
+      "kind": "issue",
+      "src": "/journal-covers/nature-medicine.661a09f202.webp",
+      "width": 440,
+      "height": 584,
+      "sha256": "661a09f20298edb8d2a6dcc6ba8e738b3a78eb56b296359fef6099275e7f8ffe",
+      "originalSha256": "a39459fc05500cebe3a4ebcb8d061e0aea6a4e270584ec23b27d656591275f4d",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 32 · Issue 12 · 2026-12",
+      "credit": "Image: Davide Bedognetti. Cover design: Marina Spence",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "期次主题为 CAR T cell therapy response，图像与设计署名以期次页面为准。"
     }
   },
   "nature-methods": {
@@ -1136,8 +1227,19 @@
     "coverTitle": "Nature\nMethods",
     "imprint": "NATURE",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.nature.com/nmeth/volumes/23/issues/12",
+      "assetUrl": "https://media.springernature.com/w440/springer-static/cover-hires/journal/41592/23/12",
+      "kind": "issue",
+      "src": "/journal-covers/nature-methods.326af2d0c3.webp",
+      "width": 440,
+      "height": 584,
+      "sha256": "326af2d0c3be040fa2dedd1ee5a2bd48d5704f70e939013c24fb638ded33e121",
+      "originalSha256": "e3e6abea4a78184bae110dfc93934134a05a25fa3d3da2e0a79fedd647839d0d",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 23 · Issue 12 · 2026-12",
+      "credit": "Image: Chiara Ricci-Tam. Cover design: Thomas Phillips",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "期次主题为 Method of the Year: genome-scale cell perturbation，图像与设计署名以期次页面为准。"
     }
   },
   "jacs": {
@@ -1160,8 +1262,18 @@
     "coverTitle": "JACS",
     "imprint": "ACS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://axial.acs.org/journal/jacsat",
+      "assetUrl": "https://cdn.sanity.io/images/x3tdws7z/production/870d166aa7307df49e0182d9417faecaf682ca53-442x587.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/jacs.f278c2bc29.webp",
+      "width": 442,
+      "height": 587,
+      "sha256": "f278c2bc2971676e92d25ccbb8e185b14c45fe1986fa8cb325b284f46440618f",
+      "originalSha256": "d79f82e363279d8677cbb5c50ef5f84a53c23e62174ce0259b034f83a47c8bf3",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 140 · Issue 44 · 2018-11-07",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "ACS Axial 的 JACS 期刊页使用的历史期次封面，日期及卷期见图中左上角。"
     }
   },
   "angewandte-chemie": {
@@ -1186,8 +1298,18 @@
     "coverTitle": "Angew.\nChem.",
     "imprint": "WILEY-VCH",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.advancedsciencenews.com/from-carrots-to-flat-screens-125-yrs-liquid-crystals/",
+      "assetUrl": "https://www.advancedsciencenews.com/wp-content/uploads/2013/08/anie_cover_2013_34.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/angewandte-chemie.23fe37bd32.webp",
+      "width": 300,
+      "height": 384,
+      "sha256": "23fe37bd32c4b11f6494cd556ca9e83bd32426bcb9d470fcdbceb066c4f81cbf",
+      "originalSha256": "7f203528c6942872cff911f9088e0bb8165dcd13beba247123259b9e4cf409e7",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 52 · Issue 34 · 2013",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "液晶研究 125 周年专题。采用图中标有 International Edition 的英文版卷号 52，区别于配文的德文版卷号 125。"
     }
   },
   "advanced-materials": {
@@ -1210,8 +1332,18 @@
     "coverTitle": "Advanced\nMaterials",
     "imprint": "WILEY-VCH",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.advancedsciencenews.com/120-years-zhejiang-university/",
+      "assetUrl": "https://www.advancedsciencenews.com/wp-content/uploads/2017/05/ASN_OFC.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/advanced-materials.2f862502d0.webp",
+      "width": 447,
+      "height": 600,
+      "sha256": "2f862502d0a1c1924f8fee237f6618e542bf235b062d56225dd798b8ee08d27b",
+      "originalSha256": "521d934483c55bf18ca52af6998a83aa734c00158b175318375e250c1dd900a4",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 29 · Issue 14 · 2017",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "Materials Chemistry at Zhejiang University 专题封面，期次来自图片及专题正文。"
     }
   },
   "prl": {
@@ -1235,8 +1367,18 @@
     "coverTitle": "PRL",
     "imprint": "APS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://journals.aps.org/prl/issues/137/24",
+      "assetUrl": "https://journals.aps.org/prl/issues/137/24/deliverables/front-cover/print",
+      "kind": "issue",
+      "src": "/journal-covers/prl.f0a41f976f.webp",
+      "width": 514,
+      "height": 640,
+      "sha256": "f0a41f976fb54381c1fa1741fbde9a8506f5e1a4da9810109e503fddda346a06",
+      "originalSha256": "b4ebfb318bc5681d7bb57985a66ae964cb2ea08b29ac588a225c52949a3d72b8",
+      "acquiredOn": "2026-12-14",
+      "issue": "Volume 137 · Issue 24 · 2026-12-11",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "取印刷版封面 PDF 的完整第 1 页，保留原有书脊、印刷标记与页边。"
     }
   },
   "est": {
@@ -1260,8 +1402,18 @@
     "coverTitle": "ES&T",
     "imprint": "ACS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://axial.acs.org/journal/esthag",
+      "assetUrl": "https://cdn.sanity.io/images/x3tdws7z/production/61fc9d29aabd3f0165cb4964a1fbf6ad9fbbb231-299x397.jpg",
+      "kind": "official-display",
+      "src": "/journal-covers/est.1233a9dda0.webp",
+      "width": 299,
+      "height": 397,
+      "sha256": "1233a9dda068a80f82bda39a075e1da8750892ddd755155a00d8577d27549d4b",
+      "originalSha256": "81e6c1c369c14e6596e86828be651e6a98d5470ba54d098c23e7c63da27aed4c",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "ACS Axial 标注为 ES&T Journal cover，图中未标卷期。"
     }
   },
   "cvpr": {
@@ -1285,8 +1437,18 @@
     "coverTitle": "CVPR\nICCV",
     "imprint": "顶会",
     "cover": {
-      "kind": "placeholder",
-      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+      "sourceUrl": "https://cvpr.thecvf.com/Conferences/2026",
+      "assetUrl": "https://media.eventhosts.cc/Conferences/CVPR2026/CVPR_main_conf_2026_15.pdf",
+      "kind": "official-display",
+      "src": "/journal-covers/cvpr.579b6cd09c.webp",
+      "width": 495,
+      "height": 640,
+      "sha256": "579b6cd09cc6bd091dbc9d5256fb139c410b2f1a0b9c38fa915222880e799bd8",
+      "originalSha256": "c44357b941f5dc388986a7972c53f4887cec0c94aa752c3035ef70df9f37f2ff",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "CVPR 2026 丹佛主会议日程册。使用大会官方手册 PDF 的完整第 1 页。"
     }
   },
   "neurips": {
@@ -1309,8 +1471,18 @@
     "coverTitle": "NeurIPS",
     "imprint": "顶会",
     "cover": {
-      "kind": "placeholder",
-      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+      "sourceUrl": "https://neurips.cc/Conferences/2019",
+      "assetUrl": "https://media.neurips.cc/Conferences/NeurIPS2019/NeurIPS_Conference_Book_2019.pdf",
+      "kind": "official-display",
+      "src": "/journal-covers/neurips.4ecd0eb473.webp",
+      "width": 495,
+      "height": 640,
+      "sha256": "4ecd0eb473fc34084f05a2603ba109dbab8bffe5097cbd4bcea2359ba4ecacfa",
+      "originalSha256": "ecfe0cd8f745efe454ced1cba295a0c479aaf49baac7bdbdb301848130f4232f",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "NeurIPS 2019 温哥华会议手册。使用大会官方手册 PDF 的完整第 1 页。"
     }
   },
   "icml": {
@@ -1332,8 +1504,18 @@
     "coverTitle": "ICML",
     "imprint": "顶会",
     "cover": {
-      "kind": "placeholder",
-      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+      "sourceUrl": "https://icml.cc/Conferences/2017",
+      "assetUrl": "https://media.nips.cc/Conferences/ICML2017/ICML-2017-Conference-Book.pdf",
+      "kind": "official-display",
+      "src": "/journal-covers/icml.e1446fe225.webp",
+      "width": 495,
+      "height": 640,
+      "sha256": "e1446fe22502e5b723918993dbd895b88f8b28722902a1d247721822a305650c",
+      "originalSha256": "6dca510dd1544b9be1ae1ba2ed571829b95bb425246aba4ce80bd2a32a89d088",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "ICML 2017 悉尼会议手册。使用大会官方手册 PDF 的完整第 1 页。"
     }
   },
   "iclr": {
@@ -1382,8 +1564,18 @@
     "coverTitle": "ACL\nEMNLP",
     "imprint": "顶会",
     "cover": {
-      "kind": "placeholder",
-      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+      "sourceUrl": "https://2023.aclweb.org/program/",
+      "assetUrl": "https://2023.aclweb.org/downloads/acl2023-handbook-v3.pdf",
+      "kind": "official-display",
+      "src": "/journal-covers/acl.633a317ac5.webp",
+      "width": 452,
+      "height": 640,
+      "sha256": "633a317ac5a21d882d420f186b3c5ec578de0918bcdf42f703f5ce5e8b15e58f",
+      "originalSha256": "471080590b8b893adcc31d3e87ac6a172ae6fa9e1e8222b8548509af2a402cb8",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "ACL 2023 多伦多会议手册。使用大会官方手册 PDF 的完整第 1 页。"
     }
   },
   "aaai": {
@@ -1406,8 +1598,18 @@
     "coverTitle": "AAAI",
     "imprint": "顶会",
     "cover": {
-      "kind": "placeholder",
-      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+      "sourceUrl": "https://ojs.aaai.org/index.php/AAAI/issue/view/683",
+      "assetUrl": "https://ojs.aaai.org/public/journals/2/AAAI26Proceedings-Cover.jpg",
+      "kind": "official-display",
+      "src": "/journal-covers/aaai.16a8db8a73.webp",
+      "width": 494,
+      "height": 640,
+      "sha256": "16a8db8a732c820e77a2de99ed58ad7445611eba1cc2562765c25e291b63bf03",
+      "originalSha256": "2a232144c2541da1976b4915ac77ad63fbb1975d2f97b7aa9b22692eeadd8881",
+      "acquiredOn": "2026-12-14",
+      "issue": "AAAI-26 · Volume 40 · Issue 1 · 2026",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "AAAI Press 第 40 届大会论文集封面，取自第 40 卷第 1 期页面。"
     }
   },
   "acm-chi": {
@@ -1431,8 +1633,18 @@
     "coverTitle": "ACM CHI",
     "imprint": "顶会",
     "cover": {
-      "kind": "placeholder",
-      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+      "sourceUrl": "https://chi2019.acm.org/for-attendees/print-programmes/",
+      "assetUrl": "https://chi2019.acm.org/wp-content/uploads/2019/04/CHI2019-Full-Program.pdf",
+      "kind": "official-display",
+      "src": "/journal-covers/acm-chi.9aa4e9dbc4.webp",
+      "width": 495,
+      "height": 640,
+      "sha256": "9aa4e9dbc4a51f3d421d0bde40e99dd769cab51a27b336b3d6c59b08aa74d601",
+      "originalSha256": "22582ebdc152d685b0dee86cb1562b60ab99e36b36d7f95fd553a160c216e936",
+      "acquiredOn": "2026-12-14",
+      "issue": null,
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "CHI 2019 格拉斯哥会议手册。使用大会官方手册 PDF 的完整第 1 页。"
     }
   },
   "chinese-science-bulletin": {
@@ -1455,8 +1667,18 @@
     "coverTitle": "科学通报",
     "imprint": "CSB",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.scichina.com/miniPlat/viewDetail/journalList?abbreviated=scp",
+      "assetUrl": "https://www.scichina.com/img/issue/2130232607303143424",
+      "kind": "issue",
+      "src": "/journal-covers/chinese-science-bulletin.c9721a9b77.webp",
+      "width": 234,
+      "height": 314,
+      "sha256": "c9721a9b77f3051b9dc6b6e0dddfe222e7a52568aae449e2453abc03babf90f4",
+      "originalSha256": "0ee0c05d5c7e3e8894a0c3c498c62977cedf440faade2931823c3a221edbf68e",
+      "acquiredOn": "2026-12-14",
+      "issue": "2026 年第 71 卷第 35 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "杂志社期刊列表提供的《科学通报》期次封面，图像由 SciEngine 托管。"
     }
   },
   "scientia-sinica": {
@@ -1479,8 +1701,18 @@
     "coverTitle": "中国科学",
     "imprint": "系列刊",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.scichina.com/miniPlat/viewDetail/journalList?abbreviated=scp",
+      "assetUrl": "https://www.scichina.com/img/issue/2125469294547570688",
+      "kind": "issue",
+      "src": "/journal-covers/scientia-sinica.2039cbde70.webp",
+      "width": 234,
+      "height": 312,
+      "sha256": "2039cbde70933dc562c98f5b408ebe9fab02fc0615eaf32d1b780acc5f59e063",
+      "originalSha256": "924a9517cd6b4b346998a1e35647c85bcce8019bc37047fcfd264ec680f85de7",
+      "acquiredOn": "2026-12-14",
+      "issue": "《中国科学：化学》2026 年第 56 卷第 11 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "系列条目选用《中国科学：化学》的真实期次作为代表图，其他分刊有各自的封面。图像由 SciEngine 托管。"
     }
   },
   "chinese-journal-of-computers": {
@@ -1502,8 +1734,18 @@
     "coverTitle": "计算机\n学报",
     "imprint": "CJC",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://ict.cas.cn/xscbw/jsjxb/",
+      "assetUrl": "https://ict.cas.cn/xscbw/jsjxb/201811/W020250312537111449820_ORIGIN.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/chinese-journal-of-computers.f677070cac.webp",
+      "width": 315,
+      "height": 432,
+      "sha256": "f677070cac341cc38f54cb522a37e60abc6cb840c9360b6531ddfdf1a3a31436",
+      "originalSha256": "f47b47e211ef2659f0b36708cbaea2e024e7475ef548dbf18c7dd1e078484c02",
+      "acquiredOn": "2026-12-14",
+      "issue": "2025 年第 48 卷第 1 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "主办单位学术出版物页面提供的《计算机学报》期次封面。"
     }
   },
   "journal-of-software": {
@@ -1525,8 +1767,18 @@
     "coverTitle": "软件学报",
     "imprint": "JOS",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.jos.org.cn/jos/home",
+      "assetUrl": "https://www.jos.org.cn/uploadfile/cover/jos/2026_12_small.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/journal-of-software.511130e724.webp",
+      "width": 456,
+      "height": 640,
+      "sha256": "511130e7245aed9a4c0cc7770516d27242636f8284581ca3b87e0c769ce5d1ce",
+      "originalSha256": "55c919fb678f3623b4bbb682b1cdaaadc21290694b4775aee79de3b5cb1b6e05",
+      "acquiredOn": "2026-12-14",
+      "issue": "2026 年第 37 卷第 12 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "《软件学报》首页期次封面，保留图中书脊及条形码。"
     }
   },
   "national-medical-journal-of-china": {
@@ -1551,8 +1803,18 @@
     "coverTitle": "中华医学\n杂志",
     "imprint": "CMA",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://www.cmaph.org/qkfc/index.htm",
+      "assetUrl": "https://www.cmaph.org/imgusource.jspx?u=/u/cms/guanwang/201911/210940504phz.png",
+      "kind": "issue",
+      "src": "/journal-covers/national-medical-journal-of-china.1a17030ab4.webp",
+      "width": 253,
+      "height": 336,
+      "sha256": "1a17030ab4615665b76da0928063d181635da3bc8bc4ca59234cc76061a19eea",
+      "originalSha256": "deab608b468ad9bcc101ec0fa3df55aea885f0f11a5ffb72640486c82ec57162",
+      "acquiredOn": "2026-12-14",
+      "issue": "2014 年第 94 卷第 1 期 · 2014-01-07",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "杂志社期刊风采栏目展示的《中华医学杂志》中文刊封面，仅代表这本期刊。"
     }
   },
   "economic-research-journal": {
@@ -1575,8 +1837,18 @@
     "coverTitle": "经济研究",
     "imprint": "ERJ",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "https://erj.ajcass.com/",
+      "assetUrl": "https://erj.ajcass.com/img/fm.4d01d2ee.jpg",
+      "kind": "issue",
+      "src": "/journal-covers/economic-research-journal.01214f6de7.webp",
+      "width": 500,
+      "height": 640,
+      "sha256": "01214f6de7dbcb66834ce28bc3b31f1782d6cc357c298b2a87035093f988669b",
+      "originalSha256": "7846d68a3205f0740ffa78211157c7adb6b0172f2d545e10e5e1077dd1eb5a46",
+      "acquiredOn": "2026-12-14",
+      "issue": "2025 年第 60 卷第 1 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "官网列表及检索页引用的完整期刊封面，卷期以图片为准。"
     }
   },
   "management-world": {
@@ -1599,8 +1871,18 @@
     "coverTitle": "管理世界",
     "imprint": "管理学",
     "cover": {
-      "kind": "placeholder",
-      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+      "sourceUrl": "http://www.mwm.net.cn/web/",
+      "assetUrl": "http://www.mwm.net.cn/common/fs/GetDocPictureUrl/?docid=6334",
+      "kind": "issue",
+      "src": "/journal-covers/management-world.d8087cc0d9.webp",
+      "width": 493,
+      "height": 640,
+      "sha256": "d8087cc0d93859e18d017ca176a266016e6d0317a7d96dddec8781b536a8ffb6",
+      "originalSha256": "2bc3176ed7641dd6cef7b915b0194c3377137a00a5fb96ee3413954840a17610",
+      "acquiredOn": "2026-12-14",
+      "issue": "2026 年第 42 卷第 12 期",
+      "usageNote": "封面版权归原权利人。仅作本地开发中的书架识别展示，未取得独立再分发授权。官网公开展示或论文开放许可不代表封面使用许可，公开分发前需另行确认。",
+      "note": "官网公开的期次封面。来源页与图片仅核验了 HTTP，书架使用本地 WebP。"
     }
   }
 }

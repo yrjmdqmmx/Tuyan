@@ -1,8 +1,9 @@
 import { changeControl } from './menu-helpers.mjs';
 import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import sharp from 'sharp';
 import React,{createRef} from 'react';
 import {act,cleanup,render,screen,fireEvent,within,waitFor} from '@testing-library/react';
 import JournalBookshelf,{filterJournalBooks,JournalCover,JOURNAL_CATEGORIES} from '../src/components/JournalBookshelf.jsx';
@@ -14,9 +15,11 @@ import {journalStageLabels,journalSelectionSummary} from '../../../packages/api/
 const originalAnimate=window.Element.prototype.animate,originalMatchMedia=window.matchMedia,originalRect=window.Element.prototype.getBoundingClientRect;
 afterEach(()=>{cleanup();window.Element.prototype.animate=originalAnimate;window.matchMedia=originalMatchMedia;window.Element.prototype.getBoundingClientRect=originalRect;});
 
-test('all connected journals have distinct book metadata; official assets are local, versioned and traceable',()=>{
+test('all connected journals have distinct book metadata; official assets are local, versioned and traceable',async()=>{
  assert.deepEqual(Object.keys(books).sort(),JOURNALS.map(j=>j.id).sort());
  assert.equal(filterJournalBooks().length,new Set(filterJournalBooks().map(j=>j.id)).size);
+ const files=readdirSync(new URL('../public/journal-covers/',import.meta.url)).filter(name=>name.endsWith('.webp'));
+ assert.deepEqual(files.sort(),Object.values(books).flatMap(({cover})=>cover.src?[cover.src.split('/').pop()]:[]).sort());
  for(const [id,b] of Object.entries(books)){
   assert.ok(JOURNAL_CATEGORIES.includes(b.category),id);assert.ok(b.tags.length&&b.aliases.length);
   assert.match(b.descriptionSource,/^https?:\/\//);
@@ -28,12 +31,19 @@ test('all connected journals have distinct book metadata; official assets are lo
    continue;
   }
   if(b.cover.kind==='user-provided'){assert.ok(b.cover.providedFile);assert.equal(b.cover.sourceUrl,null);}
-  else assert.match(b.cover.sourceUrl,/^https?:\/\//);
+  else{
+   assert.match(b.cover.sourceUrl,/^https?:\/\//);
+   assert.match(b.cover.assetUrl,/^https?:\/\//);
+   assert.equal(b.cover.src,`/journal-covers/${id}.${b.cover.sha256.slice(0,10)}.webp`);
+  }
+  assert.match(b.cover.originalSha256,/^[a-f0-9]{64}$/);
   assert.match(b.cover.acquiredOn,/^\d{4}-\d{2}-\d{2}$/);assert.ok(Number.isFinite(Date.parse(b.cover.acquiredOn)));assert.ok(b.cover.usageNote);
   if(b.cover.src){
    assert.match(b.cover.src,/^\/journal-covers\/[^/]+\.[a-f0-9]{10}\.webp$/);
    const bytes=readFileSync(new URL(`../public${b.cover.src}`,import.meta.url));
    assert.equal(createHash('sha256').update(bytes).digest('hex'),b.cover.sha256);
+   const {format,width,height}=await sharp(bytes).metadata();
+   assert.deepEqual([format,width,height],['webp',b.cover.width,b.cover.height],id);
    assert.ok(b.cover.width>0&&b.cover.height>0);assert.ok(['issue','official-display','official-identity','user-provided'].includes(b.cover.kind));
   }else{assert.equal(b.cover.kind,'placeholder');assert.ok(b.cover.gap);}
  }
@@ -94,7 +104,11 @@ test('v13 type filter keeps secondary categories in sync, reveals provenance and
  const selector=screen.getByRole('combobox',{name:'类型筛选'});
  const booksOnShelf=()=>[...document.querySelectorAll('nav [data-journal]')];
  assert.equal(booksOnShelf().length,60);
- assert.equal(document.querySelectorAll('.journal-type-cover').length,42);
+ for(const button of booksOnShelf()){
+   const id=button.dataset.journal,{cover}=books[id];
+   assert.equal(!!button.querySelector('.journal-type-cover'),cover.kind==='placeholder',id);
+   assert.equal(button.querySelector('.journal-book-cover img')?.getAttribute('src'),cover.src,id);
+ }
  const turn=name=>fireEvent.click(screen.getByRole('button',{name}));
  fireEvent.click(booksOnShelf()[0]);
  assert.ok(screen.getByText('1 / 60'));
@@ -128,6 +142,17 @@ test('failed official cover retains accessible title and an honest fallback',()=
  const img=screen.getByRole('img');assert.match(img.getAttribute('src'),/^\/journal-covers\//);
  fireEvent.error(img);assert.ok(screen.queryByRole('img')===null,'Expected no matching DOM element');
  assert.ok(screen.getByText('Cell Reports'));assert.ok(screen.getByText('封面暂未载入'));
+});
+
+test('new official images fall back to the original typeset covers and retain author guides',()=>{
+ window.matchMedia=()=>({matches:true});
+ render(React.createElement(JournalRulePicker,{value:null,initialJournalId:'nature-medicine',onClose(){},onChange(){}}));
+ const reader=document.querySelector('.journal-reader-cover');
+ fireEvent.error(within(reader).getByRole('img'));
+ const fallback=reader.querySelector('.journal-type-cover');
+ assert.equal(fallback.querySelector('strong').textContent,books['nature-medicine'].coverTitle);
+ assert.equal(fallback.querySelector('small').textContent,books['nature-medicine'].imprint);
+ assert.equal(screen.getByRole('link',{name:'作者指南 ↗'}).getAttribute('href'),books['nature-medicine'].submissionUrl);
 });
 
 test('custom image has a neutral accessible label and retains source metadata only in data',()=>{
@@ -247,6 +272,8 @@ test('the browser catalogue contains display fields only and the global search c
   for (const [id, book] of Object.entries(books)) {
     assert.deepEqual(aliases[id], { aliases: book.aliases });
     assert.equal(display[id].cover?.src, book.cover.src || undefined);
+    assert.equal(display[id].coverTitle, book.coverTitle);
+    assert.equal(display[id].imprint, book.imprint);
     assert.equal(display[id].description, book.description);
     if (display[id].cover) assert.ok(Object.keys(display[id].cover).every(k => ['src','width','height'].includes(k)));
   }

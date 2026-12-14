@@ -16,8 +16,9 @@ export default defineConfig({
       const books = JSON.parse(code);
       for (const [key, book] of Object.entries(books)) {
         const { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl, cover, coverTitle, imprint } = book;
-        books[key] = onlyAliases ? { aliases } : { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl,
-          ...(cover?.src ? { cover: { src: cover.src, width: cover.width, height: cover.height } } : { coverTitle, imprint }) };
+        // Keep the typeset fallback and author-guide label when a book gains an image.
+        books[key] = onlyAliases ? { aliases } : { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl, coverTitle, imprint,
+          ...(cover?.src ? { cover: { src: cover.src, width: cover.width, height: cover.height } } : {}) };
       }
       return { code: JSON.stringify(books), map: null };
     },
