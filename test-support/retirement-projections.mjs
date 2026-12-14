@@ -15,10 +15,12 @@ const additions = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/cata
 const december7 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261207.json.gz', import.meta.url))))
 const december8 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261208.json.gz', import.meta.url))))
 const december9 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261209.json.gz', import.meta.url))))
+const december14 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261214.json.gz', import.meta.url))))
+export const december14Projection = (scope, key) => december14[scope].find(row => row.key === key)
 export const december9Projection = (scope, key) => december9[scope].find(row => row.key === key)
-export const recentCatalogProjection = (scope, key) => december9Projection(scope,key) || december8Projection(scope,key)
+export const recentCatalogProjection = (scope, key) => december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key)
 export const december8Projection = (scope, key) => december8[scope].find(row => row.key === key)
-export const beforeDecember8 = (scope, rows) => restoreBatch(restoreBatch({...rows}, december9[scope]), december8[scope])
+export const beforeDecember8 = (scope, rows) => restoreBatch(restoreBatch(restoreBatch({...rows}, december14[scope]), december9[scope]), december8[scope])
 export const december7Projection = (scope, key) => december7[scope].find(row => row.key === key)
 export const additionProjection = (scope, key) => additions[scope].find(row => row.key === key)
 export const november30Projection = (scope, key) => november30[scope].find(row => row.key === key)
@@ -32,7 +34,8 @@ export function catalogBeforeNovember24(catalog) {
   const models = Object.fromEntries(Object.entries(catalog).flatMap(([provider,entry]) => entry.models.map(model => [provider+'/'+model.id, model])))
   assert.equal(catalog.tokenhub.defaults.image, '')
   assert.equal(catalog.qianfan.defaults.vision, '')
-  catalog = {...catalog, qianfan:{...catalog.qianfan, defaults:{...catalog.qianfan.defaults,vision:'ernie-5.0'}}, tokenhub:{...catalog.tokenhub, defaults:{...catalog.tokenhub.defaults,image:'hy-image-v3'}}}
+  assert.equal(catalog.tokendance.defaults.image, 'seedream-5.0-pro')
+  catalog = {...catalog, tokendance:{...catalog.tokendance, defaults:{...catalog.tokendance.defaults,image:'seedream-5.0-lite'}}, qianfan:{...catalog.qianfan, defaults:{...catalog.qianfan.defaults,vision:'ernie-5.0'}}, tokenhub:{...catalog.tokenhub, defaults:{...catalog.tokenhub.defaults,image:'hy-image-v3'}}}
   const before = Object.entries(beforeNovember24('catalog',models))
   return Object.fromEntries(Object.entries(catalog).map(([provider,entry]) =>
     [provider, {...entry, models:before.filter(([key]) => key.startsWith(provider+'/')).map(([,model]) => model)}]))
@@ -48,15 +51,19 @@ export function beforeRetirements(scope, rows) {
 
 function restoreBatch(copy, patches) {
   const missing = []
-  for (const {key, before, afterSha256, index} of patches) {
+  for (const {key, before, afterSha256, index, moved} of patches) {
     const actual = copy[key] ?? null
     assert.equal(hash(JSON.stringify(actual)), afterSha256, key + ' unreviewed current presentation drift')
     if (actual === null) missing.push([index, key, before])
+    else if (moved) {
+      delete copy[key]
+      missing.push([index, key, before])
+    }
     else if (before === null) delete copy[key]
     else copy[key] = structuredClone(before)
   }
   const entries = Object.entries(copy)
-  for (const [index, key, value] of missing) entries.splice(index, 0, [key, structuredClone(value)])
+  for (const [index, key, value] of missing.sort((a,b) => a[0]-b[0])) entries.splice(index, 0, [key, structuredClone(value)])
   return Object.fromEntries(entries)
 }
 export function previousSourceReview(review) {

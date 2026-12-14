@@ -3410,9 +3410,10 @@
       "protocol": "ark-openai-chat",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-10-26",
+        "checkedAt": "2026-12-14",
         "sourceScope": "service",
         "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310",
           "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh",
           "https://ark.volcengine.com/region:cn-beijing/docs/deepseek-v4-1-flash"
         ],
@@ -3426,7 +3427,9 @@
         "notes": [
           "北京渠道；账号开通权限未验。未套用原厂上下文、最大输出或价格。",
           "官方 261017 继承多模态；经济版同权重能力，速度/价格不同；沿用现有非思考请求。"
-        ]
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216
       }
     },
     {
@@ -3435,9 +3438,10 @@
       "protocol": "ark-openai-chat",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-10-26",
+        "checkedAt": "2026-12-14",
         "sourceScope": "service",
         "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310",
           "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh",
           "https://ark.volcengine.com/region:cn-beijing/docs/deepseek-v4-1-flash"
         ],
@@ -3451,7 +3455,9 @@
         "notes": [
           "北京渠道；账号开通权限未验。未套用原厂上下文、最大输出或价格。",
           "官方 261017 继承多模态；经济版同权重能力，速度/价格不同；沿用现有非思考请求。"
-        ]
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216
       }
     },
     {
@@ -5292,6 +5298,346 @@
         "officialOutputModalities": [
           "image"
         ]
+      }
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.3-astra",
+      "protocol": "openai-responses",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "openai:gpt@6.3-astra",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/openai-gpt-6-3-astra"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1050000,
+        "maxOutputTokens": 128000,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "antdigital/ling-3.2-air",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital",
+          "https://help.aliyun.com/zh/model-studio/newly-released-models.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 262144,
+        "reasoning": "supported",
+        "notes": [
+          "默认开启思考模式。"
+        ]
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "deepseek-v4.1-flash-economy",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "maxOutputTokens": 393216,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopdeepseek41flash1017",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopglm54",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopminimaxm4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopkimik31pro",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "together",
+      "modelId": "thinkingmachines/Inkling-2-Small",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models.md"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "together",
+      "modelId": "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models.md"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "gemini",
+      "modelId": "gemini-nano-banana-3",
+      "protocol": "gemini-interactions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://aistudio.google.com/docs/models/gemini-nano-banana-3"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "image",
+          "text"
+        ],
+        "maxOutputTokens": 65536,
+        "maxInputTokens": 131072,
+        "notes": [
+          "131072 为输入上限，未公布合计上下文。"
+        ],
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "google:gemini-nano-banana@3",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/google-gemini-nano-banana-3"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "google/nano-banana-3",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://fal.ai/models/google/nano-banana-3/api"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "image",
+          "text"
+        ],
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "replicate",
+      "modelId": "google/nano-banana-3",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://replicate.com/google/nano-banana-3"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "doubao-seed-evolving",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "deepseek-v4-1-flash-260910",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-14",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216
       }
     }
   ]

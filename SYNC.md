@@ -23,6 +23,13 @@
 
 ## 条目（最新在上）
 
+## 2026-12-14 · 模型目录周更（本地实现）
+
+- [x] Shared / Core / Gateway。新增 10 个文本或多模态文本型号、4 个 Nano Banana 3 生图渠道，移除 19 个已下线型号。静态目录共 993 条，985 条可选，退役记录 211 条。旧预设保留原 ID，新绑定和调用在请求发出前返回 `MODEL_UNAVAILABLE`、`requestState: "not_sent"` 和「原型号已不可用，请重新选择」。TokenDance 新预设默认图像型号为 `seedream-5.0-pro`，同步更新发现基线。
+- [x] Shared。4 个 OpenAI 别名于 2027-01-14 到期，建议同渠道 `gpt-6-luna`。补齐 4 个方舟型号的公开规格。两端目录、卡片来源和思考参数已生成。渠道执行验证使用拦截传输，未验证账户权限与真实推理。
+- [x] Core。Nano Banana 3 支持 1K、2K、4K、8K。Gemini 使用 v1beta，Runware 仅在自动比例发送 resolution，显式比例发送宽高。fal 精修独立走 edit，Replicate 使用官方模型路径且只开放 10 种固定比例和跟随原图。
+- [ ] Web / 小程序。校准目录与历史回放测试，核验开发方、规格、到期标记、旧预设及四个图像渠道的尺寸选项。完成两端测试、构建、小程序包体检查以及桌面和手机截图验收。
+
 ## 2026-12-11 · 套餐积分优化输入
 
 - [x] Shared / Gateway。登录后向 `POST /api/plus/optimize` 发送 JSON，并设置 `X-Workspace-Account` 为当前账号 ID。请求为 `{key, mode?, mainModel?, target, inputs, materialFiles?}`。操作编号 `key` 为 3–160 个英文字母、数字或 `._:-` 字符。模式可选 `fast | balanced | extreme`，默认 fast。省略 mainModel 时采用当前套餐该模式的文本型号。服务端从会籍确定套餐。

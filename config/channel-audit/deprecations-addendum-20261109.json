@@ -91,61 +91,6 @@
       "replacementDisplayName": null
     },
     {
-      "channel": "together",
-      "apiModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-      "stopDate": "2026-12-09",
-      "replacement": null,
-      "sourceUrl": "https://docs.together.ai/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "DeepSeek-V4-Pro-0813",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "together",
-      "apiModelId": "thinkingmachines/Inkling",
-      "stopDate": "2026-12-09",
-      "replacement": null,
-      "sourceUrl": "https://docs.together.ai/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Inkling",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "together",
-      "apiModelId": "openai/gpt-oss-120b",
-      "stopDate": "2026-12-09",
-      "replacement": null,
-      "sourceUrl": "https://docs.together.ai/docs/deprecations",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-OSS 120B",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "openai:gpt@5-mini",
-      "stopDate": "2026-12-11",
-      "replacement": "openai:gpt@5.4-mini",
-      "sourceUrl": "https://runware.ai/docs/changelog",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-5 Mini",
-      "replacementDisplayName": "GPT-5.4 Mini"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "openai:gpt@5-nano",
-      "stopDate": "2026-12-11",
-      "replacement": "openai:gpt@5.4-nano",
-      "sourceUrl": "https://runware.ai/docs/changelog",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-5 Nano",
-      "replacementDisplayName": "GPT-5.4 Nano"
-    },
-    {
       "channel": "anthropic",
       "apiModelId": "claude-opus-4-5-20251101",
       "stopDate": "2027-01-22",
@@ -686,94 +631,6 @@
     },
     {
       "channel": "openai",
-      "apiModelId": "gpt-5",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-5 · 2025-08-07",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-2025-08-07",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-5-2025-08-07",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-pro",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-5-pro · 2025-10-06",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-pro-2025-10-06",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GPT-5-pro-2025-10-06",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "o3 · 2025-04-16",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3-2025-04-16",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "o3-2025-04-16",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3-pro",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "o3-pro · 2025-06-10",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3-pro-2025-06-10",
-      "stopDate": "2026-12-11",
-      "replacement": "gpt-6.2-sol",
-      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "o3-pro-2025-06-10",
-      "replacementDisplayName": "GPT-6.2 Sol"
-    },
-    {
-      "channel": "openai",
       "apiModelId": "gpt-5.1",
       "stopDate": "2027-04-01",
       "replacement": "gpt-6.2-sol",
@@ -804,6 +661,50 @@
       "inTuyanCatalog": true,
       "displayName": "GPT-5.3-codex",
       "replacementDisplayName": "GPT-6.2 Sol"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-4o",
+      "stopDate": "2027-01-14",
+      "replacement": "gpt-6-luna",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "GPT-4o · 2024-08-06",
+      "replacementDisplayName": "GPT-6 Luna"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-4o-mini",
+      "stopDate": "2027-01-14",
+      "replacement": "gpt-6-luna",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "GPT-4o-mini · 2024-07-18",
+      "replacementDisplayName": "GPT-6 Luna"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-4.1",
+      "stopDate": "2027-01-14",
+      "replacement": "gpt-6-luna",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "GPT-4.1 · 2025-04-14",
+      "replacementDisplayName": "GPT-6 Luna"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-4.1-mini",
+      "stopDate": "2027-01-14",
+      "replacement": "gpt-6-luna",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "GPT-4.1 Mini · 2025-04-14",
+      "replacementDisplayName": "GPT-6 Luna"
     }
   ],
   "alreadyRetiredOnOfficialPage": [

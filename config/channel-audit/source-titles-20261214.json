@@ -1,0 +1,84 @@
+{
+  "captures": [
+    {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra.md",
+      "checkedAt": "2026-12-14T09:38:49+08:00",
+      "httpStatus": 200,
+      "sha256": "7589e60720ede6414e2bd41992c65ad3dcaffd1eb187bd08d5818e5c9ae832eb",
+      "aliases": [
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      ],
+      "displayTitle": "GPT-6.3 Astra"
+    },
+    {
+      "url": "https://aistudio.google.com/docs/models/gemini-nano-banana-3.md",
+      "checkedAt": "2026-12-14T09:38:49+08:00",
+      "httpStatus": 200,
+      "sha256": "f047c5eed13aaeebdd3feae18397fe22075abe0080886900a1a3d844bfe4865f",
+      "aliases": [
+        "https://aistudio.google.com/docs/models/gemini-nano-banana-3"
+      ],
+      "displayTitle": "Gemini Nano Banana 3"
+    },
+    {
+      "url": "https://runware.ai/docs/models/google-gemini-nano-banana-3.md",
+      "checkedAt": "2026-12-14T09:38:50+08:00",
+      "httpStatus": 200,
+      "sha256": "a57daf85a0d1890bb71a0ac26545512b38e639664787c222ef40234d0f2c7195",
+      "aliases": [
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3"
+      ],
+      "displayTitle": "Gemini Nano Banana 3"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3&expand=openapi-3.0",
+      "checkedAt": "2026-12-14T09:38:50+08:00",
+      "httpStatus": 200,
+      "sha256": "16f405ae34b0423ace759d56854ae32a2b7a64fa8da16d4daf32e06a52914343",
+      "aliases": [
+        "https://fal.ai/models/google/nano-banana-3/api"
+      ],
+      "displayTitle": "Nano Banana 3 API 文档"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit&expand=openapi-3.0",
+      "checkedAt": "2026-12-14T09:38:50+08:00",
+      "httpStatus": 200,
+      "sha256": "750911d8cf0cae1f338a04fb99bdca0631fd60e7603b8274e49247dabbbf7c5e",
+      "aliases": [
+        "https://fal.ai/models/google/nano-banana-3/edit/api"
+      ],
+      "displayTitle": "Nano Banana 3 Edit API 文档"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital.md",
+      "checkedAt": "2026-12-14T09:38:50+08:00",
+      "httpStatus": 200,
+      "sha256": "181c131a918bc03b8febaac2eb41a06e4596c1dd24e75d69753d63e9978ad456",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital"
+      ],
+      "displayTitle": "Ling 3.2 Air"
+    },
+    {
+      "url": "https://replicate.com/google/nano-banana-3",
+      "checkedAt": "2026-12-14T09:38:51+08:00",
+      "httpStatus": 200,
+      "sha256": "820a35dc178140784466730f35d33b50ccc797fe8fd20ece498ddba3a182d422",
+      "aliases": [
+        "https://replicate.com/google/nano-banana-3"
+      ],
+      "displayTitle": "Nano Banana 3"
+    },
+    {
+      "url": "https://runware.ai/docs/models/openai-gpt-6-3-astra.md",
+      "checkedAt": "2026-12-14T09:41:40+08:00",
+      "httpStatus": 200,
+      "sha256": "5be011b9bd282c9c86a8be5c1230845c97f9e195237a4af09d170a6fc54e5b88",
+      "aliases": [
+        "https://runware.ai/docs/models/openai-gpt-6-3-astra"
+      ],
+      "displayTitle": "GPT-6.3 Astra"
+    }
+  ]
+}

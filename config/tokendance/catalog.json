@@ -2237,37 +2237,6 @@
       "vendorId": "bytedance"
     },
     {
-      "id": "seedream-5.0-lite",
-      "name": "ByteDance Seed: Seedream 5.0 lite",
-      "created": 1774502790,
-      "description": "Seedream-5.0-lite 是字节跳动最新推出的图像生成模型。它首次集成了在线检索能力，能够引入实时网页信息，从而提升生成图像的时效性。同时，模型整体智能水平进一步升级，能够更加精准地理解复杂指令和视觉内容。此外，模型在世界知识广度、参考元素的一致性，以及各类专业场景下的生成质量方面也全面增强，更好地满足企业级视觉创作的需求。",
-      "context_length": 0,
-      "supported_protocols": [
-        "ark:image-generations",
-        "openai:image-generations"
-      ],
-      "inputModalities": [
-        "text",
-        "image"
-      ],
-      "outputModalities": [
-        "image"
-      ],
-      "roles": [
-        "image",
-        "refine"
-      ],
-      "excludedReason": "",
-      "conflicts": [],
-      "sourceUrl": "https://tokendance.space/models/seedream-5.0-lite",
-      "reviewedAt": "2026-09-09",
-      "verification": "catalog",
-      "selectedProtocol": "ark:image-generations",
-      "vendorId": "bytedance",
-      "lifecycle": "stable",
-      "lifecycleSourceUrl": "https://tokendance.space/models/seedream-5.0-lite"
-    },
-    {
       "id": "seedream-5.0-pro",
       "name": "ByteDance Seed: Seedream 5.0 Pro",
       "created": 1783519221,

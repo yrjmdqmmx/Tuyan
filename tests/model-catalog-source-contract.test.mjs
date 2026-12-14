@@ -27,7 +27,7 @@ const officialContracts = JSON.parse(fs.readFileSync(path.join(root, 'config/cha
 const refreshContracts = { ...JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/frontier-refresh-contracts.json'), 'utf8')), ...JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/v381-contracts.json'), 'utf8')) }
 const officialAudits = Object.fromEntries(['xai', 'sensenova', 'stepfun', 'qianfan', 'iflytek', 'longcat'].map(provider => [provider, JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/v24/${provider}.json`), 'utf8'))]))
 
-const laterContracts = Object.assign({}, ...['20261009','20261016','20261019','20261026','20261109','20261130','20261207','20261208'].map(date =>
+const laterContracts = Object.assign({}, ...['20261009','20261016','20261019','20261026','20261109','20261130','20261207','20261208','20261214'].map(date =>
   JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/catalog-${date}-contracts.json`), 'utf8'))))
 
 function assertLaterAddition(provider, model) {
@@ -194,7 +194,13 @@ test('regional, realtime, edit-only and reference-count boundaries remain channe
 test('September refresh keeps all previous provider defaults and exact retired identities', () => {
   const review = JSON.parse(fs.readFileSync(path.join(root, 'config/model-catalog-review-20260921.json'), 'utf8'))
   const historical = catalogBeforeNovember24(STATIC_MODEL_REGISTRY)
-  for (const [provider, defaults] of Object.entries(review.baselineDefaults)) assert.deepEqual(STATIC_MODEL_REGISTRY[provider].defaults, defaults, provider)
+  for (const [provider, defaults] of Object.entries(review.baselineDefaults)) {
+    if (provider === 'tokendance') {
+      assert.equal(defaults.image, 'seedream-5.0-lite')
+      assert.equal(removed['tokendance/' + defaults.image].replacementApiId, 'seedream-5.0-pro')
+      assert.deepEqual(STATIC_MODEL_REGISTRY[provider].defaults, {...defaults, image:'seedream-5.0-pro'})
+    } else assert.deepEqual(STATIC_MODEL_REGISTRY[provider].defaults, defaults, provider)
+  }
   assert.equal(review.added.length, 20)
   assert.equal(review.retired.length, 6)
   for (const item of review.retired) {

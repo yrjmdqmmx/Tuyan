@@ -873,6 +873,462 @@
       "note": "已核对方舟公开模型目录，账号权限待验证。",
       "suppressFallback": [],
       "verifiedAt": "2026-12-09"
+    },
+    "openai/gpt-6.3-astra": {
+      "inputModalities": [
+        "text",
+        "image",
+        "audio"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1050000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+        "outputModalities": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+        "totalContextTokens": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+        "maxOutputTokens": "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      },
+      "sourceUrls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "runware/openai:gpt@6.3-astra": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1050000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/openai-gpt-6-3-astra",
+        "outputModalities": "https://runware.ai/docs/models/openai-gpt-6-3-astra",
+        "totalContextTokens": "https://runware.ai/docs/models/openai-gpt-6-3-astra",
+        "maxOutputTokens": "https://runware.ai/docs/models/openai-gpt-6-3-astra"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/openai-gpt-6-3-astra"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "bailian/antdigital/ling-3.2-air": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "tokenhub/deepseek-v4.1-flash-economy": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "iflytek/xopdeepseek41flash1017": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-14"
+    },
+    "iflytek/xopglm54": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-14"
+    },
+    "iflytek/xopminimaxm4": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-14"
+    },
+    "iflytek/xopkimik31pro": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-14"
+    },
+    "together/thinkingmachines/Inkling-2-Small": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "outputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "totalContextTokens": "https://docs.together.ai/docs/serverless/models.md",
+        "maxOutputTokens": "https://docs.together.ai/docs/serverless/models.md"
+      },
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-14"
+    },
+    "together/deepseek-ai/DeepSeek-V4.1-Flash-1017-spot": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "outputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "totalContextTokens": "https://docs.together.ai/docs/serverless/models.md",
+        "maxOutputTokens": "https://docs.together.ai/docs/serverless/models.md"
+      },
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-14"
+    },
+    "gemini/gemini-nano-banana-3": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "image",
+        "text"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": 65536,
+      "fieldSources": {
+        "inputModalities": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
+        "outputModalities": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
+        "totalContextTokens": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
+        "maxOutputTokens": "https://aistudio.google.com/docs/models/gemini-nano-banana-3"
+      },
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-nano-banana-3"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "runware/google:gemini-nano-banana@3": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+        "outputModalities": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+        "totalContextTokens": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+        "maxOutputTokens": "https://runware.ai/docs/models/google-gemini-nano-banana-3"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "fal/google/nano-banana-3": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
+      "outputModalities": [
+        "image",
+        "text"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/google/nano-banana-3/api",
+        "outputModalities": "https://fal.ai/models/google/nano-banana-3/api",
+        "totalContextTokens": "https://fal.ai/models/google/nano-banana-3/api",
+        "maxOutputTokens": "https://fal.ai/models/google/nano-banana-3/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/google/nano-banana-3/api"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "replicate/google/nano-banana-3": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://replicate.com/google/nano-banana-3",
+        "outputModalities": "https://replicate.com/google/nano-banana-3",
+        "totalContextTokens": "https://replicate.com/google/nano-banana-3",
+        "maxOutputTokens": "https://replicate.com/google/nano-banana-3"
+      },
+      "sourceUrls": [
+        "https://replicate.com/google/nano-banana-3"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "ark/doubao-seed-evolving": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "ark/deepseek-v4-1-flash-261017": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "ark/deepseek-v4-1-flash-economy-261017": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
+    },
+    "ark/deepseek-v4-1-flash-260910": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-14"
     }
   },
   "fireworksServerless": {
@@ -1178,15 +1634,6 @@
     "tokendance/seed-evolving": [
       {
         "url": "https://tokendance.space/models/seed-evolving",
-        "scope": "channel",
-        "kind": "model-page",
-        "checkedAt": "2026-11-09",
-        "evidence": ".audit-input/r12/tokendance-all-rendered.json"
-      }
-    ],
-    "tokendance/seedream-5.0-lite": [
-      {
-        "url": "https://tokendance.space/models/seedream-5.0-lite",
         "scope": "channel",
         "kind": "model-page",
         "checkedAt": "2026-11-09",
@@ -2092,16 +2539,12 @@
     "bailian/wanx2.0-t2i-turbo": "https://help.aliyun.com/zh/model-studio/model-depreciation",
     "bailian/wanx2.1-t2i-plus": "https://help.aliyun.com/zh/model-studio/model-depreciation",
     "bailian/wanx2.1-t2i-turbo": "https://help.aliyun.com/zh/model-studio/model-depreciation",
-    "openai/gpt-5": "https://developers.openai.com/api/docs/deprecations",
-    "openai/gpt-5-2025-08-07": "https://developers.openai.com/api/docs/deprecations",
-    "openai/gpt-5-pro": "https://developers.openai.com/api/docs/deprecations",
-    "openai/gpt-5-pro-2025-10-06": "https://developers.openai.com/api/docs/deprecations",
-    "openai/o3": "https://developers.openai.com/api/docs/deprecations",
-    "openai/o3-2025-04-16": "https://developers.openai.com/api/docs/deprecations",
-    "openai/o3-pro": "https://developers.openai.com/api/docs/deprecations",
-    "openai/o3-pro-2025-06-10": "https://developers.openai.com/api/docs/deprecations",
     "openai/gpt-5.1": "https://developers.openai.com/api/docs/deprecations",
     "openai/gpt-5.1-2025-11-13": "https://developers.openai.com/api/docs/deprecations",
-    "openai/gpt-5.3-codex": "https://developers.openai.com/api/docs/deprecations"
+    "openai/gpt-5.3-codex": "https://developers.openai.com/api/docs/deprecations",
+    "openai/gpt-4o": "https://developers.openai.com/api/docs/deprecations",
+    "openai/gpt-4o-mini": "https://developers.openai.com/api/docs/deprecations",
+    "openai/gpt-4.1": "https://developers.openai.com/api/docs/deprecations",
+    "openai/gpt-4.1-mini": "https://developers.openai.com/api/docs/deprecations"
   }
 }
