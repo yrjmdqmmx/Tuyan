@@ -26,7 +26,8 @@ export async function prepareJobArchive(job, options = {}) {
   let includedCount = 0;
 
   zip.file('metadata.json', JSON.stringify(job, null, 2));
-  for (const item of collectJobImages(job)) {
+  const images = collectJobImages(job);
+  for (const item of images) {
     try {
       const blob = await fetchBlob(resolveUrl(item.url));
       zip.file(item.filename, blob);
@@ -37,6 +38,7 @@ export async function prepareJobArchive(job, options = {}) {
         reason: error instanceof Error ? error.message : String(error),
       });
     }
+    options.onProgress?.(includedCount + failures.length, images.length);
   }
 
   if (failures.length) {

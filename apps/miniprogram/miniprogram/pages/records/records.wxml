@@ -33,6 +33,7 @@
           <view class="job-record-time">{{item.created_text}}</view>
         </view>
         <view class="job-record-title">{{item.caption || '未记录图注'}}</view>
+        <view class="section-note" wx:if="{{item.journal_name}}">期刊 · {{item.journal_name}}<text> · 完整检查与导出请前往网页端</text></view>
         <view class="job-record-meta">
           <view><text>任务来源</text><text>{{item.client_platform_text}}</text></view>
           <view><text>类别</text><text>{{item.infographic_category}}</text></view>

@@ -1,5 +1,5 @@
 import { newTask, newDraft } from './workspace-defaults.mjs';
-import { cleanWorkspace } from './workspace-sync.mjs';
+import { cleanWorkspaceJournalSelection, withTaskJournal } from './workspace-sync.mjs';
 const done = new Set(['completed','succeeded','failed','cancelled','canceled']);
 const key = job => `history-${job.source}-${job.id}`;
 const status = job => !done.has(job.status) ? 'running' : ['failed','cancelled','canceled'].includes(job.status) ? 'failed' : 'succeeded';
@@ -11,7 +11,13 @@ export function historyDraft(job) {
   d.settings={simple:structuredClone(settings),advanced:structuredClone(settings)};
   // Unknown historical journal snapshots remain untouched in the source record;
   // only compatible selections become editable defaults.
-  if(job.journalSelection){try{const t=newTask('validation');t.branches.png.draft=d;d.settings[d.mode].journalSelection=job.journalSelection;cleanWorkspace({schema:1,selectedTaskId:t.id,tasks:[t]});}catch{delete d.settings[d.mode].journalSelection;}}
+  if (job.journalSelection !== undefined) {
+    try {
+      const selection = cleanWorkspaceJournalSelection(job.journalSelection);
+      d.settings.simple.journalSelection = selection;
+      d.settings.advanced.journalSelection = structuredClone(selection);
+    } catch { /* Leave incompatible metadata in the original record. */ }
+  }
   return d;
 }
 export function mergeAccountHistory(state, jobs) {
@@ -33,7 +39,12 @@ export function mergeAccountHistory(state, jobs) {
     let run=task.runs.find(r=>r.id===runId), fresh=!run;
     if(fresh){const input=historyDraft(job);run={id:runId,path:job.format,kind:job.kind,status:status(job),accepted:true,groupId:runId,candidateId:null,parentId:null,input,draftRevision:0,navRevision:0,stage:'',createdAt:job.createdAt,
       history:{source:job.source,jobId:job.id,sourceTaskId:job.sourceTaskId,status:job.status,models:job.models,ratio:job.ratio,candidates:job.candidates,reviews:job.reviews,originalCount:job.originalCount}};
-      task.runs.push(run);if(task.runs.length===1)task.branches[job.format].draft=structuredClone(input);changed=true;
+      task.runs.push(run);
+      if (task.runs.length === 1) {
+        task.branches[job.format].draft = structuredClone(input);
+        Object.assign(task,withTaskJournal(task));
+      }
+      changed=true;
     }
     if(fresh || run.status==='running'){
       run.status=status(job);run.history.status=job.status;run.stage=run.status==='running'?(job.status==='awaiting_provider'?'历史任务已暂停，可在执行详情继续原任务':'历史任务仍在服务器执行，正在同步状态'):run.status==='failed'?'历史执行未完成':'已恢复服务器历史结果';

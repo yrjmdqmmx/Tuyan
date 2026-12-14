@@ -13,11 +13,13 @@ export default function WorkspaceSearch({ tasks, searchStateRef, capabilities, r
   function onArchived(value) { searchStateRef.current.archived = value; setArchived(value); }
   const destinations = searchDestinations(query, capabilities);
   const matches = searchTasks(taskIndex, query, archived);
+  const exactJournal = destinations.find(entry => entry.target.journalId);
   const groups = [
+    ...(exactJournal ? [['期刊规则', [exactJournal]]] : []),
     ['任务', matches.filter(entry => entry.group === '任务')],
     ['草稿', matches.filter(entry => entry.group === '草稿')],
     ['功能', destinations.filter(entry => entry.group === '功能')],
-    ['工具', destinations.filter(entry => entry.group === '工具')],
+    ['工具', destinations.filter(entry => entry.group === '工具' && entry !== exactJournal)],
   ];
   const count = groups.reduce((sum, [,entries]) => sum + entries.length, 0);
   return <WorkspaceDialog title="搜索" className="tw-global-search" returnFocusRef={returnFocusRef} onClose={onClose}>

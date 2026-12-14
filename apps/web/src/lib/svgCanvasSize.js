@@ -2,14 +2,17 @@
 // functions: the editor measures rendered bounds and passes boxes in.
 import {SVG_NS} from './svgDocument.js';
 
-/** Nature figure widths per its research figure guide (89 mm / 183 mm). */
-export const CANVAS_PRESETS=Object.freeze([
-  {id:'nature-single',label:'Nature 单栏 89 mm',widthMm:89},
-  {id:'nature-double',label:'Nature 双栏 183 mm',widthMm:183},
-  {id:'16:9',label:'16:9',ratio:16/9},
-  {id:'4:3',label:'4:3',ratio:4/3},
-  {id:'1:1',label:'1:1',ratio:1},
-]);
+import { validWidth, widthOptions, widthLabel, WIDTH_ERROR } from './publicationWidths.js';
+
+export function canvasPresets(specs) {
+  return [
+    ...widthOptions(specs).map(p => ({id: `width-${p.widthMm}`, label: widthLabel(p), widthMm: p.widthMm})),
+    {id:'16:9',label:'16:9',ratio:16/9},
+    {id:'4:3',label:'4:3',ratio:4/3},
+    {id:'1:1',label:'1:1',ratio:1},
+  ];
+}
+export const CANVAS_PRESETS = Object.freeze(canvasPresets());
 const fail=message=>{throw new Error(message);};
 const r=(v,d=3)=>Number(Number(v).toFixed(d));
 export function readViewBox(root) {
@@ -47,7 +50,7 @@ export function fitToContent(bounds,padding=0) {
 }
 /** Physical print width; the height follows the viewBox aspect. */
 export function setPhysicalWidth(root,widthMm) {
-  if(!(widthMm>0&&widthMm<=2000))fail('物理宽度无效。');
+  if(!validWidth(widthMm))fail(WIDTH_ERROR);
   const [,,w,h]=readViewBox(root);
   root.setAttribute('width',`${r(widthMm,2)}mm`);root.setAttribute('height',`${r(widthMm*h/w,2)}mm`);
 }

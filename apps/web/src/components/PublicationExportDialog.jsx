@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, FileDown, LoaderCircle } from 'lucide-react';
 import { exportFigureRequest } from '@paperbanana/api/figure-export';
+import { journalStageLabels } from '@paperbanana/api/journal-constants';
+import { journalName } from '../lib/journalNames.js';
+import { validWidth } from '../lib/publicationWidths.js';
+import { rasterFormat, recommendedDpi, recommendedFormat } from '../lib/publicationOptions.js';
+import PublicationWidthField, { usePublicationSpecs } from './PublicationWidthField.jsx';
+import JournalCheckReport from './JournalCheckReport.jsx';
+import JournalSpecs from './JournalSpecs.jsx';
 import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import InfoTip from './InfoTip.jsx';
@@ -16,71 +23,108 @@ export const EXPORT_FORMATS = Object.freeze([
   { id: 'png', label: 'PNG', note: '高清' },
   { id: 'svg', label: 'SVG', note: '分层' },
 ]);
-const WIDTHS = [['85', '单栏 85 mm'], ['175', '双栏 175 mm'], ['custom', '自定义']];
 
-/** The exportFigure payload for the chosen options (Phase 1B contract). */
-export function exportPayload({ format, width, customWidth, dpi, background, slideLayout }) {
+export function exportPayload({ format, width, customWidth, dpi, background, slideLayout, journalSelection, preserveNativePixels }) {
   const widthMm = width === 'custom' ? Number(customWidth) : Number(width);
   return {
     format, widthMm,
-    ...(['png', 'tiff'].includes(format) ? { dpi: Number(dpi) } : {}),
-    ...(format === 'png' ? { background } : {}),
-    ...(format === 'pptx' ? { slideLayout } : {}),
+    ...(journalSelection && { journalSelection: { ...journalSelection, widthMm } }),
+    ...(rasterFormat(format) && (preserveNativePixels ? { preserveNativePixels: true } : { dpi: Number(dpi) })),
+    ...(format === 'png' && { background }),
+    ...(format === 'pptx' && { slideLayout }),
   };
 }
 
-/** Width menu value and custom field for a preset width (10–500 mm), else the 85 mm default. */
 export function widthChoice(widthMm) {
   const mm = Number(widthMm);
-  if (!(mm >= 10 && mm <= 500)) return ['85', '120'];
+  if (!validWidth(mm)) return ['85', '120'];
   return [85, 175].includes(mm) ? [String(mm), '120'] : ['custom', String(mm)];
 }
 
-/**
- * Publication export of a saved result version or of the canvas as a layered
- * document. Loaded only when opened; downloads the returned file directly.
- * `initialFormat` / `initialWidthMm` preselect a format handed over by preflight.
- */
-export default function PublicationExportDialog({ target, subject, base, userId, onClose, initialFormat, initialWidthMm, request = exportFigureRequest, download = downloadBase64File }) {
-  const [initialWidth] = useState(() => widthChoice(initialWidthMm));
-  const [format, setFormat] = useState(EXPORT_FORMATS.some(item => item.id === initialFormat) ? initialFormat : 'pdf'), [width, setWidth] = useState(initialWidth[0]), [customWidth, setCustomWidth] = useState(initialWidth[1]);
-  const [dpi, setDpi] = useState('300'), [background, setBackground] = useState('white'), [slideLayout, setSlideLayout] = useState('fit');
+function PixelFacts({ facts }) {
+  const native = facts.nativeWidth != null && facts.nativeHeight != null;
+  return <div className="tw-pixel-facts">
+    <span>{native ? `原图 ${facts.nativeWidth} × ${facts.nativeHeight} px → ` : ''}导出 {facts.exportedWidth} × {facts.exportedHeight} px</span>
+    <span>有效分辨率 {Number(facts.effectiveDpi).toFixed(1)} ppi</span>
+    {native && <strong data-resampled={facts.resampled}>{facts.resampled ? '已重采样，放大不会增加原图细节。' : '保留原像素尺寸'}</strong>}
+  </div>;
+}
+
+export default function PublicationExportDialog({
+  target, subject, base, userId, defaults, journalSelection = defaults?.journalSelection, onClose, onBack,
+  initialFormat, initialWidthMm, initialDpi, preserveNativePixels, checkMode = 'stage',
+  request = exportFigureRequest, download = downloadBase64File,
+}) {
+  const png = target.version?.format === 'png' && !target.layeredDocument;
+  const [width, setWidth] = useState(() => initialWidthMm ?? defaults?.widthMm ?? journalSelection?.widthMm ?? 85);
+  const [chosen, setChosen] = useState(() => EXPORT_FORMATS.some(item => item.id === initialFormat) ? initialFormat : null);
+  const [density, setDensity] = useState(() => [300, 600].includes(Number(initialDpi)) ? Number(initialDpi) : null);
+  const [background, setBackground] = useState('white'), [slideLayout, setSlideLayout] = useState('fit');
+  const [keepOriginal, setKeepOriginal] = useState(preserveNativePixels ?? !!journalSelection);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [result, setResult] = useState(null);
   const controller = useRef(null);
-  useEffect(() => () => controller.current?.abort(), []);
-  const custom = Number(customWidth), widthInvalid = width === 'custom' && !(custom >= 10 && custom <= 500);
+  const scope = usePublicationSpecs(journalSelection, undefined, checkMode);
+  const recommended = recommendedFormat(scope.specs?.effective, png);
+  const format = chosen || recommended || 'pdf';
+  const options = usePublicationSpecs(journalSelection, format, checkMode);
+  const specs = options.specs?.effective, specError = scope.error || options.error;
+  const dpiHint = recommendedDpi(specs?.dpi), dpi = density || dpiHint || 300;
+  const native = png && rasterFormat(format) && keepOriginal;
+  const ready = !busy && validWidth(width) && !scope.loading && !options.loading && !specError;
   const label = EXPORT_FORMATS.find(item => item.id === format).label;
+  const formats = scope.specs?.effective.acceptedFormats || [];
+  const unsupported = formats.length && !formats.includes('*') && !formats.includes(format);
+  useEffect(() => () => controller.current?.abort(), []);
+  function pick(value, setter) { setter(value); setResult(null); setError(''); }
+  function close() { controller.current?.abort(); onClose(); }
   async function run() {
-    if (busy || widthInvalid) return;
-    controller.current?.abort();
+    if (!ready || controller.current) return;
     const abort = controller.current = new AbortController();
     setBusy(true); setError(''); setResult(null);
     try {
-      const source = target.layeredDocument ? { source: { kind: 'layered', layeredDocument: target.layeredDocument } }
+      const source = target.layeredDocument ? exportSource({ layeredDocument: target.layeredDocument })
         : exportSource(await versionReference(target.version, { run: target.run, base, userId }));
-      const response = await request(base, { ...source, ...exportPayload({ format, width, customWidth, dpi, background, slideLayout }) }, { signal: abort.signal, accountId: userId });
+      if (abort.signal.aborted) return;
+      const payload = exportPayload({ format, width, dpi, background, slideLayout, journalSelection, preserveNativePixels: native });
+      const response = await request(base, { ...source, ...payload }, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       download(response.file);
-      setResult({ filename: response.file.filename, widthMm: response.widthMm, heightMm: response.heightMm, degradations: response.degradations || [] });
-    } catch (e) { if (!abort.signal.aborted) setError(e.status === 401 || e.status === 403 ? '请先登录后再导出。' : e.status === 429 ? '导出服务繁忙，请稍后再试。' : e.message || '导出失败，原图保持不变。'); }
-    finally { if (controller.current === abort) { controller.current = null; setBusy(false); } }
+      const { widthMm, heightMm, pixelFacts, journalReport, degradations = [] } = response;
+      setResult({ filename: response.file.filename, widthMm, heightMm, pixelFacts, journalReport,
+        degradations: [...new Set([...degradations, ...(journalReport?.conversions || [])])] });
+    } catch (e) {
+      if (!abort.signal.aborted) setError(e.status === 401 || e.status === 403 ? '请先登录后再导出。' : e.status === 429 ? '导出服务繁忙，请稍后再试。' : e.message || '导出失败，原图保持不变。');
+    } finally {
+      if (controller.current === abort) { controller.current = null; setBusy(false); }
+    }
   }
-  const pick = (value, setter) => { setter(value); setResult(null); setError(''); };
-  return <WorkspaceDialog title="出版级导出" className="tw-figure-dialog" onClose={() => { controller.current?.abort(); onClose(); }}>
-    {subject && <p className="tw-figure-subject">{subject}</p>}
-    <div className="tw-format-grid" role="group" aria-label="导出格式">
-      {EXPORT_FORMATS.map(item => <button type="button" key={item.id} aria-pressed={format === item.id} disabled={busy} onClick={() => pick(item.id, setFormat)}><strong>{item.label}</strong><small>{item.note}</small></button>)}
+  return <WorkspaceDialog title="出版级导出" className="tw-figure-dialog tw-publication-export" onClose={close}>
+    <div className="tw-export-head">
+      {onBack && <button type="button" disabled={busy} onClick={() => onBack(validWidth(width) ? { widthMm: Number(width) } : {})}>
+        <ArrowLeft size={15}/>返回预检</button>}
+      {journalSelection && <strong>{journalName(journalSelection.journalId)} · {journalStageLabels(journalSelection.journalId).stages[journalSelection.stage]}</strong>}
+      <InfoTip label="出版级导出说明">{subject && `${subject}。`}高度按原图比例推导。PDF 嵌入字体，TIFF 固定白底，EPS 透明度按白底处理。{journalSelection && 'PNG、TIFF 和 SVG 附当前投稿阶段的期刊检查报告。'}</InfoTip>
     </div>
+    <div className="tw-format-grid" role="group" aria-label="导出格式">
+      {EXPORT_FORMATS.map(item => <button type="button" key={item.id} aria-pressed={format === item.id} disabled={busy} onClick={() => pick(item.id, setChosen)}>
+        <strong>{item.label}{recommended === item.id && <small>推荐</small>}</strong><small>{item.note}</small>
+      </button>)}
+    </div>
+    {specs && <JournalSpecs specs={specs} rules={options.specs.rules} sourceStages={options.specs.sourceStages} stage={journalSelection?.stage} checkMode={checkMode} compact/>}
+    {!!unsupported && <p className="tw-export-caution">{label} 不在本次期刊规格列出的格式中。</p>}
     <div className="tw-figure-options">
-      <ControlField className="tw-setting-row" label={<>幅宽</>}>
-        <MenuSelect value={width} disabled={busy} onChange={e => pick(e.target.value, setWidth)}>{WIDTHS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</MenuSelect>
-      </ControlField>
-      {width === 'custom' && <ControlField className="tw-setting-row" label={<>自定义幅宽（mm）</>}>
-        <input type="number" min="10" max="500" step="1" value={customWidth} disabled={busy} aria-invalid={widthInvalid || undefined} onChange={e => pick(e.target.value, setCustomWidth)} />
-      </ControlField>}
-      {['png', 'tiff'].includes(format) && <ControlField className="tw-setting-row" label={<>DPI</>}>
-        <MenuSelect value={dpi} disabled={busy} onChange={e => pick(e.target.value, setDpi)}><option value="300">300</option><option value="600">600</option></MenuSelect>
-      </ControlField>}
+      <PublicationWidthField value={width} onChange={next => pick(next, setWidth)} specs={specs} disabled={busy}/>
+      {rasterFormat(format) && <>
+        {png && <ControlField className="tw-retain-pixels" label={<>保持原像素<small>仅写入排版密度，不放大重采样</small></>}>
+          <input type="checkbox" disabled={busy} checked={keepOriginal} onChange={e => pick(e.target.checked, setKeepOriginal)}/>
+        </ControlField>}
+        {!native && <ControlField className="tw-setting-row" label={<>DPI</>}>
+          <MenuSelect value={String(dpi)} disabled={busy} onChange={e => pick(Number(e.target.value), setDensity)}>
+            {[300, 600].map(n => <option key={n} value={String(n)}>{n}{specs?.dpi && dpiHint === n ? ' · 推荐' : ''}</option>)}
+          </MenuSelect>
+        </ControlField>}
+        {!native && specs?.dpi && !dpiHint && <p className="tw-export-caution">可选 DPI 未覆盖本次期刊要求，需另行核对。</p>}
+      </>}
       {format === 'png' && <ControlField className="tw-setting-row" label={<>背景</>}>
         <MenuSelect value={background} disabled={busy} onChange={e => pick(e.target.value, setBackground)}><option value="white">白色</option><option value="transparent">透明</option></MenuSelect>
       </ControlField>}
@@ -88,16 +132,17 @@ export default function PublicationExportDialog({ target, subject, base, userId,
         <MenuSelect value={slideLayout} disabled={busy} onChange={e => pick(e.target.value, setSlideLayout)}><option value="fit">适配图件</option><option value="16:9">16:9</option><option value="4:3">4:3</option></MenuSelect>
       </ControlField>}
     </div>
-    {widthInvalid && <p className="tw-figure-error" role="alert">幅宽需在 10–500 mm 之间。</p>}
+    {(specError || error) && <p className="tw-figure-error" role="alert">{specError || error}</p>}
     <div className="tw-figure-actions">
-      <InfoTip label="出版级导出说明">按所选幅宽排版，高度按原图比例推导。PDF 嵌入字体；TIFF 固定白底 8-bit LZW；EPS 透明度按白底处理。无法精确转换的部分会在导出后列出。</InfoTip>
-      <button type="button" className="tw-figure-primary" disabled={busy || widthInvalid} onClick={run}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true" /> : <FileDown size={16} aria-hidden="true" />}{busy ? '正在导出…' : `导出 ${label}`}</button>
+      <button type="button" className="tw-figure-primary" disabled={!ready} onClick={run}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true"/> : <FileDown size={16} aria-hidden="true"/>}{busy ? '正在导出…' : `导出 ${label}`}</button>
     </div>
-    {busy && <p className="tw-muted" role="status">正在生成 {label} 文件…</p>}
-    {error && <p className="tw-figure-error" role="alert">{error}</p>}
-    {result && <div className="tw-figure-result" role="status">
-      <p>已下载 {result.filename}{Number.isFinite(result.widthMm) && Number.isFinite(result.heightMm) ? ` · ${result.widthMm.toFixed(1)} × ${result.heightMm.toFixed(1)} mm` : ''}</p>
-      {result.degradations.length > 0 && <><h3>格式近似说明</h3><ul>{result.degradations.map(item => <li key={item}>{item}</li>)}</ul></>}
-    </div>}
+    {result && <>
+      <div className="tw-figure-result" role="status">
+        <p>已下载 {result.filename}{Number.isFinite(result.widthMm) && Number.isFinite(result.heightMm) ? ` · ${result.widthMm.toFixed(1)} × ${result.heightMm.toFixed(1)} mm` : ''}</p>
+        {result.pixelFacts && <PixelFacts facts={result.pixelFacts}/>}
+        {result.degradations.length > 0 && <><h3>转换说明</h3><ul>{result.degradations.map(item => <li key={item}>{item}</li>)}</ul></>}
+      </div>
+      {result.journalReport && <JournalCheckReport report={result.journalReport}/>}
+    </>}
   </WorkspaceDialog>;
 }

@@ -131,3 +131,26 @@ test('continuous PNG and SVG rounds use existing execution contracts and transmi
   assert.equal(s.tasks.length,1);assert.equal(s.tasks[0].branches[path].groups[0].candidates[0].versions.length,3);
  }}finally{globalThis.fetch=previous;}
 });
+
+test('project typography and the frozen selection reach createJob, even after a task-level journal change', async () => {
+  const { defaultJournalSelection } = await import('@paperbanana/api/journal-rules');
+  const { tasks: [task] } = setup('svg'), run = task.runs[0];
+  const frozen = { ...defaultJournalSelection('plos-one'), version: '2026-10-13.v1' };
+  task.journalSelection = defaultJournalSelection('nature');
+  run.input.settings.simple.journalSelection = frozen;
+  const project = { fontFamily: 'Arial', widthMm: 99, paletteId: 'viridis' };
+  const request = buildWorkspaceRequest({ task, run, models, project });
+  const fetch = globalThis.fetch;
+  let wire;
+  globalThis.fetch = async (_, options) => {
+    wire = JSON.parse(options.body);
+    return Response.json({ jobId: 'job', status: 'running' });
+  };
+  try {
+    await startWorkspaceRun({ base: 'https://example.test', userId: 'owner', task, run, request, models, simulation: true });
+    assert.equal(wire.projectFontFamily, 'Arial');
+    assert.deepEqual(wire.journalSelection, frozen);
+    run.input.settings.simple.journalSelection = null;
+    assert.equal(buildWorkspaceRequest({ task, run, models, project }).journalSelection, null);
+  } finally { globalThis.fetch = fetch; }
+});

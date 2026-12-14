@@ -128,7 +128,9 @@ async function compose(input) {
       else content=await safeSvg(l.svgContent,budget,'l'+i+'_')
       if(content.tag==='svg'&&!content.attrs.viewBox){const s=size(content);content.attrs.viewBox='0 0 '+s.w+' '+s.h}
     }
-    Object.assign(content.attrs,{width:l.width,height:l.height,preserveAspectRatio:'none'})
+    Object.assign(content.attrs,{width:l.width,height:l.height})
+    // A positioned raster is sized by the editor. Vector layers retain their own viewBox alignment.
+    if(l.kind==='raster')content.attrs.preserveAspectRatio='none'
     if(!l.visible)continue
     const transform='translate('+l.x+' '+l.y+')'+(l.rotation?' rotate('+l.rotation+' '+l.width/2+' '+l.height/2+')':'')
     children.push(node('g',{id:'tuyan-scope-l'+i+'_','data-tuyan-layer':l.semanticRole||'custom','data-layer-id':l.id,'data-layer-name':l.name,opacity:l.opacity,transform},[content]))

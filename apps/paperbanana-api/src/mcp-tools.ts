@@ -5,6 +5,8 @@ import { renderExtendedTopology } from './extended-topology.js'
 import { normalizeSvgLayers, svgElements } from './svg-semantic-layers.js'
 import { renderProgrammaticSvg } from './programmatic-svg.js'
 import { FigureExportError, exportInlineFigure } from './figure-export.js'
+import { resolveJournalPlotOptions } from './journal-plot-options.js'
+import { figureJournalSnapshot } from './figure-journal.js'
 import { preflightInlineFigure } from './figure-preflight.js'
 import type { PreflightFigureRequest, ExportFigureRequest } from '../../../packages/types/src/index.js'
 
@@ -60,7 +62,12 @@ async function plot(args: Record<string, any>, render: RenderPlot) {
     options = { ...data.options, ...args.options }
   if (['code', 'python', 'pythonCode', 'sourceCode', 'script'].some((key) => Object.hasOwn(options, key)))
     throw new FigureExportError('Plot options accept structured data only')
+  const { renderOptions, plotFontRange } = resolveJournalPlotOptions({
+    figureData: { options }, projectFontFamily: args.projectFontFamily,
+    journalProfile: figureJournalSnapshot({journalId:args.journalId, journalSelection:args.journalSelection})
+  })
   const code = buildDeterministicPlotCode({
+    plotFontRange,
     figureTypeId: args.figureTypeId,
     figureData: { ...data, options }
   })
@@ -70,9 +77,7 @@ async function plot(args: Record<string, any>, render: RenderPlot) {
     throw new FigureExportError('Invalid export formats')
   const result = await render(code, true, {
     export_formats: formats,
-    dpi: options.dpi,
-    width_mm: options.widthMm,
-    transparent: options.transparent
+    ...renderOptions
   })
   if (result.error) throw new FigureExportError('Plot worker could not render this figure', 502)
   const files: Record<string, string> = {}

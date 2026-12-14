@@ -17,7 +17,7 @@ export function PreviewLoading() {
 
 // Read-only preview for both saved PNG and SVG results. The actual SVG editor
 // owns its separate grid, selection handles and editing tools.
-export default function FigureViewport({ version, onFullscreen, fullscreen = false, onInteract, interactionKey = 'idle', previewLabel }) {
+export default function FigureViewport({ version, onFullscreen, fullscreen = false, onInteract, interactionKey = 'idle', requestedVision, previewLabel }) {
   const viewport = useRef(null), previous = useRef(null), interacted = useRef(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [natural, setNatural] = useState({ width: 0, height: 0 });
@@ -60,7 +60,7 @@ export default function FigureViewport({ version, onFullscreen, fullscreen = fal
     {vision && <Suspense fallback={null}><ColorblindPill vision={vision} onReset={() => setVision(null)} /></Suspense>}
     <div className="tw-view-tools" role="toolbar" aria-label="预览工具">
       <span className="tw-view-meta">{version.review}<span> · {version.origin}</span></span>
-      <Suspense fallback={null}><ColorblindPreviewControl vision={vision} onChange={setVision} disabled={!ready} /></Suspense>
+      <Suspense fallback={null}><ColorblindPreviewControl requestedVision={requestedVision} vision={vision} onChange={setVision} disabled={!ready} /></Suspense>
       <span className="tw-view-divider" aria-hidden="true" />
       <button type="button" aria-label="缩小预览" title="缩小" disabled={!ready || scale <= .05} onClick={() => changeZoom(scale / 1.25)}><Minus size={16} /></button>
       <button type="button" className="tw-zoom-value" aria-label="按原始大小查看（100%）" title="按原始大小查看（100%）" disabled={!ready} onClick={() => changeZoom(1)}>{ready ? `${Math.round(scale * 100)}%` : '—'}</button>

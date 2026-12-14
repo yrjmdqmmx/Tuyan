@@ -50,12 +50,13 @@ Residual risk and the full deploy checklist are documented in README.md.
 from __future__ import annotations
 
 import io
+import math
 import multiprocessing as mp
 import os
 import re
 import threading
 import time
-from typing import Any, Dict
+from typing import Any, Dict, Literal, get_args
 
 from result_protocol import MAX_ERROR, read_result, write_frame
 
@@ -76,6 +77,22 @@ CPU_LIMIT_S = 10
 FSIZE_LIMIT_BYTES = 16 * 1024 * 1024
 # Output DPI for the rendered PNG.
 RENDER_DPI = 200
+# Keep the HTTP and direct-call allowlists identical. Font files and fontconfig
+# expressions are never accepted from a request.
+FontFamily = Literal["Arial", "Helvetica", "Times New Roman", "Liberation Sans",
+                     "Liberation Serif", "Noto Sans", "DejaVu Sans", "Noto Sans CJK SC"]
+FONT_ALIASES = {"Arial": "Liberation Sans", "Helvetica": "Liberation Sans",
+                "Times New Roman": "Liberation Serif"}
+
+
+def _font_stack(family, installed):
+    preferred = FONT_ALIASES.get(family, family)
+    if preferred not in installed:
+        preferred = family  # Local installations may have the face but not its metric-compatible alias.
+    # Some distributions expose only the JP face from the Noto CJK collection.
+    candidates = [preferred, "Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"]
+    return [name for name in dict.fromkeys(candidates) if name and name in installed]
+
 
 # ---------------------------------------------------------------------------
 # SECRET-FREE CHILD ENVIRONMENT (boundary layer #1).
@@ -425,11 +442,16 @@ def _render(code_text: str, vector_output: bool, options=None):
     # The packaged Noto family keeps Chinese scientific labels readable.
     from matplotlib import font_manager
     from pathlib import Path
-    local_cjk = Path(__file__).resolve().parents[1] / "paperbanana-api/assets/svg-review/fonts/NotoSansCJKsc-Regular.otf"
-    if local_cjk.is_file():
-        font_manager.fontManager.addfont(str(local_cjk))
+    local_fonts = Path(__file__).resolve().parents[1] / "paperbanana-api/assets/svg-review/fonts"
+    for name in ("NotoSansCJKsc-Regular.otf", "NotoSans-Regular.ttf"):
+        if (local_fonts / name).is_file():
+            font_manager.fontManager.addfont(str(local_fonts / name))
     installed_families = {font.name for font in font_manager.fontManager.ttflist}
-    plt.rcParams["font.family"] = [family for family in ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"] if family in installed_families]
+    plt.rcParams["font.family"] = _font_stack(options.get("font_family"), installed_families)
+    if "min_font_pt" in options:
+        plt.rcParams["font.size"] = options["min_font_pt"]
+    if "min_line_width_pt" in options:
+        plt.rcParams["axes.linewidth"] = plt.rcParams["lines.linewidth"] = options["min_line_width_pt"]
     plt.rcParams["axes.unicode_minus"] = False
 
     code_clean = _extract_code(code_text)
@@ -453,14 +475,31 @@ def _render(code_text: str, vector_output: bool, options=None):
 
     buf = io.BytesIO()
     fig = plt.gcf()
+    # The plotting program may set its own theme after importing pyplot.
+    # Keep explicit larger marks and deliberately invisible lines intact.
+    if "min_font_pt" in options:
+        for label in fig.findobj(matplotlib.text.Text):
+            if label.get_fontsize() < options["min_font_pt"]:
+                label.set_fontsize(options["min_font_pt"])
+    if "min_line_width_pt" in options:
+        for line in fig.findobj(lambda item: isinstance(item, (matplotlib.lines.Line2D, matplotlib.spines.Spine))):
+            if 0 < line.get_linewidth() < options["min_line_width_pt"]:
+                line.set_linewidth(options["min_line_width_pt"])
     dpi = options.get("dpi", RENDER_DPI)
     width, height = options.get("width_mm"), options.get("height_mm")
     if width or height:
         w, h = fig.get_size_inches()
         fig.set_size_inches((width or height * w/h)/25.4, (height or width * h/w)/25.4)
     canvas_width, canvas_height = fig.get_size_inches()
-    if options and (any(n <= 0 or n * dpi > 8192 for n in (canvas_width, canvas_height))
-                    or canvas_width * canvas_height * dpi**2 > 24_000_000):
+    # Agg truncates fractional pixel widths. At 85 mm / 300 dpi that would
+    # produce 1003 px (299.72 ppi), below the requested publication minimum.
+    # Adjust the PNG renderer only. SVG/PDF retain the exact physical width.
+    png_dpi = dpi
+    if width and "dpi" in options:
+        pixels = math.ceil(canvas_width * dpi - 1e-8)
+        png_dpi = math.nextafter(pixels / canvas_width, math.inf)
+    if options and (any(n <= 0 or n * png_dpi > 8192 + 1e-8 for n in (canvas_width, canvas_height))
+                    or canvas_width * canvas_height * png_dpi**2 > 24_000_000 + 1e-6):
         raise ValueError("Requested physical canvas exceeds pixel limit")
     transparent = options.get("transparent", False)
     # Typed plots export both formats from this exact scene. Freeze layout
@@ -481,7 +520,7 @@ def _render(code_text: str, vector_output: bool, options=None):
         dpi = target / max(fig.get_size_inches())
         fig.savefig(buf, format="png", dpi=dpi, transparent=transparent)
     else:
-        fig.savefig(buf, format="png", bbox_inches=None if options else "tight", dpi=dpi, transparent=transparent)
+        fig.savefig(buf, format="png", bbox_inches=None if options else "tight", dpi=png_dpi, transparent=transparent)
     metadata = {"ok": True}
     svg_bytes = b""
     if vector_output:
@@ -561,7 +600,10 @@ def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_out
     formats = options.get("export_formats", [])
     if (not isinstance(formats, list) or len(formats) > 4 or any(f not in ("png","svg","pdf","eps") for f in formats)
             or len(formats) != len(set(formats))
-            or type(options.get("dpi", RENDER_DPI)) is not int or not 100 <= options.get("dpi", RENDER_DPI) <= 600
+            or type(options.get("dpi", RENDER_DPI)) is not int or not 100 <= options.get("dpi", RENDER_DPI) <= 1200
+            or ("font_family" in options and options["font_family"] not in get_args(FontFamily))
+            or any(type(options[k]) not in (float, int) or not lo <= options[k] <= hi
+                   for k, lo, hi in (("min_font_pt", 4, 36), ("min_line_width_pt", 0.1, 10)) if k in options)
             or type(options.get("transparent", False)) is not bool
             or any(type(options[k]) not in (float,int) or not 0 < options[k] <= 2000 for k in ("width_mm","height_mm") if k in options)):
         return {"ok": False, "error": "invalid render options"}

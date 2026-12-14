@@ -1,4 +1,5 @@
 // Versioned, credential-free persistence contract; not a model execution API.
+import {normalizePublicationPaletteId} from './publication-palettes.mjs';
 export const WORKSPACE_SYNC_VERSION = 1;
 export const MAX_WORKSPACE_BYTES = 2_000_000;
 export const MAX_RESULT_BYTES = 10_000_000;
@@ -12,7 +13,7 @@ const bool = v => typeof v === 'boolean' ? v : fail();
 const choice = (v, values) => values.includes(v) ? v : fail();
 const list = (v, max, f) => Array.isArray(v) && v.length <= max ? v.map(f) : fail();
 const unique = values => new Set(values).size === values.length || fail();
-function journal(j) {
+export function cleanWorkspaceJournalSelection(j) {
   if (j == null) return null;
   obj(j);
   if (!Number.isFinite(j.widthMm) || j.widthMm < 10 || j.widthMm > 1000) fail();
@@ -42,7 +43,7 @@ function settings(s) {
     ...(s.refineStructured ? {refineStructured:Object.fromEntries(['object','attributes','relationship','preserve'].map(key=>[key,str(s.refineStructured[key]||'',500)]))}:{}),
     ...(s.referencePreferences ? {referencePreferences:{discipline:str(s.referencePreferences.discipline||'',200),layout:choice(s.referencePreferences.layout||'',['','grid','horizontal','vertical','radial']),density:choice(s.referencePreferences.density||'',['','low','medium','high'])}} : {}),
     ...(s.manualReferenceIds ? {manualReferenceIds:list(s.manualReferenceIds,10,v=>str(v,120))} : {}),
-    ...(s.figureTypeId ? { figureTypeId: id(s.figureTypeId) } : {}), ...(Object.hasOwn(s, 'journalSelection') ? { journalSelection: journal(s.journalSelection) } : {}),
+    ...(s.figureTypeId ? { figureTypeId: id(s.figureTypeId) } : {}), ...(Object.hasOwn(s, 'journalSelection') ? { journalSelection: cleanWorkspaceJournalSelection(s.journalSelection) } : {}),
     ...(s.pipelineMode ? { pipelineMode: choice(s.pipelineMode, ['planner_critic','full']) } : {}), ...(s.retrievalSetting ? { retrievalSetting: choice(s.retrievalSetting, ['auto','none','random','manual']) } : {}), ...(s.imageSize ? { imageSize: str(s.imageSize, 40) } : {}) };
 }
 export function materialReference(a) {
@@ -69,9 +70,57 @@ function branch(b) {
   return { draft: draft(b.draft), refinements, targetId: optionalId(b.targetId), lastTargetId: optionalId(b.lastTargetId), groupId: optionalId(b.groupId), candidateId: optionalId(b.candidateId), versionId: optionalId(b.versionId), unreadVersionId: optionalId(b.unreadVersionId), navRevision: num(b.navRevision),
     groups: list(b.groups, 500, g => ({ id: id(g.id), number: num(g.number, 500), runId: id(g.runId), expected: num(g.expected, 6), candidates: list(g.candidates, 6, c => ({ id: id(c.id), label: str(c.label, 40), viewedVersionId: optionalId(c.viewedVersionId), versions: list(c.versions, 500, version) })) })) };
 }
+// A selection is a versioned unit. Never merge the publisher from one device
+// with the content type, width or policy version from another.
+const sameJournal = (a,b) => a === b || (a != null && b != null &&
+  ['journalId','version','stage','purpose','contentType','widthMm','rasterKind','contentSource','figureTypeId']
+    .every(k => a[k] === b[k]));
+
+/** Bridge pre-task defaults and per-mode editors, without writing to a frozen
+ * execution input or a refinement. Missing means inherit, null means cleared.
+ * Independent legacy mode/path choices are retained. Only mirrored defaults
+ * follow an edit to the task-level value. */
+export function withTaskJournal(task, base) {
+  if (!task?.branches) return task;
+  const slots = [];
+  for (const path of [task.path, task.path === 'svg' ? 'png' : 'svg']) {
+    const draft = task.branches[path]?.draft;
+    if (!draft) continue;
+    for (const mode of [draft.mode, draft.mode === 'advanced' ? 'simple' : 'advanced']) {
+      const value = draft.settings[mode]?.journalSelection;
+      const prior = base?.branches[path]?.draft.settings[mode]?.journalSelection;
+      slots.push({path,mode,value,prior});
+    }
+  }
+  const defined = slots.filter(s => s.value !== undefined);
+  const explicit = task.journalSelection !== undefined;
+  if (!explicit && !defined.length) return task;
+  let selection = explicit ? task.journalSelection : defined[0].value;
+  const changedDefault = base && !sameJournal(selection,base.journalSelection);
+  if (base && !changedDefault) {
+    // A legacy editor may carry a stale task-level value alongside its edit.
+    const edited = defined.find(s => !sameJournal(s.value,s.prior));
+    if (edited) selection = edited.value;
+  }
+  let result = sameJournal(selection,task.journalSelection) ? task :
+    {...task,journalSelection:structuredClone(selection)};
+  const mirrors = !defined.length || defined.every(s => sameJournal(s.value,defined[0].value));
+  if (!explicit || (base && !changedDefault)) return result;
+  for (const {path,mode,value,prior} of slots) {
+    if (sameJournal(value,selection)) continue;
+    if (defined.length && (value === undefined || (base ?
+      !sameJournal(value,prior) || !sameJournal(prior,base.journalSelection) : !mirrors))) continue;
+    const branch = result.branches[path], {draft} = branch;
+    const settings = {...draft.settings,[mode]:{...draft.settings[mode],journalSelection:structuredClone(selection)}};
+    result = {...result,branches:{...result.branches,[path]:{...branch,draft:{...draft,settings}}}};
+  }
+  return result;
+}
+
 function task(t) {
   obj(t); obj(t.branches);
   const out = { id: id(t.id), ...(t.projectId == null ? {} : {projectId:optionalId(t.projectId)}), ...(Object.hasOwn(t,'deleted')?{deleted:bool(t.deleted)}:{}), ...(t.syncConflict?{syncConflict:{taskId:id(t.syncConflict.taskId),fields:list(t.syncConflict.fields,40,v=>str(v,1000))}}:{}), ...(t.updatedAt ? {updatedAt:num(t.updatedAt)} : {}), title: str(t.title, 160), automaticTitle: bool(t.automaticTitle), pinned: bool(t.pinned), archived: bool(t.archived), path: choice(t.path, ['png', 'svg']), activeRunId: optionalId(t.activeRunId),
+    ...(t.journalSelection !== undefined ? {journalSelection:cleanWorkspaceJournalSelection(t.journalSelection)} : {}),
     ...(Object.hasOwn(t, 'done') ? { done: bool(t.done) } : {}),
     branches: { png: branch(t.branches.png), svg: branch(t.branches.svg) },
     runs: list(t.runs, 1000, r => ({ id: id(r.id), path: choice(r.path, ['png', 'svg']), kind: choice(r.kind, ['generate', 'refine', 'edit']), status: choice(r.status, ['submitting','running','succeeded','failed']), accepted: bool(r.accepted), groupId: id(r.groupId), candidateId: optionalId(r.candidateId), parentId: optionalId(r.parentId), input: draft(r.input), draftRevision: num(r.draftRevision), navRevision: num(r.navRevision), stage: str(r.stage, 2000), createdAt: num(r.createdAt), ...(r.history ? {history:historyRun(r.history)} : {}), ...(r.execution ? {execution:{version:1,...(r.execution.taskId?{taskId:id(r.execution.taskId)}:{}),simulation:bool(r.execution.simulation),...(r.execution.billing==='plus'?{billing:'plus'}:{}),...(r.execution.jobId?{jobId:id(r.execution.jobId)}:{})}} : {}), ...(r.error !== undefined ? {error: str(r.error, 2000)} : {}) })) };
@@ -95,7 +144,7 @@ function task(t) {
     }
   }
   unique(allVersions);
-  return out;
+  return withTaskJournal(out);
 }
 function project(p, liveIds) {
   obj(p);
@@ -103,11 +152,11 @@ function project(p, liveIds) {
   if (!title.trim()) fail();
   const out = {id:id(p.id), title, createdAt:num(p.createdAt), updatedAt:num(p.updatedAt)};
   if (p.kind !== undefined) out.kind = choice(p.kind, ['paper','grant','thesis','poster','other']);
-  if (p.journalSelection != null) out.journalSelection = journal(p.journalSelection);
-  if (p.paletteId !== undefined) out.paletteId = choice(p.paletteId, ['nature','science','cell','nejm','lancet','okabe_ito','viridis','grayscale']);
+  if (p.journalSelection != null) out.journalSelection = cleanWorkspaceJournalSelection(p.journalSelection);
+  if (p.paletteId !== undefined) out.paletteId = normalizePublicationPaletteId(p.paletteId) ?? fail();
   if (p.fontFamily !== undefined) out.fontFamily = choice(p.fontFamily, ['Noto Sans','Arial','Helvetica','Times New Roman','Liberation Sans','DejaVu Sans']);
   if (p.widthMm !== undefined) {
-    if (!Number.isFinite(p.widthMm) || p.widthMm < 10 || p.widthMm > 500) fail();
+    if (!Number.isFinite(p.widthMm) || p.widthMm < 10 || p.widthMm > 1000) fail();
     out.widthMm = p.widthMm;
   }
   if (p.figureOrder !== undefined) {

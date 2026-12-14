@@ -2,7 +2,7 @@ import { changeControl } from './menu-helpers.mjs';
 import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React,{useState} from 'react';
-import {cleanup,render,screen,fireEvent,waitFor,within} from '@testing-library/react';
+import {act,cleanup,render,screen,fireEvent,waitFor,within} from '@testing-library/react';
 import JournalRulePicker from '../src/components/JournalRulePicker.jsx';
 import JournalExportPanel from '../src/components/JournalExportPanel.jsx';
 import {defaultJournalSelection,journalSnapshot,loadJournalSelection,saveJournalSelection,JOURNAL_SETTINGS_KEY,JOURNAL_VERSION} from '../../../packages/api/src/journal-rules.js';
@@ -27,7 +27,8 @@ test('new journal reuses the existing chart category; special content is explici
  assert.equal(screen.getByLabelText('图像性质').value,'primary','Journal switching must preserve the declaration');
  fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));assert.equal(saved.contentType,'data');
  tapJournal(/PLOS ONE/);browse('PLOS ONE');changeControl(screen.getByLabelText('图像性质'),{target:{value:'primary'}});fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
- assert.equal(saved.contentType,'primary');assert.equal(saved.contentSource,undefined);
+ assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,true);
+ assert.equal(saved.contentType,'data');assert.equal(saved.contentSource,'figure-type');
 });
 test('picker search, cancel, confirm and Escape preserve selection transactionally',async()=>{
  render(React.createElement(Picker));tapJournal(/不指定期刊/);
@@ -48,9 +49,10 @@ test('pending scopes, unknown versions, invalid width and no journal remain expl
  tapJournal(/PLOS ONE/);assert.match(screen.getByRole('alert').textContent,/保留原选择/);assert.ok(screen.queryByRole('button',{name:'选择此期刊'})===null,'Expected no matching DOM element');
  tapJournal(/Cell Reports/);assert.match(screen.getAllByRole('status').find(e=>e.textContent.includes('说明图生成式精修')).textContent,/有条件.*忠实改绘.*适用解释/);
  tapJournal(/ACS Omega/);changeControl(screen.getByLabelText('图件用途'),{target:{value:'toc'}});assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('AI 生成图不应用于 TOC')));
- changeControl(screen.getByLabelText('最终排版宽度（mm）'),{target:{value:''}});assert.ok(screen.getByRole('button',{name:'选择此期刊'}).disabled);
- changeControl(screen.getByLabelText('最终排版宽度（mm）'),{target:{value:'83'}});assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,false);
- tapJournal(/不指定期刊/);assert.ok(screen.queryByRole('dialog')===null,'Expected no matching DOM element');
+ changeControl(screen.getByLabelText('版面宽度（mm）'),{target:{value:''}});assert.ok(screen.getByRole('button',{name:'选择此期刊'}).disabled);
+ changeControl(screen.getByLabelText('版面宽度（mm）'),{target:{value:'83'}});assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,true);
+ assert.ok(screen.getByText(/当前不可执行：.*AI 生成图不应用于 TOC/).closest('.journal-reader-actions'));
+ tapJournal(/不指定期刊/);fireEvent.click(screen.getByRole('button',{name:'确认清除'}));assert.ok(screen.queryByRole('dialog')===null,'Expected no matching DOM element');
 });
 test('browser settings preserve unknown historical versions instead of upgrading them',()=>{
  const old={...defaultJournalSelection('plos-one'),version:'historical-v0'};
@@ -130,7 +132,7 @@ test('humanities search and new Chinese journals preserve confirmation, settings
  const list=within(screen.getByRole('navigation',{name:'期刊列表'}));
  for(const name of ['经济学家','财经论丛','山西财经大学学报','中国社会科学'])assert.ok(list.getByRole('button',{name:new RegExp(name)}));
  assert.ok(Boolean(list.queryByRole('button',{name:/PLOS ONE/})),'Cross-disciplinary PLOS ONE also matches its humanities tag');
- changeControl(screen.getByRole('combobox',{name:'学科筛选'}),{target:{value:'经济与管理'}});
+ fireEvent.click(within(screen.getByRole('group',{name:'学科筛选'})).getByRole('button',{name:/经济与管理/}));
  assert.ok(list.queryByRole('button',{name:/PLOS ONE/})===null,'Primary category filtering excludes journals from other shelves');
  fireEvent.click(list.getByRole('button',{name:/山西财经大学学报/}));
  assert.ok(screen.getByText(/正文图表采用黑白格式/));
@@ -179,7 +181,7 @@ test('Sage Open and HSSC expose scoped rules and preserve line-art settings acro
  assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('普通提示词或已有原图不自动满足例外')));
  changeControl(screen.getByLabelText('投稿阶段'),{target:{value:'production'}});
  assert.ok(screen.getAllByText(/照片\/位图按专节 88\/180 mm/).length);
- assert.equal(screen.getByLabelText('最终排版宽度（mm）').value,'180');
+ assert.equal(screen.getByLabelText('版面宽度（mm）').value,'180');
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
  assert.equal(saved.journalId,'hssc');assert.equal(saved.stage,'production');
  assert.deepEqual(loadJournalSelection(window.localStorage),saved);
@@ -241,9 +243,9 @@ test('HSSC width uncertainty is scoped to the chosen value and cancelling retain
  updateRules();
  assert.ok(screen.getByText(new RegExp(`规则版本 ${JOURNAL_VERSION}`)));
  changeControl(screen.getByLabelText('投稿阶段'),{target:{value:'production'}});
- changeControl(screen.getByLabelText('最终排版宽度（mm）'),{target:{value:'87'}});
+ changeControl(screen.getByLabelText('版面宽度（mm）'),{target:{value:'87'}});
  assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('当前排版宽度 87 mm 的适用条件待确认')));
- changeControl(screen.getByLabelText('最终排版宽度（mm）'),{target:{value:'180'}});
+ changeControl(screen.getByLabelText('版面宽度（mm）'),{target:{value:'180'}});
  assert.ok(!screen.getAllByRole('status').some(e=>e.textContent.includes('当前排版宽度')));
  fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));assert.deepEqual(saved,original);
  view.rerender(React.createElement(JournalRulePicker,{value:saved,onChange:v=>{saved=v},figureTypeId:'workflow'}));
@@ -270,9 +272,10 @@ test('Cell current evidence is selected explicitly while cancelled history and t
  saved={...saved,contentType:'data'};
  view.rerender(React.createElement(JournalRulePicker,{...props(),refineContext:{hasSource:true,contentType:'data',jobId:'recorded-task'}}));
  tapJournal(/Cell Reports/);browse('Cell Reports');
- assert.ok(screen.getByText(/沿用原任务：数据图/));
+ assert.equal(screen.getByRole('button',{name:'数据图'}).getAttribute('aria-pressed'),'true');
  assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('当前不可执行：本刊不允许')));
- assert.ok(screen.queryByLabelText('精修原图性质')===null,'Expected no matching DOM element');
+ assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,true);
+ fireEvent.click(screen.getByRole('button',{name:'示意图'}));assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,false);
  fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));
  view.rerender(React.createElement(JournalRulePicker,props()));
  tapJournal(/Cell Reports/);browse('Cell Reports');
@@ -281,4 +284,26 @@ test('Cell current evidence is selected explicitly while cancelled history and t
  assert.ok(screen.getByText(/现行图形摘要使用 Arial 8–12 pt/));
  assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('当前不可执行：本刊及现行 GA 指南')));
  assert.equal(screen.getAllByRole('status').filter(e=>e.textContent.includes('本刊及现行 GA 指南')).length,1,'Identical generation/refinement explanations are shown once');
+});
+
+
+test('Esc closes the legacy export during inspection and late errors cannot replace a subsequent report', async () => {
+  let rejectFirst, call = 0;
+  const inspectRequest = () => {
+    if (!call++) return new Promise((_, reject) => { rejectFirst = reject; });
+    return Promise.resolve({ file: { filename: 'ok.png' }, report: { journal: 'Nature', ruleVersion: 'v1',
+      facts: { format: 'png', width: 1400, height: 800, widthMm: 89, size: 128 },
+      checks: [{ id: 'width', status: 'checked', text: '版面宽度' }] } });
+  };
+  render(React.createElement(JournalExportPanel, { jobId: 'j', snapshot: journalSnapshot(defaultJournalSelection('nature')), candidateId: 0, inspectRequest }));
+  const trigger = screen.getByRole('button', { name: /检查并导出候选图/ });
+  fireEvent.click(trigger);
+  assert.ok(screen.getByText('正在检查文件…'));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
+  fireEvent.click(trigger);
+  const file = await screen.findByRole('button', { name: '下载已检查文件' });
+  await act(async () => { rejectFirst(new Error('stale inspection')); });
+  assert.ok(file.isConnected);
+  assert.equal(screen.queryByRole('alert'), null);
 });

@@ -12,7 +12,10 @@ export const JOURNAL_KNOWLEDGE = {
     contentTypes: Object.keys(JOURNAL_CONTENT), rasterKinds: ['color', 'grayscale', 'lineart'],
     requirementLevels: Object.keys(JOURNAL_LEVELS),
   },
-  archives: JSON.parse(JSON.stringify(JOURNAL_ARCHIVES)),
+  // Public resources must remain JSON-normalized and immutable even when a
+  // caller holds a reference returned by readResource().
+  archives: JSON.parse(JSON.stringify(JOURNAL_ARCHIVES), (_, value) =>
+    value && typeof value === 'object' ? Object.freeze(value) : value),
   interpretation: [
     'Keep journal version, source IDs, verification dates, applicability and requirement levels intact.',
     'Pending or conflicting policy is neither a verified prohibition nor permission. Disclosure is not authorization.',
@@ -29,7 +32,9 @@ export const JOURNAL_INDEX = {
   selectionFields: JOURNAL_KNOWLEDGE.selectionFields,
   interpretation: JOURNAL_KNOWLEDGE.interpretation,
   versions: Object.keys(JOURNAL_KNOWLEDGE.archives).map(version => ({ version, uri: `tuyan://journals/${version}`, sha256: sha256Canonical(JOURNAL_KNOWLEDGE.archives[version]) })),
-  journals: JOURNAL_ARCHIVES[JOURNAL_VERSION].journals.map(({ id, name, publisher, status, version, verifiedOn, defaults, summary }) => ({ id, name, publisher, status, version, verifiedOn, defaults, summary })),
+  journals: JOURNAL_ARCHIVES[JOURNAL_VERSION].journals.map(({ id, name, kind, publisher, publisherGroup, status, version, verifiedOn, defaults, summary }) => ({
+    id, name, kind, publisher, ...(publisherGroup && { publisherGroup }), status, version, verifiedOn, defaults, summary,
+  })),
 };
 
 // Local-only helper, intentionally not an MCP tool. Uses the same selection and policy logic as Web.

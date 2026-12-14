@@ -261,6 +261,8 @@ const journalSelection = {
     stage: { enum: ['initial', 'revision', 'production'] },
     purpose: { enum: ['main', 'supplementary', 'graphical_abstract', 'toc', 'cover'] },
     contentType: { enum: ['schematic', 'data', 'primary', 'illustration'] },
+    contentSource: { enum: ['figure-type'] },
+    figureTypeId: { type: 'string', minLength: 1 },
     rasterKind: { enum: ['color', 'grayscale', 'lineart'] },
     widthMm: { type: 'number', minimum: 10, maximum: 1000 },
   },

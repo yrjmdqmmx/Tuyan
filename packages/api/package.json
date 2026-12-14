@@ -22,6 +22,22 @@
     "./figure-preflight": {
       "types": "./src/figure-preflight.d.ts",
       "default": "./src/figure-preflight.js"
+    },
+    "./journal-constants": {
+      "types": "./src/journal-constants.d.ts",
+      "default": "./src/journal-constants.js"
+    },
+    "./journal-rules": {
+      "types": "./src/journal-rules.d.ts",
+      "default": "./src/journal-rules.js"
+    },
+    "./journal-specs": {
+      "types": "./src/journal-specs.d.ts",
+      "default": "./src/journal-specs.js"
+    },
+    "./publication-palettes": {
+      "types": "./src/publication-palettes.d.mts",
+      "default": "./src/publication-palettes.mjs"
     }
   }
 }

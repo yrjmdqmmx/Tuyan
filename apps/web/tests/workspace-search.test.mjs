@@ -134,6 +134,33 @@ test('journal and figure search focus the real settings entry without selecting 
   }
 });
 
+test('exact journal and template searches open the reader directly, with no changes until confirmation', async () => {
+  for (const [query, title] of [['Science','Science'], ['国自然','国家自然科学基金（NSFC）申请书']]) {
+    setup({actualSettings:true});
+    const before=JSON.stringify(latest), dialog=await openSearch();
+    const input=within(dialog).getByRole('textbox');
+    fireEvent.change(input,{target:{value:query}});
+    fireEvent.keyDown(input,{key:'Enter'});
+    await screen.findByRole('heading',{name:title},{timeout:3000});
+    await settle();
+    assert.equal(screen.getAllByRole('dialog').length,1);
+    assert.equal(JSON.stringify(latest),before);
+    assert.deepEqual(effects,[]);
+    assert.ok(!actions.some(action=>action.type==='SET_JOURNAL'));
+    if (query==='Science') {
+      fireEvent.click(screen.getByRole('button',{name:'返回书架'}));
+      fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));
+      assert.equal(JSON.stringify(latest),before);
+    } else {
+      fireEvent.click(screen.getByRole('button',{name:'采用此规范'}));
+      assert.equal(actions.filter(a=>a.type==='SET_JOURNAL').length,1);
+      assert.equal(actions.find(a=>a.type==='SET_JOURNAL').selection.journalId,'nsfc-proposal');
+      assert.deepEqual(effects,[]);
+    }
+    cleanup();
+  }
+});
+
 test('reselecting the same model search destination resets its tab and reopens the API editor', async () => {
   setup({actualModels:true});const before=JSON.stringify(latest);
   for(const [query,id] of [['我的模型','saved-models'],['我的模型','saved-models'],['自定义 API','custom-api'],['自定义 API','custom-api']]) {

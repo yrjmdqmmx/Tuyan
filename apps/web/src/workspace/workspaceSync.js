@@ -1,6 +1,6 @@
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
 import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
-import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
+import { cleanWorkspace, withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
 import { newWorkspace, uid, taskHasContent, hasRequirements, normalizeProjects } from './workspaceState.js';
 import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
 import { readAccountResult } from './resultTransfer.js';
@@ -38,10 +38,11 @@ export async function runLimited(items, limit, worker) {
 // returned versions. They stay in the local cache and survive merges, but never
 // count as unsynced changes; otherwise every PUT would look stale and the sync
 // loop would never settle.
-export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', 'plusMainModel', 'plusImageModel', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
+export const LOCAL_ONLY_FIELDS = Object.freeze(['customJournal', 'sourceDeclaration', 'vectorEngine', 'figureStyle', 'plusMainModel', 'plusImageModel', 'vectorEngineUsed', 'sourceCode', 'jobCandidateId']);
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions','projects'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
+  if(value.branches && value.runs)value=withTaskJournal(value);
   // Workspaces without paper projects keep their original fingerprint.
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
     LOCAL_ONLY_FIELDS.includes(key) || key==='projects'&&!value.projects?.length || key==='projectId'&&value.projectId==null ||
@@ -64,6 +65,7 @@ export function readLegacy(storage = globalThis.localStorage) {
   if (!raw) return newWorkspace();
   const state = JSON.parse(raw)?.state;
   if (state?.schema !== 1 || !state.tasks?.length || !state.tasks.some(t=>t.id===state.selectedTaskId) || !state.tasks.every(t=>t.runs && ['png','svg'].every(p=>t.branches?.[p]?.draft?.settings && Array.isArray(t.branches[p].groups)))) throw Error('原浏览器草稿无法读取，已保留原存储；请先导出备份后处理。');
+  state.tasks = state.tasks.map(task => withTaskJournal(task));
   return state;
 }
 // Three-way merge at editable fields and stable entity IDs. Derived execution
@@ -99,6 +101,7 @@ function mergeValue(base, local, remote, fields, path='') {
   if(same(local,base))return clone(remote);
   if(same(remote,base))return clone(local);
   const key=path.split('.').at(-1);
+  if(key==='journalSelection'){fields.add(path);return clone(remote);}
   if(['text','caption','avoid'].includes(key)&&[base,local,remote].every(v=>typeof v==='string')){const merged=mergeText(base,local,remote);if(merged!==null)return merged;}
   if(['updatedAt','revision'].includes(key)&&Number.isFinite(local)&&Number.isFinite(remote))return Math.max(local,remote)+(key==='revision'?1:0);
   if(key==='createdAt'&&Number.isFinite(local)&&Number.isFinite(remote))return Math.min(local,remote);
@@ -167,7 +170,8 @@ export function mergeWorkspaces(base, local, remote, makeId = conflictId) {
   const baseline=new Map((base?.tasks||[]).map(t=>[t.id,t])),ours=new Map(local.tasks.map(t=>[t.id,t])),theirs=new Map(remote.tasks.map(t=>[t.id,t]));
   const tasks=[],copies=[];let conflicts=0;
   for(const id of new Set([...ours.keys(),...theirs.keys()])) {
-    const before=baseline.get(id),task=ours.get(id),other=theirs.get(id),fields=new Set();
+    const before=withTaskJournal(baseline.get(id)),fields=new Set();
+    const task=withTaskJournal(ours.get(id),before),other=withTaskJournal(theirs.get(id),before);
     if(!task&&!before){tasks.push(clone(other));continue;}
     if(!other&&!before){tasks.push(clone(task));continue;}
     // Compare content without view cursors, URLs or local material availability.
@@ -204,23 +208,24 @@ function restoreLocalAssets(task,sources) {
   for(const v of versionsOf({tasks:[task]})){const source=assets.get(v.id);if(source){v.url=source.url;if(source.loadError)v.loadError=source.loadError;}}
   return task;
 }
-const LOCAL_MANAGED_PICKS = ['plusMainModel', 'plusImageModel'];
-function restoreManagedPicks(targetDraft, sourceDraft) {
+const LOCAL_DRAFT_FIELDS = ['plusMainModel', 'plusImageModel', 'sourceDeclaration', 'vectorEngine', 'figureStyle'];
+function restoreDraftFields(targetDraft, sourceDraft) {
   if (!targetDraft?.settings || !sourceDraft?.settings) return;
   for (const mode of Object.keys(sourceDraft.settings)) {
     const src = sourceDraft.settings[mode], dst = targetDraft.settings[mode];
     if (!src || !dst) continue;
-    for (const key of LOCAL_MANAGED_PICKS) {
-      if (dst[key] === undefined && src[key] !== undefined) dst[key] = src[key];
+    for (const key of LOCAL_DRAFT_FIELDS) {
+      if (dst[key] === undefined && src[key] !== undefined) dst[key] = clone(src[key]);
     }
   }
 }
 function preserveView(remote, local) {
   const task=structuredClone(remote);task.path=local.path;
+  if (local.customJournal && same(local.journalSelection,task.journalSelection)) task.customJournal=true;
   for(const path of ['png','svg']) {
     const b=task.branches[path], old=local.branches[path], ids=new Set(b.groups.flatMap(g=>g.candidates.flatMap(c=>c.versions.map(v=>v.id))));
-    restoreManagedPicks(b.draft, old.draft);
-    for(const [refId, refDraft] of Object.entries(b.refinements||{})) restoreManagedPicks(refDraft, old.refinements?.[refId]);
+    restoreDraftFields(b.draft, old.draft);
+    for(const [refId, refDraft] of Object.entries(b.refinements||{})) restoreDraftFields(refDraft, old.refinements?.[refId]);
     for(const key of ['targetId','lastTargetId','versionId','unreadVersionId'])b[key]=old[key]&&ids.has(old[key])?old[key]:null;
     if(b.targetId&&!b.refinements[b.targetId])b.targetId=null;
     b.groupId=b.groups.some(g=>g.id===old.groupId)?old.groupId:null;b.candidateId=b.groupId?old.candidateId:null;
@@ -236,7 +241,7 @@ function preserveView(remote, local) {
     b.navRevision=old.navRevision;
     for(const g of b.groups)for(const c of g.candidates){const previous=old.groups.find(x=>x.id===g.id)?.candidates.find(x=>x.id===c.id);c.viewedVersionId=c.versions.some(v=>v.id===previous?.viewedVersionId)?previous.viewedVersionId:null;}
   }
-  for(const run of task.runs||[]) restoreManagedPicks(run.input, local.runs?.find(r=>r.id===run.id)?.input);
+  for(const run of task.runs||[]) restoreDraftFields(run.input, local.runs?.find(r=>r.id===run.id)?.input);
   return task;
 }
 export function importBrowserDrafts(account, guest) {

@@ -31,7 +31,7 @@ test('advanced roles show only added eligible models, preserve unavailable selec
  assert.equal(screen.queryByRole('heading',{name:'绘图模型'}),null);assert.match(screen.getByRole('button',{name:'主模型',exact:true}).textContent,/Browser two/);assert.match(screen.getByRole('status').textContent,/当前浏览器缺少/);cleanup();
 });
 
-test('drawing preferences persist independently for modes and paths and freeze per execution',()=>{
+test('mode and path settings stay independent, journal clearing synchronizes and runs stay frozen',()=>{
  let s=newWorkspace('drawing');let d=currentDraft(s);
  const settings={...d.settings,advanced:{...d.settings.advanced,figureTypeId:'method-framework',journalSelection:defaultJournalSelection(JOURNALS[0].id),imageSize:'2K',retrievalSetting:'none',pipelineMode:'planner_critic'}};
  s=workspaceReducer(s,{type:'EDIT_DRAFT',patch:{text:'A drawing',mode:'advanced',settings}});
@@ -43,7 +43,8 @@ test('drawing preferences persist independently for modes and paths and freeze p
  assert.deepEqual(clean.tasks[0].runs[0].input.settings.advanced.journalSelection,before.journalSelection);
  assert.equal(clean.tasks[0].branches.png.draft.settings.advanced.imageSize,'1K');
  assert.equal(clean.tasks[0].branches.png.draft.settings.simple.imageSize,undefined);
- assert.equal(clean.tasks[0].branches.svg.draft.settings.advanced.journalSelection,undefined);
+ assert.equal(clean.tasks[0].journalSelection,null);
+ for (const branch of Object.values(clean.tasks[0].branches)) for (const settings of Object.values(branch.draft.settings)) assert.equal(settings.journalSelection,null);
 });
 test('refinement settings retain usable journal entry and hide generation-only controls',()=>{
  const draft=currentDraft(newWorkspace('settings'));draft.mode='advanced';

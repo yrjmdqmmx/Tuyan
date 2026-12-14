@@ -7,6 +7,9 @@ import { createHash } from 'node:crypto';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
 const engineFiles = [
+  'packages/api/src/journal-constants.js',
+  'packages/api/src/journal-specs.js',
+  'packages/api/src/journal-legacy-metadata.js',
   'packages/api/src/journal-figure-content.js',
   'packages/api/src/journal-rules.js',
   'packages/tuyan-knowledge/src/journals.js',

@@ -4,7 +4,9 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {createHash}=require('node:crypto')
 const sharp=require('sharp')
+const pngWithDensity=require('./png-density.cjs')
 const {compose,numeric,stringify,node,parse,walk}=require('./scene.cjs')
+const {svgViewport}=require('./viewport.cjs')
 const {labelObjects}=require('./drawing.cjs')
 const {compileBoundedResvgWasm}=require('../../assets/svg-review/wasm-memory.cjs')
 const {systemFaces,resolveFontAliases}=require('../../assets/svg-review/paint-effects.cjs')
@@ -37,7 +39,9 @@ async function pdf(doc,w,h,notice) {
   }
   fallback(doc)
   walk(doc,n=>{if(n.attrs.filter)notice('PDF 转换器不保留 SVG 滤镜效果')})
-  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,preserveAspectRatio:'none',fontCallback:(family,bold,italic,options)=>{
+  // The converter otherwise uses intrinsic dimensions even when the page size is supplied.
+  Object.assign(doc.attrs,{x:0,y:0,width:'100%',height:'100%'})
+  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,fontCallback:(family,bold,italic,options)=>{
       options.fauxBold=bold; options.fauxItalic=italic
       if(bold||italic)notice('PDF 使用嵌入 Noto 正文字体合成粗体或斜体')
       return join(fonts,files[String(family).replace('tuyan-','')]||files.latin)
@@ -50,26 +54,77 @@ async function pdf(doc,w,h,notice) {
 async function encode(input) {
   const format=input.format
   if(!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
-  const {doc,w,h,mm}=await compose(input)
-  const widthMm=numeric(input.widthMm??(input.heightMm?input.heightMm*w/h:mm??85),.1,1500,'widthMm'),heightMm=numeric(input.heightMm??widthMm*h/w,.1,1500,'heightMm')
-  const dpi=input.dpi??300,pxW=Math.max(1,Math.round(widthMm*dpi/25.4)),pxH=Math.max(1,Math.round(heightMm*dpi/25.4))
+  const raster=format==='png'||format==='tiff'
+  const bitmap=input.pngBase64!==undefined
+  if(input.preserveNativePixels!==undefined && typeof input.preserveNativePixels!=='boolean')throw Error('Invalid preserveNativePixels')
+  if(input.preserveNativePixels && (!raster || !bitmap))throw Error('Preserving native pixels requires a PNG source and PNG/TIFF output')
+  const {doc:source,w,h,mm}=await compose(input)
+  const widthMm=numeric(input.widthMm??(input.heightMm?input.heightMm*(w/h):mm??85),.1,1500,'widthMm'),heightMm=numeric(input.heightMm??widthMm*(h/w),.1,1500,'heightMm')
+  const dpi=input.preserveNativePixels?w*25.4/widthMm:input.dpi??300
+  const pxW=input.preserveNativePixels?w:Math.max(1,Math.round(widthMm*dpi/25.4))
+  const pxH=input.preserveNativePixels?h:Math.max(1,Math.round(heightMm*dpi/25.4))
   const checkPixels=()=>{if(Math.max(pxW,pxH)>8192||pxW*pxH>24_000_000)throw Error('Raster exceeds 8192 px edge / 24 MP limit')}
   const degradations=new Set()
   const notice=text=>degradations.add(text)
-  if(!doc.attrs.viewBox)doc.attrs.viewBox='0 0 '+w+' '+h
-  doc.attrs.preserveAspectRatio='none'
-  if(format==='svg' && !doc.attrs['data-tuyan-layer'])doc.attrs['data-tuyan-layer']='panel'
-  if(input.background==='white'||format==='tiff'){
-    const [x,y,width,height]=doc.attrs.viewBox.trim().split(/[ ,]+/).map(Number)
-    doc.children.unshift(node('rect',{x,y,width,height,fill:'white'}))
+  let doc=source
+  if(!source.attrs.viewBox)source.attrs.viewBox='0 0 '+w+' '+h
+  const white=input.background==='white'||format==='tiff'
+  const customFrame=input.widthMm!=null&&input.heightMm!=null&&Math.abs(widthMm/heightMm/(w/h)-1)>1e-9
+  if(customFrame && input.preserveNativePixels)throw Error('Native pixels require the original aspect ratio')
+  // Fit the *source viewport*, not just its viewBox. The original can itself
+  // contain margins, an explicit non-uniform transform, or a slice crop.
+  if(customFrame || (white && ['transform','clip-path','mask','filter','opacity','style'].some(k=>source.attrs[k]))){
+    const {frame}=svgViewport([0,0,w,h],widthMm,heightMm)
+    Object.assign(source.attrs,{x:0,y:0,width:w,height:h})
+    doc=node('svg',{xmlns:source.attrs.xmlns,width:frame.width,height:frame.height,
+      viewBox:[frame.x,frame.y,frame.width,frame.height].join(' '),preserveAspectRatio:'xMidYMid meet'},[source])
+    if(customFrame)notice('目标画幅与原图比例不同，已等比居中适配并保留边距。')
   }
-  let bytes
+  if(format==='svg' && !doc.attrs['data-tuyan-layer'])doc.attrs['data-tuyan-layer']='panel'
+  if(white){
+    const {frame}=svgViewport(doc.attrs.viewBox.trim().split(/[\s,]+/).map(Number),
+      raster?pxW:widthMm,raster?pxH:heightMm,doc.attrs.preserveAspectRatio)
+    doc.children.unshift(node('rect',{...frame,fill:'white',stroke:'none','fill-opacity':1}))
+  }
+  let bytes, pixelFacts
+  async function encodeRaster(png, direct) {
+    checkPixels()
+    const scale=direct?Math.min(pxW/w,pxH/h):1
+    const resampled=direct && Math.abs(scale-1)>1e-9
+    if(resampled)notice(`位图已重采样${scale>1?'放大':'缩小'}（原图 ${w}×${h} px，导出 ${pxW}×${pxH} px）。导出像素密度不代表原生细节。`)
+    if(!direct)walk(source, item=>{
+      if(item.tag==='image')notice('内嵌位图已按导出画幅合成，可能发生重采样。输出密度不能证明各图层的原生分辨率。')
+    })
+    if(format==='tiff'&&input.background==='transparent')notice('TIFF 已将透明区域合成为白底。')
+    // Do not expand a palette, reduce bit depth or re-encode IDAT just to
+    // write a placement density. Explicit white compositing is a pixel edit.
+    let data
+    if(direct && input.preserveNativePixels && format==='png' && !white) {
+      data=pngWithDensity(png,dpi)
+    } else {
+      let pipeline=sharp(png,{limitInputPixels:24_000_000,failOn:'warning'})
+      if(direct && !input.preserveNativePixels && (w!==pxW || h!==pxH)){
+        pipeline=pipeline.resize(pxW,pxH,{fit:'contain',background:white?'white':'#00000000'})
+      }
+      if(white)pipeline=pipeline.flatten({background:'white'}).toColourspace('srgb')
+      const encoder=format==='png'?pipeline.png():pipeline.tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'})
+      const output=await encoder.toBuffer({resolveWithObject:true})
+      if(output.info.width!==pxW||output.info.height!==pxH)throw Error('Exported pixel dimensions do not match')
+      data=format==='png'?pngWithDensity(output.data,dpi):output.data
+    }
+    pixelFacts={nativeWidth:direct?w:null,nativeHeight:direct?h:null,
+      exportedWidth:pxW,exportedHeight:pxH,resampled,
+      effectiveDpi:pxW*25.4/widthMm,sha256:createHash('sha256').update(data).digest('hex')}
+    return data
+  }
   if(format==='svg'){
     Object.assign(doc.attrs,{width:widthMm+'mm',height:heightMm+'mm'})
     walk(doc,n=>{if(n.tag==='image'&&n.attrs['xlink:href']){n.attrs.href=n.attrs['xlink:href'];delete n.attrs['xlink:href']}})
     bytes=Buffer.from(stringify(doc))
   }else if(format==='pdf'){
     bytes=await pdf(doc,widthMm*72/25.4,heightMm*72/25.4,notice)
+  }else if(raster && bitmap){
+    bytes=await encodeRaster(Buffer.from(input.pngBase64,'base64'),true)
   }else{
     const {Resvg,initWasm}=require('@resvg/resvg-wasm')
     const wasm=compileBoundedResvgWasm(readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')),256*1024*1024)
@@ -88,9 +143,7 @@ async function encode(input) {
     }
     if(format==='png'||format==='tiff'){
       Object.assign(doc.attrs,{width:pxW,height:pxH})
-      const png=render(stringify(doc))
-      const pipeline=sharp(png).withMetadata({density:dpi})
-      bytes=format==='png'?await pipeline.png().toBuffer():await pipeline.flatten({background:'white'}).toColourspace('srgb').tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'}).toBuffer()
+      bytes=await encodeRaster(render(stringify(doc)),false)
     }else{
       const objects=labelObjects(doc,format)
       const instance=new Resvg(resolveFontAliases(stringify(doc)),opts)
@@ -100,6 +153,6 @@ async function encode(input) {
     }
   }
   if(bytes.length>40*1024*1024)throw Error('Export exceeds 40 MiB')
-  return {file:{filename:'tuyan-figure.'+format,mimeType:mime[format],base64:bytes.toString('base64')},widthMm,heightMm,degradations:[...degradations]}
+  return {file:{filename:'tuyan-figure.'+format,mimeType:mime[format],base64:bytes.toString('base64')},widthMm,heightMm,degradations:[...degradations],...(pixelFacts&&{pixelFacts})}
 }
 encode(workerData).then(result=>parentPort.postMessage({result}),e=>parentPort.postMessage({error:String(e.message).slice(0,400)}))

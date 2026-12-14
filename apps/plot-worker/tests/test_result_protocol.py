@@ -69,6 +69,42 @@ class RenderTests(unittest.TestCase):
             "ax.plot([0, 1], [2, 1])\nax.set_title('Protocol')\n"
             "fig._tuyan_validation = {'checks': [1.25, True]}")
 
+    def test_publication_font_mapping_and_bounds(self):
+        available = {"Liberation Sans", "Liberation Serif", "Noto Sans", "Noto Sans CJK SC", "DejaVu Sans"}
+        for name, expected in (("Arial", "Liberation Sans"), ("Helvetica", "Liberation Sans"),
+                               ("Times New Roman", "Liberation Serif"), ("Noto Sans", "Noto Sans")):
+            self.assertEqual(worker._font_stack(name, available), [expected, "Noto Sans CJK SC", "DejaVu Sans"])
+        self.assertEqual(worker._font_stack("Arial", {"DejaVu Sans"}), ["DejaVu Sans"])
+        self.assertEqual(worker._font_stack("Times New Roman", {"Times New Roman", "DejaVu Sans"}),
+                         ["Times New Roman", "DejaVu Sans"])
+        for key, invalid in (("font_family", ["../file.otf", "sans:style=italic", [], None]),
+                             ("min_font_pt", [3.9, 36.1, True, "7", float("nan")]),
+                             ("min_line_width_pt", [0, 10.01, True, float("inf")]), ("dpi", [1201])):
+            for value in invalid:
+                with self.subTest(key=key, value=value):
+                    self.assertEqual(worker.run_render("pass", **{key: value}),
+                                     {"ok": False, "error": "invalid render options"})
+
+    @requires_matplotlib
+    def test_publication_style_applies_before_code_and_survives_an_undersized_mark(self):
+        code = self.plot + """
+fig._tuyan_validation = {k: plt.rcParams[k] for k in ["font.family", "font.size", "axes.linewidth", "lines.linewidth"]}
+ax.plot([0, 1], [1, 2], linewidth=0.05)
+ax.text(0.5, 1.5, '中文 Label', fontsize=2)
+"""
+        result = worker.run_render(code, vector_output=True, font_family="DejaVu Sans", min_font_pt=7,
+                                   min_line_width_pt=2, width_mm=85, dpi=300)
+        self.assertTrue(result["ok"], result.get("error"))
+        png = base64.b64decode(result["image_base64"])
+        self.assertEqual(int.from_bytes(png[16:20], "big"), 1004)
+        actual = result["render_validation"]["numeric"]
+        self.assertEqual(actual["font.family"][0], "DejaVu Sans")
+        self.assertEqual((actual["font.size"], actual["axes.linewidth"], actual["lines.linewidth"]), (7, 2, 2))
+        tree = ElementTree.fromstring(base64.b64decode(result["svg_base64"]))
+        label = next(e for e in tree.iter() if e.text == "中文 Label")
+        self.assertIn("7px", label.attrib["style"])
+        self.assertNotIn("stroke-width: 0.05;", ElementTree.tostring(tree, encoding="unicode"))
+
     @requires_matplotlib
     def test_png_only(self):
         result = worker.run_render(self.plot)

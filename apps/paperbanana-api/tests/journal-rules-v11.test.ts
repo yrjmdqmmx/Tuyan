@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {JOURNALS,JOURNAL_VERSION,defaultJournalSelection,journalSnapshot,activeJournalRules,journalPolicyIssues,journalPreflight,admitJournal} from '../../../packages/api/src/journal-rules.js';
+import {JOURNALS,JOURNAL_VERSION} from '../../../packages/api/src/journal-catalog-v11.js';
+import {defaultJournalSelection,journalSnapshot,activeJournalRules,journalPolicyIssues,journalPreflight,admitJournal} from '../../../packages/api/src/journal-rules.js';
 import {JOURNALS as V10} from '../../../packages/api/src/journal-catalog-v10.js';
 import {inspectJournalFile} from '../src/journal-export.js';
-const profile=(extra:any={})=>journalSnapshot({...defaultJournalSelection('nature'),...extra})!;
+const profile=(extra:any={})=>journalSnapshot({...defaultJournalSelection('nature'),version:JOURNAL_VERSION,...extra})!;
 
 test('Nature v11 is traceable and does not rewrite v10 journals or verification dates',()=>{
  assert.equal(JOURNAL_VERSION,'2026-10-19.v11');assert.equal(JOURNALS.length,18);

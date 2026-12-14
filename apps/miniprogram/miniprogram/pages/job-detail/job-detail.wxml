@@ -23,6 +23,7 @@
         </view>
       </view>
 
+      <view class="section-note" wx:if="{{job.journal_name}}">期刊 · {{job.journal_name}}<text> · 完整检查与导出请前往网页端</text></view>
       <view class="detail-badges">
         <view class="status-badge {{job.status}}">{{job.status_text}}</view>
         <view class="status-pill">{{job.job_type === 'refine' ? '精修' : '生成'}}</view><view class="status-pill" wx:if="{{job.refine_mode_text}}">{{job.refine_mode_text}}</view><view class="status-pill" wx:if="{{job.provider_regions_text}}">{{job.provider_regions_text}}</view>
