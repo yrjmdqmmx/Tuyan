@@ -1,0 +1,235 @@
+import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Image as ImageIcon, LayoutGrid, PanelsTopLeft, TriangleAlert } from 'lucide-react';
+import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
+import { panelLabelText } from '../lib/svgCanvasSize.js';
+import { parseSvg } from '../lib/svgDocument.js';
+import { dataUrlBytes } from '../workspace/workspaceAssets.js';
+import Field from './ControlField.jsx';
+import Select from './MenuSelect.jsx';
+import InfoTip from './InfoTip.jsx';
+import './figureDialogs.css';
+import './multiPanelComposer.css';
+
+// These shared JS controls infer optional event handlers as required in checkJs.
+/** @type {(props: {label: string, children: unknown}) => ReturnType<typeof Field>} */
+const ControlField = Field;
+/** @type {(props: {value: string, children: unknown, onChange: (e: {target: {value: string}}) => void}) => ReturnType<typeof Select>} */
+const MenuSelect = Select;
+
+const WIDTHS = [[85, '单栏'], [120, '1.5 栏'], [175, '双栏']];
+// The same tracks drive the layout buttons, draft preview and print-width estimate.
+const LAYOUTS = [
+  { id: '1x2', name: '1×2', columns: [1, 1], rows: 1 },
+  { id: '2x1', name: '2×1', columns: [1], rows: 2 },
+  { id: '2x2', name: '2×2', columns: [1, 1], rows: 2 },
+  { id: '2x3', name: '2×3', columns: [1, 1, 1], rows: 2 },
+  { id: '1+2', name: '1+2', description: '左主右两小', columns: [2, 1], rows: 2, main: 'left' },
+  { id: '2+1', name: '2+1', description: '上主下两小', columns: [1, 1], rows: 2, main: 'top' },
+];
+const capacity = layout => layout.main ? 3 : layout.rows * layout.columns.length;
+const positive = n => Number.isFinite(Number(n)) && Number(n) > 0;
+const validWidth = n => n >= 10 && n <= 500;
+
+function panelDpi(panel, index, layout, widthMm) {
+  if (!positive(panel.widthPx) || !validWidth(widthMm)) return null;
+  const { columns, main } = layout;
+  const tracks = columns.reduce((a, b) => a + b, 0);
+  const span = main === 'top' && index === 0 ? tracks : main === 'left' && index === 0 ? 2 : 1;
+  // Ignore margins and gutters for a conservative estimate, in pixels per inch.
+  return Math.floor(panel.widthPx * 25.4 * tracks / (span * widthMm) + 1e-8);
+}
+
+function previewSource(value) {
+  const svg = typeof value === 'string' && value.trimStart().startsWith('<') ? value : value?.svg;
+  if (svg) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parseSvg(svg).svg);
+  const inline = value?.delivery === 'inline' && value.base64 && ['svg', 'png'].includes(value.format)
+    ? `data:image/${value.format === 'svg' ? 'svg+xml' : 'png'};base64,${value.base64}` : '';
+  const url = typeof value === 'string' ? value : value?.previewUrl || value?.url || inline;
+  if (typeof url === 'string' && /^data:image\/svg\+xml[;,]/i.test(url)) {
+    const xml = new TextDecoder('utf-8', { fatal: true }).decode(dataUrlBytes(url).bytes);
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parseSvg(xml).svg);
+  }
+  if (typeof url === 'string' && /^(?:https?:\/\/|blob:|\/(?!\/)|data:image\/(?:png|jpeg|webp)[;,])/i.test(url)) return url;
+  throw Error('未收到可预览的拼版结果。');
+}
+
+function figureChoices(items) {
+  const choices = new Map();
+  for (const item of items) {
+    const id = item?.id ?? item?.versionId ?? item?.resultId;
+    if (id == null || !String(id).trim() || choices.has(id)) continue;
+    const format = String(item.format || (item.svg ? 'svg' : '')).toLowerCase();
+    if (!['svg', 'png'].includes(format)) continue;
+    let thumbnail = '';
+    try {
+      thumbnail = previewSource(item.thumbUrl || item.thumbnailUrl || item.previewUrl || item);
+    } catch { /* An absent thumbnail does not invalidate a workspace version ID. */ }
+    choices.set(id, {
+      id, format, thumbnail, versionId: item.versionId, title: item.title || item.name || item.label || String(id),
+      widthPx: item.widthPx ?? item.width, heightPx: item.heightPx ?? item.height,
+    });
+  }
+  return choices;
+}
+
+function PanelGrid({ layout, panels = null }) {
+  const tracks = {
+    gridTemplateColumns: layout.columns.map(n => `minmax(0, ${n}fr)`).join(' '),
+    gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))`,
+  };
+  if (!panels) return <span className="mp-diagram" style={tracks} data-main={layout.main} aria-hidden="true">
+    {Array.from({ length: capacity(layout) }, (_, index) => <span key={index} />)}
+  </span>;
+  return <div className="mp-sheet" style={tracks} data-main={layout.main} role="group" aria-label="面板排布">
+    {Array.from({ length: capacity(layout) }, (_, index) => {
+      const item = panels[index];
+      return <div key={index} className={item ? 'mp-filled' : undefined}>
+        {item && <><strong>{item.label}</strong>
+          {item.thumbnail ? <img src={item.thumbnail} alt={item.title} /> : <span>{item.title}</span>}</>}
+      </div>;
+    })}
+  </div>;
+}
+
+/**
+ * Pass stable SVG / PNG version IDs and optional thumbUrl, widthPx, heightPx.
+ * The host resolves ordered panel references to original assets, never thumbnails.
+ * onCompose returns an SVG string or {svg, ...} / {previewUrl, ...}. The original
+ * result is handed to onSaveToWorkspace only after explicit confirmation.
+ */
+export default function MultiPanelComposerDialog({ project, items = [], onCompose, onSaveToWorkspace, onClose, returnFocusRef = null }) {
+  const choices = useMemo(() => figureChoices(items), [items]);
+  const width = [project?.widthMm, project?.journalSelection?.widthMm, 175].map(Number).find(validWidth);
+  const key = JSON.stringify([project?.id, width, ...Array.from(choices.values(), p => [p.id, p.versionId, p.format])]);
+  return <WorkspaceDialog title="多面板拼版" className="tw-figure-dialog mp-dialog" wide onClose={onClose} returnFocusRef={returnFocusRef}>
+    <Composer key={key} project={project} choices={choices} defaultWidth={width}
+      onCompose={onCompose} onSaveToWorkspace={onSaveToWorkspace} />
+  </WorkspaceDialog>;
+}
+
+function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace }) {
+  const [ids, setIds] = useState([]);
+  const [layout, setLayout] = useState(LAYOUTS[0]);
+  const [labelStyle, setLabelStyle] = useState('lower');
+  const [width, setWidth] = useState(WIDTHS.some(([n]) => n === defaultWidth) ? String(defaultWidth) : 'custom');
+  const [customWidth, setCustomWidth] = useState(String(defaultWidth));
+  const [independentScales, setIndependentScales] = useState(true);
+  const [sharedLegend, setSharedLegend] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const widthMm = Number(width === 'custom' ? customWidth : width);
+  const panels = ids.map((id, index) => ({ ...choices.get(id), label: panelLabelText(index, labelStyle) }));
+  const warnings = [];
+  panels.forEach((panel, index) => {
+    if (panel.format !== 'png' || !validWidth(widthMm)) return;
+    const dpi = panelDpi(panel, index, layout, widthMm);
+    if (dpi == null || dpi < 300) warnings.push(`${panel.label} · ${panel.title}${dpi == null ? ' 缺少像素宽度，无法估算 DPI' : ` 约 ${dpi} DPI，低于 300 DPI`}`);
+  });
+
+  function change(setter, value) {
+    setPreview(null);
+    setError('');
+    setter(value);
+  }
+  function toggle(id) {
+    const next = ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id];
+    if (next.length > 6) return;
+    if (capacity(layout) < next.length) setLayout(LAYOUTS.find(l => l.id === (next.length <= 4 ? '2x2' : '2x3')));
+    change(setIds, next);
+  }
+  function move(index, offset) {
+    const next = [...ids];
+    next.splice(index + offset, 0, next.splice(index, 1)[0]);
+    change(setIds, next);
+  }
+
+  async function compose() {
+    if (busy || !onCompose || panels.length < 2 || panels.length > capacity(layout) || !validWidth(widthMm)) return;
+    setError('');
+    setBusy('compose');
+    try {
+      const result = await onCompose({
+        projectId: project?.id, layout: layout.id, widthMm, labelStyle, independentScales, sharedLegend,
+        panels: panels.map(({ id, format, label }) => ({ id, format, label })),
+      });
+      setPreview({ result, src: previewSource(result) });
+    } catch (e) { setError(e?.message || '拼版失败，请重试。'); }
+    finally { setBusy(''); }
+  }
+  async function save() {
+    if (busy || !preview || preview.saved || !onSaveToWorkspace) return;
+    setError('');
+    setBusy('save');
+    try {
+      if (await onSaveToWorkspace(preview.result) !== false) setPreview({ ...preview, saved: true });
+    } catch (e) { setError(e?.message || '保存失败，请重试。'); }
+    finally { setBusy(''); }
+  }
+
+  const ordered = [...panels, ...Array.from(choices.values()).filter(p => !ids.includes(p.id))];
+  return <>
+    <fieldset className="mp-body" disabled={!!busy} aria-busy={!!busy}>
+      <section className="mp-choices" aria-label="项目图件">
+        <header><strong>{project?.title || project?.name || '项目图件'}</strong><span aria-live="polite">已选 {ids.length} / 6</span></header>
+        {choices.size < 2 && <p role="status">项目中至少需要两张 SVG 或 PNG 图件。</p>}
+        <ul>{ordered.map(item => {
+          const index = ids.indexOf(item.id), checked = index >= 0;
+          const size = positive(item.widthPx) && positive(item.heightPx) ? `${item.widthPx} × ${item.heightPx} px` : (item.format === 'svg' ? '矢量' : '尺寸未知');
+          return <li key={item.id} className={checked ? 'is-selected' : ''}>
+            <label>
+              <input type="checkbox" aria-label={item.title} checked={checked} disabled={!checked && ids.length === 6}
+                onChange={() => toggle(item.id)} />
+              {item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <ImageIcon aria-hidden="true" size={20} />}
+              <span><b>{checked && <em>{item.label}</em>}{item.title}</b><small><span>{item.format.toUpperCase()}</span>{size}</small></span>
+            </label>
+            {checked && <div className="mp-order">
+              <button type="button" aria-label={`上移${item.title}`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" size={15} /></button>
+              <button type="button" aria-label={`下移${item.title}`} disabled={index === ids.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" size={15} /></button>
+            </div>}
+          </li>;
+        })}</ul>
+      </section>
+      <section className="mp-workbench" aria-label="拼版设置">
+        <div className="mp-preview">
+          {preview ? <img alt="拼版结果" src={preview.src} /> : <PanelGrid layout={layout} panels={panels} />}
+          {!panels.length && <span>选择 2–6 张图件</span>}
+        </div>
+        <div className="mp-layouts" role="group" aria-label="版式">
+          {LAYOUTS.map(l => <button type="button" key={l.id} aria-pressed={layout === l} disabled={capacity(l) < panels.length}
+            title={l.description || l.name} aria-label={[l.name, l.description].filter(Boolean).join(' ')}
+            onClick={() => change(setLayout, l)}><PanelGrid layout={l} />{l.name}</button>)}
+        </div>
+        <div className="mp-fields tw-figure-options">
+          <ControlField label="期刊栏宽"><MenuSelect value={width} onChange={e => change(setWidth, e.target.value)}>
+            {WIDTHS.map(([n, label]) => <option key={n} value={n}>{label} {n} mm</option>)}
+            <option value="custom">自定义</option>
+          </MenuSelect></ControlField>
+          {width === 'custom' && <ControlField label="自定义栏宽（mm）">
+            <input type="number" min="10" max="500" step="any" value={customWidth} aria-invalid={!validWidth(widthMm)}
+              onChange={e => change(setCustomWidth, e.target.value)} />
+          </ControlField>}
+          <ControlField label="面板标号"><MenuSelect value={labelStyle} onChange={e => change(setLabelStyle, e.target.value)}>
+            <option value="lower">a / b / c</option><option value="upper">A / B / C</option>
+          </MenuSelect></ControlField>
+        </div>
+        <div className="mp-flags">
+          <label><input type="checkbox" checked={independentScales} onChange={e => change(setIndependentScales, e.target.checked)} />独立坐标</label>
+          <label><input type="checkbox" checked={sharedLegend} onChange={e => change(setSharedLegend, e.target.checked)} />共享图例</label>
+          <InfoTip label="图例与分辨率说明" title="印刷设置">仅在颜色、分组和单位一致时共享图例。PNG 按面板占栏宽比例估算有效 DPI，未扣除留白。</InfoTip>
+        </div>
+        {!validWidth(widthMm) && <p className="tw-figure-error" role="alert">栏宽需在 10–500 mm 之间。</p>}
+        {!!warnings.length && <div className="mp-warning" role="alert"><TriangleAlert size={16} aria-hidden="true" /><span>{warnings.join('。')}</span></div>}
+      </section>
+    </fieldset>
+    {error && <p className="tw-figure-error" role="alert">{error}</p>}
+    <div className="tw-figure-actions mp-actions">
+      {preview && <button type="button" disabled={!!busy} onClick={() => change(setPreview, null)}>返回排版</button>}
+      {preview
+        ? <button type="button" className="tw-figure-primary" disabled={!!busy || !onSaveToWorkspace || preview.saved} onClick={save}>
+          <PanelsTopLeft size={16} aria-hidden="true" />{busy === 'save' ? '正在保存…' : preview.saved ? '已保存至工作区' : '保存并进入画布'}</button>
+        : <button type="button" className="tw-figure-primary" disabled={!!busy || !onCompose || panels.length < 2 || !validWidth(widthMm)} onClick={compose}>
+          <LayoutGrid size={16} aria-hidden="true" />{busy === 'compose' ? '正在拼版…' : '拼版预览'}</button>}
+    </div>
+  </>;
+}
