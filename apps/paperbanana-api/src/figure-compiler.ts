@@ -1,7 +1,12 @@
+import type { LayoutStrategy, LayoutScore, LayoutEvidence } from '../../../packages/types/src/figure-p2.js'
+export type { LayoutStrategy, LayoutScore } from '../../../packages/types/src/figure-p2.js'
 import { createRequire } from 'node:module'
-import { Worker } from 'node:worker_threads'
+import { isMainThread, workerData, Worker } from 'node:worker_threads'
+import ELK from 'elkjs/lib/elk.bundled.js'
 import type { ElkNode, ElkPoint } from 'elkjs/lib/elk-api.js'
-import { getPublicationPalette } from '../../../packages/figure-taxonomy/src/index.js'
+import { getFigureType, getPublicationPalette } from '../../../packages/figure-taxonomy/src/index.js'
+import { resolveFigureStyle, type FigureStyle } from '../../../packages/figure-taxonomy/src/figure-style.js'
+import { measureText } from './font-metrics.js'
 import { CONNECTOR_KINDS, connectorMarker, hasStartMarker, type ConnectorKind } from './svg-patch-ops.js'
 import { escapeXml as esc } from './svg-semantic-layers.js'
 import { validSvgSize, SVG_SIZE_ERROR } from './svg-source-limit.cjs'
@@ -16,7 +21,7 @@ type Role = (typeof roles)[number]
 type Weight = 400 | 700
 type Shape = (typeof shapes)[number]
 type FigureType = (typeof FIGURE_TYPES)[number]
-type Direction = 'RIGHT' | 'DOWN'
+type Direction = 'RIGHT' | 'DOWN' | 'LEFT' | 'UP'
 type Point = { x: number; y: number }
 type Box = Point & { width: number; height: number }
 
@@ -101,6 +106,8 @@ export interface FigureCompilerOptions {
   /** One deadline for validation, text measurement, all ELK layouts and ranking. */
   budgetMs?: number
   maxCandidates?: number
+  /** A declared source orientation is a constraint, not a scoring preference. */
+  direction?: Direction
 }
 
 type Node = { id: string; label: string; shape: Shape; role: Role; parentId?: string; depth: number }
@@ -111,45 +118,13 @@ type SceneNode = Node & Box & { lines: TextLine[] }
 type SceneEdge = Edge & { points: Point[]; lines: TextLine[] }
 type Geometry = { width: number; height: number; nodes: SceneNode[]; edges: SceneEdge[] }
 type Style = ReturnType<typeof resolveStyle>
-export interface LayoutStrategy {
-  direction: Direction
-  layerSpacing: number
-  nodeSpacing: number
-  layering: 'NETWORK_SIMPLEX' | 'LONGEST_PATH'
-  preservePortOrder: boolean
-  wrapWidth: number
-}
-export interface LayoutScore {
-  textOverflow: number
-  textOverlaps: number
-  nodeOverlaps: number
-  edgeNodeOverlaps: number
-  fontPt: number
-  strokePt: number
-  fontDeficitPt: number
-  strokeDeficitPt: number
-  crossings: number
-  bends: number
-  aspectError: number
-  imbalance: number
-  passed: boolean
-}
 export type FigureScene = Geometry & {
   schemaVersion: 1
   figureTypeId: FigureType
   widthMm: number
   heightMm: number
   style: Style
-  layoutEvidence: {
-    candidateCount: number
-    winningStrategy: LayoutStrategy
-    score: LayoutScore
-    passed: boolean
-    candidates: { strategy: LayoutStrategy; score: LayoutScore }[]
-    target: { widthMm: number; minFontPt: number; minStrokePt: number; aspectRatio: number }
-    measurement: 'fallback' | 'injected' | 'mixed'
-    budgetMs: number
-  }
+  layoutEvidence: LayoutEvidence
 }
 
 function figureError(code: string, message: string) {
@@ -377,14 +352,14 @@ function textMetrics(style: Style, measure: FigureCompilerOptions['measureText']
   }
 }
 
-function strategy(index: number, size: number): LayoutStrategy {
-  const variant = Math.floor(index / 2)
+function strategy(index: number, size: number, direction?: Direction): LayoutStrategy {
+  const variant = direction ? index % 8 : Math.floor(index / 2)
   return {
-    direction: index % 2 ? 'DOWN' : 'RIGHT',
+    direction: direction ?? (index % 2 ? 'DOWN' : 'RIGHT'),
     layerSpacing: size * [1.8, 2.5, 3.2, 2, 1.5, 3.6, 2.8, 2.2][variant],
     nodeSpacing: size * [1.1, 1.5, 2, 1.35, 1, 2.2, 1.2, 1.7][variant],
     layering: variant % 2 ? 'LONGEST_PATH' : 'NETWORK_SIMPLEX',
-    preservePortOrder: variant % 4 < 2,
+    preservePortOrder: (variant % 4 < 2) !== Boolean(direction && index >= 8),
     wrapWidth: size * [10, 14, 8, 12, 7, 16, 11, 9][variant]
   }
 }
@@ -458,10 +433,12 @@ parentPort.on('message', async graph => {
 })
 `
 function elkWorker() {
-  const require = createRequire(typeof __filename === 'string' ? __filename : import.meta.url)
+  // CommonJS bundles may be evaluated in memory without a file URL. In
+  // that case the host's require is already scoped to the service package.
+  const resolveModule = typeof require === 'function' ? require : createRequire(import.meta.url)
   return new Worker(workerProgram, {
-    eval: true, execArgv: [], workerData: require.resolve('elkjs/lib/elk.bundled.js'),
-    resourceLimits: { maxOldGenerationSizeMb: 192, stackSizeMb: 4 }
+    eval: true, execArgv: [], workerData: resolveModule.resolve('elkjs/lib/elk.bundled.js'),
+    resourceLimits: { maxOldGenerationSizeMb: 160, stackSizeMb: 4 }
   })
 }
 function timeoutError() {
@@ -713,6 +690,8 @@ export async function compileFigureSpec(spec: FigureSpec, options: FigureCompile
   const checkTime = () => { if (performance.now() >= deadline) throw timeoutError() }
   const count = bounded(options.maxCandidates ?? 12, 8, 16)
   if (!Number.isInteger(count)) invalid('Candidate count must be an integer')
+  if (options.direction !== undefined && !['RIGHT', 'DOWN', 'LEFT', 'UP'].includes(options.direction))
+    invalid('Invalid layout direction')
   const science = validateFigureSpec(spec)
   const token = options.styleToken
   const style = resolveStyle(token)
@@ -726,14 +705,17 @@ export async function compileFigureSpec(spec: FigureSpec, options: FigureCompile
   const candidates: FigureScene['layoutEvidence']['candidates'] = []
   let best: { geometry: Geometry; score: LayoutScore; strategy: LayoutStrategy } | undefined
   checkTime()
-  const worker = elkWorker()
+  // The isolated Web DSL worker already has a hard deadline and a 160 MiB
+  // heap. Keep all its candidates in that worker, with no nested allocation.
+  const local = !isMainThread && workerData?.tuyanDslWorker === true ? new (ELK as any)() : undefined
+  const worker = local ? undefined : elkWorker()
   try {
     for (let i = 0; i < count; i++) {
       checkTime()
-      const s = strategy(i, style.fontSize)
+      const s = strategy(i, style.fontSize, options.direction)
       const input = prepare(science, style, s, metrics.wrap)
       checkTime()
-      const graph = await layout(worker, input.graph, deadline)
+      const graph: ElkNode = worker ? await layout(worker, input.graph, deadline) : await local.layout(input.graph)
       checkTime()
       const geometry = sceneGeometry(science, style, input, graph)
       const score = scoreLayout(geometry, style, target, checkTime)
@@ -741,7 +723,7 @@ export async function compileFigureSpec(spec: FigureSpec, options: FigureCompile
       if (!best || compareLayoutScores(score, best.score) < 0) best = { geometry, score, strategy: s }
     }
   } finally {
-    await worker.terminate()
+    await worker?.terminate()
   }
   checkTime()
   if (!best) return fail('FIGURE_LAYOUT_INVALID', 'No completed layouts')
@@ -753,6 +735,19 @@ export async function compileFigureSpec(spec: FigureSpec, options: FigureCompile
       candidates, target, measurement: metrics.measurement(), budgetMs
     }
   }
+}
+
+/** Production adapter. The engine remains independently testable with custom
+ * metrics, but smart layouts always use the same locked faces as export. */
+export async function compilePublicationFigure(
+  spec: FigureSpec, style: FigureStyle, direction?: Direction, aspectRatio?: number
+) {
+  const token = resolveFigureStyle(style)
+  const scene = await compileFigureSpec(spec, {
+    measureText, styleToken: token, widthMm: style.widthMm ?? spec.widthMm ?? token.widthMm,
+    aspectRatio, direction, maxCandidates: direction ? 8 : 10, budgetMs: 6000
+  })
+  return { svg: renderFigureSceneToSvg(scene), layoutEvidence: scene.layoutEvidence }
 }
 
 function geometryOf(n: SceneNode, size: number, radius: number) {
@@ -823,8 +818,9 @@ export function renderFigureSceneToSvg(scene: FigureScene) {
     text(e.lines, id, false)
   }
   const w = coordinate(scene.width), h = coordinate(scene.height)
+  const title = getFigureType(scene.figureTypeId)?.en || scene.figureTypeId
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${coordinate(scene.widthMm)}mm" height="${coordinate(scene.heightMm)}mm" viewBox="0 0 ${w} ${h}" font-family="${esc(family(style.fontFamily))}">` +
-    `<defs>${defs}</defs><g data-tuyan-layer="background"><rect width="${w}" height="${h}" fill="${paint(style.background)}"/></g>` +
+    `<title>${esc(title)}</title><defs>${defs}</defs><g data-tuyan-layer="background"><rect width="${w}" height="${h}" fill="${paint(style.background)}"/></g>` +
     `<g data-tuyan-layer="shapes">${shapes.join('')}</g><g data-tuyan-layer="connectors">${links.join('')}</g>` +
     `<g data-tuyan-layer="labels">${labels.join('')}</g></svg>`
   if (!validSvgSize(svg)) fail('FIGURE_SCENE_TOO_LARGE', SVG_SIZE_ERROR)

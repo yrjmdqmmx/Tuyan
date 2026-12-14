@@ -6,6 +6,10 @@ import {
   type FigureStyleToken
 } from '../../../packages/figure-taxonomy/src/figure-style.js'
 import { measureText, wrapText } from './font-metrics.js'
+import {
+  compilePublicationFigure, FIGURE_TYPES, validateFigureSpec,
+  type FigureScene, type FigureSpec, type FigureSpecNode
+} from './figure-compiler.js'
 import { publicationLayout, readabilityError, type LayoutStyle } from './publication-layout.js'
 import { escapeXml as esc } from './svg-semantic-layers.js'
 import {
@@ -122,7 +126,16 @@ function textTag(
   )
 }
 
-export async function renderExtendedTopology(input: any, options: LayoutStyle = {}) {
+export type TopologyOptions = LayoutStyle & {
+  generationPath?: string
+  figureTypeId?: string
+  aspectRatio?: string
+  onLayoutEvidence?: (evidence: FigureScene['layoutEvidence']) => void
+}
+
+// Read the same bounded, typed subset of ELK for the legacy and multi-layout
+// paths. Never forward client-supplied ELK options or geometry to the solver.
+function readGraph(input: any, options: LayoutStyle) {
   if (
     !Array.isArray(input?.children) ||
     !input.children.length ||
@@ -210,8 +223,7 @@ export async function renderExtendedTopology(input: any, options: LayoutStyle = 
   }
   const direction = input.layoutOptions?.['elk.direction']
   const explicit = ['DOWN', 'UP', 'LEFT', 'RIGHT'].includes(direction)
-  const elk = new (ELK as any)()
-  async function layout(wrapWidth: number, dir: string) {
+  function prepare(wrapWidth: number) {
     ids.clear()
     leaves.clear()
     names.clear()
@@ -239,6 +251,44 @@ export async function renderExtendedTopology(input: any, options: LayoutStyle = 
         dashed: e.dashed
       }
     })
+    return { children, edges, names: new Map(names) }
+  }
+  return { prepare, token, style, explicit, direction }
+}
+
+function figureSpec(figureTypeId: FigureSpec['figureTypeId'], prepared: ReturnType<ReturnType<typeof readGraph>['prepare']>): FigureSpec {
+  const node = (n: Partial<Node>): FigureSpecNode => ({
+    id: n.id!, label: n.labels![0].text, shape: n.shape as FigureSpecNode['shape'],
+    role: roleOf(n), ...(n.children ? {children: n.children.map(node)} : {})
+  })
+  return {
+    schemaVersion: 1, figureTypeId, nodes: prepared.children.map(node),
+    edges: prepared.edges.map(e => ({
+      id: e.id, from: e.source, to: e.target, label: e.text, arrowKind: e.arrowKind, dashed: e.dashed
+    }))
+  }
+}
+
+/** Direct DAG sources can be rejected before creating a job or calling a model. */
+export function validateCausalGraph(input: any) {
+  validateFigureSpec(figureSpec('causal_dag', readGraph(input, {}).prepare(216)))
+}
+
+export async function renderExtendedTopology(input: any, options: TopologyOptions = {}) {
+  const { prepare, token, style, explicit, direction } = readGraph(input, options)
+  const type = options.figureTypeId as FigureSpec['figureTypeId']
+  if (options.generationPath === 'smart-v2' && FIGURE_TYPES.includes(type)) {
+    const [w, h] = String(options.aspectRatio ?? '').split(':').map(Number)
+    const result = await compilePublicationFigure(
+      figureSpec(type, prepare(216)), style, explicit ? direction : undefined,
+      w > 0 && h > 0 ? w / h : undefined
+    )
+    options.onLayoutEvidence?.(result.layoutEvidence)
+    return result.svg
+  }
+  const elk = new (ELK as any)()
+  async function layout(wrapWidth: number, dir: string) {
+    const {children, edges, names} = prepare(wrapWidth)
     const graph = await elk.layout({
       id: '__root__',
       children,
@@ -265,7 +315,7 @@ export async function renderExtendedTopology(input: any, options: LayoutStyle = 
     const w = Math.ceil(graph.width),
       h = Math.ceil(graph.height)
     const physical = publicationLayout(style, w)
-    return { graph, edges, w, h, physical, names: new Map(names) }
+    return { graph, edges, w, h, physical, names }
   }
   let best = await layout(216, explicit ? direction : 'RIGHT')
   if (best.physical.minFontPx > fontSize) {

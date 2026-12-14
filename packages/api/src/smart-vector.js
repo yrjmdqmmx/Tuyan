@@ -56,6 +56,7 @@ export function smartPlot(body) {
 export function allowsNativeVector(body) {
   if (body.plusVectorStrategyVersion!==undefined) return false
   if (body.generationPath !== 'smart-v2') return body.generationPath !== 'model-v1'
+  if (body.figureTypeId === 'causal_dag') return false
   const engine = body.vectorEngine || 'auto'
   return (
     engine === 'recraft' ||

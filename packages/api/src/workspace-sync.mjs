@@ -3,6 +3,7 @@ import { normalizePublicationPaletteId } from '../../figure-taxonomy/src/publica
 export const WORKSPACE_SYNC_VERSION = 1;
 export const MAX_WORKSPACE_BYTES = 2_000_000;
 export const MAX_RESULT_BYTES = 10_000_000;
+export const MAX_VERSION_SOURCE_BYTES = 48 * 1024;
 const fail = () => { throw Object.assign(new Error('工作区数据格式不受支持，原草稿已保留。'), { status: 400 }); };
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : fail();
 const str = (v, max = 160) => typeof v === 'string' && v.length <= max ? v : fail();
@@ -58,10 +59,31 @@ function draft(d) {
 }
 function historyPointer(h) { obj(h);return {source:choice(h.source,['server','production']),jobId:id(h.jobId)}; }
 function historyRun(h) { return {...historyPointer(h),sourceTaskId:str(h.sourceTaskId,100),status:str(h.status,40),ratio:str(h.ratio,40),candidates:num(h.candidates,200),reviews:num(h.reviews,100),originalCount:num(h.originalCount,1000),models:Object.fromEntries(['main','image','vision'].filter(role=>h.models?.[role]).map(role=>[role,{modelId:str(h.models[role].modelId,500),accessProvider:str(h.models[role].accessProvider,80)}]))}; }
+function versionMetadata(v) {
+  const metadata = {};
+  if (v.vectorEngineUsed != null) metadata.vectorEngineUsed = choice(v.vectorEngineUsed,
+    ['plot','elk','graphviz','smiles','recraft','llm-svg','composition']);
+  if (v.vectorInputSyntax != null) metadata.vectorInputSyntax = choice(v.vectorInputSyntax,['mermaid']);
+  if (v.sourceCode != null) {
+    const source = obj(v.sourceCode);
+    const language = choice(source.language,['python','dot','mermaid','smiles','elk-json']);
+    const content = str(source.content, MAX_VERSION_SOURCE_BYTES);
+    if (!content.trim() || /[\0\ud800-\udfff]/u.test(content) ||
+        new TextEncoder().encode(content).length > MAX_VERSION_SOURCE_BYTES) fail();
+    const clean = {language,content};
+    if (source.filename !== undefined) {
+      const filename = str(source.filename,160);
+      if (!filename.trim() || /[\\/:\x00-\x1f\x7f]/.test(filename) || /^\.{1,2}$/.test(filename)) fail();
+      clean.filename = filename;
+    }
+    metadata.sourceCode = clean;
+  }
+  return metadata;
+}
 function version(v) {
   obj(v);
   return { id: id(v.id), format: choice(v.format, ['png', 'svg']), ...(v.history ? {history:{...historyPointer(v.history),index:num(v.history.index,5)}} : {resultId: /^[a-f0-9]{64}$/.test(v.resultId) ? v.resultId : fail()}),
-    number: num(v.number, 10000), parentId: optionalId(v.parentId),
+    number: num(v.number, 10000), parentId: optionalId(v.parentId), ...versionMetadata(v),
     ...(v.derivedFromVersionId == null ? {} : {derivedFromVersionId: id(v.derivedFromVersionId)}),
     runId: id(v.runId), origin: str(v.origin, 40), review: str(v.review, 1000), createdAt: num(v.createdAt) };
 }

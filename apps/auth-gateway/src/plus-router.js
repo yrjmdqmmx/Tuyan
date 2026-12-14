@@ -7,6 +7,9 @@ messages.PLUS_NEW_TASKS_PAUSED='已暂停新任务，原任务仍可查询和结
 Object.assign(messages,{PLUS_OPERATION_NOT_FOUND:'尚未查询到这次提交，可稍后查询或取消未接收提交',PLUS_EDIT_INSTRUCTION_TOO_LONG:'图片修改要求请控制在 2000 字符以内，尚未调用模型',PLUS_WORKSPACE_CHANGED:'任务已发生变化，请检查当前任务后重新确认',PLUS_CORE_NOT_PREPARED:'套餐模型服务尚未启用，未调用模型',PLUS_PRICING_CHANGED:'积分规则已更新，请重新确认',PLUS_INVALID_WORKSPACE_REQUEST:'本次输入不符合套餐接口要求，请检查材料与修改要求',PLUS_UNSUPPORTED_MODEL:'所选型号不在套餐模型池中',PLUS_MODEL_NOT_AVAILABLE:'当前套餐或积分规则尚未开放此型号',PLUS_MODEL_NOT_CONFIGURED:'所选型号的渠道尚未配置',PLUS_UNSUPPORTED_MODEL_DIMENSIONS:'所选型号不支持本次操作的清晰度，请调整清晰度',PLUS_DISPATCH_MAY_HAVE_OCCURRED:'此任务可能已发出，请查询原任务，不能直接释放积分'});
 Object.assign(messages,{
   PLUS_OPTIMIZE_INVALID_INPUT:'请检查优化字段、字数和附件编号',
+  PLUS_PATCH_INVALID_INPUT:'请检查 SVG、所选对象、修改要求、邻域坐标和 PNG 预览。',
+  PLUS_PATCH_FAILED:'修改未通过验证，原图已保留。可在积分记录中查看结算结果。',
+  PLUS_PATCH_RESULT_UNAVAILABLE:'本次修改已结算，结果缓存不可用。',
   PLUS_OPTIMIZE_FAILED:'本次优化未能生成可用文本，请在积分记录中查看结算结果',
   PLUS_OPTIMIZE_RESULT_UNAVAILABLE:'本次优化已结算，结果缓存不可用',
   MATERIAL_READ_ERROR:'无法完整读取所选附件，请检查文件归属、有效期和大小',
@@ -15,7 +18,7 @@ Object.assign(messages,{
   PLUS_OPERATION_CLOSED:'这次操作已关闭，请查询原操作记录',
 });
 export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaintenance=()=>false,isAllowed=()=>false}){
-  const router=express.Router();router.use(express.json({limit:'160kb'}));
+  const router=express.Router();
   router.use((req,res,next)=>{res.set('Cache-Control','no-store');if(!config?.enabled||!service)return res.status(404).json({code:'PLUS_DISABLED',error:'Plus 尚未开放'});next();});
   router.use(async(req,res,next)=>{try{
     if(req.get('origin')&&!frontendOrigins.includes(req.get('origin')))return res.status(403).json({error:'请求来源不匹配'});
@@ -26,12 +29,15 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
     if(isMaintenance())return res.status(503).json({error:'服务维护中，请稍后再试'});
     req.plusUserId=userId;next();
   }catch(error){next(error);}});
+  router.post('/patch',express.json({limit:'20mb'}));
+  router.use(express.json({limit:'160kb'}));
   const route=(method,path,handler)=>router[method](path,async(req,res)=>{try{await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');res.json(await handler(req));}catch(error){const candidate=error.code||error.message,code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||candidate==='MATERIAL_READ_ERROR')?candidate:'PLUS_REQUEST_FAILED';if(error.retryAfterSeconds)res.set('Retry-After',String(error.retryAfterSeconds));res.status(error.status||503).json({code,error:messages[code]||'暂时无法完成，请保留当前任务并稍后查询'});}});
   route('get','/catalog',()=>service.catalog());
   route('get','/account',req=>service.status(req.plusUserId));
   route('get','/ledger',req=>service.history(req.plusUserId,req.query.cursor));
   route('post','/membership/check',req=>service.check(req.plusUserId,{planId:req.body?.planId}));
   route('post','/optimize',req=>service.optimize(req.plusUserId,req.body));
+  route('post','/patch',req=>service.patch(req.plusUserId,req.body));
   route('post','/quote',req=>service.quote(req.plusUserId,req.body));
   route('post','/refund/request',req=>service.requestRefund(req.plusUserId));
   route('post','/jobs',req=>service.submit(req.plusUserId,req.body));

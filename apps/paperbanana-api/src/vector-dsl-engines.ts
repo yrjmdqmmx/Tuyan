@@ -1,9 +1,11 @@
 import type {LayoutStyle} from './publication-layout.js'
+import type { FigureScene } from './figure-compiler.js'
+import { resolveFigureStyle } from '../../../packages/figure-taxonomy/src/figure-style.js'
 import { explicitVectorSource, TIKZ_UNAVAILABLE } from '../../../packages/api/src/smart-vector.js'
 import { Worker } from 'node:worker_threads'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { extendedGraphPrompt, renderExtendedTopology, renderSequenceTopology } from './extended-topology.js'
+import { extendedGraphPrompt, renderExtendedTopology, renderSequenceTopology, validateCausalGraph, type TopologyOptions } from './extended-topology.js'
 import { normalizeSvgLayers } from './svg-semantic-layers.js'
 
 const formats = {
@@ -37,10 +39,14 @@ export function suppliedDsl(engine: string, original: string) {
     return original.trim()
 }
 
-async function isolated(engine: Engine, content: string): Promise<string> {
+type VectorOutput = { svg: string; layoutEvidence?: FigureScene['layoutEvidence'] }
+type CompileOptions = Omit<TopologyOptions, 'onLayoutEvidence'> & { isolated?: boolean }
+
+async function isolated(engine: Engine, content: string, options: CompileOptions): Promise<VectorOutput> {
   const f = 'assets/vector-dsl-worker.cjs'
   const worker = new Worker(path.resolve(existsSync(f) ? f : 'apps/paperbanana-api/' + f), {
-    workerData: { engine, content },
+    workerData: { tuyanDslWorker:true, engine, content, options, style: options.figureStyle && Object.keys(options.figureStyle).length
+      ? resolveFigureStyle(options.figureStyle) : undefined },
     execArgv: [],
     resourceLimits: { maxOldGenerationSizeMb: 160, stackSizeMb: 4 }
   })
@@ -49,7 +55,7 @@ async function isolated(engine: Engine, content: string): Promise<string> {
       const timer = setTimeout(() => reject(Error('Vector compilation timed out')), 6000)
       worker.once('message', (value) => {
         clearTimeout(timer)
-        value.error ? reject(Error(value.error)) : resolve(value.svg)
+        value.error ? reject(Object.assign(Error(value.error), { line: value.line, businessCode: value.businessCode })) : resolve(value)
       })
       worker.once('error', (error) => {
         clearTimeout(timer)
@@ -64,34 +70,36 @@ async function isolated(engine: Engine, content: string): Promise<string> {
     await worker.terminate()
   }
 }
-const bad = (): never => {
-  throw Error('Mermaid 兼容输入仅支持基础流程、状态、实体关系和顺序语句。请简化语法或改用 ELK JSON。')
+const bad = (line?: number): never => {
+  throw Object.assign(Error('Mermaid 兼容输入仅支持基础流程、状态、实体关系和顺序语句。请简化语法或改用 ELK JSON。'), {line})
 }
-function sequence(lines: string[],options:LayoutStyle) {
+function sequence(lines: {text:string;number:number}[],options:LayoutStyle) {
   const actors = new Map<string, string>(),
     messages: Array<[string, string, string, boolean]> = []
-  for (const line of lines) {
+  for (const {text:line,number} of lines) {
     const actor = /^(?:participant|actor)\s+(\w+)(?:\s+as\s+(.+))?$/.exec(line)
     if (actor) {
       actors.set(actor[1], actor[2] || actor[1])
       continue
     }
     const m = /^(\w+)\s*(--?>>?)\s*(\w+)\s*:\s*(.+)$/.exec(line)
-    if (!m) return bad()
+    if (!m) return bad(number)
     for (const id of [m[1], m[3]]) if (!actors.has(id)) actors.set(id, id)
     messages.push([m[1], m[3], m[4], m[2].startsWith('--')])
   }
   if (!actors.size || actors.size > 16 || messages.length > 60) return bad()
   return renderSequenceTopology(actors, messages,options)
 }
-async function mermaid(content: string,options:LayoutStyle) {
-  const lines = content
-    .split(/[\n;]/)
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('%%'))
-  const header = lines.shift() || ''
-  if (header === 'sequenceDiagram') return sequence(lines,options)
-  if (!/^(?:(?:flowchart|graph)\s+(?:LR|RL|TB|TD|BT)|stateDiagram-v2|erDiagram)$/.test(header)) return bad()
+function mermaidGraph(content: string) {
+  const entries = content.split('\n').flatMap((row, i) =>
+    row.split(';').map(l => ({ text: l.trim(), number: i + 1 }))
+  ).filter(({ text }) => text && !text.startsWith('%%'))
+  const first = entries.shift()
+  const header = first?.text || ''
+  let currentLine = first?.number ?? 1
+  const invalid = () => bad(currentLine)
+  if (header === 'sequenceDiagram') return { sequence: entries }
+  if (!/^(?:(?:flowchart|graph)\s+(?:LR|RL|TB|TD|BT)|stateDiagram-v2|erDiagram)$/.test(header)) return invalid()
   const nodes = new Map<string, any>(),
     edges: any[] = [],
     groups: any[] = []
@@ -99,7 +107,7 @@ async function mermaid(content: string,options:LayoutStyle) {
   let entity: { id: string; fields: string[] } | undefined
   function node(raw: string, endpoint?: 'source' | 'target') {
     const m = /^([\w-]+|\[\*\])(?:\[([^\]]+)\]|\{([^}]+)\}|\(([^)]+)\))?$/.exec(raw.trim())
-    if (!m) return bad()
+    if (!m) return invalid()
     const pseudo = header === 'stateDiagram-v2' && m[1] === '[*]'
     const id = pseudo ? (endpoint === 'source' ? '__mermaid_initial' : '__mermaid_final') : m[1]
     const n = nodes.get(id) || {
@@ -115,7 +123,8 @@ async function mermaid(content: string,options:LayoutStyle) {
     nodes.set(id, n)
     return id
   }
-  for (const line of lines) {
+  for (const { text: line, number } of entries) {
+    currentLine = number
     if (header === 'erDiagram') {
       if (entity) {
         if (line === '}') {
@@ -125,7 +134,7 @@ async function mermaid(content: string,options:LayoutStyle) {
           const field = /^([\w()[\]-]+)\s+(\w+)(?:\s+((?:(?:PK|FK|UK)(?:,\s*)?)+))?(?:\s+"([^"]*)")?$/.exec(
             line
           )
-          if (!field || entity.fields.length >= 24) return bad()
+          if (!field || entity.fields.length >= 24) return invalid()
           entity.fields.push([field[1], field[2], field[3], field[4]].filter(Boolean).join(' '))
         }
         continue
@@ -138,7 +147,7 @@ async function mermaid(content: string,options:LayoutStyle) {
     }
     if (line.startsWith('subgraph ') && !group) {
       const id = line.slice(9).trim()
-      if (!/^\w+$/.test(id)) return bad()
+      if (!/^\w+$/.test(id)) return invalid()
       group = { id, shape: 'container', labels: [{ text: id }], children: [] }
       groups.push(group)
       continue
@@ -168,9 +177,9 @@ async function mermaid(content: string,options:LayoutStyle) {
       labels: label ? [{ text: label }] : []
     })
   }
-  if (group || entity) return bad()
+  if (group || entity) return invalid()
   const grouped = new Set(groups.flatMap((g) => g.children))
-  return renderExtendedTopology({
+  return { graph: {
     children: [...groups, ...[...nodes.values()].filter((n) => !grouped.has(n))],
     edges,
     layoutOptions: {
@@ -182,10 +191,56 @@ async function mermaid(content: string,options:LayoutStyle) {
             ? 'LEFT'
             : 'RIGHT'
     }
-  },options)
+  } }
 }
 
-export async function compileVectorDsl(engine: Engine | 'tikz', content: string,options:LayoutStyle={}) {
+export function checkCausalSource(engine: string, content: string) {
+  if (engine === 'elk') return validateCausalGraph(parseElk(content))
+  if (engine === 'mermaid') {
+    const {graph} = mermaidGraph(content)
+    if (graph) return validateCausalGraph(graph)
+  }
+  throw Object.assign(Error('因果图须使用可核验关系的 ELK JSON 或 Mermaid 流程图。'), {
+    businessCode: 'VECTOR_ENGINE_CONFLICT', requestState: 'not_sent'
+  })
+}
+
+function parseElk(content:string) {
+  try { return JSON.parse(content) }
+  catch (error:any) {
+    // V8 sometimes reports the token without a position. Find the first
+    // complete line prefix that produces that token. Never expose the source
+    // excerpts that JSON.parse includes in the native exception.
+    const lines = content.split('\n')
+    const token = /^Unexpected token '[^]*?',/.exec(error.message)?.[0]
+    let line = Number(/\bline (\d+) column/.exec(error.message)?.[1]) || lines.length
+    if (token) {
+      let low = 1, high = lines.length
+      while (low < high) {
+        const mid = (low + high) >>> 1
+        let found = false
+        try { JSON.parse(lines.slice(0,mid).join('\n')) }
+        catch (partial:any) { found = partial.message.startsWith(token) }
+        if (found) high = mid
+        else low = mid + 1
+      }
+      line = low
+    }
+    throw Object.assign(Error('Invalid ELK JSON'),{line})
+  }
+}
+
+/** Also used by the isolated Web compiler. No provider routes enter the worker. */
+export async function compileTopologySource(engine: 'elk' | 'mermaid', content: string, options: CompileOptions) {
+  let layoutEvidence: VectorOutput['layoutEvidence']
+  const scoped = { ...options, onLayoutEvidence: (value: NonNullable<typeof layoutEvidence>) => { layoutEvidence = value } }
+  const parsed = engine === 'elk' ? {graph: parseElk(content), sequence: undefined} : mermaidGraph(content)
+  if (parsed.sequence && options.figureTypeId === 'causal_dag') return bad(1)
+  const svg = parsed.sequence ? await sequence(parsed.sequence, scoped) : await renderExtendedTopology(parsed.graph, scoped)
+  return { svg, ...(layoutEvidence ? { layoutEvidence } : {}) }
+}
+
+export async function compileVectorDsl(engine: Engine | 'tikz', content: string, options: CompileOptions = {}) {
   if (engine === 'tikz') throw Error(TIKZ_UNAVAILABLE)
   if (!isDsl(engine)) throw Error('Unknown vector engine')
   if (
@@ -195,15 +250,15 @@ export async function compileVectorDsl(engine: Engine | 'tikz', content: string,
     content.split('\n').length > 500
   )
     throw Error('Vector source exceeds limits')
-  const svg =
-    engine === 'elk'
-      ? await renderExtendedTopology(JSON.parse(content),options)
-      : engine === 'mermaid'
-        ? await mermaid(content,options)
-        : await isolated(engine, content)
+  const { svg, layoutEvidence }: VectorOutput =
+    !options.isolated && (engine === 'elk' || engine === 'mermaid')
+      ? await compileTopologySource(engine, content, options)
+      : await isolated(engine, content, { figureStyle: options.figureStyle, figureTypeId: options.figureTypeId,
+          generationPath: options.generationPath, aspectRatio: options.aspectRatio })
   const [language, ext] = formats[engine]
   return {
     ...(engine === 'mermaid' ? { vectorEngineUsed: 'elk', vectorInputSyntax: 'mermaid' } : {}),
+    ...(layoutEvidence ? { layoutEvidence } : {}),
     svg: normalizeSvgLayers(svg),
     sourceCode: { language, content, filename: 'figure.' + ext }
   }
@@ -213,12 +268,17 @@ export async function generateVectorDsl(
   engine: Engine | 'tikz',
   original: string,
   ask: (prompt: string) => Promise<string>,
-  options:LayoutStyle={}
+  options: CompileOptions = {}
 ) {
   if (engine === 'tikz' || explicitVectorSource(original)?.engine === 'tikz') throw Error(TIKZ_UNAVAILABLE)
   const direct = suppliedDsl(engine, original)
   if (direct !== undefined) return compileVectorDsl(engine, direct,options)
   const raw = await ask(prompts[engine] + ' Return source only.')
   const source = raw.trim().replace(/^\x60{3}[^\n]*\n([\s\S]*)\n\x60{3}$/, '$1')
-  return compileVectorDsl(engine, source,options)
+  try {
+    return await compileVectorDsl(engine,source,options)
+  } catch (error:any) {
+    if (error?.businessCode === 'CAUSAL_DAG_CYCLE') error.modelResponded = true
+    throw error
+  }
 }

@@ -4,19 +4,32 @@ import { patchSvgElements, type Ask } from './svg-patch.js'
 import type { JobReadPrincipal } from './server.js'
 
 import {preflightFigure} from './figure-preflight.js'
+import {LOCAL_FIGURE_INPUTS} from '../../../packages/api/src/figure-actions.js'
+import {renderMappedPlot, type MappedPlotTools} from './figure-mapped-plot.js'
+import {composeFigurePanels} from './figure-composition.js'
+import {recompileVectorSource} from './figure-recompile.js'
 
 export async function figureAction(
   body: any,
   principal: JobReadPrincipal | undefined,
   storage: FigureStorage,
-  tools: { main: (body: any) => Ask; fetcher: typeof fetch }
+  tools: { main: (body: any) => Ask; fetcher: typeof fetch } & MappedPlotTools
 ) {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
   if (body.action === 'preflightFigure') return preflightFigure(body, principal, storage)
   if (body.action === 'exportFigure') return exportFigure(body, principal, storage)
+  if (Object.hasOwn(LOCAL_FIGURE_INPUTS,body.action)) {
+    const fields = LOCAL_FIGURE_INPUTS[body.action]
+    if (Object.keys(body).some(k => k !== 'gatewayToken' && k !== 'action' && !fields.includes(k)))
+      throw new FigureExportError('不支持的参数。请仅提交指定的原图、轻量源码或表格列映射。')
+    if (body.action === 'compileVectorDsl') return recompileVectorSource(body)
+    if (body.action === 'composeFigurePanels') return composeFigurePanels(body,principal,storage)
+    if (body.action === 'renderMappedPlot') return renderMappedPlot(body,principal,tools)
+  }
   const ask: Ask = (system, context, png) => tools.main(body)(system, context, png)
   if (body.action === 'patchSvgElements') return patchSvgElements(body, ask)
-  return decomposeImageLayers(body, principal, storage, ask, tools.fetcher)
+  if (body.action === 'decomposeImageLayers') return decomposeImageLayers(body, principal, storage, ask, tools.fetcher)
+  throw new FigureExportError('未知图件操作。')
 }
 
 // Route normalization, registry authority and provider transport come from the
@@ -46,6 +59,7 @@ export function figureMainModel(body: any, services: any): Ask {
       region,
       bailian: route.bailian,
       custom: route.custom,
+      ...(body.plusBilling ? {signal: AbortSignal.timeout(55000)} : {}),
       attempts: 1
     })
   }

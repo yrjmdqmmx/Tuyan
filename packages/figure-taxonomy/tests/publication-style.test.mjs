@@ -77,3 +77,12 @@ test('material planning distinguishes the free Python stage from fixed typed plo
   assert.doesNotMatch(plan,/Do not create Python|immutable deterministic/)
   assert.match(figureStagePrompt({...b,...base},'planning'),/Do not create Python/)
 })
+
+test('only variants with numeric and export checks have deterministic bar execution status', async()=>{
+  const {getFigureType}=await import('../src/index.js')
+  const variants=getFigureType('bar').variants
+  const verified=variants.filter(v=>v.support.execution==='deterministic')
+  assert.deepEqual(verified.map(v=>v.id),['bar.v1','bar.v2','bar.v4'])
+  assert.ok(verified.every(v=>v.support.validation==='same_scene_numeric_and_export_verified'))
+  assert.equal(variants.find(v=>v.id==='bar.v3').support.execution,'unavailable')
+})

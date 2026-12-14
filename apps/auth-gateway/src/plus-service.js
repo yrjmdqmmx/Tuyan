@@ -1,3 +1,4 @@
+import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
@@ -87,7 +88,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
   async function poll(user,key){
     let operation=await store.operation(user,key);
     if(!operation)throw fail('PLUS_OPERATION_NOT_FOUND',404);
-    if(operation.spec?.kind==='optimize' && (operation.pricingVersion==='simulation-only-v1')!==(config.executionMode==='simulation'))throw fail('PLUS_RESULT_PENDING',503);
+    if(['optimize','patch'].includes(operation.spec?.kind) && (operation.pricingVersion==='simulation-only-v1')!==(config.executionMode==='simulation'))throw fail('PLUS_RESULT_PENDING',503);
     if(!operation.jobId&&executor?.find&&(operation.dispatchedAt||['submitting','unknown'].includes(operation.status))){const found=await executor.find({userId:String(user),operationKey:key,spec:operation.spec});if(found){await store.acceptJob(user,key,found);operation=await store.operation(user,key);}}
     if(!operation.jobId||!executor)return {operation};
     const privateOperation=store.execution?await store.execution(user,key):operation;
@@ -96,33 +97,44 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     let job;try{job=await executor.get({userId:String(user),id:operation.jobId,spec:operation.spec,credits:operation.credits,pricing:privateOperation.pricing,operationKey:key});}catch{throw fail('PLUS_RESULT_PENDING',503);}
     return settleJob(user,key,operation,job);
   }
-  async function optimizeResult(user,request,{operation,job}){
+  async function singleStepResult(user,request,{operation,job}){
+    const patch=operation.spec?.kind==='patch';
     if(operation.status==='unknown')throw fail('PLUS_SUBMISSION_UNKNOWN',503);
     if(!['released','settled'].includes(operation.status))throw fail('PLUS_RESULT_PENDING',409);
-    if(operation.settlement?.kind!=='success')throw fail(job?.businessCode??'PLUS_OPTIMIZE_FAILED',job?.errorStatus??409);
+    if(operation.settlement?.kind!=='success')throw fail(job?.businessCode??(patch?'PLUS_PATCH_FAILED':'PLUS_OPTIMIZE_FAILED'),job?.errorStatus??409);
+    if(patch){
+      const output=job?.simulation
+        ?{mode:'simulation',patchedIds:[],summary:'模拟结算，未调用模型，原图未修改。'}
+        :job&&patchOutput(job);
+      if(!output)throw fail('PLUS_PATCH_RESULT_UNAVAILABLE',409);
+      return {code:0,...output,actualCredits:operation.settlement.actualCredits,membership:await store.summary(user),simulation:Boolean(job.simulation)};
+    }
     const output=job?.simulation?simulateOptimization(request):job;
     if(!output?.optimizedText||output.target!==request.target)throw fail('PLUS_OPTIMIZE_RESULT_UNAVAILABLE',409);
     return {target:output.target,optimizedText:output.optimizedText,materialWarnings:output.materialWarnings,
       actualCredits:operation.settlement.actualCredits,membership:await store.summary(user),simulation:job.simulation};
   }
-  async function optimize(user,payload){
+  async function singleStep(user,payload,kind){
+    const patch=kind==='patch';
+    const specFor=tier=>({...plusOptimizeSpec({tier,mode,mainModel}),kind});
     const {key,mode,mainModel}=payload??{};
-    if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key))throw fail('PLUS_OPTIMIZE_INVALID_INPUT',400);
-    const request=plusOptimizeRequest(payload);
+    if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key))throw fail(patch?'PLUS_PATCH_INVALID_INPUT':'PLUS_OPTIMIZE_INVALID_INPUT',400);
+    if(patch&&Object.keys(payload).some(k=>!['key','mode','mainModel',...PATCH_INPUT_FIELDS].includes(k)))throw fail('PLUS_PATCH_INVALID_INPUT',400);
+    const request=patch?plusPatchRequest(payload):plusOptimizeRequest(payload);
     const simulation=config.executionMode==='simulation';
     const old=await store.operation(user,key);
     if(old){
-      if(old.spec?.kind!=='optimize')throw fail('PLUS_IDEMPOTENCY_CONFLICT');
-      const spec=plusOptimizeSpec({tier:old.planId,mode,mainModel});
+      if(old.spec?.kind!==kind)throw fail('PLUS_IDEMPOTENCY_CONFLICT');
+      const spec=specFor(old.planId);
       if((await store.execution(user,key)).fingerprint!==hash({spec,request}))throw fail('PLUS_IDEMPOTENCY_CONFLICT');
-      return optimizeResult(user,request,await poll(user,key));
+      return singleStepResult(user,request,await poll(user,key));
     }
     if(config.newTasksEnabled!==true)throw fail('PLUS_NEW_TASKS_PAUSED',503);
     if(!simulation && !(config.executionMode==='managed' && config.modelExecutionEnabled && config.pricing && executor?.optimize))
       throw fail('PLUS_EXECUTION_DISABLED',503);
     const {membership}=await check(user,{exposePurchase:false});
     if(membership.status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
-    const spec=plusOptimizeSpec({tier:membership.planId,mode,mainModel});
+    const spec=specFor(membership.planId);
     checkModels(spec,membership);
     const pricing=simulation?undefined:config.pricing;
     const {credits,limits,maxCostMicros}=simulation?{credits:1}:plusOptimizeQuote(spec,request,pricing);
@@ -134,7 +146,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     }
     const reservation=await store.reserve(user,{key,expectedCycleId:membership.cycleId,planId:spec.tier,
       fingerprint:hash({spec,request}),credits,pricingVersion:pricing?.version??'simulation-only-v1',spec,pricing});
-    if(!reservation.created)return optimizeResult(user,request,await poll(user,key));
+    if(!reservation.created)return singleStepResult(user,request,await poll(user,key));
     let dispatched=false,job;
     try {
       dispatched=await store.claimDispatch(user,key);
@@ -151,7 +163,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       throw error;
     }
     const settled=await settleJob(user,key,await store.operation(user,key),job);
-    return optimizeResult(user,request,settled);
+    return singleStepResult(user,request,settled);
   }
   return {
     catalog(){return {plans:SUBSCRIPTION_PLANS,tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:Object.fromEntries(SUBSCRIPTION_TIER_ORDER.filter(tier=>SUBSCRIPTION_PLANS[tier].managedExecution).map(tier=>[tier,SUBSCRIPTION_PLANS[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
@@ -209,7 +221,8 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       return store.operation(user,key);
     },
     poll,
-    optimize,
+    optimize:(user,payload)=>singleStep(user,payload,'optimize'),
+    patch:(user,payload)=>singleStep(user,payload,'patch'),
   };
 }
 
@@ -217,9 +230,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
 // here. Real execution requires a separate, calibrated adapter and review gate.
 export function createPlusSimulationExecutor(){return {
   async submit({userId,operationKey}){return {id:'plus-sim-'+hash([userId,operationKey])};},
-  async find({userId,operationKey,spec}){return spec.kind==='optimize'?'plus-sim-'+hash([userId,operationKey]):null;},
+  async find({userId,operationKey,spec}){return ['optimize','patch'].includes(spec.kind)?'plus-sim-'+hash([userId,operationKey]):null;},
   async get({id,spec}){
-    if(spec.kind==='optimize')return {id,status:'completed',simulation:true,billing:'simulation_usage',actualCredits:1};
+    if(['optimize','patch'].includes(spec.kind))return {id,status:'completed',simulation:true,billing:'simulation_usage',actualCredits:1};
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640"><rect width="960" height="640" fill="#f4f7f5"/><rect x="160" y="200" width="220" height="140" rx="24" fill="#dce9df"/><path d="M400 270H550" stroke="#31533e" stroke-width="6"/><rect x="580" y="200" width="220" height="140" rx="24" fill="#c0d7c6"/><text x="480" y="440" text-anchor="middle" font-size="28" font-family="sans-serif" fill="#31533e">LOCAL SIMULATION — NO MODEL CALL</text></svg>';
     const png=spec.path==='png'?(await (await import('sharp')).default(Buffer.from(svg)).png().toBuffer()).toString('base64'):'';
     return {id,status:'completed',simulation:true,billing:'simulation_usage',actualCredits:plusSimulationQuote(spec).credits,result_images:Array.from({length:spec.candidates},(_,i)=>({candidate_id:i+1,filename:`simulation-${i+1}.${spec.path}`,mime_type:spec.path==='svg'?'image/svg+xml':'image/png',url:spec.path==='svg'?'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64'):'data:image/png;base64,'+png,review:'本地模拟，未调用模型'}))};

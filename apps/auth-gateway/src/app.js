@@ -11,6 +11,8 @@ import { createImageLibraryRouter, createImageLibraryBridge } from './image-libr
 import { bailianRouteFields } from './bailian-workspace.js';
 import { workspaceExecutionMiddleware } from './workspace-execution.js';
 import { applyFigureCredentials } from './figure-credentials.js';
+import { FIGURE_ACTIONS as figureActions, LOCAL_FIGURE_INPUTS } from '../../../packages/api/src/figure-actions.js';
+import { createFigureLimiter, localFigureBody } from './figure-local.js';
 import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
 import {workflowRequiredRoles} from './workflow.js';
 import cors from 'cors';
@@ -65,7 +67,7 @@ const ADMIN_BACKEND_ACTIONS = new Set([
 const ADMIN_MUTATING_ACTIONS = new Set(['adminTaskFollowup', 'adminCommunityEdit', 'adminBenchmarkPromptDecision', 'importReferences', 'evaluateJob', 'initDatabase']);
 const MATERIAL_ACTIONS=new Set(['prepareMaterialUpload','finalizeMaterialUpload','getMaterial','listMaterialFiles','readMaterial','deleteMaterial']);
 const MAINTENANCE_ACTIONS = new Set([
-  ...MATERIAL_ACTIONS, 'patchSvgElements','decomposeImageLayers',
+  ...MATERIAL_ACTIONS, 'patchSvgElements','decomposeImageLayers', ...Object.keys(LOCAL_FIGURE_INPUTS),
   'tokenDanceResume', 'providerResume', 'tokenDanceAuthorize', 'tokenDanceExchange', 'tokenDancePaymentCreate',
   'createJob',
   'refineImage',
@@ -167,7 +169,7 @@ export function createApp({
     } catch (error) { if (!controller.signal.aborted && !response.headersSent) throw error; }
     finally { abort(); response.off('close',abort); }
   }));
-  const figureActions = new Set(['preflightFigure','exportFigure','decomposeImageLayers','patchSvgElements']);
+  const limitFigure = createFigureLimiter(nowSeconds);
   const exportParser = express.json({ limit: '20mb' });
   async function exportPrincipal(request, response) {
     response.set('Cache-Control', 'no-store');
@@ -193,7 +195,13 @@ export function createApp({
   app.use(express.json({ limit: '1mb' }));
   // Enforce account access before either workspace execution or the legacy action router.
   app.use('/paperbanana-api', asyncRoute(async (request, _response, next) => {
-    if (figureActions.has(request.body?.action)) { await exportPrincipal(request, _response); return next(); }
+    if (figureActions.has(request.body?.action)) {
+      await exportPrincipal(request, _response);
+      if (request.body.workspaceExecution || (Object.hasOwn(LOCAL_FIGURE_INPUTS,request.body.action) &&
+          request.get('x-tuyan-figure-export') !== '1'))
+        return _response.status(400).json({code:400,error:'请通过图件操作接口提交。'});
+      return next();
+    }
     if (request.body?.action==='mcpExecuteTool') return _response.sendStatus(403);
     if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
@@ -324,7 +332,7 @@ export function createApp({
       }
 
       const context = requestContext(request);
-      if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs','decomposeImageLayers','patchSvgElements'].includes(action))) {
+      if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||Object.hasOwn(LOCAL_FIGURE_INPUTS,action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs','decomposeImageLayers','patchSvgElements'].includes(action))) {
         const session = await auth.optionalSession(request);
         const operation = session?.user?.id ? await auth.deletionStore.get(String(session.user.id)) : null;
         if (operation) return response.status(409).json({ code: 409, error: operation.status === 'review_required' ? 'ACCOUNT_DELETION_REVIEW_REQUIRED' : 'ACCOUNT_DELETION_PROCESSING' });
@@ -518,8 +526,16 @@ export function createApp({
 
       if (figureActions.has(action)) {
         const principal = await exportPrincipal(request, response);
+        if (Object.hasOwn(LOCAL_FIGURE_INPUTS,action) || (action === 'patchSvgElements' && Object.hasOwn(request.body,'operations'))) {
+          const retry = limitFigure(action,principal);
+          if (retry) return response.set('Retry-After',String(retry)).status(429).json({
+            code:429,error:'图件操作过于频繁，请稍后重试。',businessCode:'FIGURE_RATE_LIMIT',retryAfterSeconds:retry,
+          });
+          const body = await localFigureBody(request.body,principal,auth.workspaceStore);
+          return relay(response,await backend.call(body,context,{...jobReadOptions({...principal,isAdmin:false}),timeoutMs:90000}));
+        }
         const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
-          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix']:action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix']:action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','previewPngBase64','neighborSummaries','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
         await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
         if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
           if (!principal.userId) return forbidden(response);

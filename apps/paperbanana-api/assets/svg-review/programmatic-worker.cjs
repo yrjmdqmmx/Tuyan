@@ -253,6 +253,9 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
   const weight=node=>{
     if(weightMemo.has(node))return weightMemo.get(node)
     let size=Object.values(node.attrs).reduce((sum,value)=>sum+value.length,0)+node.css.length
+    // In a generated composition these bytes are separately bounded by the
+    // source limit and decoded pixel budget, not part of path expansion.
+    if (workerData?.embeddedPng && embeddedPng && node.name === 'image') size -= node.attrs.href.length
     for(const child of [...node.children,...node.refs]) {size+=weight(child);if(size>2_000_000)fail('COMPLEXITY','expanded attribute/geometry content exceeds 2 million characters')}
     if(size>2_000_000)fail('COMPLEXITY','expanded geometry limit exceeded')
     weightMemo.set(node,size);return size
@@ -263,10 +266,11 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
 }
 
 async function render(svg, limits) {
-  const validated = validate(svg, limits)
+  const validationOptions = {embeddedPng: workerData.embeddedPng === true}
+  const validated = validate(svg, limits, validationOptions)
   const { lockedFonts, glyphLookup, rasterTextRuns } = fontTools()
   const paintSource = rasterTextRuns(svg)
-  if (paintSource !== svg) validate(paintSource, limits)
+  if (paintSource !== svg) validate(paintSource, limits, validationOptions)
   const paint = resolveFontAliases(paintSource)
   let manifest, buffers
   try {
@@ -277,10 +281,17 @@ async function render(svg, limits) {
     fail('FONT_UNAVAILABLE', `packaged fonts could not be verified (${error.code || 'invalid font package'})`)
   }
   const lookups = buffers.map(glyphLookup)
+  const unchanged = new Set(workerData.unchangedText)
   for (const character of new Set(validated.text)) {
     const code = character.codePointAt(0)
     if (/^[\t\r\n ]$/.test(character)) continue
     if (!lookups.some(lookup => lookup(code))) {
+      // An existing unselected glyph can be outside the bundled fonts. Still
+      // render the full SVG and disclose the fallback. New text stays strict.
+      if (unchanged.has(character)) {
+        validated.codeIssues.push('An unchanged original glyph is unavailable in the preview font.')
+        continue
+      }
       fail('FONT_GLYPH', `bundled fonts do not support U+${code.toString(16).toUpperCase().padStart(4, '0')}; use supported text or outline the glyph`)
     }
   }

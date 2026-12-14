@@ -29,15 +29,15 @@ function directSource(source: FigureExportSource) {
   return { [key]: (source as any)[key] }
 }
 
-export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage) {
+export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage, panel = false) {
   const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
   if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
   const library = async (owner: string, id: string) => {
     if (!storage.library) throw new FigureExportError('Image library unavailable', 503)
     const row = await storage.library(owner, id)
-    if (!row.base64) throw new FigureExportError('Result unavailable', 404)
+    if (!row?.base64) throw new FigureExportError('Result unavailable', 404)
     if (row.format === 'svg') return {svg:Buffer.from(row.base64,'base64').toString('utf8')}
-    if (row.format === 'png') return {pngBase64:row.base64}
+    if (row.format === 'png' || panel && ['jpg','jpeg','webp'].includes(row.format)) return {pngBase64:row.base64}
     throw new FigureExportError('Unsupported result image')
   }
   if ('resultId' in input) {
@@ -64,7 +64,8 @@ export async function resolveSource(input: FigureSourceRequest, principal: JobRe
       if (typeof key !== 'string' || !key.startsWith(jobId + '/') || key.split('/').some(s => !s || !/^[\w.-]+$/.test(s) || s === '.' || s === '..'))
         throw new FigureExportError('Result unavailable', 404)
       const bytes = await storage.readObject(key, owner)
-      source = bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a','hex'))
+      source = bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a','hex')) ||
+        panel && (bytes[0] === 0xff || bytes.toString('ascii',0,4) === 'RIFF')
         ? {pngBase64:bytes.toString('base64')} : {svg:bytes.toString('utf8')}
     }
     if (await storage.deleted(jobId)) throw new FigureExportError('Task not found', 404)

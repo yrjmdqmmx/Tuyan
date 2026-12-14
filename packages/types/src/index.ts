@@ -47,6 +47,7 @@ export type { FigureStyle, FigureStyleToken, FigureStylePreset, FigureNodeRole, 
 export { normalizeFigureStyle, figureStyleForRequest, resolveFigureStyle, createFigureStyleToken,
   FIGURE_STYLE_PRESETS, FIGURE_NODE_ROLES, FIGURE_ARROW_KINDS } from '../../figure-taxonomy/src/figure-style.js'
 export type { FigureRequest } from "./figure-taxonomy.js"
+export type * from './figure-p2.js'
 
 export type { BailianWorkspace } from '../../api/src/bailian-workspace.js'
 
@@ -56,6 +57,7 @@ export interface VectorJobMetadata {
   readonly vectorInputSyntax?: 'mermaid'
   readonly sourceCode?: {language:'python' | 'dot' | 'mermaid' | 'tikz' | 'smiles' | 'elk-json'; content:string; filename?:string}
   readonly layeredDocument?: LayeredFigureDocument
+  readonly layoutEvidence?: import('./figure-p2.js').LayoutEvidence
 }
 export interface LayeredFigureLayer {
   id: string
@@ -96,6 +98,9 @@ export interface DecomposeImageLayersResponse {
 }
 export interface PatchSvgElementsResponse {
   code:0
+  mode:'operations'|'replacements'
+  appliedOps?:number
+  warnings?:string[]
   svg:string
   patchedIds:string[]
   summary:string

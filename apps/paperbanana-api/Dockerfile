@@ -46,10 +46,16 @@ RUN node --input-type=module <<'NODE'
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
-for (const [engine, content] of [['graphviz', 'digraph { a -> b }'], ['smiles', 'CCO']]) {
-  const worker = new Worker('./assets/vector-dsl-worker.cjs', { workerData: { engine, content }, execArgv: [] });
+for (const [engine, content] of [['graphviz', 'digraph { a -> b }'], ['smiles', 'CCO'], ['mermaid','flowchart LR\n A --> B']]) {
+  const options = {generationPath:'smart-v2',figureTypeId:'workflow'};
+  const worker = new Worker('./assets/vector-dsl-worker.cjs', { workerData: { engine, content, options, tuyanDslWorker:true },
+    execArgv: [], resourceLimits: { maxOldGenerationSizeMb:160, stackSizeMb:4 } });
   const [result] = await once(worker, 'message');
   assert.match(result.svg, /<svg\b/);
+  if (engine==='mermaid') {
+    assert.equal(result.layoutEvidence.measurement, 'injected');
+    assert.equal(result.layoutEvidence.candidateCount, 8);
+  }
 }
 NODE
 RUN node -e 'const sharp=require("sharp");const input=Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQuFr1q/+BiOh/AAA=","base64");const magic=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);sharp(input).png().toBuffer().then((output)=>{if(!output.subarray(0,8).equals(magic))process.exit(1)}).catch(()=>process.exit(1))'

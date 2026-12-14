@@ -1,3 +1,7 @@
+import { markerMarkup, hasStartMarker } from './svg-connector-marker.js'
+export { hasStartMarker } from './svg-connector-marker.js'
+import type { SvgBBox, SvgPatchOperation, Alignment } from '../../../packages/types/src/figure-p2.js'
+export type { SvgBBox, SvgPatchOperation } from '../../../packages/types/src/figure-p2.js'
 import { getPublicationPalette } from '../../../packages/figure-taxonomy/src/index.js'
 import { FigureExportError } from './figure-export.js'
 import { namedColors } from './svg-named-colors.js'
@@ -6,31 +10,6 @@ import { validSvgSize, SVG_SIZE_ERROR } from './svg-source-limit.cjs'
 
 export const CONNECTOR_KINDS = ['arrow', 'bidirectional', 'inhibition', 'reversible'] as const
 export type ConnectorKind = (typeof CONNECTOR_KINDS)[number]
-export type SvgBBox = { x: number; y: number; width: number; height: number }
-type Alignment = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'
-type Typography = {
-  fontFamily?: string
-  fontSize?: number
-  fontWeight?: number | 'normal' | 'bold'
-  fontStyle?: 'normal' | 'italic' | 'oblique'
-  textAnchor?: 'start' | 'middle' | 'end'
-}
-export type SvgPatchOperation =
-  | { op: 'setFill' | 'setStroke'; targetId: string; value: string }
-  | { op: 'setStrokeWidth' | 'setOpacity'; targetId: string; value: number }
-  | ({ op: 'setTypography'; targetId: string } & Typography)
-  | { op: 'setText'; targetId: string; text: string }
-  | { op: 'moveElement' | 'moveLabel'; targetId: string; dx: number; dy: number }
-  | { op: 'setConnectorKind'; targetId: string; kind: ConnectorKind; dashed?: boolean }
-  | { op: 'applyPalette'; targetIds: readonly string[]; palette: string; property?: 'fill' | 'stroke' }
-  | {
-      op: 'alignElements'
-      targetIds: readonly string[]
-      align: Alignment
-      /** Pre-batch boxes, including the element transform, in shared parent coordinates. */
-      bboxes: Readonly<Record<string, SvgBBox>>
-    }
-
 function reject(message: string): never {
   throw new FigureExportError(message)
 }
@@ -151,20 +130,11 @@ function validate(op: SvgPatchOperation) {
   return ids
 }
 
-// The packaged rasterizer treats SVG2 auto-start-reverse as a fixed 0°
-// angle. Mirrored geometry with SVG1.1 auto works in both that renderer
-// and browsers, including for vertical, diagonal and leftward edges.
 export function connectorMarker(kind: ConnectorKind, id: string, ink: string, start = false) {
   if (!CONNECTOR_KINDS.includes(kind) || typeof id !== 'string' || !/^[-\w.]{1,128}$/.test(id))
     reject('Invalid marker identity')
   if (start && !hasStartMarker(kind)) reject('Unexpected start marker')
-  const path = kind === 'inhibition' ? 'M7 0H9V10H7Z' :
-    kind === 'reversible' ? (start ? 'M10 9L1 5H10Z' : 'M0 1L9 5H0Z') :
-    start ? 'M10 1L1 5L10 9Z' : 'M0 1L9 5L0 9Z'
-  return `<marker id="${id}" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="${start ? 1 : 9}" refY="5" markerUnits="strokeWidth" orient="auto"><path d="${path}" fill="${color(ink)}"/></marker>`
-}
-export function hasStartMarker(kind: ConnectorKind) {
-  return kind === 'bidirectional' || kind === 'reversible'
+  return markerMarkup(kind, id, color(ink), start)
 }
 
 const localReference = /^url\(\s*(["']?)#([-\w.:]+)\1\s*\)$/i
@@ -247,7 +217,21 @@ function inspectSource(svg: string) {
   }
   for (const [ref, marker] of references)
     if (!xml.has(ref) || (marker && xml.get(ref)?.name !== 'marker')) reject('Missing or invalid local reference')
-  return { root, xml, objects, children, locked, blocked, stylesheet }
+  return { root, elements, xml, objects, children, locked, blocked, stylesheet }
+}
+
+function editableObject(document: ReturnType<typeof inspectSource>, id: string) {
+  const el = document.objects.get(id)
+  if (!el || !el.parent || !editable.has(el.name)) reject('Missing or non-editable SVG target')
+  if (document.blocked.has(el) || document.locked.has(el)) reject('Locked or protected SVG target')
+  return el
+}
+
+export function inspectPatchSelection(svg: string, ids: readonly string[]) {
+  const doc = inspectSource(svg)
+  const selected = ids.map(id => editableObject(doc,id)).sort((a,b) => a.start - b.start)
+  if (selected.some((el,i) => i > 0 && el.start < selected[i-1].end)) reject('Overlapping targets')
+  return {elements:doc.elements, selected}
 }
 
 function aligned(boxes: SvgBBox[], align: Alignment) {
@@ -274,16 +258,15 @@ function opening(el: SvgElement, edit: Edit) {
 
 /** Atomic, model-free edit. No caller-supplied fragments or selectors. Only
  * edited opening tags, leaf text and newly required markers are serialized. */
-export function applySvgPatchOperations(svg: string, operations: readonly SvgPatchOperation[]) {
+export function applySvgPatchOperations(svg: string, operations: readonly SvgPatchOperation[], selection?: readonly string[]) {
   if (!Array.isArray(operations) || !operations.length || operations.length > 64)
     reject('Expected 1–64 SVG operations')
   const document = inspectSource(svg)
   const edits = new Map<SvgElement, Edit>()
+  const allowed = selection && new Set(selection)
   function target(id: string) {
-    const el = document.objects.get(id)
-    if (!el || !el.parent || !editable.has(el.name)) reject('Missing or non-editable SVG target')
-    if (document.blocked.has(el) || document.locked.has(el)) reject('Locked or protected SVG target')
-    return el
+    if (allowed && !allowed.has(id)) reject('Operation outside selected targets')
+    return editableObject(document, id)
   }
   function edit(el: SvgElement) {
     let state = edits.get(el)
@@ -347,7 +330,7 @@ export function applySvgPatchOperations(svg: string, operations: readonly SvgPat
         present(state, op.op === 'setStrokeWidth' ? 'stroke-width' : 'opacity', String(op.value))
         break
       case 'setTypography':
-        for (const k of Object.keys(typeAttrs) as (keyof Typography)[])
+        for (const k of Object.keys(typeAttrs) as (keyof typeof typeAttrs)[])
           if (op[k] !== undefined) present(state, typeAttrs[k], String(op[k]))
         break
       case 'setText':

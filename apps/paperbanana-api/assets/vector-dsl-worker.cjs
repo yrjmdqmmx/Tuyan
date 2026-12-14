@@ -1,30 +1,41 @@
 const { parentPort, workerData } = require('node:worker_threads')
-async function compile({ engine, content }) {
+async function compile({ engine, content, options, style }) {
+  if (engine === 'elk' || engine === 'mermaid') {
+    // Production ships the bundled module. Source checkouts exercise exactly
+    // the same implementation without requiring a prior build.
+    const source = require('node:path').resolve(__dirname, '../src/vector-dsl-engines.ts')
+    const topology = require('node:fs').existsSync(source)
+      ? require('tsx/cjs/api').require(source, __filename)
+      : require('../dist/vector-dsl-engines.cjs')
+    return topology.compileTopologySource(engine, content, options)
+  }
   if (engine === 'graphviz') {
     const { instance } = await import('@viz-js/viz')
     const viz = await instance()
-    const result = viz.render(content, { format: 'svg', engine: 'dot' })
-    if (result.status !== 'success') throw Error('Invalid DOT')
+    const type = style && {fontname: style.typography.family, fontcolor: style.text}
+    const result = viz.render(content, { format: 'svg', engine: 'dot', ...(style ? {
+      graphAttributes: {...type, bgcolor: style.background},
+      nodeAttributes: {...type, style: 'filled', fillcolor: style.primary, color: style.roles.module.stroke, penwidth: style.strokes.thin},
+      edgeAttributes: {...type, color: style.strokes.color, penwidth: style.strokes.thin}
+    } : {}) })
+    if (result.status !== 'success') {
+      const line = Number(result.errors?.[0]?.message?.match(/line\s+(\d+)/i)?.[1])
+      throw Object.assign(Error('Invalid DOT'), { line })
+    }
     const svg = result.output.slice(result.output.indexOf('<svg'))
     if (/<(?:a|image|script|foreignObject)\b|\b(?:xlink:href|href|on\w+)\s*=/i.test(svg))
       throw Error('External or interactive DOT content')
     return svg
   }
-  if (!content.trim() || content.length > 4096) throw Error('Invalid SMILES')
+  if (engine !== 'smiles' || !content.trim() || content.length > 4096) throw Error('Invalid SMILES')
   const { Molecule } = await import('openchemlib')
-  const rows = content
-    .trim()
-    .split(/\r?\n/)
-    .filter((s) => s.trim())
-    .map((line) => line.split('>').map((s) => s.trim()))
+  const sourceRows = content.split(/\r?\n/).map((text,i) => ({text,line:i+1})).filter(row => row.text.trim())
+  const rows = sourceRows.map(({text}) => text.split('>').map((s) => s.trim()))
   const single = rows.length === 1 && rows[0].length === 1
-  if (
-    !single &&
-    rows.some(
-      (parts) => parts.length < 3 || parts.length % 2 !== 1 || parts.some((part, i) => i % 2 === 0 && !part)
-    )
-  )
-    throw Error('Each reaction requires a reactant and product')
+  const badRow = rows.findIndex(parts => parts.length < 3 || parts.length % 2 !== 1 ||
+    parts.some((part, i) => i % 2 === 0 && !part))
+  if (!single && badRow >= 0)
+    throw Object.assign(Error('Each reaction requires a reactant and product'), {line:sourceRows[badRow].line})
   const steps = rows.reduce((n, row) => n + (row.length - 1) / 2, 0)
   if (steps > 12) throw Error('Too many reaction steps')
   const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -72,7 +83,7 @@ async function compile({ engine, content }) {
   }
   const lines = []
   let next = 0
-  for (const parts of rows) {
+  function layoutRow(parts) {
     // A > cond1 > B > cond2 > C is also accepted as an explicitly symbolic
     // schematic. Never mix a placeholder with inferred atomic structures.
     const species = parts.filter((_, i) => i % 2 === 0)
@@ -99,6 +110,10 @@ async function compile({ engine, content }) {
       row.width += cond.span + 340
     }
     lines.push(row)
+  }
+  for (const [i,parts] of rows.entries()) {
+    try { layoutRow(parts) }
+    catch { throw Object.assign(Error('Invalid SMILES reaction or molecule'), {line:sourceRows[i].line}) }
   }
   const w = Math.max(...lines.map((row) => row.width)) + (single ? 0 : 10),
     h = single ? 210 : 240 * lines.length
@@ -178,6 +193,8 @@ async function compile({ engine, content }) {
     ? ''
     : '<defs><marker id="marker_reaction" markerUnits="strokeWidth" markerWidth="8" markerHeight="8" viewBox="0 0 8 8" refX="7" refY="4" orient="auto" overflow="visible"><polygon id="arrow_reaction" points="7,4 1,1.5 1,6.5" fill="#333333"/></marker></defs>'
   const layers = { background: [], shapes, connectors, labels, annotations }
+  // Keep OCL atom colours. Only style the reaction arrows and annotations.
+  const paint = value => style ? value.replaceAll('#333333', style.strokes.color).replaceAll('#242424', style.text) : value
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
     w +
@@ -188,16 +205,24 @@ async function compile({ engine, content }) {
     ' ' +
     h +
     '" font-family="Noto Sans">' +
-    defs +
+    paint(defs) +
     Object.entries(layers)
-      .map(([name, body]) => '<g data-tuyan-layer="' + name + '">' + body.join('') + '</g>')
+      .map(([name, body]) => '<g data-tuyan-layer="' + name + '">' +
+        (name === 'connectors' || name === 'annotations' ? paint(body.join('')) : body.join('')) + '</g>')
       .join('') +
     '</svg>'
   )
 }
 compile(workerData)
-  .then((svg) => {
-    if (Buffer.byteLength(svg) > 2 * 1024 * 1024) throw Error('Vector result too large')
-    parentPort.postMessage({ svg })
+  .then((result) => {
+    const output = typeof result === 'string' ? {svg: result} : result
+    if (Buffer.byteLength(output.svg) > 2 * 1024 * 1024) throw Error('Vector result too large')
+    parentPort.postMessage(output)
   })
-  .catch(() => parentPort.postMessage({ error: 'Invalid or unsupported vector source' }))
+  .catch((error) => {
+    const line = error.line || Number(error.message?.match(/\bline\s+(\d+)/i)?.[1])
+    const businessCode = error.businessCode
+    const detail = /^(FIGURE_|CAUSAL_DAG_|DIAGRAM_LAYOUT_|Mermaid |Invalid ELK |Unknown node |Invalid edge |Invalid graph )/.test(error.message)
+      ? error.message.slice(0, 300) : 'Invalid or unsupported vector source'
+    parentPort.postMessage({ error: detail, ...(Number.isSafeInteger(line) && line > 0 ? {line} : {}), businessCode })
+  })

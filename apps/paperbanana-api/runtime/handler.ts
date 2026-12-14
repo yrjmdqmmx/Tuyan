@@ -11,6 +11,8 @@ import {renderProgrammaticSvg} from '../src/programmatic-svg.js'
 import { publishingJobStore } from '../src/job-stream.js'
 import {executeMcpTool} from '../src/mcp-tools.js'
 import {figureAction,figureMainModel} from '../src/figure-actions.js'
+import {patchSvgElements} from '../src/svg-patch.js'
+import {FIGURE_ACTIONS} from '../../../packages/api/src/figure-actions.js'
 import { mayReadJob } from '../src/figure-export.js'
 import type { ExportFigureRequest, PreflightFigureRequest } from '../../../packages/types/src/index.js'
 import {materialPlotProgram,plotPublicationInstructions} from '../src/material-plot-style.js'
@@ -605,6 +607,7 @@ export async function requiresCustomCredential(body: Record<string, any>) {retur
 async function requiresWorkflowCredential(body: Record<string, any>, provider:string) {
   if (body.action === 'optimizeInputs') return body.mainRoute?.accessProvider === provider
   if (body.action === 'decomposeImageLayers' && body.mode === 'ai-rgba-layers') return false
+  if (body.action === 'patchSvgElements' && Object.hasOwn(body,'operations')) return false
   if (body.action === 'patchSvgElements' || body.action === 'decomposeImageLayers')
     return (body.mainRoute || body.modelRoutes?.main)?.accessProvider === provider
   const routing = body.action==='refineImage'?resolveModelRouting(body as any):await resolveCreateModelRouting(body as any)
@@ -1184,7 +1187,7 @@ type JobStage = {
 }
 
 type RequestBody =
-  | {action:'patchSvgElements'|'decomposeImageLayers'; [key:string]:any}
+  | {action:'patchSvgElements'|'decomposeImageLayers'|'composeFigurePanels'|'compileVectorDsl'|'renderMappedPlot'; [key:string]:any}
   | {action:'mcpExecuteTool';tool:string;arguments:Record<string,any>}
   | ({action:'preflightFigure'} & PreflightFigureRequest)
   | ({action: 'exportFigure'} & ExportFigureRequest)
@@ -4401,7 +4404,7 @@ const identityScopedActions = new Set([
   'userDrawingActivity',
   'imageLibraryList', 'imageLibraryStatus', 'imageLibraryRead', 'imageLibraryRemove', 'imageLibrarySave',
   'getJob',
-  'journalFigureExport', 'preflightFigure', 'exportFigure', 'patchSvgElements','decomposeImageLayers',
+  'journalFigureExport', ...FIGURE_ACTIONS,
   'prepareReferenceUpload',
   'finalizeReferenceUpload',
   'abortReferenceUpload',
@@ -4411,6 +4414,13 @@ const identityScopedActions = new Set([
   'completeAccountDeletion',
   'accountDeletionStatus',
 ])
+
+function figureModel(input:any) {
+  return figureMainModel(input,{normalize:normalizeModelRoute,
+    registry:(route:ModelRoute)=>managedOverseasRegistries(input).get(route.accessProvider)??registryForModelRoute(route),
+    assertAvailable:assertAuditedModelAvailable,vision:referenceModelCapability,image:imageForUnderstanding,
+    regions:checkedModelRegions,credential:universalCredential,call:callTextModel})
+}
 
 export default async function (ctx: CoreContext) {
   setCorsHeaders(ctx)
@@ -4440,13 +4450,14 @@ export default async function (ctx: CoreContext) {
     }
 
     if (action === 'health') {
-      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:Boolean(providerWorkflow.optimize && providerWorkflow.thinkingAvailable?.() && providerWorkflow.plusManagedAvailable?.()), plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0, plusVectorStrategyVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_VECTOR_STRATEGY_VERSION:0 })
+      const prepared=Boolean(providerWorkflow.optimize && providerWorkflow.thinkingAvailable?.() && providerWorkflow.plusManagedAvailable?.())
+      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:prepared, plusPatchPrepared:prepared, plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0, plusVectorStrategyVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_VECTOR_STRATEGY_VERSION:0 })
     }
     if(materialActions.has(action))return await materialAction(body as any)
     if(action==='getPlusOperation'){
       if(typeof body.userId!=='string'||typeof body.operationKey!=='string'||!providerWorkflow.plusOperation)return badRequest('Plus 查询不可用');
       const id=await providerWorkflow.plusOperation(body.userId,body.operationKey);
-      if(id?.startsWith('opt:'))return ok({job:await providerWorkflow.readOptimize?.(id,body.userId)??null})
+      if(id?.startsWith('opt:')||id?.startsWith('patch:'))return ok({job:await providerWorkflow.readOptimize?.(id,body.userId)??null})
       return id?getJob(id, {userId: body.userId}):ok({job:null});
     }
     if (action === 'createJob') {
@@ -4487,14 +4498,28 @@ export default async function (ctx: CoreContext) {
     if (action === 'referenceLibrary') {
       return await referenceLibrary(body as ReferenceLibraryBody)
     }
-    if (['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, {
+    if (action==='patchSvgElements' && (Object.hasOwn(body,'plusBilling')||Object.hasOwn(body,'plusPreset'))) {
+      if (!ctx.jobReadPrincipal?.userId || ctx.jobReadPrincipal.userId!==(body as any).userId)
+        return {...fail('套餐操作归属不匹配。',403),requestState:'not_sent'}
+      if (!providerWorkflow.optimize) return {...fail('套餐修改尚未启用。',503),businessCode:'PLUS_CORE_NOT_PREPARED',requestState:'not_sent'}
+      return await providerWorkflow.optimize(body,async input=>{
+        await bindAccountGeneration(input)
+        return workflowExecution.run({},async()=>ok(await patchSvgElements(input,figureModel(input))))
+      })
+    }
+    if (FIGURE_ACTIONS.has(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, {
       job: id => jobs.findOne({_id:id}), deleted: jobId => db.collection('paperbanana_task_deletions').findOne({jobId}),
       library: imageLibraryEnabled ? imageLibrary?.read : undefined,
       readObject: async (key, owner) => {
         const managed = imageLibraryEnabled && owner ? await imageLibrary?.readLegacyExport(owner, key) : undefined
         return managed?.base64 ? Buffer.from(managed.base64, 'base64') : readStoredObject(objectStorage.bucket(bucketName), key, 10*1024*1024, 'Figure export')
       },
-    }, {fetcher:runtimeFetch,main:input=>figureMainModel(input,{normalize:normalizeModelRoute,registry:registryForModelRoute,assertAvailable:assertAuditedModelAvailable,vision:referenceModelCapability,image:imageForUnderstanding,regions:checkedModelRegions,credential:universalCredential,call:callTextModel})}))
+    }, {fetcher:runtimeFetch,renderPlot:renderPlotViaWorker,
+      loadTable: async (userId,id,sheet) => {
+        const owner = {userId}
+        await bindAccountGeneration(owner)
+        return materialFilesService.loadTable(owner,id,sheet)
+      },main:figureModel}))
     if (action === 'journalFigureExport') return await exportJournalFigure(body as any)
     if (action === 'getJob') {
       return await getJob((body as GetJobBody).jobId, ctx.jobReadPrincipal)
@@ -4549,7 +4574,7 @@ export default async function (ctx: CoreContext) {
     return fail(`Unknown action: ${action}`, 400)
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
-    if ((['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action) || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{})}
+    if ((FIGURE_ACTIONS.has(action) || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{}),...(Number.isSafeInteger(error.line)?{line:error.line}:{})}
     if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
@@ -6973,6 +6998,7 @@ async function runSvgCandidate(
   const engine=smartVectorCompiler(body,native)
   const policy=svgCandidateReview(body,engine)
   let sourceCode: any, deliveredSourceCode: any
+  let layoutEvidence: Awaited<ReturnType<typeof generateVectorDsl>>['layoutEvidence'], deliveredLayoutEvidence: typeof layoutEvidence
   const generator = modelRouteAccess(body,secrets,native?'image':'main')
   let plan=initialPlan, version=1, previousAssessment=''
   let stopError:any
@@ -6988,8 +7014,12 @@ async function runSvgCandidate(
     const panel=figurePanelScope.getStore()?.viewport
     const context = workflowContext(panel?{...body,figureStyle:figureStyleForRequest(panel)}:body,nextPlan,{referenceAnalysis,retrievalContext,revisionRequirements:revision || 'Initial generation.',previousSvg:previous?.svg || ''})
     if(isDsl(engine)) {
-      const compiled=await generateVectorDsl(engine,previous?'':body.methodContent||'',prompt=>callTextModel(generator.provider,generator.model,generator.apiKey,prompt,context,[],{region:generator.region,custom:generator.custom,bailian:generator.bailian,attempts:1}),figurePanelScope.getStore()?.viewport||body)
+      const compiled=await generateVectorDsl(engine,previous?'':body.methodContent||'',prompt=>callTextModel(generator.provider,generator.model,generator.apiKey,prompt,context,[],{region:generator.region,custom:generator.custom,bailian:generator.bailian,attempts:1}),{
+        figureStyle:figureStyleForRequest(panel||body),generationPath:body.generationPath,figureTypeId:body.figureTypeId,
+        aspectRatio:panel ? panel.width+':'+panel.height : body.aspectRatio
+      })
       sourceCode=compiled.sourceCode
+      layoutEvidence=compiled.layoutEvidence
       return compiled.svg
     }
     return atJobStage('rendering',()=>native
@@ -6999,10 +7029,11 @@ async function runSvgCandidate(
   const persistVersion = async (current:Awaited<ReturnType<typeof renderSvgForReview>>, number:number) => {
     const source=await saveStageImage(jobId,candidateId,`svg-v${number}`,current.svg,'image/svg+xml','utf8')
     const raster=await saveStageImage(jobId,candidateId,`svg-v${number}-render`,current.png.toString('base64'),'image/png','base64')
-    const evidence=JSON.stringify({version:number,svgHash:current.svgHash,pngHash:current.pngHash,width:current.width,height:current.height,renderer:current.renderer,fontInfo:current.fontInfo,codeIssues:current.codeIssues,localQuality:current.localQuality})
-    await recordStage(jobId,{candidateId,type:'svg_source',title:`SVG v${number} 文件`,round:number-1,text:evidence,image:source})
-    await recordStage(jobId,{candidateId,type:'render',title:`SVG v${number} 实际渲染`,round:number-1,text:evidence,image:raster})
+    const evidence=JSON.stringify({version:number,svgHash:current.svgHash,pngHash:current.pngHash,width:current.width,height:current.height,renderer:current.renderer,fontInfo:current.fontInfo,codeIssues:current.codeIssues,localQuality:current.localQuality,layoutEvidence})
+    await recordStage(jobId,{candidateId,type:'svg_source',title:`SVG v${number} 文件`,round:number-1,text:evidence,image:source},{preserveText:Boolean(layoutEvidence)})
+    await recordStage(jobId,{candidateId,type:'render',title:`SVG v${number} 实际渲染`,round:number-1,text:evidence,image:raster},{preserveText:Boolean(layoutEvidence)})
     deliveredSourceCode=sourceCode
+    deliveredLayoutEvidence=layoutEvidence
     review.deliveredVersion=number; review.deliveredSvgHash=current.svgHash
     return raster
   }
@@ -7070,7 +7101,7 @@ async function runSvgCandidate(
   }
   review.note=review.status==='modified_unreviewed'?'已按本轮优化方案生成新版 SVG，尚未复审；未追加隐藏检查调用。':review.status==='passed'?'主模型已检查当前交付 SVG 的实际画面和完整代码。':review.note || '未评审。'
   await recordStage(jobId,{candidateId,type:'review_status',title:`SVG v${version} 交付状态`,text:review.note,image:raster})
-  return {...(body.generationPath==='smart-v2'?{...vectorEngineMeta(engine),sourceCode:deliveredSourceCode}:{}),content:current.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:plan,review,...(stopError?{stopError}:{})}
+  return {...(body.generationPath==='smart-v2'?{...vectorEngineMeta(engine),sourceCode:deliveredSourceCode,layoutEvidence:deliveredLayoutEvidence}:{}),content:current.svg,encoding:'utf8' as const,mimeType:'image/svg+xml',description:plan,review,...(stopError?{stopError}:{})}
 }
 
 async function reviewWithMain(jobId:string,candidateId:number,body:CreateExecutionBody,routeSecrets:RouteSecrets,description:string,imageBase64:string,round:number,previousReview:string,extra:Record<string,any>={}) {

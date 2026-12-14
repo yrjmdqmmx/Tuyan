@@ -9,6 +9,8 @@ export type FigureType = {id:string;label:string;en:string;group:string;kind:str
 export const TAXONOMY_VERSION:string
 export const FIGURE_EXECUTION_VERSION:number
 export const FIGURE_TYPES:FigureType[]
+/** Offline agents share definitions without claiming access to hosted renderers. */
+export const agentTypes:FigureType[]
 export const FIGURE_GROUPS:any[]
 export const LEGACY_CATEGORIES:Record<string,string|null>
 export const ANALYSIS_METHODS:any[]

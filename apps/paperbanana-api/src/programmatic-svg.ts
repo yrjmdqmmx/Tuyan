@@ -82,7 +82,17 @@ async function acquireSlot(): Promise<() => void> {
 }
 
 /** Does not certify visual quality. codeIssues are structural hints for the critic. */
-export async function renderProgrammaticSvg(svg: string): Promise<ProgrammaticSvgRender> {
+export async function renderProgrammaticSvg(svg: string, patch?: {unchangedText: string}): Promise<ProgrammaticSvgRender> {
+  return render(svg, false, patch?.unchangedText)
+}
+
+/** Only for compositions whose inline rasters have been decoded, re-encoded
+ * and bounded by figureRaster. Generic SVG / Patch must never opt in. */
+export async function renderComposedSvg(svg: string): Promise<ProgrammaticSvgRender> {
+  return render(svg, true)
+}
+
+async function render(svg: string, embeddedPng: boolean, unchangedText?: string): Promise<ProgrammaticSvgRender> {
   if (!validSvgSize(svg)) {
     throw new Error('PROGRAMMATIC_SVG_SIZE: ' + SVG_SIZE_ERROR)
   }
@@ -92,7 +102,7 @@ export async function renderProgrammaticSvg(svg: string): Promise<ProgrammaticSv
   try {
     const rendered = await new Promise<Omit<ProgrammaticSvgRender, 'svg' | 'svgHash' | 'pngHash'>>((resolve, reject) => {
       worker = new Worker(filename, {
-        workerData: { svg, limits: PROGRAMMATIC_SVG_LIMITS },
+        workerData: { svg, limits: PROGRAMMATIC_SVG_LIMITS, embeddedPng, unchangedText },
         // V8 heap/stack bound in addition to source, geometry and wall-time caps.
         // The worker also gives the WASM module a real 256MiB memory maximum.
         // Neither limit is a total-process RSS/OS sandbox limit.

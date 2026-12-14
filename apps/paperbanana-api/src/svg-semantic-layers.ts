@@ -1,3 +1,5 @@
+import { markerMarkup } from './svg-connector-marker.js'
+import type { ConnectorKind } from '../../../packages/types/src/figure-p2.js'
 import { SaxesParser } from 'saxes'
 
 export type SvgElement = {
@@ -206,8 +208,8 @@ export function semanticLayerContent(svg: string, el: SvgElement) {
   }
   return el.end === el.openEnd ? '' : svg.slice(el.openEnd, svg.lastIndexOf('</', el.end - 1))
 }
-// A marker consisting only of a static polygon can move with the connector
-// layer. All other defs, cross-layer references and external paints stay opaque.
+// Only the fixed compiler's static polygons and P2's single-path markers
+// can move with a connector layer. Leave other defs and shared paints opaque.
 export function connectorDefinitions(svg:string,elements:SvgElement[]) {
   const root=elements[0], defs=elements.filter(e=>e.name==='defs')
   if(!defs.length)return ''
@@ -216,12 +218,22 @@ export function connectorDefinitions(svg:string,elements:SvgElement[]) {
   for(const el of elements){
     const a=el.attributes
     if(el.parent===defs[0]){
+      const compilerMarker = /^tuyan-(arrow|inhibition|bidirectional|reversible)(-start)?$/.exec(a.id)
+      if (el.name === 'marker' && compilerMarker) {
+        const markup = svg.slice(el.start,el.end)
+        const ink = /fill="(#[0-9a-f]{6})"/i.exec(markup)?.[1]
+        const kind = compilerMarker[1] as ConnectorKind
+        if (ids.has(a.id) || !ink || markup !== markerMarkup(kind,a.id,ink,Boolean(compilerMarker[2]))) return
+        ids.add(a.id)
+        continue
+      }
       if(el.name!=='marker'||!/^marker(?:Back)?_[-\w]+$/.test(a.id)||ids.has(a.id)||
         !Object.keys(a).every(k=>['id','markerUnits','markerWidth','markerHeight','viewBox','refX','refY','orient','overflow'].includes(k))||
         a.orient!=='auto'||a.markerUnits!=='strokeWidth'||a.overflow!=='visible'||
         !['markerWidth','markerHeight','refX','refY','viewBox'].every(k=>/^[\d. ]+$/.test(a[k])))return
       ids.add(a.id)
     }else if(el.start>defs[0].start&&el.end<defs[0].end){
+      if(el.parent?.name==='marker'&&el.parent.attributes.id?.startsWith('tuyan-')&&el.name==='path')continue
       if(el.parent?.name!=='marker'||el.name!=='polygon'||
         !Object.keys(a).every(k=>['id','points','fill'].includes(k))||
         !/^arrow(?:Back)?_[-\w]+$/.test(a.id)||!/^[\d., -]+$/.test(a.points)||!/^#[0-9a-f]{6}$/i.test(a.fill))return
@@ -268,8 +280,10 @@ export function layeredDocumentFromSvg(
     ?.trim()
     .split(/[\s,]+/)
     .map(Number)
-  const width = Number(root.attributes.width || box?.[2]),
-    height = Number(root.attributes.height || box?.[3])
+  const mm = (v:string) => /^\d+(?:\.\d+)?mm$/.test(v) && parseFloat(v) > 0
+  const physical = mm(root.attributes.width) && mm(root.attributes.height) && box?.length === 4 && box.every(Number.isFinite)
+  const width = Number(physical ? box[2] : root.attributes.width || box?.[2]),
+    height = Number(physical ? box[3] : root.attributes.height || box?.[3])
   if (![width, height].every((v) => Number.isFinite(v) && v > 0)) return
   const definitions=connectorDefinitions(svg,elements)
   if(definitions===undefined)return

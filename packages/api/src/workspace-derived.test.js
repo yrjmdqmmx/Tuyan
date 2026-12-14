@@ -116,3 +116,42 @@ test('same-path parent constraints, task boundaries and acyclic provenance are e
     assert.throws(() => cleanWorkspace(fixture.state), { status: 400 })
   }
 })
+
+test('schema 1 retains bounded read-only vector provenance and drops unknown source fields', () => {
+  const {state,svg}=setup()
+  const read=() => cleanWorkspace(state).tasks[0].branches.svg.groups[0].candidates[0].versions[0]
+  const legacy=read()
+  assert.equal(Object.hasOwn(legacy,'sourceCode'),false)
+  Object.assign(svg,{vectorEngineUsed:'elk',vectorInputSyntax:'mermaid'})
+  const content='图'.repeat(16*1024)
+  for(const language of ['mermaid','smiles','elk-json','dot','python']){
+    svg.sourceCode={language,content,filename:'figure.src',run:true,apiKeys:{}}
+    assert.deepEqual(read(),{...legacy,vectorEngineUsed:'elk',vectorInputSyntax:'mermaid',
+      sourceCode:{language,content,filename:'figure.src'}})
+  }
+  const valid={language:'python',content:'print(42)'}
+  for(const extra of [{language:'tikz'},{language:'js'},{content:''},{content:content+'x'},
+    {content:'\ud800'},{filename:'../figure.py'},{filename:'x\\p.py'},{filename:'a\n.py'}]) {
+    svg.sourceCode={...valid,...extra}
+    assert.throws(read,{status:400})
+  }
+  svg.sourceCode=valid
+  svg.vectorEngineUsed='unknown'
+  assert.throws(read,{status:400})
+  svg.vectorEngineUsed='plot'
+  svg.vectorInputSyntax='dot'
+  assert.throws(read,{status:400})
+  delete svg.vectorInputSyntax
+  assert.equal(cleanWorkspace(state).schema,1)
+})
+test('source metadata counts against the total serialized workspace cap', () => {
+  const {state,task,svg}=setup()
+  const versions=task.branches.svg.groups[0].candidates[0].versions
+  svg.sourceCode={language:'dot',content:'x'.repeat(48*1024)}
+  for(let i=2;i<=42;i++){
+    versions.push({...svg,number:i,id:'version'+i,parentId:versions.at(-1).id,derivedFromVersionId:undefined})
+  }
+  assert.throws(()=>cleanWorkspace(state),{status:413})
+  versions.length=38
+  assert.equal(cleanWorkspace(state).schema,1)
+})

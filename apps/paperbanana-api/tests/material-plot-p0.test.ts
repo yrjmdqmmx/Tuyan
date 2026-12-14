@@ -347,9 +347,102 @@ test('direct Mermaid with CSV keeps ELK syntax metadata, conflicts and TikZ are 
     assert.equal(job.vectorEngineUsed, 'elk')
     assert.equal(job.vectorInputSyntax, 'mermaid')
     assert.equal(job.resultImages[0].vectorInputSyntax, 'mermaid')
+    assert.equal(job.layoutEvidence.measurement, 'injected')
+    assert.equal(job.layoutEvidence.candidateCount, 8)
+    assert.deepEqual(job.layoutEvidence,job.resultImages[0].layoutEvidence)
+    for (const type of ['svg_source','render']) {
+      const stage=job.stages.find((item:any)=>item.type===type)
+      assert.deepEqual(JSON.parse(stage.text).layoutEvidence, job.layoutEvidence)
+    }
     assert.equal(job.sourceCode.content, requirements)
     assert.equal(calls, 0)
   } finally {
+    await runtime.close()
+  }
+})
+
+test('direct causal cycles stop before admission and generated cycles remain classified without retries or paid repair',async()=>{
+  const runtime=await createRefineRuntime()
+  const graph=JSON.stringify({children:[{id:'exposure'},{id:'outcome'}],edges:[
+    {id:'forward',sources:['exposure'],targets:['outcome']},{id:'back',sources:['outcome'],targets:['exposure']}
+  ]})
+  const payload={...request,figureTypeId:'causal_dag',sourceMaterials:[],figureData:undefined,vectorEngine:'auto'}
+  const steps:string[]=[]
+  try{
+    runtime.legacy.configureRuntimeFetch(async(url:string,init:any)=>{
+      if(String(url).endsWith('/models'))return Response.json({data:[]})
+      const dsl=init.body.includes('Return source only.')
+      steps.push(dsl?'dsl':'plan')
+      const content=dsl?graph:'Two factors with a directed connection.'
+      return Response.json({output_text:content,choices:[{message:{content}}]})
+    })
+    for(const requirements of [graph,'flowchart LR\n A --> B\n B --> A']){
+      const denied=await runtime.post({...payload,requirements})
+      assert.equal(denied.data.code,400)
+      assert.equal(denied.data.businessCode,'CAUSAL_DAG_CYCLE')
+      assert.equal(denied.data.requestState,'not_sent')
+    }
+    assert.deepEqual(steps,[])
+    const admitted=await runtime.post({...payload,requirements:'Illustrate exposure and outcome.'})
+    assert.equal(admitted.data.code,0,admitted.data.error)
+    await runtime.legacy.drainJobAdmission()
+    const job=(await runtime.post({action:'getJob',jobId:admitted.data.jobId})).data.job
+    assert.equal(job.status,'failed')
+    assert.equal(job.failure?.code,'CAUSAL_DAG_CYCLE')
+    assert.equal(job.failure?.billingStatus,'prior_calls')
+    assert.deepEqual(steps,['plan','dsl'])
+    assert.equal(job.resultImages?.length??0,0)
+  }finally{await runtime.close()}
+})
+
+test('uploaded CSV reaches the mapped plot worker once for its owner, with an exact source digest and no provider calls',async()=>{
+  const runtime=await createRefineRuntime({tokenDance:true})
+  const previous=process.env.PLOT_WORKER_URL
+  process.env.PLOT_WORKER_URL=workerUrl
+  const owner='refine-owner',headers={'X-Tuyan-Figure-Export':'1'}
+  try{
+    const bytes=Buffer.from('group,value\nA,1\nA,3\nB,2\nB,6\n')
+    const prepared=await runtime.post({action:'prepareMaterialUpload',files:[{filename:'measures.csv',size:bytes.length}]})
+    assert.equal(prepared.data.code,0,prepared.data.error)
+    const f=prepared.data.uploads[0]
+    const put=await fetch(f.uploadUrl,{method:'PUT',headers:{'Content-Type':f.mimeType},body:new Uint8Array(bytes)})
+    assert.equal(put.ok,true)
+    const finalized=await runtime.post({action:'finalizeMaterialUpload',materialId:f.id})
+    assert.equal(finalized.data.code,0,finalized.data.error)
+    const wires:any[]=[]
+    runtime.legacy.configureRuntimeFetch(async(url:string,init:any)=>{
+      assert.equal(url,workerUrl+'/render')
+      const wire=JSON.parse(init.body)
+      wires.push(wire)
+      return Response.json(await renderPlot(wire))
+    })
+    const input={action:'renderMappedPlot',materialFileId:f.id,
+      mapping:{xColumn:'group',yColumn:'value',figureTypeId:'bar',errorBars:'se',widthMm:100,dpi:300}}
+    async function plotAs(user:string){
+      const response=await fetch(runtime.baseUrl+'/paperbanana-api',{
+        method:'POST',headers:{...headers,'Content-Type':'application/json','X-Test-User':user},
+        body:JSON.stringify({...input,userId:owner})
+      })
+      assert.equal(response.headers.get('cache-control'),'no-store')
+      return await response.json() as any
+    }
+    const other=await plotAs('stranger')
+    assert.equal(other.code,404,other.error)
+    assert.equal(other.businessCode,'MATERIAL_READ_ERROR')
+    assert.equal(wires.length,0)
+    const result=await plotAs(owner)
+    assert.equal(result.code,0,result.error)
+    const {summary,svg,pngBase64,sourceCode}=result
+    assert.deepEqual(summary.source,{materialFileId:f.id,format:'csv',sha256:createHash('sha256').update(bytes).digest('hex')})
+    assert.equal(summary.svgHash,createHash('sha256').update(svg).digest('hex'))
+    assert.equal(summary.pngHash,createHash('sha256').update(Buffer.from(pngBase64,'base64')).digest('hex'))
+    assert.deepEqual(summary.cells.map((c:any)=>c.mean),[2,4])
+    assert.equal(wires.length,1)
+    assert.equal(wires[0].code,sourceCode.content)
+    assert.equal(runtime.providerCalls.length,0)
+  }finally{
+    if(previous===undefined)delete process.env.PLOT_WORKER_URL
+    else process.env.PLOT_WORKER_URL=previous
     await runtime.close()
   }
 })

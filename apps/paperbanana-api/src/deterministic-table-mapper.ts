@@ -1,33 +1,9 @@
+import type { ParsedTable, TableMapping } from '../../../packages/types/src/figure-p2.js'
+export type { ParsedTable, TableMapping } from '../../../packages/types/src/figure-p2.js'
 import { getPublicationPalette, publicationOptions } from '../../../packages/figure-taxonomy/src/index.js'
 
 const chartTypes = ['bar', 'line', 'scatter', 'boxplot', 'violin', 'heatmap'] as const
 type Cell = string | number | null
-export type ParsedTable =
-  | readonly Readonly<Record<string, Cell>>[]
-  | { headers: readonly string[]; rows: readonly (readonly Cell[])[] }
-
-export interface TableMapping {
-  figureTypeId: (typeof chartTypes)[number]
-  xColumn: string
-  yColumn: string
-  /** In a long-format heatmap the group is the matrix row, x the column and y the value. */
-  groupColumn?: string
-  errorBars?: 'none' | 'sd' | 'se' | 'ci95'
-  orientation?: 'vertical' | 'horizontal'
-  trendline?: 'none' | 'linear'
-  showR2?: boolean
-  palette?: string
-  widthMm?: number
-  dpi?: number
-  showGrid?: boolean
-  showValues?: boolean
-  transparent?: boolean
-  title?: string
-  subtitle?: string
-  xLabel?: string
-  yLabel?: string
-}
-
 export const TABLE_LIMITS = Object.freeze({
   rows: 10_000, columns: 128, cells: 200_000, textBytes: 2 * 1024 * 1024,
   groups: 32, categories: 128, matrixCells: 4096, annotations: 512, codeChars: 256 * 1024

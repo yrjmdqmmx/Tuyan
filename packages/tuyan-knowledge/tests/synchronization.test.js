@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createOfflineSnapshot, getWorkflowBundle, getJournalProfile, readResource, sha256Canonical, TUYAN_MANIFEST, JOURNAL_INDEX } from '../src/index.js';
-import { FIGURE_TYPES, FIGURE_GROUPS, figureContract } from '../../figure-taxonomy/src/index.js';
+import { FIGURE_TYPES, FIGURE_GROUPS, figureContract, agentTypes } from '../../figure-taxonomy/src/index.js';
 import { JOURNALS, JOURNAL_VERSION, JOURNAL_ARCHIVES } from '../../api/src/journal-catalog.js';
 import { activeJournalRules, journalSnapshot } from '../../api/src/journal-rules.js';
 import { validateArtifactDocument } from '../src/agent-runtime-entry.js';
@@ -15,7 +15,15 @@ test('complete offline content is verifiably hashed, including all type and jour
     const contract = content.taxonomy.contracts[type.id];
     const original = figureContract({ figureTypeId: type.id });
     for (const field of Object.keys(original)) assert.deepEqual(contract[field], original[field]);
-    assert.deepEqual(contract.availableVariants, type.variants);
+    const offline = agentTypes.find(entry => entry.id === type.id);
+    assert.deepEqual(contract.availableVariants, offline.variants);
+    assert.deepEqual(content.taxonomy.types.find(entry => entry.id === type.id).variants, offline.variants);
+    const variants = offline.variants.map(variant => {
+      if (!['bar.v1','bar.v2','bar.v4'].includes(variant.id)) return variant;
+      assert.equal(variant.support.execution, 'unavailable');
+      return {...variant, support:{specification:'defined',execution:'deterministic',validation:'same_scene_numeric_and_export_verified'}};
+    });
+    assert.deepEqual(type.variants, variants);
   }
   assert.deepEqual(content.journals.archives, JSON.parse(JSON.stringify(JOURNAL_ARCHIVES)));
   const altered = structuredClone(content);

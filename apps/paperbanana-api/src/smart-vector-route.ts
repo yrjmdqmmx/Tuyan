@@ -2,7 +2,7 @@ import { materialOptions } from './material-plot-style.js'
 import { layeredDocumentFromSvg } from './svg-semantic-layers.js'
 import { getFigureType } from '../../../packages/figure-taxonomy/src/index.js'
 import { isExtendedTopologyDiagram } from './diagram-topology.js'
-import { isDsl } from './vector-dsl-engines.js'
+import { checkCausalSource, isDsl } from './vector-dsl-engines.js'
 import { smartPlot, explicitVectorSource, TIKZ_UNAVAILABLE } from '../../../packages/api/src/smart-vector.js'
 
 export function smartVectorCompiler(body: Record<string, any>, native: boolean): string {
@@ -17,7 +17,7 @@ export function smartVectorCompiler(body: Record<string, any>, native: boolean):
     explicitVectorSource(body.requirements ?? body.methodContent)?.engine ||
     (native
       ? 'recraft'
-      : isExtendedTopologyDiagram(body.figureTypeId)
+      : isExtendedTopologyDiagram(body.figureTypeId) || body.figureTypeId === 'mechanism'
         ? 'elk'
         : body.figureTypeId === 'chemical_reaction'
           ? 'smiles'
@@ -48,6 +48,11 @@ export function smartAdmission(body: Record<string, any>) {
   )
     throw Error('Invalid vectorEngine')
   const selected = body.vectorEngine || 'auto'
+  if (body.figureTypeId === 'causal_dag') {
+    if (source) checkCausalSource(source.engine, source.content)
+    if (!['auto', 'elk', 'mermaid'].includes(selected))
+      reject('因果图需要 ELK 检查有向关系，请选择自动或 ELK。')
+  }
   if (
     source &&
     selected !== 'auto' &&
@@ -99,7 +104,7 @@ export function smartPlotBody<T extends Record<string, any>>(body: T): T {
 }
 export function vectorResultMeta(value: any) {
   return Object.fromEntries(
-    ['vectorEngineUsed', 'vectorInputSyntax', 'sourceCode', 'layeredDocument']
+    ['vectorEngineUsed', 'vectorInputSyntax', 'sourceCode', 'layeredDocument', 'layoutEvidence']
       .filter((k) => value?.[k] !== undefined)
       .map((k) => [k, value[k]])
   )

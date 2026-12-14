@@ -1,4 +1,5 @@
 import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
+import {PATCH_PRICING_VERSION} from '../../../packages/api/src/plus-patch.mjs';
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
 import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, SUBSCRIPTION_PLANS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
@@ -113,11 +114,16 @@ export function plusOptimizeQuote(input, request, pricing) {
     throw Object.assign(Error('PLUS_MODEL_NOT_AVAILABLE'), {code:'PLUS_MODEL_NOT_AVAILABLE', status:409});
   const text = PLUS_MODEL_POOL.text[spec.mainModel];
   const transport = pricing.transportLimits;
-  const hasMaterials = request.materialFiles.length > 0;
+  const patch = input.kind === 'patch';
+  if (patch && pricing.version !== PATCH_PRICING_VERSION) invalid();
+  const hasMaterials = !patch && request.materialFiles.length > 0;
   // Core embeds the inputs as JSON in a chat message, then JSON-encodes the wire body.
-  const inputPayloadBytes = Buffer.byteLength(JSON.stringify(JSON.stringify(request.inputs)));
+  const textInput = patch ? {...request,previewPngBase64:undefined} : request.inputs;
+  const inputPayloadBytes = Buffer.byteLength(JSON.stringify(JSON.stringify(textInput)));
+  const images = patch ? Number(Boolean(request.previewPngBase64)) : hasMaterials ? transport.maxImages : 0;
+  if (images > transport.maxImages) invalid();
   const limits = {...transport,
-    maxImages:hasMaterials ? transport.maxImages : 0,
+    maxImages:images,
     maxInputBytes:hasMaterials ? transport.maxInputBytes : Math.min(transport.maxInputBytes, Math.max(32768, inputPayloadBytes + 16384)),
     maxOutputTokens:Math.max(text.minMaxTokens ?? 1, Math.min(4096, transport.maxOutputTokens)),
   };

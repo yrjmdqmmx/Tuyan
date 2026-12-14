@@ -228,6 +228,26 @@ test('owned layering and SVG patch pass through Gateway and Core with BYOK only'
     const fal = await ownedPost({ ...base, mode: 'ai-rgba-layers' })
     assert.equal(fal.businessCode, 'FAL_CREDENTIAL_REQUIRED')
     assert.equal(calls, 2)
+    const neighborSummaries = [{id:'nearby',tag:'text',text:'Keep this label',bbox:{x:2,y:3,width:12,height:6}}]
+    const vision = { ...patch, apiKeys:{openai:'fixture'}, neighborSummaries, previewPngBase64:base.pngBase64 }
+    runtime.legacy.configureRuntimeFetch(async (url:string,init:RequestInit) => {
+      if (String(url).endsWith('/models')) return Response.json({data:[]})
+      calls++
+      assert.ok(String(url).startsWith('https://api.openai.com/'))
+      const wire=String(init.body)
+      assert.match(wire,/data:image\/png;base64,/)
+      assert.match(wire,/Keep this label/)
+      const answer=JSON.stringify({operations:[{op:'setText',targetId:'a',text:'C'}],summary:'Corrected label'})
+      return Response.json({output_text:answer,choices:[{message:{content:answer}}]})
+    })
+    const invalidPreview=await ownedPost({...vision,previewPngBase64:'invalid'})
+    assert.equal(invalidPreview.code,400)
+    assert.equal(calls,2)
+    const visual=await ownedPost(vision)
+    assert.equal(visual.code,0,visual.error)
+    assert.equal(visual.mode,'operations')
+    assert.match(visual.svg,/>C<\/text>/)
+    assert.equal(calls,3)
   } finally {
     await runtime.close()
   }

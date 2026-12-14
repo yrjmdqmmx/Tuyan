@@ -1,5 +1,7 @@
 import type {
   LayeringMode,
+  AiSvgPatchRequest,
+  SvgOperationsRequest,
   DecomposeImageLayersResponse,
   PatchSvgElementsResponse,
   UniversalRoute,
@@ -29,7 +31,7 @@ export function decomposeImageLayers(
 ): Promise<DecomposeImageLayersResponse>
 export function patchSvgElements(
   apiBase: string,
-  payload: Byok & { svg: string; targetIds: string[]; instruction: string },
+  payload: (Byok & AiSvgPatchRequest) | SvgOperationsRequest,
   options?: Options
 ): Promise<PatchSvgElementsResponse>
 export { decomposeImageLayers as decomposeImageLayersRequest, patchSvgElements as patchSvgElementsRequest }

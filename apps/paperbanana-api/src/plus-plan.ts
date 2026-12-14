@@ -14,7 +14,7 @@ export function plusPhase(stage:string):PlusPhase{return stage==='rendering'||st
 export function resolvePlusPlan(body:any,{allowLegacy=true}:{allowLegacy?:boolean}={}) {
   const marker=body.plusPreset as PlusPresetRequest|undefined
   const path=body.action==='refineImage'?'png':body.outputFormat
-  if (body.action === 'optimizeInputs') {
+  if (body.action === 'optimizeInputs' || body.action === 'patchSvgElements') {
     if (marker?.version !== PLUS_PRESET_VERSION || !marker.tier || !marker.mode || marker.imageModel !== undefined) invalid()
     const spec = plusOptimizeSpec(marker), text = resolvePlusTextModel(spec.mainModel)
     if (marker.mainModel !== text.key || body.mainRoute?.accessProvider !== text.provider || body.mainRoute?.modelId !== text.modelId) invalid()
