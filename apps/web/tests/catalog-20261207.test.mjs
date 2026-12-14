@@ -5,6 +5,7 @@ import React from 'react'
 import {cleanup, render, within} from '@testing-library/react'
 import fixture from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 import december8 from '../../../test-support/fixtures/catalog-20261208.json' with {type:'json'}
+import december14 from '../../../test-support/fixtures/catalog-20261214.json' with {type:'json'}
 import {STATIC_MODEL_REGISTRY as catalog} from '../src/lib/staticModelCatalog.js'
 import {modelCardSpecifications} from '../src/lib/modelCardSpecifications.js'
 import {auditedModelLifecycle, removedModel} from '../src/lib/modelAudit.js'
@@ -18,6 +19,8 @@ const limits = new Map([[1048576,'≈ 1M tokens'],[1024000,'≈ 1M tokens'],[100
 // December 8 deliberately advanced these December 7 identities; every other row keeps its December 7 facts.
 const december8Replacements = new Map([['qianfan/glm-5.1','glm-5.4'],['qianfan/glm-5.2','glm-5.4']])
 const december8Retired = new Map(december8.removed.map(row => [row.key, row]))
+// December 14 retired eight OpenAI and three Together identities that December 7 had scheduled.
+const december14Retired = new Map(december14.removed.map(row => [row.key, row]))
 
 test('GLM-5.4 never inherits token limits or input support from its namesake on another channel', () => {
   const fields = provider => modelCardSpecifications(provider,catalog[provider].models.find(row=>row.id==='glm-5.4')).fields
@@ -53,9 +56,9 @@ test('December 7 cutoffs keep their timezone and exact replacement identity', ()
     const [provider,id] = parts(key)
     const model = catalog[provider].models.find(row=>row.id===id)
     const cutoff = Date.parse(date)
-    if (december8Retired.has(key)) {
+    if (december8Retired.has(key) || december14Retired.has(key)) {
       // The passed cutoff moved this identity to the removed table with the same reviewed date and source.
-      const retired = december8Retired.get(key), tombstone = removedModel(provider,id)
+      const retired = december8Retired.get(key) || december14Retired.get(key), tombstone = removedModel(provider,id)
       assert.equal(model,undefined,key)
       assert.equal(retired.date,date.slice(0,10),key)
       assert.equal(tombstone.stopDate,date.slice(0,10),key)
@@ -117,7 +120,21 @@ test('all eleven OpenAI replacement updates retain the model document and a sepa
   const clock = t.mock.method(Date, 'now')
   const records = fixture.lifecycle.filter(row => row.key.startsWith('openai/'))
   assert.equal(records.length, 11)
-  for (const {key, date, displaySource} of records) {
+  // Eight of them passed their December 11 cutoff and are now December 14 tombstones on both clients.
+  const retired = records.filter(row => december14Retired.has(row.key))
+  assert.deepEqual(retired.map(row => row.key), ['openai/gpt-5', 'openai/gpt-5-2025-08-07', 'openai/gpt-5-pro', 'openai/gpt-5-pro-2025-10-06', 'openai/o3', 'openai/o3-2025-04-16', 'openai/o3-pro', 'openai/o3-pro-2025-06-10'])
+  clock.mock.mockImplementation(() => Date.parse('2026-12-14T12:00:00+08:00'))
+  for (const {key, date, replacement} of retired) {
+    const [, id] = parts(key), removal = december14Retired.get(key)
+    assert.equal(catalog.openai.models.some(model => model.id === id), false, key)
+    assert.equal(removal.date, date, key)
+    assert.equal(removal.replacement, replacement, key)
+    assert.equal(removedModel('openai', id).sourceUrl, removal.source, key)
+    assert.equal(removedModel('openai', id).replacementApiId, replacement, key)
+    assert.equal(mini.removedModel('openai', id).replacementApiId, replacement, key)
+    assert.match(mini.removedModelHint('openai', id), /原型号已不可用，请重新选择。推荐：GPT-6\.2 Sol$/, key)
+  }
+  for (const {key, date, displaySource} of records.filter(row => !december14Retired.has(row.key))) {
     const [, id] = parts(key)
     const page = 'https://developers.openai.com/api/docs/models/' + id.replace(/-20\d\d-\d\d-\d\d$/, '')
     for (const offset of [-1, 0]) {

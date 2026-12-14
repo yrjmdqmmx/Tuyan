@@ -1540,21 +1540,21 @@
   },
   "together/deepseek-ai/DeepSeek-V4-Pro-0813": {
     "stopDate": "2026-12-09",
-    "sourceUrl": "https://docs.together.ai/docs/deprecations.md",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
     "displayName": "DeepSeek-V4-Pro-0813",
     "replacementApiId": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "replacementDisplayName": "DeepSeek V4.1 Flash 1017"
   },
   "together/openai/gpt-oss-120b": {
     "stopDate": "2026-12-09",
-    "sourceUrl": "https://docs.together.ai/docs/deprecations.md",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
     "displayName": "GPT-OSS 120B",
     "replacementApiId": "zai-org/GLM-5.3-Flash",
     "replacementDisplayName": "GLM-5.3 Flash"
   },
   "together/thinkingmachines/Inkling": {
     "stopDate": "2026-12-09",
-    "sourceUrl": "https://docs.together.ai/docs/deprecations.md",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
     "displayName": "Inkling",
     "replacementApiId": "thinkingmachines/Inkling-2-Small",
     "replacementDisplayName": "Inkling 2 Small"

@@ -41,8 +41,10 @@ test('December 14 published card facts, channel evidence and developer names mat
     assert.deepEqual(fields.inputModalities.value,input,id)
     assert.deepEqual(fields.outputModalities.value,output,id)
     for(const [key,value] of [['totalContextTokens',context],['maxOutputTokens',maxOutput]]){
+      // Google publishes Nano Banana 3's token output limit but no total window, so the window is unpublished rather than not applicable.
+      const unpublished = provider==='gemini' && key==='totalContextTokens'
       assert.equal(fields[key].value,value,id+'/'+key)
-      assert.equal(fields[key].state,value!==null?'known':output.includes('image')?'not-applicable':'unknown',id+'/'+key)
+      assert.equal(fields[key].state,value!==null?'known':unpublished?'unknown':output.includes('image')?'not-applicable':'unknown',id+'/'+key)
       assert.equal(fields[key].sourceUrl,source,id+'/'+key)
     }
   }

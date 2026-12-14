@@ -63,7 +63,8 @@ test('role changes update channel, manufacturer and catalog counts and resolve i
 
 test('reviewed catalog restores Together, hides fal from current choices and preserves saved entries without writes',t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-10-28T12:00:00+08:00'));
- const ids={together:'deepseek-ai/DeepSeek-V4-Pro-0813',fal:'imagineart/imagineart-2.0-preview/text-to-image',novita:'ming-image-0.1-design',stability:'sd3.5-flash'};
+ // DeepSeek-V4-Pro-0813 retired on 2026-12-09; Together's named replacement stands in as the current card.
+ const ids={together:'deepseek-ai/DeepSeek-V4.1-Flash-1017',fal:'imagineart/imagineart-2.0-preview/text-to-image',novita:'ming-image-0.1-design',stability:'sd3.5-flash'};
  const source={providers:Object.fromEntries(Object.entries(ids).map(([p,id])=>[p,{...STATIC_MODEL_REGISTRY[p],models:STATIC_MODEL_REGISTRY[p].models.filter(m=>m.id===id)}]))};
  assert.deepEqual(new Set(catalogRows(source).map(row=>row.provider)),new Set(['together','novita']));
  assert.equal(filterRegistryModels(source.providers.fal.models,{role:'image'}).length,0);
@@ -71,7 +72,7 @@ test('reviewed catalog restores Together, hides fal from current choices and pre
  const saved={connections:[{id:'fal-old',provider:'fal'}],models:[{id:'history',connectionId:'fal-old',modelId:ids.fal}]},before=structuredClone(saved);let writes=0;
  render(React.createElement(WorkspaceModelCatalog,{...props,models:{...props.models,registry:source,library:saved,save:async()=>{writes++;return true;}}}));
  fireEvent.click(within(screen.getByRole('complementary',{name:'模型渠道筛选'})).getByRole('button',{name:/Together AI/}));
- assert.equal(screen.getByRole('button',{name:/添加 DeepSeek-V4-Pro-0813/}).disabled,false);
+ assert.equal(screen.getByRole('button',{name:/添加 DeepSeek V4\.1 Flash 1017/}).disabled,false);
  assert.equal(screen.queryByRole('note'),null);
  fireEvent.click(within(screen.getByRole('complementary',{name:'模型渠道筛选'})).getByRole('button',{name:/Novita/}));
  assert.doesNotMatch(screen.getByRole('link').getAttribute('aria-label'),/待确认仅限通用目录|核实日期/);

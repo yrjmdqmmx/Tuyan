@@ -27,18 +27,26 @@ test('Web defaults submit the exact TokenDance Pro route before and after the li
     assert.equal(submission.provider, 'tokendance')
     assert.equal(submission.imageGenModelName, 'seedream-5.0-pro')
   }
-  assert.equal(STATIC_MODEL_REGISTRY.tokendance.defaults.image, 'seedream-5.0-lite', 'Web does not mutate the shared catalog')
+  // December 14 made Pro the shared default as well; Web still only reads it.
+  assert.equal(STATIC_MODEL_REGISTRY.tokendance.defaults.image, 'seedream-5.0-pro', 'Web does not mutate the shared catalog')
 })
 
-test('Web defaults respect live availability and explicit Lite selections remain unchanged', () => {
+test('Web defaults never fall back to the retired Lite and explicit Lite selections remain unchanged', () => {
   const live = { routeContractVersion: 1, providers: structuredClone(STATIC_MODEL_REGISTRY) }
+  assert.equal(live.providers.tokendance.models.some(model => model.id === 'seedream-5.0-lite'), false)
   const explicit = providerDefaultRoutes('tokendance', live, PROVIDERS)
   explicit.image.modelId = 'seedream-5.0-lite'
+  const saved = structuredClone(explicit)
+  // The route builder never rewrites an explicit saved choice; the workspace and Core reject the retired ID before any request.
   assert.equal(buildModelSubmission({ configurationMode: 'advanced', modelRoutes: explicit, registry: live }).imageGenModelName, 'seedream-5.0-lite')
+  assert.deepEqual(explicit, saved)
+  // With Pro paused or missing, the default stays on the shared Pro recommendation (which presets then leave unselected),
+  // never on the retired Lite.
   live.providers.tokendance.models.find(model => model.id === 'seedream-5.0-pro').selectable = false
-  assert.equal(providerDefaultRoutes('tokendance', live, PROVIDERS).image.modelId, 'seedream-5.0-lite')
+  assert.equal(providerDefaultRoutes('tokendance', live, PROVIDERS).image.modelId, 'seedream-5.0-pro')
   live.providers.tokendance.models = live.providers.tokendance.models.filter(model => model.id !== 'seedream-5.0-pro')
-  assert.equal(providerDefaultRoutes('tokendance', live, PROVIDERS).image.modelId, 'seedream-5.0-lite')
+  assert.equal(providerDefaultRoutes('tokendance', live, PROVIDERS).image.modelId, 'seedream-5.0-pro')
+  assert.equal(firstInvalidRequiredRoute({ roles: ['image'], entries: { image: live.providers.tokendance.models.find(model => model.id === 'seedream-5.0-pro') }, outputFormat: 'png' }).setting, 'image-model')
 })
 
 const fallbackProviders = {

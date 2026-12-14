@@ -355,19 +355,19 @@
     {
       "key": "together/deepseek-ai/DeepSeek-V4-Pro-0813",
       "date": "2026-12-09",
-      "source": "https://docs.together.ai/docs/deprecations.md",
+      "source": "https://docs.together.ai/docs/deprecations",
       "replacement": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
     },
     {
       "key": "together/openai/gpt-oss-120b",
       "date": "2026-12-09",
-      "source": "https://docs.together.ai/docs/deprecations.md",
+      "source": "https://docs.together.ai/docs/deprecations",
       "replacement": "zai-org/GLM-5.3-Flash"
     },
     {
       "key": "together/thinkingmachines/Inkling",
       "date": "2026-12-09",
-      "source": "https://docs.together.ai/docs/deprecations.md",
+      "source": "https://docs.together.ai/docs/deprecations",
       "replacement": "thinkingmachines/Inkling-2-Small"
     },
     {

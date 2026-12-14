@@ -1141,7 +1141,7 @@
         "image",
         "text"
       ],
-      "totalContextTokens": "N/A",
+      "totalContextTokens": null,
       "maxOutputTokens": 65536,
       "fieldSources": {
         "inputModalities": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
