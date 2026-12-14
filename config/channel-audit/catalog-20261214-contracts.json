@@ -1,0 +1,930 @@
+{
+  "runware/openai:gpt@6.3-astra": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "productImageCap": 3,
+    "source": "https://runware.ai/docs/models/openai-gpt-6-3-astra",
+    "checkedAt": "2026-12-14",
+    "textEndpoint": "https://api.runware.ai/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": true
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "openai:gpt@6.3-astra"
+        }
+      }
+    }
+  },
+  "tokenhub/deepseek-v4.1-flash-economy": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "productImageCap": 3,
+    "source": "https://cloud.tencent.com/document/product/1823/130051",
+    "checkedAt": "2026-12-14",
+    "textEndpoint": "https://tokenhub.tencentmaas.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "max_tokens": 8192
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "deepseek-v4.1-flash-economy"
+        }
+      }
+    }
+  },
+  "iflytek/xopdeepseek41flash1017": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 1,
+    "minImages": 0,
+    "productImageCap": 1,
+    "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+    "checkedAt": "2026-12-14",
+    "textEndpoint": "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "max_tokens": 2048
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "xopdeepseek41flash1017"
+        }
+      }
+    }
+  },
+  "iflytek/xopglm54": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 1,
+    "minImages": 0,
+    "productImageCap": 1,
+    "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+    "checkedAt": "2026-12-14",
+    "textEndpoint": "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "max_tokens": 2048
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "xopglm54"
+        }
+      }
+    }
+  },
+  "iflytek/xopminimaxm4": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 1,
+    "minImages": 0,
+    "productImageCap": 1,
+    "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+    "checkedAt": "2026-12-14",
+    "textEndpoint": "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "max_tokens": 2048
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "xopminimaxm4"
+        }
+      }
+    }
+  },
+  "iflytek/xopkimik31pro": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 1,
+    "minImages": 0,
+    "productImageCap": 1,
+    "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+    "checkedAt": "2026-12-14",
+    "textEndpoint": "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "max_tokens": 2048
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "xopkimik31pro"
+        }
+      }
+    }
+  },
+  "runware/google:gemini-nano-banana@3": {
+    "source": "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+    "schemaSource": "https://runware.ai/docs/models/google-gemini-nano-banana-3/schema.json",
+    "schemaSha256": "feb96d64bee7a9b4421f94ea7c54d450d06fb004c74fd12d9db03b2e386f1189",
+    "checkedAt": "2026-12-14",
+    "taskType": "imageInference",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "const": "google:gemini-nano-banana@3"
+        },
+        "outputFormat": {
+          "type": "string",
+          "enum": [
+            "JPG",
+            "PNG",
+            "WEBP",
+            "SVG"
+          ],
+          "default": "JPG"
+        },
+        "includeUsage": {
+          "type": "boolean"
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "referenceImages": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "format": "uuid"
+                  },
+                  {
+                    "format": "uri"
+                  },
+                  {
+                    "pattern": "^data:image\\/[a-zA-Z]+;base64,[a-zA-Z0-9+/=]+$"
+                  },
+                  {
+                    "pattern": "^[a-zA-Z0-9+/=]+$"
+                  }
+                ]
+              },
+              "maxItems": 14
+            }
+          }
+        },
+        "positivePrompt": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 45000
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ]
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thinkingLevel": {
+              "type": "string",
+              "enum": [
+                "minimal",
+                "medium",
+                "high"
+              ],
+              "default": "medium"
+            }
+          }
+        },
+        "taskType": {
+          "type": "string",
+          "const": "imageInference"
+        },
+        "taskUUID": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "includeCost": {
+          "type": "boolean"
+        },
+        "numberResults": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "maximum": 20
+        },
+        "outputType": {
+          "type": "string",
+          "enum": [
+            "URL",
+            "base64Data",
+            "dataURI"
+          ],
+          "default": "URL"
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "sync"
+            },
+            {
+              "const": "async"
+            }
+          ],
+          "default": "sync"
+        }
+      },
+      "required": [
+        "taskType",
+        "taskUUID",
+        "model",
+        "positivePrompt"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "width": [
+          "height"
+        ],
+        "height": [
+          "width"
+        ]
+      },
+      "oneOf": [
+        {
+          "required": [
+            "resolution"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "width"
+                ]
+              },
+              {
+                "required": [
+                  "height"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "width",
+            "height"
+          ],
+          "not": {
+            "required": [
+              "resolution"
+            ]
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "width": {
+                  "const": 1024
+                },
+                "height": {
+                  "const": 1024
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1248
+                },
+                "height": {
+                  "const": 832
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 832
+                },
+                "height": {
+                  "const": 1248
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1152
+                },
+                "height": {
+                  "const": 864
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 864
+                },
+                "height": {
+                  "const": 1152
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 895
+                },
+                "height": {
+                  "const": 1120
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1120
+                },
+                "height": {
+                  "const": 895
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 756
+                },
+                "height": {
+                  "const": 1344
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1344
+                },
+                "height": {
+                  "const": 756
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1493
+                },
+                "height": {
+                  "const": 640
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2048
+                },
+                "height": {
+                  "const": 512
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 512
+                },
+                "height": {
+                  "const": 2048
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2816
+                },
+                "height": {
+                  "const": 352
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 352
+                },
+                "height": {
+                  "const": 2816
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2048
+                },
+                "height": {
+                  "const": 2048
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2496
+                },
+                "height": {
+                  "const": 1664
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1664
+                },
+                "height": {
+                  "const": 2496
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2336
+                },
+                "height": {
+                  "const": 1752
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1752
+                },
+                "height": {
+                  "const": 2336
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1817
+                },
+                "height": {
+                  "const": 2272
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2272
+                },
+                "height": {
+                  "const": 1817
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1530
+                },
+                "height": {
+                  "const": 2720
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2720
+                },
+                "height": {
+                  "const": 1530
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 3061
+                },
+                "height": {
+                  "const": 1312
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 4096
+                },
+                "height": {
+                  "const": 1024
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1024
+                },
+                "height": {
+                  "const": 4096
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 5632
+                },
+                "height": {
+                  "const": 704
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 704
+                },
+                "height": {
+                  "const": 5632
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 4096
+                },
+                "height": {
+                  "const": 4096
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 4992
+                },
+                "height": {
+                  "const": 3328
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 3328
+                },
+                "height": {
+                  "const": 4992
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 4672
+                },
+                "height": {
+                  "const": 3504
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 3504
+                },
+                "height": {
+                  "const": 4672
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 3634
+                },
+                "height": {
+                  "const": 4544
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 4544
+                },
+                "height": {
+                  "const": 3634
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 3060
+                },
+                "height": {
+                  "const": 5440
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 5440
+                },
+                "height": {
+                  "const": 3060
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 6122
+                },
+                "height": {
+                  "const": 2624
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 8192
+                },
+                "height": {
+                  "const": 2048
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2048
+                },
+                "height": {
+                  "const": 8192
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 11264
+                },
+                "height": {
+                  "const": 1408
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 1408
+                },
+                "height": {
+                  "const": 11264
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 8192
+                },
+                "height": {
+                  "const": 8192
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 9984
+                },
+                "height": {
+                  "const": 6656
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 6656
+                },
+                "height": {
+                  "const": 9984
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 9344
+                },
+                "height": {
+                  "const": 7008
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 7008
+                },
+                "height": {
+                  "const": 9344
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 7268
+                },
+                "height": {
+                  "const": 9088
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 9088
+                },
+                "height": {
+                  "const": 7268
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 6120
+                },
+                "height": {
+                  "const": 10880
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 10880
+                },
+                "height": {
+                  "const": 6120
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 12244
+                },
+                "height": {
+                  "const": 5248
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 16384
+                },
+                "height": {
+                  "const": 4096
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 4096
+                },
+                "height": {
+                  "const": 16384
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 22528
+                },
+                "height": {
+                  "const": 2816
+                }
+              }
+            },
+            {
+              "properties": {
+                "width": {
+                  "const": 2816
+                },
+                "height": {
+                  "const": 22528
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "x-constraints": [
+        {
+          "operation": "fileSize",
+          "parameters": [
+            "inputs.referenceImages",
+            "inputs.maskImage"
+          ],
+          "maximum": 20971520,
+          "scope": "each"
+        }
+      ]
+    },
+    "sourceField": "referenceImages",
+    "maskField": null,
+    "maxImages": 14,
+    "minImages": 1,
+    "maskRequired": false,
+    "generation": true,
+    "editing": true,
+    "roles": [
+      "image"
+    ]
+  }
+}

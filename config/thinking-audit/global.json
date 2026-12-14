@@ -4002,7 +4002,9 @@
         "No explicit numeric reasoning budget is documented for this route."
       ],
       "conflicts": [],
-      "notes": [],
+      "notes": [
+        "保留自定义接口和 Azure 部署的协议映射。OpenAI 渠道已退役，不可新建绑定或发起调用。"
+      ],
       "sourceUrls": [
         "https://developers.openai.com/api/docs/deprecations",
         "https://developers.openai.com/api/docs/guides/reasoning.md",
@@ -4023,373 +4025,6 @@
         "bodyRoot": "root"
       },
       "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:gpt-5-2025-08-07",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-2025-08-07"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2",
-        "https://openai.com/index/introducing-gpt-5-for-developers/"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:gpt-5-mini",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-mini"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-mini.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2",
-        "https://openai.com/index/introducing-gpt-5-for-developers/"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:gpt-5-mini-2025-08-07",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-mini-2025-08-07"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-mini.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2",
-        "https://openai.com/index/introducing-gpt-5-for-developers/"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:gpt-5-nano",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-nano"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-nano.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2",
-        "https://openai.com/index/introducing-gpt-5-for-developers/"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:gpt-5-nano-2025-08-07",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-nano-2025-08-07"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-nano.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2",
-        "https://openai.com/index/introducing-gpt-5-for-developers/"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:gpt-5-pro",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-pro"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "fixed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Only high reasoning effort is accepted; no adjustable level."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-pro.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "fixed": {
-        "field": "reasoning.effort",
-        "value": "high"
-      }
-    },
-    {
-      "id": "global:openai:gpt-5-pro-2025-10-06",
-      "provider": "openai",
-      "modelIds": [
-        "gpt-5-pro-2025-10-06"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "fixed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Only high reasoning effort is accepted; no adjustable level."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-pro.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "fixed": {
-        "field": "reasoning.effort",
-        "value": "high"
-      }
     },
     {
       "id": "global:openai:gpt-4.1",
@@ -5378,116 +5013,6 @@
       }
     },
     {
-      "id": "global:openai:o3",
-      "provider": "openai",
-      "modelIds": [
-        "o3"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": null,
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/o3.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:o3-2025-04-16",
-      "provider": "openai",
-      "modelIds": [
-        "o3-2025-04-16"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": null,
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [
-        "max_output_tokens/max_completion_tokens includes reasoning and visible output; do not replace the existing output limit.",
-        "No explicit numeric reasoning budget is documented for this route."
-      ],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/o3.md",
-        "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.2"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": true,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      },
-      "dropSamplingOnProviderDefault": true
-    },
-    {
       "id": "global:openai:o3-mini",
       "provider": "openai",
       "modelIds": [
@@ -5596,78 +5121,6 @@
         "bodyRoot": "root"
       },
       "dropSamplingOnProviderDefault": true
-    },
-    {
-      "id": "global:openai:o3-pro",
-      "provider": "openai",
-      "modelIds": [
-        "o3-pro"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Exact current model page does not enumerate an independently adjustable reasoning setting. Do not inherit another model/alias effort list."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/models/o3-pro.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
-      "id": "global:openai:o3-pro-2025-06-10",
-      "provider": "openai",
-      "modelIds": [
-        "o3-pro-2025-06-10"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Exact current model page does not enumerate an independently adjustable reasoning setting. Do not inherit another model/alias effort list."
-      ],
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/models/o3-pro.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
     },
     {
       "id": "global:openai:o4-mini",
@@ -9128,55 +8581,6 @@
       }
     },
     {
-      "id": "global:together:deepseek-ai/DeepSeek-V4-Pro-0813",
-      "provider": "together",
-      "modelIds": [
-        "deepseek-ai/DeepSeek-V4-Pro-0813"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "mode",
-          "label": "思考开关",
-          "type": "enum",
-          "values": [
-            false,
-            true
-          ],
-          "default": true,
-          "field": "reasoning.enabled"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [
-        "Official guide says only high/max accepted but also says high maps to max. Effort withheld until this contradictory mapping is clarified; on/off is independently documented."
-      ],
-      "notes": [],
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning.enabled"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
       "id": "global:together:google/gemini-3-pro-image",
       "provider": "together",
       "modelIds": [
@@ -10232,54 +9636,6 @@
       }
     },
     {
-      "id": "global:together:openai/gpt-oss-120b",
-      "provider": "together",
-      "modelIds": [
-        "openai/gpt-oss-120b"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "reasoning_effort"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [],
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "reasoning_effort"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
-    },
-    {
       "id": "global:together:prunaai/p-image-ideogram",
       "provider": "together",
       "modelIds": [
@@ -10318,41 +9674,6 @@
         "bodyRoot": "root"
       },
       "statusReason": "image-parameters"
-    },
-    {
-      "id": "global:together:thinkingmachines/Inkling",
-      "provider": "together",
-      "modelIds": [
-        "thinkingmachines/Inkling"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "controls": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "Together current reasoning guide does not confirm this exact ID and wire control; original developer capabilities are not copied into Together."
-      ],
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "body.model (Gemini GenerateContent uses URL model)",
-        "bodyRoot": "root"
-      }
     },
     {
       "id": "global:fireworks:accounts/fireworks/models/deepseek-v4-flash-vision-exp",
@@ -21248,108 +20569,6 @@
       "operations": [
         "generation",
         "editing"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
-      "id": "global:runware:openai:gpt@5-mini",
-      "provider": "runware",
-      "modelIds": [
-        "openai:gpt@5-mini"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "runware-text"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "none",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "settings.thinkingLevel"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "AIR identity and field vocabulary are Runware-specific; do not substitute original vendor fields/defaults."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-5-mini"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "settings.thinkingLevel"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
-      ],
-      "transport": {
-        "modelIdentity": "array task.model AIR ID",
-        "bodyRoot": "settings"
-      }
-    },
-    {
-      "id": "global:runware:openai:gpt@5-nano",
-      "provider": "runware",
-      "modelIds": [
-        "openai:gpt@5-nano"
-      ],
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "runware-text"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "effort",
-          "label": "思考强度",
-          "type": "enum",
-          "values": [
-            "none",
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": "medium",
-          "field": "settings.thinkingLevel"
-        }
-      ],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "AIR identity and field vocabulary are Runware-specific; do not substitute original vendor fields/defaults."
-      ],
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-5-nano"
-      ],
-      "checkedAt": "2026-09-22",
-      "clearFields": [
-        "settings.thinkingLevel"
-      ],
-      "dropSamplingWhenThinking": false,
-      "operations": [
-        "text"
       ],
       "transport": {
         "modelIdentity": "array task.model AIR ID",
@@ -65124,6 +64343,339 @@
         "https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md"
       ],
       "checkedAt": "2026-12-07"
+    },
+    {
+      "id": "global:20261214:openai:gpt-6.3-astra",
+      "provider": "openai",
+      "modelIds": [
+        "gpt-6.3-astra"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-responses"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": null,
+          "field": "reasoning.effort"
+        }
+      ],
+      "clearFields": [
+        "reasoning.effort"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      ],
+      "checkedAt": "2026-12-14"
+    },
+    {
+      "id": "global:20261214:runware:openai:gpt@6.3-astra",
+      "provider": "runware",
+      "modelIds": [
+        "openai:gpt@6.3-astra"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": null,
+          "field": "reasoning_effort"
+        }
+      ],
+      "clearFields": [
+        "reasoning_effort"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/openai-gpt-6-3-astra"
+      ],
+      "checkedAt": "2026-12-14"
+    },
+    {
+      "id": "global:20261214:together:thinkingmachines/Inkling-2-Small",
+      "provider": "together",
+      "modelIds": [
+        "thinkingmachines/Inkling-2-Small"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "渠道未公布该型号的思考参数，保留供应商默认值。",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "渠道未公布该型号的思考参数，保留供应商默认值。"
+      ],
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "checkedAt": "2026-12-14"
+    },
+    {
+      "id": "global:20261214:together:deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+      "provider": "together",
+      "modelIds": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "渠道未公布该型号的思考参数，保留供应商默认值。",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "渠道未公布该型号的思考参数，保留供应商默认值。"
+      ],
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "checkedAt": "2026-12-14"
+    },
+    {
+      "id": "global:20261214:gemini:gemini-nano-banana-3",
+      "provider": "gemini",
+      "modelIds": [
+        "gemini-nano-banana-3"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "gemini-interactions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "minimal",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "field": "generation_config.thinking_level"
+        }
+      ],
+      "clearFields": [
+        "generation_config.thinking_level"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-nano-banana-3"
+      ],
+      "checkedAt": "2026-12-14",
+      "operations": [
+        "generation",
+        "editing"
+      ]
+    },
+    {
+      "id": "global:20261214:runware:google:gemini-nano-banana@3",
+      "provider": "runware",
+      "modelIds": [
+        "google:gemini-nano-banana@3"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "minimal",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "field": "settings.thinkingLevel"
+        }
+      ],
+      "clearFields": [
+        "settings.thinkingLevel"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3/schema.json"
+      ],
+      "checkedAt": "2026-12-14",
+      "operations": [
+        "generation",
+        "editing"
+      ]
+    },
+    {
+      "id": "global:20261214:fal:google/nano-banana-3",
+      "provider": "fal",
+      "modelIds": [
+        "google/nano-banana-3"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "minimal",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "field": "thinking_level"
+        }
+      ],
+      "clearFields": [
+        "thinking_level"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://fal.ai/models/google/nano-banana-3/api",
+        "https://fal.ai/models/google/nano-banana-3/edit/api"
+      ],
+      "checkedAt": "2026-12-14",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {
+        "endpointAliases": [
+          "google/nano-banana-3",
+          "google/nano-banana-3/edit"
+        ]
+      }
+    },
+    {
+      "id": "global:20261214:replicate:google/nano-banana-3",
+      "provider": "replicate",
+      "modelIds": [
+        "google/nano-banana-3"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "high",
+            "minimal"
+          ],
+          "default": "high",
+          "field": "input.thinking_level"
+        }
+      ],
+      "clearFields": [
+        "input.thinking_level"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://replicate.com/google/nano-banana-3"
+      ],
+      "checkedAt": "2026-12-14",
+      "operations": [
+        "generation",
+        "editing"
+      ]
     }
   ],
   "excluded": [
@@ -65189,42 +64741,6 @@
       "sourceUrls": [
         "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
         "https://developers.openai.com/api/docs/guides/image-generation.md"
-      ]
-    },
-    {
-      "provider": "openai",
-      "modelId": "gpt-5-pro",
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "fixed",
-      "reason": "Only high reasoning effort is accepted; no adjustable level.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-pro.md"
-      ]
-    },
-    {
-      "provider": "openai",
-      "modelId": "gpt-5-pro-2025-10-06",
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "fixed",
-      "reason": "Only high reasoning effort is accepted; no adjustable level.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/guides/reasoning.md",
-        "https://developers.openai.com/api/docs/models/gpt-5-pro.md"
       ]
     },
     {
@@ -65622,40 +65138,6 @@
       "sourceUrls": [
         "https://developers.openai.com/api/docs/deprecations",
         "https://developers.openai.com/api/docs/models/o1-pro.md"
-      ]
-    },
-    {
-      "provider": "openai",
-      "modelId": "o3-pro",
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "unconfirmed",
-      "reason": "Exact current model page does not enumerate an independently adjustable reasoning setting. Do not inherit another model/alias effort list.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/models/o3-pro.md"
-      ]
-    },
-    {
-      "provider": "openai",
-      "modelId": "o3-pro-2025-06-10",
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-responses"
-      ],
-      "status": "unconfirmed",
-      "reason": "Exact current model page does not enumerate an independently adjustable reasoning setting. Do not inherit another model/alias effort list.",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/deprecations",
-        "https://developers.openai.com/api/docs/models/o3-pro.md"
       ]
     },
     {
@@ -66641,22 +66123,6 @@
         "https://docs.together.ai/docs/serverless/models",
         "https://docs.together.ai/docs/inference/chat/reasoning.md",
         "https://docs.together.ai/docs/inference/images/overview.md"
-      ]
-    },
-    {
-      "provider": "together",
-      "modelId": "thinkingmachines/Inkling",
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "unconfirmed",
-      "reason": "Together current reasoning guide does not confirm this exact ID and wire control; original developer capabilities are not copied into Together.",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models",
-        "https://docs.together.ai/docs/inference/chat/reasoning.md"
       ]
     },
     {

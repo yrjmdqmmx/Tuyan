@@ -33,7 +33,7 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Gatewa
 import { priorTokenDanceModels, tokenDanceTestRuntime } from '../../../test-support/tokendance-runtime-r17.mjs';
 import absentIds from '../../../test-support/tokendance-absent-r17.json' with {type:'json'};
 import { modelMissingFromCatalog, modelRetiredFromCatalog } from '../../web/src/lib/modelRegistry.js';
-for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode}: audited absence survives relay, 65 cards visible`,async()=>{
+for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode}: audited absence survives relay, 64 cards visible`,async()=>{
   const runtime=await tokenDanceTestRuntime(mode);
   try {
     const data=await runtime.invoke({action:'modelRegistry',provider:'tokendance'});
@@ -42,14 +42,14 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode
     assert.equal(response.status,200);
     assert.deepEqual(response.body,JSON.parse(JSON.stringify(data)));
     const models=priorTokenDanceModels(response.body.providers.tokendance.models);
-    assert.equal(models.length, 70,'historical identities and defaults retained in relay');
+    assert.equal(models.length, 69,'historical identities and defaults retained in relay');
     for (const id of absentIds) {
       const model = models.find(m => m.id === id);
       if (id === 'deepseek-chat-v3-0324') assert.equal(model, undefined, id);
       else assert.equal(model.catalogPresence.status, 'absent', id);
     }
     const visible=models.filter(m=>!modelMissingFromCatalog(response.body,'tokendance',m)&&!modelRetiredFromCatalog(m));
-    assert.equal(visible.length,65);
+    assert.equal(visible.length,64);
     for(const model of visible){
       assert.equal(model.catalogPresence.status,mode==='snapshot'?'listed':'unverified');
       assert.equal(model.selectable,mode==='snapshot');

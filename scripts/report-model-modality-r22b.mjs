@@ -26,18 +26,22 @@ const full=Object.entries(registry.providers).flatMap(([channel,p])=>p.models.ma
 const additions = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/new-models-20261130.json', import.meta.url)))
 const december = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261207.json', import.meta.url)))
 const december8 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261208.json', import.meta.url)))
-const removedCount = december.removed.length + december8.removed.length
-const additionKeys = new Set([...additions, ...december.models, ...december8.models].map(row => row.provider + '/' + row.id))
+const december14 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261214.json', import.meta.url)))
+const removedKeys = new Set([...december.removed,...december8.removed,...december14.removed].map(row => row.key))
+const removedCount = removedKeys.size
+const additionKeys = new Set([...additions, ...december.models, ...december8.models,...december14.models].map(row => row.provider + '/' + row.id))
 for (const key of ['ark/doubao-seed-2-1-lite-260915','ark/doubao-seedream-5-5-261028']) additionKeys.add(key)
+const retiredAdditions = [...additionKeys].filter(key => removedKeys.has(key))
+for (const key of retiredAdditions) additionKeys.delete(key)
 const added = full.filter(row => additionKeys.has(row.channel + '/' + row.model.id))
 assert.deepEqual(added.map(row => row.channel + '/' + row.model.id).sort(), [...additionKeys].sort())
-assert.equal(full.length,954 - removedCount + additionKeys.size)
+assert.equal(full.length,954 - removedCount + additionKeys.size + retiredAdditions.length)
 for(const row of full){assert.equal(row.card.sources[0],card(row.channel,{id:row.model.id}).sources[0]);assert.deepEqual(row.card.fields,row.model.cardSpecifications.fields)}
 assertReviewedLinks(id=>card('tokendance',{id}))
 const {modelCardName,presentRegistryModel}=await productBundle("export { modelCardName } from './apps/web/src/lib/modelCardSpecifications.js'; export { presentRegistryModel } from './apps/web/src/lib/modelPresentation.js'")
 const names=JSON.parse(fs.readFileSync(root+'apps/web/tests/fixtures/model-picker-names-8c456709.json')).names
 for(const row of current)assert.equal(modelCardName(row.channel,presentRegistryModel(row.channel,row.model)),names[row.channel][row.model.id])
-const counts={staticCards:current.length,fullCoreCards:full.length - added.length + removedCount + 11 + 68 - 3,unchangedPickerNames:current.length,verifiedPages:67,historicalFallbacks:7,missingFallbacks:0,sourceRowsBefore:0,sourceRowsAfter:0,duplicateUrlRowsBefore:0,duplicateUrlRowsAfter:0,duplicateLabelsBefore:0,duplicateLabelsAfter:0,vendorTokenFields:0,vendorTokenCards:0,unknownTokenFields:0}
+const counts={staticCards:current.length,fullCoreCards:full.length - added.length + removedCount - retiredAdditions.length + 11 + 68 - 3,unchangedPickerNames:current.length,verifiedPages:67,historicalFallbacks:7,missingFallbacks:0,sourceRowsBefore:0,sourceRowsAfter:0,duplicateUrlRowsBefore:0,duplicateUrlRowsAfter:0,duplicateLabelsBefore:0,duplicateLabelsAfter:0,vendorTokenFields:0,vendorTokenCards:0,unknownTokenFields:0}
 const vendor=[], links=[]
 for(const row of current){
  const prior=before(row.channel,row.model), key=row.channel+'/'+row.model.id, rows=restoreI12Sources(previousBatchSources('web',key,november24Projection('web',key)?.before?.rows || november30Projection('web',key)?.before?.rows || additionProjection('web',key)?.before?.rows || december7Projection('web',key)?.before?.rows || recentCatalogProjection('web',key)?.before?.rows || modelSourceRows(row.card)),key,'web')
@@ -47,7 +51,7 @@ for(const row of current){
  counts.duplicateLabelsBefore+=prior.sources.length-new Set(prior.sources.map(url=>oldSourceName(prior,url)+' · '+new URL(url).hostname)).size
  counts.duplicateLabelsAfter+=rows.length-new Set(rows.map(r=>r.label)).size
  if(row.channel==='tokendance'){
-  const facts = november24Projection('cards',key)?.before?.web.data.fields || november30Projection('cards',key)?.before?.web.data.fields || december7Projection('cards',key)?.before?.web.data.fields || row.card.fields
+  const facts = november24Projection('cards',key)?.before?.web.data.fields || november30Projection('cards',key)?.before?.web.data.fields || december7Projection('cards',key)?.before?.web.data.fields || recentCatalogProjection('cards',key)?.before?.web.data.fields || row.card.fields
   const fields=['totalContextTokens','maxOutputTokens'].filter(key=>facts[key].provenance==='vendor'&&facts[key].state==='known')
   counts.vendorTokenFields+=fields.length;counts.vendorTokenCards+=fields.length>0
   counts.unknownTokenFields+=['totalContextTokens','maxOutputTokens'].filter(key=>facts[key].state==='unknown').length

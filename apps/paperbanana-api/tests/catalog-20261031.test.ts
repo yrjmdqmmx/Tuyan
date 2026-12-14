@@ -24,12 +24,12 @@ test('SenseNova uses the current key on its fixed GET endpoint, never the old JW
 
 test('Together corrected identity stays available through account refresh and sends the exact ID to a mock transport',async t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-10-28T12:00:00+08:00'))
- const r:any=await createRefineRuntime(),id='deepseek-ai/DeepSeek-V4-Pro-0813';let posts=0
+ const r:any=await createRefineRuntime(),id='deepseek-ai/DeepSeek-V4.1-Flash-1017',retired='deepseek-ai/DeepSeek-V4-Pro-0813';let posts=0
  try{
   r.legacy.configureRuntimeFetch(async(input:any,init:any)=>{
    if(init?.method==='GET'){
     assert.equal(String(input),'https://api.together.ai/v1/models')
-    return Response.json([{id,type:'chat'}])
+    return Response.json([{id,type:'chat'},{id:retired,type:'chat'}])
    }
    posts++;assert.equal(String(input),'https://api.together.ai/v1/chat/completions')
    assert.equal(init?.method,'POST');assert.equal(JSON.parse(init.body).model,id)
@@ -37,8 +37,11 @@ test('Together corrected identity stays available through account refresh and se
   })
   const result=await r.legacy.readAccountModelCatalog({provider:'together',apiKeys:{together:'fixture'}})
   const current=result.providerRegistry.models.find((m:any)=>m.id===id)
-  assert.equal(current.selectable,true);assert.equal(current.expirationDate,'2026-12-09');assert.equal(current.expirationAt,undefined)
-  assert.equal(current.catalogReview,undefined);assert.equal(current.replacementModelId,'');assert.equal(current.verified,false)
+  assert.equal(result.providerRegistry.models.some((m:any)=>m.id===retired),false)
+  await assert.rejects(r.legacy.callTextModel('together',retired,'fixture','system','prompt'),{businessCode:'MODEL_UNAVAILABLE',requestState:'not_sent',replacement:id})
+  assert.equal(posts,0)
+  assert.equal(current.selectable,true);assert.equal(current.expirationDate,null);assert.equal(current.expirationAt,undefined)
+  assert.equal(current.catalogReview,undefined);assert.equal(current.replacementModelId,undefined);assert.equal(current.verified,false)
   assert.deepEqual(current.roles,['main']);assert.equal(current.protocol,'openai-chat-completions')
   assert.equal(await r.legacy.callTextModel('together',id,'fixture','system','prompt'),'fixture-only')
   assert.equal(posts,1);assert.equal(r.legacy.normalizeModelName('together',id),id)
@@ -66,10 +69,10 @@ test('audited fal removal survives cold failure and stale discovery, and saved r
    assert.equal(publicResult.providers.fal.models.some((m:any)=>m.id===id),false)
    assert.equal(accountResult.providerRegistry.models.some((m:any)=>m.id===id),false)
    const retained=catalog.fal.models.filter((m:any)=>m.id!==id).map((m:any)=>m.id).sort()
-   assert.equal(retained.length,50)
+   assert.equal(retained.length,51)
    assert.deepEqual(publicResult.providers.fal.models.map((m:any)=>m.id).sort(),retained)
    assert.deepEqual(accountResult.providerRegistry.models.map((m:any)=>m.id).sort(),retained)
-   assert.equal(catalog.fal.models.length,51,'the removed exact identity remains in history')
+   assert.equal(catalog.fal.models.length,52,'the removed exact identity remains in history')
    assert.deepEqual(publicResult.providers.fal.defaults,catalog.fal.defaults)
    const count=requests
    await assert.rejects(r.legacy.callImageModel('fal',saved.modelRoutes.image.modelId,'fixture','prompt','1:1'),

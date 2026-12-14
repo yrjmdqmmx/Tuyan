@@ -42,10 +42,11 @@ test('November 30 scheduled text routes reject execution at their cutoffs before
       ['gemini', 'gemini-2.5-pro', '2026-12-01T08:00:00+08:00'],
       ['siliconflow', 'XingChenAGI/Xing4.0-29B', '2026-12-04T08:00:00+08:00'],
       ['runware', 'openai:gpt@5-mini', '2026-12-11T08:00:00+08:00'],
+      ['runware', 'openai:gpt@5.4-nano', '2027-04-01T08:00:00+08:00'],
     ]) {
       const stop = Date.parse(cutoff)
       clock.mock.mockImplementation(() => stop - 1)
-      if (provider === 'runware') assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))
+      if (id === 'openai:gpt@5.4-nano') assert.doesNotThrow(() => assertAuditedModelAvailable(provider, id))
       else assert.throws(() => assertAuditedModelAvailable(provider, id), {businessCode:'MODEL_UNAVAILABLE'})
       clock.mock.mockImplementation(() => stop)
       await assert.rejects(runtime.legacy.callTextModel(provider, id, 'fixture', 'system', 'prompt'),

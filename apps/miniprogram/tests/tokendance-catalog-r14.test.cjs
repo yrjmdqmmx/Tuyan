@@ -40,7 +40,7 @@ test('R14 mini paused cards bind both muted style and disabled button while reta
 })
 
 const absentIds = require('../../../test-support/tokendance-absent-r17.json')
-for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-fed ${mode}: six audited absences hidden and 65 cards retained`,async()=>{
+for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-fed ${mode}: six audited absences hidden and 64 cards retained`,async()=>{
   const {priorTokenDanceModels,tokenDanceTestRuntime}=await import('../../../test-support/tokendance-runtime-r17.mjs')
   const runtime=await tokenDanceTestRuntime(mode)
   try {
@@ -50,7 +50,9 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-
     providers.tokendance=response.providers.tokendance
     const wire={...response,providers},before=JSON.stringify(wire)
     const registry=normalizeModelRegistry(wire),models=registry.providers.tokendance.models
-    assert.equal(priorTokenDanceModels(models).length, 70)
+    // December 14 retired Seedream 5.0 Lite, so neither the wire nor the visible prior set carries it.
+    assert.equal(priorTokenDanceModels(models).length, 69)
+    assert.equal(models.some(model=>model.id==='seedream-5.0-lite'),false)
     const visible=new Map()
     for(const role of ['main','image','vision']){
       const partition=partitionRegistryModels(models,{role})
@@ -59,7 +61,7 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 compiled mini Core-
     }
     for(const id of absentIds)assert.equal(visible.has(id),false,id)
     const prior = priorTokenDanceModels([...visible.values()])
-    assert.equal(prior.length,65)
+    assert.equal(prior.length,64)
     for(const model of prior){
       assert.equal(model.catalogPresence.status,mode==='snapshot'?'listed':'unverified')
       assert.equal(model.selectable,mode==='snapshot')

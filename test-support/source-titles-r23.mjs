@@ -5,7 +5,10 @@ import { STATIC_MODEL_REGISTRY } from '../apps/web/src/lib/staticModelCatalog.js
 export const titleBaseline = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/source-titles-1dcd8b13.json.gz', import.meta.url))))
 export const historicalIds = ['deepseek-v4-flash-vision-exp', 'deepseek-v4-flash', 'deepseek-v3.2', 'deepseek-chat-v3-0324', 'qwen3.6-max-preview', 'qwen3-30b-a3b-instruct-2507', 'qwen3-max']
 const compact = value => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+// Cross-channel links keep their reviewed spelling after the last exact picker label retires.
+import removed from '../config/removed-models.json' with {type:'json'}
 const knownNames = Object.values(STATIC_MODEL_REGISTRY).flatMap(entry => entry.models.flatMap(model => [model.id, model.label]))
+  .concat(removed['together/openai/gpt-oss-120b'].displayName)
 const dottedTokens = values => new Set(values.filter(Boolean).flatMap(value => [...value.matchAll(/[a-z]+\d+\.\d+(?!\d)/gi)].map(match => match[0].toLowerCase())))
 const knownDottedTokens = dottedTokens(knownNames)
 

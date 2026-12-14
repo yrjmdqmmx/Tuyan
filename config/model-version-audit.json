@@ -6980,118 +6980,6 @@
     },
     {
       "channel": "openai",
-      "apiModelId": "gpt-5",
-      "displayName": "GPT-5 · 2025-08-07",
-      "kind": "rolling",
-      "versionId": "gpt-5-2025-08-07",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "GPT-5"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-2025-08-07",
-      "displayName": "GPT-5-2025-08-07",
-      "kind": "fixed",
-      "versionId": "gpt-5-2025-08-07",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "该精确 ID 列于该模型的官方 Snapshots 表。",
-      "previousDisplayName": "GPT-5-2025-08-07"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-mini",
-      "displayName": "GPT-5-mini · 2025-08-07",
-      "kind": "rolling",
-      "versionId": "gpt-5-mini-2025-08-07",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5-mini.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "GPT-5-mini"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-mini-2025-08-07",
-      "displayName": "GPT-5-mini-2025-08-07",
-      "kind": "fixed",
-      "versionId": "gpt-5-mini-2025-08-07",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5-mini.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "该精确 ID 列于该模型的官方 Snapshots 表。",
-      "previousDisplayName": "GPT-5-mini-2025-08-07"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-nano",
-      "displayName": "GPT-5-nano · 2025-08-07",
-      "kind": "rolling",
-      "versionId": "gpt-5-nano-2025-08-07",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5-nano.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "GPT-5-nano"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-nano-2025-08-07",
-      "displayName": "GPT-5-nano-2025-08-07",
-      "kind": "fixed",
-      "versionId": "gpt-5-nano-2025-08-07",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5-nano.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "该精确 ID 列于该模型的官方 Snapshots 表。",
-      "previousDisplayName": "GPT-5-nano-2025-08-07"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-pro",
-      "displayName": "GPT-5-pro · 2025-10-06",
-      "kind": "rolling",
-      "versionId": "gpt-5-pro-2025-10-06",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5-pro.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "GPT-5-pro"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "gpt-5-pro-2025-10-06",
-      "displayName": "GPT-5-pro-2025-10-06",
-      "kind": "fixed",
-      "versionId": "gpt-5-pro-2025-10-06",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/gpt-5-pro.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "该精确 ID 列于该模型的官方 Snapshots 表。",
-      "previousDisplayName": "GPT-5-pro-2025-10-06"
-    },
-    {
-      "channel": "openai",
       "apiModelId": "gpt-4.1",
       "displayName": "GPT-4.1 · 2025-04-14",
       "kind": "rolling",
@@ -7243,62 +7131,6 @@
       "idEvidence": "exact-id",
       "notes": "官方说明此别名定期更新；页面未给出可确认的具体当前快照。",
       "previousDisplayName": "chat-latest"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3",
-      "displayName": "o3 · 2025-04-16",
-      "kind": "rolling",
-      "versionId": "o3-2025-04-16",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/o3.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "o3"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3-2025-04-16",
-      "displayName": "o3-2025-04-16",
-      "kind": "fixed",
-      "versionId": "o3-2025-04-16",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/o3.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "该精确 ID 列于该模型的官方 Snapshots 表。",
-      "previousDisplayName": "o3-2025-04-16"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3-pro",
-      "displayName": "o3-pro · 2025-06-10",
-      "kind": "rolling",
-      "versionId": "o3-pro-2025-06-10",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/o3-pro.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "别名的当前版本取自该型号页面的 Default snapshot 字段，未取最新发布日期。",
-      "previousDisplayName": "o3-pro"
-    },
-    {
-      "channel": "openai",
-      "apiModelId": "o3-pro-2025-06-10",
-      "displayName": "o3-pro-2025-06-10",
-      "kind": "fixed",
-      "versionId": "o3-pro-2025-06-10",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://developers.openai.com/api/docs/models/o3-pro.md"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "该精确 ID 列于该模型的官方 Snapshots 表。",
-      "previousDisplayName": "o3-pro-2025-06-10"
     },
     {
       "channel": "ark",
@@ -8626,20 +8458,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-      "displayName": "DeepSeek-V4-Pro-0813",
-      "kind": "unconfirmed",
-      "versionId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "DeepSeek V4 Pro 0813"
-    },
-    {
-      "channel": "together",
       "apiModelId": "google/gemini-3-pro-image",
       "displayName": "Gemini 3 Pro Image (Nano Banana Pro)",
       "kind": "unconfirmed",
@@ -9097,20 +8915,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "openai/gpt-oss-120b",
-      "displayName": "GPT-OSS 120B",
-      "kind": "unconfirmed",
-      "versionId": "openai/gpt-oss-120b",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "GPT-OSS 120B"
-    },
-    {
-      "channel": "together",
       "apiModelId": "prunaai/p-image-ideogram",
       "displayName": "P-Image-Ideogram",
       "kind": "unconfirmed",
@@ -9127,20 +8931,6 @@
         }
       },
       "previousDisplayName": "P-Image-Ideogram"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "thinkingmachines/Inkling",
-      "displayName": "Inkling",
-      "kind": "unconfirmed",
-      "versionId": "thinkingmachines/Inkling",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Inkling"
     },
     {
       "channel": "fireworks",
@@ -13201,20 +12991,6 @@
       "idEvidence": "exact-id",
       "notes": "精确 SKU 与渠道 name 已核对；未公开更细日期快照或滚动目标，不采用原厂的别名映射。",
       "previousDisplayName": "Seed-2.0-Pro"
-    },
-    {
-      "channel": "tokendance",
-      "apiModelId": "seedream-5.0-lite",
-      "displayName": "Seedream 5.0 lite",
-      "kind": "unconfirmed",
-      "versionId": "Seedream 5.0 lite",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://tokendance.space/gateway/v1/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "精确 SKU 与渠道 name 已核对；未公开更细日期快照或滚动目标，不采用原厂的别名映射。",
-      "previousDisplayName": "Seedream 5.0 lite"
     },
     {
       "channel": "tokendance",
@@ -22387,32 +22163,6 @@
     },
     {
       "channel": "runware",
-      "apiModelId": "openai:gpt@5-mini",
-      "displayName": "GPT-5 Mini",
-      "kind": "unconfirmed",
-      "versionId": "openai:gpt@5-mini",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-5-mini"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
-      "apiModelId": "openai:gpt@5-nano",
-      "displayName": "GPT-5 Nano",
-      "kind": "unconfirmed",
-      "versionId": "openai:gpt@5-nano",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://runware.ai/docs/models/openai-gpt-5-nano"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "runware",
       "apiModelId": "runware:108@1",
       "displayName": "Qwen-Image",
       "kind": "unconfirmed",
@@ -22836,19 +22586,6 @@
       "checkedAt": "2026-09-22",
       "sourceUrls": [
         "https://runware.ai/docs/models/stabilityai-stable-diffusion-xl-v1-0-vae-fix"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "tokenhub",
-      "apiModelId": "hy4-preview",
-      "displayName": "Hy4 preview",
-      "kind": "unconfirmed",
-      "versionId": "hy4-preview",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.tencent.com/document/product/1823/132252"
       ],
       "idEvidence": "official-doc",
       "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
@@ -26694,6 +26431,188 @@
       ],
       "idEvidence": "exact-id",
       "notes": "方舟官方目录列出此模型 ID，权重快照的固定性待确认。"
+    },
+    {
+      "channel": "openai",
+      "apiModelId": "gpt-6.3-astra",
+      "displayName": "GPT-6.3 Astra",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "openai:gpt@6.3-astra",
+      "displayName": "GPT-6.3 Astra",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/openai-gpt-6-3-astra"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "antdigital/ling-3.2-air",
+      "displayName": "Ling-3.2-air",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "deepseek-v4.1-flash-economy",
+      "displayName": "DeepSeek V4.1 Flash 经济版",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopdeepseek41flash1017",
+      "displayName": "DeepSeek-V4.1-Flash-1017",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopglm54",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopminimaxm4",
+      "displayName": "MiniMax-M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopkimik31pro",
+      "displayName": "Kimi-K3.1-Pro",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "thinkingmachines/Inkling-2-Small",
+      "displayName": "Inkling 2 Small",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+      "displayName": "DeepSeek V4.1 Flash 1017 Spot",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "gemini",
+      "apiModelId": "gemini-nano-banana-3",
+      "displayName": "Nano Banana 3",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-nano-banana-3"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "google:gemini-nano-banana@3",
+      "displayName": "Runware - Nano Banana 3",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "google/nano-banana-3",
+      "displayName": "Nano Banana 3",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://fal.ai/models/google/nano-banana-3/api"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "replicate",
+      "apiModelId": "google/nano-banana-3",
+      "displayName": "Nano Banana 3",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-14",
+      "sourceUrls": [
+        "https://replicate.com/google/nano-banana-3"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份；未确认权重快照。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

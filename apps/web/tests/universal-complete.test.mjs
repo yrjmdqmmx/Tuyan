@@ -53,7 +53,8 @@ test('layered controls permit unknown vendor limits without changing platform ca
  assert.equal(effectiveUniversalLimits({version:1,service:{},user:{input:{requestMaxBytes:500*1024*1024}}}).inputLimits.requestMaxBytes,120*1024*1024)
 })
 test('custom thinking UI and submission share exact identity; changing connection restores independent preferences',()=>{
- const d=main(),r=universalDraftRoute(d),routes={main:r,vision:r,image:r},ids=thinkingIdentities(routes,{},{}),settings=reconcileThinkingSettings(null,ids);settings.roles.main.options={effort:'low'}
+ // GPT-5 shut down on 2026-12-11; GPT-5.4 keeps an exact Chat Completions capability record.
+ const d=main();d.modelId='gpt-5.4';const r=universalDraftRoute(d),routes={main:r,vision:r,image:r},ids=thinkingIdentities(routes,{},{}),settings=reconcileThinkingSettings(null,ids);settings.roles.main.options={effort:'low'}
  const saved=rememberThinkingSettings(settings,null),other=reconcileThinkingSettings(saved,{...ids,main:{...ids.main,connection:{...ids.main.connection,baseUrl:'https://proxy.example.com/v1'}}});assert.deepEqual(other.roles.main.options,{})
  const restored=reconcileThinkingSettings(rememberThinkingSettings(other,saved),ids);assert.equal(restored.roles.main.options.effort,'low')
  assert.throws(()=>buildThinkingSubmission(restored,{thinkingContractVersion:1},['main'],'generation'),/尚未支持/)

@@ -17,10 +17,11 @@ function sheet(settings) {
   Object.assign(f.instance.properties,{settings,purpose:'create',executionRoles:[],apiKeys:{},manualReferenceIds:[]})
   f.instance.resetDraft(); return f
 }
-test('first-use defaults use Pro; explicit Lite survives opening, repeated mode/provider taps, cancel, and reload', () => {
+// Seedream 5.0 Lite retired on 2026-11-24 (December 14 catalog); Kling Image 4.0 is the explicit non-default choice here.
+test('first-use defaults use Pro; explicit Kling survives opening, repeated mode/provider taps, cancel, and reload', () => {
   storage.clear()
   assert.equal(base().modelRoutes.image.modelId,'seedream-5.0-pro')
-  const chosen=base(); chosen.modelRoutes.image.modelId='seedream-5.0-lite';chosen.imageSize='2K';chosen.aspectRatio='16:9'
+  const chosen=base(); chosen.modelRoutes.image.modelId='kling-image-4.0';chosen.imageSize='2K';chosen.aspectRatio='16:9'
   saveUiSettings('create',chosen)
   const f=sheet(readUiSettings('create',base())), s=f.instance
   s.setMode({currentTarget:{dataset:{mode:'simple'}}});s.onProviderChange({detail:{value:String(s.data.providerIndex)}})
@@ -29,18 +30,44 @@ test('first-use defaults use Pro; explicit Lite survives opening, repeated mode/
   assert.equal(f.events.at(-1).name,'close')
   assert.deepEqual(readUiSettings('create',base()),chosen)
   const reopened=sheet(readUiSettings('create',base())).instance
-  assert.equal(reopened.data.draft.imageSize,'2K');assert.equal(reopened.data.draft.modelRoutes.image.modelId,'seedream-5.0-lite')
+  assert.equal(reopened.data.draft.imageSize,'2K');assert.equal(reopened.data.draft.modelRoutes.image.modelId,'kling-image-4.0')
+})
+test('a saved retired Lite preset survives opening, mode/provider taps, cancel and reload with the reselect hint', () => {
+  storage.clear()
+  const chosen=base(); chosen.modelRoutes.image.modelId='seedream-5.0-lite';chosen.imageSize='2K';chosen.aspectRatio='16:9'
+  saveUiSettings('create',chosen)
+  const settings=readUiSettings('create',base()),saved=JSON.stringify(settings)
+  assert.deepEqual(settings,chosen)
+  const f=sheet(settings), s=f.instance
+  for (let tap=0; tap<2; tap++) {
+    s.setMode({currentTarget:{dataset:{mode:'simple'}}});s.onProviderChange({detail:{value:String(s.data.providerIndex)}})
+    const row=s.data.routeRows.find(item=>item.role==='image')
+    assert.equal(row.removedHint,'Seedream 5.0 lite：原型号已不可用，请重新选择。推荐：Seedream 5.0 Pro')
+    assert.equal(row.modelLabel,'请选择')
+    assert.deepEqual(JSON.parse(JSON.stringify(s.data.draft.modelRoutes)),chosen.modelRoutes)
+  }
+  // Saving cannot persist or rewrite the retired route; the row keeps asking for a new choice.
+  s.save()
+  assert.equal(f.events.length,0)
+  assert.ok(s.data.error)
+  assert.deepEqual(JSON.parse(JSON.stringify(s.data.draft.modelRoutes)),chosen.modelRoutes)
+  s.cancel()
+  assert.equal(f.events.at(-1).name,'close')
+  assert.equal(f.events.some(event=>event.name==='save'),false)
+  assert.equal(JSON.stringify(settings),saved)
+  assert.deepEqual(readUiSettings('create',base()),chosen)
+  assert.equal(sheet(readUiSettings('create',base())).instance.data.draft.modelRoutes.image.modelId,'seedream-5.0-lite')
 })
 test('saving a changed model normalizes incompatible output only in draft and submits the saved choices',()=>{
   storage.clear();const saved=base(); saved.imageSize='1K';const f=sheet(saved),s=f.instance
-  s.data.editingRole='image';s.selectModel({detail:{provider:'tokendance',modelId:'seedream-5.0-lite'}})
+  s.data.editingRole='image';s.selectModel({detail:{provider:'tokendance',modelId:'kling-image-4.0'}})
   assert.equal(s.data.draft.imageSize,'2K');assert.ok(s.data.normalizationNotice);assert.equal(saved.imageSize,'1K')
   s.selectRatio({detail:{value:'16:9'}});s.save()
   const event=f.events.find(e=>e.name==='save');assert.ok(event)
   saveUiSettings('create',event.detail.settings)
   const restored=readUiSettings('create',base())
   const payload=buildCreateJobPayload({...restored,provider:restored.simpleProvider,registry,apiKeys:{},categoryId:'method_framework',categoryLabel:'方法框架图',methodContent:'模型与提交一致性测试',caption:'图注',referenceImageMode:'main_model',uploadedReferenceImages:[],manualReferenceIds:[]})
-  assert.equal(payload.modelRoutes.image.modelId,'seedream-5.0-lite');assert.equal(payload.imageSize,'2K');assert.equal(payload.aspectRatio,'16:9')
+  assert.equal(payload.modelRoutes.image.modelId,'kling-image-4.0');assert.equal(payload.imageSize,'2K');assert.equal(payload.aspectRatio,'16:9')
 })
 test('preference persistence is scoped and excludes keys, identity, prompt and unknown fields',()=>{
  storage.clear();const chosen={...base(),apiKeys:{secret:'sensitive-fixture'},email:'private-fixture',methodContent:'private-text',unknown:true};chosen.modelRoutes.image.extra='private-extra'

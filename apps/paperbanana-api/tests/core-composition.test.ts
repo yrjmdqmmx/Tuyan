@@ -1622,13 +1622,14 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
     vision: 'gpt-5.6-sol',
   })
   const openaiModels = new Map<string, any>(openai.providers.openai.models.map((model: any) => [model.id, model]))
-  for (const current of ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.5-pro', 'gpt-5.4', 'gpt-5.4-pro', 'gpt-5-mini', 'gpt-4.1', 'gpt-image-2']) {
+  for (const current of ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.5-pro', 'gpt-5.4', 'gpt-5.4-pro', 'gpt-5.4-mini', 'gpt-6.3-astra', 'gpt-4.1', 'gpt-image-2']) {
     assert.equal(openaiModels.has(current), true, current)
   }
   assert.equal(openaiModels.get('gpt-5.5-pro')?.protocol, 'openai-responses')
   assert.equal(openaiModels.get('gpt-5.4-pro')?.protocol, 'openai-responses')
   assert.equal(openaiModels.get('gpt-image-2')?.recommended, true)
   assert.equal(openaiModels.get('gpt-image-2')?.lifecycle, 'stable')
+  assert.equal(openaiModels.has('gpt-5-mini'), false)
   assert.equal(openaiModels.has('gpt-image-1'), false, 'batch 1 removal is physical even in modelRegistry')
   assert.equal(openaiModels.has('gpt-image-1-mini'), false)
 
@@ -1648,7 +1649,8 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
   }
 
   const openaiOrdered = openai.providers.openai.models.filter((model: any) => model.roles.includes('main'))
-  assert.deepEqual(openaiOrdered.slice(0, 7).map((model: any) => [model.id, model.releasedAt]), [
+  assert.deepEqual(openaiOrdered.slice(0, 8).map((model: any) => [model.id, model.releasedAt]), [
+    ['gpt-6.3-astra', '2026-12-11'],
     ['gpt-6.1-sol', '2026-09-29'],
     ['gpt-6-luna', '2026-09-22'],
     ['gpt-6-sol', '2026-09-22'],
@@ -1657,7 +1659,7 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
     ['gpt-5.6-sol', '2026-07-09'],
     ['gpt-5.6-terra', '2026-07-09'],
   ])
-  assert.equal(openaiOrdered[3].releaseOrder > openaiOrdered[4].releaseOrder, true)
+  assert.equal(openaiOrdered[4].releaseOrder > openaiOrdered[5].releaseOrder, true)
 
   const ark = await invokeTrusted(legacy, context({ action: 'modelRegistry', provider: 'ark' }))
   assert.equal(ark.code, 0)
@@ -1715,6 +1717,7 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
   })
   const expected = {
     gemini: {
+      'gemini-nano-banana-3': ['1K', '2K', '4K', '8K'],
       'gemini-3.1-flash-image': ['512', '1K', '2K', '4K'],
       'gemini-3.1-flash-lite-image': ['1K'],
       'gemini-3-pro-image': ['1K', '2K', '4K'],
@@ -1753,7 +1756,7 @@ test('modelRegistry exposes adapter-truthful canonical refinement resolutions fo
     for (const model of imageModels) {
       assert.ok(Array.isArray(model.capabilities.refineResolutions), `${provider}/${model.id}`)
       assert.equal(
-        model.capabilities.refineResolutions.every((value: string) => ['512', '1K', '2K', '4K', 'auto'].includes(value) || value === '1.5K' && provider === 'ark' && model.id === 'doubao-seedream-5-5-261028' || value === '8K' && provider === 'bailian' && model.id === 'kling/kling-v4-image-generation'),
+        model.capabilities.refineResolutions.every((value: string) => ['512', '1K', '2K', '4K', 'auto'].includes(value) || value === '1.5K' && provider === 'ark' && model.id === 'doubao-seedream-5-5-261028' || value === '8K' && ((provider === 'bailian' && model.id === 'kling/kling-v4-image-generation') || (provider === 'gemini' && model.id === 'gemini-nano-banana-3'))),
         true,
         `${provider}/${model.id}`,
       )

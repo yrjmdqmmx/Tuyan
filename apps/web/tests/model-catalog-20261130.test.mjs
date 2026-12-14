@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import React from 'react'
 import {render,cleanup} from '@testing-library/react'
-import {ModelLifecycleBadge,ModelSpecifications} from '../src/components/ModelSpecifications.jsx'
+import {ModelSpecifications} from '../src/components/ModelSpecifications.jsx'
 import {STATIC_MODEL_REGISTRY as catalog} from '../src/lib/staticModelCatalog.js'
 import {modelCardSpecifications} from '../src/lib/modelCardSpecifications.js'
 import {auditedModelLifecycle,removedModel} from '../src/lib/modelAudit.js'
@@ -10,6 +10,9 @@ import {modelOption} from '../src/workspace/workspaceModels.js'
 
 import {modelRetiredFromCatalog} from '../src/lib/modelRegistry.js'
 import november30 from '../../../config/channel-audit/retirements-20261130.json' with {type:'json'}
+import december14 from '../../../test-support/fixtures/catalog-20261214.json' with {type:'json'}
+// December 14 moved the passed Together and Runware November 30 notices into the removed table.
+const december14Removed = new Set(december14.removed.map(row => row.key))
 
 for (const [provider, id, date] of [
   ['gemini', 'gemini-2.5-flash', '2026-12-01'],
@@ -25,30 +28,18 @@ for (const [provider, id, date] of [
     const option = () => modelOption(entry, library, {providers:catalog}, 'main', 'svg')
     const cutoff = Date.parse(date + 'T08:00:00+08:00')
     const clock = t.mock.method(Date, 'now', () => Date.parse('2026-11-30T23:59:59+08:00'))
-    if (provider !== 'runware') {
-      const tombstone = removedModel(provider, id)
-      assert.equal(tombstone.stopDate, date)
-      assert.equal(Date.parse(tombstone.stopDate), cutoff)
-      for (const instant of [cutoff - 1, cutoff]) {
-        clock.mock.mockImplementation(() => instant)
-        assert.equal(catalog[provider].models.some(row => row.id === id), false)
-        assert.equal(auditedModelLifecycle(provider, id), null)
-        assert.match(option().reason, /原型号已不可用，请重新选择/)
-      }
-      assert.deepEqual(library, original)
-      return
+    // December 14 retired Runware GPT-5 Mini on the same reviewed date, so all four are tombstones now.
+    if (provider === 'runware') assert.ok(december14Removed.has(provider + '/' + id))
+    const tombstone = removedModel(provider, id)
+    assert.equal(tombstone.stopDate, date)
+    assert.equal(Date.parse(tombstone.stopDate), cutoff)
+    for (const instant of [cutoff - 1, cutoff]) {
+      clock.mock.mockImplementation(() => instant)
+      assert.equal(catalog[provider].models.some(row => row.id === id), false)
+      assert.equal(auditedModelLifecycle(provider, id), null)
+      assert.match(option().reason, /原型号已不可用，请重新选择/)
     }
-    assert.equal(option().reason, '')
-    clock.mock.mockImplementation(() => cutoff - 1)
-    assert.equal(option().reason, '')
-    const model = catalog[provider].models.find(row => row.id === id)
-    assert.equal(model.routingNotice, undefined)
-    const lifecycle = auditedModelLifecycle(provider, id)
-    const view = render(React.createElement(ModelLifecycleBadge, {provider, modelId:id, lifecycle}))
-    assert.equal(view.getByRole('button').textContent, '将下线 ' + date)
-    clock.mock.mockImplementation(() => cutoff)
-    assert.match(option().reason, /原型号已不可用，请重新选择/)
-    assert.equal(removedModel(provider,id).stopDate, date)
+    if (provider === 'runware') assert.equal(option().reason, 'GPT-5 Mini：原型号已不可用，请重新选择。推荐：GPT-5.4 Mini')
     assert.deepEqual(library, original)
   })
 }
@@ -57,7 +48,8 @@ test('all November 30 notices use the reviewed cutoffs and preserve other channe
   for (const {provider,id,date,source} of november30.upcoming) {
     const stop = Date.parse(date + 'T00:00:00Z')
     if (['gemini/gemini-2.5-flash', 'gemini/gemini-2.5-pro', 'siliconflow/XingChenAGI/Xing4.0-29B',
-      'openai/gpt-image-1.5', 'openai/gpt-image-1-mini', 'openai/chatgpt-image-latest', 'runware/openai:4@1', 'runware/openai:1@2'].includes(provider + '/' + id)) {
+      'openai/gpt-image-1.5', 'openai/gpt-image-1-mini', 'openai/chatgpt-image-latest', 'runware/openai:4@1', 'runware/openai:1@2'].includes(provider + '/' + id)
+      || december14Removed.has(provider + '/' + id)) {
       assert.equal(catalog[provider].models.some(row => row.id === id), false)
       assert.equal(Date.parse(removedModel(provider, id, stop).stopDate), stop)
       assert.equal(auditedModelLifecycle(provider, id, stop - 1), null)
@@ -99,7 +91,8 @@ test('Anthropic cards render exact output limits with the model overview source'
     assert.equal(output.title, tokens.toLocaleString('en-US') + ' tokens')
     view.unmount()
   }
-  const unknown = catalog.together.models.find(m => m.id === 'thinkingmachines/Inkling')
+  // Inkling 2 Small replaced the retired Inkling on December 14; Together still publishes no output limit.
+  const unknown = catalog.together.models.find(m => m.id === 'thinkingmachines/Inkling-2-Small')
   const card = modelCardSpecifications('together',unknown)
   assert.equal(card.fields.maxOutputTokens.state,'unknown')
   assert.equal(card.maxOutput,'未公布')
@@ -107,10 +100,22 @@ test('Anthropic cards render exact output limits with the model overview source'
 
 
 test('existing OpenAI and Qianfan deadlines keep their original cutoffs', () => {
-  const openai = catalog.openai.models.filter(model => model.expirationDate === '2026-12-11')
-  assert.equal(openai.length, 12)
+  // The twelve December 11 OpenAI shutdowns are December 14 tombstones with that exact stop date.
+  const retired = december14.removed.filter(row => row.key.startsWith('openai/'))
+  assert.equal(retired.length, 12)
+  for (const {key, date} of retired) {
+    const id = key.slice('openai/'.length)
+    assert.equal(date, '2026-12-11', key)
+    assert.equal(catalog.openai.models.some(model => model.id === id), false, key)
+    assert.equal(removedModel('openai', id).stopDate, '2026-12-11', key)
+  }
+  assert.equal(catalog.openai.models.filter(model => model.expirationDate === '2026-12-11').length, 0)
+  // The bare GPT-4o / GPT-4.1 aliases now share their dated snapshots' January 14 cutoff.
+  const openai = catalog.openai.models.filter(model => model.expirationDate === '2027-01-14')
+  assert.equal(openai.length, 9)
   for (const model of openai) {
-    const stop = Date.parse('2026-12-11T08:00:00+08:00')
+    const stop = Date.parse('2027-01-14T08:00:00+08:00')
+    assert.equal(model.replacementModelId, 'gpt-6-luna', model.id)
     assert.equal(modelRetiredFromCatalog(model, stop - 1), false, model.id)
     assert.equal(modelRetiredFromCatalog(model, stop), true, model.id)
   }
