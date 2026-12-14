@@ -272,6 +272,23 @@ test('the cover turns on a fixed spine and the reader pages take over at the lan
  assert.ok([left,right,spine].every(a=>a.frames.at(-1).transform==='scale(1,1)'));
 });
 
+test('shelf search and filter controls stay locked during opening so the active reader cannot unmount mid-flight',()=>{
+ const transitions=[];
+ window.Element.prototype.getBoundingClientRect=function(){return new window.DOMRect(40,100,this.classList.contains('journal-library')?900:120,this.classList.contains('journal-library')?600:160);};
+ window.Element.prototype.animate=function(frames,options){const a={target:this,frames,options,cancel(){},onfinish:null};transitions.push(a);return a;};
+ render(React.createElement(JournalBookshelf,{onBrowse:()=>{},onNone:()=>{assert.fail('must not clear during opening');}}));
+ fireEvent.click(screen.getByRole('button',{name:/Cell Reports/}));
+ assert.ok(document.querySelector('.journal-shelf-tools').hasAttribute('inert'));
+ assert.ok(document.querySelector('.journal-tag-filters').hasAttribute('inert'));
+ const search=document.querySelector('.journal-search input');
+ fireEvent.change(search,{target:{value:'no-such-journal'}});
+ assert.equal(search.value,'');
+ const motion=transitions.find(a=>a.target.classList.contains('journal-reader'));
+ act(()=>motion.onfinish());
+ assert.ok(document.querySelector('.phase-open'));
+ assert.ok(screen.getByRole('heading',{name:'Cell Reports'}));
+});
+
  test('reader has one back action, keeps confirmation inside the book, and closes only explicitly',async()=>{
  let saved=null;render(React.createElement(JournalRulePicker,{value:null,onChange:v=>{saved=v;},figureTypeId:'workflow'}));
  fireEvent.click(document.querySelector('.journal-entry'));

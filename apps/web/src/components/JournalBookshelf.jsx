@@ -277,9 +277,9 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
       origin.current?.focus({ preventScroll: true });
     }
     if (phase === 'open') {
-      detail.current.scrollTop = 0;
-      pages.current.scrollTop = 0;
-      heading.current.focus({ preventScroll: true });
+      if (detail.current) detail.current.scrollTop = 0;
+      if (pages.current) pages.current.scrollTop = 0;
+      heading.current?.focus({ preventScroll: true });
     }
   }, [phase, active]);
   useLayoutEffect(() => { scroll.current.scrollTop = 0; }, [query, category, kind]);
@@ -294,7 +294,8 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
   }, [initialJournalId]);
 
   const none = <button type="button" ref={generic} key="generic" className="journal-book journal-generic"
-    aria-current={!value || undefined} aria-label={`不指定期刊${!value ? ' · 已选择' : ''}`} onClick={() => value ? setClearing(true) : onNone()}>
+    aria-current={!value || undefined} aria-label={`不指定期刊${!value ? ' · 已选择' : ''}`}
+    onClick={() => { if (phase === 'shelf') value ? setClearing(true) : onNone(); }}>
     <span className="journal-cover-space"><JournalCover generic name="不指定期刊"/></span>
     <span className="journal-book-caption">不指定期刊</span>
   </button>;
@@ -303,35 +304,35 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
   ));
   cards.splice(value && matches[0]?.id === value.journalId ? 1 : 0, 0, none);
   return <div ref={body} className={`journal-library phase-${phase}`}>
-    <div className="journal-shelf-view" ref={shelf} inert={phase === 'open' ? true : undefined} aria-hidden={phase === 'open' ? true : undefined}>
-      <div className="journal-shelf-tools" data-single-category={categories.length === 1 || undefined}>
+    <div className="journal-shelf-view" ref={shelf} aria-hidden={active ? true : undefined}>
+      <div className="journal-shelf-tools" inert={active ? true : undefined} data-single-category={categories.length === 1 || undefined}>
         {header}
         <MenuSelect className="journal-type-filter" aria-label="类型筛选" value={kind}
-          onChange={event => { setKind(event.target.value); setCategory(''); setClearing(false); }}>
+          onChange={event => { if (phase !== 'shelf') return; setKind(event.target.value); setCategory(''); setClearing(false); }}>
           {Object.entries(sections).map(([id,section]) => <option key={id} value={id}>{section.title}</option>)}
         </MenuSelect>
         <ControlField className="journal-search" label={<Search size={17} aria-hidden="true"/>}>
           <input data-autofocus={(!active && !window.matchMedia?.(media.compact).matches) || undefined}
             type="search" aria-label="搜索期刊" placeholder="搜索名称、简称或出版社" value={query}
-            onChange={e => { setQuery(e.target.value); setClearing(false); }}/>
+            onChange={e => { if (phase !== 'shelf') return; setQuery(e.target.value); setClearing(false); }}/>
         </ControlField>
         {onDismiss && <button type="button" className="journal-close" aria-label="关闭期刊规则" onClick={onDismiss}><X size={19}/></button>}
       </div>
-      {categories.length > 1 && <div className="journal-tag-filters" role="group" aria-label="学科筛选">
+      {categories.length > 1 && <div className="journal-tag-filters" inert={active ? true : undefined} role="group" aria-label="学科筛选">
         {['', ...categories].map(c => <button type="button" key={c} aria-pressed={category === c}
-          onClick={() => { setCategory(c === category ? '' : c); setClearing(false); }}>{c || '全部'}
+          onClick={() => { if (phase !== 'shelf') return; setCategory(c === category ? '' : c); setClearing(false); }}>{c || '全部'}
           <span>{c ? found.filter(j => books[j.id]?.category === c).length : found.length}</span>
         </button>)}
       </div>}
-      {clearing && <div className="journal-clear" role="group" aria-label="清除期刊设置">
+      {clearing && <div className="journal-clear" inert={active ? true : undefined} role="group" aria-label="清除期刊设置">
         <span>清除当前期刊及其投稿设置？</span>
         <button type="button" autoFocus onClick={() => { setClearing(false); generic.current.focus(); }}>取消</button>
         <button type="button" onClick={onNone}>确认清除</button>
       </div>}
-      <nav ref={scroll} className="journal-shelves" aria-label="期刊列表">
+      <nav ref={scroll} className="journal-shelves" inert={phase === 'open' ? true : undefined} aria-label="期刊列表">
         <div className="journal-shelf-grid">{cards}
           {!matches.length && <div className="journal-shelf-empty" role="status"><p>没有符合条件的规范</p>
-            <button type="button" onClick={() => { setQuery(''); setCategory(''); setKind(''); }}>重置搜索与筛选</button></div>}
+            <button type="button" onClick={() => { if (phase !== 'shelf') return; setQuery(''); setCategory(''); setKind(''); }}>重置搜索与筛选</button></div>}
         </div>
       </nav>
     </div>
