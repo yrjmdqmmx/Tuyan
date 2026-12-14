@@ -5,7 +5,8 @@ export const uid = () => globalThis.crypto.randomUUID();
 const copy = value => structuredClone(value);
 export { newDraft, newTask, newWorkspace } from '../../../../packages/api/src/workspace-defaults.mjs';
 import { newDraft, newTask } from '../../../../packages/api/src/workspace-defaults.mjs';
-import { PUBLICATION_PALETTES } from './publicationPalettes.js';
+import { normalizePublicationPaletteId } from '@paperbanana/api/publication-palettes';
+import { journalContext, savedJournal, seedFromProject, setTaskJournal, sourceIssue, taskJournal, taskProject } from './workspaceJournal.js';
 const draftFields = ['text', 'caption', 'avoid', 'attachments', 'mode', 'settings'];
 const draftContent = d => JSON.stringify(draftFields.map(field => d[field]));
 const draftHasContent = d => draftContent({ ...d, mode: 'simple' }) !== draftContent(newDraft());
@@ -40,23 +41,22 @@ export function normalizeProjects(s) {
   if (!ids.size) delete s.projects;
   return s;
 }
-/** Journal rule, width and palette a figure tool starts from: the task's own settings, else its project's. */
+// Figure tools prefer the frozen run, including an explicit opt-out. For a
+// blank canvas or a legacy run, fall back to the current task and its project.
 export function figureDefaults(s, task, settings) {
-  const p = s.projects?.find(p => p.id === task?.projectId), style = settings?.figureStyle || {};
-  const journalSelection = settings?.journalSelection !== undefined ? settings.journalSelection :
-    task?.journalSelection !== undefined ? task.journalSelection : p?.journalSelection ?? null;
-  return { journalSelection, widthMm: style.widthMm || p?.widthMm, paletteId: style.palette || p?.paletteId };
+  const project = taskProject(s, task), style = settings?.figureStyle || {};
+  const journalSelection = settings?.journalSelection !== undefined ? settings.journalSelection : taskJournal(s, task).value;
+  return {
+    journalSelection,
+    widthMm: journalSelection?.widthMm ?? style.widthMm ?? project?.widthMm,
+    paletteId: normalizePublicationPaletteId(style.palette) || normalizePublicationPaletteId(project?.paletteId),
+  };
+}
+export function currentJournal(s) {
+  return journalContext(s, currentTask(s), currentDraft(s), refinementTarget(s));
 }
 const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontFamily', 'widthMm'];
 const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
-// A new figure starts from the project's journal rule and publication style.
-function seedFromProject(task, p) {
-  const style = { ...(PUBLICATION_PALETTES.some(([id]) => id === p.paletteId) && { palette: p.paletteId }), ...(p.widthMm && { widthMm: p.widthMm }) };
-  for (const b of Object.values(task.branches)) for (const st of Object.values(b.draft.settings)) {
-    if (p.journalSelection) st.journalSelection = copy(p.journalSelection);
-    if (Object.keys(style).length) st.figureStyle = { ...st.figureStyle, ...style };
-  }
-}
 export function groupLabel(task, group) {
   const initialRun = task.runs.find(run => run.id === group.runId);
   return initialRun?.kind === 'edit' && !initialRun.parentId ? '手工绘图' : `第 ${group.number} 次生成`;
@@ -71,13 +71,26 @@ export function locateVersion(task, id) {
 }
 export const selectedVersion = s => locateVersion(currentTask(s), currentBranch(s).versionId);
 export const refinementTarget = selectedVersion;
+// A run freezes the decision for that figure type or original. Restoring its
+// requirements must neither treat a derived journal as an input edit nor
+// revert a newer task selection. All other draft fields still guard conflicts.
+function restorableInput(run, draft) {
+  const settings = {};
+  for (const [mode, frozen] of Object.entries(run.input.settings)) {
+    const editable = draft.settings[mode]?.journalSelection;
+    settings[mode] = { ...frozen, journalSelection: editable };
+    if (editable === undefined) delete settings[mode].journalSelection;
+  }
+  return { ...run.input, settings };
+}
 export function canRestoreRun(task, run) {
   if (!run) return false;
   const branch = task.branches[run.path];
   const draft = run.parentId ? branch.refinements[run.parentId] : draftOf(branch);
   if (!draft) return false;
-  const cleared = { ...run.input, text: '', ...(!run.parentId && { caption: '', avoid: '', attachments: [] }) };
-  return draftContent(draft) === draftContent(run.input) || draftContent(draft) === draftContent(cleared);
+  const input = restorableInput(run, draft);
+  const cleared = { ...input, text: '', ...(!run.parentId && { caption: '', avoid: '', attachments: [] }) };
+  return draftContent(draft) === draftContent(input) || draftContent(draft) === draftContent(cleared);
 }
 export function versionLabel(v, full = false) {
   return v ? `${full ? `${v.format.toUpperCase()} · ${v.groupLabel || `第 ${v.groupNumber} 次生成`} · ` : ''}候选 ${v.candidateLabel} · v${v.number}` : '';
@@ -93,6 +106,8 @@ export function submitIssue(s) {
   if (t.activeRunId) return '任务正在进行';
   if (b.versionId && !refinementTarget(s)) return '修改目标已不可用，请重新选择版本';
   if (refinementTarget(s)?.loadError) return refinementTarget(s).loadError;
+  const journalProblem = sourceIssue(currentJournal(s));
+  if (journalProblem) return journalProblem;
   if (!d.text.trim()) return b.versionId ? '请填写修改要求' : '请描述绘图目标';
   if (d.attachments.some(a => a.status !== 'local')) return '请先完成原件的浏览器保存';
   if (d.attachments.some(a => !a.purpose)) return '请确认每份附件的用途';
@@ -163,6 +178,11 @@ export function workspaceReducer(state, action) {
   }
   const t = s.tasks.find(t => t.id === (action.taskId || s.selectedTaskId));
   if (!t) return state;
+  // Capture a legacy active mode before navigation can change its priority.
+  if (t.journalSelection === undefined) {
+    const saved = savedJournal(t);
+    if (saved !== undefined) t.journalSelection = copy(saved);
+  }
   let b = t.branches[action.path || t.path];
   bindComposer(b, b.versionId);
   const d = Object.hasOwn(action, 'draftTargetId') ? (action.draftTargetId ? b.refinements[action.draftTargetId] : b.draft) : draftOf(b);
@@ -182,7 +202,10 @@ export function workspaceReducer(state, action) {
     case 'ASSIGN_TASK_PROJECT': {
       const p = action.projectId && s.projects?.find(p => p.id === action.projectId);
       if (action.projectId && !p || (t.projectId || null) === (action.projectId || null)) return state;
-      if (p) { t.projectId = p.id; p.updatedAt = at; } else delete t.projectId;
+      if (p) {
+        seedFromProject(t, p, taskProject(s, t));
+        t.projectId = p.id; p.updatedAt = at;
+      } else delete t.projectId;
       break;
     }
     // `order`, or move `taskId` by `offset` past archived (hidden) figures.
@@ -224,16 +247,26 @@ export function workspaceReducer(state, action) {
         if(candidate)view(t,b,candidate.viewedVersionId || candidate.versions.at(-1).id,false);
       }
       break;
+    case 'SET_JOURNAL': {
+      if (!d) return state;
+      const sourceId = b.versionId || d.attachments.find(a => a.purpose === 'source')?.id;
+      if (action.sourceId !== undefined && action.sourceId !== sourceId) return state;
+      setTaskJournal(t, action.selection, { draft: d, sourceId });
+      d.revision++;
+      break;
+    }
     case 'EDIT_DRAFT': {
       if (!d) return state;
       // A mode switch selects an existing settings panel; it does not edit either configuration.
       const changed = draftFields.filter(field => field in action.patch && JSON.stringify(d[field]) !== JSON.stringify(action.patch[field]));
       if (!changed.length) return state;
-      const previous = d.settings[d.mode]?.journalSelection;
+      const previous = d.settings[action.patch.mode || d.mode]?.journalSelection;
       for (const field of changed) d[field] = copy(action.patch[field]);
-      if (d === b.draft && changed.includes('settings')) {
+      if (changed.includes('settings')) {
         const selected = d.settings[d.mode]?.journalSelection;
-        if (JSON.stringify(selected) !== JSON.stringify(previous)) t.journalSelection = copy(selected ?? null);
+        if (selected !== undefined && JSON.stringify(selected) !== JSON.stringify(previous)) {
+          setTaskJournal(t, selected, { draft: d, sourceId: b.versionId || d.attachments.find(a => a.purpose === 'source')?.id });
+        }
       }
       if (changed.every(field => field === 'mode')) return s;
       d.revision++;
@@ -269,6 +302,10 @@ export function workspaceReducer(state, action) {
         groupId, candidateId: target?.candidateId || null, parentId: target?.id || null,
         ...(action.execution ? {execution: {...copy(action.execution), taskId:t.id}} : {}),
         input: copy(d), draftRevision: d.revision, navRevision: b.navRevision, stage: '正在确认提交', createdAt: action.at || Date.now() };
+      const { selection } = journalContext(s, t, d, target);
+      // Missing is reserved for legacy inputs. A new generic figure remains
+      // generic when a journal is first selected later in this task.
+      run.input.settings[d.mode].journalSelection = copy(selection ?? null);
       t.runs.push(run); t.activeRunId = run.id; break;
     }
     case 'EXECUTION': {
@@ -294,6 +331,10 @@ export function workspaceReducer(state, action) {
       const groupId=parent?.groupId || `group-${action.runId}`, candidateId=parent?.candidateId || `candidate-${action.runId}`;
       const input=original?.input || rb.draft;
       const run={id:action.runId,kind:'edit',path:'svg',status:'succeeded',accepted:true,groupId,candidateId,parentId:parent?.id || null,input:{...copy(input),text:'SVG 手工编辑',attachments:[]},draftRevision:input.revision,navRevision:rb.navRevision,stage:'手工编辑已保存为新版本',createdAt:Date.now()};
+      if (!parent) {
+        const selection = taskJournal(s, t).value;
+        run.input.settings[input.mode].journalSelection = copy(selection ?? null);
+      }
       if(!parent)rb.groups.push({id:groupId,number:rb.groups.length+1,runId:run.id,expected:1,candidates:[{id:candidateId,label:'A',versions:[],viewedVersionId:null}]});
       const c=rb.groups.find(g=>g.id===groupId).candidates.find(c=>c.id===candidateId);
       t.runs.push(run);c.versions.push({id:action.versionId,format:'svg',url:action.url,number:c.versions.length+1,parentId:parent?.id || null,runId:run.id,origin:'手工编辑',review:'修改后未复审',createdAt:Date.now()});
@@ -341,7 +382,7 @@ export function workspaceReducer(state, action) {
       r.status = action.error ? 'failed' : 'succeeded'; r.error = action.error || ''; r.stage = action.error || '本次执行完成'; t.activeRunId = null;
       if (action.error && r.accepted) {
         const rb = t.branches[r.path], draft = r.parentId ? rb.refinements[r.parentId] : rb.draft;
-        if (draft && !draft.text && draft.revision === r.draftRevision + 1) Object.assign(draft, copy(r.input), { revision: draft.revision + 1 });
+        if (draft && !draft.text && draft.revision === r.draftRevision + 1) Object.assign(draft, copy(restorableInput(r, draft)), { revision: draft.revision + 1 });
       }
       break;
     }
@@ -352,14 +393,14 @@ export function workspaceReducer(state, action) {
       bindComposer(rb,rb.versionId);
       const dest = r.parentId ? rb.refinements[r.parentId] : draftOf(rb);
       if (!canRestoreRun(t, r)) return state;
-      Object.assign(dest, copy(r.input), { revision: dest.revision + 1 });
+      Object.assign(dest, copy(restorableInput(r, dest)), { revision: dest.revision + 1 });
       t.path = r.path; rb.navRevision++;
       if (r.parentId) view(t, rb, r.parentId);
       break;
     }
     default: return state;
   }
-  if(['EDIT_DRAFT','ADD_ATTACHMENTS','BEGIN','SAVE_SVG','RESULT','FINISH','RESTORE_RUN','RENAME'].includes(action.type))t.updatedAt=at;
+  if(['SET_JOURNAL','EDIT_DRAFT','ADD_ATTACHMENTS','BEGIN','SAVE_SVG','RESULT','FINISH','RESTORE_RUN','RENAME'].includes(action.type))t.updatedAt=at;
   if (PROJECT_ACTIONS.has(action.type)) normalizeProjects(s);
   return s;
 }

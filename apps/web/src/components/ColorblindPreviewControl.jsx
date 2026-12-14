@@ -1,7 +1,7 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Eye, X } from 'lucide-react';
 import MenuSelect from './MenuSelect.jsx';
-import { COLORBLIND_MODES, COLORBLIND_MATRICES } from '../../../../packages/api/src/colorblind.mjs';
+import { COLORBLIND_MODES, COLORBLIND_MATRICES } from '@paperbanana/api/colorblind';
 import './colorblindPreview.css';
 
 export const COLORBLIND_LABELS = Object.freeze({
@@ -19,9 +19,15 @@ export const COLORBLIND_LABELS = Object.freeze({
  * figure bytes, the editor document and exports never change.
  * `onChange(null)` returns to normal vision.
  */
-export default function ColorblindPreviewControl({ vision, onChange, disabled = false }) {
+export default function ColorblindPreviewControl({ vision, onChange, disabled = false, requestedVision }) {
   const filterId = `tuyan-cvd-${useId().replace(/[^\w-]/g, '')}`;
   const mode = vision?.mode || 'normal';
+  useEffect(() => {
+    const requested = requestedVision?.mode;
+    if (requested && COLORBLIND_MODES.includes(requested)) {
+      onChange(requested === 'normal' ? null : { mode: requested, label: COLORBLIND_LABELS[requested], filter: `url(#${filterId})` });
+    }
+  }, [requestedVision, filterId, onChange]);
   return <span className="tw-cvd-control">
     <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
       <defs><filter id={filterId} colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={COLORBLIND_MATRICES[mode].join(' ')} /></filter></defs>

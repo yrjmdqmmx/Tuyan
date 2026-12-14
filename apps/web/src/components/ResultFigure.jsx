@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { resolveImageUrl } from '../utils';
 import { thumbnailSrc, thumbnailFallback } from '../lib/thumbnailSource.js';
-import './journal-rules.css';
+import { CheckBadges } from './JournalCheckReport.jsx';
 import './resultFigure.css';
 
 export default function ResultFigure({ image, apiBase, labelPrefix = '候选图', outputFormat = '', onUseForRefine, journalProfile, jobId }) {
@@ -53,7 +53,7 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
           </span>
         ) : null}
       </figcaption>
-      {journalProfile&&<p className="journal-muted">{image.journalCheck?.checks?`期刊格式：已检查 ${image.journalCheck.checks.filter(c=>c.status==='checked').length} 项 · 未满足 ${image.journalCheck.checks.filter(c=>c.status==='unmet').length} 项 · 无法检查 ${image.journalCheck.checks.filter(c=>c.status==='uncheckable').length} 项 · 待确认 ${image.journalCheck.checks.filter(c=>c.status==='pending').length} 项。详情见检查与导出。`:image.journalCheck?.error||'此记录未保存生成时的期刊检查；可检查并导出实际文件。'}</p>}
+      {journalProfile && <CheckBadges checks={image.journalCheck?.checks} error={image.journalCheck?.error}/>}
       {image.review && !completedRevision ? <p className={`result-review ${image.review.status}`} role="status">{reviewStatusText(image.review, t)}{image.review.note ? <><br />{image.review.note}</> : null}</p> : null}
     </figure>
   );

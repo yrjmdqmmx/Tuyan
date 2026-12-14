@@ -3,7 +3,7 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
 import { adminStatusRequest, submitFeedbackRequest } from '../../../../packages/api/src/jobs.js';
 import { API_BASE_DEFAULT, AUTH_BASE_DEFAULT, CLIENT_VERSION, LOCAL_CONSUMPTION_TEST } from '../config.js';
-import { indexSearchTasks } from './workspaceSearch.js';
+import { indexSearchTasks } from './workspaceSearchBase.js';
 import { workspacePageId } from './workspacePageIds.js';
 import { WORKSPACE_PAGE_LOADERS as load } from './workspacePageLoaders.js';
 // Heavy pages and occasional modal dialogs load on first visit; the task shell stays light.

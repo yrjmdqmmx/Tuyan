@@ -8,6 +8,7 @@
     "components/BenchmarkParetoScatter.jsx",
     "components/BenchmarkRankingFilters.jsx",
     "components/FeedbackDialog.jsx",
+    "components/FigurePreflightDialog.jsx",
     "components/FigureReferencePreferences.jsx",
     "components/FigureTypeDialog.jsx",
     "components/FigureTypePicker.jsx",
@@ -15,7 +16,10 @@
     "components/JournalRulePicker.jsx",
     "components/PhoneCodeForm.jsx",
     "components/PlusPanel.jsx",
+    "components/PublicationExportDialog.jsx",
+    "components/PublicationWidthField.jsx",
     "components/ReferenceLibraryPanel.jsx",
+    "components/SvgCanvasPanel.jsx",
     "components/SvgEditorCanvas.jsx",
     "components/WatchaIdentityPanel.jsx",
     "components/admin/AdminCommon.jsx",
@@ -31,11 +35,13 @@
     "ecosystem/ResearchEcosystem.jsx",
     "styles.css",
     "workspace/AccountProfileEditor.jsx",
+    "workspace/PaperProjectDialog.jsx",
     "workspace/ResultWorkspace.jsx",
     "workspace/TaskComposer.jsx",
     "workspace/TaskWorkspace.jsx",
     "workspace/WorkspaceDrawingSettings.jsx",
     "workspace/WorkspaceRefineControls.jsx",
+    "workspace/WorkspaceVectorSettings.jsx",
     "workspace/workspace.css"
   ],
   "allowedWrappers": [
@@ -48,6 +54,11 @@
       "file": "components/BenchmarkPareto.jsx",
       "type": "checkbox",
       "reason": "文字与复选框共用点击区域，切换意图一致"
+    },
+    {
+      "file": "components/FigurePreflightDialog.jsx",
+      "type": "checkbox",
+      "reason": "复选框与选项名称共用点击区域，说明按钮独立于标签"
     },
     {
       "file": "components/SvgEditorCanvas.jsx",
@@ -68,6 +79,11 @@
       "file": "workspace/WorkspaceRefineControls.jsx",
       "type": "checkbox",
       "reason": "文字与复选框共用点击区域，切换意图一致"
+    },
+    {
+      "file": "workspace/WorkspaceVectorSettings.jsx",
+      "type": "checkbox",
+      "reason": "复选框与选项名称共用点击区域，说明按钮独立于标签"
     }
   ]
 }

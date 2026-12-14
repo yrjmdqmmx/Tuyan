@@ -12,11 +12,12 @@ import { workspaceModelRoute, modelOption, browserCredentialKey } from './worksp
 import { buildModelSubmission } from '../lib/modelRouting.js';
 import { workflowRequiredRoles, workflowVisionError, workflowModelVisionStatus, workflowNativeVector } from '../lib/workflow.js';
 import { vectorRoleInput } from '../../../../packages/api/src/smart-vector.js';
-import { VECTOR_ENGINES, PUBLICATION_PALETTES } from './workspaceVector.js';
+import { VECTOR_ENGINES } from './workspaceVector.js';
 // Result metadata is read here, so the first screen never loads workspaceVector.
 export { vectorResultFields } from './workspaceVector.js';
 import { TAXONOMY_VERSION, getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
-import { journalFigureContent } from '../lib/journalFigureContent.js';
+import { normalizePublicationPaletteId } from '@paperbanana/api/publication-palettes';
+import { journalContext, sourceIssue } from './workspaceJournal.js';
 import { importWithRetry } from '../lib/chunkRecovery.js';
 import { locateVersion } from './workspaceState.js';
 export const executionEnvelope = (taskId,runId) => ({version:1,taskId,runId});
@@ -32,11 +33,12 @@ const ENGINE_IDS=new Set(VECTOR_ENGINES.map(([id])=>id));
 export function publicationOptions(style,figureTypeId) {
   if(!style||typeof style!=='object')return null;
   const out={};
-  if(PUBLICATION_PALETTES.some(([id])=>id===style.palette))out.palette=style.palette;
+  const palette = normalizePublicationPaletteId(style.palette);
+  if (palette) out.palette=palette;
   if(figureTypeId==='bar'&&['vertical','horizontal'].includes(style.orientation))out.orientation=style.orientation;
   for(const key of ['showGrid','showValues','transparent'])if(typeof style[key]==='boolean')out[key]=style[key];
   if([300,600].includes(style.dpi))out.dpi=style.dpi;
-  if(Number.isFinite(style.widthMm)&&style.widthMm>=10&&style.widthMm<=500)out.widthMm=style.widthMm;
+  if(Number.isFinite(style.widthMm)&&style.widthMm>=10&&style.widthMm<=1000)out.widthMm=style.widthMm;
   return Object.keys(out).length?out:null;
 }
 /**
@@ -56,10 +58,14 @@ export function workspaceVectorRoute(run,{edit=false}={}) {
   }
   return {generationPath:'smart-v2',vectorEngine:engine};
 }
-export function buildWorkspaceRequest({task,run,models,plus=false}) {
+export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
   const input=run.input,s=input.settings[input.mode],target=locateVersion(task,run.parentId),source=input.attachments.find(a=>a.purpose==='source');
-  const sourceSettings=target?task.runs.find(r=>r.id===target.runId)?.input:null;
-  const pngEdit=run.path==='png'&&Boolean(target||source), settings={action:pngEdit?'refineImage':'createJob',generationPath:'model-v1',outputFormat:run.path,taskName:getFigureType(s.figureTypeId)?.kind==='data'?'plot':'diagram',visionMode:s.models?.vision?'assist':'none',pipelineMode:s.pipelineMode||'full',retrievalSetting:s.retrievalSetting||'auto',manualReferenceIds:s.manualReferenceIds||[],maxCriticRounds:s.reviews,numCandidates:(run.parentId||source)?1:s.candidates,figureTypeId:s.figureTypeId,aspectRatio:s.ratio,...(s.imageSize?{imageSize:s.imageSize}:{}),journalSelection:s.journalSelection||null};
+  const frozenTask = s.journalSelection === undefined ? task : { ...task, journalSelection: s.journalSelection };
+  const journal = journalContext({ projects: project ? [project] : [] }, frozenTask, input, target);
+  const problem = sourceIssue(journal);
+  if (problem) throw Error(problem);
+  const sourceContentType = journal.refineContext?.contentType;
+  const pngEdit=run.path==='png'&&Boolean(target||source), settings={action:pngEdit?'refineImage':'createJob',generationPath:'model-v1',outputFormat:run.path,taskName:getFigureType(s.figureTypeId)?.kind==='data'?'plot':'diagram',visionMode:s.models?.vision?'assist':'none',pipelineMode:s.pipelineMode||'full',retrievalSetting:s.retrievalSetting||'auto',manualReferenceIds:s.manualReferenceIds||[],maxCriticRounds:s.reviews,numCandidates:(run.parentId||source)?1:s.candidates,figureTypeId:s.figureTypeId,aspectRatio:s.ratio,...(s.imageSize?{imageSize:s.imageSize}:{}),journalSelection:journal.selection,...(project?.fontFamily && {projectFontFamily:project.fontFamily})};
   if(pngEdit)Object.assign(settings,{maxCriticRounds:0,numCandidates:1,retrievalSetting:'none'});
   if(!pngEdit&&s.retrievalSetting==='manual'&&!s.manualReferenceIds?.length)throw Error('手动参考模式至少选择一个案例。');
   if(!pngEdit&&s.reviews<1)throw Error('现有 PNG／SVG 生成流程至少需要一轮成图评审，请在绘图设置调整。');
@@ -69,7 +75,7 @@ export function buildWorkspaceRequest({task,run,models,plus=false}) {
   if(source&&run.path==='svg'&&source.format!=='svg')throw Error('矢量路径修改原件需要 SVG；不会自动把位图转换成 SVG。');
   if(source&&run.path==='png'&&!['png','jpg','jpeg','webp'].includes(source.format))throw Error('图像路径的待修改原图需要 PNG、JPEG 或 WebP。');
 
-  const content={figureAnalysis:{referencePreferences:s.referencePreferences||{}},figureSpecVersion:TAXONOMY_VERSION,requirements:input.text,methodContent:input.text,caption:input.caption,negativePrompt:input.avoid,editInstruction:input.text+(input.caption?`\n指定图注：${input.caption}`:'')+(input.avoid?`\n避免出现：${input.avoid}`:''),sourceContentType:sourceSettings?.settings[sourceSettings.mode]?.journalSelection?.contentType||journalFigureContent(sourceSettings?.settings[sourceSettings.mode]?.figureTypeId)||s.journalSelection?.contentType||journalFigureContent(s.figureTypeId)||'schematic'};
+  const content={figureAnalysis:{referencePreferences:s.referencePreferences||{}},figureSpecVersion:TAXONOMY_VERSION,requirements:input.text,methodContent:input.text,caption:input.caption,negativePrompt:input.avoid,editInstruction:input.text+(input.caption?`\n指定图注：${input.caption}`:'')+(input.avoid?`\n避免出现：${input.avoid}`:''),...(sourceContentType && {sourceContentType})};
   if(s.plusMode){
     if(!plus)throw Error('Plus 执行尚未开放，未改用个人模型。');
     // Mask support depends on the selected managed image model; plusRunSpec
@@ -97,7 +103,10 @@ export function buildWorkspaceRequest({task,run,models,plus=false}) {
     roleBody=vectorRoleInput({...settings,requirements:input.text,methodContent:input.text,materialFiles:input.attachments.filter(a=>a.purpose!=='source').map(a=>({format:a.format,filename:a.filename})),modelRoutes:imageRef?{image:{accessProvider:imageRef.accessProvider,modelId:imageRef.modelId}}:{}});
     if(vector.vectorEngine==='recraft'&&!workflowNativeVector(roleBody))throw Error('Recraft 矢量引擎需要在模型配置中选择 Recraft 矢量绘图型号。');
     settings.taskName=roleBody.taskName;
-    const options=roleBody.taskName==='plot'&&publicationOptions(s.figureStyle,s.figureTypeId);
+    const options=roleBody.taskName==='plot'&&publicationOptions({
+      palette: project?.paletteId, widthMm: project?.widthMm, ...s.figureStyle,
+      ...(journal.selection && { widthMm: journal.selection.widthMm }),
+    },s.figureTypeId);
     if(options)settings.figureData={options};
   }
   const roles=workflowRequiredRoles(roleBody),routes={},entries={},refs={},regions={};
@@ -112,7 +121,7 @@ export function buildWorkspaceRequest({task,run,models,plus=false}) {
   }
   const visionIssue=workflowVisionError(roleBody,workflowModelVisionStatus(entries.main),workflowModelVisionStatus(entries.vision));if(visionIssue)throw Error(visionIssue);
   const submission=buildModelSubmission({configurationMode:input.mode,modelRoutes:routes,registry:models.registry,registryStatus:models.registryStatus,providerRegions:regions,requiredRoles:roles});
-  return {...settings,figureAnalysis:{referencePreferences:s.referencePreferences||{}},...submission,...workspaceThinkingSubmission(s,models,run.path,pngEdit,roles),figureSpecVersion:TAXONOMY_VERSION,requirements:input.text,methodContent:input.text,caption:input.caption,negativePrompt:input.avoid,editInstruction:input.text+(input.caption?`\n指定图注：${input.caption}`:'')+(input.avoid?`\n避免出现：${input.avoid}`:''),sourceContentType:sourceSettings?.settings[sourceSettings.mode]?.journalSelection?.contentType||journalFigureContent(sourceSettings?.settings[sourceSettings.mode]?.figureTypeId)||s.journalSelection?.contentType||journalFigureContent(s.figureTypeId)||'schematic',workspaceExecution:{...executionEnvelope(task.id,run.id),libraryRevision:models.library.revision,models:refs}};
+  return {...settings,...content,...submission,...workspaceThinkingSubmission(s,models,run.path,pngEdit,roles),workspaceExecution:{...executionEnvelope(task.id,run.id),libraryRevision:models.library.revision,models:refs}};
 }
 export async function startWorkspaceRun({base,userId,task,run,models,simulation,dispatchPrepared,request=buildWorkspaceRequest({task,run,models})}) {
   const health={runtime:'gateway',backendMode:'gateway'}, uploaded=[],target=locateVersion(task,run.parentId),files=[];

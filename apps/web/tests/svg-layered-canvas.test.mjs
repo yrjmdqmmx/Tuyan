@@ -1,3 +1,4 @@
+import {defaultJournalSelection} from '@paperbanana/api/journal-rules';
 import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -133,9 +134,9 @@ test('source drawer validates edits and every applied edit is undoable',async()=
 });
 
 test('canvas panel applies journal width presets and multi-panel labels',async()=>{
-  const state=mount(layered);
+  const state=mount(layered,{journalSelection: defaultJournalSelection('nature')});
   fireEvent.click(screen.getByRole('button',{name:'画布与拼版'}));
-  fireEvent.click(screen.getByRole('button',{name:'Nature 单栏 89 mm'}));
+  fireEvent.click(await screen.findByRole('button',{name:'单栏 89 mm'}));
   assert.equal(root(state).getAttribute('width'),'89mm');
   assert.equal(root(state).getAttribute('height'),'66.75mm');
   fireEvent.click(screen.getByRole('button',{name:'添加面板标号'}));

@@ -26,7 +26,7 @@ import SvgToolMenu from './SvgToolMenu.jsx';
 import SvgShapeIcon from './SvgShapeIcon.jsx';
 import SvgPathNodes from './SvgPathNodes.jsx';
 import ColorblindPreviewControl,{ColorblindPill} from './ColorblindPreviewControl.jsx';
-import {JOURNAL_PALETTES} from '../lib/journalPalettes.js';
+import {normalizePublicationPaletteId} from '@paperbanana/api/publication-palettes';
 const objectNames={text:'文字',tspan:'文字片段',g:'分组',line:'连线',path:'路径',rect:'矩形',circle:'圆形',ellipse:'椭圆',image:'图片',use:'引用'};
 function ToolButton({icon:Icon,children,label,...props}){return <button type="button" aria-label={label} title={props.title||label} {...props}>{Icon&&<Icon size={16} aria-hidden="true"/>}{children&&<span>{children}</span>}</button>;}
 
@@ -59,13 +59,15 @@ function Field({label,value,onApply,type='text',...props}) {
   return <ControlField label={label}><input aria-label={label} type={type} value={draft} {...props} onChange={e=>{cancelled.current=false;setDraft(e.target.value);}} onBlur={()=>{if(!cancelled.current&&draft!==String(value??''))onApply(type==='number'?Number(draft):draft);cancelled.current=false;setDraft(String(value??''));}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancelled.current=true;setDraft(String(value??''));e.currentTarget.blur();}}}/></ControlField>;
 }
 
-// Paper-project palette ids (workspace sync) as swatch palette ids.
-const swatchPalette=id=>{const key=id==='okabe_ito'?'okabe-ito':id;return JOURNAL_PALETTES.some(p=>p.id===key)?key:'tuyan';};
-export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer,defaultPaletteId}) {
+export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer,defaultPaletteId,journalSelection,preferredWidth,requestedPalette,requestedVision}) {
   const host=useRef(null),viewport=useRef(null),rendered=useRef(null),gesture=useRef(null),current=useRef({}),fileInput=useRef(null),opacityPreview=useRef(new Map());
   // Color vision simulation filters only the displayed host, never the SVG, history or export.
   const [vision,setVision]=useState(null);
-  const [activeLayer,setActiveLayer]=useState(null),[paletteId,setPaletteId]=useState(()=>swatchPalette(defaultPaletteId)),[panel,setPanel]=useState(''),[formula,setFormula]=useState(null);
+  const [activeLayer,setActiveLayer]=useState(null),[paletteId,setPaletteId]=useState(()=>normalizePublicationPaletteId(defaultPaletteId)||'tuyan'),[panel,setPanel]=useState(''),[formula,setFormula]=useState(null);
+  useEffect(() => {
+    const id=normalizePublicationPaletteId(requestedPalette?.id || defaultPaletteId);
+    if (id) setPaletteId(id);
+  }, [defaultPaletteId, requestedPalette]);
   const [selected,setSelected]=useState([]),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[panMode,setPanMode]=useState(false),[overlay,setOverlay]=useState(null),[textEdit,setTextEdit]=useState(null),[measure,setMeasure]=useState(0);
   const [fontReport,setFontReport]=useState([]),[objectsOpen,setObjectsOpen]=useState(false),[hover,setHover]=useState(null),[spacePan,setSpacePan]=useState(false),[inspector,setInspector]=useState('style'),[keepRatio,setKeepRatio]=useState(true),[gestureHint,setGestureHint]=useState('');
   const [marqueeMode,setMarqueeMode]=useState(false),[marquee,setMarquee]=useState(null),[snapEnabled,setSnapEnabled]=useState(true),[snapLines,setSnapLines]=useState([]),[guidesOpen,setGuidesOpen]=useState(false),[guidePreview,setGuidePreview]=useState(null),[guideMap,setGuideMap]=useState(null);
@@ -509,7 +511,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     {panel==='formula'&&<SvgFormulaDialog key={formula?.id||'new'} initial={formula?.source||''} initialSize={formula?.size||Math.max(14,Math.round(Math.min(parsed.current?.box[2]||600,parsed.current?.box[3]||400)*.05))} editing={!!formula?.id} disabled={readOnly} onSubmit={submitFormula} onClose={()=>{setPanel('');setFormula(null);}}/>}
     {panel==='icons'&&<SvgIconLibrary disabled={readOnly} onInsert={item=>insertObject('ty-icon',root=>insertScientificIcon(root,item))} onClose={()=>setPanel('')}/>}
     {panel==='source'&&svg&&<SvgSourceDrawer svg={svg} readOnly={readOnly} onClose={()=>setPanel('')} onApply={next=>{if(readOnly)return false;if(blocked){onError('请先确认数据几何修改的影响。');return false;}if(next!==svg){setSelected([]);setTextEdit(null);onChange(next);}return true;}}/>}
-    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),false,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
+    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel journalSelection={journalSelection} preferredWidth={preferredWidth} box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),false,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
     <div className={`svg-editing-area${objectsOpen?' with-objects':''}`}>
       <div className="svg-tool-rail" role="toolbar" aria-label="画布常用工具">
         <ToolButton icon={MousePointer2} label="选择对象" aria-pressed={!panMode&&!marqueeMode} onClick={()=>{setPanMode(false);setMarqueeMode(false);}}>选择</ToolButton>
@@ -579,7 +581,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         <ToolButton icon={Magnet} label="对齐吸附" aria-pressed={snapEnabled} onClick={()=>setSnapEnabled(!snapEnabled)} title="移动、缩放和箭头端点对齐边缘、中心与辅助线 · Alt 临时关闭">吸附</ToolButton>
         <ToolButton icon={Ruler} label="辅助线" aria-expanded={guidesOpen} aria-pressed={guidesOpen} onClick={()=>setGuidesOpen(!guidesOpen)}>辅助线</ToolButton>
       </div>
-      <div className="svg-tool-group" role="toolbar" aria-label="色觉模拟预览"><ColorblindPreviewControl vision={vision} onChange={setVision} disabled={!svg}/></div>
+      <div className="svg-tool-group" role="toolbar" aria-label="色觉模拟预览"><ColorblindPreviewControl requestedVision={requestedVision} vision={vision} onChange={setVision} disabled={!svg}/></div>
       <div className="svg-tool-group" role="toolbar" aria-label="画布与源码">
         <ToolButton icon={Frame} label="画布与拼版" aria-expanded={panel==='canvas'} aria-pressed={panel==='canvas'} disabled={!svg} title="画布尺寸、期刊预设、裁切与多面板拼版" onClick={()=>togglePanel('canvas')}>画布</ToolButton>
         <ToolButton icon={Code2} label="SVG 源码" aria-expanded={panel==='source'} aria-pressed={panel==='source'} disabled={!svg} onClick={()=>togglePanel('source')}>源码</ToolButton>

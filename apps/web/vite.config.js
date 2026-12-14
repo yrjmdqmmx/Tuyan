@@ -4,7 +4,24 @@ import { resolve } from 'node:path';
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
-  plugins: [react()],
+  plugins: [react(), {
+    // Keep full cover provenance for the source audit, never ship acquisition
+    // URLs, credits, review notes or checksums to the reading/search UI.
+    name: 'journal-display-fields',
+    enforce: 'pre',
+    transform(code, id) {
+      const [path, query] = id.split('?');
+      if (!path.endsWith('/src/data/journal-books.json')) return;
+      const onlyAliases = new URLSearchParams(query).has('aliases');
+      const books = JSON.parse(code);
+      for (const [key, book] of Object.entries(books)) {
+        const { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl, cover } = book;
+        books[key] = onlyAliases ? { aliases } : { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl,
+          ...(cover?.src && { cover: { src: cover.src, width: cover.width, height: cover.height } }) };
+      }
+      return { code: JSON.stringify(books), map: null };
+    },
+  }],
   build: {
     // dist/.vite/manifest.json feeds the critical-path budget; that script
     // deletes it afterwards so it never ships with the release artifact.

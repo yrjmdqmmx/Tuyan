@@ -85,10 +85,10 @@ test('reduced motion preserves filters and returns focus to the originating book
 });
 
 test('browsing and reconfirming the selected historical journal never upgrades its version',()=>{
- const value={...defaultJournalSelection('cell-reports'),version:'2026-10-13.v1',stage:'production',widthMm:92};
+ const value={...defaultJournalSelection('plos-one'),version:'2026-10-13.v1',stage:'production',widthMm:92};
  let saved;render(React.createElement(JournalRulePicker,{value,onChange:v=>{saved=v},figureTypeId:'workflow'}));
  fireEvent.click(document.querySelector('.journal-entry'));
- fireEvent.click(screen.getByRole('button',{name:/Cell Reports.*已选择/}));
+ fireEvent.click(screen.getByRole('button',{name:/PLOS ONE.*已选择/}));
  assert.equal(saved,undefined);assert.ok(screen.getByText(/当前沿用 2026-10-13.v1/));
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
  assert.equal(saved.version,value.version);assert.equal(saved.stage,value.stage);assert.equal(saved.widthMm,92);
@@ -98,15 +98,24 @@ test('interrupted opening has one reverse animation, ignores stale completion an
  const transitions=[];
  // jsdom has no layout; provide nonzero book/body geometry for the animation lifecycle.
  window.Element.prototype.getBoundingClientRect=function(){return new window.DOMRect(40,100,this.classList.contains('journal-library')?900:120,this.classList.contains('journal-library')?600:160);};
- window.Element.prototype.animate=function(){const a={target:this,cancelled:false,cancel(){this.cancelled=true;},onfinish:null};transitions.push(a);return a;};
+ window.Element.prototype.animate=function(frames,options){const a={target:this,frames,options,cancelled:false,cancel(){this.cancelled=true;},onfinish:null};transitions.push(a);return a;};
  const motions=()=>transitions.filter(a=>a.target.classList.contains('journal-reader'));
  const ref=createRef();render(React.createElement(JournalBookshelf,{ref,onBrowse:()=>{},onNone:()=>{}}));
  const book=screen.getByRole('button',{name:/Cell Reports/});fireEvent.click(book);
  assert.equal(document.querySelectorAll('.journal-book-flight').length,1);
  assert.equal(book.getAttribute('data-reading'),'true','The source book retains its shelf slot during flight');
+ assert.equal(motions()[0].options.duration,400);
+ assert.equal(motions()[0].options.easing,'cubic-bezier(0.22, 1, 0.36, 1)');
+ const leaf=transitions.find(a=>a.target.classList.contains('journal-flight-leaf'));
+ assert.equal(leaf.frames[0].transform,'rotateY(0deg)');
+ assert.equal(leaf.frames.at(-1).transform,'rotateY(-180deg)');
+ const type=transitions.find(a=>a.target.classList.contains('journal-reading-pages'));
+ assert.ok(type.options.delay>=leaf.options.delay+leaf.options.duration,'body copy appears only after the turn');
+ for(const motion of [motions()[0],type])assert.ok(motion.frames.every(f=>!f.transform),'never scale the reader or the text');
  const stale=motions()[0].onfinish;
  act(()=>ref.current.dismiss());
  assert.equal(motions()[0].cancelled,true);assert.equal(document.querySelectorAll('.journal-book-flight').length,1);
+ assert.equal(motions()[1].options.duration,320);
  act(()=>stale());assert.ok(document.querySelector('.phase-closing'));
  act(()=>motions()[1].onfinish());
  assert.ok(document.querySelector('.journal-book-flight')===null,'Expected no matching DOM element');
@@ -135,3 +144,39 @@ test('interrupted opening has one reverse animation, ignores stale completion an
  fireEvent.click(book);fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));
  assert.ok(screen.queryByRole('dialog')===null,'Explicit close exits the library');assert.equal(saved,null);
  });
+
+test('the selected book comes first, partial support stays off covers and clearing a configuration is deliberate', () => {
+  let cleared = 0;
+  const value = defaultJournalSelection('plos-one');
+  render(React.createElement(JournalBookshelf, { value, onNone: () => cleared++, onBrowse() {} }));
+  const nav = within(screen.getByRole('navigation'));
+  const first = nav.getAllByRole('button')[0];
+  assert.ok(first.textContent.includes('PLOS ONE'));
+  assert.equal(first.getAttribute('aria-current'), 'true');
+  assert.equal(first.hasAttribute('aria-pressed'), false);
+  assert.equal(nav.queryByText('部分支持'), null);
+  assert.equal(nav.getAllByText('待核实').length, JOURNALS.filter(j => j.status === 'pending').length);
+  assert.equal(within(screen.getByRole('group', { name: '学科筛选' })).getAllByRole('button').length, JOURNAL_CATEGORIES.length + 1);
+  fireEvent.click(nav.getByRole('button', { name: /不指定期刊/ }));
+  assert.equal(cleared, 0);
+  fireEvent.click(screen.getByRole('button', { name: '取消' }));
+  assert.equal(cleared, 0);
+  fireEvent.click(nav.getByRole('button', { name: /不指定期刊/ }));
+  fireEvent.click(screen.getByRole('button', { name: '确认清除' }));
+  assert.equal(cleared, 1);
+});
+
+test('the browser catalogue contains display fields only and the global search chunk receives aliases only', async () => {
+  const { default: config } = await import('../vite.config.js');
+  const plugin = config.plugins.flat().find(p => p.name === 'journal-display-fields');
+  const projected = suffix => JSON.parse(plugin.transform(JSON.stringify(books), '/src/data/journal-books.json' + suffix).code);
+  const display = projected(''), aliases = projected('?aliases');
+  assert.deepEqual(Object.keys(display), Object.keys(books));
+  for (const [id, book] of Object.entries(books)) {
+    assert.deepEqual(aliases[id], { aliases: book.aliases });
+    assert.equal(display[id].cover?.src, book.cover.src || undefined);
+    assert.equal(display[id].description, book.description);
+    if (display[id].cover) assert.ok(Object.keys(display[id].cover).every(k => ['src','width','height'].includes(k)));
+  }
+  assert.doesNotMatch(JSON.stringify(display), /PLOS_Medicine_Postcard|originalSha256|reviewNotes/);
+});

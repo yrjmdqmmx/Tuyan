@@ -1,22 +1,23 @@
+/// <reference path="../data/journal-aliases.d.ts" />
 import { ECOSYSTEM_TOOLS } from '../ecosystem/catalog.js';
-import { PATHS, isFormalTask, taskHasContent } from './workspaceState.js';
+import { JOURNAL_NAMES } from '@paperbanana/api/journal-constants';
+import books from '../data/journal-books.json?aliases' with { type: 'json' };
+import { normalize } from '../lib/normalizeSearch.js';
+import { RESOURCE_ENTRIES, indexSearchTasks as indexTasks } from './workspaceSearchBase.js';
+import { savedJournal } from './workspaceJournal.js';
+export { RESOURCE_ENTRIES };
 
-/**
- * @typedef {{ page?: string, view?: string, tool?: string, path?: string, panel?: string, section?: string, composer?: string }} SearchTarget
- * @typedef {{ id: string, name: string, group: string, description: string, aliases: string[], keywords: string[], admin?: boolean, target: SearchTarget }} SearchEntry
- */
+/** @typedef {import('./workspaceSearchBase.js').SearchEntry} SearchEntry */
+const journalAliases = new Map(Object.entries(JOURNAL_NAMES).map(([id, name]) => [id, [name, ...(books[id]?.aliases || [])]]));
+const journalTerms = [...journalAliases.values()].flat();
 
-// Navigation only. Never put execution, creation, import, or save callbacks here.
-// ResourceLinks uses the same page list so navigation and search cannot drift.
-/** @type {SearchEntry[]} */
-export const RESOURCE_ENTRIES = [
-  { id:'guide', name:'使用教程', group:'功能', description:'了解绘图、材料、模型和结果操作', aliases:['帮助','指南','新手入门','教程','help'], keywords:['怎么用','说明','操作流程'] },
-  { id:'agents', name:'智能体接入', group:'工具', description:'查看 MCP 与技能的接入说明', aliases:['MCP','Agent','AI 接入','Skills','技能'], keywords:['接口','自动化','Claude','Codex','ChatGPT'] },
-  { id:'feedback', name:'意见反馈', group:'功能', description:'打开问题与建议反馈表', aliases:['反馈','报错','bug','建议'], keywords:['故障','问题','改进'] },
-  { id:'contact', name:'联系作者', group:'功能', description:'查看作者联系方式', aliases:['联系我们','作者','客服'], keywords:['合作','联系'] },
-  { id:'mini-program', page:'miniprogram', name:'微信小程序', group:'功能', description:'查看图研小程序入口', aliases:['小程序','微信','WeChat'], keywords:['手机','扫码'] },
-  { id:'changelog', name:'更新日志', group:'功能', description:'查看版本变化与更新说明', aliases:['版本记录','更新记录','changelog'], keywords:['发布','版本','新功能'] },
-].map(({ page, ...entry }) => ({ ...entry, target:{page:page || entry.id} }));
+export function indexSearchTasks(tasks) {
+  return indexTasks(tasks, task => {
+    const ids = new Set([savedJournal(task)?.journalId]);
+    for (const { input } of task.runs) ids.add(input.settings?.[input.mode]?.journalSelection?.journalId);
+    return [...ids].flatMap(id => journalAliases.get(id) || []);
+  });
+}
 
 /** @type {SearchEntry[]} */
 export const SEARCH_ENTRIES = [
@@ -30,7 +31,7 @@ export const SEARCH_ENTRIES = [
   { id:'account', name:'账户设置', group:'功能', description:'查看个人资料、绘制活动与存储设置', aliases:['账号设置','个人中心','个人资料','设置','profile'], keywords:['头像','昵称','邮箱','绘制活动','热力图','同步','备份','隐私','钱包','TokenDance'], target:{page:'account'} },
   { id:'model-config', name:'模型配置', group:'工具', description:'查看当前任务的模型分工与选项', aliases:['选择模型','切换模型','主模型','绘图模型','视觉理解'], keywords:['思考','推理','模型设置'], target:{panel:'models'} },
   { id:'drawing-settings', name:'绘图设置', group:'工具', description:'查看当前任务的内容规范、画面和生成选项', aliases:['参数设置','画面设置','生成设置'], keywords:['比例','尺寸','分辨率','清晰度','候选','评审','参考图','图库检索','普通','专业'], target:{panel:'settings'} },
-  { id:'journals', name:'期刊规则', group:'工具', description:'定位到绘图设置中的期刊选择入口', aliases:['期刊规范','期刊库','投稿规范','journal'], keywords:['Nature','Science','投稿','版面','字体','线宽','DPI'], target:{panel:'settings',section:'journal'} },
+  { id:'journals', name:'期刊规则', group:'工具', description:'定位到绘图设置中的期刊选择入口', aliases:['期刊规范','期刊库','投稿规范','journal'], keywords:[...journalTerms,'投稿','版面','字体','线宽','DPI'], target:{panel:'settings',section:'journal'} },
   { id:'figure-types', name:'信息图类别', group:'工具', description:'定位到绘图设置中的科研图型入口', aliases:['图型','图类','图表类型','信息图','figure type'], keywords:['流程图','机制图','示意图','统计图','科研图型'], target:{panel:'settings',section:'figure-type'} },
   { id:'optimize', name:'优化输入', group:'工具', description:'定位到输入区的优化按钮，点击按钮后才执行', aliases:['优化提示词','提示词优化','润色需求','prompt'], keywords:['改写','绘图要求','描述优化'], target:{composer:'optimize'} },
   { id:'attachments', name:'添加附件', group:'工具', description:'定位到输入区的文件添加入口', aliases:['上传文件','上传材料','附件','上传 PDF','上传 PPT'], keywords:['论文','原材料','参考图片','原图','文档','PPTX'], target:{composer:'attachments'} },
@@ -42,7 +43,6 @@ export const SEARCH_ENTRIES = [
   { id:'community-review', name:'社区评估题审核', group:'功能', description:'打开社区评估题审核页面', aliases:['评估题审核','社区审核'], keywords:['评测','审核'], admin:true, target:{page:'prompt-review'} },
 ];
 
-const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 const terms = query => String(query).normalize('NFKC').trim().split(/\s+/).map(normalize).filter(Boolean);
 const indexes = SEARCH_ENTRIES.map(entry => ({entry, name:normalize(entry.name), aliases:entry.aliases.map(normalize), text:normalize([entry.name,entry.description,...entry.aliases,...entry.keywords].join(' '))}));
 
@@ -57,17 +57,10 @@ export function searchDestinations(query, {isAdmin = false, plus = isAdmin, mode
     && (entry.target.composer ? composer : true)
     && (entry.target.composer === 'optimize' ? optimize : true)
     && (entry.target.page && !['models','account'].includes(entry.target.page) ? pages : true)
+    && (entry.id !== 'journals' || exact !== 'science' || journalTerms.some(term => normalize(term) === exact))
     && words.every(word => text.includes(word)))
     .map(item => ({...item, score:!exact ? 0 : item.name === exact ? 4 : item.aliases.includes(exact) ? 3 : item.name.startsWith(exact) ? 2 : item.name.includes(exact) ? 1 : 0}))
     .sort((a,b) => b.score - a.score).map(({entry}) => entry);
-}
-
-export function indexSearchTasks(tasks) {
-  return tasks.filter(taskHasContent).map(task => ({
-    id:task.id, name:task.title, group:isFormalTask(task) ? '任务' : '草稿', archived:task.archived || task.deleted, updatedAt:task.updatedAt || 0,
-    text:normalize([task.title, ...task.runs.map(run => run.input.text), ...Object.values(task.branches).flatMap(branch => [branch.draft.text,...Object.values(branch.refinements).map(draft => draft.text)])].join(' ')),
-    description:`${task.deleted ? '旧版移除 · ' : `${task.archived ? '已归档 · ' : ''}${task.done ? '已搞定 · ' : ''}`}${PATHS[task.path]} · ${isFormalTask(task) ? `${task.runs.length} 次执行` : task.activeRunId ? '正在确认提交' : '尚未正式提交'}`, target:{taskId:task.id},
-  })).sort((a,b) => b.updatedAt - a.updatedAt);
 }
 
 export function searchTasks(index, query, includeArchived = false) {

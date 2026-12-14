@@ -1,6 +1,6 @@
 import { BookOpen, Bot, ExternalLink, GraduationCap, History, LayoutTemplate, Mail, MessageSquare } from 'lucide-react';
 import { appPath } from '../appPaths.js';
-import { RESOURCE_ENTRIES } from './workspaceSearch.js';
+import { RESOURCE_ENTRIES } from './workspaceSearchBase.js';
 
 const RESOURCE_ICONS = {
   templates: LayoutTemplate,

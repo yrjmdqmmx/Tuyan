@@ -24,6 +24,43 @@ const constants_1 = require("./constants");
 const job_assets_1 = require("./job-assets");
 const reference_mode_1 = require("./reference-mode");
 const media_1 = require("./media");
+// Keep only the display index in the mini package. Its names are checked
+// against the shared constants in tests; no rule archives enter setData.
+const journalNames = {
+    'nature': 'Nature',
+    'plos-one': 'PLOS ONE',
+    'frontiers-ai': 'Frontiers in Artificial Intelligence',
+    'advanced-materials-interfaces': 'Advanced Materials Interfaces',
+    'acs-omega': 'ACS Omega',
+    'ieee-access': 'IEEE Access',
+    'cell-reports': 'Cell Reports',
+    'scientific-reports': 'Scientific Reports',
+    'jingjixuejia': '经济学家',
+    'caijing-luncong': '财经论丛',
+    'shanxi-finance-economics': '山西财经大学学报',
+    'social-sciences-in-china': '中国社会科学',
+    'sage-open': 'Sage Open',
+    'hssc': 'Humanities and Social Sciences Communications',
+    'population-research': '人口研究',
+    'acta-psychologica-sinica': '心理学报',
+    'advances-psychological-science': '心理科学进展',
+    'library-information-service': '图书情报工作',
+};
+function journalDisplayName(job) {
+    const explicit = job.journalSelection !== undefined || job.journalProfile !== undefined;
+    const source = explicit ? job : job.generationContext || {};
+    const profile = source.journalProfile;
+    const selection = source.journalSelection || (profile === null || profile === void 0 ? void 0 : profile.selection);
+    const savedName = (profile === null || profile === void 0 ? void 0 : profile.name) || (selection === null || selection === void 0 ? void 0 : selection.name);
+    if (typeof savedName === 'string' && savedName.trim())
+        return savedName.trim().slice(0, 160);
+    const id = (selection === null || selection === void 0 ? void 0 : selection.journalId) || (profile === null || profile === void 0 ? void 0 : profile.id);
+    if (typeof id === 'string' && id) {
+        return Object.prototype.hasOwnProperty.call(journalNames, id) ? journalNames[id] : id.slice(0, 160);
+    }
+    // Local job summaries are normalized again on later reads.
+    return !explicit && typeof job.journal_name === 'string' ? job.journal_name.slice(0, 160) : '';
+}
 function normalizeJob(input) {
     var _a, _b;
     const job = (input || {});
@@ -60,6 +97,7 @@ function normalizeJob(input) {
         refine_mode_text: (job.refine_mode || job.refineMode) === 'direct-edit' ? '直接编辑' : (job.refine_mode || job.refineMode) === 'analyze-redraw' ? '分析后重绘' : '',
         provider_regions_text: String(job.provider_regions_text || (((_a = job.providerRegions) === null || _a === void 0 ? void 0 : _a.minimax) ? `稀宇科技 · ${job.providerRegions.minimax === 'cn' ? '国内' : '国际'}` : '')),
         id: jobId,
+        journal_name: journalDisplayName(job),
         recovery: job.recovery || null,
         providerCalls: job.providerCalls || [],
         ...(((_b = job.thinkingConfig) === null || _b === void 0 ? void 0 : _b.version) === 1 ? { thinkingConfig: job.thinkingConfig, thinkingSnapshot: job.thinkingSnapshot } : {}),

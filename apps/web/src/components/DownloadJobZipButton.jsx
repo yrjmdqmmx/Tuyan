@@ -1,69 +1,74 @@
-import {journalFigureExportRequest} from '@paperbanana/api';
 import { useState } from 'react';
 import { Archive } from 'lucide-react';
+import { journalFigureExportRequest } from '../../../../packages/api/src/jobs.js';
 import { collectJobImages, prepareJobArchive } from '../lib/jobArchive';
+import { importWithRetry } from '../lib/chunkRecovery.js';
 import { resolveImageUrl } from '../utils';
-import './journal-rules.css';
 import './jobRecords.css';
+
+export async function prepareJournalArchive(job, apiBase, onProgress, request = journalFigureExportRequest) {
+  const { default: Zip } = await importWithRetry(() => import('jszip'));
+  const zip = new Zip(), results = job.result_images || [];
+  let hasIssues = false;
+  for (const [index, image] of results.entries()) {
+    const candidateId = image.candidate_id ?? index;
+    let result;
+    try {
+      result = await request(apiBase, { jobId: job.id, candidateId, format: 'original', download: true });
+      if (!result?.file?.base64 || !result.report) throw Error('Incomplete inspection');
+    } catch {
+      // Never mix unchecked files or a partial result into a checked archive.
+      throw Error(`候选图 ${Number(candidateId) + 1} 检查或下载失败，未生成压缩包。请重试。`);
+    }
+    const { file, report } = result;
+    hasIssues ||= report.checks?.some(c => c.status === 'unmet' || c.status === 'pending') || report.policy?.some(c => c.blocking);
+    const name = zip.file(file.filename) ? `${index + 1}-${file.filename}` : file.filename;
+    zip.file(name, file.base64, { base64: true });
+    zip.file(name + '.check.json', JSON.stringify(report, null, 2));
+    onProgress(index + 1, results.length);
+  }
+  zip.file('journal-rules.json', JSON.stringify(job.journalProfile, null, 2));
+  zip.file('README.txt', '仅包含最终结果和逐文件检查报告。请核对未满足项、待确认项、人工核对项及 AI 使用政策。');
+  return { blob: await zip.generateAsync({ type: 'blob' }), hasIssues };
+}
 
 export default function DownloadJobZipButton({ job, apiBase }) {
   const [isPreparing, setIsPreparing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
-  const images = collectJobImages(job);
-
+  const count = job.journalProfile ? job.result_images?.length : collectJobImages(job).length;
+  const progress = (done, total) => setStatusMessage(done === total ? '正在生成压缩包…' : `${done} / ${total} 张`);
   async function downloadZip() {
-    if (!images.length || isPreparing) return;
-    setIsPreparing(true);
-    setStatusMessage('');
+    if (!count || isPreparing) return;
+    setIsPreparing(true); progress(0, count);
     try {
-      if(job.journalProfile){
-        const {default:Zip}=await import('jszip');const zip=new Zip();
-        for(const image of job.result_images||[]){
-          const result=await journalFigureExportRequest(apiBase,{jobId:job.id,candidateId:image.candidate_id,format:'original',download:true});
-          zip.file(result.file.filename,result.file.base64,{base64:true});
-          zip.file(result.file.filename+'.check.json',JSON.stringify(result.report,null,2));
-        }
-        zip.file('journal-rules.json',JSON.stringify(job.journalProfile,null,2));
-        zip.file('README.txt','仅打包最终结果及逐文件检查；过程图与参考图不在此期刊导出包内。请阅读未满足、待确认、无法检查和 AI 政策事项；本检查不保证投稿合规。');
-        triggerDownload(URL.createObjectURL(await zip.generateAsync({type:'blob'})),`tuyan-${job.id}-journal-checked.zip`);
-        setStatusMessage('已打包最终结果与逐文件检查报告；存在未满足或待确认事项时仍需处理。');
+      if (job.journalProfile) {
+        const result = await prepareJournalArchive(job, apiBase, progress);
+        triggerDownload(URL.createObjectURL(result.blob), `tuyan-${job.id}-journal-checked.zip`);
+        setStatusMessage(`已打包 ${count} 张与检查报告${result.hasIssues ? '，请核对报告中的问题。' : '。'}`);
         return;
       }
-      const result = await prepareJobArchive(job, {
-        resolveUrl: (url) => resolveImageUrl(apiBase, url),
-      });
+      const result = await prepareJobArchive(job, { resolveUrl: url => resolveImageUrl(apiBase, url), onProgress: progress });
       triggerDownload(URL.createObjectURL(result.blob), `paperbanana-${job.id || 'job'}.zip`);
-      if (result.failures.length) {
-        setStatusMessage(`已打包 ${result.includedCount} 张，${result.failures.length} 张下载失败；详情见压缩包内说明。`);
-      } else {
-        setStatusMessage(`已打包 ${result.includedCount} 张图片。`);
-      }
+      const { failures, includedCount } = result;
+      setStatusMessage(failures.length ?
+        `已打包 ${includedCount} 张，${failures[0].filename}${failures.length > 1 ? ` 等 ${failures.length} 张` : ''}下载失败。` :
+        `已打包 ${includedCount} 张图片。`);
     } catch (error) {
-      setStatusMessage(`打包失败：${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      setIsPreparing(false);
-    }
+      setStatusMessage(`打包失败，${error instanceof Error ? error.message : '请重试。'}`);
+    } finally { setIsPreparing(false); }
   }
-
-  if (!images.length) return null;
-
-  return (
-    <div className="zip-download-control">
-      <button type="button" className="zip-download-button" onClick={downloadZip} disabled={isPreparing}>
-        <Archive size={16} />
-        {isPreparing ? '打包中' : job.journalProfile?'检查并打包结果':'下载全部'}
-      </button>
-      {statusMessage ? <small className="zip-download-status" aria-live="polite">{statusMessage}</small> : null}
-    </div>
-  );
+  if (!count) return null;
+  return <div className="zip-download-control">
+    <button type="button" className="zip-download-button" onClick={downloadZip} disabled={isPreparing}>
+      <Archive size={16}/>{isPreparing ? '打包中' : job.journalProfile ? '检查并打包结果' : '下载全部'}
+    </button>
+    {statusMessage && <small className="zip-download-status" role="status">{statusMessage}</small>}
+  </div>;
 }
 
 function triggerDownload(url, filename) {
   const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+  link.href = url; link.download = filename;
+  document.body.appendChild(link); link.click(); link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

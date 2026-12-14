@@ -31,8 +31,8 @@
 - [x] Core / Gateway / MCP。`exportFigure` 及 `tuyan.export_figure` 可传 `journalSelection` 或 `journalId`。直接 PNG 输入导出 PNG / TIFF 可选 `preserveNativePixels`，保留原像素尺寸并按排版宽度写密度。位图输出附 `pixelFacts`，重采样写入 `degradations`。选刊时 PNG / TIFF / SVG 返回最终字节的 `journalReport`。旧 `journalFigureExport` 沿用 40 MiB 检查上限、任务快照与原响应，共享图库映射和读后删除复核。
 - [x] Core / Plot Worker。图件 `figureData.options` 可传 `fontFamily`、`minFontPt`、`minLineWidthPt`，显式设置优先，字体再取 `projectFontFamily`，其余按期刊补齐。Worker 新增白名单 `font_family`、`min_font_pt`（4–36）和 `min_line_width_pt`（0.1–10），分辨率支持 100–1200 dpi，仍限制边长 8192 px、总像素 2400 万。Arial / Helvetica / Times New Roman 使用 Liberation 替代，保留中文回退。
 - [x] Workspace / Knowledge。任务可保存顶级 `journalSelection`，显式 `null` 表示清除。兼容旧草稿分模式选择，三方合并按整份选择处理，不改已执行输入。项目宽度 10–1000 mm，十种色板共用标准 ID，`okabe-ito` 读作 `okabe_ito`。知识包选择 Schema 补齐 `contentSource` 与 `figureTypeId`，已重建离线快照、引擎指纹及运行时。
-- [ ] Web（Batch 3）。接入轻量常量与动态栏宽、来源提示、预检阈值、项目字体、统一色板和原像素导出报告。此批仅调整别名、名称轻量读取及工作区兼容，不改变工具界面。
-- [ ] 小程序（Batch 3）。按需接入新版选择与可选响应字段，保留旧快照。独立发布仍暂停。
+- [x] Web（Batch 3）。任务级期刊选择兼容旧草稿，精修原图按来源确认性质。任务继承项目默认值，提交传递 `projectFontFamily`。统一版面宽度与色板，预检按冻结版本检查，试检设置可带入导出，画布修复后原地复检。PNG 原图导出 PNG / TIFF 可保留原像素并下载检查报告。
+- [x] 小程序（Batch 3）。记录与详情只读展示期刊名，优先使用历史档案名称，按选择 ID 回退。仅缓存名称，完整检查与导出保留在 Web。独立发布仍暂停。
 
 ## 2026-12-14 · 期刊图件导出、渲染与预检（本地实现）
 

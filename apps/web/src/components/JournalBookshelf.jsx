@@ -1,147 +1,278 @@
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
+import { media } from '../../../../packages/design-tokens/src/index.ts';
+import { JOURNALS } from '@paperbanana/api/journal-rules';
+import { normalize } from '../lib/normalizeSearch.js';
 import ControlField from './ControlField.jsx';
-import MenuSelect from './MenuSelect.jsx';
-import {forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState} from 'react';
-import {ArrowLeft,Check,ChevronDown,Search,X} from 'lucide-react';
 import books from '../data/journal-books.json';
-import {JOURNALS,JOURNAL_STATUS} from '../../../../packages/api/src/journal-rules.js';
 import './journal-bookshelf.css';
 
-export const JOURNAL_CATEGORIES=['综合科学','人工智能与工程','材料与化学','生命科学','经济与管理','人文与社会科学'];
-const tags=['心理学','人口学','图书情报','金融','经济学','人工智能','医学','材料科学'];
-export function filterJournalBooks(query='',category='',tag='') {
-  const words=query.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return JOURNALS.filter(j=>{
-    const b=books[j.id];
-    const haystack=[j.name,j.publisher,...(j.subjects||[]),b?.category,...(b?.tags||[]),...(b?.aliases||[])].join(' ').normalize('NFKC').toLowerCase();
-    return (!category||b?.category===category)&&(!tag||b?.tags.includes(tag))&&words.every(w=>haystack.includes(w));
-  }).sort((a,b)=>JOURNAL_CATEGORIES.indexOf(books[a.id]?.category)-JOURNAL_CATEGORIES.indexOf(books[b.id]?.category));
+export const JOURNAL_CATEGORIES = [...new Set(JOURNALS.map(j => books[j.id]?.category).filter(Boolean))];
+const index = JOURNALS.map(journal => {
+  const meta = books[journal.id];
+  const terms = [journal.name, journal.publisher, ...(journal.subjects || []), meta?.category, ...(meta?.tags || []), ...(meta?.aliases || [])];
+  return { journal, meta, terms: terms.map(normalize) };
+}).sort((a,b) => JOURNAL_CATEGORIES.indexOf(a.meta?.category) - JOURNAL_CATEGORIES.indexOf(b.meta?.category));
+
+export function filterJournalBooks(query = '', category = '', tag = '') {
+  const words = query.normalize('NFKC').split(/\s+/).map(normalize).filter(Boolean);
+  return index.filter(({meta, terms}) => (!category || meta?.category === category) && (!tag || meta?.tags.includes(tag))
+    && words.every(word => terms.some(term => term.includes(word)))).map(item => item.journal);
 }
 
-export function JournalCover({id,name,generic=false}) {
-  const cover=books[id]?.cover;
-  const [failed,setFailed]=useState(false);
-  const src=cover?.src&&`${import.meta.env?.BASE_URL||'/'}${cover.src.slice(1)}`;
-  return <span className={`journal-book-cover ${generic?'is-generic':''} ${!src||failed?'is-placeholder':''}`}>
-    {src&&!failed?<img src={src} alt={`${name} 展示图`} width={cover.width} height={cover.height} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<span className="journal-cover-lettering"><strong>{name}</strong>{!generic&&<small>{failed?'封面暂未载入':'刊名占位'}</small>}</span>}
+export function JournalCover({ id, name, generic = false, eager = false }) {
+  const cover = books[id]?.cover;
+  const [failed, setFailed] = useState(false);
+  const src = cover?.src && `${import.meta.env?.BASE_URL || '/'}${cover.src.slice(1)}`;
+  return <span className={`journal-book-cover${generic ? ' is-generic' : ''}${!src || failed ? ' is-placeholder' : ''}`}
+    style={{ '--cover-ratio': cover?.width / cover?.height || .72 }}>
+    {src && !failed ? <img src={src} alt={`${name} 展示图`} width={cover.width} height={cover.height}
+      loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)}/>
+      : <span className="journal-cover-lettering">
+          {generic && <BookOpen size={25} strokeWidth={1.4} aria-hidden="true"/>}
+          {!generic && <strong>{name}</strong>}{failed && <small>封面暂未载入</small>}
+        </span>}
   </span>;
 }
 
-// The shelf stays mounted and inert while reading: filters, scroll and origin geometry survive.
-// There is only one flight layer; a new transition cancels its predecessor before starting.
-const JournalBookshelf=forwardRef(function JournalBookshelf({value,onBrowse,onNone,onDismiss,header,children,footer},ref) {
-  const [query,setQuery]=useState(''),[category,setCategory]=useState(''),[tag,setTag]=useState('');
-  const [active,setActive]=useState(null),[flight,setFlight]=useState(null),[phase,setPhase]=useState('shelf');
-  const bodyRef=useRef(null),readerRef=useRef(null),pagesRef=useRef(null),shelfScrollRef=useRef(null),headingRef=useRef(null),originRef=useRef(null),flightRef=useRef(null);
-  const animations=useRef([]),serial=useRef(0),afterClose=useRef(null),returnFocus=useRef(false);
-  const activeJournal=JOURNALS.find(j=>j.id===active),meta=books[active];
-  const matches=filterJournalBooks(query,category,tag);
-  const cancelAnimations=()=>{serial.current++;animations.current.forEach(a=>a.cancel());animations.current=[];};
-  useEffect(()=>()=>{cancelAnimations();},[]);
-  useEffect(()=>{if(shelfScrollRef.current)shelfScrollRef.current.scrollTop=0;},[query,category,tag]);
-  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!window.Element.prototype.animate;
-  const rectOf=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
-  const browse=(journal,event)=>{
-    if(phase!=='shelf')return;
-    originRef.current=event.currentTarget;
-    onBrowse(journal.id);
-    setActive(journal.id);
-    if(reduced()){setPhase('open');return;}
-    const from=rectOf(event.currentTarget.querySelector('.journal-book-cover'));
-    setPhase('opening');setFlight({origin:from,direction:'open'});
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !window.Element.prototype.animate;
+const styleOf = (el, key, otherwise) => el ? getComputedStyle(el)[key] || otherwise : otherwise;
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const spread = 'translate3d(0,0,0) scale(1)';
+const fullPaper = 'inset(0% 0% 0% 0% round 14px)';
+const folded = 'rotateY(0deg)', unfolded = 'rotateY(-180deg)';
+
+// Keep one moving leaf. The reader and its typography never inherit its
+// transforms. On an interrupted turn, sample all visible layers before cancel.
+function frame(reader, flight, pages) {
+  return {
+    position: styleOf(flight, 'transform', spread),
+    leaf: styleOf(flight?.querySelector('.journal-flight-leaf'), 'transform', unfolded),
+    shine: styleOf(flight?.querySelector('.journal-flight-shine'), 'opacity', '0'),
+    cover: styleOf(flight, 'opacity', '0'),
+    clip: styleOf(reader.querySelector('.journal-paper'), 'clipPath', fullPaper),
+    paper: styleOf(reader.querySelector('.journal-paper'), 'opacity', '1'),
+    shadow: styleOf(reader, 'boxShadow', 'none'),
+    text: styleOf(pages, 'opacity', '1'),
   };
-  const back=(done)=>{
-    if(done)afterClose.current=done;
-    if(!active){afterClose.current?.();afterClose.current=null;return;}
-    if(phase==='closing')return;
-    const origin=originRef.current?.querySelector('.journal-book-cover');
-    const end=()=>{setActive(null);setFlight(null);setPhase('shelf');if(afterClose.current){const cb=afterClose.current;afterClose.current=null;cb();}else returnFocus.current=true;};
-    if(reduced()||!origin){cancelAnimations();end();return;}
-    // Capture the rendered frame before cancelling: Escape/close during opening
-    // reverses from what the user sees, not from a newly measured bounding box.
-    const readerStyle=getComputedStyle(readerRef.current),pageStyle=getComputedStyle(pagesRef.current);
-    const leaf=flightRef.current?.querySelector('.journal-flight-leaf');
-    const leafStyle=leaf?getComputedStyle(leaf):null;
-    const current={transform:readerStyle.transform,pagesOpacity:pageStyle.opacity,face:leafStyle?.transform||'rotateY(-180deg)',faceOpacity:flightRef.current?getComputedStyle(flightRef.current).opacity:'0'};
-    cancelAnimations();setPhase('closing');setFlight({origin:rectOf(origin),direction:'close',current});
-  };
-  useImperativeHandle(ref,()=>({dismiss:back,backToShelf:()=>{if(!active)return false;back();return true;}}));
-  useLayoutEffect(()=>{
-    if(!flight||!flightRef.current||!readerRef.current)return;
-    const token=++serial.current,{origin,direction,current}=flight;
-    const body=bodyRef.current.getBoundingClientRect(),narrow=getComputedStyle(pagesRef.current).display==='block';
-    const pageWidth=body.width/(narrow?1:2),sx=origin.width/pageWidth,sy=origin.height/body.height;
-    const closed=`translate3d(${origin.x-body.x-(narrow?0:pageWidth*sx)}px,${origin.y-body.y}px,0) scale(${sx},${sy})`;
-    const open='translate3d(0,0,0) scale(1,1)',opening=direction==='open';
-    const duration=opening?680:460,options={duration,easing:'cubic-bezier(.22,.72,.18,1)',fill:'both'};
-    // Move the actual spread using transforms; its pages and hinged cover reveal
-    // together. No per-frame width/height layout or late swap to a second book.
-    const motion=readerRef.current.animate(opening?[{transform:closed},{transform:open,offset:.78},{transform:open}]:[{transform:current.transform},{transform:current.transform,offset:.12},{transform:closed}],options);
-    const face=flightRef.current.querySelector('.journal-flight-leaf').animate(opening?[
-      {transform:'rotateY(0deg)'},{transform:'rotateY(-12deg)',offset:.22},
-      {transform:'rotateY(-176deg)',offset:.86},{transform:'rotateY(-180deg)'},
-    ]:[{transform:current.face},{transform:current.face,offset:.12},{transform:'rotateY(0deg)',offset:.65},{transform:'rotateY(0deg)'}],{...options,easing:'cubic-bezier(.4,0,.2,1)'});
-    // Opacity belongs outside the 3D leaf: fading the leaf itself flattens its
-    // faces and exposes a mirrored cover instead of the paper verso.
-    const cover=flightRef.current.animate(opening?[{opacity:1},{opacity:1,offset:.64},{opacity:0}]:[{opacity:current.faceOpacity},{opacity:1,offset:.12},{opacity:1}],options);
-    const pages=pagesRef.current.animate(opening?[{opacity:0},{opacity:0,offset:.16},{opacity:1,offset:.64},{opacity:1}]:[{opacity:current.pagesOpacity},{opacity:0,offset:.66},{opacity:0}],options);
-    animations.current=[motion,face,cover,pages];
-    motion.onfinish=()=>{
-      if(token!==serial.current)return;
-      animations.current=[];setFlight(null);
-      if(direction==='open')setPhase('open');
-      else {setActive(null);setPhase('shelf');if(afterClose.current){const cb=afterClose.current;afterClose.current=null;cb();}else returnFocus.current=true;}
+}
+
+function turnBook({ body, shelf, book, reader, pages, flight, opening, current }) {
+  const box = body.getBoundingClientRect(), background = shelf.getBoundingClientRect();
+  const slot = book.querySelector('.journal-book-cover').getBoundingClientRect();
+  // Reverse the shelf's depth transform before computing the resting slot.
+  const depth = background.width / box.width || 1;
+  const width = slot.width / depth, height = slot.height / depth;
+  const narrow = window.matchMedia?.(media.compact).matches;
+  const hinge = narrow ? box.width / 2 : pages.querySelector('.journal-introduction').getBoundingClientRect().width;
+  const ratio = Math.max(.01, width / height || .72);
+  const leafWidth = Math.max(1, Math.min(hinge, box.width - hinge, box.height * ratio));
+  const leafHeight = leafWidth / ratio, top = (box.height - leafHeight) / 2;
+  Object.assign(flight.style, { left: `${hinge}px`, top: `${top}px`, width: `${leafWidth}px`, height: `${leafHeight}px` });
+  const x = (slot.left - background.left) / depth - hinge, y = (slot.top - background.top) / depth - top;
+  const resting = `translate3d(${x}px,${y}px,0) scale(${width / leafWidth})`;
+  // The first visible paper is the right-hand page, exactly behind the cover.
+  // Wait for the cover to reach the hinge. Let the spread grow only as the
+  // back of the moving leaf comes into view.
+  const closedPaper = `inset(${top}px ${box.width - hinge - leafWidth}px ${top}px ${hinge}px round 5px)`;
+  const options = { duration: opening ? 400 : 320, easing: EASE, fill: 'both' };
+  const shadow = '0 14px 36px rgb(54 47 32 / 15%)';
+  const motion = reader.animate(opening ? [{ boxShadow: 'none' }, { boxShadow: shadow }] :
+    [{ boxShadow: current.shadow }, { boxShadow: 'none' }], options);
+  const move = flight.animate(opening ? [{ transform: resting }, { transform: spread }] :
+    [{ transform: current.position }, { transform: resting }], { ...options, delay: opening ? 0 : 174, duration: opening ? 144 : 146 });
+  const leaf = flight.querySelector('.journal-flight-leaf').animate(opening ? [
+    { transform: folded }, { transform: 'rotateY(-16deg)', offset: .32 }, { transform: unfolded },
+  ] : [{ transform: current.leaf }, { transform: folded }], { ...options, delay: opening ? 104 : 0, duration: opening ? 216 : 178 });
+  const light = flight.querySelector('.journal-flight-shine').animate([
+    { opacity: opening ? 0 : current.shine }, { opacity: .65, offset: .62 }, { opacity: 0 },
+  ], { ...options, delay: opening ? 104 : 0, duration: opening ? 216 : 178 });
+  const cover = flight.animate(opening ? [{ opacity: 1 }, { opacity: 0 }] :
+    [{ opacity: current.cover }, { opacity: 1 }], { ...options, delay: opening ? 315 : 0, duration: opening ? 85 : 52 });
+  const paper = reader.querySelector('.journal-paper').animate(opening ? [
+    { clipPath: closedPaper, opacity: 0 }, { clipPath: closedPaper, opacity: 1, offset: .16 },
+    { clipPath: fullPaper, opacity: 1 },
+  ] : [
+    { clipPath: current.clip, opacity: current.paper }, { clipPath: closedPaper, opacity: current.paper, offset: .9 },
+    { clipPath: closedPaper, opacity: 0 },
+  ], { ...options, duration: opening ? 184 : 143, delay: opening ? 130 : 32 });
+  const text = pages.animate(opening ? [{ opacity: 0 }, { opacity: 1 }] :
+    [{ opacity: current.text }, { opacity: 0 }], { ...options, delay: opening ? 320 : 0, duration: opening ? 80 : 56 });
+  return [motion, move, leaf, light, cover, paper, text];
+}
+
+function JournalLinks({ meta }) {
+  return <div className="journal-profile-links">{[
+    [meta?.homepageUrl, '期刊官网'], [meta?.submissionUrl, '官方投稿入口'],
+  ].map(([url, name]) => url && <a key={name} href={url} aria-label={`${name} ↗`} target="_blank" rel="noreferrer">
+    {name}<ExternalLink size={12} aria-hidden="true"/>
+  </a>)}</div>;
+}
+
+const JournalBookshelf = forwardRef(function JournalBookshelf({ value, onBrowse, onNone, onDismiss, header, children, footer }, ref) {
+  const [query, setQuery] = useState(''), [category, setCategory] = useState(''), [clearing, setClearing] = useState(false);
+  const [active, setActive] = useState(null), [flight, setFlight] = useState(null), [phase, setPhase] = useState('shelf');
+  const body = useRef(null), shelf = useRef(null), reader = useRef(null), pages = useRef(null), scroll = useRef(null);
+  const heading = useRef(null), origin = useRef(null), leaf = useRef(null), detail = useRef(null), generic = useRef(null);
+  const serial = useRef(0), animations = useRef([]), afterClose = useRef(null), restore = useRef(false);
+  const found = filterJournalBooks(query);
+  const matches = found.filter(j => !category || books[j.id]?.category === category)
+    .sort((a, b) => Number(b.id === value?.journalId) - Number(a.id === value?.journalId));
+  const activeIndex = matches.findIndex(j => j.id === active), journal = matches[activeIndex], meta = books[active];
+  function cancel() {
+    ++serial.current;
+    animations.current.forEach(animation => animation.cancel());
+    animations.current = [];
+  }
+  function browse(next, button) {
+    if (phase !== 'shelf') return;
+    origin.current = button;
+    button.blur();
+    onBrowse(next.id); setActive(next.id); setClearing(false);
+    if (reducedMotion()) setPhase('open');
+    else { setPhase('opening'); setFlight({ opening: true }); }
+  }
+  function switchBook(by) {
+    if (phase !== 'open' || matches.length < 2) return;
+    const next = matches[(activeIndex + by + matches.length) % matches.length];
+    const button = scroll.current.querySelector(`[data-journal="${next.id}"]`);
+    if (!button) return;
+    origin.current = button;
+    button.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+    onBrowse(next.id); setActive(next.id);
+  }
+  function finishClose() {
+    setActive(null); setFlight(null); setPhase('shelf');
+    const done = afterClose.current; afterClose.current = null;
+    if (done) done();
+    else restore.current = true;
+  }
+  function back(done) {
+    if (done) afterClose.current = done;
+    if (!active) { finishClose(); return; }
+    if (phase === 'closing') return;
+    if (reducedMotion() || !origin.current?.isConnected) { cancel(); finishClose(); return; }
+    const current = frame(reader.current, leaf.current, pages.current);
+    cancel(); setPhase('closing'); setFlight({ opening: false, current });
+  }
+  useImperativeHandle(ref, () => ({ dismiss: back, backToShelf: () => {
+    if (clearing) { setClearing(false); generic.current?.focus(); return true; }
+    if (!active) return false;
+    back(); return true;
+  } }));
+  useLayoutEffect(() => {
+    if (!flight || !leaf.current) return;
+    const token = ++serial.current;
+    const running = turnBook({ body: body.current, shelf: shelf.current, book: origin.current,
+      reader: reader.current, pages: pages.current, flight: leaf.current, ...flight });
+    animations.current = running;
+    running[0].onfinish = () => {
+      if (token !== serial.current) return;
+      if (flight.opening) { setFlight(null); setPhase('open'); }
+      else finishClose();
     };
-    return ()=>{motion.cancel();face.cancel();cover.cancel();pages.cancel();};
-  },[flight]);
-  useLayoutEffect(()=>{
-    if(phase==='shelf'&&returnFocus.current){
-      // The shelf must have lost inert before restoring focus after a WAAPI callback.
-      returnFocus.current=false;originRef.current?.focus({preventScroll:true});
+    return cancel;
+  }, [flight]);
+  useLayoutEffect(() => {
+    if (phase === 'shelf' && restore.current) {
+      restore.current = false;
+      origin.current?.focus({ preventScroll: true });
     }
-  },[phase]);
-  useEffect(()=>{if(phase==='open')headingRef.current?.focus({preventScroll:true});},[phase]);
-  const reset=()=>{setQuery('');setCategory('');setTag('');};
-  return <div ref={bodyRef} className={`journal-library phase-${phase}`}>
-    <div className="journal-shelf-view" inert={active?true:undefined} aria-hidden={active?true:undefined}>
-      {header}
+    if (phase === 'open') {
+      detail.current.scrollTop = 0;
+      pages.current.scrollTop = 0;
+      heading.current.focus({ preventScroll: true });
+    }
+  }, [phase, active]);
+  useEffect(() => { scroll.current.scrollTop = 0; }, [query, category]);
+
+  const none = <button type="button" ref={generic} key="generic" className="journal-book journal-generic"
+    aria-current={!value || undefined} aria-label={`不指定期刊${!value ? ' · 已选择' : ''}`} onClick={() => value ? setClearing(true) : onNone()}>
+    <span className="journal-cover-space"><JournalCover generic name="不指定期刊"/></span>
+    <span className="journal-book-caption">不指定期刊</span>
+  </button>;
+  const cards = matches.map(j => {
+    const selected = value?.journalId === j.id;
+    return <button type="button" className="journal-book" key={j.id} data-journal={j.id}
+      data-reading={active === j.id || undefined} aria-current={selected || undefined}
+      aria-label={[j.name, selected && '已选择', j.status === 'pending' && '待核实'].filter(Boolean).join(' · ')} onClick={e => browse(j, e.currentTarget)}>
+      <span className="journal-cover-space">
+        <JournalCover id={j.id} name={j.name}/>
+        {selected && <span className="journal-selected"><Check size={13} aria-hidden="true"/>已选择</span>}
+        {!selected && j.status === 'pending' && <span className="journal-pending">待核实</span>}
+      </span>
+      <span className="journal-book-caption">{j.name}</span>
+    </button>;
+  });
+  cards.splice(value && matches[0]?.id === value.journalId ? 1 : 0, 0, none);
+  return <div ref={body} className={`journal-library phase-${phase}`}>
+    <div className="journal-shelf-view" ref={shelf} inert={active ? true : undefined} aria-hidden={active ? true : undefined}>
       <div className="journal-shelf-tools">
-        <ControlField className="journal-search" label={<Search size={17}/>}><input data-autofocus type="search" aria-label="搜索期刊" placeholder="搜索刊名、简称或出版社" value={query} onChange={e=>setQuery(e.target.value)}/></ControlField>
-        <ControlField className="journal-category-filter" label={<span>学科</span>}><MenuSelect aria-label="学科筛选" value={category} onChange={e=>setCategory(e.target.value)}><option value="">全部学科</option>{JOURNAL_CATEGORIES.map(c=><option key={c}>{c}</option>)}</MenuSelect></ControlField>
+        {header}
+        <ControlField className="journal-search" label={<Search size={17} aria-hidden="true"/>}>
+          <input data-autofocus={!active || undefined} type="search" aria-label="搜索期刊" placeholder="搜索刊名、简称或出版社" value={query}
+            onChange={e => { setQuery(e.target.value); setClearing(false); }}/>
+        </ControlField>
+        {onDismiss && <button type="button" className="journal-close" aria-label="关闭期刊规则" onClick={onDismiss}><X size={19}/></button>}
       </div>
-      <div className="journal-tag-filters" aria-label="细分学科"><button type="button" aria-pressed={!tag} onClick={()=>setTag('')}>全部</button>{tags.map(t=><button type="button" key={t} aria-pressed={tag===t} onClick={()=>setTag(tag===t?'':t)}>{t}</button>)}</div>
-      <nav ref={shelfScrollRef} className="journal-shelves" aria-label="期刊列表">
-        <button type="button" className="journal-book" aria-pressed={!value} aria-label={`不指定期刊${!value?' · 已选择':''}`} onClick={onNone}>
-          <span className="journal-cover-space"><JournalCover generic name="不指定期刊"/></span><span className="journal-book-caption"><strong>不指定期刊</strong><small>{!value&&<Check size={12}/>}通用流程</small></span>
-        </button>
-        {matches.map(j=><button type="button" className="journal-book" key={j.id} data-reading={active===j.id?true:undefined} aria-pressed={value?.journalId===j.id} aria-label={`${j.name} · ${JOURNAL_STATUS[j.status]}${value?.journalId===j.id?' · 已选择':''}`} onClick={e=>browse(j,e)}>
-          <span className="journal-cover-space"><JournalCover id={j.id} name={j.name}/></span>
-          <span className="journal-book-caption"><strong>{j.name}</strong><small className={`journal-book-status ${j.status}`}>{value?.journalId===j.id&&<Check size={12}/>}<span>{JOURNAL_STATUS[j.status]}{value?.journalId===j.id?' · 已选择':''}</span></small><span className="journal-book-subject">{books[j.id]?.category}</span></span>
+      <div className="journal-tag-filters" role="group" aria-label="学科筛选">
+        {['', ...JOURNAL_CATEGORIES].map(c => <button type="button" key={c} aria-pressed={category === c}
+          onClick={() => { setCategory(c === category ? '' : c); setClearing(false); }}>{c || '全部'}
+          <span>{c ? found.filter(j => books[j.id]?.category === c).length : found.length}</span>
         </button>)}
-        {!matches.length&&<div className="journal-shelf-empty" role="status"><p>没有符合当前搜索与筛选条件的期刊。</p><button type="button" onClick={reset}>重置搜索与筛选</button></div>}
+      </div>
+      {clearing && <div className="journal-clear" role="group" aria-label="清除期刊设置">
+        <span>清除当前期刊及其投稿设置？</span>
+        <button type="button" autoFocus onClick={() => { setClearing(false); generic.current.focus(); }}>取消</button>
+        <button type="button" onClick={onNone}>确认清除</button>
+      </div>}
+      <nav ref={scroll} className="journal-shelves" aria-label="期刊列表">
+        <div className="journal-shelf-grid">{cards}
+          {!matches.length && <div className="journal-shelf-empty" role="status"><p>没有符合条件的期刊</p>
+            <button type="button" onClick={() => { setQuery(''); setCategory(''); }}>重置搜索与筛选</button></div>}
+        </div>
       </nav>
     </div>
-    {activeJournal&&<section ref={readerRef} className="journal-reader" aria-label={`${activeJournal.name} 详情`}>
-      <div ref={pagesRef} className="journal-reading-pages" inert={phase==='open'?undefined:true}>
+    {journal && <section ref={reader} className="journal-reader" aria-label={`${journal.name} 详情`}>
+      <div className="journal-paper" aria-hidden="true"/>
+      <div ref={pages} className="journal-reading-pages" inert={phase === 'open' ? undefined : true}>
+        <div className="journal-reader-nav">
+          <button type="button" className="journal-back" onClick={() => back()}><ArrowLeft size={16}/>返回书架</button>
+        </div>
         <div className="journal-introduction">
-          <button type="button" className="journal-back" onClick={()=>back()}><ArrowLeft size={16}/>返回书架</button>
           <div className="journal-introduction-copy">
-          <div className="journal-reader-cover"><JournalCover key={active} id={active} name={activeJournal.name}/></div>
-          <h3 ref={headingRef} tabIndex={-1}>{activeJournal.name}</h3>
-          <p className="journal-publisher">{activeJournal.publisher}</p>
-          <p className="journal-subjects">{meta?.tags.join(' · ')}</p>
-          <p className="journal-description">{meta?.description||'期刊介绍待补充。'}</p>
-          <a className="journal-about-link" href={meta?.descriptionSource} target="_blank" rel="noreferrer">期刊官方介绍 ↗</a>
-          {meta?.homepageUrl&&<a className="journal-about-link" href={meta.homepageUrl} target="_blank" rel="noreferrer">期刊官网 ↗</a>}
-          {meta?.submissionUrl&&<a className="journal-about-link" href={meta.submissionUrl} target="_blank" rel="noreferrer">官方投稿入口 ↗</a>}
+            <div className="journal-reader-cover"><JournalCover eager key={active} id={active} name={journal.name}/></div>
+            <div className="journal-identity">
+              <h3 ref={heading} tabIndex={-1} data-autofocus>{journal.name}</h3>
+              <p className="journal-publisher">{journal.publisher}</p>
+              <div className="journal-subjects">{meta?.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+            </div>
+            <div className="journal-profile-more">
+              <JournalLinks meta={meta}/>
+              <details className="journal-description"><summary>刊物简介</summary>
+                <p>{meta?.description} {meta?.descriptionSource && <a href={meta.descriptionSource} aria-label="期刊官方介绍 ↗" target="_blank" rel="noreferrer"><ExternalLink size={13}/></a>}</p>
+              </details>
+            </div>
+          </div>
+          <div className="journal-pagination">
+            <button type="button" disabled={matches.length < 2} onClick={() => switchBook(-1)}><ChevronLeft size={16}/>上一本</button>
+            <span>{activeIndex + 1} / {matches.length}</span>
+            <button type="button" disabled={matches.length < 2} onClick={() => switchBook(1)}>下一本<ChevronRight size={16}/></button>
           </div>
         </div>
         <div className="journal-rule-page">
-          <div className="journal-detail">{children}</div>
+          <div className="journal-detail" ref={detail} key={active}>{children}</div>
           <div className="journal-reader-actions">{footer}</div>
         </div>
       </div>
-      {onDismiss&&<button type="button" className="journal-reader-close" aria-label="关闭期刊规则" onClick={onDismiss}><X size={18}/></button>}
-      {flight&&<div className="journal-book-flight" ref={flightRef} aria-hidden="true"><div className="journal-flight-leaf"><JournalCover id={active} name={activeJournal.name}/><span className="journal-flight-verso"/></div></div>}
+      {onDismiss && <button type="button" className="journal-close journal-reader-close" aria-label="关闭期刊规则" onClick={onDismiss}><X size={19}/></button>}
+      {flight && <div className="journal-book-flight" ref={leaf} aria-hidden="true">
+        <div className="journal-flight-leaf">
+          <JournalCover eager id={active} name={journal.name}/>
+          <span className="journal-flight-verso"/>
+          <span className="journal-flight-shine"/>
+        </div>
+      </div>}
     </section>}
   </div>;
 });
