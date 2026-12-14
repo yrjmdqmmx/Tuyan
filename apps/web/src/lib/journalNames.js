@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 import { importWithRetry } from './chunkRecovery.js';
 
-// The composer summary only names the selected journal. The catalog (every
-// rule version) loads when a selection exists; until then the ID is shown.
+// The composer only needs the current names, never the archived rule sets.
 /** @type {Map<string, string> | null} */
 let names = null;
 /** @type {Promise<Map<string, string>> | null} */
 let pending = null;
 
 export function loadJournalNames() {
-  pending ||= importWithRetry(() => import('../../../../packages/api/src/journal-catalog-v11.js')).then(module => {
-    names = new Map();
-    for (const journal of module.JOURNALS) if (!names.has(journal.id)) names.set(journal.id, journal.name);
+  pending ||= importWithRetry(() => import('../../../../packages/api/src/journal-constants.js')).then(module => {
+    names = new Map(Object.entries(module.JOURNAL_NAMES));
     return names;
   }).catch(error => { pending = null; throw error; });
   return pending;

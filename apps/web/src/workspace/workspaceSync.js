@@ -1,6 +1,6 @@
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
 import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
-import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
+import { cleanWorkspace, withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
 import { newWorkspace, uid, taskHasContent, hasRequirements, normalizeProjects } from './workspaceState.js';
 import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
 import { readAccountResult } from './resultTransfer.js';
@@ -42,6 +42,7 @@ export const LOCAL_ONLY_FIELDS = Object.freeze(['vectorEngine', 'figureStyle', '
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions','projects'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
+  if(value.branches && value.runs)value=withTaskJournal(value);
   // Workspaces without paper projects keep their original fingerprint.
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
     LOCAL_ONLY_FIELDS.includes(key) || key==='projects'&&!value.projects?.length || key==='projectId'&&value.projectId==null ||
@@ -99,6 +100,7 @@ function mergeValue(base, local, remote, fields, path='') {
   if(same(local,base))return clone(remote);
   if(same(remote,base))return clone(local);
   const key=path.split('.').at(-1);
+  if(key==='journalSelection'){fields.add(path);return clone(remote);}
   if(['text','caption','avoid'].includes(key)&&[base,local,remote].every(v=>typeof v==='string')){const merged=mergeText(base,local,remote);if(merged!==null)return merged;}
   if(['updatedAt','revision'].includes(key)&&Number.isFinite(local)&&Number.isFinite(remote))return Math.max(local,remote)+(key==='revision'?1:0);
   if(key==='createdAt'&&Number.isFinite(local)&&Number.isFinite(remote))return Math.min(local,remote);
@@ -167,7 +169,8 @@ export function mergeWorkspaces(base, local, remote, makeId = conflictId) {
   const baseline=new Map((base?.tasks||[]).map(t=>[t.id,t])),ours=new Map(local.tasks.map(t=>[t.id,t])),theirs=new Map(remote.tasks.map(t=>[t.id,t]));
   const tasks=[],copies=[];let conflicts=0;
   for(const id of new Set([...ours.keys(),...theirs.keys()])) {
-    const before=baseline.get(id),task=ours.get(id),other=theirs.get(id),fields=new Set();
+    const before=withTaskJournal(baseline.get(id)),fields=new Set();
+    const task=withTaskJournal(ours.get(id),before),other=withTaskJournal(theirs.get(id),before);
     if(!task&&!before){tasks.push(clone(other));continue;}
     if(!other&&!before){tasks.push(clone(task));continue;}
     // Compare content without view cursors, URLs or local material availability.

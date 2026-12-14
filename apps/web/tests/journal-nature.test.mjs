@@ -19,7 +19,7 @@ test('Nature main journal is searchable and the existing reader shows official l
  assert.equal(screen.getByRole('link',{name:'官方投稿入口 ↗'}).getAttribute('href'),'https://mts-nature.nature.com/');
  assert.ok(Array.from(document.images).some(img=>img.getAttribute('src')===books.nature.cover.src));
  assert.ok(screen.getByText(books.nature.description));
- assert.ok(screen.getByText(/规则版本 2026-10-19.v11 · 核验 2026-10-19/));
+ assert.ok(screen.getByText(/规则版本 2026-12-14.v12 · 核验 2026-10-19/));
  changeControl(screen.getByLabelText('投稿阶段'),{target:{value:'production'}});
  assert.ok(screen.getByText(/正文图栏宽存在差异/));
  assert.ok(screen.getAllByText('来源冲突').length>0);
@@ -28,5 +28,5 @@ test('Nature main journal is searchable and the existing reader shows official l
  assert.ok(screen.getByText(/213×285 mm/));
  changeControl(screen.getByLabelText('图件用途'),{target:{value:'main'}});
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
- assert.equal(saved.journalId,'nature');assert.equal(saved.version,'2026-10-19.v11');assert.equal(saved.stage,'production');
+ assert.equal(saved.journalId,'nature');assert.equal(saved.version,'2026-12-14.v12');assert.equal(saved.stage,'production');
 });

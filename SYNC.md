@@ -23,6 +23,17 @@
 
 ## 条目（最新在上）
 
+## 2026-12-14 · 期刊规则 v12 与图件处理契约（Batch 2，本地实现）
+
+- [x] Shared。新选择使用 `2026-12-14.v12`，沿用各条来源与核验日期。v1–v11 按保存版本回放。归档通过 `policySchemaVersion` 选择 AI 政策语义，规则可用 `excludeStages` 排除阶段。`model-v1` 和 `smart-v2` 共用准入。轻量入口为 `@paperbanana/api/journal-constants`、`/journal-specs` 和 `/publication-palettes`。
+- [x] Shared / Core。仅当前阶段适用规则参与准入。`resolveJournalSpecs(snapshot, format, {checkMode})` 按相同用途补出缺少的制作阶段视觉规格并标记 `productionTarget`，v12 提示中以 `targetSpecs` 提供排版参考。初投与修改稿不会因此新增生成阻断。
+- [x] Core / Gateway / MCP。预检支持 `checkMode: 'stage' | 'production-target'`（默认 `stage`），可返回 `resolvedSpecs`、每维度来源及检查项的 `advisoryInCurrentStage`。按期刊实际阈值检查字号、字体、线宽、分辨率和面板字母，保留手工判断项。制作目标检查保留原任务阶段与操作政策。
+- [x] Core / Gateway / MCP。`exportFigure` 及 `tuyan.export_figure` 可传 `journalSelection` 或 `journalId`。直接 PNG 输入导出 PNG / TIFF 可选 `preserveNativePixels`，保留原像素尺寸并按排版宽度写密度。位图输出附 `pixelFacts`，重采样写入 `degradations`。选刊时 PNG / TIFF / SVG 返回最终字节的 `journalReport`。旧 `journalFigureExport` 沿用 40 MiB 检查上限、任务快照与原响应，共享图库映射和读后删除复核。
+- [x] Core / Plot Worker。图件 `figureData.options` 可传 `fontFamily`、`minFontPt`、`minLineWidthPt`，显式设置优先，字体再取 `projectFontFamily`，其余按期刊补齐。Worker 新增白名单 `font_family`、`min_font_pt`（4–36）和 `min_line_width_pt`（0.1–10），分辨率支持 100–1200 dpi，仍限制边长 8192 px、总像素 2400 万。Arial / Helvetica / Times New Roman 使用 Liberation 替代，保留中文回退。
+- [x] Workspace / Knowledge。任务可保存顶级 `journalSelection`，显式 `null` 表示清除。兼容旧草稿分模式选择，三方合并按整份选择处理，不改已执行输入。项目宽度 10–1000 mm，十种色板共用标准 ID，`okabe-ito` 读作 `okabe_ito`。知识包选择 Schema 补齐 `contentSource` 与 `figureTypeId`，已重建离线快照、引擎指纹及运行时。
+- [ ] Web（Batch 3）。接入轻量常量与动态栏宽、来源提示、预检阈值、项目字体、统一色板和原像素导出报告。此批仅调整别名、名称轻量读取及工作区兼容，不改变工具界面。
+- [ ] 小程序（Batch 3）。按需接入新版选择与可选响应字段，保留旧快照。独立发布仍暂停。
+
 ## 2026-12-14 · 期刊图件导出、渲染与预检（本地实现）
 
 - [x] Core。SVG 和 PDF 默认等比适配并保留源图的 `preserveAspectRatio`。指定的宽高与源图画幅不同时，居中留边并写入 `degradations`。预检和内联检查共用两个并发槽，满载时在读取任务、图库或对象前返回 429。自动修复跳过锁定图层，白底须覆盖完整画布，面板字母按序列识别。

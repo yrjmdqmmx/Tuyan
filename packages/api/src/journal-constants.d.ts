@@ -1,0 +1,13 @@
+import type {JournalSelection, JournalRule} from './journal-rules.js';
+export const JOURNAL_VERSION_V12: '2026-12-14.v12';
+export const JOURNAL_VERSION: typeof JOURNAL_VERSION_V12;
+export const JOURNAL_STAGES: Readonly<Record<JournalSelection['stage'], string>>;
+export const JOURNAL_PURPOSES: Readonly<Record<JournalSelection['purpose'], string>>;
+export const JOURNAL_CONTENT: Readonly<Record<JournalSelection['contentType'], string>>;
+export const JOURNAL_LEVELS: Readonly<Record<JournalRule['requirement'], string>>;
+export const JOURNAL_STATUS: Readonly<Record<'supported'|'partial'|'pending', string>>;
+export const JOURNAL_NAMES: Readonly<Record<string,string>>;
+export const JOURNAL_SETTINGS_KEY: 'tuyan.journal-selection.v1';
+export function journalSelectionSummary(selection?:JournalSelection|null):string;
+export function loadJournalSelection(storage:{getItem(key:string):string|null}):JournalSelection|null;
+export function saveJournalSelection(storage:{setItem(key:string,value:string):void},value:JournalSelection|null):boolean;

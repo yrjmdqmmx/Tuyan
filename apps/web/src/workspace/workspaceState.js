@@ -15,7 +15,7 @@ export const hasRequirements = d => !!(d.text || d.caption || d.avoid || d.attac
 export const isFormalTask = t => t.runs.some(r => r.accepted || r.execution?.jobId || r.history)
   || Object.values(t.branches).some(b => b.groups.some(g => g.candidates.some(c => c.versions.length)));
 // A task placed in a paper project is kept, even before it has a draft.
-export const taskHasContent = t => !!t.projectId || isFormalTask(t) || !t.automaticTitle || t.runs.length > 0 || Object.values(t.branches).some(b => draftHasContent(b.draft) || Object.values(b.refinements).some(draftHasContent));
+export const taskHasContent = t => !!t.journalSelection || !!t.projectId || isFormalTask(t) || !t.automaticTitle || t.runs.length > 0 || Object.values(t.branches).some(b => draftHasContent(b.draft) || Object.values(b.refinements).some(draftHasContent));
 export const taskUpdatedAt = t => Math.max(t.updatedAt || 0, ...t.runs.map(r => r.createdAt || 0));
 export const savedTaskDrafts = tasks => tasks.filter(t => !t.deleted && !t.archived && !isFormalTask(t) && taskHasContent(t))
   .sort((a, b) => taskUpdatedAt(b) - taskUpdatedAt(a));
@@ -43,7 +43,9 @@ export function normalizeProjects(s) {
 /** Journal rule, width and palette a figure tool starts from: the task's own settings, else its project's. */
 export function figureDefaults(s, task, settings) {
   const p = s.projects?.find(p => p.id === task?.projectId), style = settings?.figureStyle || {};
-  return { journalSelection: settings?.journalSelection || p?.journalSelection || null, widthMm: style.widthMm || p?.widthMm, paletteId: style.palette || p?.paletteId };
+  const journalSelection = settings?.journalSelection !== undefined ? settings.journalSelection :
+    task?.journalSelection !== undefined ? task.journalSelection : p?.journalSelection ?? null;
+  return { journalSelection, widthMm: style.widthMm || p?.widthMm, paletteId: style.palette || p?.paletteId };
 }
 const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontFamily', 'widthMm'];
 const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
@@ -227,7 +229,12 @@ export function workspaceReducer(state, action) {
       // A mode switch selects an existing settings panel; it does not edit either configuration.
       const changed = draftFields.filter(field => field in action.patch && JSON.stringify(d[field]) !== JSON.stringify(action.patch[field]));
       if (!changed.length) return state;
+      const previous = d.settings[d.mode]?.journalSelection;
       for (const field of changed) d[field] = copy(action.patch[field]);
+      if (d === b.draft && changed.includes('settings')) {
+        const selected = d.settings[d.mode]?.journalSelection;
+        if (JSON.stringify(selected) !== JSON.stringify(previous)) t.journalSelection = copy(selected ?? null);
+      }
       if (changed.every(field => field === 'mode')) return s;
       d.revision++;
       if (t.automaticTitle && !isFormalTask(t)) t.title = d.text.trim().split('\n')[0].slice(0, 32) || '新任务';

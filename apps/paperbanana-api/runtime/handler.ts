@@ -11,7 +11,7 @@ import {renderProgrammaticSvg} from '../src/programmatic-svg.js'
 import { publishingJobStore } from '../src/job-stream.js'
 import {executeMcpTool} from '../src/mcp-tools.js'
 import {figureAction,figureMainModel} from '../src/figure-actions.js'
-import { figureJobOperation, mayReadJob } from '../src/figure-export.js'
+import { exportJournalFigure, mayReadJob, type FigureStorage } from '../src/figure-export.js'
 import type { ExportFigureRequest, PreflightFigureRequest } from '../../../packages/types/src/index.js'
 import {createPlotRepair} from '../src/plot-code-repair.js'
 import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
@@ -37,7 +37,7 @@ import { readDrawingActivity } from '../src/drawing-activity.js'
 import { catalogAbsenceReason, verifyPublicCatalogOmissions, PROVIDER_CATALOGS, readProviderCatalog, normalizeCatalogModel, exactModelDetails, mergeCatalogRows, type CatalogContinuation, type CatalogResult } from '../../../packages/api/src/provider-catalog.js'
 import { registryCardProjection } from '../../../packages/api/src/model-card-projection.mjs'
 import {admitJournal,journalFields,JOURNAL_VERSION,journalFigureContent,JOURNAL_CONTENT,journalError} from '../../../packages/api/src/journal-rules.js'
-import {checkGeneratedJournalFile, inspectJournalFile} from '../src/journal-export.js'
+import {checkGeneratedJournalFile} from '../src/journal-export.js'
 import {indexVisualObservation,type VisualIssue} from '../../../packages/api/src/review-adjudication.js'
 import {numericReviewContract} from '../../../packages/api/src/numeric-review.js'
 import {buildSourceCatalog,sourceScope,sourcePanelBody,buildSourceProtocolSnapshot,assertSourceProtocolTask,resolveReviewSourceRefs,type SourceProtocolSnapshot} from '../src/source-provenance.js'
@@ -50,6 +50,7 @@ import {parseMaterialPlan} from '../src/material-plan.js'
 import {imageEvidenceBatches} from '../src/image-evidence.js'
 import {refineReviewRequirements,REFINE_REVIEW_REQUIREMENTS} from '../../../packages/api/src/refine-review.js'
 import {materialReviewImages} from '../src/material-review.js'
+import { resolveJournalPlotOptions } from '../src/journal-plot-options.js'
 import { figureRequestFields, validateFigureExecution, curatedFigureBytes } from '../src/figure-contract.js'
 import { pngObservationPrompt, parsePngObservation, pngDecisionPrompt, pngGenerationPrompt, pngRefinePrompt, pngPlanningConstraint, PNG_REVISION_REQUIREMENTS, withNegativePrompt, diagramPromptFromDescription, refineEditPrompt } from '../../../packages/api/src/png-workflow.js'
 export { withNegativePrompt }
@@ -237,6 +238,8 @@ type CreateJobBody = {
   figureVariantIds?: string[]
   figureAnalysis?: Record<string, any>
   figureData?: Record<string, any>
+  projectFontFamily?: string
+  plotFontRange?: {minPt?:number;maxPt?:number}
   figurePanels?: Record<string, any>[]
   generationPath?: 'model-v1' | 'smart-v2'
   vectorEngine?: import('../../../packages/types/src/index.js').VectorEngine
@@ -4476,15 +4479,8 @@ export default async function (ctx: CoreContext) {
     if (action === 'referenceLibrary') {
       return await referenceLibrary(body as ReferenceLibraryBody)
     }
-    if (['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, {
-      job: id => jobs.findOne({_id:id}), deleted: jobId => db.collection('paperbanana_task_deletions').findOne({jobId}),
-      library: imageLibraryEnabled ? imageLibrary?.read : undefined,
-      readObject: async (key, owner) => {
-        const managed = imageLibraryEnabled && owner ? await imageLibrary?.readLegacyExport(owner, key) : undefined
-        return managed?.base64 ? Buffer.from(managed.base64, 'base64') : readStoredObject(objectStorage.bucket(bucketName), key, 10*1024*1024, 'Figure export')
-      },
-    }, {fetcher:runtimeFetch,main:input=>figureMainModel(input,{normalize:normalizeModelRoute,registry:registryForModelRoute,assertAvailable:assertAuditedModelAvailable,vision:referenceModelCapability,image:imageForUnderstanding,regions:checkedModelRegions,credential:universalCredential,call:callTextModel})}))
-    if (action === 'journalFigureExport') return await exportJournalFigure(body as any)
+    if (['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action)) return ok(await figureAction(body, ctx.jobReadPrincipal, figureStorage(10), {fetcher:runtimeFetch,main:input=>figureMainModel(input,{normalize:normalizeModelRoute,registry:registryForModelRoute,assertAvailable:assertAuditedModelAvailable,vision:referenceModelCapability,image:imageForUnderstanding,regions:checkedModelRegions,credential:universalCredential,call:callTextModel})}))
+    if (action === 'journalFigureExport') return ok(await exportJournalFigure(body, figureStorage(40)))
     if (action === 'getJob') {
       return await getJob((body as GetJobBody).jobId, ctx.jobReadPrincipal)
     }
@@ -4538,7 +4534,7 @@ export default async function (ctx: CoreContext) {
     return fail(`Unknown action: ${action}`, 400)
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
-    if ((['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action) || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{})}
+    if ((['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'].includes(action) || action==='journalFigureExport' || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{})}
     if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
@@ -5440,7 +5436,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
       body.materialFiles=await materialFilesService.bind(body as any,body.materialFiles)
     }
     smartAdmission(body)
-    body.journalProfile=admitJournal(body.journalSelection,body.outputFormat||'png',body.generationPath==='smart-v2'?'model-v1':body.generationPath||'legacy',body.figureTypeId)
+    body.journalProfile=admitJournal(body.journalSelection,body.outputFormat||'png',body.generationPath||'legacy',body.figureTypeId)
     body.journalSelection=body.journalProfile?.selection??null
     validateFigureExecution(body)
     validateCreateBody(body)
@@ -7085,11 +7081,10 @@ async function runPlotCandidate(
   referenceAnalysis='',retrievalContext='',referenceImages:VisionImageInput[]=[],logStage:(message:string)=>Promise<void>=async()=>{},
 ) {
   if(body.generationPath==='smart-v2') retrievalContext+=tabularPlotContext(body)
+  const {renderOptions,plotFontRange} = resolveJournalPlotOptions(body)
+  body = {...body, plotFontRange}
   let description=await buildPlotDescription(jobId,candidateId,body,routeSecrets,referenceAnalysis,retrievalContext,referenceImages)
-  const options = body.figureData?.options || {}
-  const renderCode = createPlotRepair(code => renderPlotViaWorker(code, Boolean(body.figureTypeId || body.generationPath==='smart-v2'), {
-    dpi: options.dpi, width_mm: options.widthMm, transparent: options.transparent,
-  }), async (source, error) => {
+  const renderCode = createPlotRepair(code => renderPlotViaWorker(code, Boolean(body.figureTypeId || body.generationPath==='smart-v2'), renderOptions), async (source, error) => {
     const main = modelRouteAccess(body,routeSecrets,'main')
     return atJobStage('rendering', () => callTextModel(main.provider,main.model,main.apiKey,
       'Fix the plotting error. Preserve the input data and figure intent. Return only the complete Python source.',
@@ -7445,21 +7440,17 @@ async function buildVisualDescription(
   return description
 }
 
-async function exportJournalFigure(body:any) {
-  const job=await jobs.findOne({_id:String(body.jobId||'')})
-  if(!job||!body.userId||job.userId!==body.userId)return fail('Task not found',404)
-  const snapshot=job.journalProfile||job.generationContext?.journalProfile
-  if(!snapshot)return fail('任务没有保存期刊规则；请先选择规则创建任务。',400)
-  const candidateId=Number(body.candidateId)
-  if(!Number.isInteger(candidateId)||candidateId<0)return fail('Invalid candidateId',400)
-  const image=(job.resultImages||[]).find((item:any)=>Number(item.candidateId??item.candidate_id)===candidateId)
-  if(!image)return fail('Result not found',404)
-  const key=String(image.objectKey||image.filename||'')
-  if(image.libraryId&&imageLibrary)await imageLibrary.get(body.userId,image.libraryId)
-  else if(!key.startsWith(`${job._id}/`))return fail('Result unavailable',400)
-  const bytes=await readStoredObject(objectStorage.bucket(bucketName),key,40*1024*1024,'期刊图件检查')
-  const {bytes:output,report}=await inspectJournalFile(bytes,snapshot,{format:body.format,flattenWhite:body.flattenWhite,operation:figureJobOperation(job)})
-  return ok({report,...(body.download===true?{file:{filename:`tuyan-candidate-${candidateId+1}.${report.facts.format}`,mimeType:report.facts.format==='svg'?'image/svg+xml':`image/${report.facts.format}`,base64:output.toString('base64')}}:{})})
+function figureStorage(limitMiB: 10 | 40): FigureStorage {
+  return {
+    job: id => jobs.findOne({_id:id}),
+    deleted: jobId => db.collection('paperbanana_task_deletions').findOne({jobId}),
+    library: imageLibraryEnabled ? imageLibrary?.read : undefined,
+    readObject: async (key, owner) => {
+      const managed = imageLibraryEnabled && owner ? await imageLibrary?.readLegacyExport(owner, key) : undefined
+      return managed?.base64 ? Buffer.from(managed.base64, 'base64') :
+        readStoredObject(objectStorage.bucket(bucketName), key, limitMiB*1024*1024, limitMiB === 40 ? '期刊图件检查' : 'Figure export')
+    },
+  }
 }
 
 async function sourceGenerationContext(body:RefineImageBody) {
@@ -7480,7 +7471,7 @@ async function sourceGenerationContext(body:RefineImageBody) {
   if(!sourceJob)return undefined
   const original={...sourceJob,...sourceJob.generationContext,...journalFields(sourceJob)}
   const sourceImage=(sourceJob.resultImages || []).find((item:any)=>(item.objectKey || item.filename)===objectKey)
-  return Object.fromEntries(['sourceContentType','journalSelection','journalProfile','generationPath','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','referenceImageModeUsed','retrievalSetting','manualReferenceIds','referenceImages'].map(key=>[key,original[key]]).concat([['completePlan',sourceImage?.description || original.completePlan || '']]))
+  return Object.fromEntries(['sourceContentType','journalSelection','journalProfile','projectFontFamily','generationPath','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','referenceImageModeUsed','retrievalSetting','manualReferenceIds','referenceImages'].map(key=>[key,original[key]]).concat([['completePlan',sourceImage?.description || original.completePlan || '']]))
 }
 
 async function imageForUnderstanding(url:string,route:ModelRoute, generatedResolution?: ImageResolution):Promise<VisionImageInput> {
@@ -11601,7 +11592,7 @@ async function publicJob(job: any) {
     negativePrompt: job.negativePrompt || job.negative_prompt || '',
     caption: job.caption,
     infographicCategory: job.infographicCategory || '',
-    ...(job.generationContext ? {generationContext: {referenceImages:await refreshReferenceImageUrls(job.generationContext.referenceImages||[]),...Object.fromEntries(['sourceContentType','journalSelection','journalProfile','generationPath','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','retrievalSetting','manualReferenceIds'].filter(key=>job.generationContext[key]!==undefined).map(key=>[key,job.generationContext[key]]))}} : {}),
+    ...(job.generationContext ? {generationContext: {referenceImages:await refreshReferenceImageUrls(job.generationContext.referenceImages||[]),...Object.fromEntries(['sourceContentType','journalSelection','journalProfile','projectFontFamily','generationPath','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','retrievalSetting','manualReferenceIds'].filter(key=>job.generationContext[key]!==undefined).map(key=>[key,job.generationContext[key]]))}} : {}),
     ...journalFields(job),
     ...figureRequestFields(job.generationContext || {}),
     ...figureRequestFields(job),

@@ -69,7 +69,7 @@ function box(el: SvgElement) {
         .map(Number)
     : [0, 0, length(a.width), length(a.height)]
 }
-type PanelCandidate = { label: string; explicit: boolean }
+type PanelCandidate = { label: string; explicit: boolean; sizeIndex: number }
 function panelSummary(candidates: PanelCandidate[]) {
   // Determine the contiguous prefix before checking case, so A,b,C is not
   // silently turned into a consistent sequence. Axis labels can interleave it.
@@ -77,10 +77,11 @@ function panelSummary(candidates: PanelCandidate[]) {
   const seen = new Set(candidates.map(({label}) => ordinal(label)))
   let end = 0
   while (seen.has(end)) end++
-  const labels = candidates
+  const visible = candidates
     .filter(({label, explicit}) => explicit || ordinal(label) < end || !/^[xyzXYZtnprkijmuvCHON]$/.test(label))
-    .map(({label}) => label)
-  return { labels, consistent: !(labels.some(l => /[A-Z]/.test(l)) && labels.some(l => /[a-z]/.test(l))) }
+  const labels = visible.map(({label}) => label)
+  const panelIndexes = new Set(visible.filter(p => p.explicit || end >= 2).map(p => p.sizeIndex))
+  return {panelIndexes, labels, consistent: !(labels.some(l => /[A-Z]/.test(l)) && labels.some(l => /[a-z]/.test(l))) }
 }
 
 type Offset = [number, number]
@@ -174,14 +175,16 @@ export function auditVector(
   const { sx, sy, frame } = svgViewport(bounds, widthPt, heightPt, root.attributes.preserveAspectRatio)
   const states = new Map<SvgElement, State>(),
     colors = new Set<string>(),
-    families = new Set<string>()
+    families = new Set<string>(),
+    primaryFamilies = new Set<string>()
   const sizes: number[] = [],
     strokes: number[] = [],
     panels: PanelCandidate[] = [],
-    images: { data: string; dpi: number }[] = []
+    images: { data: string; dpi: number; maxDpi: number }[] = []
   const edits: { start: number; end: number; value: string }[] = [],
     applied = new Set<string>()
   const hasCss = elements.some((e) => e.name === 'style')
+  let maxStrokePt = 0
   let uncertain = hasCss,
     white = false,
     paintSeen = false
@@ -272,6 +275,7 @@ export function auditVector(
           pt = strokeWidth * scale
         if (Number.isFinite(pt) && !attrs['vector-effect']) {
           strokes.push(pt)
+          maxStrokePt = Math.max(maxStrokePt, strokeWidth * max)
           maybeFix('stroke-width', fix?.minStrokePt, scale, pt, 'widen-thin-strokes')
         } else uncertain = true
       } else if (state.stroke !== 'none' && !Number.isFinite(strokeWidth)) uncertain = true
@@ -287,10 +291,14 @@ export function auditVector(
           changes['font-size'] = String(font)
         if (changes['font-size']) state.fixedFont = Number(changes['font-size'])
       } else uncertain = true
-      state.family.split(',').forEach((f) => families.add(f.trim().replace(/^['"]|['"]$/g, '')))
+      state.family.split(',').forEach((f, index) => {
+        const family = f.trim().replace(/^['"]|['"]$/g, '')
+        families.add(family)
+        if (!index) primaryFamilies.add(family)
+      })
       const text = el.directText.trim()
       const panel = /^(?:\(([A-Za-z])\)|([A-Za-z])[.)]?)$/.exec(text)
-      if (panel) panels.push({ label: panel[1] || panel[2], explicit: text.length > 1 })
+      if (panel) panels.push({ label: panel[1] || panel[2], explicit: text.length > 1, sizeIndex: sizes.length - 1 })
     }
     if (el.name === 'image') {
       const href = a.href || a['xlink:href']
@@ -302,8 +310,9 @@ export function auditVector(
             y = length(a.height) / header.readUInt32BE(20)
           if (a.preserveAspectRatio !== 'none')
             x = y = a.preserveAspectRatio?.includes('slice') ? Math.max(x, y) : Math.min(x, y)
-          const dpi = 72 / Math.max(x * Math.hypot(mat[0], mat[1]), y * Math.hypot(mat[2], mat[3]))
-          images.push({ data, dpi })
+          const horizontal = 72 / (x * Math.hypot(mat[0], mat[1]))
+          const vertical = 72 / (y * Math.hypot(mat[2], mat[3]))
+          images.push({data, dpi:Math.min(horizontal,vertical), maxDpi:Math.max(horizontal,vertical)})
         }
       }
     }
@@ -369,7 +378,12 @@ export function auditVector(
       cursor = e.end
       return [prefix, e.value]
     })
+  const { panelIndexes, ...panelLabels } = panelSummary(panels)
+  const ordinarySizes = sizes.filter((_, index) => !panelIndexes.has(index))
   return {
+    ordinaryMaxFontPt: ordinarySizes.length ? Math.max(...ordinarySizes) : null,
+    maxStrokePt: strokes.length ? maxStrokePt : null,
+    primaryFamilies: [...primaryFamilies],
     typography: {
       textCount: sizes.length,
       minFontPt: sizes.length ? Math.min(...sizes) : null,
@@ -384,7 +398,7 @@ export function auditVector(
       thinStrokeCount: strokes.filter((n) => n + 1e-7 < minStroke).length,
       minRequiredPt: minStroke
     },
-    panelLabels: panelSummary(panels),
+    panelLabels,
     hasWhiteBackground: hasCss ? null : white,
     colors: [...colors],
     images,

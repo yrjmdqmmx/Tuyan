@@ -1,9 +1,7 @@
 import sharp from 'sharp'
 import { auditPaletteColorblind } from '../../../packages/api/src/colorblind.mjs'
 import {
-  activeJournalRules,
-  defaultJournalSelection,
-  journalSnapshot,
+  resolveJournalSpecs,
   type JournalOperation,
   type JournalSnapshot
 } from '../../../packages/api/src/journal-rules.js'
@@ -19,27 +17,13 @@ import { FigureExportError, exportInlineFigure, resolveFigureAsset, type FigureS
 import { inspectJournalFile } from './journal-export.js'
 import type { JobReadPrincipal } from './server.js'
 import { auditVector } from './preflight-vector.js'
+import { figureJournalSnapshot } from './figure-journal.js'
+import { journalVisualChecks } from './journal-visual-checks.js'
+import type { JournalCheckMode } from '../../../packages/api/src/journal-specs.js'
 
 const notice = '文件检查不是投稿合规证明；字体、图像质量、AI 使用许可和科学真实性仍须作者与期刊核对。'
-const minFont = 6,
-  minStroke = 0.25
 function invalid(message: string): never {
   throw new FigureExportError(message)
-}
-function selection(input: PreflightFigureRequest) {
-  if (input.journalSelection && input.journalId !== undefined) invalid('Select one journal')
-  if (input.journalSelection) return journalSnapshot(input.journalSelection)
-  if (input.journalId === undefined) return null
-  const base = defaultJournalSelection(input.journalId)
-  if (!base) invalid('Unknown journal')
-  return journalSnapshot({
-    ...base,
-    ...Object.fromEntries(
-      ['stage', 'purpose', 'widthMm', 'rasterKind', 'contentType']
-        .filter((k) => Object.hasOwn(input, k))
-        .map((k) => [k, (input as any)[k]])
-    )
-  })
 }
 function fixOptions(value: PreflightAutoFixOptions | undefined) {
   if (value === undefined) return
@@ -114,10 +98,15 @@ const fixesCatalog: Record<PreflightFix['kind'], [string, string, boolean]> = {
   'switch-palette': ['调整易混淆的颜色', '可选 Okabe–Ito 色板，重新映射后再次检查。', false]
 }
 type Source = { svg?: string; pngBase64?: string; layeredDocument?: LayeredFigureDocument }
-async function inspect(source: Source, widthMm: number, snapshot: JournalSnapshot | null, operation?: JournalOperation) {
+async function inspect(source: Source, widthMm: number, snapshot: JournalSnapshot | null, mode: JournalCheckMode, operation?: JournalOperation) {
   // Use the export worker's strict svg-review allowlist, embedded PNG decoder and
   // per-layer validation. Source offsets for fixes are always from the original SVG.
   const raster = Object.hasOwn(source, 'pngBase64')
+  const resolved = resolveJournalSpecs(snapshot, raster ? 'png' : 'svg', {checkMode:mode})
+  const {effective, sourceStage, sourceStages, advisoryInCurrentStage} = resolved
+  const resolvedSpecs = sourceStage ? {...effective, sourceStage, sourceStages, advisoryInCurrentStage} : undefined
+  const minFont = effective.font?.minPt ?? 6
+  const minStroke = effective.stroke?.minPt ?? 0.25
   let sample: Awaited<ReturnType<typeof pngSample>> | undefined
   let vector: ReturnType<typeof auditVector> | undefined
   let bytes: Buffer
@@ -171,8 +160,9 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
     }
   }
   const effectiveDpi = sample ? (sample.meta.width * 25.4) / widthMm : embeddedRasterMinDpi
-  const report = snapshot ? (await inspectJournalFile(bytes, snapshot, { operation })).report : null
+  const report = snapshot ? (await inspectJournalFile(bytes, snapshot, { operation, preflightRules:resolved.rules })).report : null
   const checks = report?.checks ?? []
+  if (snapshot) journalVisualChecks(checks, resolved, snapshot.selection.stage, mode, vector)
   const colorblind = auditPaletteColorblind(colors)
   function hygiene(id: string, field: string, met: boolean | null, text: string) {
     checks.push({
@@ -186,19 +176,19 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
   }
   const measured = (count: number, misses: number) =>
     !count || vector?.uncertain ? null : misses === 0
-  hygiene(
+  if (effective.font?.minPt === undefined) hygiene(
     'publication-font',
     'font',
     measured(typography.textCount, typography.smallTextCount),
     '可测量文字建议至少 6 pt；位图文字与样式表需人工核对。'
   )
-  hygiene(
+  if (effective.stroke?.minPt === undefined) hygiene(
     'publication-stroke',
     'stroke',
     measured(strokes.strokedCount, strokes.thinStrokeCount),
     '可测量线宽建议至少 0.25 pt。'
   )
-  hygiene(
+  if (!effective.dpi && !resolved.rules.some(r => r.field === 'dpi' && r.requirement === 'conflict')) hygiene(
     'publication-ppi',
     'dpi',
     effectiveDpi === null ? null : effectiveDpi >= 300,
@@ -210,7 +200,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
     colorblind.sampledColors.length < 2 ? null : colorblind.status === 'pass',
     '抽样色板在三种色觉模拟下的区分度。'
   )
-  hygiene(
+  if (!effective.panels?.case) hygiene(
     'publication-panels',
     'panels',
     vector?.panelLabels.labels.length ? vector.panelLabels.consistent : null,
@@ -233,7 +223,8 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
   if (vector && vector.hasWhiteBackground === false) kinds.push('flatten-white-background')
   if (colorblind.status !== 'pass') kinds.push('switch-palette')
   const exportFormat = raster ? 'tiff' : 'pdf'
-  const exportRules = activeJournalRules(snapshot, exportFormat).filter((r) => r.requirement === 'hard')
+  const exportRules = resolveJournalSpecs(snapshot, exportFormat, {checkMode:mode}).rules
+    .filter(r => r.requirement === 'hard' || r.field === 'dpi' && r.requirement === 'recommendation')
   const compatible = exportRules.every((r) => {
     if (r.field === 'format' && Array.isArray(r.value))
       return r.value.includes('*') || r.value.includes(exportFormat)
@@ -243,7 +234,11 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
     }
     return true
   })
-  if (compatible) kinds.push(raster ? 'export-tiff-300dpi' : 'export-pdf-vector')
+  // A cap (e.g. Extended Data ≤300) is not a reason to enlarge a
+  // compliant original. Do not recommend a conversion that invents detail.
+  if (compatible && (!raster || !effective.dpi || (effectiveDpi !== null && effectiveDpi >= 300 &&
+    (effective.dpi.min == null || effectiveDpi >= effective.dpi.min) &&
+    (effective.dpi.max == null || effectiveDpi <= effective.dpi.max)))) kinds.push(raster ? 'export-tiff-300dpi' : 'export-pdf-vector')
   const fixes = kinds.map((kind) => {
     const [label, description, auto] = fixesCatalog[kind]
     return {
@@ -254,7 +249,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
       autoApplicable: auto && !vector?.uncertain
     }
   })
-  return { summary, fixes, report }
+  return { summary, fixes, report, resolvedSpecs }
 }
 
 let active = 0
@@ -276,23 +271,27 @@ async function runPreflight(
 
 async function preflightAsset(input: PreflightFigureRequest, { source, operation }: Asset): Promise<PreflightFigureResponse> {
   try {
-    const snapshot = selection(input),
+    const mode = input.checkMode === undefined ? 'stage' : input.checkMode
+    if (mode !== 'stage' && mode !== 'production-target') invalid('Invalid checkMode')
+    const snapshot = figureJournalSnapshot(input),
       widthMm = snapshot?.selection.widthMm ?? input.widthMm ?? 85
     if (!Number.isFinite(widthMm) || widthMm < 10 || widthMm > 1000)
       invalid('Invalid publication width (10–1000 mm)')
     const fix = input.autoFix
     fixOptions(fix)
     if (fix && Object.hasOwn(source, 'pngBase64')) invalid('Auto-fix requires an editable vector source')
-    const { summary, fixes, report } = await inspect(source, widthMm, snapshot, operation)
+    const { summary, fixes, report, resolvedSpecs } = await inspect(source, widthMm, snapshot, mode, operation)
     const response: PreflightFigureResponse = {
       code: 0,
       ...summary,
       journalSelection: snapshot?.selection ?? null,
+      ...(resolvedSpecs && {resolvedSpecs}),
       policy: report?.policy ?? [],
       notice: report?.notice ?? notice,
       fixes
     }
     if (fix) {
+      const minFont = summary.typography.minRequiredPt, minStroke = summary.strokes.minRequiredPt
       const applied = new Set<string>(),
         widthPt = (widthMm * 72) / 25.4
       let fixed: Source
@@ -324,7 +323,7 @@ async function preflightAsset(input: PreflightFigureRequest, { source, operation
         fixed = { layeredDocument: doc }
         response.fixedLayeredDocument = doc
       }
-      response.afterSummary = (await inspect(fixed, widthMm, snapshot, operation)).summary
+      response.afterSummary = (await inspect(fixed, widthMm, snapshot, mode, operation)).summary
       response.appliedFixes = [...applied]
     }
     return response

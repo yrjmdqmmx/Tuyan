@@ -17,7 +17,7 @@ test('v4 resolves the scoped interpretation without rewriting archived evidence 
  assert.equal(current.sources.find(s=>s.id==='snAiUpdate')!.publishedOn,'2026-09-10');
  assert.ok(current.inheritance.some(i=>/不是官方发布的取代声明/.test(i.scope)));
  for(const p of [old,current])for(const r of p.rules)for(const id of r.sourceIds)assert.ok(p.sources.some(s=>s.id===id),id);
- assert.ok(!current.rules.some(r=>r.value?.allowAI),'Conditional obligations do not certify this task');
+ assert.ok(!current.rules.some(r=>r.value && 'allowAI' in r.value && r.value.allowAI),'Conditional obligations do not certify this task');
 });
 test('Scientific Reports generation/refinement conditions are limited to verified purposes and preserve hard limits',()=>{
  for(const purpose of ['main','supplementary'])for(const contentType of ['schematic','data','illustration']){

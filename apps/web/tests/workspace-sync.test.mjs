@@ -194,3 +194,31 @@ test('automatic SVG edits survive offline reload and sync into the same task on 
   const versions=task.branches.svg.groups[0].candidates[0].versions;assert.equal(versions.length,2);assert.equal(versions[0].id,'original');assert.equal(versions[1].id,'edited');assert.equal(versions[1].parentId,'original');assert.equal(b.state.tasks.filter(t=>t.id.startsWith('autosave-account-task')).length,1);
  }finally{a.dispose();restored?.dispose();b?.dispose();}
 });
+
+test('concurrent journal changes keep both complete selections instead of mixing publisher and width', async () => {
+  const {defaultJournalSelection} = await import('../../../packages/api/src/journal-rules.js');
+  const start=newWorkspace('journal');
+  start.tasks[0].journalSelection=defaultJournalSelection('nature');
+  const base=cleanWorkspace(start), local=structuredClone(base), remote=structuredClone(base);
+  const replacement=defaultJournalSelection('plos-one');
+  local.tasks[0].journalSelection=replacement;
+  remote.tasks[0].journalSelection={...base.tasks[0].journalSelection,stage:'revision'};
+  const {state,conflicts}=mergeWorkspaces(base,local,remote,()=> 'journal-copy');
+  assert.equal(conflicts,1);
+  const [published,copy]=cleanWorkspace(state).tasks;
+  assert.deepEqual(published.journalSelection,remote.tasks[0].journalSelection);
+  assert.deepEqual(copy.journalSelection,replacement);
+  assert.ok(copy.syncConflict.fields.includes('journalSelection'));
+  for (const t of [published,copy]) for (const b of Object.values(t.branches)) {
+    for (const mode of ['simple','advanced']) assert.deepEqual(b.draft.settings[mode].journalSelection,t.journalSelection);
+  }
+  const old=structuredClone(base);
+  delete old.tasks[0].journalSelection;
+  old.tasks[0].branches.png.draft.settings.simple.journalSelection=null;
+  const separate=mergeWorkspaces(base,old,draft(base,'other device'));
+  assert.equal(separate.conflicts,0);
+  assert.equal(separate.state.tasks[0].journalSelection,null);
+  assert.equal(currentDraft(separate.state).settings.simple.journalSelection,null);
+  assert.equal(currentDraft(separate.state).text,'other device');
+  assert.equal(base.tasks[0].journalSelection.journalId,'nature');
+});

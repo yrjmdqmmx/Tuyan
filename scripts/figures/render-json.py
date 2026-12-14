@@ -6,5 +6,7 @@ from render_worker import run_render
 
 if __name__ == '__main__':
     body = json.load(sys.stdin)
-    result = run_render(body['code'], vector_output=body.get('vector_output', False))
+    options = {key: body[key] for key in ('dpi', 'width_mm', 'height_mm', 'transparent', 'export_formats',
+                                        'font_family', 'min_font_pt', 'min_line_width_pt') if key in body}
+    result = run_render(body['code'], vector_output=body.get('vector_output', False), **options)
     print(json.dumps(result, allow_nan=False))
