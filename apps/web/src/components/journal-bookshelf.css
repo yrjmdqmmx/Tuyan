@@ -96,19 +96,37 @@
 .journal-clear{display:flex;align-items:center;gap:10px;padding:8px 24px;flex-wrap:wrap;font-size:13px;background:var(--tuyan-sage-wash)}
 .journal-clear span{margin-right:auto}
 
-/* Only the leaf participates in 3-D. Paper and type have independent reveal
-   timelines. Both faces keep their own normals through the 90 degree turn. */
-.journal-reader,.journal-paper,.journal-reading-pages{position:absolute;inset:0;border-radius:16px}
+/* A closed book: one cover over a page of the same size, hinged on the
+   reader's spine. Only transform and opacity move. The pages and the spine
+   take over from the landed book at its exact size; the spine only grows
+   vertically, so its line never drifts. Pages have square corners like paper;
+   the dialog rounds the finished spread. The text never scales. */
+.journal-reader,.journal-reading-pages{position:absolute;inset:0;border-radius:16px}
 .journal-reader{contain:layout style paint}
-.journal-paper{transform-origin:0 0;contain:strict;background:linear-gradient(90deg,#faf8f1 0,#f7f4ec calc(var(--profile) - 18px),#e8e3d8 calc(var(--profile) - 2px),#cfc7b7 var(--profile),#f1ede3 calc(var(--profile) + 2px),#fffefa calc(var(--profile) + 16px))}
-.journal-library:is(.phase-opening,.phase-closing) .journal-paper{will-change:transform,opacity}
+.journal-paper{position:absolute;inset:0;pointer-events:none}
+.journal-page,.journal-spine{position:absolute;top:0;bottom:0}
+.journal-spread-shadow{position:absolute;inset:0;transform-origin:0 0;opacity:0;box-shadow:0 16px 36px rgb(46 35 18 / 24%),0 3px 9px rgb(46 35 18 / 16%)}
+.journal-page.is-left{left:0;width:var(--profile);transform-origin:100% 50%;background:linear-gradient(90deg,#faf8f1,#f7f4ec calc(100% - 18px))}
+.journal-page.is-right{left:var(--profile);right:0;transform-origin:0 50%;background:#fffefa}
+.journal-spine{left:calc(var(--profile) - 18px);width:34px;background:linear-gradient(90deg,#f7f4ec,#e8e3d8 16px,#cfc7b7 18px,#f1ede3 20px,#fffefa 34px)}
+.journal-library:is(.phase-opening,.phase-closing) :is(.journal-page,.journal-spine,.journal-spread-shadow){will-change:transform,opacity}
 .journal-library:is(.phase-opening,.phase-closing) .journal-reading-pages{will-change:opacity}
-.journal-book-flight{position:absolute;z-index:4;perspective:1400px;perspective-origin:left center;transform-origin:0 0;pointer-events:none;will-change:transform,opacity}
-.journal-flight-leaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
-.journal-flight-leaf>.journal-book-cover,.journal-flight-verso,.journal-flight-shine{position:absolute;inset:0;width:100%;height:100%;max-height:none;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.journal-flight-leaf>.journal-book-cover{transform:translateZ(.3px);box-shadow:0 3px 10px rgb(48 39 26 / 18%)}
-.journal-flight-verso{transform:rotateY(180deg) translateZ(.3px);border-radius:5px 0 0 5px;background:linear-gradient(90deg,#faf7ef,#fffef9 80%,#e6dfd1 98%,#d4ccbc)}
-.journal-flight-shine{transform:translateZ(.6px);background:linear-gradient(90deg,#fff9,transparent 22%,#fff6 43%,transparent 88%);pointer-events:none;will-change:opacity}
+.journal-book-flight{position:absolute;z-index:4;transform-origin:0 0;perspective-origin:0 50%;pointer-events:none;will-change:transform,opacity}
+.journal-flight-shadow,.journal-flight-page,.journal-flight-cast,.journal-flight-leaf{position:absolute;inset:0}
+.journal-flight-shadow{inset:-2% -10% -9% -3%;opacity:0;background:radial-gradient(closest-side,rgb(46 35 18 / 34%),rgb(46 35 18 / 14%) 62%,rgb(46 35 18 / 0));will-change:transform,opacity}
+.journal-flight-page{background:linear-gradient(90deg,#cfc7b7,#f1ede3 2px,#fffefa 16px)}
+.journal-flight-cast{background:linear-gradient(90deg,rgb(52 40 22 / 42%),rgb(52 40 22 / 22%) 45%,rgb(52 40 22 / 8%));will-change:opacity}
+.journal-flight-leaf{transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
+.journal-flight-leaf>*{position:absolute;inset:0;width:100%;height:100%;max-height:none;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.journal-flight-leaf>.journal-book-cover{transform:translateZ(.3px);box-shadow:0 2px 8px rgb(48 39 26 / 16%)}
+.journal-flight-shine,.journal-flight-dim{transform:translateZ(.6px);opacity:0;will-change:opacity}
+.journal-flight-shine{background:linear-gradient(105deg,transparent 18%,#fff9 42%,transparent 66%)}
+.journal-flight-dim{background:linear-gradient(90deg,rgb(28 22 12 / 12%),rgb(28 22 12 / 42%))}
+.journal-flight-verso{transform:rotateY(180deg) translateZ(.3px);background:linear-gradient(90deg,#faf8f1,#f7f4ec calc(100% - 18px),#e8e3d8 calc(100% - 2px),#cfc7b7)}
+/* The board's fore-edge: edge-on while the book is closed or open, a thin
+   strip in perspective while the cover stands up. */
+.journal-flight-leaf>.journal-flight-edge{left:auto;width:3px;transform-origin:100% 50%;transform:rotateY(-90deg);backface-visibility:visible;-webkit-backface-visibility:visible;background:linear-gradient(90deg,#7b705d,#a99d86 45%,#6a604f)}
+.journal-flight-verso-shade{transform:rotateY(180deg) translateZ(.6px);opacity:0;background:linear-gradient(90deg,rgb(40 31 16 / 30%),rgb(40 31 16 / 14%));will-change:opacity}
 .journal-reading-pages{display:grid;grid-template-columns:var(--profile) minmax(0,1fr);overflow:hidden}
 .journal-reader-close{position:absolute;right:16px;top:14px;z-index:5}
 .journal-introduction,.journal-rule-page{min-width:0;min-height:0;display:flex;flex-direction:column}
@@ -135,7 +153,9 @@
 @media(max-width:980px){.journal-shelf-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.journal-detail{padding:22px}.journal-introduction{padding-inline:16px}}
 @media(max-width:820px){.journal-shelf-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:767px){
-  .journal-paper{background:#fffefa}
+  .journal-page.is-left{display:none}
+  .journal-page.is-right{left:0}
+  .journal-spine{left:-18px;opacity:0}
   .journal-reading-pages{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .journal-introduction{flex:none;overflow:visible;padding:4px 18px;background:#f7f5ee;border-bottom:1px solid var(--line)}
   .journal-reader-nav{position:sticky;top:0;left:0;width:100%;flex:none;display:flex;align-items:center;min-height:56px;padding:6px 64px 6px 14px;background:#f7f5ee;border-bottom:1px solid #deddd3}
