@@ -1,3 +1,4 @@
+import { normalizePublicationPaletteId } from '../../figure-taxonomy/src/publication-style.js';
 // Versioned, credential-free persistence contract; not a model execution API.
 export const WORKSPACE_SYNC_VERSION = 1;
 export const MAX_WORKSPACE_BYTES = 2_000_000;
@@ -60,7 +61,9 @@ function historyRun(h) { return {...historyPointer(h),sourceTaskId:str(h.sourceT
 function version(v) {
   obj(v);
   return { id: id(v.id), format: choice(v.format, ['png', 'svg']), ...(v.history ? {history:{...historyPointer(v.history),index:num(v.history.index,5)}} : {resultId: /^[a-f0-9]{64}$/.test(v.resultId) ? v.resultId : fail()}),
-    number: num(v.number, 10000), parentId: optionalId(v.parentId), runId: id(v.runId), origin: str(v.origin, 40), review: str(v.review, 1000), createdAt: num(v.createdAt) };
+    number: num(v.number, 10000), parentId: optionalId(v.parentId),
+    ...(v.derivedFromVersionId == null ? {} : {derivedFromVersionId: id(v.derivedFromVersionId)}),
+    runId: id(v.runId), origin: str(v.origin, 40), review: str(v.review, 1000), createdAt: num(v.createdAt) };
 }
 function branch(b) {
   obj(b); obj(b.refinements);
@@ -77,11 +80,17 @@ function task(t) {
     runs: list(t.runs, 1000, r => ({ id: id(r.id), path: choice(r.path, ['png', 'svg']), kind: choice(r.kind, ['generate', 'refine', 'edit']), status: choice(r.status, ['submitting','running','succeeded','failed']), accepted: bool(r.accepted), groupId: id(r.groupId), candidateId: optionalId(r.candidateId), parentId: optionalId(r.parentId), input: draft(r.input), draftRevision: num(r.draftRevision), navRevision: num(r.navRevision), stage: str(r.stage, 2000), createdAt: num(r.createdAt), ...(r.history ? {history:historyRun(r.history)} : {}), ...(r.execution ? {execution:{version:1,...(r.execution.taskId?{taskId:id(r.execution.taskId)}:{}),simulation:bool(r.execution.simulation),...(r.execution.billing==='plus'?{billing:'plus'}:{}),...(r.execution.jobId?{jobId:id(r.execution.jobId)}:{})}} : {}), ...(r.error !== undefined ? {error: str(r.error, 2000)} : {}) })) };
   unique(out.runs.map(r=>r.id));
   if (out.activeRunId && !out.runs.some(r=>r.id===out.activeRunId)) fail();
-  const allVersions = [];
+  const allVersions = new Map();
+  const derived = [];
   for (const [path, b] of Object.entries(out.branches)) {
     unique(b.groups.map(g=>g.id));
     const versions = b.groups.flatMap(g=>g.candidates.flatMap(c=>c.versions));
-    allVersions.push(...versions.map(v=>v.id));
+    const localIds = new Set();
+    for (const v of versions) {
+      if (allVersions.has(v.id)) fail();
+      allVersions.set(v.id,v);
+      localIds.add(v.id);
+    }
     for (const key of ['targetId','lastTargetId','versionId','unreadVersionId']) if (b[key] && !versions.some(v=>v.id===b[key])) fail();
     if (b.targetId && !b.refinements[b.targetId]) fail();
     if (b.groupId && !b.groups.some(g=>g.id===b.groupId)) fail();
@@ -90,11 +99,33 @@ function task(t) {
       unique(g.candidates.map(c=>c.id));
       for (const c of g.candidates) {
         if (!c.versions.length || c.viewedVersionId && !c.versions.some(v=>v.id===c.viewedVersionId)) fail();
-        for (const v of c.versions) if (v.format!==path || !out.runs.some(r=>r.id===v.runId) || v.parentId && !versions.some(p=>p.id===v.parentId)) fail();
+        for (const v of c.versions) {
+          if (v.format!==path || !out.runs.some(r=>r.id===v.runId) || v.parentId && !localIds.has(v.parentId)) fail();
+          if (v.derivedFromVersionId) {
+            // Derivation starts a new SVG candidate, never a cross-format edit.
+            if (path!=='svg' || v!==c.versions[0] || v.parentId) fail();
+            derived.push(v);
+          }
+        }
       }
     }
   }
-  unique(allVersions);
+  // Look up provenance within this task only, after both paths are known.
+  // Follow both edge types so a link to a descendant cannot create a cycle.
+  const verified = new Set();
+  for (const root of derived) {
+    const seen = new Set();
+    let v = root;
+    while (v && !verified.has(v.id)) {
+      if (seen.has(v.id)) fail();
+      seen.add(v.id);
+      const ref = v.derivedFromVersionId || v.parentId;
+      if (!ref) break;
+      v = allVersions.get(ref);
+      if (!v) fail();
+    }
+    for (const key of seen) verified.add(key);
+  }
   return out;
 }
 function project(p, liveIds) {
@@ -104,7 +135,7 @@ function project(p, liveIds) {
   const out = {id:id(p.id), title, createdAt:num(p.createdAt), updatedAt:num(p.updatedAt)};
   if (p.kind !== undefined) out.kind = choice(p.kind, ['paper','grant','thesis','poster','other']);
   if (p.journalSelection != null) out.journalSelection = journal(p.journalSelection);
-  if (p.paletteId !== undefined) out.paletteId = choice(p.paletteId, ['nature','science','cell','nejm','lancet','okabe_ito','viridis','grayscale']);
+  if (p.paletteId !== undefined) out.paletteId = normalizePublicationPaletteId(p.paletteId) ?? fail();
   if (p.fontFamily !== undefined) out.fontFamily = choice(p.fontFamily, ['Noto Sans','Arial','Helvetica','Times New Roman','Liberation Sans','DejaVu Sans']);
   if (p.widthMm !== undefined) {
     if (!Number.isFinite(p.widthMm) || p.widthMm < 10 || p.widthMm > 500) fail();

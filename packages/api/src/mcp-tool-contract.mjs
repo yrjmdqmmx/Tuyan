@@ -1,3 +1,4 @@
+import { TIKZ_UNAVAILABLE } from './smart-vector.js';
 // The same closed top-level schemas guard both sides of the gateway transport.
 const text = { type: 'string', minLength: 1 };
 const object = { type: 'object' };
@@ -53,7 +54,7 @@ const publicationOptions = closed({
 export const MCP_TOOL_SCHEMAS = {
   'tuyan.validate_svg': closed({ svg: text }, ['svg']),
   'tuyan.compile_dsl': closed(
-    { engine: enumeration('graphviz', 'mermaid', 'smiles', 'tikz', 'elk-json'), content: text },
+    { engine: enumeration('graphviz', 'mermaid', 'smiles', 'elk-json'), content: text },
     ['engine', 'content']
   ),
   'tuyan.compile_topology': closed(
@@ -92,6 +93,7 @@ export const MCP_TOOL_SCHEMAS = {
       format: enumeration('svg', 'png', 'pdf', 'eps', 'tiff', 'pptx'),
       widthMm: number,
       heightMm: number,
+      stretch: flag,
       dpi: enumeration(300, 600),
       background: enumeration('transparent', 'white'),
       slideLayout: enumeration('fit', '4:3', '16:9')
@@ -116,6 +118,7 @@ function matches(s, v) {
   return typeof v === 'boolean';
 }
 export function validateMcpTool(name, args) {
+  if (name === 'tuyan.compile_dsl' && args?.engine === 'tikz') throw Error(TIKZ_UNAVAILABLE);
   if (!Object.hasOwn(MCP_TOOL_SCHEMAS, name) || !matches(MCP_TOOL_SCHEMAS[name], args))
     throw Error('Invalid scientific tool arguments');
 }

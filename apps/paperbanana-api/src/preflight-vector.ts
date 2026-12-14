@@ -123,10 +123,9 @@ export function auditVector(
   const declared = length(root.attributes.height) / length(root.attributes.width)
   const heightPt =
     layerHeightPt ?? widthPt * (Number.isFinite(declared) && declared > 0 ? declared : bounds[3] / bounds[2])
-  let sx = widthPt / bounds[2],
-    sy = heightPt / bounds[3]
-  if (layerHeightPt === undefined && root.attributes.preserveAspectRatio !== 'none')
-    sx = sy = root.attributes.preserveAspectRatio?.includes('slice') ? Math.max(sx, sy) : Math.min(sx, sy)
+  // Publication export fits both the outer document and each placed SVG
+  // with xMidYMid meet. Auto-fix must measure the same physical font size.
+  const scale = Math.min(widthPt / bounds[2], heightPt / bounds[3])
   const states = new Map<SvgElement, State>(),
     colors = new Set<string>(),
     families = new Set<string>()
@@ -143,16 +142,21 @@ export function auditVector(
   for (const el of elements) {
     const a = el.attributes,
       parent = states.get(el.parent!) || defaults
+    const important = new Set<string>()
     const style = Object.fromEntries(
       (a.style || '')
         .split(';')
         .map((item) => item.split(/:(.*)/s).slice(0, 2))
         .filter((item) => item.length === 2)
-        .map(([k, v]) => [k.trim(), v.trim()])
+        .map(([k, v]) => {
+          const key = k.trim().toLowerCase()
+          if (/!\s*important\s*$/i.test(v)) important.add(key)
+          return [key, v.replace(/!\s*important\s*$/i, '').trim()]
+        })
     )
     const attrs = { ...a, ...style }
     const inherited = (k: string) => (attrs[k] && attrs[k] !== 'inherit' ? attrs[k] : undefined)
-    let mat = multiply(el.parent ? parent.matrix : [sx, 0, 0, sy], transform(attrs.transform || ''))
+    let mat = multiply(el.parent ? parent.matrix : [scale, 0, 0, scale], transform(attrs.transform || ''))
     let viewportDiag = el.parent ? parent.viewportDiag : Math.hypot(bounds[2], bounds[3]) / Math.SQRT2
     if (el.parent && el.name === 'svg' && a.viewBox) {
       const [, , w, h] = box(el)
@@ -287,7 +291,7 @@ export function auditVector(
             .filter(([k]) => Object.hasOwn(style, k))
             .map(([k, v]) => {
               delete extra[k]
-              return k + ':' + v
+              return k + ':' + v + (important.has(k) ? ' !important' : '')
             })
             .join(';')
           return suffix ? ws + key + eq + q + value + ';' + suffix + q : raw

@@ -3,8 +3,10 @@ const sharp = require('sharp')
 const {SaxesParser} = require('saxes')
 const {validate} = require('../../assets/svg-review/programmatic-worker.cjs')
 
+const {normalizeExportSvg}=require('./normalize.cjs')
+const {MAX_SVG_BYTES}=require('../svg-source-limit.cjs')
 const MiB=1024*1024
-const limits={maxBytes:5*MiB,maxEdge:16384,maxPixels:64_000_000,maxElements:20000,maxDepth:64,maxAttributes:80,maxExpandedElements:50000,maxTextCharacters:100000}
+const limits={maxBytes:MAX_SVG_BYTES,maxEdge:16384,maxPixels:64_000_000,maxElements:20000,maxDepth:64,maxAttributes:80,maxExpandedElements:50000,maxTextCharacters:100000}
 const namespace='http://www.w3.org/2000/svg'
 function invalid(msg) { throw new Error(msg) }
 const xml = value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c])
@@ -53,7 +55,7 @@ function size(n) {
   return {w:w??(h&&v?h*v[2]/v[3]:v?.[2]),h:h??(w&&v?w*v[3]/v[2]:v?.[3])}
 }
 async function safeSvg(source,budget,prefix='') {
-  if(typeof source!=='string'||Buffer.byteLength(source)>limits.maxBytes)invalid('SVG exceeds 5 MiB')
+  source=normalizeExportSvg(source,limits)
   validate(source,limits,{embeddedPng:true})
   const root=parse(source)
   const images=[]
@@ -107,7 +109,7 @@ async function compose(input) {
   const names=new Set(),children=[]
   if(d.background && d.background!=='transparent'){
     if(!/^(?:#[\da-f]{3,8}|[a-z]{1,24})$/i.test(d.background))invalid('Invalid background color')
-    children.push(node('rect',{width:w,height:h,fill:d.background,'data-tuyan-layer':'background','data-tuyan-document-background':'true'}))
+    children.push(node('rect',{width:w,height:h,fill:d.background,'data-tuyan-document-background':'true'}))
   }
   if(d.layers.some(l=>!l||typeof l!=='object'))invalid('Invalid layer')
   for(const [i,l] of [...d.layers].sort((a,b)=>a.zIndex-b.zIndex).entries()){
@@ -128,7 +130,7 @@ async function compose(input) {
       else content=await safeSvg(l.svgContent,budget,'l'+i+'_')
       if(content.tag==='svg'&&!content.attrs.viewBox){const s=size(content);content.attrs.viewBox='0 0 '+s.w+' '+s.h}
     }
-    Object.assign(content.attrs,{width:l.width,height:l.height,preserveAspectRatio:'none'})
+    Object.assign(content.attrs,{width:l.width,height:l.height,preserveAspectRatio:'xMidYMid meet'})
     if(!l.visible)continue
     const transform='translate('+l.x+' '+l.y+')'+(l.rotation?' rotate('+l.rotation+' '+l.width/2+' '+l.height/2+')':'')
     children.push(node('g',{id:'tuyan-scope-l'+i+'_','data-tuyan-layer':l.semanticRole||'custom','data-layer-id':l.id,'data-layer-name':l.name,opacity:l.opacity,transform},[content]))

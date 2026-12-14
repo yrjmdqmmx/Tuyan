@@ -47,9 +47,10 @@ export type { FigureRequest } from "./figure-taxonomy.js"
 
 export type { BailianWorkspace } from '../../api/src/bailian-workspace.js'
 
-export type VectorEngine = 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'tikz' | 'smiles' | 'recraft' | 'llm-svg'
+export type VectorEngine = 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'smiles' | 'recraft' | 'llm-svg'
 export interface VectorJobMetadata {
   readonly vectorEngineUsed?: string
+  readonly vectorInputSyntax?: 'mermaid'
   readonly sourceCode?: {language:'python' | 'dot' | 'mermaid' | 'tikz' | 'smiles' | 'elk-json'; content:string; filename?:string}
   readonly layeredDocument?: LayeredFigureDocument
 }
@@ -114,6 +115,8 @@ export type ExportFigureRequest = FigureSourceRequest & {
   dpi?: 300 | 600
   background?: 'white' | 'transparent'
   slideLayout?: 'fit' | '16:9' | '4:3'
+  /** Only opt in to non-uniform scaling for an explicitly sized canvas. */
+  stretch?: boolean
 }
 export interface ExportFigureResponse {
   file: {filename: string; mimeType: string; base64: string}
@@ -130,7 +133,7 @@ export interface PaperProject {
   title: string
   kind?: PaperProjectKind
   journalSelection?: JournalSelection
-  paletteId?: 'nature' | 'science' | 'cell' | 'nejm' | 'lancet' | 'okabe_ito' | 'viridis' | 'grayscale'
+  paletteId?: 'nature' | 'science' | 'cell' | 'nejm' | 'lancet' | 'okabe_ito' | 'okabe-ito' | 'tol_bright' | 'tol-bright' | 'tuyan' | 'viridis' | 'grayscale'
   fontFamily?: 'Noto Sans' | 'Arial' | 'Helvetica' | 'Times New Roman' | 'Liberation Sans' | 'DejaVu Sans'
   widthMm?: number
   figureOrder?: string[]

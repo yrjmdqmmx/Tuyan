@@ -195,3 +195,19 @@ test('injected verifier, per-tool scopes and sliding window per principal', asyn
     }
   );
 });
+
+test('compile_dsl advertises compatible syntax and rejects retired TikZ before Core', async () => {
+  await withGateway(async ({ rpc, calls }) => {
+    const list = await rpc('tools/list');
+    const tool = list.body.result.tools.find(({ name }) => name === 'tuyan.compile_dsl');
+    assert.deepEqual(tool.inputSchema.properties.engine.enum, ['graphviz', 'mermaid', 'smiles', 'elk-json']);
+    assert.match(tool.description, /Mermaid.*ELK/);
+    const { body, response } = await rpc('tools/call', {
+      name: tool.name, arguments: { engine: 'tikz', content: 'example' }
+    });
+    assert.equal(response.status, 400);
+    assert.equal(body.error.code, -32602);
+    assert.match(body.error.message, /TikZ.*ELK/);
+    assert.equal(calls.length, 0);
+  }, { keys: [key] });
+});

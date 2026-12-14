@@ -37,7 +37,7 @@ async function pdf(doc,w,h,notice) {
   }
   fallback(doc)
   walk(doc,n=>{if(n.attrs.filter)notice('PDF 转换器不保留 SVG 滤镜效果')})
-  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,preserveAspectRatio:'none',fontCallback:(family,bold,italic,options)=>{
+  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,preserveAspectRatio:doc.attrs.preserveAspectRatio,fontCallback:(family,bold,italic,options)=>{
       options.fauxBold=bold; options.fauxItalic=italic
       if(bold||italic)notice('PDF 使用嵌入 Noto 正文字体合成粗体或斜体')
       return join(fonts,files[String(family).replace('tuyan-','')]||files.latin)
@@ -49,7 +49,7 @@ async function pdf(doc,w,h,notice) {
 }
 async function encode(input) {
   const format=input.format
-  if(!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
+  if(![true,false,undefined].includes(input.stretch)||!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
   const {doc,w,h,mm}=await compose(input)
   const widthMm=numeric(input.widthMm??(input.heightMm?input.heightMm*w/h:mm??85),.1,1500,'widthMm'),heightMm=numeric(input.heightMm??widthMm*h/w,.1,1500,'heightMm')
   const dpi=input.dpi??300,pxW=Math.max(1,Math.round(widthMm*dpi/25.4)),pxH=Math.max(1,Math.round(heightMm*dpi/25.4))
@@ -57,11 +57,14 @@ async function encode(input) {
   const degradations=new Set()
   const notice=text=>degradations.add(text)
   if(!doc.attrs.viewBox)doc.attrs.viewBox='0 0 '+w+' '+h
-  doc.attrs.preserveAspectRatio='none'
-  if(format==='svg' && !doc.attrs['data-tuyan-layer'])doc.attrs['data-tuyan-layer']='panel'
+  const stretch=input.stretch===true
+  doc.attrs.preserveAspectRatio=stretch?'none':'xMidYMid meet'
+  if(stretch)notice('已按 stretch 选项拉伸图形，非等比缩放可能改变科学图形的比例')
   if(input.background==='white'||format==='tiff'){
-    const [x,y,width,height]=doc.attrs.viewBox.trim().split(/[ ,]+/).map(Number)
-    doc.children.unshift(node('rect',{x,y,width,height,fill:'white'}))
+    const [x,y,width,height]=doc.attrs.viewBox.trim().split(/[\s,]+/).map(Number)
+    const ratio=['png','tiff'].includes(format)?pxW/pxH:widthMm/heightMm
+    const padX=stretch?0:Math.max(0,(height*ratio-width)/2),padY=stretch?0:Math.max(0,(width/ratio-height)/2)
+    doc.children.unshift(node('rect',{x:x-padX,y:y-padY,width:width+2*padX,height:height+2*padY,fill:'white','data-tuyan-document-background':'true'}))
   }
   let bytes
   if(format==='svg'){
@@ -92,11 +95,11 @@ async function encode(input) {
       const pipeline=sharp(png).withMetadata({density:dpi})
       bytes=format==='png'?await pipeline.png().toBuffer():await pipeline.flatten({background:'white'}).toColourspace('srgb').tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'}).toBuffer()
     }else{
-      const objects=labelObjects(doc,format)
+      const objects=labelObjects(doc,format,notice)
       const instance=new Resvg(resolveFontAliases(stringify(doc)),opts)
       const scene=parse(instance.toString());instance.free()
       const writer=require('./vector.cjs')[format]
-      bytes=await writer(scene,{width:widthMm*72/25.4,height:heightMm*72/25.4,pxW,pxH,layout:input.slideLayout||'fit',render,objects,notice})
+      bytes=await writer(scene,{width:widthMm*72/25.4,height:heightMm*72/25.4,pxW,pxH,stretch,layout:input.slideLayout||'fit',render,objects,notice})
     }
   }
   if(bytes.length>40*1024*1024)throw Error('Export exceeds 40 MiB')

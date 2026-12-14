@@ -36,8 +36,9 @@ export function publicExecutionFailure(error: any, completedCalls = 0, hasUnknow
   const planResponded = planInvalid || error?.name === 'MaterialInputRequiredError' && error?.modelResponded === true
   const svgRender = error?.name === 'SvgRenderValidationError'
   const internal = error?.name === 'ReferenceError'
+  const plotBusy = error?.businessCode === 'PLOT_WORKER_BUSY'
   const action = error?.recoveryAction
-  const category = topology ? 'input' : internal ? 'internal' : local || status === 400 || status === 413 || status === 422 ? 'input'
+  const category = plotBusy ? 'capacity' : topology ? 'input' : internal ? 'internal' : local || status === 400 || status === 413 || status === 422 ? 'input'
     : action === 'top_up_balance' || status === 402 ? 'balance'
     : action === 'api_key_quota' ? 'quota'
     : status === 401 || status === 403 || action === 'reauthorize_api_key' ? 'permission'
@@ -45,6 +46,7 @@ export function publicExecutionFailure(error: any, completedCalls = 0, hasUnknow
     : status === 408 || status === 504 || error?.name === 'AbortError' || error?.name === 'TimeoutError' || /timeout|timed out|ETIMEDOUT|超时/i.test(String(error?.message || '')) ? 'timeout'
     : /fetch failed|ECONN|ENOTFOUND|network|无法连接|连接.*(?:失败|中断)/i.test(String(error?.message || '')) ? 'network' : 'provider'
   const copy = {
+    capacity: ['绘图服务容量已满。', '请稍后重试。本次渲染没有触发模型重写代码。'],
     internal: ['工作流内部执行错误，本步骤未能继续。', '请保留任务记录并修复工作流后再继续；这不是模型能力或渠道权限问题。'],
     input: ['图片或文字输入不符合当前渠道、模型的要求。', '请减少图片、裁剪过大的图片或缩短文字，也可更换支持该输入的模型。'],
     balance: ['模型渠道余额不足。', '请补充该渠道余额后恢复原任务，已成功的步骤会复用。'],
@@ -65,7 +67,7 @@ export function publicExecutionFailure(error: any, completedCalls = 0, hasUnknow
   const topologyKind=error?.topologyFailureKind
   const topologyCorrection=error?.topologyCorrectionUsed?'已使用一次额外主模型结构格式纠正。':'未使用额外主模型结构格式纠正。'
   const topologyReason=topologyKind==='model_structure'?'模型结构化输出仍不符合格式合同，未接受该图。':topologyKind==='ambiguous'?'结构化关系提取报告原始需求有不确定项，未猜测缺失关系。':topologyKind==='layout'?'关系已提取，但本地布局未通过可读性或几何校验。':'结构化关系或本地布局未通过校验；未回退到未经检查的自由绘图。'
-  const reason = material ? String(error.message || '材料读取未完成。').replace(/https?:\/\/\S+|\bBearer\s+\S+|(?:api[_-]?key|token|secret|password)\s*[:=]\s*\S+/gi, '[已隐藏]').slice(0,500) : topology ? topologyReason : svgRender ? 'SVG 已生成，但未通过本地格式或渲染检查；尚未完成画面评审。' : universal ? String(error.reason || copy[0]) : catalogPreflight
+  const reason = plotBusy ? copy[0] : material ? String(error.message || '材料读取未完成。').replace(/https?:\/\/\S+|\bBearer\s+\S+|(?:api[_-]?key|token|secret|password)\s*[:=]\s*\S+/gi, '[已隐藏]').slice(0,500) : topology ? topologyReason : svgRender ? 'SVG 已生成，但未通过本地格式或渲染检查；尚未完成画面评审。' : universal ? String(error.reason || copy[0]) : catalogPreflight
     ? String(error.message).replace(/https?:\/\/\S+|\bBearer\s+\S+|(?:api[_-]?key|token|secret|password)\s*[:=]\s*\S+/gi, '[已隐藏]').slice(0, 700)
     : action === 'retry_request' && requestState === 'not_sent' ? '模型目录暂时无法读取，尚未发起本步骤的模型请求。' : local && /[\u4e00-\u9fff]/u.test(error?.message || '')
     ? String(error.message).replace(/https?:\/\/\S+|\bBearer\s+\S+|(?:api[_-]?key|token|secret|password)\s*[:=]\s*\S+/gi, '[已隐藏]').slice(0, 500) : copy[0]
@@ -75,7 +77,7 @@ export function publicExecutionFailure(error: any, completedCalls = 0, hasUnknow
     : billingStatus === 'unknown' ? '请求结果及费用尚未确认，自动重试已停止；请核对渠道账单。'
     : '渠道已拒绝本次请求；实际费用以渠道账单为准。'
   const suggestion = planInvalid ? '请查看已保存的规划原文及格式错误；这不是请求状态未知，绘图尚未开始。' : material ? '请查看材料读取记录中的具体失败原因；未读取的内容不会当作已理解，原件仍可从当前浏览器再次使用。' : error?.name==='MaterialInputRequiredError' ? '请补充上述材料后创建新任务；本次规划已保存，尚未调用绘图模型。' : topology ? (topologyKind==='model_structure'?'请查看已保留的模型原文和格式错误；系统未接受连续失败的输出，也未追加第二次结构纠正。':topologyKind==='ambiguous'?'请查看并澄清提取记录中的具体不确定项。':topologyKind==='layout'?'请查看具体布局记录，调整面板分配或画幅。':'请查看提取记录中的关系约束或规模限制。')+' '+topologyCorrection+' 已发生调用以阶段记录和渠道账单为准。' : svgRender ? '请查看渲染阶段的错误记录，调整生成方案后再生成；系统未追加模型调用。' : universal ? String(error.suggestion || copy[1]) : catalogPreflight ? '目录恢复后可继续原任务，已成功的步骤会复用；也可主动选择其他模型。' : copy[1]
-  return { stage, stageLabel: JOB_FAILURE_STAGES[stage], category, code: planInvalid ? 'MODEL_PLAN_INVALID' : material ? 'MATERIAL_READ_FAILED' : error?.name==='MaterialInputRequiredError' ? 'MATERIAL_INPUT_REQUIRED' : topology ? 'DIAGRAM_TOPOLOGY_INVALID' : svgRender ? 'SVG_RENDER_FAILED' : internal ? 'WORKFLOW_INTERNAL_ERROR' : 'MODEL_' + category.toUpperCase(),
+  return { stage, stageLabel: JOB_FAILURE_STAGES[stage], category, code: plotBusy ? 'PLOT_WORKER_BUSY' : planInvalid ? 'MODEL_PLAN_INVALID' : material ? 'MATERIAL_READ_FAILED' : error?.name==='MaterialInputRequiredError' ? 'MATERIAL_INPUT_REQUIRED' : topology ? 'DIAGRAM_TOPOLOGY_INVALID' : svgRender ? 'SVG_RENDER_FAILED' : internal ? 'WORKFLOW_INTERNAL_ERROR' : 'MODEL_' + category.toUpperCase(),
     reason, suggestion, requestState, billingStatus, billingMessage,
     message: `${JOB_FAILURE_STAGES[stage]}失败：${reason} ${suggestion}` }
 }

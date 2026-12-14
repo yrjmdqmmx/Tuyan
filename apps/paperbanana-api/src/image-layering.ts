@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import { FigureExportError, resolveSource, type FigureStorage } from './figure-export.js'
 import { readResponseWithLimit } from './bounded-asset-read.js'
 import type { JobReadPrincipal } from './server.js'
-import { escapeXml, svgElements } from './svg-semantic-layers.js'
+import { escapeXml, svgElements, semanticLayerContent } from './svg-semantic-layers.js'
 import { extendedGraphPrompt, renderExtendedTopology } from './extended-topology.js'
 import type { Ask } from './svg-patch.js'
 import type { LayeredFigureLayer, LayeredFigureDocument } from '../../../packages/types/src/index.js'
@@ -144,7 +144,7 @@ export async function extractTextLayers(input: Buffer, items: any[]) {
   layer(doc, 'labels', {
     semanticRole: 'labels',
     kind: 'text',
-    svgContent: wrapper(doc, '<g data-tuyan-layer="labels">' + texts.join('') + '</g>')
+    svgContent: wrapper(doc, texts.join(''))
   })
   return doc
 }
@@ -248,7 +248,7 @@ export async function decomposeImageLayers(
         if (role)
           layer(layeredDocument, role, {
             semanticRole: role,
-            svgContent: wrapper(layeredDocument, svg.slice(el.start, el.end))
+            svgContent: wrapper(layeredDocument, semanticLayerContent(svg,el))
           })
       }
       degradations.push('节点、文字和连线由模型识别，ELK 重新布局。原始位置、纹理和细节可能发生变化。')

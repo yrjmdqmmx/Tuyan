@@ -1,3 +1,8 @@
+export type PublicationPalette = Readonly<{id:string; name:string; colors:readonly string[]}>
+export const PUBLICATION_PALETTES: readonly PublicationPalette[]
+export function normalizePublicationPaletteId(value:unknown):string|null
+export function getPublicationPalette(value:unknown):PublicationPalette|null
+export function publicationOptions(options?:Record<string,any>, kind?:string, fail?:(message:string)=>never):Record<string,any>
 export type FigureType = {id:string;label:string;en:string;group:string;kind:string;[key:string]:any}
 export const TAXONOMY_VERSION:string
 export const FIGURE_EXECUTION_VERSION:number

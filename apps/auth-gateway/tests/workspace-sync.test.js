@@ -118,3 +118,20 @@ test('unchanged polls project revision and result delivery preserves ownership a
     assert.equal((await read('f'.repeat(64),'?delivery=url','B')).status,404);
   } finally { await new Promise(resolve=>server.close(resolve)); }
 });
+
+test('same-task PNG to SVG provenance is retained only with owned results',async()=>{
+ const store=createWorkspaceStore({db:memoryDb()});
+ const state=newWorkspace('task'), task=state.tasks[0];
+ const assets=[png,{format:'svg',base64:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>').toString('base64')}];
+ for(const asset of assets){
+   const path=asset.format, b=task.branches[path], {resultId}=await store.saveResult('A',asset);
+   task.runs.push({id:path,path,kind:'generate',status:'succeeded',accepted:true,groupId:path,candidateId:null,parentId:null,input:b.draft,draftRevision:0,navRevision:0,stage:'',createdAt:1});
+   b.groups.push({id:path,runId:path,number:1,expected:1,candidates:[{id:path,label:'A',viewedVersionId:path,versions:[
+     {id:path,format:path,resultId,number:1,parentId:null,runId:path,origin:'layering',review:'',createdAt:1,...(path==='svg'?{derivedFromVersionId:'png'}:{})}
+   ]}]});
+ }
+ await store.put('A',0,state);
+ const saved=await store.get('A');
+ assert.equal(saved.state.tasks[0].branches.svg.groups[0].candidates[0].versions[0].derivedFromVersionId,'png');
+ await assert.rejects(store.put('B',0,state),/RESULT_NOT_SAVED/);
+});

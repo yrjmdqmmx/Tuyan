@@ -1,3 +1,4 @@
+import { SVG_SIZE_ERROR, validSvgSize } from './svg-source-limit.cjs'
 import {SaxesParser} from 'saxes'
 import {createHash} from 'node:crypto'
 import {normalizeSvgLayers} from './svg-semantic-layers.js'
@@ -19,8 +20,20 @@ export interface VectorPanel {label:string;typeId:string;svg:string;dataHash?:st
 /** Parse, namespace and serialize every ID/reference; never concatenate unparsed
  * source documents or accept raster panels. The renderer checks the final tree. */
 function panelBody(svg:string,prefix:string) {
- if(Buffer.byteLength(svg)>5*1024*1024 || /<!\s*(DOCTYPE|ENTITY)\b/i.test(svg))throw new Error('COMPOSITION_INVALID_SOURCE')
+ if(!validSvgSize(svg))throw new Error('COMPOSITION_INVALID_SOURCE: '+SVG_SIZE_ERROR)
+ if(/<!\s*(DOCTYPE|ENTITY)\b/i.test(svg))throw new Error('COMPOSITION_INVALID_SOURCE')
  const parser=new SaxesParser({xmlns:true}),parts:string[]=[]
+ // An imported panel may itself contain repeated legacy editor IDs. Keep
+ // the first spelling and deterministically disambiguate later occurrences.
+ const editorIds=new Set<string>(), nextSuffix=new Map<string,number>()
+ function editorId(raw:string) {
+  const stem=prefix+raw
+  let candidate=stem, suffix=nextSuffix.get(stem) || 2
+  while(editorIds.has(candidate))candidate=stem+'-'+suffix++
+  nextSuffix.set(stem,suffix)
+  editorIds.add(candidate)
+  return candidate
+ }
  let depth=0,count=0,viewBox='',skip=0,styleDepth=0,styleText='',sourceRoot=prefix+'sourceRoot'
  const refs=(value:string)=>value.replace(/url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/g,(_,q,id)=>`url(#${prefix}${id})`)
  const scopedCss=(value:string)=>normalizedFonts(refs(value)).replace(/(^|})\s*([^{}]+)\{/g,(_,boundary,selectors)=>boundary+selectors.split(',').map((selector:string)=>`#${prefix}scope `+selector.trim().replace(/:root\b/g,'#'+sourceRoot.slice(prefix.length)).replace(/#([A-Za-z_][\w:.-]*)/g,(_s,id)=>'#'+prefix+id)).join(',')+'{')
@@ -44,6 +57,7 @@ function panelBody(svg:string,prefix:string) {
    if(a.local==='font-family')value=sharedFont
    if(a.local==='style')value=normalizedFonts(value)
    if(a.local==='id')value=prefix+value
+   if(a.local==='data-tuyan-id')value=editorId(value)
    if(a.local==='href'){if(!value.startsWith('#'))throw new Error('COMPOSITION_EXTERNAL_REFERENCE');value='#'+prefix+value.slice(1)}
    value=refs(value)
    return ` ${a.name}="${escape(value)}"`

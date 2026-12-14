@@ -88,7 +88,7 @@ export async function exportFigure(input: ExportFigureRequest, principal: JobRea
 }
 
 // This entry point has no storage or account principal.
-type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'>
+type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'|'stretch'>
 export function exportInlineFigure(source: Record<string,unknown>, input: ExportOptions) {
   return runExport(() => source, input)
 }
@@ -98,8 +98,8 @@ async function runExport(loadSource:()=>Record<string,unknown>|Promise<Record<st
   active++
   try {
     const source = await loadSource()
-    const {format, widthMm, heightMm, dpi, background, slideLayout} = input
-    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout},
+    const {format, widthMm, heightMm, dpi, background, slideLayout, stretch} = input
+    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout, stretch},
       execArgv:[], resourceLimits:{maxOldGenerationSizeMb:320, stackSizeMb:4}})
     try {
       return await new Promise<ExportFigureResponse>((resolve, reject) => {

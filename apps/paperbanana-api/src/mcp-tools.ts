@@ -1,3 +1,4 @@
+import { TIKZ_UNAVAILABLE } from '../../../packages/api/src/smart-vector.js'
 import { validateMcpTool } from '../../../packages/api/src/mcp-tool-contract.mjs'
 import { buildDeterministicPlotCode } from '../../../packages/figure-taxonomy/src/plot.js'
 import { compileVectorDsl } from './vector-dsl-engines.js'
@@ -6,6 +7,8 @@ import { normalizeSvgLayers, svgElements } from './svg-semantic-layers.js'
 import { renderProgrammaticSvg } from './programmatic-svg.js'
 import { FigureExportError, exportInlineFigure } from './figure-export.js'
 import { preflightInlineFigure } from './figure-preflight.js'
+import { assertPlotWorkerAvailable, PLOT_BUSY_MESSAGE } from './plot-code-repair.js'
+import { SVG_SIZE_ERROR, validSvgSize } from './svg-source-limit.cjs'
 import type { PreflightFigureRequest, ExportFigureRequest } from '../../../packages/types/src/index.js'
 
 type RenderPlot = (
@@ -74,6 +77,7 @@ async function plot(args: Record<string, any>, render: RenderPlot) {
     width_mm: options.widthMm,
     transparent: options.transparent
   })
+  assertPlotWorkerAvailable(200, result.error)
   if (result.error) throw new FigureExportError('Plot worker could not render this figure', 502)
   const files: Record<string, string> = {}
   for (const format of formats) {
@@ -94,6 +98,7 @@ export async function executeMcpTool(name: string, args: Record<string, any>, re
     validateMcpTool(name, args)
     switch (name) {
       case 'tuyan.validate_svg': {
+        if (!validSvgSize(args.svg)) throw new FigureExportError(SVG_SIZE_ERROR)
         const { width, height, svgHash, codeIssues } = await renderProgrammaticSvg(args.svg)
         const elements = svgElements(args.svg, true)
         const geometry: Record<string, number> = {}
@@ -136,6 +141,8 @@ export async function executeMcpTool(name: string, args: Record<string, any>, re
     }
   } catch (error) {
     if (error instanceof FigureExportError) throw error
+    if (error instanceof Error && error.message === TIKZ_UNAVAILABLE) throw new FigureExportError(TIKZ_UNAVAILABLE)
+    if (error instanceof Error && error.message === PLOT_BUSY_MESSAGE) throw new FigureExportError(PLOT_BUSY_MESSAGE, 503)
     throw new FigureExportError('Invalid scientific tool input')
   }
 }

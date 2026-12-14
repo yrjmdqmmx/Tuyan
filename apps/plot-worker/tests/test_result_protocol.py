@@ -171,7 +171,7 @@ class PublicationProtocolTests(unittest.TestCase):
         code = ("import matplotlib.pyplot as plt\n"
                 "from scipy.stats import t\nimport seaborn as sns\nimport statsmodels.api as sm\n"
                 "assert sm.OLS is not None and t.ppf(.95, 4)>2\n"
-                "fig,ax=plt.subplots()\nsns.lineplot(x=[0,1],y=[2,3],ax=ax)\nax.set_title('Study')")
+                "fig,ax=plt.subplots()\nsns.lineplot(x=[0,1],y=[2,3],ax=ax,label='Samples')\nax.legend()\nax.set_title('Study')")
         result = worker.run_render(code, export_formats=["png","svg","pdf","eps"], dpi=300,
                                    width_mm=25.4, height_mm=12.7, transparent=True)
         self.assertTrue(result["ok"], result.get("error"))
@@ -179,7 +179,13 @@ class PublicationProtocolTests(unittest.TestCase):
         self.assertTrue(base64.b64decode(result["pdf_base64"]).startswith(b"%PDF-"))
         self.assertTrue(base64.b64decode(result["eps_base64"]).startswith(b"%!PS-Adobe-3.0 EPSF-3.0"))
         root = ElementTree.fromstring(base64.b64decode(result["svg_base64"]))
-        roles = {element.get("data-tuyan-layer") for element in root.iter()}
+        self.assertIsNone(root.get("data-tuyan-layer"))
+        marked = [element for element in root.iter() if element.get("data-tuyan-layer")]
+        self.assertTrue(all(element in list(root) and element.tag.endswith("}g") for element in marked))
+        legends = [element for element in marked if element.get("id", "").startswith("legend_")]
+        self.assertEqual([element.get("data-tuyan-layer") for element in legends], ["annotations"])
+        roles = {element.get("data-tuyan-layer") for element in marked}
+        self.assertNotIn("legend", roles)
         self.assertTrue({"panel","axes","data","annotations"}.issubset(roles))
 
     def test_plotting_import_views_and_option_bounds(self):

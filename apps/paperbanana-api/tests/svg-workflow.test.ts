@@ -60,7 +60,7 @@ function mock(r:any,{revisions=0,invalid='',failGeneration=0,lostGeneration=0,so
       reviewed++
       const ctx=JSON.parse(userText(wire)),issues=reviewed<=revisions
       const finding={issue:'Label overlap',location:'node B',evidence:'The label touches the arrow',suggestion:'Move label above the arrow'}
-      content=JSON.stringify({version:ctx.version,svgHash:ctx.svgHash,visual:{status:issues?'issues_found':'passed',findings:issues?[finding]:[]},code:{status:'passed',findings:[]},uncertainties:[],revised_description:issues?'FULL REVISED PLAN: Keep A → B, value 35 and ATP; move label above arrow; retain all nodes, margins and grouping.':'No changes needed.'})
+      content=JSON.stringify({version:ctx.version,svgHash:ctx.svgHash,...(ctx.numericReviewRequired?{numericReview:{applicable:false,reason:'Only a process diagram',checks:[]}}:{}),visual:{status:issues?'issues_found':'passed',findings:issues?[finding]:[]},code:{status:'passed',findings:[]},uncertainties:[],revised_description:issues?'FULL REVISED PLAN: Keep A → B, value 35 and ATP; move label above arrow; retain all nodes, margins and grouping.':'No changes needed.'})
       if(invalid==='stale')content=content.replace(ctx.svgHash,'0'.repeat(64))
       if(invalid==='missing-code') {const parsed=JSON.parse(content);delete parsed.code;content=JSON.stringify(parsed)}
       if(invalid==='empty')content=''
@@ -334,5 +334,43 @@ test('basic direct image understanding ignores inactive vision drafts for signed
     const calls=mock(r)
     const rejected=await r.post(body({provider:'deepseek',pipelineMode:'vanilla',visionMode:'assist',retrievalSetting:'manual',manualReferenceIds:[galleryReference.id],referenceImageMode:'main_model',modelRoutes:{...routes(true),vision:{accessProvider:'tokendance',modelId:'qwen3.8-flash'}}}),'anonymous')
     assert.notEqual(rejected.data.code,0);assert.equal(calls.length,0)
+  }finally{await r.close()}
+})
+
+for (const name of ['restored-svg-1','edit-svg-1']) test('smart-v2 vetoes hidden markers after an affirmative model review: '+name, async()=>{
+  const r=await createRefineRuntime()
+  try {
+    const source=await readFile(new URL('./fixtures/svg-quality/'+name+'.svg',import.meta.url),'utf8')
+    const calls=mock(r,{source})
+    const job=await create(r,body({generationPath:'smart-v2', vectorEngine:'llm-svg',maxCriticRounds:2}))
+    assert.equal(job.status,'succeeded',job.error)
+    assert.equal(job.vectorEngineUsed,'llm-svg')
+    assert.deepEqual(calls.map(c=>c.kind),['plan','svg','review'])
+    const review=job.resultImages[0].review, ctx=JSON.parse(userText(calls[2].wire))
+    assert.equal(ctx.numericReviewRequired,true)
+    assert.equal(ctx.numericReviewContract.applicableRequired,false)
+    assert.match(JSON.stringify(calls[2].wire),/You MUST include numericReview/)
+    assert.equal(ctx.fullSvgCode,delivered(r,job).toString())
+    assert.equal(ctx.localQuality.checks.length,2)
+    assert.ok(ctx.localQuality.checks.every((check:any)=>check.changedPixels===0))
+    assert.equal(review.status,'issues_found')
+    assert.equal(review.roundsUsed,1)
+    const assessment=JSON.parse(review.history[0].assessment)
+    assert.equal(assessment.visual.status,'passed')
+    assert.equal(assessment.localAccepted,false)
+    assert.equal(assessment.pngHash,ctx.pngHash)
+  }finally{await r.close()}
+})
+
+test('smart-v2 LLM SVG cannot waive numeric checks for supplied quantitative panel data',async()=>{
+  const r=await createRefineRuntime()
+  try {
+    const calls=mock(r)
+    const job=await create(r,body({generationPath:'smart-v2',vectorEngine:'llm-svg',figureData:{rows:[{value:35}]}}))
+    assert.equal(job.status,'succeeded',job.error)
+    const evidence=JSON.parse(userText(calls.find(c=>c.kind==='review').wire))
+    assert.equal(evidence.numericReviewContract.applicableRequired,true)
+    assert.equal(job.resultImages[0].review.status,'review_failed')
+    assert.match(job.resultImages[0].review.history[0].error,/定量/)
   }finally{await r.close()}
 })

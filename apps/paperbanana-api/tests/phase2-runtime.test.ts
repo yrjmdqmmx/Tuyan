@@ -104,6 +104,7 @@ test('CSV attachment at createJob reaches plot-worker and retains executable sou
   process.env.PLOT_WORKER_URL = 'http://plot-fixture.invalid'
   const table = 'group,value\nA,1\nB,3'
   const python = "import matplotlib.pyplot as plt\nplt.bar(['A','B'], [1,3])"
+  let submittedCode = ''
   let renders = 0,
     receivedSummary = false
   try {
@@ -113,7 +114,9 @@ test('CSV attachment at createJob reaches plot-worker and retains executable sou
       if (String(url) === 'http://plot-fixture.invalid/render') {
         const { renderPlot } = await import('./helpers/plot-worker.js')
         assert.equal(wire.vector_output, true)
-        assert.equal(wire.code, python)
+        assert.ok(wire.code.includes(python))
+        assert.match(wire.code,/^# Tuyan publication theme/)
+        submittedCode = wire.code
         renders++
         return Response.json(await renderPlot(wire))
       }
@@ -157,7 +160,7 @@ test('CSV attachment at createJob reaches plot-worker and retains executable sou
     const job = (await runtime.post({ action: 'getJob', jobId: created.data.jobId })).data.job
     assert.equal(job.status, 'succeeded', job.error)
     assert.equal(job.vectorEngineUsed, 'plot')
-    assert.deepEqual(job.sourceCode, { language: 'python', content: python, filename: 'figure.py' })
+    assert.deepEqual(job.sourceCode, { language: 'python', content: submittedCode, filename: 'figure.py' })
     const stored = runtime.objects.get(job.resultImages[0].objectKey)
     assert.ok(stored)
     assert.match(stored.bytes.toString(), /data-tuyan-layer=/)

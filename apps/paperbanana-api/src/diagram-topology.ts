@@ -18,7 +18,7 @@ const number=(v:number)=>Math.round(v*1000)/1000
 const fail=(reason:string):never=>{throw new Error('DIAGRAM_TOPOLOGY_INVALID: '+reason)}
 const id=(v:unknown)=>typeof v==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(v)
 export const isTopologyDiagram=(type:unknown)=>type==='workflow'||type==='state_transition'
-const extendedTypes=new Set(['swimlane','decision_tree','system_architecture','neural_architecture','data_flow','causal_dag','er_diagram','concept_map','hierarchy_tree','timeline','roadmap'])
+const extendedTypes=new Set(['swimlane','decision_tree','system_architecture','neural_architecture','dataflow','causal_dag','entity_relationship','concept_map','hierarchy','sequence_diagram','timeline','roadmap'])
 export const isExtendedTopologyDiagram=(type:unknown)=>isTopologyDiagram(type)||extendedTypes.has(String(type))
 /** Explicit v2 wire compilation, never a repair of an invalid legacy graph. */
 export function resolveTopologySourceRefs(raw:string,catalog:SourceCatalog){
@@ -173,9 +173,16 @@ export function inspectTopologySvg(svg:string,topology:DiagramTopology,minFontPx
  parser.on('error',e=>{throw e});parser.on('doctype',()=>issues.push('unsupported_doctype'));parser.on('processinginstruction',()=>issues.push('unsupported_processing_instruction'));parser.on('cdata',()=>issues.push('unsupported_cdata'))
  parser.on('opentag',t=>{
   const a=Object.fromEntries(Object.values(t.attributes).map(v=>[v.name,v.value])),element={tag:t.local,a,text:''},slot=expected[sequence.length]
+  // The only transparent structural change allowed after semantic grouping
+  // is a single, unstyled top-level wrapper. Validate its painted children
+  // against the same exact attributes, order and geometry as the flat SVG.
+  if(semanticLayers && stack.length===1 && t.local==='g' && t.uri==='http://www.w3.org/2000/svg' && !t.prefix &&
+     Object.keys(a).length===1 && ['background','connectors','shapes','labels'].includes(a['data-tuyan-layer'])){
+   stack.push({...element,semantic:true});return
+  }
   if(semanticLayers) delete a['data-tuyan-layer']
   if(!stack.length)root=a
-  if(t.uri!=='http://www.w3.org/2000/svg'||t.prefix||stack.length>1)issues.push('unsupported_element_nesting_or_namespace')
+  if(t.uri!=='http://www.w3.org/2000/svg'||t.prefix||stack.length>1&&!(stack.length===2&&stack.at(-1).semantic))issues.push('unsupported_element_nesting_or_namespace')
   if(!slot||slot.tag!==t.local||slot.id!==a.id)issues.push('unexpected_element_or_order:'+String(a.id||t.local))
   else if(Object.keys(a).length!==slot.attrs.length||Object.keys(a).some(k=>!slot.attrs.includes(k)))issues.push('unexpected_attribute:'+String(a.id||t.local))
   for(const key of ['width','height','x','y','cx','cy','r','rx','font-size','stroke-width'])if(a[key]!==undefined&&(!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(a[key])||!Number.isFinite(+a[key])))issues.push('invalid_numeric_attribute:'+String(a.id||t.local)+':'+key)
@@ -289,9 +296,11 @@ export async function compileDiagramTopology(topology:DiagramTopology,viewport:D
   const baseSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="${viewport.width}" height="${viewport.height}" viewBox="0 0 ${viewport.width} ${viewport.height}" font-family="Noto Sans"><title>Deterministic relational diagram</title><rect width="${viewport.width}" height="${viewport.height}" fill="white"/>${edgeParts.join('')}${nodeParts.join('')}</svg>`
   const svg=semanticLayers?normalizeSvgLayers(baseSvg):baseSvg
   const validation=inspectTopologySvg(svg,topology,viewport.minFontPx,semanticLayers);last=validation;failures.push({direction:dir,issues:validation.issues})
-  if(validation.passed){const rendered=await renderProgrammaticSvg(svg);return {...rendered,topology,elkGraph:{...graph,children:graph.children.map((child:any)=>{
+  if(validation.passed){const rendered=await renderProgrammaticSvg(svg);return {...rendered,topology,elkGraph:{id:'root',layoutOptions:{'elk.direction':dir},
+    edges:topology.edges.map(e=>({id:e.id,sources:[e.source],targets:[e.target],labels:e.label?[{text:e.label}]:[]})),
+    children:graph.children.map((child:any)=>{
     const semantic=topology.nodes.find(n=>n.id===child.id)!
-    return {...child,labels:[{text:semantic.label}],shape:semantic.shape,role:semantic.role}
+    return {id:child.id,labels:[{text:semantic.label}],shape:semantic.shape,role:semantic.role}
    })},geometry:validation,layout:{direction:dir,viewport,fontPx:f,compiler:'elkjs-0.12.0-topology-v1'},topologyHash:topologyHash(topology)}}
  }
  throw new Error('DIAGRAM_LAYOUT_UNSUPPORTED: '+JSON.stringify(failures.length?failures:last?.issues||['no feasible readable layout']))

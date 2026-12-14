@@ -1,3 +1,4 @@
+export const TIKZ_UNAVAILABLE: string
 export function explicitVectorSource(text: unknown): { engine: string; content: string } | undefined
 export function smartPlot(body: Record<string, any>): boolean
 export function allowsNativeVector(body: Record<string, any>): boolean

@@ -23,6 +23,15 @@
 
 ## 条目（最新在上）
 
+## 2026-12-14 · 矢量绘图 P0 契约与可信度修复
+
+- [x] Shared。出版色板以 `packages/figure-taxonomy/src/index.js` 的 `PUBLICATION_PALETTES` 为准，每项为 `{id,name,colors}`。`normalizePublicationPaletteId` 和 `getPublicationPalette` 接受 `okabe-ito` / `okabe_ito` 等拼写，规范 ID 用下划线，未知值返回 `null`。工作区 schema 仍为 1。同一任务下新 SVG 候选的首版本可用 `parentId: null` 和 `derivedFromVersionId` 引用已有 PNG 或 SVG 版本，`origin` 记录拆层或生态画布等来源。后续版本沿用本格式 `parentId`，拒绝跨任务、悬空或循环派生。旧快照无需迁移。
+- [x] Core。`smart-v2` 的显式引擎和非表格源码优先于表格附件。冲突在调用前返回 `VECTOR_ENGINE_CONFLICT`。TikZ 已停用，旧请求返回 `TIKZ_UNAVAILABLE` 和迁移提示。Mermaid 仅兼容基础流程、状态、实体关系和顺序语法，经 ELK 布局，交付 `vectorEngineUsed: 'elk'`、`vectorInputSyntax: 'mermaid'` 和原始 `sourceCode.language: 'mermaid'`。严格拓扑的 `elk-json` 保留节点形状、方向和关系，重新编译时重新布局。
+- [x] Core / Plot Worker。材料统计图保留所选图型和 `figureData.options`，出版主题及物理尺寸进入自由绘图流程，返回的 Python 与实际执行源码一致。容量不足返回 `PLOT_WORKER_BUSY`，不交给模型改代码。通用 LLM-SVG 路径恢复箭头像素核对及数值评审。语义图层使用根 SVG 的直接子组 `<g data-tuyan-layer="…">`，图例归入 `annotations`。拆层内容去掉语义外壳，拼装面板同时隔离 XML ID 和对象 ID。Patch 支持本地 marker 和受限展示样式。
+- [x] Core / Gateway。出版导出与预检的 SVG 原文件上限为 5 MiB（UTF-8）。编辑器无效果声明在严格验证前清理。宽高同时指定时居中等比适配，仅显式 `stretch: true` 可拉伸。请展示 `degradations` 中的拉伸、箭头、文本及 EPS 轮廓提示。`tuyan.compile_dsl` 保留 `graphviz`、`elk-json`、`smiles` 和兼容输入 `mermaid`，旧 `tikz` 请求返回 JSON-RPC `-32602`。
+- [ ] Web。主入口收敛为 `auto / plot / elk / smiles / llm-svg`，高级保留 `graphviz / recraft`。对接共享色板、发布参数、派生来源和图层重建，区分源码语法与执行引擎，兼容旧结果并展示降级与忙错。区分当前编辑器 2 MiB 编辑上限和服务端 5 MiB 出版上限。
+- [x] 小程序。保留原有调用与快照兼容，沿用现有入口，无新增交互或独立发布。
+
 ## 2026-12-14 · 模型目录周更（本地实现）
 
 - [x] Shared / Core / Gateway。新增 10 个文本或多模态文本型号、4 个 Nano Banana 3 生图渠道，移除 19 个已下线型号。静态目录共 993 条，985 条可选，退役记录 211 条。旧预设保留原 ID，新绑定和调用在请求发出前返回 `MODEL_UNAVAILABLE`、`requestState: "not_sent"` 和「原型号已不可用，请重新选择」。TokenDance 新预设默认图像型号为 `seedream-5.0-pro`，同步更新发现基线。

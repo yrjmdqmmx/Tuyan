@@ -1,3 +1,4 @@
+import { plotPublicationInstructions } from './material-plot-style.js'
 import { isTabularMaterial as tabular } from '../../../packages/api/src/smart-vector.js'
 export function delimited(text: string, delimiter: string) {
   const rows: string[][] = []
@@ -151,7 +152,7 @@ export function tabularPlotContext(body: Record<string, any>) {
   }
   const type = body.requestedPlotType ? '\nRequested chart type: ' + body.requestedPlotType : ''
   return (
-    type +
+    type + (body.generationPath === 'smart-v2' && !body.figureData?.rows?.length ? plotPublicationInstructions(body) : '') +
     (tables.length
       ? '\nOriginal table values and statistics over read rows only:\n' + JSON.stringify(tables)
       : '')

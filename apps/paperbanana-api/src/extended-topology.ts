@@ -26,21 +26,29 @@ export async function renderExtendedTopology(input: any) {
       text = label(n.labels?.[0]?.text ?? id)
     if (depth > 3) throw Error('Group nesting limit')
     const lines = text.split('\n')
-    const shape = n.shape || 'rect',
+    // Accept the strict topology compiler's portable elk-json shape names.
+    const shape =
+        ({ process: 'rect', decision: 'diamond', terminal: 'rounded' } as Record<string, string>)[n.shape] ||
+        n.shape ||
+        'rect',
       width = Math.max(96, ...lines.map((line) => [...line].length * 12 + 40))
-    if (!['rect', 'rounded', 'diamond', 'database', 'stack', 'container'].includes(shape))
+    if (!['rect', 'rounded', 'diamond', 'database', 'stack', 'container', 'initial'].includes(shape))
       throw Error('Unknown node shape')
     const out: any = {
       id,
       shape,
       labels: [{ text }],
-      width,
-      height: Math.max(shape === 'diamond' ? 84 : 58, lines.length * 22 + 20)
+      width: shape === 'initial' ? 16 : width,
+      height: shape === 'initial' ? 16 : Math.max(shape === 'diamond' ? 84 : 58, lines.length * 22 + 20)
     }
     if (n.children?.length) {
       out.children = n.children.map((c: any) => node(c, depth + 1))
       out.shape = 'container'
-      out.layoutOptions = { 'elk.padding': '[top=40,left=18,bottom=18,right=18]' }
+      out.layoutOptions = {
+        'elk.padding': '[top=' + (40 + (lines.length - 1) * 22) + ',left=18,bottom=18,right=18]',
+        'elk.nodeSize.constraints': '[MINIMUM_SIZE]',
+        'elk.nodeSize.minimum': '(' + width + ',40)'
+      }
     } else leaves.add(id)
     return out
   }
@@ -70,13 +78,14 @@ export async function renderExtendedTopology(input: any) {
       labels: text ? [{ text, width: text.length * 10 + 10, height: 20 }] : []
     }
   })
+  const direction = input.layoutOptions?.['elk.direction']
   const graph: any = await new (ELK as any)().layout({
     id: '__root__',
     children,
     edges,
     layoutOptions: {
       'elk.algorithm': 'layered',
-      'elk.direction': input.layoutOptions?.['elk.direction'] === 'DOWN' ? 'DOWN' : 'RIGHT',
+      'elk.direction': ['DOWN', 'UP', 'LEFT', 'RIGHT'].includes(direction) ? direction : 'RIGHT',
       'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
       'elk.spacing.nodeNode': '30',
       'elk.layered.spacing.nodeNodeBetweenLayers': '56',
@@ -108,6 +117,7 @@ export async function renderExtendedTopology(input: any) {
     const rect = (rx: number, dy = 0) =>
       '<rect x="' + x + '" y="' + (y + dy) + '" width="' + w + '" height="' + (h - dy) + '" rx="' + rx + '"/>'
     let geometry = rect(n.shape === 'rounded' ? 14 : 2)
+    if (n.shape === 'initial') geometry = '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#355c53"/>'
     if (n.shape === 'diamond')
       geometry =
         '<polygon points="' +
@@ -160,12 +170,12 @@ export async function renderExtendedTopology(input: any) {
         geometry +
         '</g>'
     )
-    const lines: string[] = n.labels[0].text.split('\n')
+    const lines: string[] = n.labels[0].text ? n.labels[0].text.split('\n') : []
     lines.forEach((line, i) =>
       texts.push(
         tx(
           cx,
-          n.children ? y + 23 : cy + 5 + (i - (lines.length - 1) / 2) * 22,
+          n.children ? y + 23 + i * 22 : cy + 5 + (i - (lines.length - 1) / 2) * 22,
           line,
           'label-' + n.id + (i ? '-line-' + i : '')
         )
@@ -211,11 +221,11 @@ export async function renderExtendedTopology(input: any) {
     w +
     ' ' +
     h +
-    '"><rect data-tuyan-layer="background" width="' +
+    '"><g data-tuyan-layer="background"><rect width="' +
     w +
     '" height="' +
     h +
-    '" fill="white"/><g data-tuyan-layer="shapes">' +
+    '" fill="white"/></g><g data-tuyan-layer="shapes">' +
     shapes.join('') +
     '</g><g data-tuyan-layer="connectors">' +
     links.join('') +
@@ -223,4 +233,58 @@ export async function renderExtendedTopology(input: any) {
     texts.join('') +
     '</g></svg>'
   )
+}
+
+// A sequence diagram needs ordered lifelines. A layout-only chain fixes the
+// participant order in ELK. Messages are then placed in source order, so a
+// return message or a self-loop cannot be reordered by graph layering.
+export async function renderSequenceTopology(
+  actors: Map<string, string>,
+  messages: [string, string, string, boolean][]
+) {
+  const ids = [...actors.keys()]
+  const children = ids.map((id) => ({
+    id,
+    width: Math.max(150, [...actors.get(id)!].length * 14 + 20),
+    height: 36
+  }))
+  const graph: any = await new (ELK as any)().layout({
+    id: '__sequence__',
+    children,
+    edges: ids.slice(1).map((id, i) => ({ id: 'order-' + i, sources: [ids[i]], targets: [id] })),
+    layoutOptions: {
+      'elk.algorithm': 'layered',
+      'elk.direction': 'RIGHT',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '32'
+    }
+  })
+  const width = Math.ceil(graph.width),
+    height = 104 + messages.length * 48
+  if (width > 4096 || width * height > 8_000_000) throw Error('Sequence exceeds supported canvas size')
+  const xs = new Map<string, number>()
+  const shapes: string[] = [],
+    links: string[] = [],
+    texts: string[] = []
+  for (const n of graph.children) {
+    const x = n.x + n.width / 2
+    xs.set(n.id, x)
+    shapes.push(`<rect x="${n.x}" y="8" width="${n.width}" height="36" fill="#e5eff5"/>`)
+    links.push(
+      `<line x1="${x}" x2="${x}" y1="44" y2="${height - 8}" stroke="#718699" stroke-dasharray="4 4"/>`
+    )
+    texts.push(`<text x="${x}" y="32">${esc(actors.get(n.id)!)}</text>`)
+  }
+  messages.forEach(([a, b, label, dashed], i) => {
+    const y = 92 + i * 48,
+      x = xs.get(a)!,
+      end = xs.get(b)!,
+      sign = end > x ? 1 : -1
+    const points =
+      x === end ? `${x},${y - 16} ${x + 45},${y - 16} ${x + 45},${y} ${x},${y}` : `${x},${y} ${end},${y}`
+    links.push(
+      `<polyline fill="none" stroke="#334455" ${dashed ? 'stroke-dasharray="5 3" ' : ''}points="${points}"/><path d="M${end - sign * 8} ${y - 4} L${end} ${y} L${end - sign * 8} ${y + 4}" fill="none" stroke="#334455"/>`
+    )
+    texts.push(`<text x="${(x + end) / 2}" y="${y - (x === end ? 20 : 8)}">${esc(label)}</text>`)
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" text-anchor="middle" font-size="14"><g data-tuyan-layer="shapes">${shapes.join('')}</g><g data-tuyan-layer="connectors">${links.join('')}</g><g data-tuyan-layer="labels">${texts.join('')}</g></svg>`
 }
