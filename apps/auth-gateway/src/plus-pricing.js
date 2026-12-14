@@ -1,3 +1,4 @@
+import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
 import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, SUBSCRIPTION_PLANS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
@@ -91,6 +92,10 @@ export function validatePlusPricing(value) {
 
 export function plusPreparedQuote(input, pricing) {
   const spec = plusTaskSpec(input);
+  // Validate the managed route before selecting the existing SVG tariff.
+  // Vector compilers are local and do not introduce a chargeable model role.
+  if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec))
+    throw Object.assign(Error('PLUS_WORKSPACE_REQUIRED'),{code:'PLUS_WORKSPACE_REQUIRED',status:400});
   validatePlusPricing(pricing);
   const selected = spec.imageModel ? [spec.mainModel, spec.imageModel] : [spec.mainModel];
   if (!selected.every(key => enabledPlusModels(pricing).includes(key))) {

@@ -1,3 +1,12 @@
+import {
+  identity,
+  multiply,
+  transform,
+  textBounds,
+  textOverlaps,
+  type Matrix,
+  type TextBounds
+} from './text-geometry.js'
 import { svgElements, type SvgElement } from './svg-semantic-layers.js'
 import { namedColors } from './svg-named-colors.js'
 import type { PreflightAutoFixOptions } from '../../../packages/types/src/index.js'
@@ -7,7 +16,9 @@ function length(value: string | undefined, emRelative = NaN, percentRelative = e
   const m = value?.trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(px|pt|pc|in|mm|cm|em|%)?$/i)
   if (!m) return NaN
   const unit = m[2]?.toLowerCase()
-  return Number(m[1]) * (unit === 'em' ? emRelative : unit === '%' ? percentRelative / 100 : units[unit || 'px'])
+  return (
+    Number(m[1]) * (unit === 'em' ? emRelative : unit === '%' ? percentRelative / 100 : units[unit || 'px'])
+  )
 }
 export function paintHex(value: string): string | undefined {
   const s = value.trim().toLowerCase()
@@ -34,31 +45,6 @@ export function paintHex(value: string): string | undefined {
     )
 }
 
-// The linear part of the current transformation matrix maps lengths to final points.
-// Translation and rotation about a pivot do not change lengths.
-type Matrix = [number, number, number, number]
-const identity: Matrix = [1, 0, 0, 1]
-function multiply([a, b, c, d]: Matrix, [e, f, g, h]: Matrix): Matrix {
-  return [a * e + c * f, b * e + d * f, a * g + c * h, b * g + d * h]
-}
-function transform(value: string): Matrix {
-  let mat = identity
-  for (const m of value.matchAll(/(matrix|scale|rotate|skewX|skewY|translate)\s*\(([^)]*)\)/g)) {
-    const [a, b, c, d] = m[2]
-        .trim()
-        .split(/[\s,]+/)
-        .map(Number),
-      rad = (a * Math.PI) / 180
-    let next: Matrix = identity
-    if (m[1] === 'matrix') next = [a, b, c, d]
-    if (m[1] === 'scale') next = [a, 0, 0, b ?? a]
-    if (m[1] === 'rotate') next = [Math.cos(rad), Math.sin(rad), -Math.sin(rad), Math.cos(rad)]
-    if (m[1] === 'skewX') next = [1, 0, Math.tan(rad), 1]
-    if (m[1] === 'skewY') next = [1, Math.tan(rad), 0, 1]
-    mat = multiply(mat, next)
-  }
-  return mat
-}
 function box(el: SvgElement) {
   const a = el.attributes
   return a.viewBox
@@ -70,9 +56,15 @@ function box(el: SvgElement) {
 }
 type State = {
   matrix: Matrix
-  viewportDiag: number
+  viewportWidth: number
+  viewportHeight: number
   font: number
   fixedFont: number
+  weight: string
+  slant: string
+  anchor: string
+  x: number
+  y: number
   family: string
   strokeWidth: number
   stroke: string
@@ -84,9 +76,15 @@ type State = {
 }
 const defaults: State = {
   matrix: identity,
-  viewportDiag: NaN,
+  viewportWidth: NaN,
+  viewportHeight: NaN,
   font: 16,
   fixedFont: 16,
+  weight: '400',
+  slant: 'normal',
+  anchor: 'start',
+  x: 0,
+  y: 0,
   family: 'sans-serif',
   strokeWidth: 1,
   stroke: 'none',
@@ -129,6 +127,8 @@ export function auditVector(
   const states = new Map<SvgElement, State>(),
     colors = new Set<string>(),
     families = new Set<string>()
+  const measuredText: TextBounds[] = [],
+    fixedText: TextBounds[] = []
   const sizes: number[] = [],
     strokes: number[] = [],
     labels: string[] = [],
@@ -156,21 +156,35 @@ export function auditVector(
     )
     const attrs = { ...a, ...style }
     const inherited = (k: string) => (attrs[k] && attrs[k] !== 'inherit' ? attrs[k] : undefined)
-    let mat = multiply(el.parent ? parent.matrix : [scale, 0, 0, scale], transform(attrs.transform || ''))
-    let viewportDiag = el.parent ? parent.viewportDiag : Math.hypot(bounds[2], bounds[3]) / Math.SQRT2
-    if (el.parent && el.name === 'svg' && a.viewBox) {
-      const [, , w, h] = box(el)
-      let x = length(a.width) / w,
-        y = length(a.height) / h
-      if (a.preserveAspectRatio !== 'none')
-        x = y = a.preserveAspectRatio?.includes('slice') ? Math.max(x, y) : Math.min(x, y)
-      mat = multiply(mat, [x, 0, 0, y])
-      viewportDiag = Math.hypot(w, h) / Math.SQRT2
-    } else if (el.parent && el.name === 'svg' && a.width && a.height) {
-      const w = length(a.width),
-        h = length(a.height)
-      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) viewportDiag = Math.hypot(w, h) / Math.SQRT2
+    let mat = multiply(
+      el.parent ? parent.matrix : [scale, 0, 0, scale, -bounds[0] * scale, -bounds[1] * scale],
+      transform(attrs.transform || '')
+    )
+    // Composed sources fill their panel with a nested width/height of 100%.
+    // Resolve each percentage in the parent's user space before scaling to pt.
+    let viewportWidth = el.parent ? parent.viewportWidth : bounds[2]
+    let viewportHeight = el.parent ? parent.viewportHeight : bounds[3]
+    if (el.parent && el.name === 'svg') {
+      const width = length(a.width || '100%', parent.font, viewportWidth)
+      const height = length(a.height || '100%', parent.font, viewportHeight)
+      const [vx, vy, w, h] = a.viewBox ? box(el) : [0, 0, width, height]
+      let x = width / w,
+        y = height / h
+      const alignment = a.preserveAspectRatio ?? 'xMidYMid meet'
+      if (alignment !== 'none') x = y = alignment.includes('slice') ? Math.max(x, y) : Math.min(x, y)
+      const dx =
+        length(a.x || '0', parent.font, viewportWidth) -
+        vx * x +
+        (width - w * x) * (alignment.includes('xMin') ? 0 : alignment.includes('xMax') ? 1 : 0.5)
+      const dy =
+        length(a.y || '0', parent.font, viewportHeight) -
+        vy * y +
+        (height - h * y) * (alignment.includes('YMin') ? 0 : alignment.includes('YMax') ? 1 : 0.5)
+      mat = multiply(mat, [x, 0, 0, y, dx, dy])
+      viewportWidth = w
+      viewportHeight = h
     }
+    const viewportDiag = Math.hypot(viewportWidth, viewportHeight) / Math.SQRT2
     const font = inherited('font-size') ? length(attrs['font-size'], parent.font) : parent.font
     const fixedFont = inherited('font-size') ? length(attrs['font-size'], parent.fixedFont) : parent.fixedFont
     const strokeWidth = inherited('stroke-width')
@@ -178,7 +192,17 @@ export function auditVector(
       : parent.strokeWidth
     const state: State = {
       matrix: mat,
-      viewportDiag,
+      weight: inherited('font-weight') ?? parent.weight,
+      slant: inherited('font-style') ?? parent.slant,
+      anchor: inherited('text-anchor') ?? parent.anchor,
+      x:
+        (a.x ? length(a.x, font, viewportWidth) : el.name === 'tspan' ? parent.x : 0) +
+        length(a.dx || '0', font, viewportWidth),
+      y:
+        (a.y ? length(a.y, font, viewportHeight) : el.name === 'tspan' ? parent.y : 0) +
+        length(a.dy || '0', font, viewportHeight),
+      viewportWidth,
+      viewportHeight,
       font,
       fixedFont,
       strokeWidth,
@@ -243,6 +267,16 @@ export function auditVector(
         if (fix?.scaleMinFontPt && !hasCss && font !== fixedFont && !changes['font-size'])
           changes['font-size'] = String(font)
         if (changes['font-size']) state.fixedFont = Number(changes['font-size'])
+        if (font >= 0 && [state.x, state.y, ...mat].every(Number.isFinite)) {
+          const original = textBounds(el.directText, mat, state.x, state.y, state)
+          measuredText.push(original)
+          if (fix?.scaleMinFontPt)
+            fixedText.push(
+              font === state.fixedFont
+                ? original
+                : textBounds(el.directText, mat, state.x, state.y, { ...state, font: state.fixedFont })
+            )
+        }
       } else uncertain = true
       state.family.split(',').forEach((f) => families.add(f.trim().replace(/^['"]|['"]$/g, '')))
       const panel = /^\(?([A-Za-z])(?:[.)])?$/.exec(el.directText.trim())
@@ -265,7 +299,11 @@ export function auditVector(
     }
     if (
       !paintSeen &&
-      el.parent === root &&
+      (el.parent === root ||
+        (el.parent?.parent === root &&
+          el.parent.name === 'g' &&
+          el.parent.attributes['data-tuyan-layer'] === 'background' &&
+          Object.keys(el.parent.attributes).every((k) => ['data-tuyan-layer', 'id'].includes(k)))) &&
       el.name === 'rect' &&
       !a.transform &&
       !attrs.rx &&
@@ -333,6 +371,8 @@ export function auditVector(
       return [prefix, e.value]
     })
   return {
+    measuredText,
+    textOverlapWarnings: applied.has('scale-min-font') ? textOverlaps(fixedText, measuredText) : [],
     typography: {
       textCount: sizes.length,
       minFontPt: sizes.length ? Math.min(...sizes) : null,

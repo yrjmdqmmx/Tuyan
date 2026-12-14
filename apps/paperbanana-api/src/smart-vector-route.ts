@@ -93,7 +93,7 @@ export function smartPlotBody<T extends Record<string, any>>(body: T): T {
     ? {
         ...body,
         requestedPlotType: body.figureTypeId,
-        ...(body.figureData ? { figureData: { ...body.figureData, options: materialOptions(body) } } : {})
+        ...(body.figureData || body.figureStyle ? { figureData: { ...body.figureData, options: materialOptions(body) } } : {})
       }
     : body
 }

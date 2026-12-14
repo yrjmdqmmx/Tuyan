@@ -23,6 +23,16 @@
 
 ## 条目（最新在上）
 
+## 2026-12-14 · 矢量绘图 P1 字体度量、设计系统、逻辑身份与 Plus 矢量策略
+
+- [x] Shared。请求可带 `figureStyle: { stylePreset, palette, widthMm, minFontPt, minStrokePt }`，各字段均可选。主题取 `journal | mechanism | architecture | grayscale`，色板取 `PUBLICATION_PALETTES` 的 ID。共享包 `figure-taxonomy` 导出 `resolveFigureStyle`、`figureStyleForRequest`、`FIGURE_STYLE_PRESETS`、`FIGURE_NODE_ROLES`、`FIGURE_ARROW_KINDS` 与静态科研符号注册表。类型包导出 `FigureStyle` 和 `FigureStyleToken`。Token 默认期刊主题、图研色板、85 mm、6 pt 与 0.25 pt。旧请求没有指定物理宽度时，排版仍遵守原像素下限。请显式传入所选栏宽，如 85、120 或 175 mm。
+- [x] Core。预览、度量和导出共用七个锁定字体文件。支持字重 400、600、700、bold 和 Latin italic。PDF 的中文斜体及数学字体缺少的字形样式会在 `degradations` 标明。严格拓扑和扩展 ELK 按最终栏目或分面宽度排版，无法达到目标时返回可读性诊断。自动放大字号后新增的碰撞提示见 `afterSummary.textOverlapWarnings` 和检查项 `publication-text-overlap`。
+- [x] Core。拓扑状态 `role` 与设计角色 `semanticRole` 分开，后者可选 `input | module | frozen | trainable | output | decision | container | database | stack`。边接受 `arrowKind: arrow | bidirectional | inhibition | reversible` 和布尔 `dashed`。保留原始 `sourceRef`、几何及关系审计。以 `data-tuyan-layer` 分开背景、形状、连接器、节点文字和注释。跨层按 `data-tuyan-node` 关联 `data-tuyan-part="shape|label"`，按 `data-tuyan-edge` 关联 `shaft|return|label`；连接器另带 `data-tuyan-from`、`data-tuyan-to`、`data-tuyan-arrow-kind`。可逆边有两条关联路径，保留本地 `defs/marker` 与端点引用。组合图按面板同步加前缀。
+- [x] Core。LLM-SVG 上下文包含执行主题、逻辑身份和可用科研符号。空组如 `<g data-tuyan-icon-ref="dna" transform="translate(24 16) scale(2)"/>` 仅按白名单展开为静态矢量。SMILES 支持 `A > 上方条件 | 下方条件 > B > 条件 > C` 及多行反应，保留单分子、旧式单步和试剂结构。
+- [x] Gateway / Core。仅新建 Plus 托管 SVG 可在报价、预留共用的 `workspace.request` 内选 `generationPath: "smart-v2"`，配 `vectorEngine: auto | plot | elk | smiles | llm-svg | graphviz`、`figureStyle` 和 `figureData.options`。统计图使用本人上传的 `materialFiles`，重复给出的色板及栏宽须一致。服务端决定模型，固化 `plusVectorStrategyVersion: 1` 及策略摘要并核对原 v4 预算。提交沿用整份报价和工作区，修改参数须重新报价。禁止浏览器指定模型、Recraft 和额外隐式纠错。历史托管任务沿用持久化的 `model-v1`、原提示协议和预算。
+- [x] 小程序。本轮不改变默认请求和发布状态，旧任务保持兼容。
+- [ ] Web。按上述结构传递主题、色板和栏宽，展示可读性、重叠及导出降级信息。编辑器按逻辑 ID 联动节点、标签、装饰和连接器，保留独立绘制层、双路径与 marker。Plus 仅对新建 SVG 启用策略，报价和提交使用同一工作区快照，恢复历史任务时不得补写策略。
+
 ## 2026-12-14 · 矢量绘图 P0 契约与可信度修复
 
 - [x] Shared。出版色板以 `packages/figure-taxonomy/src/index.js` 的 `PUBLICATION_PALETTES` 为准，每项为 `{id,name,colors}`。`normalizePublicationPaletteId` 和 `getPublicationPalette` 接受 `okabe-ito` / `okabe_ito` 等拼写，规范 ID 用下划线，未知值返回 `null`。工作区 schema 仍为 1。同一任务下新 SVG 候选的首版本可用 `parentId: null` 和 `derivedFromVersionId` 引用已有 PNG 或 SVG 版本，`origin` 记录拆层或生态画布等来源。后续版本沿用本格式 `parentId`，拒绝跨任务、悬空或循环派生。旧快照无需迁移。

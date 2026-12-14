@@ -5,12 +5,52 @@ import type {Db} from 'mongodb'
 import {resolvePlusPlan} from './plus-plan.js'
 import {BAILIAN_ASYNC_IMAGE_URL, BAILIAN_MULTIMODAL_URL, BAILIAN_TASK_PREFIX, validBailianTaskId} from './bailian-image-task.js'
 import {plusProviderUsage,plusImagePixels,seedreamOutputUnit} from '../../../packages/api/src/plus-usage.mjs'
-import {PLUS_CONTRACT_VERSION} from '../../../packages/api/src/plus.mjs'
+import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs'
+import {PLUS_CONTRACT_VERSION, PLUS_VECTOR_STRATEGY_VERSION, PLUS_PRESET_VERSION, plusTaskSpec} from '../../../packages/api/src/plus.mjs'
 import {OVERSEAS_IMAGE_ENDPOINT,OVERSEAS_TEXT_ENDPOINT} from '../../../packages/api/src/overseas-channels.mjs'
 import {isDataImage,runwareInferenceBody,runwareTaskUuid} from './overseas-channels.js'
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit,type PlusUsageUnit} from '../../../packages/api/src/plus-metering.mjs'
 const integer=(n:any):n is number=>Number.isSafeInteger(n)&&n>=0
 const deny=(message:string):never=>{throw Object.assign(new Error(message),{localInputFailure:true,requestState:'not_sent',name:'PlusBudgetValidationError'})}
+// No rollout default is applied to a saved operation. A missing version is
+// meaningful: it must never opt an old managed task into smart routing.
+export function assertPlusVectorBudget(body:any) {
+  const policy=body.plusBilling
+  if(!policy&&!body.plusPreset&&body.plusVectorStrategyVersion===undefined)return {}
+  const smart=body.generationPath==='smart-v2'
+  if(!smart){
+    if(body.plusVectorStrategyVersion!==undefined||policy?.plusVectorStrategyVersion!==undefined||
+       policy?.plusVectorStrategyHash!==undefined||body.vectorEngine!==undefined||body.figureStyle!==undefined)
+      deny('套餐历史任务的矢量策略不匹配，未发送。')
+    return {}
+  }
+  if(!policy||!body.plusPreset||body.plusVectorStrategyVersion!==PLUS_VECTOR_STRATEGY_VERSION||
+    policy.plusVectorStrategyVersion!==PLUS_VECTOR_STRATEGY_VERSION||body.plusPreset.imageModel!==undefined||
+    !/^[0-9a-f]{64}$/.test(policy.plusVectorStrategyHash||''))deny('套餐矢量策略版本或预算凭据不匹配，未发送。')
+  let hash:string
+  try{
+    const {version,tier,mode,mainModel}=body.plusPreset
+    const preset=plusTaskSpec({path:'svg',tier,mode,mainModel,plusVectorStrategyVersion:body.plusVectorStrategyVersion})
+    if(version!==PLUS_PRESET_VERSION||tier!==preset.tier||mode!==preset.mode||mainModel!==preset.mainModel)
+      return deny('套餐矢量任务模型与服务端策略不符，未发送。')
+    hash=plusVectorStrategyHash(body)
+  }catch{return deny('套餐矢量策略无效，未发送。')}
+  if(hash!==policy.plusVectorStrategyHash)deny('套餐矢量策略与预留摘要不一致，未发送。')
+  // Freeze the actual quoted tariff/transport ceilings as well as their version.
+  // BSON and encrypted JSON can restore object members in a different order.
+  const budget=JSON.stringify({preset:body.plusPreset,policy,imageSize:body.imageSize,
+    aspectRatio:body.aspectRatio,reviews:body.maxCriticRounds,candidates:body.numCandidates},
+    (_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+      ?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v)
+  return {plusVectorStrategyVersion:PLUS_VECTOR_STRATEGY_VERSION,plusVectorStrategyHash:hash,
+    plusVectorBudgetHash:createHash('sha256').update(budget).digest('hex')}
+}
+function vectorBudgetFilter(body:any) {
+  const binding=assertPlusVectorBudget(body)
+  return binding.plusVectorStrategyVersion
+    ? {...binding,pricingVersion:body.plusBilling.pricingVersion,operationKey:body.plusBilling.operationKey}
+    : {plusVectorStrategyVersion:{$exists:false},plusVectorStrategyHash:{$exists:false}}
+}
 type Plan=ReturnType<typeof resolvePlusPlan>
 type Item={unit:PlusUsageUnit;quantity:number}
 const item=(unit:PlusUsageUnit,quantity:number):Item=>({unit,quantity})
@@ -109,6 +149,7 @@ function runwareBound(task:any,body:any,limits:any,plan:Plan):Item[]{
 }
 
 export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:any){
+  const vector=assertPlusVectorBudget(body)
   const policy=body.plusBilling,limits=policy?.limits,tariff=policy?.tariff,plan=resolvePlusPlan(body)
   if(tariff?.validated!==true||limits?.validated!==true||!positive(policy.maxCostMicros))deny('套餐预算尚未核准，未调用模型。')
   if(url.startsWith(BAILIAN_TASK_PREFIX)){
@@ -163,11 +204,19 @@ export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:
   const measured=pollOnly?{modelCostMicros:0}:meterPlusUsage({calls:[{state:'confirmed',evidence:'provider_usage',receiptId:'upper-bound-only',modelKey:selected.key,modelId:selected.modelId,items}],tariff,creditCostMicros:1,maxCredits:Number.MAX_SAFE_INTEGER})
   if(!integer(measured.modelCostMicros)||measured.modelCostMicros>policy.maxCostMicros)deny('单次调用预算超过本任务预留，未发送。')
   const wire=JSON.stringify(request)
-  return {init:{...init,body:wire,...(url===BAILIAN_ASYNC_IMAGE_URL?{redirect:'error' as const}:{})},taskUUID,pollOnly,upperMicros:measured.modelCostMicros!,provider:selected.provider,modelId:selected.modelId,requestHash:createHash('sha256').update(wire).digest('hex')}
+  return {init:{...init,body:wire,...(url===BAILIAN_ASYNC_IMAGE_URL?{redirect:'error' as const}:{})},taskUUID,pollOnly,upperMicros:measured.modelCostMicros!,provider:selected.provider,modelId:selected.modelId,requestHash:createHash('sha256').update(vector.plusVectorStrategyHash?vector.plusVectorStrategyHash+'\0'+wire:wire).digest('hex')}
 }
 export function createPlusBudget(db:Db){
   const budgets=db.collection<any>('paperbanana_plus_budgets'),calls=db.collection<any>('paperbanana_plus_calls')
   const settlementKey=(id:string)=>'settled_'+createHash('sha256').update(id).digest('hex')
+  async function checkVectorReservation(task:any) {
+    const filter=vectorBudgetFilter(task.body)
+    if (task.body.plusVectorStrategyVersion &&
+        !await budgets.findOne({_id:task.jobId,userId:task.body.userId,...filter,
+          maxCostMicros:task.body.plusBilling.maxCostMicros},{projection:{_id:1}}))
+      deny('矢量策略或预算与原预留不一致，未发送。')
+    return filter
+  }
   async function settleBound(task:any,row:any,costMicros:number){
     if(!integer(costMicros)||!integer(row.upperMicros))throw Error('Invalid Plus budget receipt')
     // One atomic budget-document update is the authority for released capacity.
@@ -197,12 +246,18 @@ export function createPlusBudget(db:Db){
       const policy=task.body.plusBilling;if(!policy)return
       if(!task.body.plusPreset||!integer(policy.maxCostMicros)||policy.maxCostMicros<1||typeof policy.operationKey!=='string')deny('无效套餐执行预算。')
       resolvePlusPlan(task.body,{allowLegacy:false})
-      const fields={userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}
+      const binding=assertPlusVectorBudget(task.body)
+      const fields={...binding,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}
       if(task.kind==='optimize'){
         // Only the first invocation owns this synchronous operation, including material reads.
         await budgets.insertOne({_id:task.jobId,...fields,optimizeStatus:'running'})
       }else{
-        await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros},{$setOnInsert:fields},{upsert:true})
+        try{
+          await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,...vectorBudgetFilter(task.body)},{$setOnInsert:fields},{upsert:true})
+        }catch(error:any){
+          if(binding.plusVectorStrategyVersion&&error.code===11000)deny('矢量策略或预算与原预留不一致，未发送。')
+          throw error
+        }
       }
     },
     async finishOptimize(task:any,result:{code:number;businessCode?:string},chunks:number){
@@ -216,6 +271,7 @@ export function createPlusBudget(db:Db){
         return init
       }
       if(!stepId)deny('套餐调用缺少持久步骤标识。')
+      const filter=await checkVectorReservation(task)
       await reconcileReceipts(task)
       const bounded=boundedPlusTransport(url,init,task.body),id=stepId!
       if(bounded.pollOnly){
@@ -228,7 +284,7 @@ export function createPlusBudget(db:Db){
         return bounded.init
       }
       try{await calls.insertOne({_id:id,userId:task.body.userId,jobId:task.jobId,state:'claiming',provider:bounded.provider,modelId:bounded.modelId,upperMicros:bounded.upperMicros,...(bounded.taskUUID?{taskUUID:bounded.taskUUID}:{}),...(url===BAILIAN_ASYNC_IMAGE_URL?{bailianTaskId:null}:{}),requestHash:bounded.requestHash,createdAt:new Date()})}catch(error:any){if(error.code!==11000)throw error;deny('原调用已登记，不会再次发送。')}
-      const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,maxCostMicros:task.body.plusBilling.maxCostMicros,blocked:{$ne:true},committedMicros:{$lte:task.body.plusBilling.maxCostMicros-bounded.upperMicros}},{$inc:{committedMicros:bounded.upperMicros}})
+      const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,...filter,maxCostMicros:task.body.plusBilling.maxCostMicros,blocked:{$ne:true},committedMicros:{$lte:task.body.plusBilling.maxCostMicros-bounded.upperMicros}},{$inc:{committedMicros:bounded.upperMicros}})
       if(updated.modifiedCount!==1){await calls.updateOne({_id:id},{$set:{state:'not_sent',reason:'budget_limit'}});deny('本任务已达预留上限，未追加模型调用。')}
       await calls.updateOne({_id:id,state:'claiming'},{$set:{state:'submitted'}})
       return bounded.init
@@ -244,6 +300,7 @@ export function createPlusBudget(db:Db){
     },
     async notSent(task:any,stepId:string|undefined,{beforeClaim=false}={}){
       if(!task.body.plusBilling||!stepId)return
+      if(task.body.plusVectorStrategyVersion)await checkVectorReservation(task)
       if(beforeClaim){
         // Preserve an existing claim even when the transport outcome is unknown.
         await calls.updateOne({_id:stepId,jobId:task.jobId,userId:task.body.userId},
@@ -257,6 +314,7 @@ export function createPlusBudget(db:Db){
     },
     async record(task:any,stepId:string|undefined,info:any){
       if(!task.body.plusBilling||!stepId)return
+      await checkVectorReservation(task)
       // Only this workflow can attach provider evidence to its claimed step.
       const usage=info.usage?{...Object.fromEntries(['prompt_tokens','completion_tokens','input_image_count','output_image_count','input_image_type','output_image_type','image_count','generated_images','output_tokens','total_tokens'].filter(k=>info.usage[k]!==undefined).map(k=>[k,info.usage[k]])),...(info.usage.prompt_tokens_details?{prompt_tokens_details:{cached_tokens:info.usage.prompt_tokens_details.cached_tokens}}:{})}:null
       const imageEvidence=info.provider==='ark' && info.model==='doubao-seedream-5-5-261028' ? {

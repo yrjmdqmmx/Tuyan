@@ -22,6 +22,8 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
       for(const key of [selected.mainModel,selected.imageModel].filter(Boolean))if(!keys[key.split(':')[0]]?.trim())throw fail('PLUS_MODEL_NOT_CONFIGURED',503);
       const health=await backend.call({action:'health'},{},{authUserId:userId,timeoutMs:10000});
+      if(selected.plusVectorStrategyVersion!==undefined&&health.data?.plusVectorStrategyVersion!==selected.plusVectorStrategyVersion)
+        throw fail('PLUS_CORE_NOT_PREPARED',503);
       if(health.status!==200||health.data?.plusManagedContractVersion!==PLUS_CONTRACT_VERSION||optimizing&&health.data?.plusOptimizePrepared!==true)throw fail('PLUS_CORE_NOT_PREPARED',503);
     },
     async submit({userId,operationKey,spec,workspace,credits,pricing}){

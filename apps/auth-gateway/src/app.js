@@ -199,6 +199,7 @@ export function createApp({
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
     if (request.body) {
       delete request.body.plusBilling;
+      delete request.body.plusVectorStrategyVersion;
       delete request.body.plusPreset;
       delete request.body.credentialSource;
     }

@@ -1,3 +1,5 @@
+export * from './scientific-icons.js'
+export * from './figure-style.js'
 export type PublicationPalette = Readonly<{id:string; name:string; colors:readonly string[]}>
 export const PUBLICATION_PALETTES: readonly PublicationPalette[]
 export function normalizePublicationPaletteId(value:unknown):string|null

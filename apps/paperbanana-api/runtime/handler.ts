@@ -16,7 +16,8 @@ import type { ExportFigureRequest, PreflightFigureRequest } from '../../../packa
 import {materialPlotProgram,plotPublicationInstructions} from '../src/material-plot-style.js'
 import {svgCandidateReview} from '../src/svg-candidate-review.js'
 import {createPlotRepair,assertPlotWorkerAvailable} from '../src/plot-code-repair.js'
-import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
+import { assertPlusVectorBudget } from '../src/plus-budget.js'
+import { PLUS_CONTRACT_VERSION, PLUS_VECTOR_STRATEGY_VERSION } from '../../../packages/api/src/plus.mjs'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
 import { BAILIAN_ASYNC_IMAGE_URL, BAILIAN_MULTIMODAL_URL, BAILIAN_TASK_PREFIX, checkBailianTaskOutput, checkpointedMultimodalModel, runBailianImageTask } from '../src/bailian-image-task.js'
 import { readResponseWithLimit, readStoredObject } from '../src/bounded-asset-read.js'
@@ -43,6 +44,10 @@ import {inspectJournalFile} from '../src/journal-export.js'
 import {indexVisualObservation,type VisualIssue} from '../../../packages/api/src/review-adjudication.js'
 import {numericReviewContract} from '../../../packages/api/src/numeric-review.js'
 import {buildSourceCatalog,sourceScope,sourcePanelBody,buildSourceProtocolSnapshot,assertSourceProtocolTask,resolveReviewSourceRefs,type SourceProtocolSnapshot} from '../src/source-provenance.js'
+import { historicalManagedSvg, HISTORICAL_SVG_SYSTEM_RULE, HISTORICAL_SVG_CONSTRAINTS } from '../../../packages/api/src/legacy-svg-prompts.js'
+import { expandScientificIcons } from '../src/scientific-icons.js'
+import { publicationLayout, type LayoutStyle } from '../src/publication-layout.js'
+import { figureStyleForRequest } from '../../../packages/figure-taxonomy/src/figure-style.js'
 import { TAXONOMY_VERSION, FIGURE_EXECUTION_VERSION, figureContract, figureStagePrompt, validateFigureRequest, getFigureType, rankFigureReferences } from '../../../packages/figure-taxonomy/src/index.js'
 import { browseFigureReferences, selectFigureReferences, retrieveFigureCandidates, CURATED_REFERENCES } from '../../../packages/figure-taxonomy/src/library.js'
 import { buildDeterministicPlotCode, validateDeterministicOptions, deterministicPlotRendererContract, deterministicPlotStyle } from '../../../packages/figure-taxonomy/src/plot.js'
@@ -240,6 +245,8 @@ type CreateJobBody = {
   figureData?: Record<string, any>
   figurePanels?: Record<string, any>[]
   generationPath?: 'model-v1' | 'smart-v2'
+  plusVectorStrategyVersion?: 1
+  figureStyle?: import('../../../packages/types/src/index.js').FigureStyle
   vectorEngine?: import('../../../packages/types/src/index.js').VectorEngine
   materialFiles?: Array<any>
   materialReadContext?: any
@@ -320,6 +327,7 @@ type ModelRoutingMetadata = {
 
 type CreateExecutionBody = Omit<CreateJobBody, 'apiKeys' | keyof ModelRoutingMetadata> & ModelRoutingMetadata & {
   generationPromptVersion?: 1
+  svgPromptVersion?: 2
   prevalidatedManualReferences?: RetrievedReference[]
 }
 type RefineExecutionBody = Omit<RefineImageBody, 'apiKeys' | keyof ModelRoutingMetadata> & ModelRoutingMetadata
@@ -352,6 +360,7 @@ export function toCreateExecutionBody(body: CreateJobBody): CreateExecutionBody 
     action: 'createJob',
     plusPreset: routed.plusPreset,
     plusBilling: routed.plusBilling,
+    plusVectorStrategyVersion: routed.plusVectorStrategyVersion,
     provider: routed.provider,
     providerRegions: routed.providerRegions,
     modelRoutes: routed.modelRoutes,
@@ -4307,6 +4316,7 @@ let providerWorkflow: ProviderWorkflowHooks = {
 export function configureProviderWorkflow(hooks: ProviderWorkflowHooks) { providerWorkflow = hooks }
 export async function resumeTokenDanceJob(task: any) {
   assertSourceProtocolTask(task)
+  assertPlusVectorBudget(task.body)
   const materialRefs=[...(task.body.materialFiles||task.body.generationContext?.materialFiles||[]),...(task.body.taskSourceMaterial?[task.body.taskSourceMaterial]:[])];
   await materialFilesService.bind(task.body,materialRefs.filter((m:any)=>m.id!==task.body.taskSourceMaterial?.id))
   if(task.body.taskSourceMaterial){const source=await validateRefineUploadSource(undefined,task.body,task.body.modelRoutes.image,'refine',true,false,task.body.taskSourceMaterial.id);await objectStorage.bucket(bucketName).writeFile(task.body.sourceImageObjectKey,source.bytes,{ContentType:'image/png',CacheControl:'private, no-store'})}
@@ -4430,7 +4440,7 @@ export default async function (ctx: CoreContext) {
     }
 
     if (action === 'health') {
-      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:Boolean(providerWorkflow.optimize && providerWorkflow.thinkingAvailable?.() && providerWorkflow.plusManagedAvailable?.()), plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0 })
+      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:Boolean(providerWorkflow.optimize && providerWorkflow.thinkingAvailable?.() && providerWorkflow.plusManagedAvailable?.()), plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0, plusVectorStrategyVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_VECTOR_STRATEGY_VERSION:0 })
     }
     if(materialActions.has(action))return await materialAction(body as any)
     if(action==='getPlusOperation'){
@@ -5440,6 +5450,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
       body.materialFiles=await materialFilesService.bind(body as any,body.materialFiles)
     }
     smartAdmission(body)
+    assertPlusVectorBudget(body)
     body.journalProfile=admitJournal(body.journalSelection,body.outputFormat||'png',body.generationPath==='smart-v2'?'model-v1':body.generationPath||'legacy',body.figureTypeId)
     body.journalSelection=body.journalProfile?.selection??null
     validateFigureExecution(body)
@@ -5592,6 +5603,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
       : { mode: 'none' as const, reason: 'Image route is not reachable for this job' }
     jobBody = {
       ...roleResolvedBody,
+      ...(roleResolvedBody.plusBilling && roleResolvedBody.outputFormat==='svg'?{svgPromptVersion:2 as const}:{}),
       generationPromptVersion: roleResolvedBody.generationPath === 'model-v1' ? GENERATION_PROMPT_VERSION : undefined,
       imageRefineMode: imageRefineCapability.mode,
       imageRefineReason: imageRefineCapability.reason,
@@ -5671,6 +5683,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
     infographicCategory: normalizedBody.infographicCategory,
     ...journalFields(normalizedBody),
     ...figureRequestFields(normalizedBody),
+    ...(normalizedBody.plusVectorStrategyVersion?{plusVectorStrategyVersion:normalizedBody.plusVectorStrategyVersion}:{}),
     ...(normalizedBody.figureTypeId ? {figureContract:figureContract(normalizedBody),figureInputValidation:normalizedBody.generationPath==='model-v1'||materialPlot(normalizedBody)?{status:'model_materials',numericAccuracy:'requires_review'}:validateFigureRequest(normalizedBody)} : {}),
     mainModelName: normalizedBody.mainModelName,
     imageModelName: normalizedBody.imageModelName,
@@ -6782,7 +6795,7 @@ async function runCompositeCandidate(
   const rendererScope=result.review.topology?topologyRendererContract():deterministicPlotRendererContract({...body,...panel},allocation.panels[panelIndex])||{kind:'general_svg',scope:'General/native SVG route; inspect original requirements and actual current source.'}
   panels.push({label:panel.label,typeId:panel.figureTypeId,svg:result.content,review:result.review,original:{methodology:panel.methodContent || body.methodContent,caption:panel.caption || body.caption,avoid:body.negativePrompt||'',figureData:panel.figureData,rendererScope,sourceCatalog:buildSourceCatalog(sourcePanelBody(body,panel),sourceScope(jobId,panelIndex+1))},dataHash:panel.figureData?crypto.createHash('sha256').update(JSON.stringify(panel.figureData)).digest('hex'):undefined})
  }
- const current=await composeVectorPanels(panels,{semanticLayers:body.generationPath==='smart-v2',aspectRatio:body.aspectRatio,imageSize:body.imageSize,title:body.caption,independentScales:body.figureTypeId==='small_multiples'})
+ const current=await composeVectorPanels(panels,{figureStyle:figureStyleForRequest(body),semanticLayers:body.generationPath==='smart-v2',aspectRatio:body.aspectRatio,imageSize:body.imageSize,title:body.caption,independentScales:body.figureTypeId==='small_multiples'})
  const raster=await saveStageImage(jobId,candidateId,'composition-render',current.png.toString('base64'),'image/png','base64')
  await saveStageImage(jobId,candidateId,'composition-vector',current.svg,'image/svg+xml','utf8')
  await recordStage(jobId,{candidateId,type:'composition',title:'独立子图矢量编排',text:JSON.stringify({svgHash:current.svgHash,pngHash:current.pngHash,...current.composition}),image:raster})
@@ -6842,7 +6855,7 @@ async function runCompositeCandidate(
 /** Typed semantic extraction replaces the freehand-SVG call for relational diagrams.
  * Layout revisions use the same frozen graph and never add paid model calls. */
 async function runTopologySvgCandidate(jobId:string,candidateId:number,body:CreateExecutionBody,secrets:RouteSecrets,rounds:number,initialPlan:string,referenceAnalysis:string,retrievalContext:string) {
- const main=modelRouteAccess(body,secrets,'main'),original=body.methodContent+'\n'+body.caption,viewport=figurePanelScope.getStore()?.viewport || figureOutputViewport(body),contract=topologyRendererContract(),sourceCatalog=sourceCatalogFor(jobId,body)
+ const main=modelRouteAccess(body,secrets,'main'),original=body.methodContent+'\n'+body.caption,viewport=figurePanelScope.getStore()?.viewport || figureOutputViewport(body),contract=topologyRendererContract(viewport),sourceCatalog=sourceCatalogFor(jobId,body)
  let raw=await atJobStage('rendering',()=>callTextModel(main.provider,main.model,main.apiKey,topologyExtractionPrompt(),rendererTaskContext(jobId,body,initialPlan,contract,{referenceAnalysis,retrievalContext,outputViewport:viewport}),[],{region:main.region,custom:main.custom, bailian: main.bailian,attempts:1}))
  const prepared=await atJobStage('rendering',async()=>{
   let phase='parse',correctionUsed=false
@@ -6857,7 +6870,8 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
     if(resolved?.mode==='source_ref')await recordCompleteEvidenceStage(jobId,{candidateId,type:'topology_resolved',title:`拓扑来源解析（第${attempt}次）`,round:attempt-1,error:detail},{sourceCatalog,attempt,rawHash,resolvedHash:crypto.createHash('sha256').update(resolved.resolvedRaw).digest('hex'),resolvedResponse:resolved.resolvedRaw,sourceTrace:resolved.trace,validationError:detail},`topology-resolved-${attempt}`,Object.values(secrets))
     phase='parse'
     if(parsed)break
-    if(attempt===2||!correction)throw validationError
+    // Managed vector v1 has no separately priced extraction-repair call.
+    if(body.plusVectorStrategyVersion||attempt===2||!correction)throw validationError
     phase='storage'
     await recordStage(jobId,{candidateId,type:'protocol_correction',title:'拓扑结构格式纠正（额外主模型调用 1/1）',round:1,text:JSON.stringify({kind:correction.kind,code:correction.code,error:detail,diagnostic:correction.diagnostic,failedRawHash:rawHash,additionalModelCall:true,limit:1,status:'requesting'})})
     phase='provider';correctionUsed=true
@@ -6901,7 +6915,7 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
    const role=normalizeVisionMode(body.visionMode)==='assist'?'vision':'main',input=await imageForUnderstanding(`data:image/png;base64,${current.png.toString('base64')}`,body.modelRoutes[role]),bytes=Buffer.from(await visionImageBase64(input,'topology SVG review'),'base64'),frozen={...input,url:`data:${input.mimeType};base64,${bytes.toString('base64')}`}
    entry.submittedImageHash=crypto.createHash('sha256').update(bytes).digest('hex')
    const submitted=await saveStageImage(jobId,candidateId,`svg-v${version}-review-${round}`,bytes.toString('base64'),input.mimeType,'base64')
-   const geometry=inspectTopologySvg(current.svg,topology,viewport.minFontPx,body.generationPath==='smart-v2'),evidence={sourceCatalog,version,svgHash:current.svgHash,pngHash:current.pngHash,submittedImageHash:entry.submittedImageHash,round,referenceAnalysis,retrievalContext,topology,nodeIdentityMap:topology.nodes.map(({id,label,initialEvidence})=>({id,label,initialEvidence})),topologyHash:current.topologyHash,localGeometryCheck:geometry,layout:current.layout,actualLayout:current.layout,protocolCorrection:retryProtocol}
+   const geometry=inspectTopologySvg(current.svg,topology,viewport.minFontPx,body.generationPath==='smart-v2',viewport),evidence={sourceCatalog,version,svgHash:current.svgHash,pngHash:current.pngHash,submittedImageHash:entry.submittedImageHash,round,referenceAnalysis,retrievalContext,topology,nodeIdentityMap:topology.nodes.map(({id,label,initialEvidence})=>({id,label,initialEvidence})),topologyHash:current.topologyHash,localGeometryCheck:geometry,layout:current.layout,actualLayout:current.layout,protocolCorrection:retryProtocol}
    let observation='',auxiliaryVisualIssues:VisualIssue[]=[]
    if(role==='vision'){
     const observer=modelRouteAccess(body,secrets,'vision')
@@ -6971,15 +6985,16 @@ async function runSvgCandidate(
     }
   })
   const generate = async (nextPlan:string, previous?:Awaited<ReturnType<typeof renderSvgForReview>>, revision='') => {
-    const context = workflowContext(body,nextPlan,{referenceAnalysis,retrievalContext,revisionRequirements:revision || 'Initial generation.',previousSvg:previous?.svg || ''})
+    const panel=figurePanelScope.getStore()?.viewport
+    const context = workflowContext(panel?{...body,figureStyle:figureStyleForRequest(panel)}:body,nextPlan,{referenceAnalysis,retrievalContext,revisionRequirements:revision || 'Initial generation.',previousSvg:previous?.svg || ''})
     if(isDsl(engine)) {
-      const compiled=await generateVectorDsl(engine,previous?'':body.methodContent||'',prompt=>callTextModel(generator.provider,generator.model,generator.apiKey,prompt,context,[],{region:generator.region,custom:generator.custom,bailian:generator.bailian,attempts:1}))
+      const compiled=await generateVectorDsl(engine,previous?'':body.methodContent||'',prompt=>callTextModel(generator.provider,generator.model,generator.apiKey,prompt,context,[],{region:generator.region,custom:generator.custom,bailian:generator.bailian,attempts:1}),figurePanelScope.getStore()?.viewport||body)
       sourceCode=compiled.sourceCode
       return compiled.svg
     }
     return atJobStage('rendering',()=>native
       ? callRecraftSvg(generator.model,generator.apiKey,recraftSvgPrompt(body,nextPlan,revision,[retrievalContext,referenceAnalysis].filter(Boolean).join('\n')),body.aspectRatio || 'auto',references,previous ? `data:image/png;base64,${previous.png.toString('base64')}` : '')
-      : callSvgModel(generator.provider,generator.model,generator.apiKey,context,generator.region,generator.custom,body.aspectRatio,generator.bailian))
+      : callSvgModel(generator.provider,generator.model,generator.apiKey,context,generator.region,generator.custom,body.aspectRatio,generator.bailian,figurePanelScope.getStore()?.viewport||body))
   }
   const persistVersion = async (current:Awaited<ReturnType<typeof renderSvgForReview>>, number:number) => {
     const source=await saveStageImage(jobId,candidateId,`svg-v${number}`,current.svg,'image/svg+xml','utf8')
@@ -7396,7 +7411,7 @@ async function buildVisualDescription(
   const infographicCategory = limitText(body.infographicCategory, 80)
   const mainRoute = modelRouteAccess(body, routeSecrets, 'main')
   const hasReferenceImages = referenceImages.length > 0
-  const contract=(!body.generationPath || body.generationPath==='smart-v2' && smartVectorCompiler(body,nativeRecraftVectorRoute(body))==='elk')&&body.outputFormat==='svg'&&isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body)?topologyRendererContract():null
+  const contract=(!body.generationPath || body.generationPath==='smart-v2' && smartVectorCompiler(body,nativeRecraftVectorRoute(body))==='elk')&&body.outputFormat==='svg'&&isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body)?topologyRendererContract(figurePanelScope.getStore()?.viewport||body):null
   let planningConstraint=''
   try {planningConstraint=pngPlanningConstraint(body,{referenceAnalysis,retrievalContext})}
   catch(error:any){throw new ReferenceUploadValidationError(error.message)}
@@ -7417,7 +7432,7 @@ async function buildVisualDescription(
 
   if ((body.pipelineMode || 'planner_critic') === 'full') {
     const stylistStartedAt = new Date()
-    const styled = await atJobStage('styling', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (contract?rendererPlanningPrompt('topology','styling'):stylistSystemPrompt(body.generationPath==='model-v1'))+(compactPlanning?'\n'+COMPACT_PLAN_INSTRUCTION:'')+(planningConstraint?'\n'+planningConstraint:''), compactPlanning ? generationPlanningContext(body,description,{referenceAnalysis,retrievalContext,planningConstraint,referencePolicy:'Reference appearances come from the complete plan and observation report. No reference images are attached at this stage; do not invent unseen details.'}) : (stylistUserPrompt(body.methodContent, body.caption, description, referenceAnalysis, retrievalContext, infographicCategory, false, body.negativePrompt)+'\nComplete task context (reference appearances come from the plan/observation report; no reference images are attached at this stage):\n'+(contract?rendererTaskContext(jobId,body,description,contract,{referenceAnalysis,retrievalContext,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport||figureOutputViewport(body)}):workflowContext(body,description,{referenceAnalysis,retrievalContext,planningConstraint}))+(body.outputFormat==='svg'?'\nRequired SVG rendering constraints:\n'+SVG_RENDERING_CONSTRAINTS:'')), [], { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
+    const styled = await atJobStage('styling', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (contract?rendererPlanningPrompt('topology','styling'):stylistSystemPrompt(body.generationPath==='model-v1',body.outputFormat==='svg'&&!historicalManagedSvg(body)))+(compactPlanning?'\n'+COMPACT_PLAN_INSTRUCTION:'')+(planningConstraint?'\n'+planningConstraint:''), compactPlanning ? generationPlanningContext(body,description,{referenceAnalysis,retrievalContext,planningConstraint,referencePolicy:'Reference appearances come from the complete plan and observation report. No reference images are attached at this stage; do not invent unseen details.'}) : (stylistUserPrompt(body.methodContent, body.caption, description, referenceAnalysis, retrievalContext, infographicCategory, false, body.negativePrompt)+'\nComplete task context (reference appearances come from the plan/observation report; no reference images are attached at this stage):\n'+(contract?rendererTaskContext(jobId,body,description,contract,{referenceAnalysis,retrievalContext,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport||figureOutputViewport(body)}):workflowContext(body,description,{referenceAnalysis,retrievalContext,planningConstraint}))+(body.outputFormat==='svg'?'\nRequired SVG rendering constraints:\n'+(historicalManagedSvg(body)?HISTORICAL_SVG_CONSTRAINTS:SVG_RENDERING_CONSTRAINTS):'')), [], { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
     await recordStage(jobId, {
       candidateId,
       type: 'stylist',
@@ -7495,7 +7510,7 @@ async function sourceGenerationContext(body:RefineImageBody) {
   if(!sourceJob)return undefined
   const original={...sourceJob,...sourceJob.generationContext,...journalFields(sourceJob)}
   const sourceImage=(sourceJob.resultImages || []).find((item:any)=>(item.objectKey || item.filename)===objectKey)
-  return Object.fromEntries(['sourceContentType','journalSelection','journalProfile','generationPath','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','referenceImageModeUsed','retrievalSetting','manualReferenceIds','referenceImages'].map(key=>[key,original[key]]).concat([['completePlan',sourceImage?.description || original.completePlan || '']]))
+  return Object.fromEntries(['sourceContentType','journalSelection','journalProfile','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','referenceImageModeUsed','retrievalSetting','manualReferenceIds','referenceImages'].map(key=>[key,original[key]]).concat([['completePlan',sourceImage?.description || original.completePlan || '']]))
 }
 
 async function imageForUnderstanding(url:string,route:ModelRoute, generatedResolution?: ImageResolution):Promise<VisionImageInput> {
@@ -8528,16 +8543,16 @@ async function recordRefreshedModelCall(provider: string, model: string, data: a
   })
 }
 
-async function callSvgModel(provider: Provider, model: string, apiKey: string, description: string, region?: 'cn' | 'global', custom?: UniversalRoute['custom'], aspectRatio = 'auto', bailian?: BailianWorkspace): Promise<string> {
+async function callSvgModel(provider: Provider, model: string, apiKey: string, description: string, region?: 'cn' | 'global', custom?: UniversalRoute['custom'], aspectRatio = 'auto', bailian?: BailianWorkspace, style:LayoutStyle={}): Promise<string> {
   const rawSvg = await callTextModel(
     provider,
     model,
     apiKey,
-    svgSystemPrompt(),
-    svgUserPrompt(description, aspectRatio),
+    svgSystemPrompt(historicalManagedSvg(style)),
+    svgUserPrompt(description, aspectRatio,style),
     [], { region, custom, bailian },
   )
-  return sanitizeSvg(rawSvg)
+  return expandScientificIcons(sanitizeSvg(rawSvg))
 }
 
 export async function callImageModel(...args: Parameters<typeof callImageModelRaw>): Promise<string> {
@@ -10605,7 +10620,7 @@ function plannerUserPrompt(method: string, caption: string, referenceAnalysis = 
   ), retrievalContext), infographicCategory), hasReferenceImages), negativePrompt)
 }
 
-function stylistSystemPrompt(materialAware=false) {
+function stylistSystemPrompt(materialAware=false,publicationSvg=false) {
   return [
     '## ROLE',
     'You are a Lead Visual Designer for top-tier AI conferences (e.g., NeurIPS 2025).',
@@ -10635,7 +10650,7 @@ function stylistSystemPrompt(materialAware=false) {
       : 'Output ONLY the final polished Detailed Description. Do not include any conversational text or explanations.',
     '',
     '## [NeurIPS 2025 Style Guidelines]',
-    neuripsDiagramStyleGuide(),
+    neuripsDiagramStyleGuide(publicationSvg),
   ].join('\n')
 }
 
@@ -10865,7 +10880,7 @@ function diagramPromptFromDescription(description: string, negativePrompt = '') 
   ].join('\n'), negativePrompt)
 }
 
-function svgSystemPrompt() {
+function svgSystemPrompt(historical=false) {
   return [
     'You are the SVG Diagram Agent for 图研.',
     'Return one standalone, valid SVG document only. Do not use Markdown fences.',
@@ -10873,20 +10888,24 @@ function svgSystemPrompt() {
     'Keep labels as independent Unicode text/tspan elements, never convert all text to paths or rasterize the figure. Preserve Chinese and mathematical symbols as text with appropriate font fallbacks. Give editable objects unique, meaningful, stable id attributes; retain existing ids and semantic groups when revising an SVG. Use marker references for arrowheads where possible, keeping the line or path independently editable.',
     'Do not use script, style, foreignObject, image, external URLs, event handlers, JavaScript links, embedded HTML, filters, masks, patterns, group opacity or blending. Use direct geometry, solid fills and gradients; avoid clipping effects.',
     'Use a clean academic diagram style with readable labels, balanced whitespace, and a light background.',
-    'Hard renderer contract: no shadows of any kind; never output <filter>, <feDropShadow>, <mask>, <pattern>, <clipPath> or filter=, even inside unused defs. If the supplied plan suggests these effects, replace that styling with flat fills and strokes. Use Noto Sans CJK SC / Noto Sans / Noto Sans Math, regular weight and normal style.',
+    historical ? HISTORICAL_SVG_SYSTEM_RULE : 'Hard renderer contract: no shadows of any kind; never output <filter>, <feDropShadow>, <mask>, <pattern>, <clipPath> or filter=, even inside unused defs. If the supplied plan suggests these effects, replace that styling with flat fills and strokes. ' + SVG_RENDERING_CONSTRAINTS,
     'Do not include the figure title or caption text inside the SVG.',
   ].join('\n')
 }
 
-function svgUserPrompt(description: string, aspectRatio = 'auto') {
+function svgUserPrompt(description: string, aspectRatio = 'auto', style:LayoutStyle={}) {
   const [widthRatio,heightRatio] = aspectRatio.split(':').map(Number)
   const hasRatio = widthRatio > 0 && heightRatio > 0
   const width = hasRatio && heightRatio > widthRatio ? Math.round(1600*widthRatio/heightRatio) : 1600
   const height = hasRatio ? Math.round(width*heightRatio/widthRatio) : 900
+  const {token}=publicationLayout(style,width)
+  const pxPerPt=width*25.4/(72*token.widthMm)
   return [
     'Create an editable SVG academic diagram from this visual specification.',
     `Use viewBox="0 0 ${width} ${height}" for the requested ${aspectRatio} aspect ratio. Keep all artwork within this viewBox.`,
-    'Prefer simple geometric shapes, arrows, concise labels, and semantic grouping.',
+    ...(historicalManagedSvg(style)?['Prefer simple geometric shapes, arrows, concise labels, and semantic grouping.']:[
+    'Apply the supplied figureStyleToken ('+token.stylePreset+', '+token.palette+', '+token.widthMm+' mm), logicalIdentity and scientificIcons contract. Use its role colors, typography and arrow semantics. Preserve bold headings and Latin italic species, genes and variables.',
+    'In this viewBox use at least '+Math.ceil(pxPerPt*token.minFontPt)+' units for type and '+(Math.ceil(pxPerPt*token.minStrokePt*100)/100)+' for strokes. Size the body near '+Math.ceil(pxPerPt*token.typography.body.pt)+' units and titles near '+Math.ceil(pxPerPt*token.typography.title.pt)+' units. Wrap long labels or simplify layout to fit.']),
     '',
     description,
     '',
@@ -11010,7 +11029,7 @@ function refineUserPrompt(instruction: string, imageSize: string) {
   ].join('\n')
 }
 
-function neuripsDiagramStyleGuide() {
+function neuripsDiagramStyleGuide(publicationSvg=false) {
   return [
     '### 1. The "NeurIPS Look"',
     'The prevailing aesthetic for 2025 is **"Soft Tech & Scientific Pastels."**',
@@ -11074,10 +11093,10 @@ function neuripsDiagramStyleGuide() {
     '*Design Philosophy: Strict separation between "Labeling" and "Math."*',
     '',
     '**Typography**',
-    '*   **Labels (Module Names):** **Sans-Serif** (Arial, Roboto, Helvetica).',
+    publicationSvg ? '*   **Labels (Module Names):** **Sans-Serif** (for SVG use Noto Sans with Noto Sans CJK SC).' : '*   **Labels (Module Names):** **Sans-Serif** (Arial, Roboto, Helvetica).',
     '    *   *Style:* Bold for headers, Regular for details.',
-    '*   **Variables (Math):** **Serif** (Times New Roman, LaTeX default).',
-    '    *   *Rule:* If it is a variable in your equation (e.g., $x, \\theta, \\mathcal{L}$), it **must** be Serif and Italicized in the diagram.',
+    publicationSvg ? '*   **Variables (Math):** Use Latin italics for variables, and Noto Sans Math for special glyphs in SVG.' : '*   **Variables (Math):** **Serif** (Times New Roman, LaTeX default).',
+    publicationSvg ? '    *   *Rule:* If it is a variable in your equation (e.g., $x, \\theta, \\mathcal{L}$), italicize the Latin variable and preserve the scientific notation.' : '    *   *Rule:* If it is a variable in your equation (e.g., $x, \\theta, \\mathcal{L}$), it **must** be Serif and Italicized in the diagram.',
     '',
     '**Iconography Options**',
     '*   **For Model State:**',
@@ -11654,7 +11673,7 @@ async function publicJob(job: any) {
     negativePrompt: job.negativePrompt || job.negative_prompt || '',
     caption: job.caption,
     infographicCategory: job.infographicCategory || '',
-    ...(job.generationContext ? {generationContext: {referenceImages:await refreshReferenceImageUrls(job.generationContext.referenceImages||[]),...Object.fromEntries(['sourceContentType','journalSelection','journalProfile','generationPath','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','retrievalSetting','manualReferenceIds'].filter(key=>job.generationContext[key]!==undefined).map(key=>[key,job.generationContext[key]]))}} : {}),
+    ...(job.generationContext ? {generationContext: {referenceImages:await refreshReferenceImageUrls(job.generationContext.referenceImages||[]),...Object.fromEntries(['sourceContentType','journalSelection','journalProfile','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','retrievalSetting','manualReferenceIds'].filter(key=>job.generationContext[key]!==undefined).map(key=>[key,job.generationContext[key]]))}} : {}),
     ...journalFields(job),
     ...figureRequestFields(job.generationContext || {}),
     ...figureRequestFields(job),

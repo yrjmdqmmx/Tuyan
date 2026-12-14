@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import { FigureExportError, resolveSource, type FigureStorage } from './figure-export.js'
 import { readResponseWithLimit } from './bounded-asset-read.js'
 import type { JobReadPrincipal } from './server.js'
-import { escapeXml, svgElements, semanticLayerContent } from './svg-semantic-layers.js'
+import { escapeXml, svgElements, semanticLayerContent, connectorDefinitions } from './svg-semantic-layers.js'
 import { extendedGraphPrompt, renderExtendedTopology } from './extended-topology.js'
 import type { Ask } from './svg-patch.js'
 import type { LayeredFigureLayer, LayeredFigureDocument } from '../../../packages/types/src/index.js'
@@ -241,14 +241,17 @@ export async function decomposeImageLayers(
       )
       const svg = await renderExtendedTopology(graph),
         elements = svgElements(svg),
+        definitions = connectorDefinitions(svg,elements),
         root = elements[0]
+      if(definitions===undefined)throw Error('Invalid semantic connector definitions')
       layeredDocument = document(Number(root.attributes.width), Number(root.attributes.height))
       for (const el of elements.filter((el) => el.parent === root)) {
         const role = el.attributes['data-tuyan-layer'] as LayeredFigureLayer['semanticRole']
-        if (role)
+        const content=role?semanticLayerContent(svg,el):''
+        if (role&&content.trim())
           layer(layeredDocument, role, {
             semanticRole: role,
-            svgContent: wrapper(layeredDocument, semanticLayerContent(svg,el))
+            svgContent: wrapper(layeredDocument,(role==='connectors'?definitions:'')+content)
           })
       }
       degradations.push('节点、文字和连线由模型识别，ELK 重新布局。原始位置、纹理和细节可能发生变化。')

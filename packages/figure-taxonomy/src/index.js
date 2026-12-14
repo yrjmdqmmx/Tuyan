@@ -122,3 +122,6 @@ export function rankFigureReferences(rows,body) {
   return [{...row,match:{level:exact?'exact':compatible?'compatible':'legacy',score,requestedTypeId:type?.id||null,preferences,reason:exact?'图型或明确标注的子图精确匹配':compatible?`明确兼容的结构参考；保留目标图型 ${type.label}，不迁移其数据语义`:'历史未细分类别；仅作为通用设计参考'}}]
  }).sort((a,b)=>b.match.score-a.match.score||a.id.localeCompare(b.id))
 }
+export { normalizeFigureStyle, figureStyleForRequest, resolveFigureStyle, createFigureStyleToken,
+  FIGURE_STYLE_PRESETS, FIGURE_NODE_ROLES, FIGURE_ARROW_KINDS } from './figure-style.js'
+export { SCIENTIFIC_ICON_PATHS, SCIENTIFIC_ICON_IDS } from './scientific-icons.js'

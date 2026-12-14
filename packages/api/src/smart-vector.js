@@ -16,7 +16,7 @@ export function explicitVectorSource(text) {
   }
   if (/^\s*(?:strict\s+)?(?:di)?graph\b\s*(?:(?:"[^"]+"|[\w.\p{L}-]+)\s*)?\{/iu.test(text))
     return { engine: 'graphviz', content: text }
-  const smiles = /^\s*smiles\s*:\s*(\S+)\s*$/i.exec(text)
+  const smiles = /^\s*smiles\s*:\s*(\S[\s\S]*?)\s*$/i.exec(text)
   if (smiles) return { engine: 'smiles', content: smiles[1] }
   if (
     /^\s*(?:%%[^\n]*\n\s*)*(?:(?:flowchart|graph)\s+(?:LR|RL|TD|TB|BT)|sequenceDiagram|stateDiagram-v2|erDiagram)\s*(?:[;\n]|$)/.test(
@@ -54,6 +54,7 @@ export function smartPlot(body) {
   )
 }
 export function allowsNativeVector(body) {
+  if (body.plusVectorStrategyVersion!==undefined) return false
   if (body.generationPath !== 'smart-v2') return body.generationPath !== 'model-v1'
   const engine = body.vectorEngine || 'auto'
   return (

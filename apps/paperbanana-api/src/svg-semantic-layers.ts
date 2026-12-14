@@ -206,6 +206,38 @@ export function semanticLayerContent(svg: string, el: SvgElement) {
   }
   return el.end === el.openEnd ? '' : svg.slice(el.openEnd, svg.lastIndexOf('</', el.end - 1))
 }
+// A marker consisting only of a static polygon can move with the connector
+// layer. All other defs, cross-layer references and external paints stay opaque.
+export function connectorDefinitions(svg:string,elements:SvgElement[]) {
+  const root=elements[0], defs=elements.filter(e=>e.name==='defs')
+  if(!defs.length)return ''
+  if(defs.length!==1||defs[0].parent!==root||Object.keys(defs[0].attributes).length)return
+  const ids=new Set<string>()
+  for(const el of elements){
+    const a=el.attributes
+    if(el.parent===defs[0]){
+      if(el.name!=='marker'||!/^marker(?:Back)?_[-\w]+$/.test(a.id)||ids.has(a.id)||
+        !Object.keys(a).every(k=>['id','markerUnits','markerWidth','markerHeight','viewBox','refX','refY','orient','overflow'].includes(k))||
+        a.orient!=='auto'||a.markerUnits!=='strokeWidth'||a.overflow!=='visible'||
+        !['markerWidth','markerHeight','refX','refY','viewBox'].every(k=>/^[\d. ]+$/.test(a[k])))return
+      ids.add(a.id)
+    }else if(el.start>defs[0].start&&el.end<defs[0].end){
+      if(el.parent?.name!=='marker'||el.name!=='polygon'||
+        !Object.keys(a).every(k=>['id','points','fill'].includes(k))||
+        !/^arrow(?:Back)?_[-\w]+$/.test(a.id)||!/^[\d., -]+$/.test(a.points)||!/^#[0-9a-f]{6}$/i.test(a.fill))return
+    }
+  }
+  if(!ids.size)return
+  let used=false
+  for(const el of elements)for(const [name,value] of Object.entries(el.attributes)){
+    if(!/url\s*\(/i.test(value))continue
+    const id=/^url\(#([-\w]+)\)$/.exec(value)?.[1]
+    if(!['marker-start','marker-end'].includes(name)||!id||!ids.has(id)||
+      el.parent?.attributes['data-tuyan-layer']!=='connectors'||el.parent?.parent!==root)return
+    used=true
+  }
+  return used?svg.slice(defs[0].start,defs[0].end):undefined
+}
 // Only split self-contained paint runs. Shared definitions, global CSS and
 // group-level compositing need the original SVG to retain their semantics.
 export function layeredDocumentFromSvg(
@@ -239,13 +271,19 @@ export function layeredDocumentFromSvg(
   const width = Number(root.attributes.width || box?.[2]),
     height = Number(root.attributes.height || box?.[3])
   if (![width, height].every((v) => Number.isFinite(v) && v > 0)) return
+  const definitions=connectorDefinitions(svg,elements)
+  if(definitions===undefined)return
   const runs: Array<{ role: SemanticRole; content: string }> = []
   for (const el of elements) {
-    if (['style', 'defs', 'filter', 'mask', 'use', 'image'].includes(el.name)) return
+    if (['style', 'filter', 'mask', 'use', 'image'].includes(el.name)) return
+    if(el.name==='defs')continue
     if (el.parent !== root || ['title', 'desc', 'metadata'].includes(el.name)) continue
     const role = el.attributes['data-tuyan-layer'] as SemanticRole
     if (!roles.has(role) || el.name !== 'g') return
-    runs.push({ role, content: semanticLayerContent(svg, el) })
+    const content=semanticLayerContent(svg,el)
+    if(!content.trim())continue
+    if(definitions&&role==='connectors'&&runs.some(run=>run.role==='connectors'))return
+    runs.push({ role, content: (role==='connectors'?definitions:'')+content })
     if (runs.length > 64) return
   }
   if (runs.length < 2) return

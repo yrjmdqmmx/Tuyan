@@ -1,3 +1,5 @@
+export const PLUS_VECTOR_STRATEGY_VERSION:1;
+export const PLUS_VECTOR_ENGINES:readonly ('auto'|'plot'|'elk'|'smiles'|'llm-svg'|'graphviz')[];
 import type {OverseasTextModel, OverseasImageModel, OverseasTierPlan} from './overseas-channels.mjs';
 export type PlusMode='fast'|'balanced'|'extreme';
 export type SubscriptionTier='free'|'plus'|'pro'|'max'|'ultra';
@@ -21,6 +23,6 @@ export type PlusImageModel=Readonly<Model & {provider:'ark'|'bailian';protocol:'
 export const PLUS_MODEL_POOL:Readonly<{text:Readonly<Record<string,PlusTextModel>>;image:Readonly<Record<string,PlusImageModel>>}>;
 export function resolvePlusTextModel(ref:unknown):PlusTextModel;
 export function resolvePlusImageModel(ref:unknown):PlusImageModel;
-export function plusTaskSpec(input?:unknown):{tier:ManagedTier;path:'png'|'svg';mode:PlusMode;kind:'generate'|'edit';candidates:number;reviews:number;imageSize:string;aspectRatio:string;mainModel:string;imageModel?:string};
+export function plusTaskSpec(input?:unknown):{plusVectorStrategyVersion?:1;tier:ManagedTier;path:'png'|'svg';mode:PlusMode;kind:'generate'|'edit';candidates:number;reviews:number;imageSize:string;aspectRatio:string;mainModel:string;imageModel?:string};
 export function plusSimulationQuote(input?:unknown):ReturnType<typeof plusTaskSpec>&{credits:number;pricingVersion:string;simulation:boolean};
 export function plusOptimizeSpec(input?:unknown):{kind:"optimize";tier:ManagedTier;mode:PlusMode;mainModel:string};

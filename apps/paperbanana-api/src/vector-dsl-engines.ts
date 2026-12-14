@@ -1,3 +1,4 @@
+import type {LayoutStyle} from './publication-layout.js'
 import { explicitVectorSource, TIKZ_UNAVAILABLE } from '../../../packages/api/src/smart-vector.js'
 import { Worker } from 'node:worker_threads'
 import { existsSync } from 'node:fs'
@@ -17,7 +18,7 @@ export function isDsl(engine: string): engine is Engine {
 }
 const prompts = {
   graphviz: 'Return a DOT digraph. No HTML, links or external resources.',
-  smiles: 'Return one SMILES string or reactants>agents>products reaction SMILES.',
+  smiles: 'Return SMILES, reactants>agents>products, or consecutive steps reactants>conditions | yield>product>conditions>product. Conditions may be plain text. Preserve reaction order and supplied yields.',
   elk: extendedGraphPrompt,
   mermaid:
     'Return Mermaid syntax for ELK layout. Use flowchart LR/TD (one node or labeled edge per line), stateDiagram-v2, erDiagram or sequenceDiagram. Use simple identifiers. No HTML, styling or directives.'
@@ -25,6 +26,10 @@ const prompts = {
 export function suppliedDsl(engine: string, original: string) {
   const direct = explicitVectorSource(original)
   if (direct?.engine === engine) return direct.content
+  if (engine === 'smiles' && original.includes('>') && original.trim().split(/\r?\n/).every(line=>{
+    const parts=line.split('>')
+    return parts.length>=3&&parts.length%2===1&&parts.every((v,i)=>i%2===1||/^[\w@%=+#.\-:\[\]()\\/*]+$/.test(v.trim()))
+  }))return original.trim()
   if (
     engine === 'smiles' &&
     /^(?:Br|Cl|\[[A-Za-z0-9@+\-:]+\]|[BCNOPSFIbcnops0-9@%=+#.\-:()\\/*>])+$/.test(original.trim())
@@ -62,7 +67,7 @@ async function isolated(engine: Engine, content: string): Promise<string> {
 const bad = (): never => {
   throw Error('Mermaid 兼容输入仅支持基础流程、状态、实体关系和顺序语句。请简化语法或改用 ELK JSON。')
 }
-function sequence(lines: string[]) {
+function sequence(lines: string[],options:LayoutStyle) {
   const actors = new Map<string, string>(),
     messages: Array<[string, string, string, boolean]> = []
   for (const line of lines) {
@@ -77,15 +82,15 @@ function sequence(lines: string[]) {
     messages.push([m[1], m[3], m[4], m[2].startsWith('--')])
   }
   if (!actors.size || actors.size > 16 || messages.length > 60) return bad()
-  return renderSequenceTopology(actors, messages)
+  return renderSequenceTopology(actors, messages,options)
 }
-async function mermaid(content: string) {
+async function mermaid(content: string,options:LayoutStyle) {
   const lines = content
     .split(/[\n;]/)
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('%%'))
   const header = lines.shift() || ''
-  if (header === 'sequenceDiagram') return sequence(lines)
+  if (header === 'sequenceDiagram') return sequence(lines,options)
   if (!/^(?:(?:flowchart|graph)\s+(?:LR|RL|TB|TD|BT)|stateDiagram-v2|erDiagram)$/.test(header)) return bad()
   const nodes = new Map<string, any>(),
     edges: any[] = [],
@@ -177,10 +182,10 @@ async function mermaid(content: string) {
             ? 'LEFT'
             : 'RIGHT'
     }
-  })
+  },options)
 }
 
-export async function compileVectorDsl(engine: Engine | 'tikz', content: string) {
+export async function compileVectorDsl(engine: Engine | 'tikz', content: string,options:LayoutStyle={}) {
   if (engine === 'tikz') throw Error(TIKZ_UNAVAILABLE)
   if (!isDsl(engine)) throw Error('Unknown vector engine')
   if (
@@ -192,9 +197,9 @@ export async function compileVectorDsl(engine: Engine | 'tikz', content: string)
     throw Error('Vector source exceeds limits')
   const svg =
     engine === 'elk'
-      ? await renderExtendedTopology(JSON.parse(content))
+      ? await renderExtendedTopology(JSON.parse(content),options)
       : engine === 'mermaid'
-        ? await mermaid(content)
+        ? await mermaid(content,options)
         : await isolated(engine, content)
   const [language, ext] = formats[engine]
   return {
@@ -207,12 +212,13 @@ export async function compileVectorDsl(engine: Engine | 'tikz', content: string)
 export async function generateVectorDsl(
   engine: Engine | 'tikz',
   original: string,
-  ask: (prompt: string) => Promise<string>
+  ask: (prompt: string) => Promise<string>,
+  options:LayoutStyle={}
 ) {
   if (engine === 'tikz' || explicitVectorSource(original)?.engine === 'tikz') throw Error(TIKZ_UNAVAILABLE)
   const direct = suppliedDsl(engine, original)
-  if (direct !== undefined) return compileVectorDsl(engine, direct)
+  if (direct !== undefined) return compileVectorDsl(engine, direct,options)
   const raw = await ask(prompts[engine] + ' Return source only.')
   const source = raw.trim().replace(/^\x60{3}[^\n]*\n([\s\S]*)\n\x60{3}$/, '$1')
-  return compileVectorDsl(engine, source)
+  return compileVectorDsl(engine, source,options)
 }

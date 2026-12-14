@@ -7,7 +7,7 @@ import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
 import {TAXONOMY_VERSION} from '../../../packages/figure-taxonomy/src/index.js'
 import {TokenDanceError} from '../../../packages/api/src/tokendance.js'
 import {mockTopology,mockTopologyAudit,semanticFixture} from './helpers/topology-fixtures.js'
-const old='../../docs/infographic-v400/completion/evidence/live-bailian',out='../../.superpowers/sdd/2026-10-10-svg-topology-repair/runtime-evidence'
+const old='../../docs/infographic-v400/completion/evidence/live-bailian',out=(process.env.TUYAN_QA_EVIDENCE_DIR || '../../.superpowers/sdd/2026-10-10-svg-topology-repair')+'/runtime-evidence'
 const parts=(w:any)=>[...(Array.isArray(w.input)?w.input:[]),...(w.messages||[])]
 const user=(w:any)=>parts(w).filter((m:any)=>m.role==='user').flatMap((m:any)=>typeof m.content==='string'?[m.content]:m.content.filter((p:any)=>['text','input_text'].includes(p.type)).map((p:any)=>p.text)).join('\n')
 const images=(w:any)=>parts(w).flatMap((m:any)=>Array.isArray(m.content)?m.content:[]).filter((p:any)=>['image_url','input_image'].includes(p.type))

@@ -7,6 +7,8 @@ export const PLUS_PRODUCT = Object.freeze({
 });
 export const PLUS_PRESET_VERSION = 'tuyan-sub-20261210-v3';
 export const PLUS_CONTRACT_VERSION = 3;
+export const PLUS_VECTOR_STRATEGY_VERSION = 1;
+export const PLUS_VECTOR_ENGINES = Object.freeze(['auto','plot','elk','smiles','llm-svg','graphviz']);
 export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
 export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
 const sizes = Object.freeze(['1K', '2K']);
@@ -95,6 +97,18 @@ export function plusTaskSpec(input={}) {
     throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
   }
   const spec={tier,path,mode,kind,candidates,reviews,imageSize,aspectRatio,mainModel:text.key};
+  const strategy=input.plusVectorStrategyVersion;
+  const smart=input.workspace?.request?.generationPath==='smart-v2';
+  if(strategy!==undefined||smart){
+    if(path!=='svg'||kind!=='generate'||strategy!==undefined&&strategy!==PLUS_VECTOR_STRATEGY_VERSION||
+      input.workspace&&!smart)throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
+    // New managed vectors only use the server preset for this plan and mode.
+    // A returned quote may carry its canonical text key back on submission.
+    // Keep custom pool choices for legacy tasks and the existing PNG path.
+    if(text.key!==resolvePlusTextModel(preset.mainModel).key || input.imageModel!==undefined)
+      throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
+    return {...spec,plusVectorStrategyVersion:PLUS_VECTOR_STRATEGY_VERSION};
+  }
   if(path==='svg')return spec;
   if(kind==='edit'&&image.generateOnly||!(kind==='edit'?image.editSizes:image.generateSizes).includes(imageSize))throw Error('PLUS_UNSUPPORTED_MODEL_DIMENSIONS');
   return {...spec,imageModel:image.key};

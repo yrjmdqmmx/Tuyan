@@ -1,3 +1,4 @@
+import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {optimizeInputLimits,plusOptimizeRequest,plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
@@ -47,11 +48,12 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     if(membership.status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
     input={...input,tier:membership.planId??'plus'};
     const workspace=plusWorkspaceRequest(input.workspace,input);
-    if(config.executionMode==='managed'&&!workspace)throw fail('PLUS_WORKSPACE_REQUIRED',400);
+    if(!workspace&&(config.executionMode==='managed'||input.plusVectorStrategyVersion!==undefined))throw fail('PLUS_WORKSPACE_REQUIRED',400);
     const price=config.executionMode==='simulation'?plusSimulationQuote(input):plusPreparedQuote(input,config.pricing);
     checkModels(price,membership);
     if(price.credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
-    const data={user:String(user),environment:config.environment,entitlementId:config.entitlementId,cycleId:membership.cycleId,planId:membership.planId??'plus',...price,workspaceHash:hash(workspace),pricingHash:price.simulation?null:hash(config.pricing),expiresAt:now()+120000};
+    const vector=price.plusVectorStrategyVersion?{plusVectorStrategyHash:plusVectorStrategyHash(workspace.request)}:{};
+    const data={user:String(user),environment:config.environment,entitlementId:config.entitlementId,cycleId:membership.cycleId,planId:membership.planId??'plus',...price,...vector,workspaceHash:hash(workspace),pricingHash:price.simulation?null:hash(config.pricing),expiresAt:now()+120000};
     const encoded=Buffer.from(JSON.stringify(data)).toString('base64url');
     return {spec:plusTaskSpec(input),credits:price.credits,pricingVersion:price.pricingVersion,simulation:price.simulation,expiresAt:data.expiresAt,token:encoded+'.'+sign(encoded)};
   }
@@ -62,7 +64,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     let quote;try{quote=JSON.parse(Buffer.from(encoded,'base64url'));}catch{throw fail('PLUS_INVALID_QUOTE',400);}
     if(input.tier!==undefined&&input.tier!==(quote.planId??'plus'))throw fail('PLUS_QUOTE_MISMATCH');
     input={...input,tier:quote.planId??'plus'};
-    if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(plusWorkspaceRequest(input.workspace,input))||JSON.stringify(plusTaskSpec(quote))!==JSON.stringify(plusTaskSpec(input)))throw fail('PLUS_QUOTE_MISMATCH');
+    const workspace=plusWorkspaceRequest(input.workspace,input);
+    if(quote.plusVectorStrategyVersion&&(!workspace||quote.plusVectorStrategyHash!==plusVectorStrategyHash(workspace.request)))throw fail('PLUS_QUOTE_MISMATCH');
+    if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(workspace)||JSON.stringify(plusTaskSpec(quote))!==JSON.stringify(plusTaskSpec(input)))throw fail('PLUS_QUOTE_MISMATCH');
     return quote;
   }
   async function settleJob(user,key,operation,job){
@@ -161,7 +165,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     async submit(user,{key,quote:token,spec,workspace:inputWorkspace}){
       if(!['simulation','managed'].includes(config.executionMode)||!executor)throw fail('PLUS_EXECUTION_DISABLED',503);
       const quoted=verify(user,token,{...spec,workspace:inputWorkspace});
-      const normalized=plusTaskSpec({...spec,tier:quoted.planId??'plus'});
+      const normalized=plusTaskSpec({...spec,tier:quoted.planId??'plus',workspace:inputWorkspace});
       const workspace=plusWorkspaceRequest(inputWorkspace,normalized);
       if(workspace&&workspace.runId!==key)throw fail('PLUS_OPERATION_BINDING_MISMATCH',400);
       const old=await store.operation(user,key);
@@ -171,10 +175,17 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       if(!quoted.mainModel && !legacyReplay)throw fail('PLUS_QUOTE_MISMATCH');
       const {tier,...v2Spec}=normalized;
       const {mainModel,imageModel,...legacySpec}=v2Spec;
-      const fingerprint=hash({spec:legacyReplay?legacySpec:quoted.tier===undefined?v2Spec:normalized,...(legacyReplay?{}:{planId:quoted.planId}),credits:quoted.credits,pricingVersion:quoted.pricingVersion,cycleId:quoted.cycleId,workspaceHash:quoted.workspaceHash,pricingHash:quoted.pricingHash});
+      const fingerprint=hash({spec:legacyReplay?legacySpec:quoted.tier===undefined?v2Spec:normalized,...(legacyReplay?{}:{planId:quoted.planId}),credits:quoted.credits,pricingVersion:quoted.pricingVersion,cycleId:quoted.cycleId,workspaceHash:quoted.workspaceHash,pricingHash:quoted.pricingHash,
+        ...(quoted.plusVectorStrategyVersion?{plusVectorStrategyHash:quoted.plusVectorStrategyHash}:{})});
       if(!old){
         if(!quoted.simulation&&(!config.modelExecutionEnabled||quoted.pricingHash!==hash(pricing)))throw fail('PLUS_PRICING_CHANGED');
         if(quoted.expiresAt<=now())throw fail('PLUS_QUOTE_EXPIRED');
+        if(normalized.plusVectorStrategyVersion){
+          const verified={...normalized,workspace};
+          const cap=quoted.simulation?plusSimulationQuote(verified):plusPreparedQuote(verified,pricing);
+          if(cap.credits!==quoted.credits||cap.pricingVersion!==quoted.pricingVersion||
+            plusVectorStrategyHash(workspace.request)!==quoted.plusVectorStrategyHash)throw fail('PLUS_QUOTE_MISMATCH');
+        }
         const {membership}=await check(user,{exposePurchase:false});
         checkModels(normalized,membership);
         if((membership.planId??'plus')!==quoted.planId||membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');

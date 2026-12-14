@@ -1,3 +1,4 @@
+import {textOverlaps} from './text-geometry.js'
 import sharp from 'sharp'
 import { auditPaletteColorblind } from '../../../packages/api/src/colorblind.mjs'
 import {
@@ -253,7 +254,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
       autoApplicable: auto && !vector?.uncertain
     }
   })
-  return { summary, fixes, report }
+  return { summary, fixes, report, measuredText:vector?.measuredText }
 }
 
 let active = 0
@@ -271,7 +272,7 @@ export async function preflightInlineFigure(
     const fix = input.autoFix
     fixOptions(fix)
     if (fix && Object.hasOwn(source, 'pngBase64')) invalid('Auto-fix requires an editable vector source')
-    const { summary, fixes, report } = await inspect(source, widthMm, snapshot)
+    const { summary, fixes, report, measuredText } = await inspect(source, widthMm, snapshot)
     const response: PreflightFigureResponse = {
       code: 0,
       ...summary,
@@ -312,7 +313,18 @@ export async function preflightInlineFigure(
         fixed = { layeredDocument: doc }
         response.fixedLayeredDocument = doc
       }
-      response.afterSummary = (await inspect(fixed, widthMm, snapshot)).summary
+      const after=await inspect(fixed,widthMm,snapshot)
+      response.afterSummary = after.summary
+      // Compare final composite coordinates too: two labels can be in different layers.
+      if(applied.has('scale-min-font')&&after.measuredText&&measuredText){
+        const warnings=textOverlaps(after.measuredText,measuredText)
+        if (warnings.length) {
+          after.summary.textOverlapWarnings=warnings
+          after.summary.checks.push({id:'publication-text-overlap',field:'font',status:'unmet',
+            text:'自动放大字号后可能产生文字重叠，请检查 '+warnings.slice(0,3).join('、'),
+            requirement:'recommendation',sourceIds:[]})
+        }
+      }
       response.appliedFixes = [...applied]
     }
     return response

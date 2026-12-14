@@ -62,7 +62,7 @@ export function resolveReviewSourceRefs(raw:string,catalog:SourceCatalog,topolog
  assertSourceHeader(data,catalog)
  const resolved=structuredClone(data),trace:Array<{path:string;sourceRef:string;sourceField:Field;start:number;end:number;sha256:string}>=[]
  const map=(rows:any,kind:'node'|'relation'|'renderer',path:string)=>{if(!Array.isArray(rows))return rows;return rows.map((row:any,index:number)=>{
-  const allowed=kind==='node'?['nodeId','label','sourceRef']:kind==='relation'?['source','target','label','sourceRef']:['sourceRef','requirement','verdict','evidence']
+  const allowed=kind==='node'?['nodeId','label','sourceRef']:kind==='relation'?['source','target','label','sourceRef','arrowKind','dashed']:['sourceRef','requirement','verdict','evidence']
   if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!allowed.includes(k)))fail('mixed or unknown provenance fields')
   const e=sourceEntry(catalog,row.sourceRef,kind==='renderer'?undefined:['methodology','visualIntent'])
   if(kind==='node'&&typeof row.label==='string'&&row.label&&!e.text.includes(row.label))fail('node reference does not contain exact label')

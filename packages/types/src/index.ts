@@ -43,6 +43,9 @@ export type { ThinkingOptions, ThinkingSelection, ThinkingConfiguration, Thinkin
 export type { VisionMode, CandidateReview, CandidateProgress, WorkflowSettings } from './workflow.js'
 export type { ModelSpecifications, SpecificationSupport } from './model-specifications.js'
 
+export type { FigureStyle, FigureStyleToken, FigureStylePreset, FigureNodeRole, FigureArrowKind } from '../../figure-taxonomy/src/figure-style.js'
+export { normalizeFigureStyle, figureStyleForRequest, resolveFigureStyle, createFigureStyleToken,
+  FIGURE_STYLE_PRESETS, FIGURE_NODE_ROLES, FIGURE_ARROW_KINDS } from '../../figure-taxonomy/src/figure-style.js'
 export type { FigureRequest } from "./figure-taxonomy.js"
 
 export type { BailianWorkspace } from '../../api/src/bailian-workspace.js'
@@ -182,6 +185,8 @@ export interface PreflightFix {
   autoApplicable: boolean
 }
 export interface PreflightSummary {
+  /** Pairs of text runs that may newly overlap after enlarging text. */
+  textOverlapWarnings?: string[]
   widthMm: number
   heightMm: number
   typography: {

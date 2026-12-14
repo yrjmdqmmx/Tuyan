@@ -30,7 +30,7 @@ function inline(args: Record<string, any>) {
   return { [field]: source[field] }
 }
 function topology(args: Record<string, any>) {
-  const entries = args.nodes.map((n: any) => ({ id: n.id, shape: n.shape, labels: [{ text: n.label }] }))
+  const entries = args.nodes.map((n: any) => ({ id: n.id, shape: n.shape, role:n.role, semanticRole:n.semanticRole, labels: [{ text: n.label }] }))
   const nodes = new Map<string, any>(entries.map((n: any) => [n.id, n]))
   if (nodes.size !== entries.length) throw new FigureExportError('Duplicate node')
   const grouped = new Set<string>()
@@ -49,6 +49,7 @@ function topology(args: Record<string, any>) {
     children: [...entries.filter((n: any) => !grouped.has(n.id)), ...containers],
     edges: args.edges.map((e: any, i: number) => ({
       id: e.id ?? 'edge-' + i,
+      arrowKind:e.arrowKind, dashed:e.dashed,
       sources: [e.source],
       targets: [e.target],
       labels: e.label ? [{ text: e.label }] : []
@@ -127,9 +128,9 @@ export async function executeMcpTool(name: string, args: Record<string, any>, re
         }
       }
       case 'tuyan.compile_dsl':
-        return await compileVectorDsl(args.engine === 'elk-json' ? 'elk' : args.engine, args.content)
+        return await compileVectorDsl(args.engine === 'elk-json' ? 'elk' : args.engine, args.content,args)
       case 'tuyan.compile_topology':
-        return { svg: normalizeSvgLayers(await renderExtendedTopology(topology(args))) }
+        return { svg: normalizeSvgLayers(await renderExtendedTopology(topology(args),args)) }
       case 'tuyan.render_plot':
         return await plot(args, render)
       case 'tuyan.preflight_figure':

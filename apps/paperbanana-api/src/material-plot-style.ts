@@ -1,14 +1,25 @@
-import { getPublicationPalette, publicationOptions } from '../../../packages/figure-taxonomy/src/index.js'
+import { getPublicationPalette, publicationOptions, figureStyleForRequest, resolveFigureStyle } from '../../../packages/figure-taxonomy/src/index.js'
 
 type Input = Record<string, any>
 export function materialOptions(body: Input) {
-  return publicationOptions(
-    body.figureData?.options,
+  const original = body.figureData?.options
+  const options = publicationOptions(
+    original,
     body.requestedPlotType || body.figureTypeId,
     (message) => {
       throw Object.assign(Error(message), { businessCode: 'FIGURE_INPUT_INVALID', requestState: 'not_sent' })
     }
   )
+  const style = figureStyleForRequest(body)
+  if (style.widthMm !== undefined || style.palette || style.stylePreset === 'grayscale') {
+    const selected = publicationOptions({
+      ...(style.widthMm !== undefined ? {widthMm:style.widthMm} : {}),
+      ...(style.palette ? {palette:style.palette} : {})
+    }, body.figureTypeId)
+    Object.assign(options, selected)
+    if (style.stylePreset === 'grayscale') options.colors = resolveFigureStyle(style).colors
+  }
+  return options
 }
 
 export function plotPublicationInstructions(body: Input) {
