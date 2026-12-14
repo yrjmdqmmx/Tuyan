@@ -6,7 +6,7 @@ import {createProviderWorkflow} from '../src/provider-workflow.js'
 import {plusProviderUsage} from '../../../packages/api/src/plus-usage.mjs'
 import {PLUS_PRESET_VERSION} from '../../../packages/api/src/plus.mjs'
 
-const pricing=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261211-v4.json',import.meta.url),'utf8'))
+const pricing=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261214-v5.json',import.meta.url),'utf8'))
 test('managed optimization binds one transport to the owner, reads all materials and reconciles only final usage',async()=>{
   const r:any=await createRefineRuntime({tokenDance:true})
   try{
@@ -70,6 +70,17 @@ test('managed optimization binds one transport to the owner, reads all materials
       assert.equal(usage.state,'confirmed')
       if(provider==='zenmux')assert.equal((usage as any).costNanoUsd,1000)
     }
+    const astra=body('astra','zenmux')
+    astra.mainRoute.modelId='openai/gpt-6.3-astra'
+    astra.plusPreset.tier='max'
+    astra.plusPreset.mainModel='zenmux:'+astra.mainRoute.modelId
+    const optimized=await r.invoke(astra)
+    assert.equal(optimized.code,0,JSON.stringify(optimized))
+    assert.equal(wires.at(-1).model,astra.mainRoute.modelId)
+    assert.equal(optimized.plusUsage.pricingVersion,pricing.version)
+    const astraUsage=plusProviderUsage(optimized.plusUsage.calls[0])
+    assert.equal(astraUsage.state,'confirmed')
+    assert.equal(astraUsage.modelKey,astra.plusPreset.mainModel)
     const insufficient=body('budget');insufficient.plusBilling.maxCostMicros=1
     for(const request of [insufficient,body('missing','zenmux',[{id:'missing'}])]){
       const result=await r.invoke(request)
@@ -79,6 +90,6 @@ test('managed optimization binds one transport to the owner, reads all materials
     const bad=body('bad-route');bad.mainRoute.modelId='other'
     assert.equal((await r.invoke(bad)).businessCode,'PLUS_OPTIMIZE_INVALID_INPUT')
     assert.equal((await get('bad-route')).job,null)
-    assert.equal(wires.length,3)
+    assert.equal(wires.length,4)
   }finally{await r.close()}
 })

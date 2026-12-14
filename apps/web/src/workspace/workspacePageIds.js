@@ -15,7 +15,7 @@ export const WORKSPACE_PAGES = Object.freeze({
   leaderboard: '排行榜',
   'prompt-review': '社区评估题审核',
   admin: '站长页',
-  plus: 'Plus 套餐',
+  plus: '订阅套餐',
   ecosystem: '他山科研生态',
   'not-found': '页面未找到',
 });

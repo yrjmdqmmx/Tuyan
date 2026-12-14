@@ -21,7 +21,7 @@ const PAYMENT_TEXT={pending:'等待支付确认。完成购买后，请点击查
 const PAYMENT_TONE={pending:'info',checking:'info',left:'info',confirmed:'success',unknown:'warning',blocked:'warning',paused:'warning',unavailable:'warning'};
 const FREE_FEATURES=['完整 PNG / SVG 科研绘图、精修与矢量编辑','自由接入多渠道 API 密钥或观猹 TokenDance 授权','渠道直连计费，图研不收加价','完整使用期刊规范、科研图型与参考图检索'];
 // One line per tier; credits, concurrency and preset models come from the catalog.
-const TIER_LEDE={free:'接入自有密钥或观猹授权',plus:'国内优选模型直连',pro:'国际旗舰池 · GPT Image 2.6 默认出图',max:'解锁 Claude Fable 5.2 / GPT-6.2 Astra 超旗舰',ultra:'完整超旗舰池 · 最高积分与并发'};
+const TIER_LEDE={free:'接入自有密钥或观猹授权',plus:'国内优选模型直连',pro:'国际旗舰池 · GPT Image 2.6 默认出图',max:'解锁 Claude Fable 5.2 / GPT-6.3 Astra 超旗舰',ultra:'完整超旗舰池 · 最高积分与并发'};
 const MODES=MANAGED_MODES.map(mode=>MODE_LABELS[mode]).join(' / ');
 const tierTitle=plan=>plan.tier==='free'?'免费版':plan.name;
 const planPrice=plan=>formatYuan(plan.priceFen);
@@ -140,8 +140,8 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
   }
   if(!enabled||!userId)return null;
   // A disabled service (404) explains itself instead of leaving a blank page.
-  if(closed)return <section className="tw-plus" aria-label="Plus 套餐"><p className="tw-plus-closed" role="status">Plus 尚未开放</p></section>;
-  if(!catalog)return <section className="tw-plus" aria-label="Plus 套餐" aria-busy={error?undefined:'true'}>{error?<p role="alert">{error}</p>:<PlusSkeleton/>}</section>;
+  if(closed)return <section className="tw-plus" aria-label="订阅套餐"><p className="tw-plus-closed" role="status">订阅套餐尚未开放</p></section>;
+  if(!catalog)return <section className="tw-plus" aria-label="订阅套餐" aria-busy={error?undefined:'true'}>{error?<p role="alert">{error}</p>:<PlusSkeleton/>}</section>;
   const member=account?.membership||{},status=member.status,active=status==='active',live=catalog.environment==='live';
   const statusLabel=STATUS[status]||'尚未开通',tone=STATUS_TONE[status]||'neutral';
   const plans=catalogTierOrder(catalog).map(tier=>catalogPlan(catalog,tier)).filter(Boolean);
@@ -178,7 +178,7 @@ export default function PlusPanel({userId,apiBase='',enabled=false,request:provi
     </>;
   }
 
-  return <section className="tw-plus" aria-label="Plus 套餐">
+  return <section className="tw-plus" aria-label="订阅套餐">
     <header className="tw-plus-hero">
       <span className="tw-plus-env" data-env={live?'live':'sandbox'}>{live?'管理员内测':'沙箱预览'}</span>
       <h2 className="tw-plus-title">选择你的图研方案</h2>

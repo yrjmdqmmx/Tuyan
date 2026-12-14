@@ -58,7 +58,7 @@ test('credit history loads subsequent pages and resets after switching accounts'
  rerender(React.createElement(PlusPanel,{userId:'other',enabled:true,request:async p=>p==='/catalog'?catalog:inactive}));await screen.findByText('暂无记录');assert.equal(screen.queryByText('消耗 17'),null);
 });
 test('Plus is invisible and makes no requests while disabled',()=>{
- let calls=0;render(React.createElement(PlusPanel,{userId:'u',enabled:false,request:async()=>{calls++;}}));assert.equal(calls,0);assert.equal(screen.queryByRole('region',{name:'Plus 套餐'}),null);
+ let calls=0;render(React.createElement(PlusPanel,{userId:'u',enabled:false,request:async()=>{calls++;}}));assert.equal(calls,0);assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
 });
 test('return URL cannot grant rights; only server confirmation shows membership',async()=>{
  window.history.replaceState({},'','/?paid=1');let paid=false;
@@ -88,7 +88,7 @@ test('reload restores a pending operation from the backend and expired membershi
 
 test('Plus is hidden and makes no request unless explicitly enabled',()=>{
  let calls=0;render(React.createElement(PlusPanel,{userId:'ordinary',request:async()=>{calls++;}}));
- assert.equal(calls,0);assert.equal(screen.queryByRole('region',{name:'Plus 套餐'}),null);
+ assert.equal(calls,0);assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
 });
 test('live admin purchase text distinguishes actual payment from sandbox simulation',async()=>{
  const request=async p=>p==='/catalog'?{environment:'live',enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'}:p==='/account'?{membership:{status:'inactive'}}:{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/live-purchase'};
