@@ -69,7 +69,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     <div className="tw-result-toolbar">
       {!!b.groups.length && <ControlField label={<span className="tw-sr">生成组</span>}><MenuSelect aria-label="生成组" value={b.groupId || ''} onChange={e => dispatch({ type: 'VIEW_GROUP', id: e.target.value })}>{b.groups.map(g => <option value={g.id} key={g.id}>{groupLabel(t, g)}</option>)}</MenuSelect></ControlField>}
       {v && <span className="tw-version-label">{versionLabel(v)}<small>{v.format.toUpperCase()}</small></span>}
-      {v && (v.vectorEngineUsed || v.vectorInputSyntax || v.sourceCode) && <Suspense fallback={null}><VectorSourceActions engine={v.vectorEngineUsed} syntax={v.vectorInputSyntax} source={v.sourceCode} stem={`Tuyan-${v.candidateLabel}-v${v.number}`} /></Suspense>}
+      {v && (v.vectorEngineUsed || v.vectorInputSyntax || v.sourceCode) && <Suspense fallback={null}><VectorSourceActions engine={v.vectorEngineUsed} syntax={v.vectorInputSyntax} source={v.sourceCode} omitted={v.sourceSyncOmitted} stem={`Tuyan-${v.candidateLabel}-v${v.number}`} /></Suspense>}
       <div className="tw-toolbar-spacer" />
       {v && !v.loadError && <div className="tw-result-actions">
         {latest?.kind === 'edit' && <button type="button" onClick={() => open('execution')}><span>执行详情</span></button>}

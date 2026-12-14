@@ -58,7 +58,7 @@ function seedFromProject(task, p) {
 }
 export function groupLabel(task, group) {
   const first=group.candidates[0]?.versions[0];
-  if(first?.derivedFromVersionId||first?.origin==='生态画布')return first.origin+' · '+group.number;
+  if(first?.derivedFromVersionId||['生态画布','论文拼版','表格绘图'].includes(first?.origin))return first.origin+' · '+group.number;
   const initialRun = task.runs.find(run => run.id === group.runId);
   return initialRun?.kind === 'edit' && !initialRun.parentId ? '手工绘图' : `第 ${group.number} 次生成`;
 }
@@ -166,7 +166,14 @@ export function workspaceReducer(state, action) {
     if(!action.taskId||action.parentId||action.derivedFromVersionId||s.tasks.some(t=>t.id===action.taskId))return state;
     const task=newTask(action.taskId,'svg');
     task.title=action.newTaskTitle.slice(0,120);task.automaticTitle=false;
+    if(action.projectId){
+      const project=s.projects?.find(p=>p.id===action.projectId);
+      if(!project)return state;
+      task.projectId=project.id;seedFromProject(task,project);
+      project.updatedAt=action.at||Date.now();
+    }
     s.tasks.unshift(task);
+    if(action.projectId)normalizeProjects(s);
     if(action.select!==false)s.selectedTaskId=task.id;
   }
   const t = s.tasks.find(t => t.id === (action.taskId || s.selectedTaskId));
@@ -297,19 +304,21 @@ export function workspaceReducer(state, action) {
       const derived=action.derivedFromVersionId,source=derived&&locateVersion(t,derived);
       if(t.deleted||t.activeRunId||locateVersion(t,action.versionId)||t.runs.some(r=>r.id===action.runId)||(action.parentId&&parent?.format!=='svg'))return state;
       if(derived&&(parent||!source))return state;
-      const origin=derived?action.origin||'位图拆层':action.newTaskTitle?'生态画布':'手工编辑';
+      const mapped=action.origin==='表格绘图';
+      const origin=action.origin||(derived?'位图拆层':action.newTaskTitle?'生态画布':'手工编辑');
       // Blank canvases create an ordinary manual group; existing results always append a child.
-      if(!parent && !derived && rb.groups.some(g=>g.candidates.length))return state;
+      if(!parent && !derived && !mapped && rb.groups.some(g=>g.candidates.length))return state;
       const original=(parent||source) && t.runs.find(r=>r.id===(parent||source).runId);
       const groupId=parent?.groupId || `group-${action.runId}`, candidateId=parent?.candidateId || `candidate-${action.runId}`;
       // The originating result determines the data guard and journal defaults,
       // never a different SVG candidate's in-progress composer.
-      const input=original?.input || rb.draft;
-      const run={id:action.runId,kind:'edit',path:'svg',status:'succeeded',accepted:true,groupId,candidateId,parentId:parent?.id || null,input:{...copy(input),text:'SVG '+origin,attachments:[]},draftRevision:input.revision,navRevision:rb.navRevision,stage:origin+'已保存为新版本',createdAt:at};
+      const input=copy(mapped?draftOf(t.branches[t.path]):original?.input || rb.draft);
+      if(action.figureSettings)Object.assign(input.settings[input.mode],action.figureSettings);
+      const run={id:action.runId,kind:'edit',path:'svg',status:'succeeded',accepted:true,groupId,candidateId,parentId:parent?.id || null,input:{...input,text:action.description||'SVG '+origin,attachments:[]},draftRevision:input.revision,navRevision:rb.navRevision,stage:origin+'已保存为新版本',createdAt:at};
       if(!parent)rb.groups.push({id:groupId,number:rb.groups.length+1,runId:run.id,expected:1,candidates:[{id:candidateId,label:'A',versions:[],viewedVersionId:null}]});
       const c=rb.groups.find(g=>g.id===groupId).candidates.find(c=>c.id===candidateId);
-      t.runs.push(run);c.versions.push({id:action.versionId,format:'svg',url:action.url,number:c.versions.length+1,parentId:parent?.id || null,runId:run.id,origin,...(derived&&{derivedFromVersionId:derived}),review:'修改后未复审',createdAt:at});
-      if(derived){
+      t.runs.push(run);c.versions.push({...action.metadata,id:action.versionId,format:'svg',url:action.url,number:c.versions.length+1,parentId:parent?.id || null,runId:run.id,origin,...(derived&&{derivedFromVersionId:derived}),review:action.review||'修改后未复审',createdAt:at});
+      if(derived||mapped||action.figureSettings){
         const draft=newDraft();
         draft.mode=input.mode;
         draft.settings=copy(input.settings);
@@ -339,7 +348,7 @@ export function workspaceReducer(state, action) {
         const version=c.versions.find(v=>v.id===action.versionId&&v.runId===action.runId);
         if(!version)continue;
         if(action.metadata.review)version.review=action.metadata.review;
-        for(const field of ['vectorEngineUsed','vectorInputSyntax','sourceCode']){
+        for(const field of ['vectorEngineUsed','vectorInputSyntax','sourceCode','layoutEvidence']){
           if(!version[field]&&action.metadata[field])version[field]=copy(action.metadata[field]);
         }
         return s;

@@ -8,7 +8,7 @@ const LAYOUT_ICONS={'1x2':Columns2,'2x1':Rows2,'2x2':Grid2x2};
 const AXES=[['X','画布 X'],['Y','画布 Y'],['宽','画布宽度'],['高','画布高度']];
 
 /** viewBox, journal width presets, fit-to-content crop and multi-panel tools. */
-export default function SvgCanvasPanel({box,physical,readOnly=false,selectedCount=0,onViewBox,onPreset,onClearPhysical,onFit,onPanelLabels,onArrange,onClose}) {
+export default function SvgCanvasPanel({box,physical,readOnly=false,selectedCount=0,onViewBox,onPreset,onClearPhysical,onFit,onPanelLabels,onArrange,onComposePanels,onClose}) {
   const [draft,setDraft]=useState(box.map(String)),[padding,setPadding]=useState('8'),[labelStyle,setLabelStyle]=useState('lower');
   const boxKey=box.join(' ');
   useEffect(()=>{setDraft(boxKey.split(' '));},[boxKey]);
@@ -25,7 +25,7 @@ export default function SvgCanvasPanel({box,physical,readOnly=false,selectedCoun
       <label className="svg-inline-number">留白<input type="number" min="0" max="10000" value={padding} aria-label="裁切留白" onChange={e=>setPadding(e.target.value)}/></label>
       <button type="button" disabled={readOnly||!(Number(padding)>=0)} onClick={()=>onFit(Number(padding))} title="按可见内容外接框重设 viewBox"><Crop size={15} aria-hidden="true"/>裁切到内容</button>
     </div>
-    <div className="svg-tool-panel-head svg-panel-subhead"><strong>拼版</strong><InfoTip label="拼版说明">选中多个对象后，按阅读顺序排入网格。标号也按此顺序添加。</InfoTip></div>
+    <div className="svg-tool-panel-head svg-panel-subhead"><strong>拼版</strong>{onComposePanels&&<button type="button" onClick={()=>{onClose();onComposePanels();}}>论文拼版</button>}<InfoTip label="拼版说明">选中多个对象后，按阅读顺序排入网格。标号也按此顺序添加。</InfoTip></div>
     <div className="svg-tool-panel-actions">
       <MenuSelect aria-label="面板标号样式" value={labelStyle} onChange={e=>setLabelStyle(e.target.value)}>{PANEL_LABEL_STYLES.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</MenuSelect>
       <button type="button" disabled={readOnly} onClick={()=>onPanelLabels(labelStyle)} title={selectedCount?'按阅读顺序为所选对象逐个编号':'在画布左上角添加下一个标号'}><Tag size={15} aria-hidden="true"/>添加面板标号</button>

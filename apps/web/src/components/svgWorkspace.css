@@ -174,3 +174,8 @@
 .svg-workspace .svg-print-pt.is-low{font-weight:600;color:#994313}
 .svg-workspace .svg-inline-text .svg-tool-row{gap:4px}
 .svg-workspace .svg-inline-text .svg-tool-row button{padding:5px 7px;min-height:30px}
+.svg-source-drawer .svg-tool-panel-head{flex-wrap:wrap}
+.svg-source-drawer [role=tablist]{display:flex;align-items:center;gap:3px}
+.svg-source-drawer [role=tab]{padding:6px 8px;border-radius:var(--tuyan-radius-control);color:var(--tuyan-ink-muted);font-size:var(--tuyan-text-sm)}
+.svg-source-drawer [role=tab][aria-selected=true]{color:var(--tuyan-sage);background:var(--tuyan-sage-wash);font-weight:600}
+.svg-source-drawer [role=tabpanel]{min-width:0}

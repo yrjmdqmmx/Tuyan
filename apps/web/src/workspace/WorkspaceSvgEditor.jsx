@@ -3,10 +3,11 @@ import {ArrowLeft,Check,ClipboardCheck,Download,FileOutput,LoaderCircle} from 'l
 import {useSvgTransaction} from '../lib/svgTransaction.js';
 import SvgEditorCanvas from '../components/SvgEditorCanvas.jsx';
 import InfoTip from '../components/InfoTip.jsx';
-import {parseSvg,svgHistory,historyChange,historyStep,MAX_SVG_BYTES,SVG_SIZE_NOTICE} from '../lib/svgDocument.js';
+import {parseSvg,svgHistory,historyChange,historyStep,MAX_SVG_BYTES,SVG_SIZE_NOTICE,editorLimitNotice} from '../lib/svgDocument.js';
 import {readSvgDraft,listSvgDrafts,svgDraftKey,downloadSvg} from '../lib/svgDrafts.js';
 import {workspaceVersionDataUrl,localAssetRef} from './workspaceResultAsset.js';
 import {readWorkspaceAsset} from './workspaceAssets.js';
+import {svgIdentity} from './figureP2Request.js';
 import {SvgTaskAutosave} from './svgTaskAutosave.js';
 import {svgToLayeredDocument,layeredDocumentToSvg} from '../lib/layeredDocument.js';
 import {lazyWithRetry} from '../lib/chunkRecovery.js';
@@ -59,7 +60,8 @@ const SvgAiPatchDialog=lazyWithRetry(()=>import('../components/SvgAiPatchDialog.
  * computed for an older canvas is dropped instead of overwriting newer edits.
  * A preflight fix is applied only from its confirmation, as one undo step.
  */
-function useFigureTools(figureTools,{transaction,readOnly,overrides}){
+function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed,overrides}){
+  const patchRetry=useRef(null);
   const [dialog,setDialog]=useState(null),[notice,setNotice]=useState('');
   const {revision}=transaction;
   useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),8000);return()=>clearTimeout(timer);},[notice]);
@@ -69,7 +71,7 @@ function useFigureTools(figureTools,{transaction,readOnly,overrides}){
   const slots={
     onExportPublication:overrides.onExportPublication||(figureTools?layeredDocument=>setDialog({kind:'export',layeredDocument}):undefined),
     onPreflight:overrides.onPreflight||(figureTools?(layeredDocument,svg)=>{setNotice('');setDialog({kind:'preflight',layeredDocument,svg,base:revision});}:undefined),
-    onAiPatchSelection:overrides.onAiPatchSelection||(ai?ids=>{setNotice('');setDialog({kind:'patch',ids,svg:revision.svg,base:revision});}:undefined),
+    onAiPatchSelection:overrides.onAiPatchSelection||((ai||tools.plusEnabled&&!readOnly)?(ids,canvas)=>{setNotice('');setDialog({kind:'patch',ids,canvas,svg:revision.svg,base:revision});}:undefined),
     onDecomposeRasterLayer:overrides.onDecomposeRasterLayer||(ai?layerId=>{setNotice('');setDialog({kind:'layer',layerId,ids:[layerId],svg:revision.svg,base:revision});}:undefined),
   };
   const context={onBeforeRequest:()=>transaction.check({...scope,geometry:dialog.kind==='layer'}),models:tools.models,settings:tools.settings,base:tools.base,userId:tools.userId,onOpenModels:tools.onOpenModels,onClose:close};
@@ -80,7 +82,11 @@ function useFigureTools(figureTools,{transaction,readOnly,overrides}){
       {dialog.kind==='preflight'&&<FigurePreflightDialog target={{layeredDocument:dialog.layeredDocument}} subject="当前画布" defaults={tools.defaults} base={tools.base} userId={tools.userId} onClose={close}
         onApply={readOnly?undefined:doc=>commit(parseSvg(layeredDocumentToSvg(doc)).svg,'已应用投稿预检修复，可撤销')}
         onExport={(format,widthMm)=>setDialog({kind:'export',layeredDocument:dialog.layeredDocument,preset:{format,widthMm}})}/>}
-      {dialog.kind==='patch'&&<SvgAiPatchDialog {...context} svg={dialog.svg} targetIds={dialog.ids} onApply={(next,summary)=>commit(next,summary)}/>}
+      {dialog.kind==='patch'&&<SvgAiPatchDialog {...context} svg={dialog.svg} targetIds={dialog.ids}
+        revision={revision} baseRevision={dialog.base} canvas={dialog.canvas} readOnly={readOnly} defaultPalette={tools.defaults?.paletteId}
+        dataProtected={dataProtected} geometryAllowed={geometryAllowed} confirmGeometryOnApply
+        retryRef={patchRetry} plusEnabled={tools.plusEnabled} plusSummary={tools.plusSummary} plusSimulation={tools.plusSimulation}
+        onPlusMembership={tools.onPlusMembership} onPlusRefresh={tools.onPlusRefresh} onApply={(next,summary)=>commit(next,summary)}/>}
       {dialog.kind==='layer'&&<ImageLayeringDialog {...context} svg={dialog.svg} layerId={dialog.layerId} onApply={(next,notes)=>commit(next,['已拆分为可编辑图层，可撤销',...notes].join('；'))}/>}
     </Suspense>}
   </>;
@@ -107,7 +113,7 @@ function StandaloneSvgEditor({initialSvg,title='矢量画布',onClose,closeLabel
   const change=(svg,allowed,edit)=>{setError('');setHistory(h=>svg===h.present?h:historyChange(h,svg,edit));};
   const step=direction=>!readOnly&&setHistory(h=>historyStep(h,direction));
   const transaction=useSvgTransaction({svg:history.present,readOnly,dataProtected,geometryAllowed:geometry,onAllowGeometry:setGeometry,onChange:change});
-  const tools=useFigureTools(figureTools,{transaction,readOnly,overrides:{onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer}});
+  const tools=useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed:geometry,overrides:{onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer}});
   return <section className="tw-svg-editor tw-inline-svg-editor svg-workspace svg-standalone-editor" aria-label={title}>
     <div className="tw-editor-actions">
       {onClose&&<button type="button" disabled={saving} onClick={onClose}><ArrowLeft size={15}/>{closeLabel}</button>}
@@ -124,11 +130,27 @@ function StandaloneSvgEditor({initialSvg,title='矢量画布',onClose,closeLabel
   </section>;
 }
 export default function WorkspaceSvgEditor(props){return props.standalone?<StandaloneSvgEditor {...props}/>:<TaskSvgEditor {...props}/>;}
-function TaskSvgEditor({version,versionIds=[],taskId,userId,base,dataProtected=true,ratio,readOnly=false,onSave,onInteract,syncStatus='local',syncError='',onRetrySync,registerFlush,onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer,figureTools}){
+function TaskSvgEditor({onComposePanels,version,versionIds=[],taskId,userId,base,dataProtected=true,ratio,readOnly=false,onSave,onInteract,syncStatus='local',syncError='',onRetrySync,registerFlush,onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer,figureTools}){
   const [history,setHistory]=useState(svgHistory('')),[error,setError]=useState('');
   const [geometry,setGeometry]=useState(false),[retry,setRetry]=useState(0),[,refresh]=useState(0);
-  const [recoverable,setRecoverable]=useState(null);
+  const [recoverable,setRecoverable]=useState(null),[exportLarge,setExportLarge]=useState(false);
   const key=svgDraftKey(base,userId,taskId,version?.id || 'blank');
+  const generatedSave=useRef(null);
+  async function saveCompilation(result){
+    const editor=session.current;
+    if(!editor||readOnly||!version||!['dot','elk-json','smiles'].includes(result.sourceCode?.language)
+      ||result.sourceCode.language!==version.sourceCode?.language||version.vectorInputSyntax==='mermaid')throw Error('此版本不可重编译。');
+    // Flush any manual modifications before opening a new, independent candidate.
+    if(pendingText.current?.()===false)throw Error('请先确认画布文字。');
+    await editor.flush();
+    if(editor.error||editor.dirty||editor!==session.current||source.current.readOnly||!live.current)
+      throw Error(editor.error||'画布已变更，请先保存当前版本。');
+    if(generatedSave.current?.result!==result)generatedSave.current={result,identity:{
+      ...svgIdentity(),derivedFromVersionId:editor.parentId,origin:'源码重编译',metadata:result,
+      description:['生成源码重编译',...(result.warnings||[])].join('\n').slice(0,4000),
+    }};
+    await onSave(result.svg,generatedSave.current.identity);
+  }
   const session=useRef(null),live=useRef(true),current=useRef(''),pendingText=useRef(null);
   const source=useRef();source.current={version,versionIds,ratio,onSave,readOnly};
   useEffect(()=>{
@@ -147,7 +169,7 @@ function TaskSvgEditor({version,versionIds=[],taskId,userId,base,dataProtected=t
   },[registerFlush]);
   useEffect(()=>{
     if(session.current?.followVersionId===version?.id && version){session.current.followVersionId=null;return;}
-    session.current?.close();session.current=null;current.current='';setHistory(svgHistory(''));setRecoverable(null);setError('');
+    session.current?.close();session.current=null;current.current='';setHistory(svgHistory(''));setRecoverable(null);setError('');setExportLarge(false);
     let cancelled=false;const controller=new AbortController();
     (async()=>{try{
       const {version,versionIds,ratio,onSave}=source.current;let svg=blankSvg(ratio);
@@ -190,11 +212,21 @@ function TaskSvgEditor({version,versionIds=[],taskId,userId,base,dataProtected=t
     session.current.hasUnrestoredBackup=false;session.current.geometry=!!recoverable.geometryAcknowledged;session.current.change(recoverable.svg);setRecoverable(null);
   }
   const transaction=useSvgTransaction({svg:history.present,version:key,readOnly,dataProtected,geometryAllowed:geometry,onAllowGeometry:setGeometry,onChange:change});
-  const tools=useFigureTools(figureTools,{transaction,readOnly,overrides:{onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer}});
+  const tools=useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed:geometry,overrides:{onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer}});
   function step(direction){if(readOnly)return;const next=historyStep(history,direction);if(next.present===history.present)return;onInteract?.();current.current=next.present;setHistory(next);session.current?.change(next.present);}
   const s=session.current,saving=!!s?.inFlight,dirty=!!s?.dirty,saveError=s?.error;
   const localDraft=dirty&&!saving&&s.draftSaved;
   const status=saveError?'自动保存未完成，请保留页面并重试':localDraft?'恢复草稿已存本机':saving||dirty?'正在自动保存…':!version&&!s?.parentId?'修改后自动保存':userId?(syncStatus==='synced'?'已自动保存并同步账号':syncStatus==='error'?'已保存在本机，账号同步未完成':'已自动保存到本机，等待账号同步'):'已自动保存到本机';
+  const editorLimit=editorLimitNotice(error);
+  if(version && editorLimit && !history.present) return <section className="tw-svg-editor tw-inline-svg-editor svg-workspace" aria-label="出版用 SVG">
+    <div className="tw-editor-actions">
+      <strong>出版用 SVG</strong>
+      <button type="button" onClick={()=>setExportLarge(true)}><FileOutput size={15}/>出版级导出</button>
+    </div>
+    <p role="status" className="tw-editor-notice">{editorLimit}，可直接下载原图或进行出版级导出。</p>
+    {version.url&&<img src={version.url} alt="出版用 SVG 预览" className="tw-publication-preview"/>}
+    {exportLarge&&<Suspense fallback={null}><PublicationExportDialog target={{version,publicationOnly:true}} base={base} userId={userId} initialWidthMm={figureTools?.defaults?.widthMm} onClose={()=>setExportLarge(false)}/></Suspense>}
+  </section>;
   return <section className="tw-svg-editor tw-inline-svg-editor svg-workspace" aria-label={version?`就地编辑 SVG · 候选 ${version.candidateLabel} · v${version.number}`:'SVG 空白画布'}>
     <div className="tw-editor-actions">
       <div className="tw-editor-caption"><strong>{version?'画布编辑':'空白画布'}</strong>{readOnly&&<span>执行期间暂不可编辑</span>}</div>
@@ -208,6 +240,6 @@ function TaskSvgEditor({version,versionIds=[],taskId,userId,base,dataProtected=t
     {recoverable&&<div className="tw-svg-draft-notice" role="status">此任务有旧版编辑备份，原图保持不变。<button type="button" disabled={readOnly||saving} onClick={restoreDraft}>恢复编辑内容</button></div>}
     {(error||saveError)&&<p role="alert" className="tw-editor-error">{saveError||error}{!history.present?<button type="button" onClick={()=>setRetry(n=>n+1)}>重试载入</button>:saveError&&<button type="button" disabled={readOnly||saving} onClick={()=>void s.flush()}>重试自动保存</button>}</p>}
     {syncStatus==='error'&&history.present&&<p className="tw-editor-error" role="alert">{syncError||'账号同步未完成，本机修改仍保留。'}{onRetrySync&&<button type="button" onClick={onRetrySync}>重试同步</button>}</p>}
-    {history.present?<SvgEditorCanvas pendingText={pendingText} clipboardScope={userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm}/>:!error&&<div className="tw-editor-loading" role="status"><LoaderCircle className="tw-spin" size={22}/>正在打开画布…</div>}
+    {history.present?<SvgEditorCanvas onComposePanels={onComposePanels} generatedSource={{version,base,userId,settings:figureTools?.sourceSettings||figureTools?.settings,onSaveVersion:saveCompilation}} pendingText={pendingText} clipboardScope={userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm}/>:!error&&<div className="tw-editor-loading" role="status"><LoaderCircle className="tw-spin" size={22}/>正在打开画布…</div>}
   </section>;
 }

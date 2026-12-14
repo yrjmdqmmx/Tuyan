@@ -52,6 +52,11 @@ test('workspace host keeps journal rules, executor, model catalog and recovery p
     for (const lazy of [/packages\/api\/src\/journal-(rules|catalog)/, /^workspace\/workspaceExecution\.js$/, /^lib\/staticModelCatalog\.js$/,
       /^lib\/modelAudit\.js$/, /^lib\/thinking\.js$/, /^lib\/referenceUploadPolicy\.js$/, /^lib\/referenceUpload\.js$/, /^components\/TokenDancePanel\.jsx$/])
       assert.ok(!files.some(file => lazy.test(file)), `${entry} must not statically load ${lazy}`)
+    for (const part of ['MultiPanelComposerDialog', 'TabularColumnMapper', 'DslRecompilePanel', 'AiPatchPreviewCard', 'WorkspacePanelComposer', 'WorkspaceTablePlot', 'figureP2Request',
+      'workspaceSourceSync', 'workspaceVectorDsl', 'WorkspaceSearch', 'workspaceSearch'])
+      assert.ok(!files.some(file => path.parse(file).name === part), entry + ' must lazy-load ' + part)
+    assert.ok(!packages.has('@paperbanana/api/figure-p2'), entry + ' must not statically load the P2 SDK')
+    assert.ok(!files.some(file => file.endsWith('/figure-p2.js')))
     assert.ok(!packages.has('qrcode'), `${entry} must not statically load qrcode`)
   }
   const host = fs.readFileSync(path.join(src, 'workspace/WorkspaceHost.jsx'), 'utf8')

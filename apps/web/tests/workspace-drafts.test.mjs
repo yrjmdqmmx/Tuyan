@@ -104,7 +104,7 @@ test('drafts survive local reload and a fresh account login through the unchange
   } finally {controllers.forEach(c => c.dispose());}
 });
 
-for (const mobile of [false, true]) test(`${mobile ? 'mobile' : 'desktop'} keeps legacy drafts separate from formal tasks and restores them from New and search`, () => {
+for (const mobile of [false, true]) test(`${mobile ? 'mobile' : 'desktop'} keeps legacy drafts separate from formal tasks and restores them from New and search`, async () => {
   window.matchMedia = query => ({matches:mobile && query.includes('767px'),media:query,addEventListener(){},removeEventListener(){}});
   let state = accept(begin(edit(newWorkspace('formal'), '已接收任务')));
   state = reduce(state, {type:'FINISH',runId:'run',error:'可重试'});
@@ -124,7 +124,7 @@ for (const mobile of [false, true]) test(`${mobile ? 'mobile' : 'desktop'} keeps
   assert.equal(screen.getByLabelText('绘图要求').value, '历史未生成草稿');
   assert.equal(latest.tasks.length, 2);
   open();fireEvent.click(screen.getByRole('button',{name:'搜索',exact:true}));
-  const dialog = screen.getByRole('dialog',{name:'搜索'});
+  const dialog = await screen.findByRole('dialog',{name:'搜索'});
   const drafts = within(dialog).getByRole('region',{name:/草稿/});
   assert.ok(within(drafts).getByText('历史未生成草稿'));
   assert.equal(within(drafts).queryByText('已接收任务'), null);

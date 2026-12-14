@@ -119,7 +119,7 @@ function PatchCard({
   svg = undefined, patch, beforeSvg: suppliedBefore = patch?.beforeSvg, afterSvg, summary = patch?.summary,
   patchedIds = patch?.patchedIds ?? patch?.changedIds, targetIds = [], bboxes = null, defaultPalette = '',
   revision = undefined, baseRevision = patch?.baseRevision, readOnly = false, dataProtected = false, geometryAllowed = false,
-  onLocalOps = null, onApply = null, onDiscard = null,
+  confirmGeometryOnApply = false, onLocalOps = null, onApply = null, onDiscard = null,
 }) {
   // Pin an implicit base for the lifetime of this proposal. A live canvas
   // update cannot silently turn an old AI response into a patch on a new base.
@@ -135,8 +135,9 @@ function PatchCard({
     [beforeSvg, afterSvg, patchedIds]);
   const pending = preview && !settled;
   const stale = (originalRevision !== undefined && revision !== originalRevision) || (svg !== undefined && svg !== beforeSvg);
-  const protect = dataProtected && !geometryAllowed;
-  const blocked = readOnly || busy || !onLocalOps || !targetIds.length;
+  const protect = dataProtected && !geometryAllowed && !confirmGeometryOnApply;
+  const title = patch?.local ? '快捷修改预览' : 'AI 修改预览';
+  const blocked = stale || readOnly || busy || !onLocalOps || !targetIds.length;
   const warning = preview?.error || (stale ? '画布已变化，请放弃本次预览并重新生成。'
     : protect && preview?.geometry ? '数据图几何受保护，请先在画布中确认允许修改。' : '');
 
@@ -181,11 +182,15 @@ function PatchCard({
         </div>
       </div>
     </section>}
-    {pending && <section className="vp-comparison" aria-label="AI 修改预览">
-      <header className="vp-head"><strong>AI 修改预览</strong>
+    {pending && <section className="vp-comparison" aria-label={title}>
+      <header className="vp-head"><strong>{title}</strong>
         {preview.count != null && <span>{preview.count} 个对象变更</span>}
       </header>
       {summary && <p className="vp-summary">{summary}</p>}
+      {Number.isInteger(patch?.appliedOps) && <span className="vp-note">{patch.appliedOps} 项操作</span>}
+      {patch?.warnings?.map((note, i) => <p className="vp-note" key={i}>{note}</p>)}
+      {confirmGeometryOnApply && dataProtected && !geometryAllowed && preview.geometry &&
+        <p className="vp-note">应用前需确认数据图几何变化。</p>}
       {preview.next && <div className="vp-stage">
         <figure><figcaption>修改前</figcaption><img className="vp-image" alt="修改前" src={preview.before} /></figure>
         <figure><figcaption>修改后</figcaption><img className="vp-image" alt="修改后" src={preview.after} /></figure>

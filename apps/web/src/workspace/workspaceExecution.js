@@ -229,6 +229,7 @@ export async function applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId
       vectorEngineUsed:image.vectorEngineUsed??job.vectorEngineUsed,
       vectorInputSyntax:image.vectorInputSyntax??job.vectorInputSyntax,
       sourceCode:image.sourceCode??job.sourceCode,
+      layoutEvidence:image.layoutEvidence??job.layoutEvidence,
     });
     const prior=locateVersion(task,versionId);
     const notes=readabilityNotes(image,job);

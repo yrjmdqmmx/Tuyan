@@ -87,12 +87,34 @@ export function downloadBase64File(file) {
  * Server-readable reference for a saved version: the account result, the job
  * candidate it came from, or (for local edits) the bytes themselves.
  */
-export async function versionReference(version, { run, base, userId }) {
-  if (HEX64.test(version.resultId || '')) return { resultId: version.resultId };
+export function serverVersionReference(version, run, userId) {
+  if (userId && HEX64.test(version.resultId || '')) return { resultId: version.resultId };
   if (run?.execution?.jobId && !run.execution.simulation && Number.isSafeInteger(version.jobCandidateId)) return { jobId: run.execution.jobId, candidateId: version.jobCandidateId };
-  const blob = await workspaceVersionBlob(version, base, userId);
+}
+
+export async function versionReference(version, { run, base, userId }) {
+  const reference = serverVersionReference(version, run, userId);
+  if (reference) return reference;
+  const blob = await workspaceVersionBlob(userId ? version : { ...version, resultId: undefined }, base, userId);
   return version.format === 'svg' ? { svg: await blob.text() } : { pngBase64: await blobBase64(blob) };
 }
+/** Use publication layers only for a large, unedited composition. No
+ * rasterization, resampling, or write to the saved original takes place. */
+export async function publicationSource({ version, run, layeredDocument, publicationOnly }, { base, userId, signal }) {
+  if (layeredDocument) return exportSource({ layeredDocument });
+  if (publicationOnly && version?.vectorEngineUsed === 'composition' && version.origin === '论文拼版') {
+    const { compositionDocument } = await import('./compositionPublication.js');
+    signal?.throwIfAborted();
+    const blob = await workspaceVersionBlob(version, base, userId);
+    const svg = await blob.text();
+    signal?.throwIfAborted();
+    const document = compositionDocument(svg);
+    if (document) return exportSource({ layeredDocument: document });
+    if (!serverVersionReference(version, run, userId)) return exportSource({ svg });
+  }
+  return exportSource(await versionReference(version, { run, base, userId }));
+}
+
 /** exportFigure accepts the same references; inline bytes go in `source`. */
 export function exportSource(reference) {
   if (reference.svg !== undefined) return { source: { kind: 'svg', svg: reference.svg } };

@@ -32,20 +32,20 @@ export async function runLimited(items, limit, worker) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
   if (failed) throw failure;
 }
-// Browser-only fields the shared sync schema (packages/api/workspace-sync.mjs)
-// does not carry yet: vector engine / publication style and managed model
-// picks in draft settings, and engine, source code and job candidate index on
-// returned versions. They stay in the local cache and survive merges, but never
-// count as unsynced changes; otherwise every PUT would look stale and the sync
-// loop would never settle.
+// Browser preferences and local evidence survive merges. Supported version
+// metadata participates in conflict detection, except acknowledged omissions.
 const LOCAL_SETTINGS=['vectorEngine','figureStyle','plusMainModel','plusImageModel'];
-const LOCAL_RESULT=['vectorEngineUsed','vectorInputSyntax','sourceCode','jobCandidateId'];
-export const LOCAL_ONLY_FIELDS = Object.freeze([...LOCAL_SETTINGS,...LOCAL_RESULT]);
+const LOCAL_RESULT=['layoutEvidence','jobCandidateId'];
+const SYNC_RESULT=['vectorEngineUsed','vectorInputSyntax','sourceCode'];
+const supportedEngine=value=>['plot','elk','graphviz','smiles','recraft','llm-svg','composition'].includes(value);
+export const LOCAL_ONLY_FIELDS = Object.freeze([...LOCAL_SETTINGS,...LOCAL_RESULT,'sourceSyncOmitted']);
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions','projects'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
   // Workspaces without paper projects keep their original fingerprint.
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
+    key==='sourceCode'&&value.sourceSyncOmitted || key==='vectorEngineUsed'&&!supportedEngine(value[key]) ||
+    key==='vectorInputSyntax'&&value[key]!=='mermaid' ||
     LOCAL_ONLY_FIELDS.includes(key) || key==='projects'&&!value.projects?.length || key==='projectId'&&value.projectId==null ||
     // An explicit `done: false` equals a legacy task without the field.
     ['deleted','done'].includes(key)&&!value[key] ||['url','loadError'].includes(key)&&(value.resultId || value.history) || ['status','browserSaved'].includes(key)&&value.clientFileId ||
@@ -221,7 +221,8 @@ function preserveView(remote, local) {
   const versions=new Map(versionsOf({tasks:[local]}).map(v=>[v.id,v]));
   for(const v of versionsOf({tasks:[task]})){
     const previous=versions.get(v.id);
-    for(const key of LOCAL_RESULT)if(v[key]===undefined&&previous?.[key]!==undefined)v[key]=previous[key];
+    if(previous?.sourceSyncOmitted&&!v.sourceCode)v.sourceSyncOmitted=previous.sourceSyncOmitted;
+    for(const key of [...LOCAL_RESULT,...SYNC_RESULT])if(v[key]===undefined&&previous?.[key]!==undefined)v[key]=previous[key];
   }
   for(const path of ['png','svg']) {
     const b=task.branches[path], old=local.branches[path], ids=new Set(b.groups.flatMap(g=>g.candidates.flatMap(c=>c.versions.map(v=>v.id))));
@@ -265,8 +266,10 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
   // data URLs are accepted; signed external URLs and connection secrets are omitted.
   const resultCache = new Map();
   async function wire(state) {
-    const out = structuredClone(state);
-    for (const v of versionsOf(out)) {
+    const out = structuredClone(state), versions=versionsOf(out);
+    for (const v of versions) {
+      if(!supportedEngine(v.vectorEngineUsed))delete v.vectorEngineUsed;
+      if(v.vectorInputSyntax!=='mermaid')delete v.vectorInputSyntax;
       if (v.resultId || v.history) continue;
       const type = `image/${v.format==='png'?'png':'svg+xml'}`;
       if (!v.url?.startsWith(`data:${type}`) && !(isAssetRef(v.url) && assets)) throw Error('此结果还不能同步，请先保留本机副本。');
@@ -283,6 +286,10 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
         resultCache.set(v.url, (await request('/results','POST',{format:v.format,base64,taskId:out.tasks.find(t=>versionsOf({tasks:[t]}).some(item=>item===v))?.id})).resultId);
       }
       v.resultId = resultCache.get(v.url);
+    }
+    if(versions.some(v=>v.sourceCode!=null)){
+      const {wireWithSources}=await import('./workspaceSourceSync.js');
+      return wireWithSources(out,versionsOf);
     }
     return cleanWorkspace(out);
   }
@@ -552,8 +559,13 @@ export class WorkspaceSyncController {
         try{saved=await this.client.put(expected,wire);}catch(error){if(error.status===409&&error.message==='WORKSPACE_CONFLICT'){quiet=false;continue;}throw error;}
         if(this.disposed)return;
         const acknowledged=await this.client.hydrate(wire,snapshot);if(this.disposed)return;
+        const sources=snapshotVersions.some(v=>v.sourceCode)&&await import('./workspaceSourceSync.js');
+        if(this.disposed)return;
         // A broadcast can advance the shared base while an older PUT is in flight.
-        if(saved.revision>=this.revision){this.revision=saved.revision;this.base=acknowledged;}
+        if(saved.revision>=this.revision){
+          if(sources)this.state=sources.reconcileSources(this.state,snapshot,wire,versionsOf);
+          this.revision=saved.revision;this.base=acknowledged;
+        }
         await this.persist();if(this.blocked)return;
         const clean=this.matchesBase();this.emit(clean?'synced':'pending');if(!clean)this.schedule(200);return;
       }

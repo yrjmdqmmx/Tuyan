@@ -559,8 +559,8 @@ test('mobile search preserves the sidebar and returns focus and scroll on cancel
     assert.ok(container.querySelector('.tw-shell').classList.contains('tw-mobile-nav-open'));
     assert.ok(nav.closest('[inert]'), 'covered navigation must not receive input');
     assert.equal(screen.queryByRole('dialog', {name:'任务导航'}), null, 'only search is exposed to assistive navigation');
-    const search = screen.getByRole('textbox', {name:'搜索任务、功能和工具'});
-    assert.equal(document.activeElement, search);
+    const search = await screen.findByRole('textbox', {name:'搜索任务、功能和工具'});
+    await waitFor(() => assert.ok(document.activeElement === search, 'search field receives focus once the dialog opens'));
     fireEvent.change(search, {target:{value:'没有匹配项'}});
     if (closeWithEscape) fireEvent.keyDown(window, {key:'Escape'});
     else fireEvent.click(screen.getByRole('button', {name:'关闭搜索'}));
@@ -580,7 +580,7 @@ test('selecting a search result exits both mobile layers and releases their scro
   await settleFocus();
   fireEvent.click(screen.getByRole('button', {name:'搜索',exact:true}));
   await settleFocus();
-  fireEvent.click(screen.getByRole('button', {name:/本地任务草稿.*尚未正式提交/}));
+  fireEvent.click(await screen.findByRole('button', {name:/本地任务草稿.*尚未正式提交/}));
   await settleFocus();
   assert.equal(screen.queryByRole('dialog'), null);
   assert.equal(container.querySelector('.tw-shell').classList.contains('tw-mobile-nav-open'), false);

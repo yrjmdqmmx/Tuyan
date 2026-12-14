@@ -121,7 +121,7 @@ test('search includes requirement text; Escape returns focus', async () => {
   const user = userEvent.setup(); render(React.createElement(Harness, { initial: completed() }));
   const trigger = screen.getByRole('button', { name: '搜索', exact: true });
   await user.click(trigger);
-  const search = screen.getByRole('dialog', { name: '搜索' });
+  const search = await screen.findByRole('dialog', { name: '搜索' });
   await user.type(within(search).getByLabelText('搜索任务、功能和工具'), '科研');
   assert.ok(within(search).getByRole('button', { name: /科研流程图/ }));
   await user.keyboard('{Escape}');

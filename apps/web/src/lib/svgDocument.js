@@ -3,6 +3,11 @@ import {svgIndex,outermost} from './svgIndex.js';
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const MAX_SVG_BYTES = 2 * 1024 * 1024;
 export const SVG_SIZE_NOTICE = 'Web 编辑器上限为 2 MiB（含对象标识），服务端出版上限为 5 MiB。原图仍可下载。';
+const SVG_ELEMENT_NOTICE = 'SVG 元素过多，保留原件；暂不开放直接编辑。';
+export function editorLimitNotice(message) {
+  if (message?.includes(SVG_SIZE_NOTICE)) return '超过 Web 编辑器 2 MiB 上限';
+  return message === SVG_ELEMENT_NOTICE ? '超过 Web 编辑器 12,000 个元素上限' : '';
+}
 export const DRAWABLE = new Set(['g','text','tspan','rect','circle','ellipse','line','path','polygon','polyline','image','use']);
 const TAGS = new Set(['svg','g','defs','symbol','title','desc','metadata','text','tspan','textPath','rect','circle','ellipse','line','path','polygon','polyline','image','use','marker','linearGradient','radialGradient','stop','clipPath','mask','pattern','style','filter','feGaussianBlur','feOffset','feComponentTransfer','feFuncR','feFuncG','feFuncB','feFuncA','feMerge','feMergeNode','feBlend','feComposite','feColorMatrix','feFlood','feDropShadow']);
 const CSS_PROPERTIES = new Set(('filter flood-color flood-opacity color-interpolation-filters fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit opacity color stop-color stop-opacity font font-family font-size font-style font-weight font-variant letter-spacing word-spacing text-anchor dominant-baseline alignment-baseline baseline-shift paint-order clip-path clip-rule mask marker marker-start marker-mid marker-end visibility display vector-effect').split(' '));
@@ -23,20 +28,35 @@ function checkDeclarations(text) {
 export function parseSvg(source, { assignIds = true } = {}) {
   return parseDocument(source,assignIds,false);
 }
+// Larger compositions are safe to preview as images and export, never to
+// mount as editable documents. Run the same XML, CSS and reference checks.
+export function parsePublicationSvg(source) {
+  return parseDocument(source,false,false,5*1024*1024,20000);
+}
+// Only size and element count are eligible for the publication path. An
+// unsafe or invalid document must still fail before any preview or save.
+export function parseFigureOutput(source) {
+  try { return { svg: parseSvg(source).svg, editorLimit: '' }; }
+  catch (error) {
+    const editorLimit = editorLimitNotice(error.message);
+    if (!editorLimit) throw error;
+    return { svg: parsePublicationSvg(source).svg, editorLimit };
+  }
+}
 // A single layer may refer to a sibling. Never mount a fragment directly.
 // layeredDocumentToSvg validates the complete reference graph before returning.
 export function parseLayerFragment(source) {
   return parseDocument(source,false,true).root;
 }
-function parseDocument(source,assignIds,fragment) {
+function parseDocument(source,assignIds,fragment,limit=MAX_SVG_BYTES,maxElements=12000) {
   if (typeof source !== 'string' || !source.trim()) fail('SVG 为空。');
-  if (new TextEncoder().encode(source).length > MAX_SVG_BYTES) fail(SVG_SIZE_NOTICE);
+  if (new TextEncoder().encode(source).length > limit) fail(limit===MAX_SVG_BYTES?SVG_SIZE_NOTICE:'SVG 超出 5 MiB 出版上限。');
   if (/<!DOCTYPE|<!ENTITY|<\?/i.test(source.replace(/^\s*<\?xml[^?]*\?>/,''))) fail('SVG 含不支持的实体或处理指令。');
   const doc = new window.DOMParser().parseFromString(source,'image/svg+xml');
   const root = doc.documentElement;
   if (doc.querySelector('parsererror') || root.localName !== 'svg' || root.namespaceURI !== SVG_NS) fail('SVG 尚不完整或不是有效 SVG，继续保留上一可显示版本。');
   const nodes = [root,...root.querySelectorAll('*')];
-  if (nodes.length > 12000) fail('SVG 元素过多，保留原件；暂不开放直接编辑。');
+  if (nodes.length > maxElements) fail(maxElements===12000?SVG_ELEMENT_NOTICE:'SVG 超出 20,000 个元素的出版上限。');
   const ids = new Map(), editorIds = new Set(), refs = [];
   const reservedIds=assignIds?new Set(nodes.map(n=>n.getAttribute('data-tuyan-id')).filter(Boolean)):null;
   let nextId=1;

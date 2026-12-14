@@ -5,7 +5,7 @@ import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import InfoTip from './InfoTip.jsx';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
-import { downloadBase64File, exportSource, versionReference } from '../workspace/workspaceFigureTools.js';
+import { downloadBase64File, publicationSource } from '../workspace/workspaceFigureTools.js';
 import { vectorErrorMessage } from '../workspace/vectorErrors.js';
 import './figureDialogs.css';
 
@@ -61,8 +61,8 @@ export default function PublicationExportDialog({ target, subject, base, userId,
     const abort = controller.current = new AbortController();
     setBusy(true); setError(''); setResult(null);
     try {
-      const source = target.layeredDocument ? { source: { kind: 'layered', layeredDocument: target.layeredDocument } }
-        : exportSource(await versionReference(target.version, { run: target.run, base, userId }));
+      const source = await publicationSource(target, { base, userId, signal: abort.signal });
+      if (abort.signal.aborted) return;
       const response = await request(base, { ...source, ...exportPayload({ format, width, customWidth, dpi, background, slideLayout }) }, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       download(response.file);

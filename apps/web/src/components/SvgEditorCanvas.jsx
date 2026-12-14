@@ -77,7 +77,7 @@ function Field({label,value,onApply,type='text',printProperty,scale,...props}) {
   </ControlField>;
 }
 
-export default function SvgEditorCanvas({svg,readOnly,onChange:write,transaction:parentTransaction,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer,defaultPaletteId,defaultWidthMm,clipboardScope,pendingText}) {
+export default function SvgEditorCanvas({svg,readOnly,onChange:write,transaction:parentTransaction,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer,defaultPaletteId,defaultWidthMm,clipboardScope,pendingText,onComposePanels,generatedSource}) {
   const host=useRef(null),viewport=useRef(null),rendered=useRef(null),gesture=useRef(null),current=useRef({}),fileInput=useRef(null),opacityPreview=useRef(new Map());
   // Color vision simulation filters only the displayed host, never the SVG, history or export.
   const [vision,setVision]=useState(null);
@@ -668,10 +668,10 @@ export default function SvgEditorCanvas({svg,readOnly,onChange:write,transaction
     </div>}
     {panel==='formula'&&<SvgFormulaDialog key={formula?.id||'new'} initial={formula?.source||''} initialSize={formula?.size||Math.max(14,Math.round(Math.min(parsed.current?.box[2]||600,parsed.current?.box[3]||400)*.05))} editing={!!formula?.id} disabled={readOnly} onSubmit={submitFormula} onClose={()=>{setPanel('');setFormula(null);}}/>}
     {panel==='icons'&&<SvgIconLibrary disabled={readOnly} onInsert={item=>insertObject('ty-icon',root=>insertScientificIcon(root,item))} onClose={()=>setPanel('')}/>}
-    {panel==='source'&&svg&&<SvgSourceDrawer svg={svg} readOnly={readOnly} revision={transaction.revision} onClose={()=>setPanel('')} onApply={(next,base)=>{
+    {panel==='source'&&svg&&<SvgSourceDrawer generatedSource={generatedSource} svg={svg} readOnly={readOnly} revision={transaction.revision} onClose={()=>setPanel('')} onApply={(next,base)=>{
       transaction.commit(next,{base,external:true});setSelected([]);setTextEdit(null);
     }}/>}
-    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),true,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
+    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel onComposePanels={onComposePanels} box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),true,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
     <div className={`svg-editing-area${objectsOpen?' with-objects':''}`}>
       <div className="svg-tool-rail" role="toolbar" aria-label="画布常用工具">
         <ToolButton icon={MousePointer2} label="选择对象" aria-pressed={!panMode&&!marqueeMode} onClick={()=>{setPanMode(false);setMarqueeMode(false);}}>选择</ToolButton>
@@ -727,7 +727,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange:write,transaction
       </>}
     </div>}
     {selected.length>0&&!readOnly&&!selectionIssue&&!marquee&&<SvgInspector layout={inspectorLayout} viewport={viewport} avoid={inspectorAvoid} selectionKey={`${selected.join('|')}:${inspector}`} interacting={!!gesture.current?.moved||!!textEdit}>
-      <div className="svg-inspector-heading"><strong>{selected.length>1?`${selected.length} 个对象`:objectNames[type]||type}</strong>{special==='formula'&&<ToolButton icon={Sigma} label="编辑公式" onClick={()=>editFormula(node)}/>}{onAiPatchSelection&&<ToolButton icon={Sparkles} label="AI 修改所选" onClick={()=>safe(()=>{transaction.check({ids:selected});onAiPatchSelection([...selected]);})}/>}<ToolButton icon={Copy} label="复制" disabled={readOnly||!!selectionIssue} onClick={duplicateObjects} title="复制选中对象（Ctrl / ⌘ D）"/><ToolButton icon={Trash2} label="删除" disabled={readOnly||!!selectionIssue} onClick={deleteObjects} title="删除选中对象（Delete / Backspace）"/></div>
+      <div className="svg-inspector-heading"><strong>{selected.length>1?`${selected.length} 个对象`:objectNames[type]||type}</strong>{special==='formula'&&<ToolButton icon={Sigma} label="编辑公式" onClick={()=>editFormula(node)}/>}{onAiPatchSelection&&<ToolButton icon={Sparkles} label="AI 修改所选" onClick={()=>safe(()=>{transaction.check({ids:selected});onAiPatchSelection([...selected],{root:rendered.current,bounds});})}/>}<ToolButton icon={Copy} label="复制" disabled={readOnly||!!selectionIssue} onClick={duplicateObjects} title="复制选中对象（Ctrl / ⌘ D）"/><ToolButton icon={Trash2} label="删除" disabled={readOnly||!!selectionIssue} onClick={deleteObjects} title="删除选中对象（Delete / Backspace）"/></div>
       {node&&node.matches('text,tspan,rect,circle,ellipse,polygon,line,polyline,path,use')&&<div className="svg-quick-format">
         <ToolButton icon={Paintbrush} label="格式刷" title="吸取格式后点选目标 · Esc 取消" aria-pressed={!!brush} onClick={()=>safe(()=>{
           setBrush(brush?null:sampleAppearance(node));setMarqueeMode(false);setPanMode(false);viewport.current.focus({preventScroll:true});

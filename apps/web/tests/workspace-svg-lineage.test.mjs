@@ -58,7 +58,7 @@ test('a PNG derivative starts a separate SVG group and syncs its provenance, ord
   assert.equal(locateVersion(saved,'v3').number,2);
   const detached=structuredClone(snapshot);
   delete versionsOf(detached).find(v=>v.id==='v2').derivedFromVersionId;
-  assert.equal(equal(snapshot,detached),false,'unlike browser-only engine metadata, provenance participates in sync');
+  assert.equal(equal(snapshot,detached),false,'provenance participates in sync');
 });
 test('no cross-task, cyclic or stale SVG provenance and no save during an active run or after a switch',async()=>{
   const s=workspace();
@@ -103,5 +103,8 @@ test('merging a remote rename preserves both engine and input syntax on the loca
   assert.equal(v.vectorEngineUsed,'elk');assert.equal(v.vectorInputSyntax,'mermaid');
   assert.equal(v.sourceCode.language,'mermaid');
   assert.equal(currentTask(merged.state).branches.svg.draft.settings.simple.vectorEngine,'elk');
-  assert.equal(equal(merged.state,other),true);
+  assert.equal(merged.conflicts,0);
+  assert.equal(currentTask(merged.state).title,'renamed');
+  assert.equal(equal(merged.state,other),false,'the remote still needs the newly arrived source');
+  assert.equal(equal(merged.state,cleanWorkspace(merged.state)),true,'the projected source now round-trips');
 });

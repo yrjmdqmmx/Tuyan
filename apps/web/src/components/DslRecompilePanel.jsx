@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, Copy, Download, FilePlus2, Play, X } from 'lucide-react';
+import LayoutEvidence from '../workspace/LayoutEvidence.jsx';
 import { parseSvg } from '../lib/svgDocument.js';
 import { copySource, downloadSource, sourceLanguageLabel } from '../workspace/workspaceVector.js';
 import './figureDialogs.css';
@@ -67,7 +68,9 @@ function SourceEditor({ language, filename, initial, onCompile = null, onSaveVer
       if (token !== request.current) return;
       if (result?.error || result?.ok === false) throw result;
       const { svg } = parseSvg(typeof result === 'string' ? result : result?.svg);
-      setPreview({ ...(typeof result === 'object' ? result : {}), svg, sourceCode });
+      const returned = result?.sourceCode;
+      setPreview({ ...(typeof result === 'object' ? result : {}), svg,
+        sourceCode: returned?.language === language && returned.content === draft ? returned : sourceCode });
     } catch (e) {
       if (token === request.current) setError(compileMessage(e));
     } finally {
@@ -113,6 +116,8 @@ function SourceEditor({ language, filename, initial, onCompile = null, onSaveVer
         onChange={e => edit(e.target.value)} />
       {editable && preview && <img className="vp-image" alt="编译预览" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(preview.svg)}`} />}
     </div>
+    {preview && <LayoutEvidence evidence={preview.layoutEvidence} />}
+    {preview?.warnings?.map((warning, index) => <p className="vp-note" key={index}>{warning}</p>)}
     {language === 'python' && <p className="vp-note">Python 源码仅供查看，不执行。修改数据请用列映射或重新生成。</p>}
     {(tooLarge || error) && <p className="tw-figure-error" role="alert">{tooLarge ? '源码不能超过 48,000 字节或 500 行。' : error}</p>}
     {editable && <>

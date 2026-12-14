@@ -13,7 +13,7 @@ export const ADVANCED_VECTOR_ENGINES = Object.freeze([
   ['recraft', 'Recraft 矢量'],
 ]);
 // Preserve the labels and download formats of historical results.
-const LABELS = {...Object.fromEntries([...VECTOR_ENGINES,...ADVANCED_VECTOR_ENGINES]),elk:'ELK 拓扑',mermaid:'Mermaid',tikz:'TikZ'};
+const LABELS = {...Object.fromEntries([...VECTOR_ENGINES,...ADVANCED_VECTOR_ENGINES]),composition:'论文拼版',elk:'ELK 拓扑',mermaid:'Mermaid',tikz:'TikZ'};
 // Phase 1B journal palettes (packages/figure-taxonomy publication-style.js).
 export { PUBLICATION_PALETTES } from './publicationPalettes.js';
 export const vectorEngineLabel = engine => Object.hasOwn(LABELS,engine) ? LABELS[engine] : String(engine || '');
@@ -40,12 +40,19 @@ export async function copySource(source) {
   if (!navigator.clipboard?.writeText) throw Error('当前浏览器不允许写入剪贴板，请改用下载源码。');
   await navigator.clipboard.writeText(source.content);
 }
-/** Engine and source fields of one result image, kept on the local version. */
+export function sourceSyncNotice(reason) {
+  return (reason === 'size' ? '源码超过 48 KiB' : reason === 'workspace' ? '工作区达到 2 MB 同步上限' : '源码格式不支持同步') + '，仅本机可下载';
+}
+/** Only the supported source and engine fields travel with a synced version. */
 export function vectorResultFields(image) {
   const source = resultSource(image?.sourceCode);
+  const evidence = image?.layoutEvidence;
   return {
     ...(typeof image?.vectorEngineUsed === 'string' && image.vectorEngineUsed ? { vectorEngineUsed: image.vectorEngineUsed.slice(0, 40) } : {}),
     ...(typeof image?.vectorInputSyntax === 'string' && image.vectorInputSyntax ? { vectorInputSyntax: image.vectorInputSyntax.slice(0, 40) } : {}),
+    ...(evidence && typeof evidence === 'object' ? { layoutEvidence: {
+      candidateCount: evidence.candidateCount, winningStrategy: evidence.winningStrategy, passed: evidence.passed, target: evidence.target,
+    } } : {}),
     ...(source ? { sourceCode: { language: source.language, content: source.content, ...(source.filename ? { filename: String(source.filename).slice(0, 200) } : {}) } } : {}),
   };
 }

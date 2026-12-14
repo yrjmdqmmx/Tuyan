@@ -186,7 +186,8 @@ function LocalFile({ file, ...props }) {
   return <TabularColumnMapper {...props} material={state.material} />;
 }
 
-/** The parent retains the data source. Both actions receive mapping metadata only. */
+/** Both callbacks receive mapping metadata and the active sheet name for
+ * workbooks. The parent retains the data source, never just the preview. */
 export default function TabularColumnMapper({ file = null, table = null, material = null, text = '', format = '', ...props }) {
   const source = table ?? material?.text ?? text;
   const kind = format || material?.format;
@@ -203,7 +204,7 @@ export default function TabularColumnMapper({ file = null, table = null, materia
   return <MappingForm key={JSON.stringify([material?.id, parsed.summary.columns])} summary={parsed.summary} {...props} />;
 }
 
-function Workbook({ sheets, onSheetChange = null, ...props }) {
+function Workbook({ sheets, onSheetChange = null, busy = false, ...props }) {
   const [index, setIndex] = useState(0);
   const sheet = sheets[index] || sheets[0];
   const parsed = useMemo(() => {
@@ -211,7 +212,7 @@ function Workbook({ sheets, onSheetChange = null, ...props }) {
     catch (e) { return { error: e.message }; }
   }, [sheet]);
   return <div className="tcm-workbook">
-    {sheets.length > 1 && <ControlField label="工作表"><MenuSelect value={index} onChange={e => {
+    {sheets.length > 1 && <ControlField label="工作表"><MenuSelect value={index} disabled={busy} onChange={e => {
       const next = Number(e.target.value);
       setIndex(next);
       onSheetChange?.(sheets[next].name);
@@ -220,7 +221,7 @@ function Workbook({ sheets, onSheetChange = null, ...props }) {
     </MenuSelect></ControlField>}
     {sheet?.cached && <p className="tw-figure-cost">公式使用工作簿中已保存的值，未重新计算。</p>}
     {parsed.error ? <p role="alert" className="tw-figure-error">{parsed.error}</p>
-      : <MappingForm key={sheet.name} summary={parsed.summary} {...props} />}
+      : <MappingForm key={sheet.name} sheetName={sheet.name} summary={parsed.summary} {...props} />}
   </div>;
 }
 
@@ -237,7 +238,7 @@ function DataPreview({ columns, previewRows, rowCount }) {
   </details>;
 }
 
-function MappingForm({ summary, onRenderDeterministic = null, onSwitchToAi = null, defaultWidthMm = 85, defaultPalette = 'tuyan' }) {
+function MappingForm({ summary, sheetName = undefined, onRenderDeterministic = null, onSwitchToAi = null, defaultWidthMm = 85, defaultPalette = 'tuyan' }) {
   const { columns } = summary;
   const firstX = columns.find(c => c.type === 'categorical') || columns.find(c => c.type === 'numeric') || columns[0];
   const firstY = columns.find(c => c !== firstX && c.type === 'numeric');
@@ -271,7 +272,7 @@ function MappingForm({ summary, onRenderDeterministic = null, onSwitchToAi = nul
     };
     setBusy(mode);
     setError('');
-    try { await callback(mapping); }
+    try { await callback(mapping, sheetName); }
     catch (e) { setError(e?.message || '处理失败，请重试。'); }
     finally { setBusy(''); }
   }
