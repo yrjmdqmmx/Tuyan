@@ -62,11 +62,12 @@ test('tree controls lock editing, restore visibility, respect read-only and supp
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'锁定：文字 · 中文 μ',exact:true})));
  assert.equal(screen.queryByRole('button',{name:'删除',exact:true}),null);assert.equal(screen.queryByRole('button',{name:'改字',exact:true}),null);assert.equal(screen.getByRole('button',{name:'拖动排序：文字 · 中文 μ'}).disabled,true);
  const locked=latest;await act(async()=>fireEvent.keyDown(screen.getByLabelText('SVG 直接编辑画布'),{key:'Delete'}));assert.equal(latest,locked);assert.match(errors.pop(),/锁定/);
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'隐藏：文字 · 中文 μ',exact:true})));assert.equal(parseSvg(latest).root.querySelector('text').style.display,'none');
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'撤销',exact:true})));assert.equal(latest,locked);
+ assert.equal(screen.getByRole('button',{name:'隐藏：文字 · 中文 μ'}).disabled,true,'locked objects must not be hidden');
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'解锁：文字 · 中文 μ',exact:true})));
+ const unlocked=latest;await act(async()=>fireEvent.click(screen.getByRole('button',{name:'隐藏：文字 · 中文 μ',exact:true})));assert.equal(parseSvg(latest).root.querySelector('text').style.display,'none');
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'撤销',exact:true})));assert.equal(latest,unlocked);
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'重做',exact:true})));assert.equal(parseSvg(latest).root.querySelector('text').style.display,'none');
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'显示：文字 · 中文 μ',exact:true})));
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'解锁：文字 · 中文 μ',exact:true})));
  await act(async()=>fireEvent.keyDown(screen.getByRole('button',{name:'拖动排序：矩形 · shape'}),{key:'ArrowUp',altKey:true}));assert.equal(parseSvg(latest).root.lastElementChild.id,'shape');
  view.rerender(React.createElement(Harness,{readOnly:true}));assert.equal(screen.getByRole('button',{name:'锁定：文字 · 中文 μ'}).disabled,true);assert.equal(screen.getByRole('button',{name:'隐藏：文字 · 中文 μ'}).disabled,true);assert.equal(screen.getByRole('button',{name:'拖动排序：矩形 · shape'}).disabled,true);
  assert.deepEqual(errors,[]);await act(async()=>{});

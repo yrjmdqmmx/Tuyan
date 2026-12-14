@@ -4,22 +4,23 @@
 export const VECTOR_ENGINES = Object.freeze([
   ['auto', '自动'],
   ['plot', '代码统计图'],
-  ['elk', 'ELK 拓扑'],
-  ['graphviz', 'Graphviz'],
-  ['mermaid', 'Mermaid'],
+  ['elk', '结构拓扑'],
   ['smiles', '化学结构'],
-  ['tikz', 'TikZ'],
-  ['recraft', 'Recraft 矢量'],
-  ['llm-svg', 'AI 源码绘图'],
+  ['llm-svg', 'AI 自由矢量'],
 ]);
-const LABELS = Object.fromEntries(VECTOR_ENGINES);
+export const ADVANCED_VECTOR_ENGINES = Object.freeze([
+  ['graphviz', 'Graphviz'],
+  ['recraft', 'Recraft 矢量'],
+]);
+// Preserve the labels and download formats of historical results.
+const LABELS = {...Object.fromEntries([...VECTOR_ENGINES,...ADVANCED_VECTOR_ENGINES]),elk:'ELK 拓扑',mermaid:'Mermaid',tikz:'TikZ'};
 // Phase 1B journal palettes (packages/figure-taxonomy publication-style.js).
 export { PUBLICATION_PALETTES } from './publicationPalettes.js';
-export const vectorEngineLabel = engine => LABELS[engine] || String(engine || '');
+export const vectorEngineLabel = engine => Object.hasOwn(LABELS,engine) ? LABELS[engine] : String(engine || '');
 
 const EXTENSIONS = { python: 'py', dot: 'dot', mermaid: 'mmd', tikz: 'tex', smiles: 'smi', 'elk-json': 'json' };
 const SOURCE_LABELS = { python: 'Python', dot: 'DOT', mermaid: 'Mermaid', tikz: 'TikZ', smiles: 'SMILES', 'elk-json': 'ELK JSON' };
-export const sourceLanguageLabel = language => SOURCE_LABELS[language] || language;
+export const sourceLanguageLabel = language => Object.hasOwn(SOURCE_LABELS,language) ? SOURCE_LABELS[language] : String(language || '');
 
 /** A result's `sourceCode`, or null when absent or malformed. */
 export function resultSource(value) {
@@ -28,7 +29,7 @@ export function resultSource(value) {
 /** The server filename when it is a plain name, otherwise one derived from the language. */
 export function sourceFilename(source, stem = 'Tuyan-source') {
   const name = typeof source?.filename === 'string' ? source.filename.split(/[\\/]/).pop() : '';
-  return name && /^[\w.\- ]{1,120}$/.test(name) && !name.startsWith('.') ? name : `${stem}.${EXTENSIONS[source?.language] || 'txt'}`;
+  return name && /^[\w.\- ]{1,120}$/.test(name) && !name.startsWith('.') ? name : `${stem}.${Object.hasOwn(EXTENSIONS,source?.language) ? EXTENSIONS[source.language] : 'txt'}`;
 }
 export function downloadSource(source, stem) {
   const url = URL.createObjectURL(new Blob([source.content], { type: 'text/plain;charset=utf-8' }));
@@ -44,6 +45,7 @@ export function vectorResultFields(image) {
   const source = resultSource(image?.sourceCode);
   return {
     ...(typeof image?.vectorEngineUsed === 'string' && image.vectorEngineUsed ? { vectorEngineUsed: image.vectorEngineUsed.slice(0, 40) } : {}),
+    ...(typeof image?.vectorInputSyntax === 'string' && image.vectorInputSyntax ? { vectorInputSyntax: image.vectorInputSyntax.slice(0, 40) } : {}),
     ...(source ? { sourceCode: { language: source.language, content: source.content, ...(source.filename ? { filename: String(source.filename).slice(0, 200) } : {}) } } : {}),
   };
 }

@@ -3,6 +3,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import SvgEditorCanvas from '../src/components/SvgEditorCanvas.jsx';
+import { layeredDocumentToSvg } from '../src/lib/layeredDocument.js';
 import { parseSvg } from '../src/lib/svgDocument.js';
 
 // jsdom has no SVG geometry. A minimal 2D DOMMatrix / DOMPoint plus CTMs read
@@ -41,11 +42,11 @@ afterEach(() => {
 
 const source = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect x="10" y="10" width="40" height="20" fill="#315f51"/></svg>';
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
-function mount({ readOnly = false } = {}) {
+function mount({ readOnly = false, initial=source, ...props } = {}) {
   const commits = [], errors = [];
   function Harness() {
-    const [svg, setSvg] = React.useState(source);
-    return React.createElement(SvgEditorCanvas, { svg, readOnly, onChange: next => { commits.push(next); setSvg(next); }, onError: message => errors.push(message) });
+    const [svg, setSvg] = React.useState(initial);
+    return React.createElement(SvgEditorCanvas, { svg, readOnly, ...props, onChange: next => { commits.push(next); setSvg(next); }, onError: message => errors.push(message) });
   }
   render(React.createElement(Harness));
   const rect = () => screen.getByTestId('svg-document-host').shadowRoot.querySelector('rect');
@@ -95,4 +96,67 @@ test('read-only canvases never start a geometry drag', async () => {
   fireEvent.pointerUp(viewport, { clientX: 60, clientY: 40, pointerId: 1 });
   assert.equal(rect().hasAttribute('transform'), false);
   assert.equal(commits.length, 0);
+});
+
+test('path clicks move or delete the whole object, double click and Enter edit nodes, Esc leaves one mode at a time',async()=>{
+  const d='M10 10L40 25L80 50';
+  const {viewport,commits}=mount({initial:parseSvg(source.replace(/<rect[^>]+\/>/,'<path d="'+d+'"/>')).svg});
+  const path=()=>screen.getByTestId('svg-document-host').shadowRoot.querySelector('path');
+  const key=key=>fireEvent.keyDown(viewport,{key});
+  const editing=()=>screen.getByRole('button',{name:'节点'}).getAttribute('aria-pressed')==='true';
+  const click=()=>{fireEvent.pointerDown(path(),{button:0,pointerId:1});fireEvent.pointerUp(viewport,{pointerId:1});};
+  click();
+  assert.equal(editing(),false);
+  key('ArrowRight');
+  assert.equal(path().getAttribute('d'),d);
+  assert.equal(path().getAttribute('transform'),'matrix(1 0 0 1 1 0)');
+  fireEvent.doubleClick(path());
+  assert.equal(editing(),true);
+  key('ArrowDown');
+  assert.notEqual(path().getAttribute('d'),d);
+  assert.equal(path().getAttribute('transform'),'matrix(1 0 0 1 1 0)');
+  key('Escape');assert.equal(editing(),false);
+  key('Enter');assert.equal(editing(),true);
+  key('Escape');key('Escape');
+  assert.equal(screen.queryByRole('button',{name:'节点'}),null);
+  click();await act(async()=>{key('Delete');});
+  assert.equal(path(),null);
+  assert.equal(commits.length,3);
+});
+
+test('rebuilt diagram layers allow object selection and Shift multi-selection without losing a sibling use',async()=>{
+  const layer=(id,inside,zIndex)=>({id,name:id,kind:'svg',visible:true,locked:false,opacity:1,x:0,y:0,width:200,height:100,zIndex,
+    svgContent:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'+inside+'</svg>'});
+  const initial=layeredDocumentToSvg({schemaVersion:1,width:200,height:100,layers:[
+    layer('data','<g data-tuyan-layer="data"><rect id="a" x="4" y="2" width="50" height="30"/><rect id="b" x="60" y="2" width="40" height="30"/></g>',0),
+    layer('annotations','<use href="#b"/>',1),
+  ]});
+  const {viewport,commits}=mount({initial});
+  const root=()=>screen.getByTestId('svg-document-host').shadowRoot.querySelector('svg');
+  const click=(selector,shiftKey=false)=>{fireEvent.pointerDown(root().querySelector(selector),{button:0,pointerId:1,shiftKey});fireEvent.pointerUp(viewport,{pointerId:1});};
+  click('#a');fireEvent.keyDown(viewport,{key:'ArrowRight'});
+  assert.ok(root().querySelector('#a').hasAttribute('transform'));
+  assert.equal(root().querySelector('#b').hasAttribute('transform'),false);
+  click('#b',true);
+  assert.equal(screen.getByRole('button',{name:'排列与分组'}).getAttribute('aria-pressed'),'true');
+  await act(async()=>{fireEvent.keyDown(viewport,{key:'ArrowDown'});});
+  assert.equal(root().querySelector('#b').getAttribute('transform'),'matrix(1 0 0 1 0 1)');
+  assert.equal(root().querySelector('#a').getAttribute('transform'),'matrix(1 0 0 1 1 1)');
+  assert.equal(root().querySelector('use').getAttribute('href'),'#b');
+  assert.equal(commits.length,2);
+});
+
+test('declining a first data-geometry drag rolls back the live preview and never commits',async t=>{
+  const confirm=t.mock.method(window,'confirm',()=>false);
+  const {rect,viewport,commits,errors}=mount({dataProtected:true,geometryAllowed:false,onAllowGeometry:assert.fail});
+  fireEvent.pointerDown(rect(),{clientX:20,clientY:20,button:0,pointerId:1});
+  move(viewport,40,30);await frame();
+  assert.equal(confirm.mock.callCount(),0);
+  assert.equal(rect().hasAttribute('transform'),true);
+  fireEvent.pointerUp(viewport,{clientX:40,clientY:30,pointerId:1});
+  assert.equal(confirm.mock.callCount(),1);
+  assert.match(confirm.mock.calls[0].arguments[0],/失真.*原始数据不会同步/);
+  assert.equal(rect().hasAttribute('transform'),false);
+  assert.equal(commits.length,0);
+  assert.match(errors.at(-1),/数据编码几何/);
 });

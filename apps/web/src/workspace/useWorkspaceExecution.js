@@ -1,16 +1,12 @@
 import {createPlusClient} from '../plus/plusClient.js';
 import {managedTasksOpen} from '../plus/plusGate.js';
 import {importWithRetry} from '../lib/chunkRecovery.js';
-import {workspaceProgress} from './workspaceProgress.js';
 import {generationProgressSnapshot} from './generationProgress.js';
-import { historyJob } from '../../../../packages/api/src/workspace-history.mjs';
-import { mergeAccountHistory } from './workspaceHistory.js';
 import {useEffect,useRef,useState} from 'react';
 import useBackendHealth from '../hooks/useBackendHealth.js';
 import {API_BASE_DEFAULT} from '../config.js';
-import {workspaceResultDataUrl,workspaceAccountResultDataUrl} from './workspaceResultAsset.js';
 import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
-import {currentTask,currentDraft,workspaceReducer,uid,locateVersion} from './workspaceState.js';
+import {currentTask,currentDraft,workspaceReducer,uid} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
 const PLUS_CLOSED='托管任务暂未开放，草稿已保留。',PLUS_INACTIVE='会员权益尚未生效，请在 Plus 套餐页核对；草稿已保留。';
@@ -19,11 +15,6 @@ const PLUS_CLOSED='托管任务暂未开放，草稿已保留。',PLUS_INACTIVE=
 const loadPlusWorkspace=()=>Promise.all([importWithRetry(()=>import('../plus/plusWorkspace.js')),importWithRetry(()=>import('../plus/PlusTaskConfirm.jsx'))]).then(([module])=>module);
 // A dropped stream is retried at most this many times per run, after a pause.
 const STREAM_ATTEMPTS=3,STREAM_RETRY_MS=30000;
-function reviewSummary(review,simulation){
-  if(simulation)return '本地模拟 · 未执行模型评审';
-  if(typeof review==='string')return review.slice(0,1000);
-  return ({passed:'模型评审通过',issues_found:'模型评审发现问题',modified_unreviewed:'修改后的版本尚未复审',review_failed:'模型评审未完成'})[review?.status]||'未提供评审结论';
-}
 export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership,onPlusRefresh}){
   const {health,healthError,healthStatus,retryHealth}=useBackendHealth(base);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[plusConfirmation,setPlusConfirmation]=useState(null);
@@ -54,14 +45,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   async function applyJob(t,run,job,executor){
     if(!live.current||stateRef.current.tasks.find(task=>task.id===t.id)?.activeRunId!==run.id)return;
     setProgressByRunId(current=>({...current,[run.id]:generationProgressSnapshot(job,{taskId:t.id,runId:run.id,base})}));
-    if(run.history){sync.setState(current=>mergeAccountHistory(current,[historyJob(job,run.history.source,userId)]));return;}
-    for(const [i,image]of(job.result_images||[]).entries()){const format=image.mime_type==='image/svg+xml'||/\.svg(?:$|\?)/i.test(image.filename)?'svg':'png';if(format!==run.path)throw Error('返回格式与此执行不一致，未替换已有版本。');if(!image.url&&!image.storage_error)continue;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${run.id}:${image.candidate_id}:${image.filename}`));const versionId=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');if(!live.current)return;
-      // Live events repeat earlier results; skip the download for a version already shown.
-      const task=stateRef.current.tasks.find(task=>task.id===t.id);if(task&&locateVersion(task,versionId))continue;
-      const candidate=Number(image.candidate_id);
-      dispatch({type:'RESULT',taskId:t.id,runId:run.id,candidateId:`${run.id}-${image.candidate_id}`,label:String.fromCharCode(65+i),version:{id:versionId,format,url:image.storage_error?'':image.library_id?await workspaceAccountResultDataUrl(image.library_id,format,base,userId):await workspaceResultDataUrl(image.url,format,base),...(image.library_id?{resultId:image.library_id}:{}),...(image.storage_error?{loadError:image.storage_error}:{}),review:reviewSummary(image.review,run.execution.simulation),...(Number.isSafeInteger(candidate)&&candidate>=0?{jobCandidateId:candidate}:{}),...executor.vectorResultFields(image)}});}
-    if(terminal.includes(job.status))dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:['failed','cancelled'].includes(job.status)?job.error||'执行未完成，已有结果及要求保留。':''});
-    else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:`${run.execution.simulation?'本地模拟 · ':''}${workspaceProgress(job)}`});
+    return executor.applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId,dispatch,terminal});
   }
   function reportFailure(t,run,e){setProgressByRunId(current=>current[run.id]?{...current,[run.id]:{...current[run.id],refreshFailed:true}}:current);dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:e.message+'；保留当前执行并稍后查询。'});}
   // Server-sent snapshots replace the 5 s poll while the stream is healthy. Any

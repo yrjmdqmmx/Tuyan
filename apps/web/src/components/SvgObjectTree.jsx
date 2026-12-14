@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Eye,EyeOff,Lock,LockOpen,GripVertical,Plus,Wand2,BoxSelect,ArrowUp,ArrowDown,ChevronsUp,ChevronsDown,Pencil,Trash2,Image as ImageIcon,Scissors} from 'lucide-react';
 import {svgObjectTree} from '../lib/svgObjects.js';
 import {LAYER_ROLES,listSvgLayers,roleLabel,topLevelContent,isSemanticLayer} from '../lib/svgSemanticLayers.js';
+import InfoTip from './InfoTip.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import SvgColorField,{SvgPaletteSwatches} from './SvgColorField.jsx';
 import {paletteById} from '../lib/journalPalettes.js';
@@ -26,7 +27,7 @@ function LayerTools({layer,readOnly,actions}) {
       {button(ChevronsUp,'置于顶层',()=>actions.onMove(layer.id,'front'))}
       {button(ChevronsDown,'置于底层',()=>actions.onMove(layer.id,'back'))}
       {button(Pencil,'重命名图层',()=>actions.onStartRename(layer.id),readOnly||layer.locked)}
-      {actions.onDecompose&&layer.kind==='raster'&&button(Scissors,'拆分位图层',()=>actions.onDecompose(layer.id),readOnly)}
+      {actions.onDecompose&&layer.kind==='raster'&&button(Scissors,'拆分位图层',()=>actions.onDecompose(layer.id),locked||layer.editBlocked)}
       {button(Trash2,'删除图层',()=>layer.count?setConfirming(true):actions.onDelete(layer.id),readOnly||layer.locked)}
     </div>
     {confirming&&<div className="svg-layer-confirm" role="alertdialog" aria-label="确认删除图层"><span>删除“{layer.name}”及其中 {layer.count} 个对象？可撤销。</span><button type="button" className="is-danger" onClick={()=>{setConfirming(false);actions.onDelete(layer.id);}}>删除</button><button type="button" onClick={()=>setConfirming(false)}>取消</button></div>}
@@ -80,13 +81,13 @@ export default function SvgObjectTree({root,selected,onSelect,onClose,readOnly,o
   }
   const grip=(item,label,siblings,index,parentLayer)=><button type="button" className="svg-layer-action svg-layer-grip" disabled={readOnly||item.editBlocked} aria-label={`拖动排序：${label}`} title={layerInfo.has(item.id)?'拖动调整图层顺序 · Alt + ↑ / ↓':'拖动排序或拖到图层 · Alt + ↑ / ↓'} onPointerDown={event=>{if(event.button!==0)return;event.stopPropagation();event.currentTarget.focus({preventScroll:true});drag.current={id:item.id,x:event.clientX,y:event.clientY,layer:layerInfo.has(item.id),parentLayer};event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={move} onPointerUp={finish} onPointerCancel={()=>{drag.current=null;setDrop(null);}} onKeyDown={event=>{if(event.key==='Escape'){drag.current=null;setDrop(null);}if(event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();event.stopPropagation();const target=siblings[index+(event.key==='ArrowUp'?-1:1)];if(target?.id&&onSort(item.id,target.id,event.key==='ArrowUp'?'before':'after'))setAnnouncement('已调整对象顺序');}}}><GripVertical size={14}/></button>;
   function layerRow(item,index,siblings){
-    const layer=layerInfo.get(item.id),open=!collapsed.has(item.key),active=actions.active===layer.id,LockIcon=layer.locked?Lock:LockOpen,EyeIcon=layer.hidden?EyeOff:Eye;
+    const layer={...layerInfo.get(item.id),editBlocked:item.editBlocked},open=!collapsed.has(item.key),active=actions.active===layer.id,LockIcon=layer.locked?Lock:LockOpen,EyeIcon=layer.hidden?EyeOff:Eye;
     return <li key={item.key} className={`svg-layer${active?' is-active':''}`}>
       <div onPointerEnter={()=>onHover?.(item.id)} onPointerLeave={()=>onHover?.(null)} data-svg-layer-row={item.id} data-svg-layer-header="true" data-svg-layer-drop={layer.kind==='raster'?undefined:item.id} className={`svg-tree-row svg-layer-row${layer.hidden?' is-hidden':''}${drop?.target===item.id?` drop-${drop.position}`:''}`}>
         <button type="button" className="svg-tree-toggle" aria-label={`${open?'折叠':'展开'}图层 ${layer.name}`} aria-expanded={open} onClick={()=>toggleLayer(item.key)}>{open?'▾':'▸'}</button>
         {renaming===layer.id?<input className="svg-layer-rename" aria-label="图层名称" autoFocus defaultValue={layer.name} maxLength={64} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.currentTarget.dataset.cancel='true';e.currentTarget.blur();}}} onBlur={e=>{const value=e.currentTarget.value.trim();setRenaming(null);if(e.currentTarget.dataset.cancel!=='true'&&value&&value!==layer.name)actions.onRename(layer.id,value);}}/>
           :<button type="button" className="svg-tree-object svg-layer-name" aria-label={`图层：${layer.name}`} aria-pressed={active} title={`${roleLabel(layer.role)} · ${layer.count} 个对象 · 双击重命名`} onClick={()=>actions.onActivate(active?null:layer.id)} onDoubleClick={()=>{if(!readOnly&&!layer.locked)setRenaming(layer.id);}}>{layer.kind==='raster'&&<ImageIcon size={13} aria-hidden="true"/>}<span>{layer.name}</span><span className="svg-layer-role" aria-hidden="true">{roleLabel(layer.role)}</span></button>}
-        <button type="button" className="svg-layer-action" disabled={readOnly||item.inheritedHidden} aria-label={`${layer.hidden?'显示':'隐藏'}图层：${layer.name}`} aria-pressed={layer.hidden} title={layer.hidden?'显示图层':'隐藏图层（同时影响导出）'} onClick={()=>onHide(item.id,!layer.hidden)}><EyeIcon size={14}/></button>
+        <button type="button" className="svg-layer-action" disabled={readOnly||item.locked||item.inheritedHidden} aria-label={`${layer.hidden?'显示':'隐藏'}图层：${layer.name}`} aria-pressed={layer.hidden} title={layer.hidden?'显示图层':'隐藏图层（同时影响导出）'} onClick={()=>onHide(item.id,!layer.hidden)}><EyeIcon size={14}/></button>
         <button type="button" className="svg-layer-action" disabled={readOnly} aria-label={`${layer.locked?'解锁':'锁定'}图层：${layer.name}`} aria-pressed={layer.locked} title={layer.locked?'解锁图层':'锁定图层'} onClick={()=>onLock(item.id,!layer.locked)}><LockIcon size={14}/></button>
         {grip({...item,editBlocked:layer.locked},`图层 ${layer.name}`,siblings,index)}
       </div>
@@ -102,7 +103,7 @@ export default function SvgObjectTree({root,selected,onSelect,onClose,readOnly,o
         {item.children.length?<button type="button" className="svg-tree-toggle" aria-label={`${expanded.has(item.key)?'折叠':'展开'} ${label}`} aria-expanded={expanded.has(item.key)} onClick={()=>toggle(item.key)}>{expanded.has(item.key)?'▾':'▸'}</button>:<span className="svg-tree-spacer"/>}
         <button type="button" className="svg-tree-object" title={`${label}${item.locked?' · 已锁定':''}${item.hidden?' · 已隐藏':''}`} aria-label={`对象：${label}`} aria-pressed={selected.includes(item.id)} onClick={event=>item.id?onSelect(item.id,event.shiftKey):toggle(item.key)}>{label}</button>
         {item.id&&<>
-          <button type="button" className="svg-layer-action" disabled={readOnly||item.inheritedHidden} aria-label={`${item.ownHidden?'显示':'隐藏'}：${label}`} aria-pressed={item.hidden} title={item.inheritedHidden?'父组已隐藏':item.ownHidden?'显示（恢复原有样式）':'隐藏（同时影响导出）'} onClick={()=>onHide(item.id,!item.ownHidden)}><EyeIcon size={14}/></button>
+          <button type="button" className="svg-layer-action" disabled={readOnly||item.locked||item.inheritedHidden} aria-label={`${item.ownHidden?'显示':'隐藏'}：${label}`} aria-pressed={item.hidden} title={item.inheritedHidden?'父组已隐藏':item.ownHidden?'显示（恢复原有样式）':'隐藏（同时影响导出）'} onClick={()=>onHide(item.id,!item.ownHidden)}><EyeIcon size={14}/></button>
           <button type="button" className="svg-layer-action" disabled={readOnly||item.inheritedLocked} aria-label={`${item.ownLocked?'解锁':'锁定'}：${label}`} aria-pressed={item.locked} title={item.inheritedLocked?'锁定来自父组':item.ownLocked?'解锁':'锁定，防止修改对象'} onClick={()=>onLock(item.id,!item.ownLocked)}><LockIcon size={14}/></button>
           {grip(item,label,items,index,parentLayer)}
         </>}
@@ -111,7 +112,7 @@ export default function SvgObjectTree({root,selected,onSelect,onClose,readOnly,o
     </li>;
   });}
   return <aside ref={panel} className="svg-object-tree" aria-label="图层与对象列表">
-    <header><strong title="上方为前景 · Shift 多选 · 拖柄排序或拖入图层">图层 / 对象</strong><span className="svg-tree-header-actions">
+    <header><strong>图层 / 对象</strong><InfoTip label="图层与对象说明">上方为前景。按住 Shift 多选，拖动手柄排序或移入图层。隐藏影响导出，锁定只在编辑器内生效。</InfoTip><span className="svg-tree-header-actions">
       {actions&&loose>0&&<button type="button" className="svg-layer-action" disabled={readOnly} aria-label="整理为语义图层" title="按语义把顶层对象整理为图层" onClick={actions.onOrganize}><Wand2 size={15} aria-hidden="true"/></button>}
       {actions&&<button type="button" className="svg-layer-action" disabled={readOnly} aria-label="新建图层" title="新建图层" onClick={actions.onCreate}><Plus size={15} aria-hidden="true"/></button>}
       <button type="button" onClick={onClose} aria-label="关闭对象列表">×</button>

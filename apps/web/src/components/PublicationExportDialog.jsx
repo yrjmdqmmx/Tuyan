@@ -6,6 +6,7 @@ import MenuSelect from './MenuSelect.jsx';
 import InfoTip from './InfoTip.jsx';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
 import { downloadBase64File, exportSource, versionReference } from '../workspace/workspaceFigureTools.js';
+import { vectorErrorMessage } from '../workspace/vectorErrors.js';
 import './figureDialogs.css';
 
 export const EXPORT_FORMATS = Object.freeze([
@@ -42,7 +43,11 @@ export function widthChoice(widthMm) {
  * `initialFormat` / `initialWidthMm` preselect a format handed over by preflight.
  */
 export default function PublicationExportDialog({ target, subject, base, userId, onClose, initialFormat, initialWidthMm, request = exportFigureRequest, download = downloadBase64File }) {
-  const [initialWidth] = useState(() => widthChoice(initialWidthMm));
+  const [initialWidth] = useState(() => {
+    const doc=target.layeredDocument;
+    const mm=initialWidthMm??(doc?.unit==='mm'?doc.width:undefined);
+    return mm!=null&&(mm<10||mm>500)?['custom',String(mm)]:widthChoice(mm);
+  });
   const [format, setFormat] = useState(EXPORT_FORMATS.some(item => item.id === initialFormat) ? initialFormat : 'pdf'), [width, setWidth] = useState(initialWidth[0]), [customWidth, setCustomWidth] = useState(initialWidth[1]);
   const [dpi, setDpi] = useState('300'), [background, setBackground] = useState('white'), [slideLayout, setSlideLayout] = useState('fit');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [result, setResult] = useState(null);
@@ -62,7 +67,7 @@ export default function PublicationExportDialog({ target, subject, base, userId,
       if (abort.signal.aborted) return;
       download(response.file);
       setResult({ filename: response.file.filename, widthMm: response.widthMm, heightMm: response.heightMm, degradations: response.degradations || [] });
-    } catch (e) { if (!abort.signal.aborted) setError(e.status === 401 || e.status === 403 ? '请先登录后再导出。' : e.status === 429 ? '导出服务繁忙，请稍后再试。' : e.message || '导出失败，原图保持不变。'); }
+    } catch (e) { if (!abort.signal.aborted) setError(vectorErrorMessage(e) || (e.status === 401 || e.status === 403 ? '请先登录后再导出。' : e.status === 429 ? '导出服务繁忙，请稍后再试。' : e.message || '导出失败，原图保持不变。')); }
     finally { if (controller.current === abort) { controller.current = null; setBusy(false); } }
   }
   const pick = (value, setter) => { setter(value); setResult(null); setError(''); };
@@ -76,7 +81,7 @@ export default function PublicationExportDialog({ target, subject, base, userId,
         <MenuSelect value={width} disabled={busy} onChange={e => pick(e.target.value, setWidth)}>{WIDTHS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</MenuSelect>
       </ControlField>
       {width === 'custom' && <ControlField className="tw-setting-row" label={<>自定义幅宽（mm）</>}>
-        <input type="number" min="10" max="500" step="1" value={customWidth} disabled={busy} aria-invalid={widthInvalid || undefined} onChange={e => pick(e.target.value, setCustomWidth)} />
+        <input type="number" min="10" max="500" step="0.01" value={customWidth} disabled={busy} aria-invalid={widthInvalid || undefined} onChange={e => pick(e.target.value, setCustomWidth)} />
       </ControlField>}
       {['png', 'tiff'].includes(format) && <ControlField className="tw-setting-row" label={<>DPI</>}>
         <MenuSelect value={dpi} disabled={busy} onChange={e => pick(e.target.value, setDpi)}><option value="300">300</option><option value="600">600</option></MenuSelect>
@@ -97,7 +102,7 @@ export default function PublicationExportDialog({ target, subject, base, userId,
     {error && <p className="tw-figure-error" role="alert">{error}</p>}
     {result && <div className="tw-figure-result" role="status">
       <p>已下载 {result.filename}{Number.isFinite(result.widthMm) && Number.isFinite(result.heightMm) ? ` · ${result.widthMm.toFixed(1)} × ${result.heightMm.toFixed(1)} mm` : ''}</p>
-      {result.degradations.length > 0 && <><h3>格式近似说明</h3><ul>{result.degradations.map(item => <li key={item}>{item}</li>)}</ul></>}
+      {result.degradations.length > 0 && <><h3>格式近似说明</h3><ul aria-label="导出变化">{result.degradations.map((item,index) => <li key={index}>{item}</li>)}</ul></>}
     </div>}
   </WorkspaceDialog>;
 }

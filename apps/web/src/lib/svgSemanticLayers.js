@@ -1,8 +1,9 @@
 // Scientific semantic layers: top-level <g data-tuyan-layer="role"> groups.
 // They remain ordinary SVG groups, so exports, other editors and older drafts
 // keep working; the attributes only add names, roles and layer-level state.
-import {SVG_NS,findSvgNode,setSvgAttribute,topSelection} from './svgDocument.js';
+import {SVG_NS,findSvgNode,isLayerWrapper,setSvgAttribute,topSelection} from './svgDocument.js';
 import {assertSvgEditable,svgEditBlockReason,svgLayerState} from './svgLayers.js';
+import {setTextSizes} from './svgTypography.js';
 import {IDENTITY,invert,isIdentity,matrixAttribute,multiply,parseTransform} from './svgMatrix.js';
 
 export const LAYER_ATTR='data-tuyan-layer',LAYER_NAME='data-tuyan-layer-name',LAYER_KIND='data-tuyan-layer-kind';
@@ -146,7 +147,9 @@ export function moveSvgLayer(root,id,direction) {
 /** Editable direct members (the layer's own objects), in paint order. */
 export function svgLayerMemberIds(root,id) {
   const node=layerNode(root,id);
-  return [...node.children].filter(n=>n.hasAttribute('data-tuyan-id')&&!svgEditBlockReason(n)).map(n=>n.getAttribute('data-tuyan-id'));
+  const members=parent=>[...parent.children].flatMap(n=>isLayerWrapper(n)?members(n):
+    n.hasAttribute('data-tuyan-id')&&!svgEditBlockReason(n)?[n.getAttribute('data-tuyan-id')]:[]);
+  return members(node);
 }
 
 // Presentation properties that children inherit from groups.
@@ -250,9 +253,9 @@ export function applyPaletteToLayer(root,id,colors) {
 export function setSvgLayerTypography(root,id,{fontSize,fontFamily}={}) {
   const layer=layerNode(root,id);assertLayerEditable(layer);
   if(fontSize!==undefined&&!(Number(fontSize)>0&&Number(fontSize)<=500))fail('字号需在 1–500 之间。');
+  if(fontSize!==undefined)setTextSizes(layer.querySelectorAll('text'),Number(fontSize));
   const texts=[...layer.querySelectorAll('text')];
   for(const text of texts){
-    if(fontSize!==undefined)setSvgAttribute(text,'font-size',Number(fontSize));
     if(fontFamily){
       setSvgAttribute(text,'font-family',fontFamily);
       for(const span of text.querySelectorAll('tspan'))if(own(span,'font-family'))setSvgAttribute(span,'font-family',fontFamily);

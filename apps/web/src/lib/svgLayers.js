@@ -24,8 +24,9 @@ export function setSvgLocked(root,id,locked) {
   if(svgLayerState(node).inheritedLocked)throw new Error('锁定来自父组，请先解锁父组。');
   if(locked)node.setAttribute(LOCK,'true');else node.removeAttribute(LOCK);
 }
-export function setSvgHidden(root,id,hidden) {
+export function setSvgHidden(root,id,hidden,{restoring=false}={}) {
   const node=findSvgNode(root,id);if(!node)throw new Error('对象已不在当前版本中。');
+  if(!restoring&&(svgLayerState(node).locked||node.querySelector('[data-tuyan-locked="true"]')))throw new Error('对象或图层已锁定，请先解锁。');
   if(svgLayerState(node).inheritedHidden)throw new Error('隐藏来自父组，请先显示父组。');
   if(active(node,HIDE)===hidden)return;
   if(hidden){

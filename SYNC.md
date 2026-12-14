@@ -29,7 +29,7 @@
 - [x] Core。`smart-v2` 的显式引擎和非表格源码优先于表格附件。冲突在调用前返回 `VECTOR_ENGINE_CONFLICT`。TikZ 已停用，旧请求返回 `TIKZ_UNAVAILABLE` 和迁移提示。Mermaid 仅兼容基础流程、状态、实体关系和顺序语法，经 ELK 布局，交付 `vectorEngineUsed: 'elk'`、`vectorInputSyntax: 'mermaid'` 和原始 `sourceCode.language: 'mermaid'`。严格拓扑的 `elk-json` 保留节点形状、方向和关系，重新编译时重新布局。
 - [x] Core / Plot Worker。材料统计图保留所选图型和 `figureData.options`，出版主题及物理尺寸进入自由绘图流程，返回的 Python 与实际执行源码一致。容量不足返回 `PLOT_WORKER_BUSY`，不交给模型改代码。通用 LLM-SVG 路径恢复箭头像素核对及数值评审。语义图层使用根 SVG 的直接子组 `<g data-tuyan-layer="…">`，图例归入 `annotations`。拆层内容去掉语义外壳，拼装面板同时隔离 XML ID 和对象 ID。Patch 支持本地 marker 和受限展示样式。
 - [x] Core / Gateway。出版导出与预检的 SVG 原文件上限为 5 MiB（UTF-8）。编辑器无效果声明在严格验证前清理。宽高同时指定时居中等比适配，仅显式 `stretch: true` 可拉伸。请展示 `degradations` 中的拉伸、箭头、文本及 EPS 轮廓提示。`tuyan.compile_dsl` 保留 `graphviz`、`elk-json`、`smiles` 和兼容输入 `mermaid`，旧 `tikz` 请求返回 JSON-RPC `-32602`。
-- [ ] Web。主入口收敛为 `auto / plot / elk / smiles / llm-svg`，高级保留 `graphviz / recraft`。对接共享色板、发布参数、派生来源和图层重建，区分源码语法与执行引擎，兼容旧结果并展示降级与忙错。区分当前编辑器 2 MiB 编辑上限和服务端 5 MiB 出版上限。
+- [x] Web。主入口为 `auto / plot / elk / smiles / llm-svg`，高级保留 `graphviz / recraft`。旧 TikZ 草稿提示迁移，Mermaid 经 ELK 执行，分别保留并展示 `vectorInputSyntax`、`vectorEngineUsed` 与源码。编辑器和工作区共用出版色板，导出与预检继承画布幅宽并尊重显式覆盖，展示全部导出降级及繁忙、下线、冲突提示。补齐对象 ID 后校验 Web 2 MiB 上限，区分服务端出版 5 MiB 上限。统一校验写回版本、只读、锁定和数据几何保护，保留公式字号比例与跨层引用。PNG 拆层先存本机恢复草稿，再以 `parentId: null`、`derivedFromVersionId` 和 `origin` 保存为同任务新 SVG 候选，生态画布可另存为工作区新任务。
 - [x] 小程序。保留原有调用与快照兼容，沿用现有入口，无新增交互或独立发布。
 
 ## 2026-12-14 · 模型目录周更（本地实现）

@@ -4,6 +4,7 @@ import { modelOption, workspaceModelRoute, browserCredentialKey } from './worksp
 import { workspaceVersionBlob } from './workspaceResultAsset.js';
 import { layeredDocumentToSvg, assertLayeredDocument, rasterToPng } from '../lib/layeredDocument.js';
 import { MAX_SVG_BYTES, SVG_NS, changeSvg, findSvgNode, parseSvg, serializeSvg, topSelection } from '../lib/svgDocument.js';
+import { assertSvgEditable } from '../lib/svgLayers.js';
 import { insertRasterLayer, readRasterFile } from '../lib/rasterLayer.js';
 import { matrixAttribute, multiply, parseTransform, scale, translate } from '../lib/svgMatrix.js';
 import { DOCUMENT_BACKGROUND, LAYER_ATTR, LAYER_KIND, LAYER_NAME, isSemanticLayer } from '../lib/svgSemanticLayers.js';
@@ -130,7 +131,7 @@ export async function compactLayeredDocument(doc, budget, { shrink = shrinkPng }
     const ratio = Math.min(.95, Math.sqrt((budget - vector) / raster) * .92);
     current = { ...current, layers: await Promise.all(current.layers.map(async layer => layer.kind === 'raster' ? { ...layer, imageBase64: await shrink(layer.imageBase64, ratio) } : layer)) };
   }
-  if (docBytes(current) > budget) throw Error('拆层结果超过画布 2 MB 编辑上限，请先裁剪原图或减少图层数量。');
+  if (docBytes(current) > budget) throw Error('拆层结果超出 Web 编辑器 2 MiB 容量（含标识与图层结构），服务端出版上限为 5 MiB。请减少图层数量。');
   return current;
 }
 const svgBytes = svg => new TextEncoder().encode(svg).length;
@@ -145,6 +146,7 @@ export async function layeredCanvas(doc, options) {
 /** PNG pixels of a canvas bitmap layer, for decomposition. */
 export function rasterLayerPng(svg, layerId) {
   const { root } = parseSvg(svg), layer = findSvgNode(root, layerId);
+  assertSvgEditable(root,[layerId]);
   const image = layer?.localName === 'image' ? layer : layer?.querySelector('image');
   const href = image && (image.getAttribute('href') || image.getAttributeNS('http://www.w3.org/1999/xlink', 'href'));
   if (!href?.startsWith('data:image/')) throw Error('所选图层不是内嵌位图。');
@@ -179,6 +181,7 @@ function prefixIds(nodes, prefix) {
 export async function replaceRasterLayer(svg, layerId, decomposed, options) {
   const { root } = parseSvg(svg), group = findSvgNode(root, layerId), image = group?.querySelector('image');
   if (!isSemanticLayer(group) || group.getAttribute(LAYER_KIND) !== 'raster' || !image) throw Error('所选图层已不是位图层，画布保持不变。');
+  assertSvgEditable(root,[layerId]);
   const others = svgBytes(svg) - hrefOf(image).length;
   const parts = await compactLayeredDocument(assertLayeredDocument(decomposed), Math.max(0, CANVAS_BUDGET - others), options);
   const source = parseSvg(layeredDocumentToSvg(parts), { assignIds: false }).root, [px, py, pw, ph] = source.getAttribute('viewBox').split(/[ ,]+/).map(Number);
@@ -218,6 +221,7 @@ export async function replaceRasterLayer(svg, layerId, decomposed, options) {
 /** Ids the patch may target: top-level among the selection, 1–32 of them. */
 export function patchTargets(svg, ids) {
   const { root } = parseSvg(svg);
+  assertSvgEditable(root,ids);
   const targets = topSelection(root, [...new Set(ids)]).map(node => node.getAttribute('data-tuyan-id')).filter(Boolean);
   if (!targets.length) throw Error('请先在画布中选择要修改的对象。');
   if (targets.length > MAX_PATCH_TARGETS) throw Error(`一次最多修改 ${MAX_PATCH_TARGETS} 个对象，请缩小选择。`);

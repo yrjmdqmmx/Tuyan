@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import React from 'react';
+import { IDBFactory } from 'fake-indexeddb';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import PublicationExportDialog, { exportPayload } from '../src/components/PublicationExportDialog.jsx';
 import ImageLayeringDialog from '../src/components/ImageLayeringDialog.jsx';
@@ -21,7 +22,8 @@ Object.defineProperty(globalThis, 'localStorage', { value: window.localStorage, 
 globalThis.FileReader = window.FileReader;
 globalThis.File = window.File;
 window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-afterEach(() => { cleanup(); window.localStorage.clear(); });
+window.indexedDB=new IDBFactory();
+afterEach(() => { cleanup(); window.localStorage.clear(); window.indexedDB=new IDBFactory(); });
 
 const BASE = 'https://example.test', USER = 'owner', HEX = 'a'.repeat(64);
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -210,7 +212,12 @@ test('account-stored keys are sent as credentialSource references, never as plai
   await screen.findByRole('region', { name: '流程图转矢量' }, { timeout: 5000 });
   assert.deepEqual(calls[1], { resultId: HEX, mainRoute: { accessProvider: 'openai', modelId: 'text' }, credentialSource: { libraryRevision: 1, main: ref }, mode: 'diagram-vectorize' });
   for (const payload of calls) assert.equal(payload.apiKeys, undefined);
-  assert.equal(window.localStorage.length, 0, 'nothing is read from or written to this browser');
+  // Only canvas recovery journals can be present while IndexedDB is committing.
+  for (const key of Object.keys(window.localStorage)) {
+    assert.match(key, /^tuyan\.svg-recovery\.v1:/);
+    assert.doesNotMatch(window.localStorage.getItem(key), /credentialSource|apiKeys|connectionId|mainRoute/);
+  }
+  await waitFor(()=>assert.equal(window.localStorage.length,0,'no credentials or journals remain in localStorage after the draft is persisted'));
 });
 
 test('a 409 shows the server reason, offers a refresh and never resends the paid request by itself', async () => {
@@ -363,7 +370,7 @@ test('the canvas AI patch slot edits in place through undo history; failures and
   await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: '应用修改' })); });
   await waitFor(() => assert.equal(fill(), '#cc0000'));
   assert.ok(screen.getByText('柱子改为红色'));
-  fireEvent.click(screen.getByRole('button', { name: '撤销' }));
+  await act(async()=>{fireEvent.click(screen.getByRole('button', { name: '撤销' }));});
   assert.equal(fill(), '#3366aa', 'the patch is one undo step');
 });
 
@@ -406,11 +413,12 @@ test('PNG results offer layering and publication export; vector results show eng
   view.unmount();
   const copied = [];
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { copied.push(text); } } });
-  const svgVersion = { id: 's1', format: 'svg', url: 'data:image/svg+xml,<svg/>', vectorEngineUsed: 'mermaid', sourceCode: { language: 'mermaid', content: 'graph TD;A-->B' } };
+  const svgVersion = { id: 's1', format: 'svg', url: 'data:image/svg+xml,<svg/>', vectorEngineUsed: 'elk', vectorInputSyntax:'mermaid', sourceCode: { language: 'mermaid', content: 'graph TD;A-->B' } };
   render(React.createElement(ResultWorkspace, { state: resultState('svg', svgVersion), dispatch() {}, renderFigureTool, renderSvgEditor: () => React.createElement('p', null, '画布') }));
   assert.equal(screen.queryByRole('button', { name: '出版级导出' }), null, 'the open SVG canvas has its own export');
   assert.equal(screen.queryByRole('button', { name: '图层编辑' }), null);
-  assert.ok(await screen.findByText('Mermaid', {}, { timeout: 5000 }));
+  assert.equal((await screen.findByTitle('执行引擎', {}, { timeout: 5000 })).textContent,'ELK 拓扑');
+  assert.equal(screen.getByTitle('输入源码语法').textContent,'Mermaid 语法');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: '复制 Mermaid 源码' })); });
   assert.deepEqual(copied, ['graph TD;A-->B']);
   assert.ok(screen.getByText('已复制'));
@@ -448,4 +456,211 @@ test('run evidence lets PNG results convert to white TIFF outside production his
     await screen.findByText('TikZ');
     assert.equal(await inspect(1), 0, 'production history keeps the original-format check');
   } finally { globalThis.fetch = original; }
+});
+
+test('export uses physical width, preserves every reported degradation and gives actionable business errors',async()=>{
+  const messages=['横向拉伸','箭头近似','上下标基线改变','EPS 文本已轮廓化','分组转换','透明度合成','箭头近似'];
+  const errors=[['PLOT_WORKER_BUSY',/执行器繁忙/],['TIKZ_UNAVAILABLE',/TikZ.*下线/],['VECTOR_ENGINE_CONFLICT',/不兼容/]];
+  let businessCode='';
+  const request=async(_,body)=>{
+    assert.equal(body.widthMm,183.25);
+    if(businessCode)throw Object.assign(Error('service failed'),{status:429,details:{businessCode}});
+    return {file:{filename:'a.eps'},degradations:messages};
+  };
+  render(React.createElement(PublicationExportDialog,{target:{layeredDocument:{...decomposed,unit:'mm',width:183.25}},initialFormat:'eps',request,download(){},onClose(){}}));
+  assert.equal(screen.getByRole('spinbutton',{name:'自定义幅宽（mm）'}).value,'183.25');
+  const submit=()=>act(async()=>{fireEvent.click(screen.getByRole('button',{name:'导出 EPS'}));});
+  await submit();
+  assert.deepEqual(within(screen.getByRole('list',{name:'导出变化'})).getAllByRole('listitem').map(l=>l.textContent),messages);
+  for(const [code,pattern] of errors){
+    businessCode=code;await submit();
+    assert.match(screen.getByRole('alert').textContent,pattern);
+  }
+});
+
+test('unedited paid PNG layering is recovered without a second request and retires only after saving as a new vector candidate',async t=>{
+  const {latestCanvasDraft}=await import('../src/lib/standaloneSvgDraft.js');
+  const scope={base:BASE,userId:USER,taskId:'task',candidateId:'layering:v1'};
+  let allow=false,calls=0,closed=0,save;
+  const warning=t.mock.method(window,'confirm',()=>allow);
+  const open=()=>render(React.createElement(ImageLayeringDialog,{
+    version:{...pngVersion,resultId:HEX},taskId:'task',models:modelsWith([accountMain]),base:BASE,userId:USER,settings,
+    request:async()=>{calls++;return {layeredDocument:decomposed};},onSave:async(svg,meta)=>{save={svg,meta};},onClose:()=>{closed++;}}));
+  const first=open();
+  fireEvent.click(screen.getByRole('button',{name:/抽离可编辑文字/}));
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'开始拆层'}));});
+  const saveButton=()=>screen.findByRole('button',{name:'保存为当前任务的矢量版本'},{timeout:5000});
+  await saveButton();
+  await waitFor(async()=>assert.match((await latestCanvasDraft(scope))?.svg||'',/Title/));
+  assert.equal(await latestCanvasDraft({...scope,userId:'other'}),undefined);
+  const close=()=>fireEvent.click(screen.getByRole('button',{name:'关闭图层画布'}));
+  close();assert.equal(closed,0);assert.match(warning.mock.calls[0].arguments[0],/再次计费/);
+  allow=true;close();assert.equal(closed,1);first.unmount();
+  open();
+  const recover=await screen.findByRole('button',{name:'恢复本机图层草稿'});
+  await act(async()=>{fireEvent.click(recover);});
+  const button=await saveButton();
+  await act(async()=>{fireEvent.click(button);});
+  await waitFor(()=>assert.equal(closed,2));
+  assert.equal(calls,1);assert.match(save.svg,/Title/);assert.equal(save.meta.parentId,null);
+  assert.equal(save.meta.derivedFromVersionId,'v1');assert.equal(save.meta.origin,'位图拆层');
+  assert.equal(await latestCanvasDraft(scope),undefined);
+});
+
+test('a protected AI geometry patch requires confirmation, an explicit retry uses the already returned edit',async t=>{
+  let allow=false,calls=0;
+  const warning=t.mock.method(window,'confirm',()=>allow);
+  t.mock.method(globalThis,'fetch',async(_,options)=>{
+    const b=JSON.parse(options.body);calls++;assert.equal(b.action,'patchSvgElements');
+    return Response.json({code:0,svg:b.svg.replace('x="40"','x="60"'),patchedIds:b.targetIds,summary:'已平移'});
+  });
+  render(React.createElement(WorkspaceSvgEditor,{standalone:true,initialSvg:layered,dataProtected:true,figureTools:{models:modelsWith([accountMain]),settings,base:BASE,userId:USER}}));
+  await screen.findByLabelText('SVG 直接编辑画布',{},{timeout:5000});
+  const x=()=>screen.getByTestId('svg-document-host').shadowRoot.querySelector('#bar').getAttribute('x');
+  for(const name of ['图层 / 对象','图层：数据','选中整层：数据','AI 修改所选'])fireEvent.click(screen.getByRole('button',{name}));
+  const dialog=await screen.findByRole('dialog',{name:'AI 修改所选对象'});
+  fireEvent.change(within(dialog).getByRole('textbox'),{target:{value:'平移'}});
+  await act(async()=>{fireEvent.click(within(dialog).getByRole('button',{name:'应用修改'}));});
+  await within(dialog).findByText(/数据编码几何受保护/);
+  assert.equal(x(),'40');assert.equal(warning.mock.callCount(),1);
+  allow=true;
+  await act(async()=>{fireEvent.click(within(dialog).getByRole('button',{name:'应用已有结果'}));});
+  await waitFor(()=>assert.equal(x(),'60'));
+  assert.equal(calls,1);assert.equal(warning.mock.callCount(),2);
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'撤销'}));});
+  assert.equal(x(),'40');
+});
+
+test('dirty source cannot replace another revision, even after undo, and geometry changes use the canvas guard',async t=>{
+  let allow=false;
+  const warning=t.mock.method(window,'confirm',()=>allow);
+  render(React.createElement(WorkspaceSvgEditor,{standalone:true,initialSvg:layered,dataProtected:true}));
+  await screen.findByLabelText('SVG 直接编辑画布',{},{timeout:5000});
+  const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+  const x=()=>screen.getByTestId('svg-document-host').shadowRoot.querySelector('#bar').getAttribute('x');
+  click('SVG 源码');
+  const field=screen.getByRole('textbox',{name:'SVG 源码内容'});
+  fireEvent.change(field,{target:{value:field.value.replace('x="40"','x="60"')}});
+  click('应用源码');
+  assert.equal(x(),'40');assert.match(screen.getByRole('alert').textContent,/数据编码几何/);
+  allow=true;fireEvent.keyDown(field,{key:'Enter',ctrlKey:true});
+  assert.equal(x(),'60');assert.equal(warning.mock.callCount(),2);
+  fireEvent.change(field,{target:{value:field.value.replace('x="60"','x="70"')}});
+  click('撤销');
+  assert.equal(x(),'40');assert.match(field.value,/x="70"/);
+  assert.ok(screen.getByText(/源码与当前版本冲突/));
+  fireEvent.keyDown(field,{key:'Enter',metaKey:true});
+  assert.equal(x(),'40');
+  await act(async()=>{click('重做');});
+  assert.equal(x(),'60');assert.equal(screen.getByRole('button',{name:'应用源码'}).disabled,true);
+  click('放弃源码修改');assert.match(field.value,/x="60"/);
+  assert.equal(screen.queryByText(/源码与当前版本冲突/),null);
+});
+
+test('locked and data-protected bitmap layers cannot launch a paid split without authorization',async t=>{
+  const warning=t.mock.method(window,'confirm',()=>false);
+  const request=t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected paid request');});
+  for(const locked of [true,false]){
+    const initialSvg=wrap('<g data-tuyan-layer="background" data-tuyan-layer-name="照片" data-tuyan-layer-kind="raster" '+(locked?'data-tuyan-locked="true"':'')+'><image href="data:image/png;base64,'+PNG+'" width="100" height="100"/></g>');
+    const view=render(React.createElement(WorkspaceSvgEditor,{standalone:true,initialSvg,dataProtected:true,figureTools:{models:modelsWith([accountMain]),settings,base:BASE,userId:USER}}));
+    await screen.findByLabelText('SVG 直接编辑画布');
+    for(const name of ['图层 / 对象','图层：照片'])fireEvent.click(screen.getByRole('button',{name}));
+    const split=screen.getByRole('button',{name:'拆分位图层：照片'});
+    assert.equal(split.disabled,locked);
+    fireEvent.click(split);
+    if(locked)assert.equal(screen.queryByRole('dialog',{name:'拆分位图层'}),null);
+    else{
+      const dialog=await screen.findByRole('dialog',{name:'拆分位图层'});
+      fireEvent.click(within(dialog).getByRole('button',{name:/抽离可编辑文字/}));
+      await act(async()=>{fireEvent.click(within(dialog).getByRole('button',{name:'拆分并替换图层'}));});
+      await within(dialog).findByText(/数据编码几何/);
+      assert.equal(warning.mock.callCount(),1);
+    }
+    assert.equal(request.mock.callCount(),0);view.unmount();
+  }
+});
+
+test('every delayed writer checks current permissions and the original revision including same-bytes undo',async()=>{
+  const {renderHook}=await import('@testing-library/react');
+  const {useSvgTransaction}=await import('../src/lib/svgTransaction.js');
+  const svg=parseSvg(layered).svg,other=svg.replace('x="40"','x="60"'),calls=[];
+  const {result,rerender}=renderHook(p=>useSvgTransaction({...p,onChange:next=>calls.push(next)}),{initialProps:{svg,version:'a'}});
+  const transaction=result.current;
+  rerender({svg,version:'a',readOnly:true});
+  assert.throws(()=>transaction.commit(other,{external:true}),/只读/);
+  rerender({svg:other,version:'a'});
+  rerender({svg,version:'a'});
+  assert.throws(()=>transaction.commit(other,{external:true}),/已变化/);
+  const old=result.current;
+  rerender({svg,version:'b'});
+  assert.throws(()=>old.check(),/已变化/);
+  const current=result.current;
+  current.commit(other,{external:true});
+  assert.throws(()=>current.commit(svg.replace('x="40"','x="30"'),{external:true}),/已变化/);
+  assert.deepEqual(calls,[other]);
+});
+
+test('a returned split blocked at write time can be downloaded or explicitly applied without a second charge',async()=>{
+  const canvas=parseSvg(wrap('<g data-tuyan-layer="background" data-tuyan-layer-kind="raster"><image href="data:image/png;base64,'+PNG+'" width="100" height="100"/></g>'));
+  let changed=true,requests=0,applied;
+  render(React.createElement(ImageLayeringDialog,{svg:canvas.svg,layerId:canvas.root.firstElementChild.getAttribute('data-tuyan-id'),
+    models:modelsWith([accountMain]),settings,base:BASE,userId:USER,onClose(){},onApply:next=>{if(changed)throw Error('当前画布只读');applied=next;},
+    request:async()=>{requests++;return {layeredDocument:decomposed};}}));
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'拆分并替换图层'}));});
+  await screen.findByText('当前画布只读');
+  assert.ok(screen.getByRole('button',{name:'下载原始拆层结果'}));assert.equal(applied,undefined);
+  assert.equal(screen.queryByRole('button',{name:'拆分并替换图层'}),null);
+  changed=false;await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'应用已有拆层结果'}));});
+  assert.match(applied,/Title/);assert.equal(requests,1);
+});
+
+test('a response failing SVG conversion still has a local journal and downloadable original, even without IndexedDB',async t=>{
+  const {latestCanvasDraft}=await import('../src/lib/standaloneSvgDraft.js');
+  const confirm=t.mock.method(window,'confirm',()=>false);
+  window.indexedDB=undefined;
+  let closed=0;
+  const raw=structuredClone(decomposed);
+  raw.layers[1].svgContent=raw.layers[1].svgContent.replace('<text ','<use href="#missing"/><text ');
+  render(React.createElement(ImageLayeringDialog,{version:{...pngVersion,resultId:HEX},taskId:'t1',models:modelsWith([accountMain]),settings,base:BASE,userId:USER,
+    onClose:()=>{closed++;},request:async()=>({layeredDocument:raw})}));
+  fireEvent.click(screen.getByRole('button',{name:/抽离可编辑文字/}));
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'开始拆层'}));});
+  assert.ok(screen.getByRole('button',{name:'下载原始拆层结果'}));
+  assert.match(screen.getByRole('alert').textContent,/引用/);
+  const draft=await latestCanvasDraft({base:BASE,userId:USER,taskId:'t1',candidateId:'layering:v1'});
+  assert.deepEqual(draft.layeredDocument,raw);
+  fireEvent.click(screen.getByRole('button',{name:'关闭图层编辑'}));
+  assert.equal(closed,0);assert.equal(confirm.mock.callCount(),1);
+});
+test('restoring an unedited recovery does not create duplicates or retire another paid run',async()=>{
+  const {canvasBackup,latestCanvasDraft}=await import('../src/lib/standaloneSvgDraft.js');
+  const {listSvgDrafts}=await import('../src/lib/svgDrafts.js');
+  const scope={base:BASE,userId:USER,taskId:'task',candidateId:'layering:v1'};
+  window.indexedDB=undefined;
+  const first=canvasBackup(scope,assert.fail);
+  first.write({svg:layered});
+  const original=await latestCanvasDraft(scope);
+  const restored=canvasBackup(scope,assert.fail,original);
+  restored.write({svg:layered});
+  assert.equal((await listSvgDrafts(BASE,USER)).length,1);
+  const another=canvasBackup(scope,assert.fail);
+  another.write({svg:wrap('<circle/>')});
+  assert.equal((await listSvgDrafts(BASE,USER)).length,2);
+  await restored.retire(layered);
+  assert.equal((await listSvgDrafts(BASE,USER)).length,1);
+  assert.match((await latestCanvasDraft(scope)).svg,/circle/);
+});
+
+test('provider records show actual input syntax separately from engine or generated source language',async()=>{
+  const run={id:'run',execution:{jobId:'job'}};
+  const job={id:'job',status:'succeeded',stages:[],result_images:[
+    {candidate_id:0,filename:'a.svg',vectorEngineUsed:'elk',vectorInputSyntax:'mermaid',sourceCode:{language:'mermaid',content:'graph TD;A-->B'}},
+    {candidate_id:1,filename:'b.svg',vectorEngineUsed:'plot',sourceCode:{language:'python',content:'print(42)'}},
+  ]};
+  render(React.createElement(WorkspaceRunEvidence,{taskId:"t",run,base:BASE,userId:USER,read:async()=>job}));
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'查看渠道与评审记录'}));});
+  await screen.findByText('ELK 拓扑');
+  assert.deepEqual(screen.getAllByTitle('输入源码语法').map(n=>n.textContent),['Mermaid 语法']);
+  assert.deepEqual(screen.getAllByTitle('执行引擎').map(n=>n.textContent),['ELK 拓扑','代码统计图']);
+  assert.ok(screen.getByRole('button',{name:'复制 Python 源码'}));
 });

@@ -4,12 +4,13 @@ import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import JournalRulePicker from '../components/JournalRulePicker.jsx';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
+import { PUBLICATION_PALETTES, normalizePublicationPaletteId } from './publicationPalettes.js';
 import { uid } from './workspaceState.js';
 import '../components/figureDialogs.css';
 
 // Values accepted by the workspace-sync PaperProject contract.
 export const PROJECT_KINDS = Object.freeze([['paper', '论文'], ['grant', '基金申请'], ['thesis', '学位论文'], ['poster', '学术海报'], ['other', '其他']]);
-export const PROJECT_PALETTES = Object.freeze([['nature', 'Nature'], ['science', 'Science'], ['cell', 'Cell'], ['nejm', 'NEJM'], ['lancet', 'Lancet'], ['okabe_ito', 'Okabe–Ito 色盲友好'], ['viridis', 'Viridis'], ['grayscale', '灰度']]);
+export { PUBLICATION_PALETTES as PROJECT_PALETTES };
 export const PROJECT_FONTS = Object.freeze(['Noto Sans', 'Arial', 'Helvetica', 'Times New Roman', 'Liberation Sans', 'DejaVu Sans']);
 const WIDTHS = [['', '不指定'], ['85', '单栏 85 mm'], ['175', '双栏 175 mm'], ['custom', '自定义']];
 
@@ -22,7 +23,7 @@ const WIDTHS = [['', '不指定'], ['85', '单栏 85 mm'], ['175', '双栏 175 m
 export default function PaperProjectDialog({ project, assignTaskId = null, tasks = [], dispatch, onClose }) {
   const [title, setTitle] = useState(project?.title || ''), [kind, setKind] = useState(project?.kind || 'paper');
   const [journalSelection, setJournalSelection] = useState(project?.journalSelection || null);
-  const [paletteId, setPaletteId] = useState(project?.paletteId || ''), [fontFamily, setFontFamily] = useState(project?.fontFamily || '');
+  const [paletteId, setPaletteId] = useState(normalizePublicationPaletteId(project?.paletteId) || ''), [fontFamily, setFontFamily] = useState(project?.fontFamily || '');
   const [width, setWidth] = useState(!project?.widthMm ? '' : [85, 175].includes(project.widthMm) ? String(project.widthMm) : 'custom');
   const [customWidth, setCustomWidth] = useState(String(project?.widthMm || 120));
   const [deleting, setDeleting] = useState(false);
@@ -55,7 +56,7 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
       </ControlField>
       <JournalRulePicker value={journalSelection} onChange={setJournalSelection} outputFormat="svg" />
       <ControlField className="tw-setting-row" label={<>出版色板</>}>
-        <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">不指定</option>{PROJECT_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
+        <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">不指定</option>{PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
       </ControlField>
       <ControlField className="tw-setting-row" label={<>字体</>}>
         <MenuSelect value={fontFamily} onChange={e => setFontFamily(e.target.value)}><option value="">不指定</option>{PROJECT_FONTS.map(font => <option key={font} value={font}>{font}</option>)}</MenuSelect>

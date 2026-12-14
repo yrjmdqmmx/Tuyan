@@ -83,14 +83,18 @@ export function addSvgObject(root,kind,{fontFamily='sans-serif'}={}) {
   const id=unique(root,'data-tuyan-id','ty-object');node.setAttribute('data-tuyan-id',id);
   const attrs=['curve','arc'].includes(kind)?{}:kind==='text'?{x:cx,y:cy}:['line','arrow'].includes(kind)?{x1:cx-unit*.12,y1:cy,x2:cx+unit*.12,y2:cy}:kind==='circle'?{cx,cy,r:unit*.08}:kind==='ellipse'?{cx,cy,rx:unit*.12,ry:unit*.07}:{x:cx-unit*.12,y:cy-unit*.07,width:unit*.24,height:unit*.14,...(kind==='roundrect'?{rx:unit*.02}:{})};
   Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,String(Number(value.toFixed(3)))));
-  for(const [key,value] of Object.entries({fill:kind==='text'?'#243047':['line','arrow','curve','arc'].includes(kind)?'none':'#e8f1f5',stroke:kind==='text'?'none':'#35647d','stroke-width':Math.max(1,unit*.003),opacity:1,'fill-opacity':1,'stroke-opacity':1,'stroke-dasharray':'none',visibility:'visible',display:'inline','clip-path':'none',mask:'none','marker-start':'none','marker-mid':'none','marker-end':'none'}))setSvgAttribute(node,key,value);
+  root.append(node);
+  const paint=kind==='text'?{fill:'#243047',stroke:'none'}:{
+    fill:['line','arrow','curve','arc'].includes(kind)?'none':'#e8f1f5',
+    stroke:'#35647d','stroke-width':Math.max(1,unit*.003),
+  };
+  for(const [key,value] of Object.entries(paint))setSvgAttribute(node,key,value);
   if(kind==='arc')node.setAttribute('d',`M ${cx-unit*.15} ${cy} A ${unit*.15} ${unit*.1} 0 0 1 ${cx+unit*.15} ${cy}`);
   if(kind==='curve')node.setAttribute('d',`M ${cx-unit*.18} ${cy} C ${cx-unit*.12} ${cy-unit*.12} ${cx-unit*.06} ${cy-unit*.12} ${cx} ${cy} S ${cx+unit*.12} ${cy+unit*.12} ${cx+unit*.18} ${cy}`);
   if(kind==='text'){
     node.textContent='双击修改文字';
-    for(const [key,value] of Object.entries({'font-family':fontFamily,'font-size':Math.max(12,unit*.035),'font-weight':'400','font-style':'normal','text-anchor':'middle','letter-spacing':'normal','word-spacing':'normal'}))setSvgAttribute(node,key,value);
+    for(const [key,value] of Object.entries({'font-family':fontFamily,'font-size':Math.max(12,unit*.035),'text-anchor':'middle'}))setSvgAttribute(node,key,value);
   }
-  root.append(node);
-  if(kind==='arrow')setArrowDirection(root,node,'end');
+  if(kind==='arrow')setArrowDirection(root,node,'end',{initial:true});
   return id;
 }

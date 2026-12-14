@@ -64,9 +64,9 @@ test('a new figure joins its project and starts from the journal rule, palette a
   assert.equal(taskHasContent(task(blank, 'f3')), true);
   assert.equal(reduce(blank, { type: 'CREATE_TASK', projectId: 'p1', id: 'f4' }).tasks.length, blank.tasks.length);
   assert.equal(workspaceReducer(s, { type: 'CREATE_TASK', projectId: 'missing' }), s);
-  // A project palette without a vector-drawing equivalent seeds the width only.
+  // All shared publication palettes, including Viridis, seed the vector settings.
   const viridis = projectWorkspace({ paletteId: 'viridis' });
-  assert.deepEqual(task(viridis, 'f1').branches.svg.draft.settings.simple.figureStyle, { widthMm: 175 });
+  assert.deepEqual(task(viridis, 'f1').branches.svg.draft.settings.simple.figureStyle, { palette: 'viridis', widthMm: 175 });
 });
 
 test('figure tools start from the task settings, then the project', () => {

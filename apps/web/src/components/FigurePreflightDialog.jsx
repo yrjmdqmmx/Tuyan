@@ -9,6 +9,8 @@ import { simulateHex } from '../../../../packages/api/src/colorblind.mjs';
 import { COLORBLIND_LABELS } from './ColorblindPreviewControl.jsx';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
 import { blobBase64, downloadBase64File, exportSource, versionReference } from '../workspace/workspaceFigureTools.js';
+import { vectorErrorMessage } from '../workspace/vectorErrors.js';
+import { paletteById } from '../lib/journalPalettes.js';
 import './figureDialogs.css';
 import './figurePreflight.css';
 
@@ -18,7 +20,7 @@ const CHECK_ORDER = Object.keys(CHECK_STATUS);
 const PALETTE_STATUS = { pass: ['通过', 'pass'], warn: ['注意', 'warn'], fail: ['存在混淆', 'fail'] };
 const VECTOR_FIXES = ['scale-min-font', 'widen-thin-strokes', 'flatten-white-background'];
 const EXPORT_FIXES = { 'export-tiff-300dpi': 'tiff', 'export-pdf-vector': 'pdf' };
-const OKABE_ITO = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00', '#cc79a7', '#000000'];
+const OKABE_ITO = paletteById('okabe_ito').colors;
 const MAX_PAIRS = 6;
 
 const round = v => Number.isFinite(v) ? String(Math.round(v * 10) / 10) : '—';
@@ -81,7 +83,11 @@ function Swatches({ colors, label }) {
 export default function FigurePreflightDialog({ target, subject, defaults, base, userId, onApply, onExport, onClose, request = preflightFigureRequest, download = downloadBase64File }) {
   const selection = defaults?.journalSelection || null;
   const [journalId, setJournalId] = useState(() => JOURNALS.some(j => j.id === selection?.journalId) ? selection.journalId : '');
-  const [initialWidth] = useState(() => widthState(defaults?.widthMm || selection?.widthMm || 85));
+  const [initialWidth] = useState(() => {
+    const doc=target.layeredDocument;
+    const mm=defaults?.widthMm??(doc?.unit==='mm'?doc.width:selection?.widthMm??85);
+    return mm<10||mm>1000?['custom',String(mm)]:widthState(mm);
+  });
   const [width, setWidth] = useState(initialWidth[0]), [customWidth, setCustomWidth] = useState(initialWidth[1]);
   const [report, setReport] = useState(null), [preview, setPreview] = useState(null), [chosen, setChosen] = useState(null);
   const [busy, setBusy] = useState(''), [error, setError] = useState('');
@@ -102,7 +108,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, base,
       const response = await request(base, payload, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       if (autoFix) setPreview(response); else { setReport(response); setChosen(null); }
-    } catch (e) { if (!abort.signal.aborted) setError(errorMessage(e)); }
+    } catch (e) { if (!abort.signal.aborted) setError(vectorErrorMessage(e) || errorMessage(e)); }
     finally { if (controller.current === abort) { controller.current = null; setBusy(''); } }
   }
   // The first check runs on open; later checks only when asked.
@@ -148,7 +154,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, base,
         <MenuSelect value={width} disabled={!!busy} onChange={e => pick(setWidth, e.target.value)}>{WIDTHS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</MenuSelect>
       </ControlField>
       {width === 'custom' && <ControlField className="tw-setting-row" label={<>自定义幅宽（mm）</>}>
-        <input type="number" min="10" max="1000" step="1" value={customWidth} disabled={!!busy} aria-invalid={widthInvalid || undefined} onChange={e => pick(setCustomWidth, e.target.value)} />
+        <input type="number" min="10" max="1000" step="0.01" value={customWidth} disabled={!!busy} aria-invalid={widthInvalid || undefined} onChange={e => pick(setCustomWidth, e.target.value)} />
       </ControlField>}
     </div>
     <div className="tw-figure-actions">

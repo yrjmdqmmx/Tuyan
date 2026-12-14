@@ -268,7 +268,7 @@ test('the canvas preflight previews a fix and applies it only on confirmation, a
   await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: '投稿预检' }), null));
   await waitFor(() => assert.equal(fill(), '#cc0000'));
   assert.ok(screen.getByText('已应用投稿预检修复，可撤销'));
-  fireEvent.click(screen.getByRole('button', { name: '撤销' }));
+  await act(async()=>{fireEvent.click(screen.getByRole('button', { name: '撤销' }));});
   assert.equal(fill(), '#3366aa', 'the applied fix is one undo step');
 });
 
@@ -326,4 +326,56 @@ test('first-screen modules import @paperbanana/api sources directly, keeping pre
   const viewport = fs.readFileSync(new URL('../src/workspace/FigureViewport.jsx', import.meta.url), 'utf8');
   assert.match(viewport, /import\('\.\.\/components\/ColorblindPreviewControl\.jsx'\)/);
   assert.doesNotMatch(viewport, /^import .*ColorblindPreviewControl/m);
+});
+
+test('publication and preflight both inherit canvas millimetres; an explicit project width takes precedence',async t=>{
+  const bodies=[];
+  t.mock.method(globalThis,'fetch',async(_,options)=>{
+    const b=JSON.parse(options.body);bodies.push(b);
+    return Response.json(report({widthMm:b.widthMm}));
+  });
+  for(const widthMm of [undefined,120]){
+    const initialSvg=layered.replace('<svg ','<svg width="183mm" height="137.25mm" ');
+    const view=render(React.createElement(WorkspaceSvgEditor,{standalone:true,initialSvg,figureTools:{base:BASE,userId:USER,defaults:{widthMm}}}));
+    await screen.findByLabelText('SVG 直接编辑画布',{},{timeout:5000});
+    for(const name of ['出版级导出','投稿预检']){
+      await act(async()=>{fireEvent.click(screen.getByRole('button',{name}));});
+      const dialog=await screen.findByRole('dialog',{name},{timeout:5000});
+      const input=within(dialog).getByRole('spinbutton',{name:/自定义幅宽/});
+      assert.equal(input.value,String(widthMm??183));
+      if(name==='投稿预检'){
+        await waitFor(()=>assert.equal(bodies.at(-1)?.widthMm,widthMm??183));
+        assert.equal(bodies.at(-1).source.layeredDocument.width,183);
+      }
+      fireEvent.click(within(dialog).getByRole('button',{name:'关闭'+name}));
+    }
+    view.unmount();
+  }
+});
+
+test('a preflight fix cannot silently change protected data geometry or locked content',async t=>{
+  let lock=false;
+  const confirm=t.mock.method(window,'confirm',()=>false);
+  t.mock.method(globalThis,'fetch',async(_,options)=>{
+    const body=JSON.parse(options.body);
+    if(!body.autoFix)return Response.json(report({fixes:[fix('scale-min-font','放大过小文字')]}));
+    const fixedLayeredDocument=structuredClone(body.source.layeredDocument);
+    const l=fixedLayeredDocument.layers[0];
+    l.svgContent=l.svgContent.replace('<rect ','<rect transform="translate(9 0)" ');
+    return Response.json({...report(),appliedFixes:['scale-min-font'],fixedLayeredDocument,afterSummary:summary()});
+  });
+  for(lock of [false,true]){
+    const view=render(React.createElement(WorkspaceSvgEditor,{standalone:true,initialSvg:lock?layered.replace('<g ','<g data-tuyan-locked="true" '):layered,dataProtected:true,figureTools:{base:BASE,userId:USER}}));
+    await screen.findByLabelText('SVG 直接编辑画布');
+    fireEvent.click(screen.getByRole('button',{name:'投稿预检'}));
+    const dialog=await screen.findByRole('dialog',{name:'投稿预检'});
+    const preview=await within(dialog).findByRole('button',{name:'预览修复'});
+    await act(async()=>{fireEvent.click(preview);});
+    const apply=await within(dialog).findByRole('button',{name:'应用到画布'});
+    await act(async()=>{fireEvent.click(apply);});
+    await within(dialog).findByText(lock?/锁定/:/数据编码几何/);
+    assert.equal(screen.getByTestId('svg-document-host').shadowRoot.querySelector('rect').hasAttribute('transform'),false);
+    assert.equal(confirm.mock.callCount(),1,'the locked target is blocked before geometry confirmation');
+    view.unmount();
+  }
 });
