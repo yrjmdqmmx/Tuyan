@@ -8675,6 +8675,210 @@
         "2K": {}
       },
       "auto": "omit"
+    },
+    "gemini:nano-banana-3": {
+      "mode": "table",
+      "tiers": {
+        "1K": {
+          "sizes": {
+            "1:1": "1024x1024",
+            "3:2": "1248x832",
+            "2:3": "832x1248",
+            "4:3": "1152x864",
+            "3:4": "864x1152",
+            "4:5": "895x1120",
+            "5:4": "1120x895",
+            "9:16": "756x1344",
+            "16:9": "1344x756",
+            "21:9": "1493x640",
+            "4:1": "2048x512",
+            "1:4": "512x2048",
+            "8:1": "2816x352",
+            "1:8": "352x2816"
+          }
+        },
+        "2K": {
+          "sizes": {
+            "1:1": "2048x2048",
+            "3:2": "2496x1664",
+            "2:3": "1664x2496",
+            "4:3": "2336x1752",
+            "3:4": "1752x2336",
+            "4:5": "1817x2272",
+            "5:4": "2272x1817",
+            "9:16": "1530x2720",
+            "16:9": "2720x1530",
+            "21:9": "3061x1312",
+            "4:1": "4096x1024",
+            "1:4": "1024x4096",
+            "8:1": "5632x704",
+            "1:8": "704x5632"
+          }
+        },
+        "4K": {
+          "sizes": {
+            "1:1": "4096x4096",
+            "3:2": "4992x3328",
+            "2:3": "3328x4992",
+            "4:3": "4672x3504",
+            "3:4": "3504x4672",
+            "4:5": "3634x4544",
+            "5:4": "4544x3634",
+            "9:16": "3060x5440",
+            "16:9": "5440x3060",
+            "21:9": "6122x2624",
+            "4:1": "8192x2048",
+            "1:4": "2048x8192",
+            "8:1": "11264x1408",
+            "1:8": "1408x11264"
+          }
+        },
+        "8K": {
+          "sizes": {
+            "1:1": "8192x8192",
+            "3:2": "9984x6656",
+            "2:3": "6656x9984",
+            "4:3": "9344x7008",
+            "3:4": "7008x9344",
+            "4:5": "7268x9088",
+            "5:4": "9088x7268",
+            "9:16": "6120x10880",
+            "16:9": "10880x6120",
+            "21:9": "12244x5248",
+            "4:1": "16384x4096",
+            "1:4": "4096x16384",
+            "8:1": "22528x2816",
+            "1:8": "2816x22528"
+          }
+        }
+      },
+      "auto": "omit"
+    },
+    "runware:nano-banana-3": {
+      "mode": "table",
+      "tiers": {
+        "1K": {
+          "sizes": {
+            "1:1": "1024x1024",
+            "3:2": "1248x832",
+            "2:3": "832x1248",
+            "4:3": "1152x864",
+            "3:4": "864x1152",
+            "4:5": "895x1120",
+            "5:4": "1120x895",
+            "9:16": "756x1344",
+            "16:9": "1344x756",
+            "21:9": "1493x640",
+            "4:1": "2048x512",
+            "1:4": "512x2048",
+            "8:1": "2816x352",
+            "1:8": "352x2816"
+          }
+        },
+        "2K": {
+          "sizes": {
+            "1:1": "2048x2048",
+            "3:2": "2496x1664",
+            "2:3": "1664x2496",
+            "4:3": "2336x1752",
+            "3:4": "1752x2336",
+            "4:5": "1817x2272",
+            "5:4": "2272x1817",
+            "9:16": "1530x2720",
+            "16:9": "2720x1530",
+            "21:9": "3061x1312",
+            "4:1": "4096x1024",
+            "1:4": "1024x4096",
+            "8:1": "5632x704",
+            "1:8": "704x5632"
+          }
+        },
+        "4K": {
+          "sizes": {
+            "1:1": "4096x4096",
+            "3:2": "4992x3328",
+            "2:3": "3328x4992",
+            "4:3": "4672x3504",
+            "3:4": "3504x4672",
+            "4:5": "3634x4544",
+            "5:4": "4544x3634",
+            "9:16": "3060x5440",
+            "16:9": "5440x3060",
+            "21:9": "6122x2624",
+            "4:1": "8192x2048",
+            "1:4": "2048x8192",
+            "8:1": "11264x1408",
+            "1:8": "1408x11264"
+          }
+        },
+        "8K": {
+          "sizes": {
+            "1:1": "8192x8192",
+            "3:2": "9984x6656",
+            "2:3": "6656x9984",
+            "4:3": "9344x7008",
+            "3:4": "7008x9344",
+            "4:5": "7268x9088",
+            "5:4": "9088x7268",
+            "9:16": "6120x10880",
+            "16:9": "10880x6120",
+            "21:9": "12244x5248",
+            "4:1": "16384x4096",
+            "1:4": "4096x16384",
+            "8:1": "22528x2816",
+            "1:8": "2816x22528"
+          }
+        }
+      },
+      "auto": "omit"
+    },
+    "fal:nano-banana-3": {
+      "mode": "ratio",
+      "ratios": [
+        "21:9",
+        "16:9",
+        "3:2",
+        "4:3",
+        "5:4",
+        "1:1",
+        "4:5",
+        "3:4",
+        "2:3",
+        "9:16",
+        "4:1",
+        "1:4",
+        "8:1",
+        "1:8"
+      ],
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {},
+        "8K": {}
+      },
+      "auto": "literal"
+    },
+    "replicate:nano-banana-3": {
+      "mode": "ratio",
+      "ratios": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9",
+        "21:9"
+      ],
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {},
+        "8K": {}
+      },
+      "auto": "omit"
     }
   },
   "routes": {
@@ -11093,16 +11297,6 @@
       ],
       "notes": "TokenDance 精确模型 ID；单图 PNG；Ark 生成与编辑同端点。"
     },
-    "tokendance/seedream-5.0-lite": {
-      "generation": "tokendance-seedream-5-lite",
-      "editing": "tokendance-seedream-5-lite",
-      "reviewedAt": "2026-09-09",
-      "sources": [
-        "https://tokendance.space/docs/ark-image-generations",
-        "https://ark.volcengine.com/region:cn-beijing/docs/82379/1541523?lang=zh"
-      ],
-      "notes": "TokenDance 精确模型 ID；单图 PNG；Ark 生成与编辑同端点。"
-    },
     "replicate/google/nano-banana-2-lite": {
       "generation": "replicate_google_nano-banana_ratios",
       "editing": "replicate_google_nano-banana_ratios",
@@ -12716,6 +12910,45 @@
         "https://www.volcengine.com/docs/82379/1541523",
         "https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=zh"
       ]
+    },
+    "gemini/gemini-nano-banana-3": {
+      "generation": "gemini:nano-banana-3",
+      "editing": "gemini:nano-banana-3",
+      "reviewedAt": "2026-12-14",
+      "sources": [
+        "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
+        "https://aistudio.google.com/docs/image-generation"
+      ],
+      "notes": "按渠道型号专页及接口约束核对生成和编辑尺寸。"
+    },
+    "runware/google:gemini-nano-banana@3": {
+      "generation": "runware:nano-banana-3",
+      "editing": "runware:nano-banana-3",
+      "reviewedAt": "2026-12-14",
+      "sources": [
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3",
+        "https://runware.ai/docs/models/google-gemini-nano-banana-3/schema.json"
+      ],
+      "notes": "按渠道型号专页及接口约束核对生成和编辑尺寸。"
+    },
+    "fal/google/nano-banana-3": {
+      "generation": "fal:nano-banana-3",
+      "editing": "fal:nano-banana-3",
+      "reviewedAt": "2026-12-14",
+      "sources": [
+        "https://fal.ai/models/google/nano-banana-3/api",
+        "https://fal.ai/models/google/nano-banana-3/edit/api"
+      ],
+      "notes": "按渠道型号专页及接口约束核对生成和编辑尺寸。"
+    },
+    "replicate/google/nano-banana-3": {
+      "generation": "replicate:nano-banana-3",
+      "editing": "replicate:nano-banana-3",
+      "reviewedAt": "2026-12-14",
+      "sources": [
+        "https://replicate.com/google/nano-banana-3"
+      ],
+      "notes": "按渠道型号专页及接口约束核对生成和编辑尺寸。"
     }
   }
 }

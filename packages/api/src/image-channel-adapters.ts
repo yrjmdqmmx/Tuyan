@@ -108,6 +108,9 @@ export function buildAuditedRunwareImage(input:ImageChannelInput,taskUUID:string
   const body:any={taskType:'imageInference',taskUUID,model:input.model,positivePrompt:input.prompt,outputType:'URL',outputFormat:'PNG',deliveryMethod:'async',includeCost:true,numberResults:1}
   if(c.schema?.properties?.includeUsage) body.includeUsage = true
   if(input.size.width&&input.size.height){body.width=input.size.width;body.height=input.size.height}
+  else if (input.model === 'google:gemini-nano-banana@3' && input.aspectRatio === 'auto' && !input.size.width && !input.size.height) {
+    body.resolution = input.resolution
+  }
   if(input.model==='alibaba:qwen-image-edit@2511'||input.model==='alibaba:qwen-image@2512')body.steps=30
   if(input.source) {
     const images=[input.source,...(input.edit?.references||[])]

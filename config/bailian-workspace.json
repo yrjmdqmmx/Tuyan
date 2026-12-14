@@ -236,6 +236,19 @@
         "image"
       ],
       "notes": "北京业务空间，图研每次生成一张图片，精修可传一张原图。使用网页设计场景，原图作为主体参考。"
+    },
+    "antdigital/ling-3.2-air": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/ling-3-2-air-by-antdigital"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "使用业务空间的 OpenAI 兼容接口。"
     }
   }
 }

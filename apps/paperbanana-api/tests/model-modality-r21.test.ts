@@ -31,7 +31,8 @@ test('R21 real Core modelRegistry objects preserve channel facts through all enr
     })
     const result = await runtime.legacy.modelRegistry({ provider: 'tokendance' })
     const models = priorTokenDanceModels(result.providers.tokendance.models)
-    assert.equal(models.length, 70)
+    assert.equal(models.length, 69)
+    assert.equal(models.some(model => model.id === 'seedream-5.0-lite'), false)
     const find = (id: string) => { const model = models.find(model => model.id === id); assert.ok(model, id); return model }
     assertTokenDanceFacts((id: string) => find(id).auditSpecifications)
     assertTokenDanceFacts((id: string) => ({ fields: find(id).specificModelSpecifications.modalityFacts }))

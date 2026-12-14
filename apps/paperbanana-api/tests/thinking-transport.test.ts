@@ -35,6 +35,7 @@ test('every supported static text/vision identity reaches its actual adapter wit
       if(String(url).endsWith('/gateway/v1/models'))return Response.json({data:tokenDanceCatalog.models})
       const body=JSON.parse(init.body);captured.push({url:String(url),body});const task=Array.isArray(body)?body[0]:body
       if(String(url).includes('api.replicate.com'))return Response.json({id:'fixture',version:body.version,status:'succeeded',output:['Visible answer']})
+      if(String(url).endsWith('/v1/chat/completions') && task.stream)return new Response('data: {"choices":[{"delta":{"content":"Visible answer"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}})
       if(String(url).includes('runware.ai'))return Response.json({data:[{taskUUID:task.taskUUID,text:'Visible answer',finishReason:'stop'}]})
       if(String(url).endsWith('/messages'))return Response.json({content:[{type:'thinking',thinking:'hidden'},{type:'text',text:'Visible answer'}],stop_reason:'end_turn'})
       if(String(url).includes(':generateContent'))return Response.json({candidates:[{content:{parts:[{thought:true,text:'hidden'},{text:'Visible answer'}]}}]})
@@ -117,7 +118,7 @@ test('actual image builders preserve quality/size while injecting documented nat
     }
     assert.deepEqual(excluded,['fal/imagineart/imagineart-2.0-preview/text-to-image'])
     assertRemoved('runware', 'imagineart:2.0@0')
-    assert.equal(identities,30,'retiring runware/imagineart:2.0@0 removes one of the 31 previously exercised image identities')
+    assert.equal(identities,34,'all 30 prior identities and the four Nano Banana 3 routes')
     t.diagnostic(`${identities} image generation and ${edits} eligible editing identities`)
   }finally{await r.close()}
 })

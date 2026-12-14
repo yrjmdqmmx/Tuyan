@@ -20416,8 +20416,8 @@
         },
         "safety_tolerance": {
           "type": "integer",
-          "maximum": 4.0,
-          "minimum": 0.0,
+          "maximum": 4,
+          "minimum": 0,
           "title": "Safety Tolerance",
           "description": "Tolerance level for input and output harm moderation. Between 0 and 4, with 0 the strictest.",
           "default": 2
@@ -25200,5 +25200,430 @@
     "official": true,
     "sourceUrl": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/text-to-image/api",
     "reviewedAt": "2026-11-24"
+  },
+  "fal/google/nano-banana-3": {
+    "checkedAt": "2026-12-14",
+    "input": {
+      "x-fal-order-properties": [
+        "prompt",
+        "num_images",
+        "seed",
+        "aspect_ratio",
+        "output_format",
+        "safety_tolerance",
+        "sync_mode",
+        "system_prompt",
+        "resolution",
+        "background",
+        "limit_generations",
+        "enable_web_search",
+        "enable_image_search",
+        "thinking_level"
+      ],
+      "required": [
+        "prompt"
+      ],
+      "type": "object",
+      "properties": {
+        "thinking_level": {
+          "default": "medium",
+          "anyOf": [
+            {
+              "enum": [
+                "minimal",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt": {
+          "minLength": 3,
+          "maxLength": 50000,
+          "type": "string"
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "enable_image_search": {
+          "default": false,
+          "type": "boolean"
+        },
+        "safety_tolerance": {
+          "default": "4",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "type": "string"
+        },
+        "aspect_ratio": {
+          "default": "auto",
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "21:9",
+                "16:9",
+                "3:2",
+                "4:3",
+                "5:4",
+                "1:1",
+                "4:5",
+                "3:4",
+                "2:3",
+                "9:16",
+                "4:1",
+                "1:4",
+                "8:1",
+                "1:8"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit_generations": {
+          "default": true,
+          "type": "boolean"
+        },
+        "enable_web_search": {
+          "default": false,
+          "type": "boolean"
+        },
+        "resolution": {
+          "default": "1K",
+          "enum": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ],
+          "type": "string"
+        },
+        "num_images": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "transparent",
+            "opaque"
+          ],
+          "type": "string"
+        },
+        "system_prompt": {
+          "maxLength": 50000,
+          "default": "",
+          "type": "string"
+        },
+        "output_format": {
+          "default": "png",
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ],
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {},
+    "sourceUrl": "https://fal.ai/models/google/nano-banana-3/api"
+  },
+  "fal/google/nano-banana-3/edit": {
+    "checkedAt": "2026-12-14",
+    "input": {
+      "x-fal-order-properties": [
+        "prompt",
+        "num_images",
+        "seed",
+        "aspect_ratio",
+        "output_format",
+        "safety_tolerance",
+        "sync_mode",
+        "image_urls",
+        "system_prompt",
+        "resolution",
+        "mask_url",
+        "video_url",
+        "pdf_url",
+        "limit_generations",
+        "enable_web_search",
+        "enable_image_search",
+        "background",
+        "thinking_level"
+      ],
+      "required": [
+        "prompt"
+      ],
+      "type": "object",
+      "properties": {
+        "mask_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt": {
+          "minLength": 3,
+          "maxLength": 50000,
+          "type": "string"
+        },
+        "background": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "transparent",
+            "opaque"
+          ],
+          "type": "string"
+        },
+        "enable_image_search": {
+          "default": false,
+          "type": "boolean"
+        },
+        "video_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "num_images": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "enable_web_search": {
+          "default": false,
+          "type": "boolean"
+        },
+        "aspect_ratio": {
+          "default": "auto",
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "21:9",
+                "16:9",
+                "3:2",
+                "4:3",
+                "5:4",
+                "1:1",
+                "4:5",
+                "3:4",
+                "2:3",
+                "9:16",
+                "4:1",
+                "1:4",
+                "8:1",
+                "1:8"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pdf_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_format": {
+          "default": "png",
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ],
+          "type": "string"
+        },
+        "thinking_level": {
+          "default": "medium",
+          "anyOf": [
+            {
+              "enum": [
+                "minimal",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "system_prompt": {
+          "maxLength": 50000,
+          "default": "",
+          "type": "string"
+        },
+        "safety_tolerance": {
+          "default": "4",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "type": "string"
+        },
+        "resolution": {
+          "default": "1K",
+          "enum": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ],
+          "type": "string"
+        },
+        "limit_generations": {
+          "default": true,
+          "type": "boolean"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "schemas": {},
+    "sourceUrl": "https://fal.ai/models/google/nano-banana-3/edit/api"
+  },
+  "replicate/google/nano-banana-3": {
+    "input": {
+      "type": "object",
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ],
+          "type": "string",
+          "default": "1K"
+        },
+        "image_input": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "default": []
+        },
+        "aspect_ratio": {
+          "enum": [
+            "match_input_image",
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "4:5",
+            "5:4",
+            "9:16",
+            "16:9",
+            "21:9"
+          ],
+          "type": "string",
+          "default": "match_input_image"
+        },
+        "output_format": {
+          "enum": [
+            "jpg",
+            "png"
+          ],
+          "type": "string",
+          "default": "jpg"
+        },
+        "thinking_level": {
+          "enum": [
+            "high",
+            "minimal"
+          ],
+          "type": "string",
+          "default": "high"
+        },
+        "transparent_background": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "output": {
+      "type": "string"
+    },
+    "schemas": {},
+    "official": true,
+    "sourceUrl": "https://replicate.com/google/nano-banana-3",
+    "checkedAt": "2026-12-14"
   }
 }

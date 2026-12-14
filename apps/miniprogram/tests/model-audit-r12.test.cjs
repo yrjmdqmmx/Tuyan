@@ -64,7 +64,7 @@ test('R12C projection keeps every rendered fact, qualifier, note and source; onl
   const flagged = identities.filter((_, i) => data.rows[i][4] === -2).sort()
   const verified = JSON.parse(fs.readFileSync(path.join(root, 'apps/web/tests/fixtures/r12-tokendance-rendered.json'))).rows.filter(row => row.rendersModel && !removed['tokendance/' + row.modelId]).map(row => 'tokendance/' + row.modelId).sort()
   verified.push(...require('../../../config/channel-audit/tokendance-rendered-pages-20261130.json').pages.filter(row => row.verified).map(row => 'tokendance/' + row.id))
-  assert.deepEqual(flagged, verified.sort()); assert.equal(flagged.length, 73)
+  assert.deepEqual(flagged, verified.sort()); assert.equal(flagged.length, 72)
   const templatedUrls = new Set(verified.map(key => 'https://tokendance.space/models/' + key.slice('tokendance/'.length)))
   assert.ok(data.sources.every(url => !templatedUrls.has(url)))
   assert.ok(Object.values(data.details).every(detail => !detail.sourceLinks && !detail.sourceUrls))
@@ -96,7 +96,7 @@ test('R13 compiled picker shows all seven vendor replacements and no catalog car
     for (const source of presented.specSources) assert.ok(!deadUrls.has(source.url), channel + '/' + model.id)
     assert.ok(!deadUrls.has(auditedModelSpecs(channel, model.id).sourceUrl))
   }
-  assert.equal(cards, 998)
+  assert.equal(cards, 993)
 })
 
 test('R13B pre-phase-2 static notice priorities and all 34 visible notices remain reproducible', async () => {
@@ -158,9 +158,13 @@ test('R13B compiled picker resolves full-model source priorities and retains not
     }
   }
   assert.equal(newModelLinks.size, 0)
-  assert.equal(notices, 60)
+  assert.equal(notices, 53)
   const december = require('../../../test-support/fixtures/catalog-20261207.json')
-  const secondary = december.lifecycle.filter(({key}) => key.startsWith('bailian/') || key.startsWith('openai/')).map(row => row.key)
-  assert.equal(secondary.length, 33 + 11)
+  const december14 = require('../../../test-support/fixtures/catalog-20261214.json')
+  const lifecycle = [...december.lifecycle, ...december14.lifecycle].filter(({key}) => key.startsWith('bailian/') || key.startsWith('openai/')).map(row => row.key)
+  // The December 11 OpenAI shutdowns leave the catalogue, so their appended notices go with them.
+  assert.deepEqual(lifecycle.filter(key => removed[key]), ['openai/gpt-5', 'openai/gpt-5-2025-08-07', 'openai/gpt-5-pro', 'openai/gpt-5-pro-2025-10-06', 'openai/o3', 'openai/o3-2025-04-16', 'openai/o3-pro', 'openai/o3-pro-2025-06-10'])
+  const secondary = lifecycle.filter(key => !removed[key])
+  assert.equal(secondary.length, 33 + 7)
   assert.deepEqual(appendedNotices.sort(), [...secondary,'bailian/qwen3.5-plus', 'bailian/qwen3.5-plus-2026-02-15', 'bailian/qwen3.5-plus-2026-04-20', 'tokendance/qwen3.5-plus', 'tokendance/qwen3.5-plus'].sort())
 })

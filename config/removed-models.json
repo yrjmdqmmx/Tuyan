@@ -1441,5 +1441,154 @@
     "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
     "displayName": "Hy4-preview",
     "replacementDisplayName": null
+  },
+  "openai/gpt-5": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5 · 2025-08-07",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/gpt-5-2025-08-07": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-2025-08-07",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/gpt-5-mini": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-mini · 2025-08-07",
+    "replacementApiId": "gpt-6.1-terra",
+    "replacementDisplayName": "GPT-6.1 Terra",
+    "developer": "openai"
+  },
+  "openai/gpt-5-mini-2025-08-07": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-mini-2025-08-07",
+    "replacementApiId": "gpt-6.1-terra",
+    "replacementDisplayName": "GPT-6.1 Terra",
+    "developer": "openai"
+  },
+  "openai/gpt-5-nano": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-nano · 2025-08-07",
+    "replacementApiId": "gpt-6-luna",
+    "replacementDisplayName": "GPT-6 Luna",
+    "developer": "openai"
+  },
+  "openai/gpt-5-nano-2025-08-07": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-nano-2025-08-07",
+    "replacementApiId": "gpt-6-luna",
+    "replacementDisplayName": "GPT-6 Luna",
+    "developer": "openai"
+  },
+  "openai/gpt-5-pro": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-pro · 2025-10-06",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/gpt-5-pro-2025-10-06": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "GPT-5-pro-2025-10-06",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/o3": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "o3 · 2025-04-16",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/o3-2025-04-16": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "o3-2025-04-16",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/o3-pro": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "o3-pro · 2025-06-10",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "openai/o3-pro-2025-06-10": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://developers.openai.com/api/docs/deprecations.md",
+    "displayName": "o3-pro-2025-06-10",
+    "replacementApiId": "gpt-6.2-sol",
+    "replacementDisplayName": "GPT-6.2 Sol",
+    "developer": "openai"
+  },
+  "together/deepseek-ai/DeepSeek-V4-Pro-0813": {
+    "stopDate": "2026-12-09",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "DeepSeek-V4-Pro-0813",
+    "replacementApiId": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "replacementDisplayName": "DeepSeek V4.1 Flash 1017"
+  },
+  "together/openai/gpt-oss-120b": {
+    "stopDate": "2026-12-09",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "GPT-OSS 120B",
+    "replacementApiId": "zai-org/GLM-5.3-Flash",
+    "replacementDisplayName": "GLM-5.3 Flash"
+  },
+  "together/thinkingmachines/Inkling": {
+    "stopDate": "2026-12-09",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Inkling",
+    "replacementApiId": "thinkingmachines/Inkling-2-Small",
+    "replacementDisplayName": "Inkling 2 Small"
+  },
+  "runware/openai:gpt@5-mini": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://runware.ai/docs/changelog/models",
+    "displayName": "GPT-5 Mini",
+    "replacementApiId": "openai:gpt@5.4-mini",
+    "replacementDisplayName": "GPT-5.4 Mini",
+    "developer": "openai"
+  },
+  "runware/openai:gpt@5-nano": {
+    "stopDate": "2026-12-11",
+    "sourceUrl": "https://runware.ai/docs/changelog/models",
+    "displayName": "GPT-5 Nano",
+    "replacementApiId": "openai:gpt@5.4-nano",
+    "replacementDisplayName": "GPT-5.4 Nano",
+    "developer": "openai"
+  },
+  "tokenhub/hy4-preview": {
+    "stopDate": "2026-12-07",
+    "sourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+    "displayName": "Hy4 preview",
+    "replacementApiId": null,
+    "replacementDisplayName": null,
+    "developer": "tencent"
+  },
+  "tokendance/seedream-5.0-lite": {
+    "stopDate": "2026-11-24",
+    "sourceUrl": "https://tokendance.space/docs/changelog.md",
+    "displayName": "Seedream 5.0 lite",
+    "replacementApiId": "seedream-5.0-pro",
+    "replacementDisplayName": "Seedream 5.0 Pro",
+    "developer": "bytedance"
   }
 }

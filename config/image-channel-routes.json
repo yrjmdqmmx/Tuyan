@@ -4796,5 +4796,93 @@
         "async": false
       }
     }
+  },
+  "runware/google:gemini-nano-banana@3": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 45000
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 45000
+    }
+  },
+  "fal/google/nano-banana-3": {
+    "generation": {
+      "endpoint": "google/nano-banana-3",
+      "promptField": "prompt",
+      "sizeMode": "ratio",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      },
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1K",
+        "2K": "2K",
+        "4K": "4K",
+        "8K": "8K"
+      }
+    },
+    "editing": {
+      "endpoint": "google/nano-banana-3/edit",
+      "promptField": "prompt",
+      "sizeMode": "ratio",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      },
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1K",
+        "2K": "2K",
+        "4K": "4K",
+        "8K": "8K"
+      },
+      "sourceField": "image_urls",
+      "sourceArray": true
+    }
+  },
+  "replicate/google/nano-banana-3": {
+    "generation": {
+      "endpoint": "google/nano-banana-3",
+      "promptField": "prompt",
+      "sizeMode": "ratio",
+      "constants": {
+        "output_format": "png",
+        "aspect_ratio": "match_input_image"
+      },
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1K",
+        "2K": "2K",
+        "4K": "4K",
+        "8K": "8K"
+      }
+    },
+    "editing": {
+      "endpoint": "google/nano-banana-3",
+      "promptField": "prompt",
+      "sizeMode": "ratio",
+      "constants": {
+        "output_format": "png",
+        "aspect_ratio": "match_input_image"
+      },
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1K",
+        "2K": "2K",
+        "4K": "4K",
+        "8K": "8K"
+      },
+      "sourceField": "image_input",
+      "sourceArray": true
+    }
   }
 }

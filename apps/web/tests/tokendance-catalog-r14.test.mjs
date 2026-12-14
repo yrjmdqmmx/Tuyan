@@ -18,8 +18,9 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Web Co
     if(mode==='missing'||mode==='all_invalid')runtime.legacy.configureRuntimeFetch(async()=>Response.json({data:mode==='missing'?[{id:'other',supported_protocols:['openai:chat-completions']}]:[null]}))
     const registry=await runtime.invoke({action:'modelRegistry',provider:'tokendance'})
     const prior = priorTokenDanceModels(catalogRows(registry).map(row => row.model))
-    assert.equal(prior.length,mode==='missing'?0:65, 'two expired MiMo cards and six audited absences remain hidden on failure')
+    assert.equal(prior.length,mode==='missing'?0:64, 'two expired MiMo cards, six audited absences and the retired Seedream 5.0 Lite remain hidden on failure')
     const visibleIds=catalogRows(registry).map(row=>row.model.id)
+    assert.equal(visibleIds.includes('seedream-5.0-lite'),false)
     for(const absentId of absentIds) assert.equal(visibleIds.includes(absentId),false,absentId)
     if(mode!=='missing') for(const model of prior) {
       assert.equal(model.selectable,false)
@@ -81,7 +82,8 @@ test('R17 healthy TokenDance snapshot still hides exactly audited absences and e
   try {
     const registry=await runtime.invoke({action:'modelRegistry',provider:'tokendance'})
     const visible=priorTokenDanceModels(catalogRows(registry).map(row => row.model))
-    assert.equal(visible.length,65)
+    assert.equal(visible.length,64)
+    assert.equal(visible.some(model=>model.id==='seedream-5.0-lite'),false)
     assert.ok(visible.every(model=>model.selectable && model.catalogPresence.status==='listed'))
     for(const id of absentIds)assert.equal(visible.some(model=>model.id===id),false,id)
   } finally {await runtime.close()}

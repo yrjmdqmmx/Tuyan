@@ -50,6 +50,16 @@ test('official text selection contains every ordinary MaaS HTTP SKU and only cur
   for (const provider of ['iflytek', 'longcat']) {
     const actual = Object.keys(AUDITED_CHANNEL_CONTRACTS).filter(key => key.startsWith(provider + '/') && !['longcat/LongCat-2.5', 'longcat/LongCat-2.5-Preview', 'iflytek/spark-x2.6', 'iflytek/spark-x2.6-4b'].includes(key)).sort()
     const expected = selected.filter((m:any) => m.provider === provider).map((m:any) => provider + '/' + m.id).sort()
+    if (provider === 'iflytek') {
+      for (const id of ['xopdeepseek41flash1017','xopglm54','xopminimaxm4','xopkimik31pro']) {
+        const contract = auditedChannelContract(provider,id)
+        assert.equal(contract?.textProtocol,'openai-chat')
+        assert.deepEqual(contract?.roles,['main','vision'])
+        assert.equal(contract?.textEndpoint,'https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions')
+        expected.push(provider+'/'+id)
+      }
+      expected.sort()
+    }
     assert.deepEqual(actual, expected, `${provider}: separate Spark credentials, subscriptions, WS and held services must not enter ordinary MaaS`)
   }
 })

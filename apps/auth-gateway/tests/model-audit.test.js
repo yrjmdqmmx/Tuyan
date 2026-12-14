@@ -93,19 +93,20 @@ test('November 30 scheduled bindings survive their cutoffs and reject new copies
     ['gemini', 'gemini-2.5-pro', '2026-12-01T08:00:00+08:00'],
     ['siliconflow', 'XingChenAGI/Xing4.0-29B', '2026-12-04T08:00:00+08:00'],
     ['runware', 'openai:gpt@5-mini', '2026-12-11T08:00:00+08:00'],
+    ['runware', 'openai:gpt@5.4-nano', '2027-04-01T08:00:00+08:00'],
   ]) {
     const stop = Date.parse(cutoff);
     clock.mock.mockImplementation(() => stop - 1);
     const connection = {id:'c', provider, scope:'browser', label:'Saved'};
     const model = {id:'original', connectionId:'c', modelId};
-    const before = await store.put(provider, {revision:0, intent:provider === 'runware' ? 'add' : 'import', connections:[connection], models:[model]});
+    const before = await store.put(modelId, {revision:0, intent:modelId === 'openai:gpt@5.4-nano' ? 'add' : 'import', connections:[connection], models:[model]});
     clock.mock.mockImplementation(() => stop);
-    const retained = await store.put(provider, before);
+    const retained = await store.put(modelId, before);
     assert.deepEqual(retained.models, before.models);
-    await assert.rejects(store.put(provider, {
+    await assert.rejects(store.put(modelId, {
       ...retained, intent:'add', models:[...retained.models, {...model, id:'copy'}],
     }), error => error.businessCode === 'MODEL_UNAVAILABLE' && /原型号已不可用，请重新选择/.test(error.message));
-    assert.deepEqual(await store.get(provider), retained);
+    assert.deepEqual(await store.get(modelId), retained);
   }
 });
 
@@ -153,4 +154,24 @@ test('Hy4 retirement preserves the saved SiliconFlow identity and rejects new bi
   });
   assert.deepEqual(await store.get('owner'), reopened);
   assert.equal(upstreamCalls, 0);
+});
+
+test('December 14 retains all 19 saved IDs and rejects new bindings without contacting providers', async t => {
+  const {removed} = JSON.parse(fs.readFileSync(new URL('../../../test-support/fixtures/catalog-20261214.json', import.meta.url)));
+  assert.equal(removed.length, 19);
+  const upstream = t.mock.method(globalThis, 'fetch', () => assert.fail('no provider requests'));
+  const store = createModelLibraryStore({db:memoryDb(), secret:'isolated-test-only'});
+  for (const {key, replacement, source} of removed) {
+    const provider = key.split('/')[0], modelId = key.slice(provider.length + 1);
+    const model = {id:'old', connectionId:'c', modelId};
+    const saved = await store.put(key, {revision:0, intent:'import',
+      connections:[{id:'c', provider, scope:provider === 'tokendance' ? 'authorization' : 'browser', label:'Saved'}], models:[model]});
+    const retained = await store.put(key, await store.get(key));
+    assert.deepEqual(retained.models, saved.models);
+    assert.equal(retained.models[0].modelId, modelId);
+    await assert.rejects(store.put(key, {...retained, intent:'add', models:[...saved.models, {...model,id:'new'}]}),
+      {businessCode:'MODEL_UNAVAILABLE', requestState:'not_sent', replacement, sourceUrl:source, message:/原型号已不可用，请重新选择/});
+    assert.deepEqual(await store.get(key), retained);
+  }
+  assert.equal(upstream.mock.callCount(), 0);
 });
