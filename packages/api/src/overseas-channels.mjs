@@ -15,7 +15,9 @@ export const OVERSEAS_TEXT_MODELS = catalog('zenmux', 'zenmux-openai-chat', [
   {modelId:'anthropic/claude-haiku-5.5', label:'Claude Haiku 5.5'},
   {modelId:'anthropic/claude-fable-5.2', label:'Claude Fable 5.2', minTier:'max'},
   {modelId:'openai/gpt-6.2-sol', label:'GPT-6.2 Sol'},
-  {modelId:'openai/gpt-6.2-astra', label:'GPT-6.2 Astra', minTier:'max'},
+  {modelId:'openai/gpt-6.3-astra', label:'GPT-6.3 Astra', minTier:'max'},
+  // Keep the original identity for v3/v4 pricing, in-flight tasks and receipt reconciliation.
+  {modelId:'openai/gpt-6.2-astra', label:'GPT-6.2 Astra', minTier:'max', retired:true, replacedBy:'zenmux:openai/gpt-6.3-astra'},
   {modelId:'openai/gpt-6.1-terra', label:'GPT-6.1 Terra'},
   {modelId:'openai/gpt-6-luna', label:'GPT-6 Luna'},
   {modelId:'google/gemini-4-carbon', label:'Gemini 4 Carbon', ...thinkingFloor},

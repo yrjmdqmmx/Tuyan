@@ -23,7 +23,8 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
   }
   function modelStatus(entry){
     const simulation=config.executionMode==='simulation';
-    const enabled=simulation||Boolean(config.pricing && enabledPlusModels(config.pricing).includes(entry.key));
+    // During a rolling upgrade the loaded pricing file can still enable a retired model.
+    const enabled=simulation ? entry.retired!==true : Boolean(config.pricing && enabledPlusModels(config.pricing).includes(entry.key));
     const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
     const available=config.enabled!==false && config.newTasksEnabled===true && enabled && (simulation||Boolean(config.modelExecutionEnabled && keys[entry.provider]?.trim()));
     return {enabled,available};
@@ -37,8 +38,11 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
   }
   function catalogModelPool(){
     return Object.fromEntries(Object.entries(PLUS_MODEL_POOL).map(([role,entries])=>[role,
-      Object.fromEntries(Object.entries(entries).map(([key,entry])=>[key,{
-        ...(role==='image'?{generateOnly:false,supportsMask:false}:{}),...entry,...modelStatus(entry)}]))]));
+      Object.fromEntries(Object.entries(entries).flatMap(([key,entry])=>{
+        const status=modelStatus(entry);
+        if(entry.retired===true && !status.available)return [];
+        return [[key,{...(role==='image'?{generateOnly:false,supportsMask:false}:{}),...entry,...status}]];
+      }))]));
   }
   async function quote(user,input){
     if(config.newTasksEnabled!==true)throw fail('PLUS_NEW_TASKS_PAUSED',503);

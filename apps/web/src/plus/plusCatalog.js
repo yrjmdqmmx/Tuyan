@@ -46,11 +46,15 @@ export function tierPreset(catalog, tier, mode) {
   return catalog?.presets?.[tier]?.[mode] ?? catalogPlan(catalog, tier)?.presets?.[mode] ?? null;
 }
 
-/** Pool entries for one role, merged over the shared contract so model limits are always present. */
+/**
+ * Pool entries for one role, merged over the shared contract so model limits are always present.
+ * A live pool is taken as sent: the gateway keeps a retired model only while its pricing still
+ * enables it. The offline fallback never offers a retired model.
+ */
 export function poolEntries(catalog, role) {
   const base = PLUS_MODEL_POOL[role] || {}, live = catalog?.modelPool?.[role];
-  const source = live && typeof live === 'object' ? live : base;
-  return Object.entries(source).map(([key, entry]) => ({...base[key], ...entry, key}));
+  if (live && typeof live === 'object') return Object.entries(live).map(([key, entry]) => ({...base[key], ...entry, key}));
+  return Object.entries(base).filter(([, entry]) => entry.retired !== true).map(([key, entry]) => ({...entry, key}));
 }
 
 // Presets name a key ("zenmux:…") or, for the Plus preset, a provider and bare model ID.

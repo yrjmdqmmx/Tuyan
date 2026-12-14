@@ -73,14 +73,14 @@ export default function WorkspaceAccountPage({ isAdmin = false, plusSummary = nu
 
 // Admin-only entry: the subscription itself lives on its own page, so the
 // account page neither loads the Plus panel nor calls the Plus API. An active
-// cycle shows its live balance; otherwise the entry tier's price.
+// cycle names its tier and shows the live balance; otherwise the entry tier's price.
 function PlusEntry({ summary, onOpen }) {
   const active = summary?.active && summary.total > 0, credits = value => value.toLocaleString('en-US');
   return <section className="tw-management-section tw-plus-entry" aria-labelledby="tw-plus-entry-title">
     <span className="tw-plus-entry-icon" aria-hidden="true"><Sparkles size={20}/></span>
     <div className="tw-plus-entry-copy">
-      <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">Plus 订阅</h3><span className="tw-plus-entry-tag">仅管理员可见</span></div>
-      <p>{active ? `${summary.planName} · 可用 ${credits(summary.available)} / ${credits(summary.total)} 积分${summary.held > 0 ? ` · 预留 ${credits(summary.held)}` : ''}` : `¥${PLUS_PRODUCT.priceFen / 100} / 月 · ${PLUS_PRODUCT.credits} 积分`}</p>
+      <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">{active ? `${summary.planName} 套餐` : '订阅套餐'}</h3><span className="tw-plus-entry-tag">仅管理员可见</span></div>
+      <p>{active ? `可用 ${credits(summary.available)} / ${credits(summary.total)} 积分${summary.held > 0 ? ` · 预留 ${credits(summary.held)}` : ''}` : `¥${PLUS_PRODUCT.priceFen / 100} / 月 · ${PLUS_PRODUCT.credits} 积分`}</p>
     </div>
     <button type="button" className="tw-secondary tw-plus-entry-action" onClick={onOpen}>管理套餐与积分<ChevronRight size={16} aria-hidden="true"/></button>
   </section>;

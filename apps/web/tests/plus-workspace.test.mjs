@@ -15,6 +15,7 @@ import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
 import {chooseMenuOption,menuOptions} from './menu-helpers.mjs';
 import {plusCatalogFixture,domesticOnly} from './plus-catalog-fixture.mjs';
 import PlusTaskConfirm from '../src/plus/PlusTaskConfirm.jsx';
+import {poolEntries} from '../src/plus/plusCatalog.js';
 afterEach(cleanup);
 function fixture(){let state=newWorkspace('plus-task');state=workspaceReducer(state,{type:'SET_PATH',path:'svg'});const draft=currentDraft(state);state=workspaceReducer(state,{type:'EDIT_DRAFT',patch:{text:'绘制本地测试科研流程',settings:{...draft.settings,simple:{...draft.settings.simple,plusMode:'balanced',figureTypeId:'method_framework'}}}});state=workspaceReducer(state,{type:'BEGIN',runId:'plus-run',execution:{version:1,simulation:true,billing:'plus'}});const task=state.tasks[0],run=task.runs[0];return {state,task,run};}
 test('Plus workbench builds fixed-path input without personal credentials and survives account sync',async()=>{
@@ -54,7 +55,7 @@ test('managed tasks send the member tier and normalized preset or override keys 
  for(const [membership,patch,expected] of [
   [{status:'active'},{},{tier:'plus',mainModel:'bailian:qwen4-max',imageModel:'ark:doubao-seedream-5-5-261028'}],
   [proMember,{},{tier:'pro',mainModel:'zenmux:anthropic/claude-sonnet-5.5',imageModel:'runware:openai:gpt-image@2.6-flare'}],
-  [{status:'active',planId:'max',cycleId:'c-max'},{plusMainModel:'zenmux:openai/gpt-6.2-astra',plusImageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'},{tier:'max',mainModel:'zenmux:openai/gpt-6.2-astra',imageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'}],
+  [{status:'active',planId:'max',cycleId:'c-max'},{plusMainModel:'zenmux:openai/gpt-6.3-astra',plusImageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'},{tier:'max',mainModel:'zenmux:openai/gpt-6.3-astra',imageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'}],
  ]){
   const {task,run,prepared}=pngFixture(patch),calls=[];let shown;
   const request=async(path,body)=>{calls.push({path,body});if(path==='/quote')return {token:'q',credits:40,spec:plusTaskSpec(body)};return {jobId:'job-1'};};
@@ -89,6 +90,32 @@ test('locked, unavailable and size-incompatible managed models fail before any q
  const masked=pngFixture({plusImageModel:'runware:openai:gpt-image@2.6-flare',refineMask:{id:'mask',sourceId:'src'}},{edit:true});
  assert.equal(masked.prepared.action,'refineImage');
  assert.equal(plusRunSpec({run:masked.run,body:masked.prepared,catalog,membership:proMember}).kind,'edit');
+});
+// v5 pricing replaces GPT-6.2 Astra with GPT-6.3 Astra; a v4 gateway may still enable 6.2 during rollout.
+const ASTRA='zenmux:openai/gpt-6.3-astra',RETIRED_ASTRA='zenmux:openai/gpt-6.2-astra',maxMember={status:'active',planId:'max',cycleId:'c-max'};
+const v4Catalog=()=>plusCatalogFixture({available:()=>true});
+test('GPT-6.3 Astra is pooled and quoted while a retired GPT-6.2 Astra pick is rejected unless the gateway still enables it',async()=>{
+ for(const [catalog,source] of [[plusCatalogFixture(),'v5 gateway'],[null,'offline fallback'],[{enabled:true},'pre-pool gateway']]){
+  const text=poolEntries(catalog,'text'),keys=text.map(entry=>entry.key);
+  assert.ok(keys.includes(ASTRA),source);assert.equal(keys.includes(RETIRED_ASTRA),false,source);
+  assert.equal(text.length+poolEntries(catalog,'image').length,29,source);
+  assert.equal(text.find(entry=>entry.key===ASTRA).label,'GPT-6.3 Astra',source);
+ }
+ const bridge=poolEntries(v4Catalog(),'text').find(entry=>entry.key===RETIRED_ASTRA);
+ assert.deepEqual([bridge?.label,bridge?.available,bridge?.retired],['GPT-6.2 Astra',true,true]);
+ // A saved 6.2 pick fails before any quote once the gateway drops it.
+ const stale=pngFixture({plusMainModel:RETIRED_ASTRA}),calls=[];
+ await assert.rejects(submitPlusWorkspace({request:async path=>{calls.push(path);return {};},taskId:stale.task.id,run:stale.run,prepared:stale.prepared,catalog:plusCatalogFixture(),membership:maxMember,confirm:async()=>true}),
+  e=>e.beforeDispatch===true&&e.message==='所选文本模型已不在模型池，请在绘图设置改选。');
+ assert.deepEqual(calls,[]);
+ // The v4 bridge still quotes the exact retired key; Pro cannot use either Astra.
+ for(const [catalog,model] of [[plusCatalogFixture(),ASTRA],[v4Catalog(),RETIRED_ASTRA]]){
+  const {task,run,prepared}=pngFixture({plusMainModel:model}),sent=[];
+  const request=async(path,body)=>{sent.push({path,body});return path==='/quote'?{token:'q',credits:40,spec:plusTaskSpec(body)}:{jobId:'job-astra'};};
+  await submitPlusWorkspace({request,taskId:task.id,run,prepared,catalog,membership:maxMember,confirm:async()=>true});
+  assert.deepEqual(sent.map(call=>[call.path,call.body.spec?.mainModel??call.body.mainModel]),[['/quote',model],['/jobs',model]]);
+  assert.throws(()=>plusRunSpec({run,body:prepared,catalog,membership:proMember}),/需 Max 及以上方案/);
+ }
 });
 test('confirmation names the tier, mode and models with the reservation ceiling',async()=>{
  const catalog=plusCatalogFixture();
@@ -168,6 +195,24 @@ test('drawing settings pick models from the tier pool grouped by vendor, with lo
  // SVG needs only a text model.
  renderManagedSettings({path:'svg'});
  assert.ok(screen.getByRole('combobox',{name:'文本模型'}));assert.equal(screen.queryByRole('combobox',{name:'绘图模型'}),null);
+});
+test('drawing settings offer GPT-6.3 Astra, hide the retired GPT-6.2 Astra and name a stale 6.2 pick',()=>{
+ for(const catalog of [plusCatalogFixture(),null]){
+  const {view}=renderManagedSettings({catalog,membership:maxMember});
+  const options=menuOptions(screen.getByRole('combobox',{name:'文本模型'}));
+  assert.deepEqual(options.find(o=>o.value===ASTRA),{value:ASTRA,textContent:'GPT-6.3 Astra',disabled:false});
+  assert.equal(options.some(o=>o.value===RETIRED_ASTRA),false);
+  view.unmount();
+ }
+ // During the v4 rollout the gateway still lists 6.2, so it remains selectable.
+ const bridge=renderManagedSettings({catalog:v4Catalog(),membership:maxMember});
+ assert.deepEqual(menuOptions(screen.getByRole('combobox',{name:'文本模型'})).find(o=>o.value===RETIRED_ASTRA),{value:RETIRED_ASTRA,textContent:'GPT-6.2 Astra',disabled:false});
+ bridge.view.unmount();
+ // Once v5 is live a saved 6.2 pick keeps its name, cannot be chosen again and explains itself.
+ renderManagedSettings({patch:{plusMainModel:RETIRED_ASTRA},membership:maxMember});
+ const stale=menuOptions(screen.getByRole('combobox',{name:'文本模型'})).find(o=>o.value===RETIRED_ASTRA);
+ assert.deepEqual(stale,{value:RETIRED_ASTRA,textContent:'GPT-6.2 Astra · 已下线',disabled:true});
+ assert.equal(screen.getByRole('status').textContent,'所选文本模型已不在模型池，请在绘图设置改选。');
 });
 test('managed model picks stay in the local draft and survive remote sync merges without entering the sync payload',()=>{
  let base=newWorkspace('plus-local');const draft=currentDraft(base);
