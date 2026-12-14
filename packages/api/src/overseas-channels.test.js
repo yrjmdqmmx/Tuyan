@@ -52,8 +52,9 @@ test('Runware receipts attribute image and reasoning tokens and preserve missing
 });
 
 test('hidden catalogs resolve only qualified or exact native identities and are deeply frozen', () => {
-  for (const [catalog,resolve,count] of [[OVERSEAS_TEXT_MODELS,resolveOverseasTextModel,12],[OVERSEAS_IMAGE_MODELS,resolveOverseasImageModel,12]]) {
+  for (const [catalog,resolve,count] of [[OVERSEAS_TEXT_MODELS,resolveOverseasTextModel,13],[OVERSEAS_IMAGE_MODELS,resolveOverseasImageModel,12]]) {
     assert.equal(Object.keys(catalog).length,count);
+    assert.equal(Object.values(catalog).filter(entry => !entry.retired).length,12);
     assert.ok(Object.isFrozen(catalog));
     for (const [key,entry] of Object.entries(catalog)) {
       assert.ok(Object.isFrozen(entry));
@@ -66,7 +67,10 @@ test('hidden catalogs resolve only qualified or exact native identities and are 
   }
   assert.throws(() => resolveOverseasTextModel('google/gemini-3.8-flash'), {code:'OVERSEAS_UNSUPPORTED_MODEL',requestState:'not_sent'});
   assert.equal(resolveOverseasTextModel('anthropic/claude-fable-5.2').minTier,'max');
-  assert.equal(resolveOverseasTextModel('openai/gpt-6.2-astra').minTier,'max');
+  const astra = resolveOverseasTextModel('openai/gpt-6.3-astra');
+  const previous = resolveOverseasTextModel('openai/gpt-6.2-astra');
+  assert.deepEqual([astra.label,astra.minTier,astra.vision,astra.reasoning],['GPT-6.3 Astra','max',true,true]);
+  assert.deepEqual([previous.label,previous.minTier,previous.retired,previous.replacedBy],['GPT-6.2 Astra','max',true,astra.key]);
   assert.equal(resolveOverseasTextModel('openai/gpt-6-luna').minTier,'pro');
   for (const model of ['google/gemini-4-carbon','google/gemini-4-neon','google/gemini-4-hydrogen']) {
     assert.equal(resolveOverseasTextModel(model).minMaxTokens,2048);

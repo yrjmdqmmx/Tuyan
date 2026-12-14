@@ -16,7 +16,7 @@ export const PLUS_DEFAULT_IMAGE_PROVIDER:'ark';
 export const PLUS_IMAGE_MODEL:'doubao-seedream-5-5-261028';
 export const PLUS_PRESETS:Readonly<Record<PlusMode,{label:string;mainProvider:'bailian';mainModel:string;imageProvider:PlusProvider;imageModel:string;pngThinkingBudget:number;svgThinkingBudgets:Record<'material'|'plan'|'code'|'observation'|'review',number>}>>;
 type Model={key:string;provider:PlusProvider;modelId:string;label:string;minTier:'plus'};
-export type PlusTextModel=Readonly<Model & {provider:'bailian';protocol:'bailian-openai-chat';thinkingControl:'budget'}> | Readonly<OverseasTextModel & {billingKind:'usd_receipt';thinkingControl?:never}>;
+export type PlusTextModel=Readonly<Model & {provider:'bailian';protocol:'bailian-openai-chat';thinkingControl:'budget';retired?:never;replacedBy?:never}> | Readonly<OverseasTextModel & {billingKind:'usd_receipt';thinkingControl?:never}>;
 export type PlusImageModel=Readonly<Model & {provider:'ark'|'bailian';protocol:'ark-images'|'bailian-multimodal-generation';billingKind:'ark_seedream_55'|'bailian_qima'|'bailian_charged_images';generateSizes:readonly string[];editSizes:readonly string[]}> | Readonly<OverseasImageModel & {billingKind:'usd_receipt'}>;
 export const PLUS_MODEL_POOL:Readonly<{text:Readonly<Record<string,PlusTextModel>>;image:Readonly<Record<string,PlusImageModel>>}>;
 export function resolvePlusTextModel(ref:unknown):PlusTextModel;
