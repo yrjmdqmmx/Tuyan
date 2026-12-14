@@ -1,5 +1,6 @@
 {
   "nature": {
+    "name": "Nature",
     "category": "综合科学",
     "tags": [
       "自然科学",
@@ -35,6 +36,7 @@
     }
   },
   "plos-one": {
+    "name": "PLOS ONE",
     "category": "综合科学",
     "tags": [
       "自然科学",
@@ -67,6 +69,7 @@
     }
   },
   "scientific-reports": {
+    "name": "Scientific Reports",
     "category": "综合科学",
     "tags": [
       "自然科学",
@@ -99,6 +102,7 @@
     }
   },
   "frontiers-ai": {
+    "name": "Frontiers in Artificial Intelligence",
     "category": "人工智能与工程",
     "tags": [
       "人工智能",
@@ -129,6 +133,7 @@
     }
   },
   "ieee-access": {
+    "name": "IEEE Access",
     "category": "人工智能与工程",
     "tags": [
       "工程",
@@ -137,8 +142,8 @@
       "信息技术"
     ],
     "aliases": [
-      "IEEE",
-      "电气电子工程师学会"
+      "IEEE Access 期刊",
+      "IEEE 开放获取期刊"
     ],
     "description": "覆盖 IEEE 各技术领域的跨学科开放获取期刊。持续发表科学与技术领域的原创研究和开发成果。",
     "descriptionSource": "https://ieeeaccess.ieee.org/about/",
@@ -159,6 +164,7 @@
     }
   },
   "advanced-materials-interfaces": {
+    "name": "Advanced Materials Interfaces",
     "category": "材料与化学",
     "tags": [
       "材料科学",
@@ -189,6 +195,7 @@
     }
   },
   "acs-omega": {
+    "name": "ACS Omega",
     "category": "材料与化学",
     "tags": [
       "化学",
@@ -197,7 +204,7 @@
     ],
     "aliases": [
       "ACSO",
-      "美国化学会"
+      "ACS 欧米伽"
     ],
     "description": "覆盖化学及其交叉领域的开放获取期刊。重视原创化学见解、可靠的科学原理与实验依据。",
     "descriptionSource": "https://pubs.acs.org/journal/acsodf",
@@ -217,6 +224,7 @@
     }
   },
   "cell-reports": {
+    "name": "Cell Reports",
     "category": "生命科学",
     "tags": [
       "生物学",
@@ -245,6 +253,7 @@
     }
   },
   "jingjixuejia": {
+    "name": "经济学家",
     "category": "经济与管理",
     "tags": [
       "经济学",
@@ -274,6 +283,7 @@
     }
   },
   "caijing-luncong": {
+    "name": "财经论丛",
     "category": "经济与管理",
     "tags": [
       "经济学",
@@ -304,6 +314,7 @@
     }
   },
   "shanxi-finance-economics": {
+    "name": "山西财经大学学报",
     "category": "经济与管理",
     "tags": [
       "经济学",
@@ -334,6 +345,7 @@
     }
   },
   "social-sciences-in-china": {
+    "name": "中国社会科学",
     "category": "人文与社会科学",
     "tags": [
       "人文社科",
@@ -365,6 +377,7 @@
     }
   },
   "sage-open": {
+    "name": "Sage Open",
     "category": "人文与社会科学",
     "tags": [
       "人文社科",
@@ -396,6 +409,7 @@
     }
   },
   "hssc": {
+    "name": "Humanities and Social Sciences Communications",
     "category": "人文与社会科学",
     "tags": [
       "人文社科",
@@ -431,6 +445,7 @@
     }
   },
   "population-research": {
+    "name": "人口研究",
     "category": "人文与社会科学",
     "tags": [
       "人口学",
@@ -459,6 +474,7 @@
     }
   },
   "acta-psychologica-sinica": {
+    "name": "心理学报",
     "category": "人文与社会科学",
     "tags": [
       "心理学",
@@ -488,6 +504,7 @@
     }
   },
   "advances-psychological-science": {
+    "name": "心理科学进展",
     "category": "人文与社会科学",
     "tags": [
       "心理学",
@@ -517,6 +534,7 @@
     }
   },
   "library-information-service": {
+    "name": "图书情报工作",
     "category": "人文与社会科学",
     "tags": [
       "图书情报",
@@ -546,6 +564,1043 @@
       "height": 640,
       "sha256": "6c084470e436e41daed36e047358eddce59a335753768c083809ceb86b29838d",
       "originalSha256": "ab16f2602a051c19301d372b839a9ef29737a0e70d6b87b4b47c130b90be91fe"
+    }
+  },
+  "nsfc-proposal": {
+    "name": "国家自然科学基金（NSFC）申请书",
+    "category": "科研场景与基金",
+    "tags": [
+      "基金申请",
+      "研究方案",
+      "技术路线"
+    ],
+    "aliases": [
+      "NSFC",
+      "国自然",
+      "自然科学基金",
+      "国自然申请书",
+      "基金申请书"
+    ],
+    "description": "项目申请书中的技术路线、实验设计和研究方案图。工作尺寸供排版试用，申报以当年指南为准。",
+    "descriptionSource": "https://www.nsfc.gov.cn/",
+    "homepageUrl": "https://www.nsfc.gov.cn/",
+    "submissionUrl": "https://www.nsfc.gov.cn/p1/3381/2824/99667.html",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "国家自然\n科学基金",
+    "imprint": "场景参考",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "thesis-gbt7713": {
+    "name": "学位论文通用规范（GB/T 7713.1）",
+    "category": "科研场景与基金",
+    "tags": [
+      "学位论文",
+      "毕业论文",
+      "国家标准"
+    ],
+    "aliases": [
+      "学位论文",
+      "毕业论文",
+      "硕士论文",
+      "博士论文",
+      "GB/T 7713.1",
+      "国标学位论文"
+    ],
+    "description": "学位论文插图、量与单位及黑白复印检查。版心和字体按学位授予单位模板确定。",
+    "descriptionSource": "https://openstd.samr.gov.cn/",
+    "homepageUrl": "https://openstd.samr.gov.cn/",
+    "submissionUrl": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=36C05B5738C54D42B4B262525320B52F",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "学位论文",
+    "imprint": "场景参考",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "academic-poster": {
+    "name": "学术海报 / 答辩汇报通用",
+    "category": "科研场景与基金",
+    "tags": [
+      "学术海报",
+      "答辩",
+      "会议展示"
+    ],
+    "aliases": [
+      "海报",
+      "学术海报",
+      "答辩",
+      "答辩汇报",
+      "poster",
+      "学术汇报"
+    ],
+    "description": "适用于科学海报和答辩展示。字号按输出比例、观看距离和会场要求调整。",
+    "descriptionSource": "https://www.training.nih.gov/creating-a-scientific-poster/",
+    "homepageUrl": "https://www.training.nih.gov/",
+    "submissionUrl": "https://www.training.nih.gov/creating-a-scientific-poster/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "学术海报\n答辩汇报",
+    "imprint": "场景参考",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "preprint-arxiv": {
+    "name": "arXiv / bioRxiv 预印本通用",
+    "category": "科研场景与基金",
+    "tags": [
+      "预印本",
+      "开放科学"
+    ],
+    "aliases": [
+      "arXiv",
+      "bioRxiv",
+      "预印本",
+      "preprint"
+    ],
+    "description": "预印本中矢量与位图的工作预设。应分别确认平台和编译引擎支持的文件类型。",
+    "descriptionSource": "https://info.arxiv.org/help/submit_tex.html",
+    "homepageUrl": "https://arxiv.org/",
+    "submissionUrl": "https://info.arxiv.org/help/submit_tex.html",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "arXiv\nbioRxiv",
+    "imprint": "场景参考",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "springer-nature-general": {
+    "name": "Springer Nature 通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "综合出版",
+      "科研制图"
+    ],
+    "aliases": [
+      "Springer Nature",
+      "Springer",
+      "施普林格",
+      "施普林格自然"
+    ],
+    "description": "Springer Nature 旗下不同系列的图件制作参考。先选目标期刊，再确认版心和稿型。",
+    "descriptionSource": "https://media.springer.com/full/springer-instructions-for-authors-assets/pdf/43440_Instructions%20for%20Authors%20PREP_May_2023.pdf",
+    "homepageUrl": "https://www.springernature.com/",
+    "submissionUrl": "https://www.springernature.com/gp/policies/editorial-policies/ai-manuscript-preparation",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Springer\nNature",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "elsevier-general": {
+    "name": "Elsevier (ScienceDirect) 通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "综合出版",
+      "科学与工程"
+    ],
+    "aliases": [
+      "Elsevier",
+      "ScienceDirect",
+      "爱思唯尔",
+      "艾思唯尔"
+    ],
+    "description": "按半色调、组合图和线稿准备稿件，并区分示意图、数据图和图形摘要的 AI 政策。",
+    "descriptionSource": "https://www.elsevier.com/about/policies-and-standards/author/artwork-and-media-instructions",
+    "homepageUrl": "https://www.elsevier.com/",
+    "submissionUrl": "https://www.elsevier.com/about/policies-and-standards/author/artwork-and-media-instructions",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Elsevier",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "wiley-general": {
+    "name": "Wiley 通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "学术出版",
+      "图件制作"
+    ],
+    "aliases": [
+      "Wiley",
+      "威立",
+      "Wiley-VCH"
+    ],
+    "description": "Wiley 期刊图件准备指南，适合核对位图清晰度、矢量文件和上传要求。",
+    "descriptionSource": "https://authorservices.wiley.com/asset/photos/electronic_artwork_guidelines.pdf",
+    "homepageUrl": "https://authorservices.wiley.com/",
+    "submissionUrl": "https://authorservices.wiley.com/asset/photos/electronic_artwork_guidelines.pdf",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Wiley",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "acs-general": {
+    "name": "ACS（美国化学会）通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "化学",
+      "材料科学"
+    ],
+    "aliases": [
+      "ACS",
+      "美国化学会",
+      "American Chemical Society"
+    ],
+    "description": "以 JACS 和 ES&T 为例整理 ACS 栏宽与图件规格。目录与摘要图适用专门政策。",
+    "descriptionSource": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
+    "homepageUrl": "https://pubs.acs.org/",
+    "submissionUrl": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "ACS",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "ieee-transactions": {
+    "name": "IEEE Transactions / 期刊通用",
+    "category": "出版集团通用",
+    "tags": [
+      "电子工程",
+      "计算机科学",
+      "通信"
+    ],
+    "aliases": [
+      "IEEE",
+      "IEEE Transactions",
+      "电气电子工程师学会",
+      "IEEE 期刊"
+    ],
+    "description": "IEEE 期刊作者中心的图件准备参考，具体刊物模板和 AI 披露要求须另行核对。",
+    "descriptionSource": "https://journals.ieeeauthorcenter.ieee.org/create-your-ieee-journal-article/create-graphics-for-your-article/",
+    "homepageUrl": "https://journals.ieeeauthorcenter.ieee.org/",
+    "submissionUrl": "https://journals.ieeeauthorcenter.ieee.org/create-your-ieee-journal-article/create-graphics-for-your-article/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "IEEE\nTransactions",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "aps-general": {
+    "name": "APS（Physical Review 系列）通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "物理学",
+      "物理评论"
+    ],
+    "aliases": [
+      "APS",
+      "美国物理学会",
+      "Physical Review",
+      "American Physical Society"
+    ],
+    "description": "Physical Review 系列的通用排版与人工智能使用参考，各刊另有篇幅及投稿要求。",
+    "descriptionSource": "https://journals.aps.org/authors/editorial-policies",
+    "homepageUrl": "https://journals.aps.org/",
+    "submissionUrl": "https://journals.aps.org/authors/editorial-policies",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Physical\nReview",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "rsc-general": {
+    "name": "RSC（英国皇家化学会）通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "化学",
+      "化学工程"
+    ],
+    "aliases": [
+      "RSC",
+      "英国皇家化学会",
+      "Royal Society of Chemistry"
+    ],
+    "description": "以 RSC Advances 为例核对图件栏宽、分辨率及 TIFF 转换。其他分刊另查作者指南。",
+    "descriptionSource": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/rsc-advances",
+    "homepageUrl": "https://www.rsc.org/",
+    "submissionUrl": "https://www.rsc.org/publishing/journals/guidelines/authorguidelines/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "RSC",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "mdpi-general": {
+    "name": "MDPI 通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "综合出版",
+      "开放获取"
+    ],
+    "aliases": [
+      "MDPI",
+      "瑞士多学科数字出版机构"
+    ],
+    "description": "MDPI 通用版面指南。图形摘要尺寸来自分刊示例，投稿前需核对具体期刊。",
+    "descriptionSource": "https://www.mdpi.com/authors/layout",
+    "homepageUrl": "https://www.mdpi.com/",
+    "submissionUrl": "https://www.mdpi.com/authors/layout",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "MDPI",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "taylor-francis-general": {
+    "name": "Taylor & Francis 通用规范",
+    "category": "出版集团通用",
+    "tags": [
+      "学术出版",
+      "人文与科学"
+    ],
+    "aliases": [
+      "Taylor & Francis",
+      "T&F",
+      "泰勒弗朗西斯"
+    ],
+    "description": "按彩色照片、灰度照片、组合图和线稿区分电子图件的制作方法。",
+    "descriptionSource": "https://authorservices.taylorandfrancis.com/publishing-your-research/making-your-submission/submit-electronic-artwork/",
+    "homepageUrl": "https://authorservices.taylorandfrancis.com/",
+    "submissionUrl": "https://authorservices.taylorandfrancis.com/publishing-your-research/making-your-submission/submit-electronic-artwork/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Taylor &\nFrancis",
+    "imprint": "集团通用",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "science": {
+    "name": "Science",
+    "category": "综合科学",
+    "tags": [
+      "综合科学",
+      "自然科学"
+    ],
+    "aliases": [
+      "科学",
+      "科学主刊",
+      "Science 主刊",
+      "AAAS Science",
+      "AAAS"
+    ],
+    "description": "美国科学促进会的综合科学期刊。插图需经得起缩版，初投与后续制作分开核对。",
+    "descriptionSource": "https://www.science.org/content/page/instructions-preparing-initial-manuscript",
+    "homepageUrl": "https://www.science.org/journal/science",
+    "submissionUrl": "https://www.science.org/content/page/instructions-preparing-initial-manuscript",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Science",
+    "imprint": "AAAS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "cell": {
+    "name": "Cell",
+    "category": "生命科学",
+    "tags": [
+      "细胞生物学",
+      "生命科学"
+    ],
+    "aliases": [
+      "细胞",
+      "细胞主刊",
+      "Cell 主刊",
+      "Cell Press"
+    ],
+    "description": "Cell Press 主刊。正文多面板图和图形摘要的尺寸、标注与使用条件各有侧重。",
+    "descriptionSource": "https://www.cell.com/cell/authors",
+    "homepageUrl": "https://www.cell.com/cell/home",
+    "submissionUrl": "https://www.cell.com/cell/authors",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Cell",
+    "imprint": "CELL PRESS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "pnas": {
+    "name": "PNAS",
+    "category": "综合科学",
+    "tags": [
+      "综合科学",
+      "跨学科研究"
+    ],
+    "aliases": [
+      "Proceedings of the National Academy of Sciences",
+      "美国国家科学院院刊",
+      "美国科学院院刊"
+    ],
+    "description": "美国国家科学院院刊。区分无字照片、带字位图与纯线稿的制图规格。",
+    "descriptionSource": "https://www.pnas.org/author-center/submitting-your-manuscript",
+    "homepageUrl": "https://www.pnas.org/",
+    "submissionUrl": "https://www.pnas.org/author-center/submitting-your-manuscript",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "PNAS",
+    "imprint": "NAS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "lancet": {
+    "name": "The Lancet",
+    "category": "医学与临床",
+    "tags": [
+      "医学",
+      "临床研究"
+    ],
+    "aliases": [
+      "Lancet",
+      "柳叶刀",
+      "柳叶刀主刊"
+    ],
+    "description": "综合医学期刊。正文图参考 Elsevier 基线，临床资料还需核对编辑要求与患者许可。",
+    "descriptionSource": "https://www.thelancet.com/pb/assets/raw/Lancet/authors/tl-info-for-authors.pdf",
+    "homepageUrl": "https://www.thelancet.com/journals/lancet/home",
+    "submissionUrl": "https://www.thelancet.com/pb/assets/raw/Lancet/authors/tl-info-for-authors.pdf",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "The\nLancet",
+    "imprint": "ELSEVIER",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "nejm": {
+    "name": "NEJM",
+    "category": "医学与临床",
+    "tags": [
+      "临床医学",
+      "循证医学"
+    ],
+    "aliases": [
+      "New England Journal of Medicine",
+      "The New England Journal of Medicine",
+      "新英格兰医学杂志"
+    ],
+    "description": "NEJM 原著通常合计不超过 5 幅图表。数据图交付可编辑矢量文件，科研与医学影像须保留原件。",
+    "descriptionSource": "https://www.nejm.org/page/author-center/manuscript-submission",
+    "homepageUrl": "https://www.nejm.org/",
+    "submissionUrl": "https://www.nejm.org/page/author-center/manuscript-submission",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "NEJM",
+    "imprint": "MMS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "jama": {
+    "name": "JAMA",
+    "category": "医学与临床",
+    "tags": [
+      "医学",
+      "临床研究"
+    ],
+    "aliases": [
+      "美国医学会杂志",
+      "Journal of the American Medical Association"
+    ],
+    "description": "美国医学会综合医学期刊。临床影像、标注和研究方法中的 AI 使用需分别检查。",
+    "descriptionSource": "https://jamanetwork.com/journals/jama/pages/instructions-for-authors",
+    "homepageUrl": "https://jamanetwork.com/journals/jama",
+    "submissionUrl": "https://jamanetwork.com/journals/jama/pages/instructions-for-authors",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "JAMA",
+    "imprint": "AMA",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "bmj": {
+    "name": "The BMJ",
+    "category": "医学与临床",
+    "tags": [
+      "医学",
+      "临床实践",
+      "公共卫生"
+    ],
+    "aliases": [
+      "BMJ",
+      "British Medical Journal",
+      "英国医学杂志"
+    ],
+    "description": "临床医学与公共卫生期刊。按图像类别检查文件格式、清晰度及 AI 使用声明。",
+    "descriptionSource": "https://authors.bmj.com/writing-and-formatting/formatting-your-paper/",
+    "homepageUrl": "https://www.bmj.com/",
+    "submissionUrl": "https://authors.bmj.com/writing-and-formatting/formatting-your-paper/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "The BMJ",
+    "imprint": "BMJ GROUP",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "nature-communications": {
+    "name": "Nature Communications",
+    "category": "综合科学",
+    "tags": [
+      "综合科学",
+      "跨学科研究"
+    ],
+    "aliases": [
+      "Nature Commun",
+      "Nat Commun",
+      "自然通讯",
+      "自然通信",
+      "NC"
+    ],
+    "description": "跨学科研究期刊。按本刊指南复核栏宽、复合面板及终稿文件的准备方式。",
+    "descriptionSource": "https://www.nature.com/ncomms/submit/submission-guidelines",
+    "homepageUrl": "https://www.nature.com/ncomms/",
+    "submissionUrl": "https://www.nature.com/ncomms/submit/submission-guidelines",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Nature\nCommun.",
+    "imprint": "NATURE",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "nature-medicine": {
+    "name": "Nature Medicine",
+    "category": "医学与临床",
+    "tags": [
+      "医学",
+      "转化医学"
+    ],
+    "aliases": [
+      "Nat Med",
+      "自然医学",
+      "自然·医学"
+    ],
+    "description": "医学与转化研究期刊。正文图、扩展数据与普通补充材料需要分开准备。",
+    "descriptionSource": "https://www.nature.com/nm/submission-guidelines",
+    "homepageUrl": "https://www.nature.com/nm/",
+    "submissionUrl": "https://www.nature.com/nm/submission-guidelines",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Nature\nMedicine",
+    "imprint": "NATURE",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "nature-methods": {
+    "name": "Nature Methods",
+    "category": "生命科学",
+    "tags": [
+      "生命科学",
+      "实验方法"
+    ],
+    "aliases": [
+      "Nat Methods",
+      "Nat Meth",
+      "自然方法",
+      "自然方法学"
+    ],
+    "description": "关注生命科学研究方法。多面板图、测量结果和扩展数据应保留可核验来源。",
+    "descriptionSource": "https://www.nature.com/nmeth/submission-guidelines",
+    "homepageUrl": "https://www.nature.com/nmeth/",
+    "submissionUrl": "https://www.nature.com/nmeth/submission-guidelines",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Nature\nMethods",
+    "imprint": "NATURE",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "jacs": {
+    "name": "JACS",
+    "category": "材料与化学",
+    "tags": [
+      "化学",
+      "分子科学"
+    ],
+    "aliases": [
+      "Journal of the American Chemical Society",
+      "美国化学会志",
+      "美国化学学会志"
+    ],
+    "description": "美国化学会志。按本刊作者指南核对栏宽、图件清晰度及目录图要求。",
+    "descriptionSource": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
+    "homepageUrl": "https://pubs.acs.org/journal/jacsat",
+    "submissionUrl": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "JACS",
+    "imprint": "ACS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "angewandte-chemie": {
+    "name": "Angewandte Chemie Int. Ed.",
+    "category": "材料与化学",
+    "tags": [
+      "化学",
+      "分子科学"
+    ],
+    "aliases": [
+      "Angewandte Chemie",
+      "Angew",
+      "Angew Chem Int Ed",
+      "德国应用化学",
+      "德国应化"
+    ],
+    "description": "德国应用化学国际版。目录图有两种最大外框，工作预设留有排版余量。",
+    "descriptionSource": "https://onlinelibrary.wiley.com/page/journal/15213773/homepage/notice-to-authors",
+    "homepageUrl": "https://onlinelibrary.wiley.com/journal/15213773",
+    "submissionUrl": "https://onlinelibrary.wiley.com/page/journal/15213773/homepage/notice-to-authors",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Angew.\nChem.",
+    "imprint": "WILEY-VCH",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "advanced-materials": {
+    "name": "Advanced Materials",
+    "category": "材料与化学",
+    "tags": [
+      "材料科学",
+      "纳米技术"
+    ],
+    "aliases": [
+      "Adv Mater",
+      "AM",
+      "先进材料"
+    ],
+    "description": "材料科学期刊。正文图与目录图的尺寸、位图像素宽度及版权要求分别核对。",
+    "descriptionSource": "https://onlinelibrary.wiley.com/page/journal/15214095/homepage/2089_forauthors.html",
+    "homepageUrl": "https://advanced.onlinelibrary.wiley.com/journal/15214095",
+    "submissionUrl": "https://advanced.onlinelibrary.wiley.com/hub/journal/15214095/author-guidelines",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "Advanced\nMaterials",
+    "imprint": "WILEY-VCH",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "prl": {
+    "name": "Physical Review Letters (PRL)",
+    "category": "物理与地球环境",
+    "tags": [
+      "物理学",
+      "物理快报"
+    ],
+    "aliases": [
+      "PRL",
+      "Physical Review Letters",
+      "物理评论快报",
+      "APS PRL"
+    ],
+    "description": "物理评论快报。按最终版心检查线图缩放后的字高、线宽和图注。",
+    "descriptionSource": "https://journals.aps.org/prl/authors",
+    "homepageUrl": "https://journals.aps.org/prl/",
+    "submissionUrl": "https://journals.aps.org/prl/authors",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "PRL",
+    "imprint": "APS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "est": {
+    "name": "Environmental Science & Technology (ES&T)",
+    "category": "物理与地球环境",
+    "tags": [
+      "环境科学",
+      "环境化学"
+    ],
+    "aliases": [
+      "ES&T",
+      "Environmental Science & Technology",
+      "Environ Sci Technol",
+      "环境科学与技术"
+    ],
+    "description": "关注环境科学与技术。按本刊要求区分正文图与 TOC 图，核对图件来源和研究数据。",
+    "descriptionSource": "https://researcher-resources.acs.org/publish/author_guidelines?coden=esthag",
+    "homepageUrl": "https://pubs.acs.org/journal/esthag",
+    "submissionUrl": "https://researcher-resources.acs.org/publish/author_guidelines?coden=esthag",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "ES&T",
+    "imprint": "ACS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "cvpr": {
+    "name": "CVPR / ICCV",
+    "category": "人工智能与工程",
+    "tags": [
+      "计算机视觉",
+      "图像识别"
+    ],
+    "aliases": [
+      "CVPR",
+      "ICCV",
+      "计算机视觉与模式识别会议",
+      "国际计算机视觉会议"
+    ],
+    "description": "计算机视觉双栏论文的排版参考。以 CVPR 2025 为例，ICCV 和其他届次须独立查核。",
+    "descriptionSource": "https://cvpr.thecvf.com/Conferences/2025/AuthorGuidelines",
+    "homepageUrl": "https://cvpr.thecvf.com/",
+    "submissionUrl": "https://cvpr.thecvf.com/Conferences/2025/AuthorGuidelines",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "CVPR\nICCV",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "neurips": {
+    "name": "NeurIPS",
+    "category": "人工智能与工程",
+    "tags": [
+      "机器学习",
+      "神经信息处理"
+    ],
+    "aliases": [
+      "NIPS",
+      "神经信息处理系统大会",
+      "神经信息处理系统会议"
+    ],
+    "description": "机器学习与神经信息处理会议。图件按单栏版心准备，另核当届方法和披露要求。",
+    "descriptionSource": "https://neurips.cc/Conferences/2025/CallForPapers",
+    "homepageUrl": "https://neurips.cc/",
+    "submissionUrl": "https://neurips.cc/Conferences/2025/CallForPapers",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "NeurIPS",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "icml": {
+    "name": "ICML",
+    "category": "人工智能与工程",
+    "tags": [
+      "机器学习",
+      "统计学习"
+    ],
+    "aliases": [
+      "国际机器学习会议",
+      "International Conference on Machine Learning"
+    ],
+    "description": "机器学习会议的双栏论文排版参考。图注置下，图内标明坐标和图例。",
+    "descriptionSource": "https://icml.cc/Conferences/2025/AuthorInstructions",
+    "homepageUrl": "https://icml.cc/",
+    "submissionUrl": "https://icml.cc/Conferences/2025/AuthorInstructions",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "ICML",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "iclr": {
+    "name": "ICLR",
+    "category": "人工智能与工程",
+    "tags": [
+      "表征学习",
+      "深度学习"
+    ],
+    "aliases": [
+      "国际学习表征会议",
+      "国际表征学习会议",
+      "International Conference on Learning Representations"
+    ],
+    "description": "表征学习与深度学习会议。按届次查阅论文模板和大语言模型使用政策。",
+    "descriptionSource": "https://iclr.cc/Conferences/2025/AuthorGuide",
+    "homepageUrl": "https://iclr.cc/",
+    "submissionUrl": "https://iclr.cc/Conferences/2025/AuthorGuide",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "ICLR",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "acl": {
+    "name": "ACL / EMNLP (ARR)",
+    "category": "人工智能与工程",
+    "tags": [
+      "自然语言处理",
+      "计算语言学"
+    ],
+    "aliases": [
+      "ACL",
+      "EMNLP",
+      "ARR",
+      "ACL Rolling Review",
+      "计算语言学协会"
+    ],
+    "description": "自然语言处理论文排版与滚动评审参考。核对 A4 双栏模板与目标会议要求。",
+    "descriptionSource": "https://acl-org.github.io/ACLPUB/formatting.html",
+    "homepageUrl": "https://aclrollingreview.org/",
+    "submissionUrl": "https://acl-org.github.io/ACLPUB/formatting.html",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "ACL\nEMNLP",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "aaai": {
+    "name": "AAAI",
+    "category": "人工智能与工程",
+    "tags": [
+      "人工智能",
+      "推理与规划"
+    ],
+    "aliases": [
+      "AAAI Conference on Artificial Intelligence",
+      "美国人工智能协会",
+      "人工智能促进协会"
+    ],
+    "description": "人工智能会议论文的图件参考，重点检查双栏缩放、字体嵌入与清晰度。",
+    "descriptionSource": "https://aaai.org/conference/aaai/aaai-25/",
+    "homepageUrl": "https://aaai.org/",
+    "submissionUrl": "https://aaai.org/conference/aaai/aaai-25/submission-instructions/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "AAAI",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "acm-chi": {
+    "name": "ACM CHI / SIGCONF",
+    "category": "人工智能与工程",
+    "tags": [
+      "人机交互",
+      "计算机科学"
+    ],
+    "aliases": [
+      "ACM",
+      "CHI",
+      "SIGCONF",
+      "人机交互大会"
+    ],
+    "description": "ACM CHI 论文投稿与 SIGCONF 排版参考。送审时核对单栏模板，定稿时检查双栏中的图表位置。",
+    "descriptionSource": "https://chi2026.acm.org/chi-publication-formats/",
+    "homepageUrl": "https://sigchi.org/",
+    "submissionUrl": "https://chi2026.acm.org/authors/papers/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "ACM CHI",
+    "imprint": "顶会",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "此条目不对应单一期刊封面，采用名称排印。"
+    }
+  },
+  "chinese-science-bulletin": {
+    "name": "科学通报",
+    "category": "综合科学",
+    "tags": [
+      "综合科学",
+      "自然科学"
+    ],
+    "aliases": [
+      "Chinese Science Bulletin",
+      "CSB",
+      "Kexue Tongbao"
+    ],
+    "description": "中文自然科学综合期刊。投稿指南对图内中西文字体、版宽和独立图件有专门说明。",
+    "descriptionSource": "https://files.sciengine.com/gridfs/1913125004271157248/2025-%E7%A7%91%E5%AD%A6%E9%80%9A%E6%8A%A5-%E6%8A%95%E7%A8%BF%E6%8C%87%E5%8D%97.pdf",
+    "homepageUrl": "https://www.sciengine.com/CSB",
+    "submissionUrl": "https://www.sciengine.com/CSB/guideForAuthors",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "科学通报",
+    "imprint": "CSB",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "scientia-sinica": {
+    "name": "中国科学（系列）",
+    "category": "综合科学",
+    "tags": [
+      "自然科学",
+      "跨学科研究"
+    ],
+    "aliases": [
+      "中国科学",
+      "Scientia Sinica",
+      "中国科学系列"
+    ],
+    "description": "中国科学系列中文期刊的工作参考，版心与投稿要求以所选分刊为准。",
+    "descriptionSource": "https://www.sciengine.com/",
+    "homepageUrl": "https://www.sciengine.com/",
+    "submissionUrl": "https://www.sciengine.com/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "中国科学",
+    "imprint": "系列刊",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "chinese-journal-of-computers": {
+    "name": "计算机学报",
+    "category": "人工智能与工程",
+    "tags": [
+      "计算机科学",
+      "算法"
+    ],
+    "aliases": [
+      "CJC",
+      "Chinese Journal of Computers"
+    ],
+    "description": "编辑部模板要求黑白矢量图，图例及坐标说明用中文或量符号，各子图附说明。",
+    "descriptionSource": "http://cjc.ict.ac.cn/wltg/new/submit/CJC-Templet_Word2003.doc",
+    "homepageUrl": "http://cjc.ict.ac.cn/",
+    "submissionUrl": "http://cjc.ict.ac.cn/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "计算机\n学报",
+    "imprint": "CJC",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "journal-of-software": {
+    "name": "软件学报",
+    "category": "人工智能与工程",
+    "tags": [
+      "软件工程",
+      "计算机科学"
+    ],
+    "aliases": [
+      "JOS",
+      "Journal of Software"
+    ],
+    "description": "软件与计算机科学期刊。投稿指南要求插图清晰，附图序、图题和图注。",
+    "descriptionSource": "https://www.jos.org.cn/jos/site/menu/20210909102616001?id=20210909102616001",
+    "homepageUrl": "https://www.jos.org.cn/",
+    "submissionUrl": "https://www.jos.org.cn/jos/site/menu/20210909102616001?id=20210909102616001",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "软件学报",
+    "imprint": "JOS",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "national-medical-journal-of-china": {
+    "name": "中华医学杂志（中华医学会系列）",
+    "category": "医学与临床",
+    "tags": [
+      "临床医学",
+      "病理学"
+    ],
+    "aliases": [
+      "中华医学杂志",
+      "中华医学会",
+      "中华医学会系列",
+      "National Medical Journal of China",
+      "NMJC"
+    ],
+    "description": "中华医学杂志与同系列期刊的医学图件参考。先核对图像原始性和 AI 披露，再按目标刊复核图表格式。",
+    "descriptionSource": "https://cs.medjournals.cn/cn/zhzlzz/notice/181449",
+    "homepageUrl": "https://www.nmjc.net.cn/",
+    "submissionUrl": "https://www.nmjc.net.cn/Author/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "中华医学\n杂志",
+    "imprint": "CMA",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "economic-research-journal": {
+    "name": "经济研究",
+    "category": "经济与管理",
+    "tags": [
+      "经济学",
+      "计量经济学"
+    ],
+    "aliases": [
+      "Economic Research Journal",
+      "ERJ",
+      "经研"
+    ],
+    "description": "经济学研究图表的工作参考，侧重三线表、题注位置和黑白印刷可辨性。",
+    "descriptionSource": "https://erj.ajcass.com/",
+    "homepageUrl": "https://erj.ajcass.com/",
+    "submissionUrl": "https://erj.ajcass.com/",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "经济研究",
+    "imprint": "ERJ",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
+    }
+  },
+  "management-world": {
+    "name": "管理世界",
+    "category": "经济与管理",
+    "tags": [
+      "管理学",
+      "经济学"
+    ],
+    "aliases": [
+      "Management World",
+      "Journal of Management World",
+      "管世"
+    ],
+    "description": "管理学与经济学期刊。投稿格式要求正文匿名，图形用黑白，采用书宋字体。",
+    "descriptionSource": "http://www.mwm.net.cn/Web/Format",
+    "homepageUrl": "http://www.mwm.net.cn/",
+    "submissionUrl": "http://www.mwm.net.cn/Web/Format",
+    "checkedOn": "2026-12-14",
+    "coverTitle": "管理世界",
+    "imprint": "管理学",
+    "cover": {
+      "kind": "placeholder",
+      "gap": "未取得可用于书架展示的授权封面，采用刊名排印。"
     }
   }
 }

@@ -2,18 +2,19 @@ import test from 'node:test'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {
-  JOURNAL_ARCHIVES, JOURNAL_VERSION, JOURNALS, JOURNAL_SOURCES, admitJournal, defaultJournalSelection,
+  JOURNAL_ARCHIVES, JOURNAL_VERSION as currentVersion, JOURNALS as current, admitJournal, defaultJournalSelection,
   journalSnapshot, journalPrompt, compactJournalPrompt, activeJournalRules, journalPolicyIssues, resolveJournalSpecs, journalWidthStatus,
   type JournalSelection
 } from '../../../packages/api/src/journal-rules.js'
+import { JOURNALS, JOURNAL_SOURCES, JOURNAL_VERSION } from '../../../packages/api/src/journal-catalog-v12.js'
 import { JOURNAL_NAMES, journalSelectionSummary } from '../../../packages/api/src/journal-constants.js'
 
 const profile = (id: string, extra: Partial<JournalSelection> = {}) =>
-  journalSnapshot({...defaultJournalSelection(id), ...extra})!
+  journalSnapshot({...defaultJournalSelection(id), version:JOURNAL_VERSION, ...extra})!
 
 test('v12 retains all source records, original verification dates and immutable historical definitions', () => {
   assert.equal(JOURNAL_VERSION, '2026-12-14.v12')
-  assert.deepEqual(Object.values(JOURNAL_ARCHIVES).map(a => a.policySchemaVersion), [1,2,3,3,3,3,3,3,3,3,3,3])
+  assert.deepEqual(Object.values(JOURNAL_ARCHIVES).slice(0,12).map(a => a.policySchemaVersion), [1,2,3,3,3,3,3,3,3,3,3,3])
   const previous = JOURNAL_ARCHIVES['2026-10-19.v11']
   assert.deepEqual(JOURNAL_SOURCES, previous.sources)
   assert.deepEqual(JOURNALS.map(j => j.id), previous.journals.map(j => j.id))
@@ -36,7 +37,7 @@ test('v12 retains all source records, original verification dates and immutable 
 })
 
 test('lightweight selection, specs and palette entrypoints never import the catalogue', () => {
-  assert.deepEqual(JOURNAL_NAMES,Object.fromEntries(JOURNALS.map(j => [j.id,j.name])))
+  assert.deepEqual(JOURNAL_NAMES,Object.fromEntries(current.map(j => [j.id,j.name])))
   const out = execFileSync(process.execPath,['--input-type=module','-e',`
     import {registerHooks} from 'node:module'
     registerHooks({load(url,context,next) {
@@ -48,7 +49,7 @@ test('lightweight selection, specs and palette entrypoints never import the cata
     const {PUBLICATION_PALETTE_IDS} = await import('@paperbanana/api/publication-palettes')
     console.log([JOURNAL_VERSION,JOURNAL_NAMES.nature,resolveJournalSpecs(null).rules.length,PUBLICATION_PALETTE_IDS.length].join(','))
   `], {cwd:new URL('../../../packages/api/',import.meta.url),encoding:'utf8'})
-  assert.equal(out.trim(),JOURNAL_VERSION+',Nature,0,10')
+  assert.equal(out.trim(),currentVersion+',Nature,0,10')
 })
 
 test('production references fill missing visual dimensions without changing admission, formats or frozen prompts', () => {

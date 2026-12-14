@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, FileDown, LoaderCircle } from 'lucide-react';
 import { exportFigureRequest } from '@paperbanana/api/figure-export';
-import { JOURNAL_STAGES } from '@paperbanana/api/journal-constants';
+import { journalStageLabels } from '@paperbanana/api/journal-constants';
 import { journalName } from '../lib/journalNames.js';
 import { validWidth } from '../lib/publicationWidths.js';
 import { rasterFormat, recommendedDpi, recommendedFormat } from '../lib/publicationOptions.js';
@@ -102,7 +102,7 @@ export default function PublicationExportDialog({
     <div className="tw-export-head">
       {onBack && <button type="button" disabled={busy} onClick={() => onBack(validWidth(width) ? { widthMm: Number(width) } : {})}>
         <ArrowLeft size={15}/>返回预检</button>}
-      {journalSelection && <strong>{journalName(journalSelection.journalId)} · {JOURNAL_STAGES[journalSelection.stage]}</strong>}
+      {journalSelection && <strong>{journalName(journalSelection.journalId)} · {journalStageLabels(journalSelection.journalId).stages[journalSelection.stage]}</strong>}
       <InfoTip label="出版级导出说明">{subject && `${subject}。`}高度按原图比例推导。PDF 嵌入字体，TIFF 固定白底，EPS 透明度按白底处理。{journalSelection && 'PNG、TIFF 和 SVG 附当前投稿阶段的期刊检查报告。'}</InfoTip>
     </div>
     <div className="tw-format-grid" role="group" aria-label="导出格式">
@@ -110,7 +110,7 @@ export default function PublicationExportDialog({
         <strong>{item.label}{recommended === item.id && <small>推荐</small>}</strong><small>{item.note}</small>
       </button>)}
     </div>
-    {specs && <JournalSpecs specs={specs} sourceStages={options.specs.sourceStages} stage={journalSelection?.stage} checkMode={checkMode} compact/>}
+    {specs && <JournalSpecs specs={specs} rules={options.specs.rules} sourceStages={options.specs.sourceStages} stage={journalSelection?.stage} checkMode={checkMode} compact/>}
     {!!unsupported && <p className="tw-export-caution">{label} 不在本次期刊规格列出的格式中。</p>}
     <div className="tw-figure-options">
       <PublicationWidthField value={width} onChange={next => pick(next, setWidth)} specs={specs} disabled={busy}/>

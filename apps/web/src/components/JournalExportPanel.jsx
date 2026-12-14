@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { JOURNAL_STAGES, JOURNAL_PURPOSES } from '@paperbanana/api/journal-constants';
+import { journalStageLabels, JOURNAL_PURPOSES } from '@paperbanana/api/journal-constants';
 import { journalFigureExportRequest } from '../../../../packages/api/src/jobs.js';
 import AccessibleDialog from './AccessibleDialog.jsx';
 import InfoTip from './InfoTip.jsx';
@@ -47,7 +47,7 @@ export default function JournalExportPanel({ jobId, snapshot, candidateId, apiBa
         <button type="button" aria-label="关闭期刊图件检查与导出" className="journal-close" onClick={close}><X size={18}/></button>
       </header>
       <div className="journal-export-body">
-        <p><strong>{snapshot.name}</strong> · {JOURNAL_STAGES[snapshot.selection.stage]} · {JOURNAL_PURPOSES[snapshot.selection.purpose]} · {snapshot.version}
+        <p><strong>{snapshot.name}</strong> · {journalStageLabels(snapshot.id).stages[snapshot.selection.stage]} · {JOURNAL_PURPOSES[snapshot.selection.purpose]} · {snapshot.version}
           <InfoTip label="检查依据">沿用任务保存的文件与规则。科学真实性、字体和 AI 披露仍需人工核对。{!svg && !originalOnly && '白底 TIFF 保留原像素。'}</InfoTip>
         </p>
         <div className="journal-export-actions">
@@ -72,5 +72,5 @@ export default function JournalExportPanel({ jobId, snapshot, candidateId, apiBa
 export function JournalTaskSummary({ job }) {
   const snapshot = job?.journalProfile;
   if (!snapshot) return null;
-  return <p className="journal-task-summary"><strong>{snapshot.name}</strong> · {JOURNAL_STAGES[snapshot.selection.stage]} · {JOURNAL_PURPOSES[snapshot.selection.purpose]} · {snapshot.version}</p>;
+  return <p className="journal-task-summary"><strong>{snapshot.name}</strong> · {journalStageLabels(snapshot.id).stages[snapshot.selection.stage]} · {JOURNAL_PURPOSES[snapshot.selection.purpose]} · {snapshot.version}</p>;
 }

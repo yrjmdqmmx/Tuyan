@@ -15,9 +15,9 @@ export default defineConfig({
       const onlyAliases = new URLSearchParams(query).has('aliases');
       const books = JSON.parse(code);
       for (const [key, book] of Object.entries(books)) {
-        const { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl, cover } = book;
+        const { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl, cover, coverTitle, imprint } = book;
         books[key] = onlyAliases ? { aliases } : { category, tags, aliases, description, descriptionSource, homepageUrl, submissionUrl,
-          ...(cover?.src && { cover: { src: cover.src, width: cover.width, height: cover.height } }) };
+          ...(cover?.src ? { cover: { src: cover.src, width: cover.width, height: cover.height } } : { coverTitle, imprint }) };
       }
       return { code: JSON.stringify(books), map: null };
     },

@@ -2,7 +2,7 @@ import { normalize } from '../lib/normalizeSearch.js';
 import { PATHS, isFormalTask, taskHasContent } from './workspaceState.js';
 
 /**
- * @typedef {{ page?: string, view?: string, tool?: string, path?: string, panel?: string, section?: string, composer?: string }} SearchTarget
+ * @typedef {{ page?: string, view?: string, tool?: string, path?: string, panel?: string, section?: string, journalId?: string, composer?: string }} SearchTarget
  * @typedef {{ id: string, name: string, group: string, description: string, aliases: string[], keywords: string[], admin?: boolean, target: SearchTarget }} SearchEntry
  */
 

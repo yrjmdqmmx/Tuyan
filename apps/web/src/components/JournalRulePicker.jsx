@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink } from 'lucide-react';
 import { getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
-import { JOURNAL_VERSION, JOURNAL_STAGES, JOURNAL_PURPOSES, JOURNAL_CONTENT, JOURNAL_LEVELS } from '@paperbanana/api/journal-constants';
+import { JOURNAL_VERSION, journalStageLabels, JOURNAL_PURPOSES, JOURNAL_CONTENT, JOURNAL_LEVELS } from '@paperbanana/api/journal-constants';
 import { defaultJournalSelection, journalSnapshot, journalPreflight, journalPolicyIssues, journalFigureContent, journalSelectionForFigure } from '@paperbanana/api/journal-rules';
 import { resolveJournalSpecs } from '@paperbanana/api/journal-specs';
 import { validWidth, widthLabel, widthOptions, WIDTH_ERROR } from '../lib/publicationWidths.js';
@@ -17,7 +17,8 @@ import './journal-entry.css';
 import './journal-rules.css';
 
 const sourceTypes = { schematic: '示意图', data: '数据图', primary: '原始科研图像', illustration: '艺术插图' };
-const core = new Set(['stage','format','width','height','dpi','dimensions','color','font','stroke','labels','layout','panels','ai']);
+const core = new Set(['stage','format','width','height','dpi','dimensions','pixelDimensions','color','font','stroke','labels','layout','panels','vector','ai']);
+const linkable = source => source && !['unverified-404','unverified-connection'].includes(source.verification);
 
 function manualContent(selection, contentType) {
   const { contentSource, figureTypeId, ...rest } = selection;
@@ -30,7 +31,7 @@ function RuleList({ rules, sources }) {
     <span className={`journal-level ${rule.requirement}`}>{JOURNAL_LEVELS[rule.requirement]}</span>
     <span>{rule.text}{rule.sourceIds.map(id => {
       const src = sources.find(s => s.id === id);
-      return src && <a className="journal-rule-source" key={id} href={src.url} target="_blank" rel="noreferrer" title={src.title}
+      return linkable(src) && <a className="journal-rule-source" key={id} href={src.url} target="_blank" rel="noreferrer" title={src.title}
         aria-label={`官方来源 · ${src.title}`}><ExternalLink size={13}/></a>;
     })}</span>
   </li>)}</ul>;
@@ -50,7 +51,7 @@ function ScopeSelect({ label, entries, value, onChange }) {
   </MenuSelect></ControlField>;
 }
 
-function Reader({ value, inherited, figureTypeId, refineContext, outputFormat = 'png', onChange, onClose, returnFocusRef, backdropClassName = '' }) {
+function Reader({ value, initialJournalId, inherited, figureTypeId, refineContext, outputFormat = 'png', onChange, onClose, returnFocusRef, backdropClassName = '' }) {
   const shelf = useRef(null), title = useId(), warning = useId();
   const [draft, setDraft] = useState(value || null);
   const [shelfSelection] = useState(value);
@@ -84,19 +85,23 @@ function Reader({ value, inherited, figureTypeId, refineContext, outputFormat = 
     // Keep editing controls mounted while the numeric input is empty.
     snapshot = journalSnapshot(invalidWidth ? { ...draft, widthMm: 85 } : draft);
   } catch (e) { error = e.message; }
-  const { effective, sourceStages, stageRules, productionTarget } = resolveJournalSpecs(snapshot, outputFormat || undefined);
+  const { effective, sourceStages, stageRules, productionTarget, rules } = resolveJournalSpecs(snapshot, outputFormat || undefined);
   const missing = refineContext && !declared;
   const operation = refineContext && outputFormat === 'png' ? 'generative-refine' : 'generate';
   const issues = outputFormat ? journalPreflight(snapshot, outputFormat, operation) : journalPolicyIssues(snapshot);
   const notices = distinctNotices(issues);
   const blocked = notices.filter(i => i.blocking);
   const primary = rule => core.has(rule.field) && !['conflict','pending','unspecified','manual'].includes(rule.requirement);
-  const visibleRules = stageRules.filter(rule => !issues.some(i => i.code === `policy-${rule.id}`));
+  const visibleRules = stageRules.filter(rule => rule.text !== snapshot.summary && !issues.some(i => i.code === `policy-${rule.id}`));
+  const coreRules = visibleRules.filter(primary);
+  const general = snapshot?.kind && snapshot.kind !== 'journal';
+  const stageLabels = journalStageLabels(draft?.journalId);
+  const showScope = general || snapshot?.status === 'pending';
   const disable = !snapshot || invalidWidth || missing || issues.some(i => i.blocking);
   const inheritedLabel = inherited === undefined || !value || value.journalId !== draft?.journalId ? '' : inherited ? '继承自项目' : '本任务自定义';
   return createPortal(<AccessibleDialog open onClose={back} returnFocusRef={returnFocusRef} labelledBy={title}
     className="journal-dialog journal-bookshelf-dialog" backdropClassName={`journal-backdrop ${backdropClassName}`}>
-    <JournalBookshelf ref={shelf} value={shelfSelection} onBrowse={browse} onDismiss={close} onNone={() => { onChange(null); onClose(); }}
+    <JournalBookshelf ref={shelf} value={shelfSelection} initialJournalId={initialJournalId} onBrowse={browse} onDismiss={close} onNone={() => { onChange(null); onClose(); }}
       header={<div><h2 id={title}>期刊规则</h2>{error && <p className="journal-version-alert" role="alert">{error}</p>}</div>}
       footer={<>
         {disable && <div id={warning} className="journal-blockers">
@@ -108,10 +113,10 @@ function Reader({ value, inherited, figureTypeId, refineContext, outputFormat = 
         <div className="journal-confirm-row">
           {snapshot && <div className="journal-verification">
             <span>规则版本 {snapshot.version} · 核验 {snapshot.verifiedOn}</span>
-            <InfoTip label="期刊核验范围">仅列出已核验的规则。科研真实性、AI 使用与披露仍需人工核对，期刊选择不保证投稿合规或录用。</InfoTip>
+            <InfoTip label="期刊核验范围">核验日期记录本次查阅时间。请区分官方要求、建议与待核实的工作预设，另行核对科研真实性、AI 使用与披露。</InfoTip>
           </div>}
           <button type="button" className="journal-confirm" disabled={!!disable} aria-describedby={disable ? warning : undefined}
-            onClick={() => { if (!disable) { onChange(snapshot.selection); close(); } }}>选择此期刊</button>
+            onClick={() => { if (!disable) { onChange(snapshot.selection); close(); } }}>{general ? '采用此规范' : '选择此期刊'}</button>
         </div>
       </>}>
       <div className="journal-reader-title"><h3>图件规格</h3>{inheritedLabel && <span>{inheritedLabel}</span>}</div>
@@ -120,13 +125,14 @@ function Reader({ value, inherited, figureTypeId, refineContext, outputFormat = 
         <button type="button" onClick={() => field('version')(JOURNAL_VERSION)}>采用当前规则 {JOURNAL_VERSION}</button>
       </div>}
       {snapshot && <>
+        {showScope && <p className="journal-scope-summary">{snapshot.summary}</p>}
         {refineContext && <fieldset className="journal-original">
           <legend>精修原图性质</legend>
           <div>{Object.entries(sourceTypes).map(([id, name]) => <button type="button" key={id}
             aria-pressed={declared === id} onClick={() => chooseContent(id)}>{name}</button>)}</div>
         </fieldset>}
         <div className="journal-scope">
-          <ScopeSelect label="投稿阶段" entries={JOURNAL_STAGES} value={draft.stage} onChange={field('stage')}/>
+          <ScopeSelect label={stageLabels.label} entries={stageLabels.stages} value={draft.stage} onChange={field('stage')}/>
           <ScopeSelect label="图件用途" entries={JOURNAL_PURPOSES} value={draft.purpose} onChange={field('purpose')}/>
           {stageRules.concat(productionTarget).some(r => r.field === 'dpi' && r.value?.byKind) &&
             <ScopeSelect label="图像构成" entries={{ color: '彩色', grayscale: '灰度', lineart: '纯线稿' }} value={draft.rasterKind} onChange={field('rasterKind')}/>}
@@ -135,12 +141,12 @@ function Reader({ value, inherited, figureTypeId, refineContext, outputFormat = 
           <ControlField label={<>版面宽度（mm）</>}><input type="number" min="10" max="1000" step="any" value={draft.widthMm}
             aria-invalid={invalidWidth || undefined} onChange={e => field('widthMm')(e.target.value)}/></ControlField>
           <div role="group" aria-label="版面宽度预设">
-            <span>{!effective.widthPresets.length ? '通用预设' : sourceStages.width === 'production' && draft.stage !== 'production' ? '终稿参考' : '期刊预设'}</span>
+            <span>{!effective.widthPresets.length ? '通用预设' : sourceStages.width === 'production' && draft.stage !== 'production' ? '终稿参考' : general ? '版面预设' : '期刊预设'}</span>
             {widthOptions(effective).map(p => <button type="button" key={p.widthMm} aria-pressed={Number(draft.widthMm) === p.widthMm}
               onClick={() => field('widthMm')(p.widthMm)}>{widthLabel(p)}</button>)}
           </div>
         </div>
-        <JournalSpecs compact specs={effective} sourceStages={sourceStages} stage={draft.stage}/>
+        <JournalSpecs compact specs={effective} sourceStages={sourceStages} stage={draft.stage} rules={rules}/>
         {!refineContext && (automatic ? <details className="journal-content-basis">
           <summary>{draft.contentSource === 'figure-type' ? `沿用信息图类别：${figure.label}` : `图像性质 · ${JOURNAL_CONTENT[draft.contentType]}`}</summary>
           <ScopeSelect label="图像性质" entries={{ 'figure-type': `沿用信息图类别（${figure.label}）`, ...JOURNAL_CONTENT }}
@@ -148,20 +154,19 @@ function Reader({ value, inherited, figureTypeId, refineContext, outputFormat = 
         </details> : <div className="journal-content-basis">
           <ScopeSelect label="图像性质" entries={JOURNAL_CONTENT} value={draft.contentType} onChange={chooseContent}/>
         </div>)}
-        <h4>核心要求</h4>
-        <RuleList rules={visibleRules.filter(primary)} sources={snapshot.sources}/>
+        {coreRules.length > 0 && <><h4>核心要求</h4><RuleList rules={coreRules} sources={snapshot.sources}/></>}
         {notices.filter(i => !i.blocking && !['pending','conflict'].includes(i.kind)).map(i =>
           <p key={i.code} role="status" className="journal-notice">{i.text}</p>)}
         {productionTarget.length > 0 && <details className="journal-production"><summary>终稿排版参考</summary>
           <RuleList rules={productionTarget} sources={snapshot.sources}/>
         </details>}
         <details className="journal-evidence"><summary>详细要求与官方来源</summary>
-          <p>{snapshot.summary}</p>
+          {!showScope && <p>{snapshot.summary}</p>}
           {notices.filter(i => !i.blocking && ['pending','conflict'].includes(i.kind)).map(i =>
             <p key={i.code} role="status" className="journal-notice">{i.text}</p>)}
           <RuleList rules={visibleRules.filter(r => !primary(r))} sources={snapshot.sources}/>
           {snapshot.inheritance.map(item => <p key={item.sourceId}>继承关系 · {item.scope} · {item.status === 'verified' ? '已核实' : item.status === 'conflict' ? '来源冲突' : '待确认'}</p>)}
-          {snapshot.sources.map(src => <p key={src.id}><a href={src.url} target="_blank" rel="noreferrer">{src.title} <ExternalLink size={12}/></a><br/>
+          {snapshot.sources.map(src => <p key={src.id}>{linkable(src) ? <a href={src.url} target="_blank" rel="noreferrer">{src.title} <ExternalLink size={12}/></a> : src.title}<br/>
             <small>{src.scope}{src.publishedOn ? ` · 发布 ${src.publishedOn}` : ''}{src.updatedOn ? ` · 来源更新 ${src.updatedOn}` : ''} · 核验 {src.verifiedOn}{src.note ? ` · ${src.note}` : src.verification?.includes('403') ? ' · 页面直连 403' : ''}</small></p>)}
         </details>
       </>}

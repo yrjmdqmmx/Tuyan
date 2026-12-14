@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Download, FileOutput, LoaderCircle, RefreshCw, Wand2 } from 'lucide-react';
 import { preflightFigureRequest } from '@paperbanana/api/figure-preflight';
 import { JOURNALS, defaultJournalSelection } from '@paperbanana/api/journal-rules';
-import { JOURNAL_STAGES, JOURNAL_PURPOSES } from '@paperbanana/api/journal-constants';
+import { journalStageLabels, JOURNAL_PURPOSES } from '@paperbanana/api/journal-constants';
 import { journalName } from '../lib/journalNames.js';
 import { paletteById } from '../lib/journalPalettes.js';
 import { validWidth } from '../lib/publicationWidths.js';
@@ -234,7 +234,8 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
 
   const journal = journalName(journalId) || '通用出版规范';
   const resolved = report?.resolvedSpecs;
-  const header = [journal, selection && JOURNAL_STAGES[selection.stage], selection && JOURNAL_PURPOSES[selection.purpose],
+  const stageLabels = journalStageLabels(journalId);
+  const header = [journal, selection && stageLabels.stages[selection.stage], selection && JOURNAL_PURPOSES[selection.purpose],
     `${round(report?.widthMm ?? widthMm)} mm`].filter(Boolean).join(' · ');
   return <WorkspaceDialog title="投稿预检" className="tw-figure-dialog tw-preflight-dialog" onClose={close}>
     <div className="tw-preflight-scope">
@@ -250,7 +251,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
     </div>}
     <div className="tw-figure-options tw-preflight-options">
       {selection && <>
-        <ScopeControl label="投稿阶段" value={selection.stage} options={JOURNAL_STAGES} onChange={stage => { invalidate(); setSelection({ ...selection, stage }); }}/>
+        <ScopeControl label={stageLabels.label} value={selection.stage} options={stageLabels.stages} onChange={stage => { invalidate(); setSelection({ ...selection, stage }); }}/>
         <ScopeControl label="图件用途" value={selection.purpose} options={JOURNAL_PURPOSES} onChange={purpose => { invalidate(); setSelection({ ...selection, purpose }); }}/>
       </>}
       <PublicationWidthField key={journalId} value={width} onChange={value => { invalidate(); setWidth(value); }} specs={specs?.effective}/>
@@ -271,7 +272,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
         {before != null && <p role="status">已应用修复，可撤销 · 未满足 {before} → {countUnmet(report)}</p>}
         <strong>{verdict(report)}</strong>
       </div>
-      {resolved && <JournalSpecs specs={resolved} sourceStages={resolved.sourceStages} stage={selection?.stage} checkMode={checkMode}/>}
+      {resolved && <JournalSpecs specs={resolved} rules={specs?.rules} sourceStages={resolved.sourceStages} stage={selection?.stage} checkMode={checkMode}/>}
       <dl className="tw-preflight-metrics" aria-label="关键指标">
         <Metric label="排版尺寸" value={`${round(report.widthMm)} × ${round(report.heightMm)} mm`} />
         <Metric label="字号" value={fontRange(report.typography)} warn={report.typography.smallTextCount > 0} note={report.typography.smallTextCount > 0 ? `${report.typography.smallTextCount} 处 < ${report.typography.minRequiredPt} pt` : ''} />

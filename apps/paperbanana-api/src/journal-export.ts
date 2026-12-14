@@ -116,7 +116,7 @@ async function journalFileReport(bytes:Buffer, snapshot:JournalSnapshot, facts:a
   const add=(rule:any,status:Check['status'],text=rule.text)=>checks.push({id:rule.id,field:rule.field,status,text,requirement:rule.requirement,sourceIds:rule.sourceIds||[]});
   for(const rule of rules) {
     const {field,value:v}=rule;
-    if(field==='fileSize'&&(v?.boundaryMB||v?.boundaryKB)){
+    if(field==='fileSize'&&rule.requirement!=='manual'&&(v?.boundaryMB||v?.boundaryKB)){
       const lower=v.boundaryMB?v.boundaryMB*1e6:v.boundaryKB!*1000,upper=v.boundaryMB?v.boundaryMB*1024*1024:v.boundaryKB!*1024;
       add(rule,bytes.length<lower?'checked':bytes.length>upper?'unmet':'pending',`${rule.text} 实际 ${bytes.length} bytes${bytes.length<lower?'，低于两种单位解释下的上限':bytes.length>upper?'，超过两种单位解释下的上限':'，处在有争议边界区间，待人工确认'}。`);continue;
     }
@@ -141,7 +141,9 @@ async function journalFileReport(bytes:Buffer, snapshot:JournalSnapshot, facts:a
       if(achromatic===undefined){add(rule,'uncheckable',`${rule.text} 当前检查器无法解码此 ${facts.format.toUpperCase()} 文件的实际像素；未根据来源图或容器信息推定黑白通过。`);continue;}
       met=met&&achromatic;
     }
-    if(field==='pixelDimensions'&&facts.format!=='svg')met=facts.width===v.width&&facts.height===v.height;
+    if(field==='pixelDimensions'&&facts.format!=='svg')met=v.minimum
+      ? facts.width>=v.width&&facts.height>=v.height
+      : facts.width===v.width&&facts.height===v.height;
     if(field==='dimensions'&&heightMm)met=v.pairs.some(([w,h]:number[],i:number)=>Math.abs(widthMm-w)<0.05&&Math.abs(heightMm-h)<0.1&&(facts.format==='svg'||facts.width>=v.pixelWidths[i]));
     add(rule,met===undefined?'uncheckable':met?'checked':'unmet',`${rule.text}${met!==undefined?` 检查${met?'符合':'未满足'}${rule.field==='dpi'?`（${effectiveDpi?.toFixed(1)} ppi，仅像素密度）`:''}。`:''}`);
   }

@@ -10,6 +10,8 @@ export { RESOURCE_ENTRIES };
 /** @typedef {import('./workspaceSearchBase.js').SearchEntry} SearchEntry */
 const journalAliases = new Map(Object.entries(JOURNAL_NAMES).map(([id, name]) => [id, [name, ...(books[id]?.aliases || [])]]));
 const journalTerms = [...journalAliases.values()].flat();
+const exactJournal = new Map();
+for (const [id, aliases] of journalAliases) for (const alias of aliases) exactJournal.set(normalize(alias), id);
 
 export function indexSearchTasks(tasks) {
   return indexTasks(tasks, task => {
@@ -47,7 +49,7 @@ const terms = query => String(query).normalize('NFKC').trim().split(/\s+/).map(n
 const indexes = SEARCH_ENTRIES.map(entry => ({entry, name:normalize(entry.name), aliases:entry.aliases.map(normalize), text:normalize([entry.name,entry.description,...entry.aliases,...entry.keywords].join(' '))}));
 
 export function searchDestinations(query, {isAdmin = false, plus = isAdmin, models = true, settings = true, account = true, pages = true, svg = true, composer = true, optimize = true} = {}) {
-  const words = terms(query), exact = normalize(query);
+  const words = terms(query), exact = normalize(query), journalId = exactJournal.get(exact);
   return indexes.filter(({entry,text}) => (!entry.admin || isAdmin)
     && (entry.target.page === 'plus' ? isAdmin && plus : true)
     && (entry.target.page === 'models' || entry.target.panel === 'models' ? models : true)
@@ -57,9 +59,10 @@ export function searchDestinations(query, {isAdmin = false, plus = isAdmin, mode
     && (entry.target.composer ? composer : true)
     && (entry.target.composer === 'optimize' ? optimize : true)
     && (entry.target.page && !['models','account'].includes(entry.target.page) ? pages : true)
-    && (entry.id !== 'journals' || exact !== 'science' || journalTerms.some(term => normalize(term) === exact))
     && words.every(word => text.includes(word)))
-    .map(item => ({...item, score:!exact ? 0 : item.name === exact ? 4 : item.aliases.includes(exact) ? 3 : item.name.startsWith(exact) ? 2 : item.name.includes(exact) ? 1 : 0}))
+    .map(item => journalId && item.entry.id === 'journals'
+      ? {score:5,entry:{...item.entry, name:JOURNAL_NAMES[journalId], description:'查看图件规则', target:{...item.entry.target,journalId}}}
+      : {...item, score:!exact ? 0 : item.name === exact ? 4 : item.aliases.includes(exact) ? 3 : item.name.startsWith(exact) ? 2 : item.name.includes(exact) ? 1 : 0})
     .sort((a,b) => b.score - a.score).map(({entry}) => entry);
 }
 

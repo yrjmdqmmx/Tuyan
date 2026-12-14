@@ -1,10 +1,10 @@
 import { Suspense, useRef, useState } from 'react';
 import { BookOpen, ChevronRight, TriangleAlert } from 'lucide-react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
-import { JOURNAL_STAGES } from '@paperbanana/api/journal-constants';
+import { journalStageLabels } from '@paperbanana/api/journal-constants';
 import { journalLabel, journalName } from '../lib/journalNames.js';
 
-const JournalRulePicker = lazyWithRetry(() => import('./JournalRulePicker.jsx'));
+export const JournalRulePicker = lazyWithRetry(() => import('./JournalRulePicker.jsx'));
 
 export function JournalTrigger({ value, inherited, issue, compact, triggerRef, onOpen, disabled }) {
   const origin = value && inherited !== undefined ? inherited ? '继承自项目' : '本任务自定义' : '';
@@ -18,7 +18,7 @@ export function JournalTrigger({ value, inherited, issue, compact, triggerRef, o
     {value?.widthMm && <span className="tw-journal-size">· {value.widthMm} mm</span>}
   </button>;
   return <div className="journal-setting">
-    <button type="button" className="journal-entry" aria-label={value ? [label, JOURNAL_STAGES[value.stage], origin].filter(Boolean).join(' · ') : undefined} ref={triggerRef} title={title} aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
+    <button type="button" className="journal-entry" aria-label={value ? [label, journalStageLabels(value.journalId).stages[value.stage], origin].filter(Boolean).join(' · ') : undefined} ref={triggerRef} title={title} aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
       <BookOpen size={17} aria-hidden="true"/><span>期刊</span>
       <strong>{value ? journalName(value.journalId) : '不指定期刊'}</strong>
       {value && <small>{[origin, value.widthMm && `${value.widthMm} mm`].filter(Boolean).join(' · ')}</small>}

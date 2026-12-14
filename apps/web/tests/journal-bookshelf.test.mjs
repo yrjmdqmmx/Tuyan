@@ -9,6 +9,7 @@ import JournalBookshelf,{filterJournalBooks,JournalCover,JOURNAL_CATEGORIES} fro
 import JournalRulePicker from '../src/components/JournalRulePicker.jsx';
 import books from '../src/data/journal-books.json';
 import {JOURNALS,defaultJournalSelection} from '../../../packages/api/src/journal-rules.js';
+import {journalStageLabels,journalSelectionSummary} from '../../../packages/api/src/journal-constants.js';
 
 const originalAnimate=window.Element.prototype.animate,originalMatchMedia=window.matchMedia,originalRect=window.Element.prototype.getBoundingClientRect;
 afterEach(()=>{cleanup();window.Element.prototype.animate=originalAnimate;window.matchMedia=originalMatchMedia;window.Element.prototype.getBoundingClientRect=originalRect;});
@@ -19,6 +20,13 @@ test('all connected journals have distinct book metadata; official assets are lo
  for(const [id,b] of Object.entries(books)){
   assert.ok(JOURNAL_CATEGORIES.includes(b.category),id);assert.ok(b.tags.length&&b.aliases.length);
   assert.match(b.descriptionSource,/^https?:\/\//);
+  if(b.cover.kind==='placeholder'){
+   assert.ok(b.cover.gap && b.coverTitle && b.imprint);
+   assert.deepEqual(Object.keys(b.cover).sort(),['gap','kind']);
+   assert.equal(b.checkedOn,'2026-12-14');
+   assert.match(b.homepageUrl,/^https?:\/\//);assert.match(b.submissionUrl,/^https?:\/\//);
+   continue;
+  }
   if(b.cover.kind==='user-provided'){assert.ok(b.cover.providedFile);assert.equal(b.cover.sourceUrl,null);}
   else assert.match(b.cover.sourceUrl,/^https?:\/\//);
   assert.match(b.cover.acquiredOn,/^\d{4}-\d{2}-\d{2}$/);assert.ok(Number.isFinite(Date.parse(b.cover.acquiredOn)));assert.ok(b.cover.usageNote);
@@ -49,6 +57,70 @@ test('generic book stays first with empty filters and clears directly without a 
  assert.ok(screen.queryByRole('region')===null,'Expected no matching DOM element');
  fireEvent.click(screen.getByRole('button',{name:'重置搜索与筛选'}));
  assert.equal(nav.getAllByRole('button').length,JOURNALS.length+1);
+});
+
+test('v13 readers separate binding constraints from working guidance and retain unavailable sources as text',()=>{
+ for (const {id,kind} of JOURNALS) {
+   assert.equal(journalStageLabels(id).label,kind==='template'?'制作阶段':'投稿阶段');
+   assert.equal(journalSelectionSummary({...defaultJournalSelection(id),stage:'production'}).split(' · ')[1],
+     kind==='template'?'终稿':'录用后制作');
+ }
+ window.matchMedia=()=>({matches:true});
+ const read=id=>render(React.createElement(JournalRulePicker,{value:{...defaultJournalSelection(id),stage:'production'},
+   initialJournalId:id,onClose(){},onChange(){assert.fail('browsing must not save')}}));
+ read('jacs');
+ const rows=()=>Object.fromEntries([...document.querySelectorAll('.journal-spec-row')].map(row=>
+   [row.querySelector('b').textContent,row.querySelector('dl').textContent]));
+ assert.match(rows()['当前要求'],/300 dpi/);
+ assert.doesNotMatch(rows()['当前要求'],/4.5 pt/);
+ assert.match(rows()['排版参考'],/4.5 pt/);
+ cleanup();
+ read('nsfc-proposal');
+ assert.ok(screen.getByLabelText('制作阶段'));
+ assert.equal(screen.queryByLabelText('投稿阶段'),null);
+ assert.ok(rows()['排版参考']);
+ assert.ok(!rows()['当前要求']);
+ cleanup();
+ read('management-world');
+ assert.match(rows()['当前要求'],/600 dpi/);
+ assert.ok(screen.getByText(/证书与域名不匹配/));
+ assert.ok(document.querySelector('a[href="http://www.mwm.net.cn/Web/Format"]'));
+ assert.ok(!document.querySelector('a[href^="https://www.mwm.net.cn/"]'));
+});
+
+test('v13 type filter keeps secondary categories in sync, reveals provenance and wraps at both ends',()=>{
+ window.matchMedia=()=>({matches:true});
+ render(React.createElement(JournalRulePicker,{value:null,onClose(){},onChange(){assert.fail('browsing must not save')}}));
+ const selector=screen.getByRole('combobox',{name:'类型筛选'});
+ const booksOnShelf=()=>[...document.querySelectorAll('nav [data-journal]')];
+ assert.equal(booksOnShelf().length,60);
+ assert.equal(document.querySelectorAll('.journal-type-cover').length,42);
+ const turn=name=>fireEvent.click(screen.getByRole('button',{name}));
+ fireEvent.click(booksOnShelf()[0]);
+ assert.ok(screen.getByText('1 / 60'));
+ turn('上一本');assert.ok(screen.getByText('60 / 60'));
+ turn('下一本');assert.ok(screen.getByText('1 / 60'));
+ turn('返回书架');
+ for(const [kind,count,label] of [['journal',40,'学术期刊'],['conference',7,'国际学术会议'],
+   ['publisher-baseline',9,'出版集团通用基线'],['template',4,'科研场景参考模板']]){
+   changeControl(selector,{target:{value:kind}});
+   const list=booksOnShelf();
+   assert.equal(list.length,count,kind);
+   assert.ok(list.every(button=>JOURNALS.find(j=>j.id===button.dataset.journal).kind===kind));
+   assert.ok(selector.textContent.endsWith(' '+count));
+   const categories=new Set(list.map(b=>books[b.dataset.journal].category));
+   if(categories.size>1){
+     const filters=within(screen.getByRole('group',{name:'学科筛选'})).getAllByRole('button');
+     assert.equal(filters.length,1+categories.size);
+     fireEvent.click(filters[1]);
+   } else assert.equal(screen.queryByRole('group',{name:'学科筛选'}),null);
+   fireEvent.click(booksOnShelf()[0]);
+   assert.ok(screen.getByText(label));
+   if(kind==='template') assert.ok(screen.getByText(/通用参考模板，非单一出版社强制规定/));
+   turn('返回书架');
+ }
+ changeControl(selector,{target:{value:''}});
+ assert.equal(booksOnShelf().length,60);
 });
 
 test('failed official cover retains accessible title and an honest fallback',()=>{
@@ -132,7 +204,7 @@ test('interrupted opening has one reverse animation, ignores stale completion an
  let saved=null;render(React.createElement(JournalRulePicker,{value:null,onChange:v=>{saved=v;},figureTypeId:'workflow'}));
  fireEvent.click(document.querySelector('.journal-entry'));
  fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Nature'}});
- const book=screen.getByRole('button',{name:/Nature/});fireEvent.click(book);
+ const book=screen.getByRole('button',{name:'Nature'});fireEvent.click(book);
  assert.equal(screen.getAllByRole('button',{name:'返回书架'}).length,1);
  assert.ok(screen.queryByRole('button',{name:'取消'})===null,'Reading has no ambiguous cancel action');
  assert.ok(Boolean(screen.getByRole('button',{name:'选择此期刊'}).closest('.journal-reading-pages')));

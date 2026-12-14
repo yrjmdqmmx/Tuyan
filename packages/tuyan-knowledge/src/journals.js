@@ -32,7 +32,9 @@ export const JOURNAL_INDEX = {
   selectionFields: JOURNAL_KNOWLEDGE.selectionFields,
   interpretation: JOURNAL_KNOWLEDGE.interpretation,
   versions: Object.keys(JOURNAL_KNOWLEDGE.archives).map(version => ({ version, uri: `tuyan://journals/${version}`, sha256: sha256Canonical(JOURNAL_KNOWLEDGE.archives[version]) })),
-  journals: JOURNAL_ARCHIVES[JOURNAL_VERSION].journals.map(({ id, name, publisher, status, version, verifiedOn, defaults, summary }) => ({ id, name, publisher, status, version, verifiedOn, defaults, summary })),
+  journals: JOURNAL_ARCHIVES[JOURNAL_VERSION].journals.map(({ id, name, kind, publisher, publisherGroup, status, version, verifiedOn, defaults, summary }) => ({
+    id, name, kind, publisher, ...(publisherGroup && { publisherGroup }), status, version, verifiedOn, defaults, summary,
+  })),
 };
 
 // Local-only helper, intentionally not an MCP tool. Uses the same selection and policy logic as Web.

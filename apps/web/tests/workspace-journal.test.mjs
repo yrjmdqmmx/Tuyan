@@ -10,6 +10,7 @@ import { mergeWorkspaces } from '../src/workspace/workspaceSync.js';
 import TaskWorkspace from '../src/workspace/TaskWorkspace.jsx';
 import { searchDestinations, indexSearchTasks, searchTasks } from '../src/workspace/workspaceSearch.js';
 import { filterJournalBooks } from '../src/components/JournalBookshelf.jsx';
+import books from '../src/data/journal-books.json' with { type:'json' };
 import { prepareJournalArchive } from '../src/components/DownloadJobZipButton.jsx';
 
 const matchMedia = window.matchMedia;
@@ -29,6 +30,16 @@ function checkMirrors(task, selection) {
     }
   }
 }
+
+test('every current book name and exact alias resolves to the same detail in the workspace and on the shelf', () => {
+  assert.equal(Object.keys(books).length,60);
+  for (const [id,{name,aliases}] of Object.entries(books)) {
+    for (const query of [name,...aliases]) {
+      assert.equal(searchDestinations(query)[0]?.target.journalId,id,query);
+      assert.equal(filterJournalBooks(query)[0]?.id,id,query);
+    }
+  }
+});
 
 test('legacy selected mode wins before navigation, all new edits mirror the task and leave run history untouched', () => {
   let s = newWorkspace('legacy');
@@ -129,7 +140,15 @@ test('global search and shelf agree on normalized aliases, including punctuation
     const state = apply(newWorkspace('task-title'), select(defaultJournalSelection(id)));
     assert.equal(searchTasks(indexSearchTasks(state.tasks), query)[0]?.id, 'task-title');
   }
-  assert.ok(!searchDestinations('Science').some(j => j.id === 'journals'));
+  for (const [query,id] of Object.entries({
+    Science:'science', Cell:'cell', Lancet:'lancet', NEJM:'nejm', CVPR:'cvpr', NeurIPS:'neurips',
+    国自然:'nsfc-proposal', 学位论文:'thesis-gbt7713', IEEE:'ieee-transactions', Elsevier:'elsevier-general',
+    科学通报:'chinese-science-bulletin', 'Ａ.Ｐ.Ｓ.':'aps-general', PRL:'prl', 'Adv. Mater.':'advanced-materials',
+  })) {
+    assert.equal(filterJournalBooks(query)[0]?.id,id,query);
+    assert.equal(searchDestinations(query)[0]?.target.journalId,id,query);
+    assert.ok(!searchDestinations(query,{settings:false}).some(result=>result.target.journalId));
+  }
 });
 
 test('checked ZIP reports progress and identifies the failed candidate without packaging unchecked files', async () => {

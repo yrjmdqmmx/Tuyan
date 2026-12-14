@@ -1,4 +1,5 @@
 import ControlField from '../components/ControlField.jsx';
+import { JournalRulePicker } from '../components/JournalEntry.jsx';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { PanelLeft, ArrowLeft, ChevronLeft, X } from 'lucide-react';
 import RatioCanvas from './RatioCanvas.jsx';
@@ -11,7 +12,7 @@ import WorkspaceDialog from './WorkspaceDialog.jsx';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
 import HomeTemplateCarousel from './HomeTemplateCarousel.jsx';
 import WelcomeTypewriter from './WelcomeTypewriter.jsx';
-import { currentTask, currentBranch, PATHS, currentDraft, taskHasContent } from './workspaceState.js';
+import { currentTask, currentBranch, currentJournal, PATHS, currentDraft, taskHasContent } from './workspaceState.js';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
 import { WIDE_WORKSPACE_PAGES, workspacePageId, workspacePageLabel } from './workspacePageIds.js';
 import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
@@ -41,7 +42,8 @@ export default function TaskWorkspace({ plusEnabled=false, plusPlanName='Plus', 
   const page = navigation?.route.page || localPage;
   const [accountSection, setAccountSection] = useState(navigation?.route.accountSection || null);
   const accountHeadingRef = useRef(null);
-  const [modelView, setModelView] = useState(null), [settingsSection, setSettingsSection] = useState(null);
+  const [modelView, setModelView] = useState(null), [settingsTarget, setSettingsTarget] = useState(null);
+  const journal = panel === 'settings' && settingsTarget?.journalId && currentJournal(state);
   const [modelVisit, setModelVisit] = useState(0);
   const [pageTool, setPageTool] = useState(null);
   const [composerFocus, setComposerFocus] = useState(null);
@@ -107,7 +109,7 @@ export default function TaskWorkspace({ plusEnabled=false, plusPlanName='Plus', 
   useWorkspaceEntrance(shellRef, !presentationOnly && page === 'workspace' && !hasStarted && !task.deleted);
   function openComposerPanel(next, event) {
     composerDialogTriggerRef.current = event.currentTarget;
-    setSettingsSection(null);
+    setSettingsTarget(null);
     setPanel(next);
   }
   function openSearch(event) {
@@ -123,14 +125,14 @@ export default function TaskWorkspace({ plusEnabled=false, plusPlanName='Plus', 
     setModelView(target.view || null);
     if (target.page) setModelVisit(visit => visit + 1);
     setPageTool(target.tool || null);
-    setSettingsSection(target.section || null);
+    setSettingsTarget(target.panel === 'settings' ? target : null);
     if (target.composer) setComposerFocus({action:target.composer});
     if (target.panel) composerDialogTriggerRef.current = shellRef.current?.querySelector('.tw-topbar [data-sidebar-toggle="open"], .tw-brand [data-workspace-search], .tw-rail [data-workspace-search]');
     if (workspacePageId(target.page) === 'account' && !renderAccount) onAccountSettings?.();
   }
   const sidebar = <TaskSidebar page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
   // Figure tools open the model dialog over the result instead of leaving the page.
-  const figureContext = { onOpenModels: renderModels ? () => { composerDialogTriggerRef.current = null; setSettingsSection(null); setPanel('models'); } : undefined };
+  const figureContext = { onOpenModels: renderModels ? () => { composerDialogTriggerRef.current = null; setSettingsTarget(null); setPanel('models'); } : undefined };
   const renderComposer = (optimization = {}) => <TaskComposer plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide'} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={event => openComposerPanel('models', event)} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
   const composer = renderOptimize ? <div className="tw-optimization-host" key={`${task.id}:${task.path}`}>{renderOptimize(renderComposer)}</div> : renderComposer();
   function navigate(path) { dispatch({ type: 'SET_PATH', path }); }
@@ -167,7 +169,14 @@ export default function TaskWorkspace({ plusEnabled=false, plusPlanName='Plus', 
     </WorkspaceDialog>}
     {rename && <WorkspaceDialog title="重命名任务" onClose={() => setRename(null)}><form onSubmit={e => { e.preventDefault(); dispatch({ type: 'RENAME', taskId: rename.id, title, baseTitle: rename.title }); setRename(null); }}><ControlField className="tw-field" label={<>任务名称</>}><input data-autofocus value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></ControlField><button type="submit" className="tw-primary">保存名称</button></form></WorkspaceDialog>}
     {panel === 'models' && <WorkspaceDialog title="模型配置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, onClose: () => setPanel(null), onManage: () => { setPanel(null); setPage('models'); } })}</WorkspaceDialog>}
-    {panel === 'settings' && <WorkspaceDialog title="绘图设置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsSection})}</WorkspaceDialog>}
+    {panel === 'settings' && (journal
+      ? <Suspense fallback={<span role="status">正在打开期刊书架…</span>}>
+          <JournalRulePicker initialJournalId={settingsTarget.journalId} value={journal.selection}
+            inherited={journal.inherited} figureTypeId={journal.figureTypeId} refineContext={journal.refineContext}
+            outputFormat={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}
+            onChange={selection => dispatch({type:'SET_JOURNAL',taskId:task.id,path:task.path,selection,sourceId:journal.refineContext?.sourceId})}/>
+        </Suspense>
+      : <WorkspaceDialog title="绘图设置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsTarget?.section})}</WorkspaceDialog>)}
     {panel === 'prompt-guide' && <Suspense fallback={null}><WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} /></Suspense>}
   </div>;
 }

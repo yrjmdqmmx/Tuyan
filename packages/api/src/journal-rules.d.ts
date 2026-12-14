@@ -26,7 +26,13 @@ export type JournalFont = {
 };
 export type JournalStroke = {minPt?:number; maxPt?:number};
 export type JournalPanels = {case?:'lower'|'upper'|'either'; bold?:boolean; format?:'plain'|'parens'; labelPt?:number};
-export type JournalDpi = {min?:number; max?:number; exclusiveMin?:boolean; byKind?:Partial<Record<JournalSelection['rasterKind'],number>>};
+export type JournalDpi = {
+  min?:number; max?:number; exclusiveMin?:boolean; byKind?:Partial<Record<JournalSelection['rasterKind'],number>>;
+  /** Mixed artwork and bilevel images require manual classification. Neither means grayscale. */
+  combinationMin?:number; binaryMin?:number;
+  /** Applies only to Extended Data, never to an arbitrary supplementary file. */
+  extendedDataMax?:number;
+};
 export type JournalColor = {
   spaces?:string[]; spacesByKind?:Partial<Record<JournalSelection['rasterKind'],string[]>>;
   depth?:string; opaque?:boolean; lzw?:boolean; achromatic?:boolean;
@@ -35,7 +41,7 @@ type JournalValues = {
   width:JournalWidthConstraint; height:{max:number}; font:JournalFont; stroke:JournalStroke;
   panels:JournalPanels; dpi:JournalDpi; background:{whiteRequired?:boolean}; color:JournalColor;
   format:string[]; stage:{formatExempt:boolean}; fileSize:{boundaryMB?:number; boundaryKB?:number};
-  pixelDimensions:{width:number; height:number}; dimensions:{pairs:[number,number][]; pixelWidths:number[]};
+  pixelDimensions:{width:number; height:number; minimum?:boolean}; dimensions:{pairs:[number,number][]; pixelWidths:number[]};
   ai:{blockAI?:boolean; allowAI?:boolean; issueKind?:string};
   availability:{blockAI:boolean; unsupportedPurpose:boolean};
 } & Record<'scope'|'quality'|'integrity'|'conversion'|'packaging'|'labels'|'layout'|'vector',null>;

@@ -5,6 +5,7 @@
 .journal-version-note button{color:var(--tuyan-sage-active);background:var(--tuyan-sage-wash)}
 .journal-version-alert{font-size:12px;margin:4px 0;color:var(--tuyan-warning-ink)}
 .journal-scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.journal-scope-summary{margin:0 0 16px;color:var(--quiet);font-size:13px;line-height:1.65}
 .journal-detail .control-field{display:grid;gap:5px;min-width:0;align-items:stretch}
 .journal-detail .control-field-label,.journal-original legend{font-size:12px;font-weight:550;color:var(--quiet)}
 .journal-detail .control-field :is(input,.ui-select){width:100%;min-width:0;min-height:38px;justify-content:space-between;color:inherit;border:1px solid #d5d9d1;border-radius:9px;padding:8px 12px;background:white;font:inherit;font-size:14px}
