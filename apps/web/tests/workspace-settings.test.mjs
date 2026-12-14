@@ -8,7 +8,7 @@ import {newDraft}from'../src/workspace/workspaceState.js';
 afterEach(cleanup);
 test('journal bookshelf opens above drawing settings; Escape keeps the parent open',async()=>{
  let closed=0;render(React.createElement(WorkspaceDialog,{title:'绘图设置',onClose:()=>closed++},React.createElement(WorkspaceDrawingSettings,{draft:newDraft(),path:'png',models:{},onChange(){}})));
- fireEvent.click(screen.getByRole('button',{name:/不指定期刊/}));const journal=screen.getByRole('dialog',{name:'期刊规则'});assert.ok(journal.parentElement.classList.contains('tw-nested-backdrop'));
+ fireEvent.click(screen.getByRole('button',{name:/不指定期刊/}));const journal=await screen.findByRole('dialog',{name:'期刊规则'});assert.ok(journal.parentElement.classList.contains('tw-nested-backdrop'));
  fireEvent.keyDown(window,{key:'Escape'});assert.equal(closed,0);assert.ok(screen.getByRole('dialog',{name:'绘图设置'}));
 });
 test('ratio background represents landscape, square and portrait selections',()=>{

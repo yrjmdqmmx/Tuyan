@@ -49,3 +49,14 @@ test('replicate-based uncertainty and supplied significance produce actual SVG a
     assert.equal(checks.bar_widths.count,2)
   }
 })
+
+test('project palettes and legacy IDs reach the deterministic renderer at all project widths', async () => {
+  const {PUBLICATION_PALETTES} = await import('../../api/src/publication-palettes.mjs')
+  for (const {id,colors} of PUBLICATION_PALETTES) {
+    const {appliedOptions} = deterministicPlotRendererContract(chart({palette:id,widthMm:1000}))
+    assert.deepEqual(appliedOptions.colors,colors)
+    assert.equal(appliedOptions.palette,id)
+  }
+  assert.equal(deterministicPlotRendererContract(chart({palette:'okabe-ito'})).appliedOptions.palette,'okabe_ito')
+  assert.throws(()=>buildDeterministicPlotCode(chart({widthMm:1001})),/widthMm/)
+})

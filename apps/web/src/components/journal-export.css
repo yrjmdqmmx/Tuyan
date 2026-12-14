@@ -1,0 +1,25 @@
+.journal-export-dialog{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);padding:0!important;width:min(740px,100%);background:var(--tuyan-surface);border:1px solid var(--tuyan-hairline);border-radius:16px;box-shadow:var(--tuyan-shadow-dialog);color:var(--tuyan-ink);text-align:left;overflow:hidden}
+.journal-export-dialog .journal-header,.journal-report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.journal-export-dialog .journal-header{padding:12px 20px;border-bottom:1px solid var(--tuyan-hairline)}
+.journal-export-dialog h2{font-size:18px;margin:0}
+.journal-export-dialog .journal-close{height:40px;width:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--tuyan-hairline);background:var(--tuyan-surface);color:var(--tuyan-ink-soft);cursor:pointer;padding:0}
+.journal-export-dialog .journal-close:hover{background:var(--tuyan-paper-soft)}
+.journal-export-dialog button:focus-visible,.journal-check-report :is(button,summary,a):focus-visible{outline:2px solid var(--tuyan-sage);outline-offset:2px}
+.journal-export-body{overflow:auto;overscroll-behavior:contain;padding:8px 22px 20px;font-size:13px;line-height:1.7}
+.journal-export-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.journal-export-actions button,.journal-check-report .journal-report-download{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--tuyan-hairline);border-radius:10px;font:inherit;color:var(--tuyan-ink);background:white;cursor:pointer}
+.journal-export-actions button:disabled{opacity:.6;cursor:wait}
+.journal-export-actions .journal-download{color:white;background:var(--tuyan-sage)}
+.journal-task-summary{padding:10px 12px;border-radius:8px;font-size:13px;background:var(--tuyan-sage-wash)}
+.journal-check-report{display:grid;gap:6px;color:var(--tuyan-ink);font-size:13px;line-height:1.65;min-width:0}
+.journal-check-report .journal-report-download{justify-self:start}
+.journal-check-report summary{cursor:pointer;padding:5px 0}
+.journal-check-report :is(ul,p){margin:6px 0}
+.journal-check-report ul{padding-left:20px}
+.journal-check-report :is(a,small){color:var(--tuyan-sage-active)}
+.journal-hash{overflow-wrap:anywhere;font-size:11px}
+.journal-check-badges{display:flex;flex-wrap:wrap;gap:6px}
+.journal-check-badges>span{font-size:12px;line-height:1.6;color:var(--tuyan-ink-soft);background:var(--tuyan-paper-soft);border-radius:7px;padding:2px 7px}
+.journal-check-badges>[data-status=checked]{color:var(--tuyan-success-ink);background:var(--tuyan-success-soft)}
+.journal-check-badges>[data-status=unmet]{color:var(--tuyan-warning-ink);background:var(--tuyan-warning-soft)}
+@media(max-width:600px){.journal-export-body{padding:8px 16px 16px}.journal-export-dialog button,.journal-check-report .journal-report-download,.journal-check-report summary{min-height:44px}.journal-export-dialog .journal-close{width:44px}}

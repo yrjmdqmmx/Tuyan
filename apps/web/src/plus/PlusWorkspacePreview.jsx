@@ -7,7 +7,6 @@ import '../styles.css';
 import '../focus.css';
 import '../components/menus.css';
 import '../components/figureTypePicker.css';
-import '../components/journal-rules.css';
 import '../components/workflowOptions.css';
 import '../mobile-workbench.css';
 import '../workspace/workspace.css';

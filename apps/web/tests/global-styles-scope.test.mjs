@@ -47,9 +47,10 @@ test('split feature stylesheets are imported by the modules that render them', (
 
 // Lazy chunks load in no fixed order, so a base rule that a page overrides
 // with the same selector must not depend on coming first.
-test('journal base label rule stays below the drawing-settings override in specificity', () => {
-  assert.match(read('../src/components/journal-rules.css'), /\.journal-setting>:where\(label, \.control-field\)\{/u)
-  assert.match(read('../src/workspace/drawingSettings.css'), /\.journal-setting>:is\(label, \.control-field\)\{[^}]*font-size:var\(--tuyan-text-base\)/u)
+test('journal entry styles stay independent of the lazy reader and drawing settings', () => {
+  assert.match(read('../src/components/journal-entry.css'), /\.journal-setting>\.journal-entry\{/u)
+  assert.doesNotMatch(read('../src/components/journal-rules.css'), /\.journal-setting/u)
+  assert.match(read('../src/workspace/drawingSettings.css'), /\.journal-setting \.journal-entry\{[^}]*min-height:56px/u)
 })
 
 test('the routed leaderboard renders the ranking from static imports, not the standalone shell', () => {

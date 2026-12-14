@@ -98,6 +98,87 @@ export interface Job {
   completed_at?: string | number
   created_text: string
   status_text: string
+  journal_name?: string
+}
+
+// Keep only the display index in the mini package. Its names are checked
+// against the shared constants in tests; no rule archives enter setData.
+const journalNames: Record<string, string> = {
+  'nature': 'Nature',
+  'plos-one': 'PLOS ONE',
+  'frontiers-ai': 'Frontiers in Artificial Intelligence',
+  'advanced-materials-interfaces': 'Advanced Materials Interfaces',
+  'acs-omega': 'ACS Omega',
+  'ieee-access': 'IEEE Access',
+  'cell-reports': 'Cell Reports',
+  'scientific-reports': 'Scientific Reports',
+  'jingjixuejia': '经济学家',
+  'caijing-luncong': '财经论丛',
+  'shanxi-finance-economics': '山西财经大学学报',
+  'social-sciences-in-china': '中国社会科学',
+  'sage-open': 'Sage Open',
+  'hssc': 'Humanities and Social Sciences Communications',
+  'population-research': '人口研究',
+  'acta-psychologica-sinica': '心理学报',
+  'advances-psychological-science': '心理科学进展',
+  'library-information-service': '图书情报工作',
+  'nsfc-proposal': '国家自然科学基金（NSFC）申请书',
+  'thesis-gbt7713': '学位论文通用规范（GB/T 7713.1）',
+  'academic-poster': '学术海报 / 答辩汇报通用',
+  'preprint-arxiv': 'arXiv / bioRxiv 预印本通用',
+  'springer-nature-general': 'Springer Nature 通用规范',
+  'elsevier-general': 'Elsevier (ScienceDirect) 通用规范',
+  'wiley-general': 'Wiley 通用规范',
+  'acs-general': 'ACS（美国化学会）通用规范',
+  'ieee-transactions': 'IEEE Transactions / 期刊通用',
+  'aps-general': 'APS（Physical Review 系列）通用规范',
+  'rsc-general': 'RSC（英国皇家化学会）通用规范',
+  'mdpi-general': 'MDPI 通用规范',
+  'taylor-francis-general': 'Taylor & Francis 通用规范',
+  'science': 'Science',
+  'cell': 'Cell',
+  'pnas': 'PNAS',
+  'lancet': 'The Lancet',
+  'nejm': 'NEJM',
+  'jama': 'JAMA',
+  'bmj': 'The BMJ',
+  'nature-communications': 'Nature Communications',
+  'nature-medicine': 'Nature Medicine',
+  'nature-methods': 'Nature Methods',
+  'jacs': 'JACS',
+  'angewandte-chemie': 'Angewandte Chemie Int. Ed.',
+  'advanced-materials': 'Advanced Materials',
+  'prl': 'Physical Review Letters (PRL)',
+  'est': 'Environmental Science & Technology (ES&T)',
+  'cvpr': 'CVPR / ICCV',
+  'neurips': 'NeurIPS',
+  'icml': 'ICML',
+  'iclr': 'ICLR',
+  'acl': 'ACL / EMNLP (ARR)',
+  'aaai': 'AAAI',
+  'acm-chi': 'ACM CHI / SIGCONF',
+  'chinese-science-bulletin': '科学通报',
+  'scientia-sinica': '中国科学（系列）',
+  'chinese-journal-of-computers': '计算机学报',
+  'journal-of-software': '软件学报',
+  'national-medical-journal-of-china': '中华医学杂志（中华医学会系列）',
+  'economic-research-journal': '经济研究',
+  'management-world': '管理世界',
+}
+
+function journalDisplayName(job: Record<string, any>): string {
+  const explicit = job.journalSelection !== undefined || job.journalProfile !== undefined
+  const source = explicit ? job : job.generationContext || {}
+  const profile = source.journalProfile
+  const selection = source.journalSelection || profile?.selection
+  const savedName = profile?.name || selection?.name
+  if (typeof savedName === 'string' && savedName.trim()) return savedName.trim().slice(0, 160)
+  const id = selection?.journalId || profile?.id
+  if (typeof id === 'string' && id) {
+    return Object.prototype.hasOwnProperty.call(journalNames, id) ? journalNames[id] : id.slice(0, 160)
+  }
+  // Local job summaries are normalized again on later reads.
+  return !explicit && typeof job.journal_name === 'string' ? job.journal_name.slice(0, 160) : ''
 }
 
 export function normalizeJob(input: unknown): Job {
@@ -142,6 +223,7 @@ export function normalizeJob(input: unknown): Job {
     refine_mode_text: (job.refine_mode || job.refineMode) === 'direct-edit' ? '直接编辑' : (job.refine_mode || job.refineMode) === 'analyze-redraw' ? '分析后重绘' : '',
     provider_regions_text: String(job.provider_regions_text || (job.providerRegions?.minimax ? `稀宇科技 · ${job.providerRegions.minimax === 'cn' ? '国内' : '国际'}` : '')),
     id: jobId,
+    journal_name: journalDisplayName(job),
     recovery: job.recovery || null,
     providerCalls: job.providerCalls || [],
     ...(job.thinkingConfig?.version === 1 ? { thinkingConfig: job.thinkingConfig, thinkingSnapshot: job.thinkingSnapshot } : {}),

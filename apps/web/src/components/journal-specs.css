@@ -1,0 +1,10 @@
+.journal-specs{display:grid;gap:8px}
+.journal-specs:empty{display:none}
+.journal-spec-row{display:flex;align-items:baseline;gap:12px;padding:10px 13px;border-radius:10px;background:var(--tuyan-sage-wash);color:var(--tuyan-ink);font-size:12px;line-height:1.65}
+.journal-spec-row b{flex:none;color:var(--tuyan-sage-active);font-weight:600}
+.journal-spec-row dl,.journal-spec-row dd{margin:0}
+.journal-spec-row dl{display:flex;gap:4px 16px;flex-wrap:wrap;min-width:0}
+.journal-spec-row dl div{display:flex;gap:6px;align-items:baseline}
+.journal-spec-row dt{color:var(--tuyan-ink-muted);white-space:nowrap}
+.journal-spec-row dd{font-variant-numeric:tabular-nums;font-weight:550;overflow-wrap:anywhere}
+@media(max-width:600px){.journal-spec-row{display:grid;gap:4px}.journal-spec-row dl{gap:4px 12px}}

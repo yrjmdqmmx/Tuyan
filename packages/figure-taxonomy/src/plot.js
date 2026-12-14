@@ -18,6 +18,10 @@ export function deterministicPlotStyle(body,plan='',viewport) {
   if(![viewport.width,viewport.height,viewport.minFontPx].every(Number.isFinite)||viewport.width<100||viewport.height<100||viewport.minFontPx<14)throw new Error('FIGURE_PANEL_VIEWPORT_INVALID')
   plotStyle.width=viewport.width/100;plotStyle.height=viewport.height/100;plotStyle.fontSize=viewport.minFontPx*72/100;plotStyle.labelPad=plotStyle.fontSize*.65
  }
+ // A panel viewport owns its measured minimum. Standalone plots use the
+ // server-resolved journal range. A larger explicit minimum takes precedence.
+ const range=body.plotFontRange
+ if(range&&!viewport)plotStyle.fontSize=Math.max(range.minPt??0,Math.min(range.maxPt??Infinity,plotStyle.fontSize))
  return plotStyle
 }
 export function deterministicPlotRendererContract(body,viewport) {

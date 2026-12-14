@@ -72,7 +72,7 @@ test('HSSC verified policy relationship does not certify a broader permission or
  }
  for(const body of [{journalProfile:p},{action:'refineImage',generationContext:{journalProfile:p}}]){
   const prompt=journalPrompt(body);assert.ok(prompt.rules.some((r:any)=>r.id==='hssc-ai-applicability'));
-  assert.match(prompt.rules.find((r:any)=>r.id==='hssc-refine').text,/模型重绘不能按非生成式调整申报/);
+  assert.match(prompt.rules.find((r:any)=>r.id==='hssc-refine')!.text,/模型重绘不能按非生成式调整申报/);
  }
  for(const format of ['png','svg'])assert.throws(()=>admitJournal({...p.selection,contentType:'primary'},format),/原始科研图像/);
  const supp=activeJournalRules(profile('hssc',{stage:'production',purpose:'supplementary'}));

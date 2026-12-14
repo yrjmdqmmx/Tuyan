@@ -1,25 +1,16 @@
-// Journal-inspired colors from https://github.com/nanxstats/ggsci/blob/master/R/palettes.R
-// Cell uses the Hallmarks of Cancer illustration. These are visual presets.
-const palettes = {
- nature:['#E64B35','#4DBBD5','#00A087','#3C5488','#F39B7F','#8491B4','#91D1C2'],
- science:['#3B4992','#EE0000','#008B45','#631879','#008280','#BB0021','#5F559B'],
- cell:['#165459','#7B0E0F','#5C8F39','#865C38','#9E3F52','#9E7F3B','#2D7A8B'],
- lancet:['#00468B','#ED0000','#42B540','#0099B4','#925E9F','#FDAF91','#AD002A'],
- nejm:['#BC3C29','#0072B5','#E18727','#20854E','#7876B1','#6F99AD','#FFDC91'],
- okabe_ito:['#0072B2','#E69F00','#009E73','#CC79A7','#D55E00','#56B4E9','#F0E442','#000000'],
- tol_bright:['#4477AA','#EE6677','#228833','#CCBB44','#66CCEE','#AA3377','#BBBBBB'],
- grayscale:['#222222','#666666','#999999','#444444','#BBBBBB','#777777','#CCCCCC'],
-}
+import {publicationPalette} from '../../api/src/publication-palettes.mjs'
 const keys=['palette','orientation','showGrid','showValues','title','subtitle','transparent','dpi','widthMm','errorBars','significanceAnnotations']
 export function publicationStyle(body, fail) {
  const opt=body.figureData?.options||{}, kind=body.figureTypeId, variants=body.figureVariantIds||[]
  const selected=Object.fromEntries(keys.filter(k=>opt[k]!==undefined).map(k=>[k,opt[k]]))
  if(!Object.keys(selected).length&&!variants.length)return null
- if(opt.palette!==undefined && opt.palette!=='default' && !Object.hasOwn(palettes,opt.palette))fail('不支持的科研色板。')
+ const palette = publicationPalette(opt.palette)
+ if(opt.palette!==undefined && opt.palette!=='default' && !palette)fail('不支持的科研色板。')
+ if(palette)selected.palette=palette.id
  for(const k of ['showGrid','showValues','transparent'])if(k in selected && typeof opt[k]!=='boolean')fail(k+' 必须为布尔值。')
  for(const k of ['title','subtitle'])if(k in selected && (typeof opt[k]!=='string'||opt[k].length>256))fail(k+' 必须为最多256字的文本。')
  if('dpi' in selected && ![150,200,300,600].includes(opt.dpi))fail('dpi 必须为150、200、300或600。')
- if('widthMm' in selected && !(Number.isFinite(opt.widthMm)&&opt.widthMm>=10&&opt.widthMm<=500))fail('widthMm 需要10至500毫米。')
+ if('widthMm' in selected && !(Number.isFinite(opt.widthMm)&&opt.widthMm>=10&&opt.widthMm<=1000))fail('widthMm 需要10至1000毫米。')
  if('orientation' in selected && (kind!=='bar'||!['horizontal','vertical'].includes(opt.orientation)))fail('仅柱图支持 horizontal / vertical 方向。')
  if(opt.showValues && !['bar','stripplot','scatter','dotplot','line','heatmap','confusion_matrix'].includes(kind))fail('该图型不支持额外数值标签。')
  const comparative=['bar','boxplot','violin','stripplot']
@@ -46,7 +37,7 @@ export function publicationStyle(body, fail) {
    if(!pair.label&&pair.pValue===undefined)fail('显著性标注需要实际 pValue 或 label。')
   }
  }
- return {...selected, colors:palettes[opt.palette]}
+ return {...selected, colors:palette?.colors}
 }
 
 export const styledBar=String.raw`

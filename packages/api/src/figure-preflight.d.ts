@@ -1,5 +1,5 @@
 import type { PreflightFigureRequest, PreflightFigureResponse } from '../../types/src/index.js'
-export type {
+export type { PreflightResolvedSpecs, JournalCheckMode,
   PreflightFigureRequest,
   PreflightFigureResponse,
   PreflightCheckItem,

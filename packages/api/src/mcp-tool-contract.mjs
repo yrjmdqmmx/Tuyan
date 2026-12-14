@@ -3,6 +3,7 @@ const text = { type: 'string', minLength: 1 };
 const object = { type: 'object' };
 const number = { type: 'number' };
 const flag = { type: 'boolean' };
+const journalSelection = { anyOf: [object, {enum: [null]}] };
 const enumeration = (...values) => ({ enum: values });
 const closed = (properties, required = []) => ({
   type: 'object',
@@ -36,6 +37,9 @@ const data = closed({ rows: list(object, 10000), source: text, units: object, op
 ]);
 const publicationOptions = closed({
   palette: text,
+  fontFamily: text,
+  minFontPt: number,
+  minLineWidthPt: number,
   orientation: enumeration('horizontal', 'vertical'),
   showGrid: flag,
   showValues: flag,
@@ -70,6 +74,9 @@ export const MCP_TOOL_SCHEMAS = {
       figureTypeId: text,
       data,
       figureData: data,
+      journalSelection,
+      journalId: text,
+      projectFontFamily: text,
       options: publicationOptions,
       exportFormats: list(enumeration('svg', 'png', 'pdf', 'eps'), 4)
     },
@@ -77,7 +84,8 @@ export const MCP_TOOL_SCHEMAS = {
   ),
   'tuyan.preflight_figure': closed({
     ...inline,
-    journalSelection: object,
+    journalSelection,
+    checkMode: enumeration('stage', 'production-target'),
     journalId: text,
     widthMm: number,
     stage: text,
@@ -90,6 +98,9 @@ export const MCP_TOOL_SCHEMAS = {
     {
       ...inline,
       format: enumeration('svg', 'png', 'pdf', 'eps', 'tiff', 'pptx'),
+      journalSelection,
+      journalId: text,
+      preserveNativePixels: flag,
       widthMm: number,
       heightMm: number,
       dpi: enumeration(300, 600),
@@ -100,6 +111,7 @@ export const MCP_TOOL_SCHEMAS = {
   )
 };
 function matches(s, v) {
+  if (s.anyOf) return s.anyOf.some(choice => matches(choice, v));
   if (s.enum) return s.enum.includes(v);
   if (s.type === 'array')
     return Array.isArray(v) && v.length <= s.maxItems && v.every((e) => matches(s.items, e));

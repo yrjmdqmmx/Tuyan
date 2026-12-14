@@ -554,6 +554,7 @@ test('mobile search preserves the sidebar and returns focus and scroll on cancel
   tasks.scrollTop = 120;
   for (const closeWithEscape of [false,true]) {
     fireEvent.click(trigger); // Safari touch need not focus the clicked control.
+    await screen.findByRole('dialog', {name:'搜索'});
     await settleFocus();
     assert.ok(nav.isConnected, 'search must retain the mounted navigation');
     assert.ok(container.querySelector('.tw-shell').classList.contains('tw-mobile-nav-open'));
@@ -580,7 +581,7 @@ test('selecting a search result exits both mobile layers and releases their scro
   await settleFocus();
   fireEvent.click(screen.getByRole('button', {name:'搜索',exact:true}));
   await settleFocus();
-  fireEvent.click(screen.getByRole('button', {name:/本地任务草稿.*尚未正式提交/}));
+  fireEvent.click(await screen.findByRole('button', {name:/本地任务草稿.*尚未正式提交/}));
   await settleFocus();
   assert.equal(screen.queryByRole('dialog'), null);
   assert.equal(container.querySelector('.tw-shell').classList.contains('tw-mobile-nav-open'), false);

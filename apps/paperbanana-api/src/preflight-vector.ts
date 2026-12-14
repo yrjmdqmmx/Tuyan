@@ -1,5 +1,6 @@
 import { svgElements, type SvgElement } from './svg-semantic-layers.js'
 import { namedColors } from './svg-named-colors.js'
+import { svgViewport } from './figure-export/viewport.cjs'
 import type { PreflightAutoFixOptions } from '../../../packages/types/src/index.js'
 
 const units: Record<string, number> = { px: 1, pt: 96 / 72, pc: 16, in: 96, mm: 96 / 25.4, cm: 96 / 2.54 }
@@ -68,6 +69,51 @@ function box(el: SvgElement) {
         .map(Number)
     : [0, 0, length(a.width), length(a.height)]
 }
+type PanelCandidate = { label: string; explicit: boolean; sizeIndex: number }
+function panelSummary(candidates: PanelCandidate[]) {
+  // Determine the contiguous prefix before checking case, so A,b,C is not
+  // silently turned into a consistent sequence. Axis labels can interleave it.
+  const ordinal = (label: string) => label.toLowerCase().charCodeAt(0) - 97
+  const seen = new Set(candidates.map(({label}) => ordinal(label)))
+  let end = 0
+  while (seen.has(end)) end++
+  const visible = candidates
+    .filter(({label, explicit}) => explicit || ordinal(label) < end || !/^[xyzXYZtnprkijmuvCHON]$/.test(label))
+  const labels = visible.map(({label}) => label)
+  const panelIndexes = new Set(visible.filter(p => p.explicit || end >= 2).map(p => p.sizeIndex))
+  return {panelIndexes, labels, consistent: !(labels.some(l => /[A-Z]/.test(l)) && labels.some(l => /[a-z]/.test(l))) }
+}
+
+type Offset = [number, number]
+function backgroundOffset(parent: Offset | undefined, attrs: Record<string,string>): Offset | undefined {
+  if (!parent || attrs['clip-path'] || attrs.mask || attrs.filter || Number(attrs.opacity ?? 1) !== 1) return
+  if (!attrs.transform || attrs.transform === 'none') return parent
+  let [x, y] = parent
+  const transforms = attrs.transform.trim().split(/(?<=\))[\s,]*(?=[a-z])/i)
+  for (const transform of transforms) {
+    const match = /^(translate|matrix)\s*\(([^()]+)\)$/.exec(transform)
+    if (!match || !match[2].trim()) return
+    const args = match[2].trim().split(/[\s,]+/).map(Number)
+    if (!args.every(Number.isFinite)) return
+    if (match[1] === 'matrix') {
+      if (args.length !== 6 || !identity.every((n, i) => n === args[i])) return
+      x += args[4]
+      y += args[5]
+    } else {
+      if (args.length > 2) return
+      x += args[0]
+      y += args[1] ?? 0
+    }
+  }
+  return [x, y]
+}
+function opaqueWhite(fill: string) {
+  const value = fill.trim().toLowerCase()
+  if (paintHex(value) !== '#ffffff') return false
+  if (value.startsWith('#')) return /^#(?:fff|ffff|ffffff|ffffffff)$/.test(value)
+  const alpha = value.match(/^rgba?\(([^()]*)\)$/)?.[1].trim().split(/[\s,/]+/)[3]
+  return alpha === undefined || alpha === '100%' || Number(alpha) === 1
+}
 type State = {
   matrix: Matrix
   viewportDiag: number
@@ -81,6 +127,7 @@ type State = {
   hidden: boolean
   fillOpacity: number
   strokeOpacity: number
+  backgroundOffset?: Offset
 }
 const defaults: State = {
   matrix: identity,
@@ -94,7 +141,8 @@ const defaults: State = {
   color: 'black',
   hidden: false,
   fillOpacity: 1,
-  strokeOpacity: 1
+  strokeOpacity: 1,
+  backgroundOffset: [0, 0]
 }
 const shapes = new Set([
   'rect',
@@ -120,23 +168,23 @@ export function auditVector(
   const elements = svgElements(svg, false, true),
     root = elements[0],
     bounds = box(root)
-  const declared = length(root.attributes.height) / length(root.attributes.width)
+  const declaredWidth = length(root.attributes.width), declaredHeight = length(root.attributes.height)
+  const declared = declaredHeight / declaredWidth
   const heightPt =
     layerHeightPt ?? widthPt * (Number.isFinite(declared) && declared > 0 ? declared : bounds[3] / bounds[2])
-  let sx = widthPt / bounds[2],
-    sy = heightPt / bounds[3]
-  if (layerHeightPt === undefined && root.attributes.preserveAspectRatio !== 'none')
-    sx = sy = root.attributes.preserveAspectRatio?.includes('slice') ? Math.max(sx, sy) : Math.min(sx, sy)
+  const { sx, sy, frame } = svgViewport(bounds, widthPt, heightPt, root.attributes.preserveAspectRatio)
   const states = new Map<SvgElement, State>(),
     colors = new Set<string>(),
-    families = new Set<string>()
+    families = new Set<string>(),
+    primaryFamilies = new Set<string>()
   const sizes: number[] = [],
     strokes: number[] = [],
-    labels: string[] = [],
-    images: { data: string; dpi: number }[] = []
+    panels: PanelCandidate[] = [],
+    images: { data: string; dpi: number; maxDpi: number }[] = []
   const edits: { start: number; end: number; value: string }[] = [],
     applied = new Set<string>()
   const hasCss = elements.some((e) => e.name === 'style')
+  let maxStrokePt = 0
   let uncertain = hasCss,
     white = false,
     paintSeen = false
@@ -148,19 +196,19 @@ export function auditVector(
         .split(';')
         .map((item) => item.split(/:(.*)/s).slice(0, 2))
         .filter((item) => item.length === 2)
-        .map(([k, v]) => [k.trim(), v.trim()])
+        .map(([k, v]) => [k.trim().toLowerCase(), v.trim()])
     )
     const attrs = { ...a, ...style }
     const inherited = (k: string) => (attrs[k] && attrs[k] !== 'inherit' ? attrs[k] : undefined)
     let mat = multiply(el.parent ? parent.matrix : [sx, 0, 0, sy], transform(attrs.transform || ''))
     let viewportDiag = el.parent ? parent.viewportDiag : Math.hypot(bounds[2], bounds[3]) / Math.SQRT2
     if (el.parent && el.name === 'svg' && a.viewBox) {
-      const [, , w, h] = box(el)
-      let x = length(a.width) / w,
-        y = length(a.height) / h
-      if (a.preserveAspectRatio !== 'none')
-        x = y = a.preserveAspectRatio?.includes('slice') ? Math.max(x, y) : Math.min(x, y)
-      mat = multiply(mat, [x, 0, 0, y])
+      const nested = box(el), [, , w, h] = nested
+      const viewport = svgViewport(nested,
+        a.width ? length(a.width) : box(el.parent)[2],
+        a.height ? length(a.height) : box(el.parent)[3],
+        a.preserveAspectRatio)
+      mat = multiply(mat, [viewport.sx, 0, 0, viewport.sy])
       viewportDiag = Math.hypot(w, h) / Math.SQRT2
     } else if (el.parent && el.name === 'svg' && a.width && a.height) {
       const w = length(a.width),
@@ -184,6 +232,8 @@ export function auditVector(
       fill: inherited('fill') ?? parent.fill,
       fillOpacity: Number(inherited('fill-opacity') ?? parent.fillOpacity),
       strokeOpacity: Number(inherited('stroke-opacity') ?? parent.strokeOpacity),
+      backgroundOffset: !paintSeen && (el === root || el.name === 'g' || el.name === 'rect')
+        ? backgroundOffset(parent.backgroundOffset, attrs) : undefined,
       hidden:
         parent.hidden ||
         ['defs', 'symbol', 'clipPath', 'marker', 'pattern'].includes(el.name) ||
@@ -225,6 +275,7 @@ export function auditVector(
           pt = strokeWidth * scale
         if (Number.isFinite(pt) && !attrs['vector-effect']) {
           strokes.push(pt)
+          maxStrokePt = Math.max(maxStrokePt, strokeWidth * max)
           maybeFix('stroke-width', fix?.minStrokePt, scale, pt, 'widen-thin-strokes')
         } else uncertain = true
       } else if (state.stroke !== 'none' && !Number.isFinite(strokeWidth)) uncertain = true
@@ -240,9 +291,14 @@ export function auditVector(
           changes['font-size'] = String(font)
         if (changes['font-size']) state.fixedFont = Number(changes['font-size'])
       } else uncertain = true
-      state.family.split(',').forEach((f) => families.add(f.trim().replace(/^['"]|['"]$/g, '')))
-      const panel = /^\(?([A-Za-z])(?:[.)])?$/.exec(el.directText.trim())
-      if (panel) labels.push(panel[1])
+      state.family.split(',').forEach((f, index) => {
+        const family = f.trim().replace(/^['"]|['"]$/g, '')
+        families.add(family)
+        if (!index) primaryFamilies.add(family)
+      })
+      const text = el.directText.trim()
+      const panel = /^(?:\(([A-Za-z])\)|([A-Za-z])[.)]?)$/.exec(text)
+      if (panel) panels.push({ label: panel[1] || panel[2], explicit: text.length > 1, sizeIndex: sizes.length - 1 })
     }
     if (el.name === 'image') {
       const href = a.href || a['xlink:href']
@@ -254,27 +310,20 @@ export function auditVector(
             y = length(a.height) / header.readUInt32BE(20)
           if (a.preserveAspectRatio !== 'none')
             x = y = a.preserveAspectRatio?.includes('slice') ? Math.max(x, y) : Math.min(x, y)
-          const dpi = 72 / Math.max(x * Math.hypot(mat[0], mat[1]), y * Math.hypot(mat[2], mat[3]))
-          images.push({ data, dpi })
+          const horizontal = 72 / (x * Math.hypot(mat[0], mat[1]))
+          const vertical = 72 / (y * Math.hypot(mat[2], mat[3]))
+          images.push({data, dpi:Math.min(horizontal,vertical), maxDpi:Math.max(horizontal,vertical)})
         }
       }
     }
-    if (
-      !paintSeen &&
-      el.parent === root &&
-      el.name === 'rect' &&
-      !a.transform &&
-      !attrs.rx &&
-      !attrs.ry &&
-      Number(a.x || 0) === bounds[0] &&
-      Number(a.y || 0) === bounds[1] &&
-      length(a.width, bounds[2]) >= bounds[2] &&
-      length(a.height, bounds[3]) >= bounds[3] &&
-      paintHex(state.fill) === '#ffffff' &&
-      Number(attrs.opacity ?? 1) === 1 &&
-      state.fillOpacity === 1
-    )
-      white = true
+    if (state.backgroundOffset && el.name === 'rect' && !attrs.rx && !attrs.ry &&
+        opaqueWhite(state.fill) && state.fillOpacity === 1) {
+      const x = length(attrs.x || '0', font, bounds[2]) + state.backgroundOffset[0]
+      const y = length(attrs.y || '0', font, bounds[3]) + state.backgroundOffset[1]
+      white = x <= frame.x + 1e-8 && y <= frame.y + 1e-8 &&
+        x + length(attrs.width, font, bounds[2]) >= frame.x + frame.width - 1e-8 &&
+        y + length(attrs.height, font, bounds[3]) >= frame.y + frame.height - 1e-8
+    }
     if (shapes.has(el.name) || el.name === 'image') paintSeen = true
     if (Object.keys(changes).length) {
       // Change only presentation values. Re-serializing unrelated attributes can
@@ -304,20 +353,21 @@ export function auditVector(
     }
   }
   if (fix?.whiteBackground && !hasCss && !white) {
-    const [x, y, w, h] = bounds
-    const rect =
-      '<rect data-tuyan-document-background="true" x="' +
-      x +
-      '" y="' +
-      y +
-      '" width="' +
-      w +
-      '" height="' +
-      h +
-      '" fill="#ffffff"/>'
-    if (svg[root.openEnd - 2] === '/')
-      edits.push({ start: root.openEnd - 2, end: root.openEnd, value: '>' + rect + '</' + root.name + '>' })
-    else edits.push({ start: root.openEnd, end: root.openEnd, value: rect })
+    const rect = ({ x, y, width, height }: typeof frame) =>
+      '<rect data-tuyan-document-background="true" x="' + x + '" y="' + y + '" width="' + width +
+      '" height="' + height + '" fill="#ffffff" fill-opacity="1" stroke="none"/>'
+    const offset = states.get(root)!.backgroundOffset
+    if (!offset || offset[0] || offset[1]) {
+      // A background inside a clipped/transformed root would inherit the same
+      // restriction. Keep the original markup intact in its own viewport.
+      const width = declaredWidth || declaredHeight * bounds[2] / bounds[3] || bounds[2]
+      const height = declaredHeight || declaredWidth * bounds[3] / bounds[2] || bounds[3]
+      const outer = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
+        '" viewBox="0 0 ' + width + ' ' + height + '">' + rect({ x: 0, y: 0, width, height })
+      edits.push({ start: root.start, end: root.start, value: outer }, { start: root.end, end: root.end, value: '</svg>' })
+    } else if (svg[root.openEnd - 2] === '/')
+      edits.push({ start: root.openEnd - 2, end: root.openEnd, value: '>' + rect(frame) + '</' + root.name + '>' })
+    else edits.push({ start: root.openEnd, end: root.openEnd, value: rect(frame) })
     applied.add('flatten-white-background')
   }
   let cursor = 0
@@ -328,7 +378,12 @@ export function auditVector(
       cursor = e.end
       return [prefix, e.value]
     })
+  const { panelIndexes, ...panelLabels } = panelSummary(panels)
+  const ordinarySizes = sizes.filter((_, index) => !panelIndexes.has(index))
   return {
+    ordinaryMaxFontPt: ordinarySizes.length ? Math.max(...ordinarySizes) : null,
+    maxStrokePt: strokes.length ? maxStrokePt : null,
+    primaryFamilies: [...primaryFamilies],
     typography: {
       textCount: sizes.length,
       minFontPt: sizes.length ? Math.min(...sizes) : null,
@@ -343,10 +398,7 @@ export function auditVector(
       thinStrokeCount: strokes.filter((n) => n + 1e-7 < minStroke).length,
       minRequiredPt: minStroke
     },
-    panelLabels: {
-      labels,
-      consistent: !(labels.some((l) => l === l.toUpperCase()) && labels.some((l) => l === l.toLowerCase()))
-    },
+    panelLabels,
     hasWhiteBackground: hasCss ? null : white,
     colors: [...colors],
     images,

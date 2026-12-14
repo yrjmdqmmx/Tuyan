@@ -14,7 +14,8 @@ test('v10 sources and scopes are complete while versioned evidence retains its o
  assert.equal(now.rules.find(r=>r.id==='cell-refine')!.aiPolicy!.status,'conditional');
  assert.equal(old.rules.find(r=>r.id==='cell-refine')!.aiPolicy!.status,'unspecified');
  assert.ok(!old.sources.some(s=>s.id==='elsevierAiFaq'));
- assert.ok(!profile('hssc',{version:'2026-10-14.v9'}).rules.find(r=>r.id==='hssc-width')!.value.rasterOneOf);
+ const width = profile('hssc',{version:'2026-10-14.v9'}).rules.find(r=>r.id==='hssc-width');
+ assert.ok(width?.field==='width' && width.value && !width.value.rasterOneOf);
  for(const id of domestic){const p=profile(id);assert.equal(p.status,'partial');assert.ok(!p.rules.some(r=>r.field==='format'&&Array.isArray(r.value)));assert.ok(!p.rules.some(r=>['dpi','width'].includes(r.field)&&r.value));}
 });
 

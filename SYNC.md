@@ -23,6 +23,31 @@
 
 ## 条目（最新在上）
 
+## 2026-12-14 · 期刊规则库体系化扩容（v13，60 项）
+
+- [x] Shared / Core。新选择使用 `2026-12-14.v13`，继承 v12 的 18 本，新增 22 本期刊、7 组会议规范、9 项出版集团基线和 4 项科研场景模板。v1–v12 按原版本回放，保留原始核验日期和 AI 判定。分组用 `kind`，未核实条款及继承边界见 `status`、`inheritance`、`requirement` 和来源备注。工作预设不作为强制门槛。
+- [x] Core。区分图形摘要最小像素与精确尺寸，分列组合图与二值线稿分辨率。正文、图形摘要、TOC 与封面适用范围独立。人工核对项不作自动达标判定。无新增 action、网关转发或数据库迁移。
+- [x] Web。名称和别名可直接打开规则，确认采用后才更新任务。书架按类型和学科筛选，新增项使用文字装帧。完整规则延迟加载，封面授权与审校记录留在源数据。
+- [x] 小程序。同步 60 项轻量名称映射，不打包完整目录，独立发布仍暂停。
+- [x] 知识包与巡检。同步离线快照、引擎指纹与技能运行时。运行 `node scripts/check-journal-sources.mjs --offline` 检查一致性、来源、日期与别名，`--online` 单独探活。入口可达性不代表已确认全部条款。本批为本地变更。
+
+## 2026-12-14 · 期刊规则 v12 与图件处理契约（Batch 2，本地实现）
+
+- [x] Shared。新选择使用 `2026-12-14.v12`，沿用各条来源与核验日期。v1–v11 按保存版本回放。归档通过 `policySchemaVersion` 选择 AI 政策语义，规则可用 `excludeStages` 排除阶段。`model-v1` 和 `smart-v2` 共用准入。轻量入口为 `@paperbanana/api/journal-constants`、`/journal-specs` 和 `/publication-palettes`。
+- [x] Shared / Core。仅当前阶段适用规则参与准入。`resolveJournalSpecs(snapshot, format, {checkMode})` 按相同用途补出缺少的制作阶段视觉规格并标记 `productionTarget`，v12 提示中以 `targetSpecs` 提供排版参考。初投与修改稿不会因此新增生成阻断。
+- [x] Core / Gateway / MCP。预检支持 `checkMode: 'stage' | 'production-target'`（默认 `stage`），可返回 `resolvedSpecs`、每维度来源及检查项的 `advisoryInCurrentStage`。按期刊实际阈值检查字号、字体、线宽、分辨率和面板字母，保留手工判断项。制作目标检查保留原任务阶段与操作政策。
+- [x] Core / Gateway / MCP。`exportFigure` 及 `tuyan.export_figure` 可传 `journalSelection` 或 `journalId`。直接 PNG 输入导出 PNG / TIFF 可选 `preserveNativePixels`，保留原像素尺寸并按排版宽度写密度。位图输出附 `pixelFacts`，重采样写入 `degradations`。选刊时 PNG / TIFF / SVG 返回最终字节的 `journalReport`。旧 `journalFigureExport` 沿用 40 MiB 检查上限、任务快照与原响应，共享图库映射和读后删除复核。
+- [x] Core / Plot Worker。图件 `figureData.options` 可传 `fontFamily`、`minFontPt`、`minLineWidthPt`，显式设置优先，字体再取 `projectFontFamily`，其余按期刊补齐。Worker 新增白名单 `font_family`、`min_font_pt`（4–36）和 `min_line_width_pt`（0.1–10），分辨率支持 100–1200 dpi，仍限制边长 8192 px、总像素 2400 万。Arial / Helvetica / Times New Roman 使用 Liberation 替代，保留中文回退。
+- [x] Workspace / Knowledge。任务可保存顶级 `journalSelection`，显式 `null` 表示清除。兼容旧草稿分模式选择，三方合并按整份选择处理，不改已执行输入。项目宽度 10–1000 mm，十种色板共用标准 ID，`okabe-ito` 读作 `okabe_ito`。知识包选择 Schema 补齐 `contentSource` 与 `figureTypeId`，已重建离线快照、引擎指纹及运行时。
+- [x] Web（Batch 3）。任务级期刊选择兼容旧草稿，精修原图按来源确认性质。任务继承项目默认值，提交传递 `projectFontFamily`。统一版面宽度与色板，预检按冻结版本检查，试检设置可带入导出，画布修复后原地复检。PNG 原图导出 PNG / TIFF 可保留原像素并下载检查报告。
+- [x] 小程序（Batch 3）。记录与详情只读展示期刊名，优先使用历史档案名称，按选择 ID 回退。仅缓存名称，完整检查与导出保留在 Web。独立发布仍暂停。
+
+## 2026-12-14 · 期刊图件导出、渲染与预检（本地实现）
+
+- [x] Core。SVG 和 PDF 默认等比适配并保留源图的 `preserveAspectRatio`。指定的宽高与源图画幅不同时，居中留边并写入 `degradations`。预检和内联检查共用两个并发槽，满载时在读取任务、图库或对象前返回 429。自动修复跳过锁定图层，白底须覆盖完整画布，面板字母按序列识别。
+- [x] Shared / Core。PNG 生图与精修仅向图像模型传递精简期刊要求，万相按最终提示计算计划预算。规划、评审和存档仍使用完整规则。生成结果、期刊导出和已知任务预检根据服务端任务类型判断 `policy[].blocking`。来源未知时保留分操作的禁令、状态和来源，仅对生成与生成式精修均禁止的操作规则标记阻断。原始科研图像等既有准入限制不变。
+- [x] Core / Gateway / Web / 小程序。沿用现有请求和鉴权。仅在 `userJobs` 列表中，若嵌套的 `generationContext.journalProfile` 与顶层 `journalProfile` 完全相同，省略嵌套副本。保留顶层完整规则、来源、选择和图件报告，旧记录仅有的或不同的嵌套快照照常返回。`getJob` 和存储记录不变，客户端无需迁移。
+
 ## 2026-12-14 · 模型目录周更（本地实现）
 
 - [x] Shared / Core / Gateway。新增 10 个文本或多模态文本型号、4 个 Nano Banana 3 生图渠道，移除 19 个已下线型号。静态目录共 993 条，985 条可选，退役记录 211 条。旧预设保留原 ID，新绑定和调用在请求发出前返回 `MODEL_UNAVAILABLE`、`requestState: "not_sent"` 和「原型号已不可用，请重新选择」。TokenDance 新预设默认图像型号为 `seedream-5.0-pro`，同步更新发现基线。

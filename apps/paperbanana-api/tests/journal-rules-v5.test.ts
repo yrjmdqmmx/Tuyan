@@ -26,7 +26,7 @@ test('v5 adds the correctly identified Chinese journals, with scoped evidence an
 });
 test('Chinese manuscript instructions are not image format gates, and disclosure never supplies AI permission',()=>{
  for(const id of ['jingjixuejia','caijing-luncong','shanxi-finance-economics','social-sciences-in-china']){
-  const p=profile(id);assert.ok(!p.rules.some(r=>r.value?.allowAI));
+  const p=profile(id);assert.ok(!p.rules.some(r=>r.value && 'allowAI' in r.value && r.value.allowAI));
   assert.ok(!p.rules.some(r=>r.field==='format'&&r.value?.some((v:string)=>['doc','docx','pdf'].includes(v))));
   for(const format of ['png','svg'])assert.ok(admitJournal(p.selection,format));
   const ai=journalPolicyIssues(p).filter(i=>i.operation);assert.equal(ai.length,2);assert.ok(ai.every(i=>i.policyStatus==='unspecified'&&!i.blocking));

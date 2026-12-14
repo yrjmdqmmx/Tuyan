@@ -42,7 +42,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from production_auth import load_worker_token
-from render_worker import run_render, WALL_CLOCK_TIMEOUT_S
+from render_worker import FontFamily, run_render, WALL_CLOCK_TIMEOUT_S
 
 
 def _bounded_setting(name, default, minimum, maximum, parse):
@@ -118,7 +118,10 @@ _PLOT_WORKER_TOKEN: Optional[str] = load_worker_token()
 
 
 class RenderRequest(BaseModel):
-    dpi: Optional[int] = Field(None, ge=100, le=600)
+    dpi: Optional[int] = Field(None, ge=100, le=1200)
+    font_family: Optional[FontFamily] = None
+    min_font_pt: Optional[float] = Field(None, ge=4, le=36, strict=True)
+    min_line_width_pt: Optional[float] = Field(None, ge=0.1, le=10, strict=True)
     width_mm: Optional[float] = Field(None, gt=0, le=2000)
     height_mm: Optional[float] = Field(None, gt=0, le=2000)
     transparent: Optional[bool] = None
@@ -168,4 +171,5 @@ async def render(
                             content={"ok": False, "error": "render capacity exceeded"})
     return await admission.run(partial(run_render, req.code, timeout_s=WALL_CLOCK_TIMEOUT_S,
                                        vector_output=req.vector_output, **{k: getattr(req, k) for k in
-                                       ("dpi","width_mm","height_mm","transparent","export_formats") if getattr(req,k) is not None}))
+                                       ("dpi", "width_mm", "height_mm", "transparent", "export_formats",
+                                        "font_family", "min_font_pt", "min_line_width_pt") if getattr(req,k) is not None}))
