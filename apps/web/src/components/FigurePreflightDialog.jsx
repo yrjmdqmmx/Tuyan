@@ -138,6 +138,12 @@ export default function FigurePreflightDialog({ target, subject, defaults, base,
   const fixLabel = kind => fixes.find(f => f.kind === kind)?.label || kind;
   const palette = report?.colorblind;
   const pairs = palette?.confusablePairs || [];
+  const overlaps = [...new Set([
+    ...(preview?.afterSummary?.textOverlapWarnings || []),
+    ...[...(preview?.afterSummary?.checks || []), ...(preview?.checks || [])]
+      .filter(check=>check.id==='publication-text-overlap' && check.status!=='checked')
+      .map(check=>check.text),
+  ].filter(text=>typeof text==='string' && text.trim()))];
   const checks = [...(report?.checks || [])].sort((a, b) => CHECK_ORDER.indexOf(a.status) - CHECK_ORDER.indexOf(b.status));
   const canConfirm = preview?.appliedFixes?.length > 0 && (target.layeredDocument ? !!onApply && !!preview.fixedLayeredDocument : !!preview.fixedSvg);
 
@@ -219,6 +225,10 @@ export default function FigurePreflightDialog({ target, subject, defaults, base,
             <thead><tr><th scope="col">指标</th><th scope="col">当前</th><th scope="col">修复后</th></tr></thead>
             <tbody>{COMPARE.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value(preview)}</td><td>{value(preview.afterSummary)}</td></tr>)}</tbody>
           </table>}
+          {overlaps.length>0&&<div className="tw-preflight-hint" role="alert">
+            <strong>放大字号后可能出现文字重叠</strong>
+            <ul>{overlaps.map(text=><li key={text}>{text}</li>)}</ul>
+          </div>}
           {canConfirm && <div className="tw-figure-actions">
             {target.layeredDocument ? <button type="button" className="tw-figure-primary" onClick={confirm}><Check size={16} aria-hidden="true" />应用到画布</button>
               : <button type="button" className="tw-figure-primary" onClick={confirm}><Download size={16} aria-hidden="true" />下载修复后 SVG</button>}

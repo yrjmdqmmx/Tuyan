@@ -158,3 +158,19 @@
 .svg-guard-badge{border-radius:8px;padding:4px 7px;background:var(--tuyan-sage-soft);color:var(--tuyan-sage-active);font-size:12px}
 .svg-guard-badge input{margin:0;accent-color:var(--tuyan-sage-active)}
 .svg-inspector-empty button{min-height:32px;padding:5px 10px;border-radius:7px;background:var(--tuyan-workspace-hover)}
+
+/* Scoped to the lazy SVG editor. Anchors never take pointer capture from
+   resize handles, which sit just outside the selected geometry. */
+.svg-workspace .svg-connector-anchor{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-50%);width:8px;height:8px;box-sizing:border-box;border:1.5px solid #117e83;background:white;border-radius:50%;box-shadow:0 0 0 1px #ffffffbd}
+.svg-workspace .svg-connector-anchor.is-snapped{width:13px;height:13px;background:#117e83;box-shadow:0 0 0 4px #21819536}
+.svg-workspace .svg-segments{display:flex;width:100%;gap:3px;align-items:center}
+.svg-workspace .svg-segments button{flex:1;display:inline-flex;justify-content:center;align-items:center;gap:4px;white-space:nowrap;min-height:32px;padding:5px 6px}
+.svg-workspace .svg-segments button[aria-pressed=true]{color:var(--tuyan-sage-active);background:var(--tuyan-sage-soft);border-color:var(--svg-accent,#218195)}
+.svg-workspace .svg-quick-format{display:flex;width:100%;gap:8px;align-items:center}
+.svg-workspace .svg-quick-format .ui-select{flex:1;min-width:0}
+.svg-workspace .svg-quick-format button{min-height:32px}
+.svg-workspace .svg-viewport.is-brushing,.svg-workspace .svg-viewport.is-brushing .svg-paper{cursor:copy}
+.svg-workspace .svg-print-pt{display:block;font-size:11px;font-variant-numeric:tabular-nums;color:var(--tuyan-muted,#54656a);line-height:1.3}
+.svg-workspace .svg-print-pt.is-low{font-weight:600;color:#994313}
+.svg-workspace .svg-inline-text .svg-tool-row{gap:4px}
+.svg-workspace .svg-inline-text .svg-tool-row button{padding:5px 7px;min-height:30px}

@@ -96,7 +96,7 @@ export function useSvgTransaction({svg,version,readOnly,dataProtected,geometryAl
     }
     return state;
   }
-  function commit(next,{base=revision,ids=[],geometry=false,external=false}={}){
+  function commit(next,{base=revision,ids=[],geometry=false,external=false,mergeKey}={}){
     const state=check({base});
     if(next===base.svg)return next;
     if(external){
@@ -106,7 +106,7 @@ export function useSvgTransaction({svg,version,readOnly,dataProtected,geometryAl
     }
     check({base,ids:external?[]:ids,geometry});
     if(next===base.svg)return next;
-    state.onChange(next,state.geometryAllowed);
+    state.onChange(next,state.geometryAllowed,{mergeKey,now:Date.now()});
     // React can batch a toolbar command and an async result in the same turn.
     // Invalidate the old token immediately, before the next layout effect.
     state.revision=null;

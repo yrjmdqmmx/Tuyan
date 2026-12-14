@@ -379,3 +379,23 @@ test('a preflight fix cannot silently change protected data geometry or locked c
     view.unmount();
   }
 });
+
+test('publication overlap checks and newly colliding labels are visible before applying enlarged text',async()=>{
+ const collision='“H₂O”和“Ca²⁺”可能重叠';
+ const check={id:'publication-text-overlap',status:'pending',text:'请核对新增的文字重叠',field:'text',requirement:'',sourceIds:[]};
+ const request=async(_,payload)=>payload.autoFix?report({
+   fixedSvg:layered,appliedFixes:['scale-min-font'],
+   afterSummary:summary({checks:[check],textOverlapWarnings:[collision,collision]}),
+ }):report({checks:[{...check,text:'当前文字间距偏小'}]});
+ const files=[];
+ render(React.createElement(FigurePreflightDialog,{target:{version:{id:'v',format:'svg',resultId:HEX},run:null},request,
+   base:BASE,userId:USER,download:file=>files.push(file),onClose(){}}));
+ await screen.findByText('当前文字间距偏小');
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'预览修复'})));
+ const preview=await screen.findByRole('region',{name:'修复预览'});
+ const warning=within(preview).getByRole('alert');
+ assert.ok(within(warning).getByText('放大字号后可能出现文字重叠'));
+ assert.ok(within(warning).getByText(check.text));
+ assert.equal(within(warning).getAllByText(collision).length,1);
+ assert.equal(files.length,0);
+});

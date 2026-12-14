@@ -49,3 +49,34 @@ export function vectorResultFields(image) {
     ...(source ? { sourceCode: { language: source.language, content: source.content, ...(source.filename ? { filename: String(source.filename).slice(0, 200) } : {}) } } : {}),
   };
 }
+
+/** Read the bound review of the delivered candidate, including panel reviews.
+ * Limit text before it enters the workspace's 1000-character review field. */
+export function readabilityNotes(image, job) {
+  const notes = new Set();
+  function add(value) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      const message = typeof item === 'string' ? item : item?.message ?? item?.text;
+      if (typeof message === 'string' && message.trim()) notes.add(message.trim().slice(0, 500));
+    }
+  }
+  function inspect(review) {
+    const topology = review?.topology;
+    for (const part of [review, topology?.layout, topology?.geometry, review?.layout]) {
+      add(part?.readabilityWarnings);
+      add(part?.readabilityDiagnostics);
+      add(part?.readability?.warnings);
+      add(part?.readability?.diagnostics);
+      if (part === topology?.layout || part === review?.layout) {
+        add(part?.diagnostics);
+        add(part?.warnings);
+      }
+    }
+  }
+  inspect(job);
+  inspect(image);
+  inspect(image?.review);
+  const panels = image?.review?.composition?.panels;
+  if (Array.isArray(panels)) for (const panel of panels) inspect(panel?.review);
+  return [...notes];
+}

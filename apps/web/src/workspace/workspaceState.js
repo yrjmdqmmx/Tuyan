@@ -277,6 +277,10 @@ export function workspaceReducer(state, action) {
     case 'EXECUTION': {
       const r=t.runs.find(r=>r.id===action.runId);if(!r || ['succeeded','failed'].includes(r.status))return state;
       if(t.activeRunId!==r.id){if(!action.execution?.jobId)return state;t.activeRunId=r.id;}
+      if(action.vectorSettings && !r.accepted && !r.execution?.jobId && r.execution?.billing==='plus' && r.path==='svg'){
+        Object.assign(r.input.settings[r.input.mode],copy(action.vectorSettings));
+        return s;
+      }
       if((!action.stage||action.stage===r.stage)&&(!action.execution||Object.entries(action.execution).every(([k,v])=>r.execution?.[k]===v)))return state;
       if(action.execution)r.execution={...r.execution,...action.execution};
       if(action.stage)r.stage=action.stage;break;
@@ -334,6 +338,7 @@ export function workspaceReducer(state, action) {
       for(const group of t.branches.svg.groups)for(const c of group.candidates){
         const version=c.versions.find(v=>v.id===action.versionId&&v.runId===action.runId);
         if(!version)continue;
+        if(action.metadata.review)version.review=action.metadata.review;
         for(const field of ['vectorEngineUsed','vectorInputSyntax','sourceCode']){
           if(!version[field]&&action.metadata[field])version[field]=copy(action.metadata[field]);
         }

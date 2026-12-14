@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Eye,EyeOff,Lock,LockOpen,GripVertical,Plus,Wand2,BoxSelect,ArrowUp,ArrowDown,ChevronsUp,ChevronsDown,Pencil,Trash2,Image as ImageIcon,Scissors} from 'lucide-react';
 import {svgObjectTree} from '../lib/svgObjects.js';
 import {LAYER_ROLES,listSvgLayers,roleLabel,topLevelContent,isSemanticLayer} from '../lib/svgSemanticLayers.js';
@@ -49,12 +49,12 @@ function LayerTools({layer,readOnly,actions}) {
 export default function SvgObjectTree({root,selected,onSelect,onClose,readOnly,onLock,onHide,onSort,onHover,layers:actions}) {
   const [expanded,setExpanded]=useState(new Set()),[collapsed,setCollapsed]=useState(new Set()),[drop,setDrop]=useState(null),[announcement,setAnnouncement]=useState(''),[renaming,setRenaming]=useState(null);
   const drag=useRef(null),panel=useRef(null);
-  const items=root?svgObjectTree(root):[];
-  const layerInfo=new Map(root&&actions?listSvgLayers(root).map(layer=>[layer.id,layer]):[]);
-  const loose=root&&actions?topLevelContent(root).filter(n=>!isSemanticLayer(n)&&n.hasAttribute('data-tuyan-id')).length:0;
+  const items=useMemo(()=>root?svgObjectTree(root):[],[root]);
+  const layerInfo=useMemo(()=>new Map(root&&actions?listSvgLayers(root).map(layer=>[layer.id,layer]):[]),[root,!!actions]);
+  const loose=useMemo(()=>root&&actions?topLevelContent(root).filter(n=>!isSemanticLayer(n)&&n.hasAttribute('data-tuyan-id')).length:0,[root,!!actions]);
   useEffect(()=>{
-    const ancestors=[];
-    function visit(items,path=[]){for(const item of items){if(selected.includes(item.id))ancestors.push(...path);visit(item.children,[...path,item.key]);}}
+    const ancestors=[],selection=new Set(selected);
+    function visit(items,path=[]){for(const item of items){if(selection.has(item.id))ancestors.push(...path);visit(item.children,[...path,item.key]);}}
     visit(items);setExpanded(previous=>new Set([...previous,...ancestors]));setCollapsed(previous=>{const next=new Set(previous);ancestors.forEach(key=>next.delete(key));return next;});
   },[root,selected]);
   useEffect(()=>{drag.current=null;setDrop(null);},[root,readOnly]);

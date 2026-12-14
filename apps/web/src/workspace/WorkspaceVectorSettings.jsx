@@ -1,68 +1,98 @@
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import InfoTip from '../components/InfoTip.jsx';
-import { getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
-import { isTabularMaterial, TIKZ_UNAVAILABLE } from '../../../../packages/api/src/smart-vector.js';
+import { FIGURE_STYLE_PRESETS, resolveFigureStyle } from '../../../../packages/figure-taxonomy/src/figure-style.js';
+import { smartPlot, TIKZ_UNAVAILABLE } from '../../../../packages/api/src/smart-vector.js';
 import { PUBLICATION_PALETTES, VECTOR_ENGINES, ADVANCED_VECTOR_ENGINES } from './workspaceVector.js';
-import { normalizePublicationPaletteId } from './publicationPalettes.js';
+import { STYLE_LABELS, vectorStyle } from './vectorStyle.js';
+import './vectorSettings.css';
 
-const WIDTHS = [['', '默认'], ['85', '单栏 85 mm'], ['120', '1.5 栏 120 mm'], ['175', '双栏 175 mm']];
+const WIDTHS = [[85, '单栏 85 mm'], [120, '1.5 栏 120 mm'], [175, '双栏 175 mm']];
 const TOGGLES = [['showGrid', '网格'], ['showValues', '数值标签'], ['transparent', '透明背景']];
 
-/** Smart vector engine (Phase 2) and optional journal styling for code plots (Phase 1B). */
-export default function WorkspaceVectorSettings({ settings, attachments = [], onChange }) {
-  const engine = settings.vectorEngine==='mermaid'?'elk':settings.vectorEngine || 'auto', style = settings.figureStyle || {};
-  const advanced = ADVANCED_VECTOR_ENGINES.find(([id])=>id===engine);
+function StyleSample({ preset, palette }) {
+  const { colors: [a,b,c], roles, strokes } = resolveFigureStyle({stylePreset:preset,palette});
+  return <svg viewBox="0 0 88 40" fill="none" stroke={strokes.color} strokeWidth="1.5" aria-hidden="true">
+    {preset === 'mechanism' ? <>
+      <path d="M20 24 38 14m11 0 19 10m-6-7 6 7-9 1"/>
+      <circle cx="14" cy="27" r="8" fill={roles.input.fill} stroke={c}/>
+      <circle cx="44" cy="11" r="8" fill={roles.module.fill} stroke={a}/>
+      <circle cx="74" cy="27" r="8" fill={roles.trainable.fill} stroke={b}/>
+      <path d="M22 29q22 13 44 0" strokeDasharray="3 3"/>
+    </> : preset === 'architecture' ? <>
+      <path d="M44 14v7M17 27v-6h54v6"/>
+      <rect x="25" y="2" width="38" height="13" rx="2" fill={roles.module.fill} stroke={a}/>
+      <path d="M25 5h38" stroke={a} strokeWidth="3"/>
+      {[c,a,b].map((color,i)=><rect key={i} x={5+i*27} y="26" width="24" height="11" rx="2" stroke={color} fill={roles.input.fill}/>)}
+    </> : <>
+      <path d="M8 4v31h73"/>
+      {[12,22,16,29].map((h,i)=><rect key={i} x={16+i*16} y={34-h} width="10" height={h}
+        fill={[a,c,a,b][i]} stroke="none" opacity={preset==='grayscale'? .45+i*.18 : .9}/>)}
+      {preset==='journal' && <path d="M21 16 37 7 53 13 69 2" stroke={strokes.color}/>}
+    </>}
+  </svg>;
+}
+
+export default function WorkspaceVectorSettings({ settings, attachments = [], text, onChange, managed = !!settings.plusMode }) {
+  const engine = settings.vectorEngine==='mermaid'?'elk':settings.vectorEngine || 'auto';
+  const style = settings.figureStyle || {}, common = vectorStyle(settings);
+  const advancedEngines = ADVANCED_VECTOR_ENGINES.filter(([id])=>!managed||id==='graphviz');
+  const advanced = advancedEngines.find(([id])=>id===engine);
+  const invalid = !advanced && !VECTOR_ENGINES.some(([id])=>id===engine);
   const choose = id=>onChange({ ...settings, vectorEngine: id === 'auto' ? undefined : id });
-  const data = getFigureType(settings.figureTypeId)?.kind === 'data', materials = attachments.filter(a => a.purpose !== 'source');
-  // Style options reach the plot renderer only on the smart route; a data
-  // figure without material keeps the classic path, which ignores them.
-  const plot = !(data && !materials.length) && (engine === 'plot' || engine==='auto'&&(data || materials.some(isTabularMaterial)));
+  const plot = smartPlot({generationPath:'smart-v2',vectorEngine:engine,figureTypeId:settings.figureTypeId,
+    requirements:text,materialFiles:attachments.filter(a=>a.purpose!=='source')});
   const setStyle = (key, value) => {
     const next = { ...style };
     if (value === '' || value === undefined) delete next[key]; else next[key] = value;
-    onChange({ ...settings, figureStyle: Object.keys(next).length ? next : undefined });
+    onChange({ ...settings, figureStyle: next });
   };
-  return <section className="tw-settings-section tw-vector-settings"><div className="tw-vector-head"><h3>矢量引擎</h3><InfoTip label="矢量引擎说明">自动识别表格和源码。结构拓扑由 ELK 排版，兼容基础 Mermaid 语法。Recraft 需要对应的矢量绘图型号。</InfoTip></div>
+  return <section className="tw-settings-section tw-vector-settings">
+    <div className="tw-vector-head"><h3>矢量引擎</h3><InfoTip label="矢量引擎说明">自动识别表格和源码。结构拓扑由 ELK 排版，兼容基础 Mermaid 语法。{managed?'托管模式按套餐自动选用模型。':'Recraft 需要对应的矢量绘图型号。'}</InfoTip></div>
     <ControlField className="tw-setting-row" label={<>引擎</>}>
-      <MenuSelect value={engine==='tikz'?'':engine} onChange={e => choose(e.target.value)}>
-        {engine==='tikz'&&<option value="" disabled>请重新选择</option>}
+      <MenuSelect value={invalid?'':engine} onChange={e => choose(e.target.value)}>
+        {invalid&&<option value="" disabled>请重新选择</option>}
         {advanced&&<option value={engine} disabled>{advanced[1]}</option>}
         {VECTOR_ENGINES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </MenuSelect>
     </ControlField>
-    {engine==='tikz'&&<p className="tw-figure-error" role="alert">{TIKZ_UNAVAILABLE}</p>}
+    {invalid&&<p className="tw-figure-error" role="alert">{engine==='tikz'?TIKZ_UNAVAILABLE:'当前模式不支持原引擎，请重新选择。'}</p>}
     <details className="tw-figure-style" open={!!advanced||undefined}>
       <summary>高级引擎</summary>
       <div className="tw-figure-style-toggles" role="group" aria-label="高级引擎">
-        {ADVANCED_VECTOR_ENGINES.map(([id,label])=><button type="button" key={id} aria-pressed={id===engine} onClick={()=>choose(id)}>{label}</button>)}
+        {advancedEngines.map(([id,label])=><button type="button" key={id} aria-pressed={id===engine} onClick={()=>choose(id)}>{label}</button>)}
       </div>
     </details>
-    {plot && <details className="tw-figure-style" open={Object.keys(style).length > 0 || undefined}>
-      <summary>出版样式</summary>
-      <ControlField className="tw-setting-row" label={<>色板</>}>
-        <MenuSelect value={normalizePublicationPaletteId(style.palette) || ''} onChange={e => setStyle('palette', e.target.value)}>
-          <option value="">默认</option>
-          {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </MenuSelect>
-      </ControlField>
+    <div className="tw-style-cards" role="group" aria-label="视觉风格">
+      {FIGURE_STYLE_PRESETS.map(id=><button key={id} type="button" aria-pressed={common.stylePreset===id} onClick={()=>setStyle('stylePreset',id)}>
+        <StyleSample preset={id} palette={common.palette}/>{STYLE_LABELS[id]}
+      </button>)}
+    </div>
+    <ControlField className="tw-setting-row" label={<>出版色板</>}>
+      <MenuSelect value={common.palette} onChange={e => setStyle('palette', e.target.value)}>
+        {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </MenuSelect>
+    </ControlField>
+    <ControlField className="tw-setting-row" label={<>目标栏宽</>}>
+      <MenuSelect value={String(common.widthMm)} onChange={e => setStyle('widthMm', Number(e.target.value))}>
+        {!WIDTHS.some(([n])=>n===common.widthMm)&&<option value={common.widthMm}>{common.widthMm} mm</option>}
+        {WIDTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </MenuSelect>
+    </ControlField>
+    {plot && <details className="tw-figure-style" open={Object.keys(style).some(k=>!Object.hasOwn(common,k))||undefined}>
+      <summary>统计图选项</summary>
       {settings.figureTypeId === 'bar' && <ControlField className="tw-setting-row" label={<>方向</>}>
         <MenuSelect value={style.orientation || ''} onChange={e => setStyle('orientation', e.target.value)}>
           <option value="">默认</option><option value="vertical">纵向</option><option value="horizontal">横向</option>
         </MenuSelect>
       </ControlField>}
-      <ControlField className="tw-setting-row" label={<>幅宽</>}>
-        <MenuSelect value={String(style.widthMm || '')} onChange={e => setStyle('widthMm', e.target.value ? Number(e.target.value) : '')}>
-          {WIDTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </MenuSelect>
-      </ControlField>
       <ControlField className="tw-setting-row" label={<>DPI</>}>
         <MenuSelect value={String(style.dpi || '')} onChange={e => setStyle('dpi', e.target.value ? Number(e.target.value) : '')}>
           <option value="">默认</option><option value="300">300</option><option value="600">600</option>
         </MenuSelect>
       </ControlField>
       <div className="tw-figure-style-toggles" role="group" aria-label="出版样式开关">
-        {TOGGLES.map(([key, label]) => <label key={key}><input type="checkbox" checked={!!style[key]} onChange={e => setStyle(key, e.target.checked || undefined)} />{label}</label>)}
+        {TOGGLES.map(([key, label]) => <label key={key}><input type="checkbox" checked={!!style[key]} onChange={e => setStyle(key, e.target.checked)} />{label}</label>)}
       </div>
     </details>}
   </section>;

@@ -5,6 +5,7 @@ import {setSvgAttribute} from './svgDocument.js';
 export function setTextSizes(texts,size){
   const formulas=new Set();
   for(const text of texts){
+    if(text.matches('[data-tuyan-script],[data-tuyan-line]'))continue;
     const formula=text.closest(`g[${FORMULA_ATTR}]`);
     if(formula)formulas.add(formula);
     else setSvgAttribute(text,'font-size',size);

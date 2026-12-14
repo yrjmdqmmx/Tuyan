@@ -664,3 +664,14 @@ test('provider records show actual input syntax separately from engine or genera
   assert.deepEqual(screen.getAllByTitle('执行引擎').map(n=>n.textContent),['ELK 拓扑','代码统计图']);
   assert.ok(screen.getByRole('button',{name:'复制 Python 源码'}));
 });
+
+test('PDF and PPTX exports show the original font and arrow degradation messages for each download',async()=>{
+ for(const [format,degradations] of [['pdf',['中文斜体使用常规字形','数学字重回退']],['pptx',['双路径箭头保留为两条线','上下标基线可能变化']]]){
+   const request=async(_,body)=>{assert.equal(body.format,format);return {file:{filename:'export.'+format},degradations};};
+   const view=render(React.createElement(PublicationExportDialog,{target:{layeredDocument:decomposed},initialFormat:format,request,download(){},onClose(){}}));
+   await act(async()=>fireEvent.click(screen.getByRole('button',{name:'导出 '+format.toUpperCase()})));
+   const panel=screen.getByRole('list',{name:'导出变化'});
+   assert.deepEqual(within(panel).getAllByRole('listitem').map(li=>li.textContent),degradations);
+   view.unmount();
+ }
+});

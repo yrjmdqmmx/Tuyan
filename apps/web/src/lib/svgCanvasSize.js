@@ -63,8 +63,11 @@ export const PANEL_LAYOUTS=Object.freeze([
   {id:'2x1',label:'2 行 1 列',rows:2,cols:1},
   {id:'2x2',label:'2 × 2',rows:2,cols:2},
 ]);
-/** Equal cells inside the canvas, row-major. */
-export function panelCells(box,layoutId,{gap,margin}={}) {
+/** Equal cells inside the canvas, row-major.
+ * @param {{gap?:number,margin?:number}} [options]
+ */
+export function panelCells(box,layoutId,options={}) {
+  const {gap,margin}=options;
   const layout=PANEL_LAYOUTS.find(item=>item.id===layoutId);if(!layout)fail('未知的拼版布局。');
   const [x,y,w,h]=box,g=gap??Math.min(w,h)*.04,m=margin??Math.min(w,h)*.04;
   const cw=(w-m*2-g*(layout.cols-1))/layout.cols,ch=(h-m*2-g*(layout.rows-1))/layout.rows;

@@ -16,6 +16,7 @@
     "components/PhoneCodeForm.jsx",
     "components/PlusPanel.jsx",
     "components/ReferenceLibraryPanel.jsx",
+    "components/SvgConnectorTools.jsx",
     "components/SvgEditorCanvas.jsx",
     "components/WatchaIdentityPanel.jsx",
     "components/admin/AdminCommon.jsx",

@@ -1,3 +1,4 @@
+import {svgIndex,outermost} from './svgIndex.js';
 // Native SVG is the source of truth. Never reconstruct it through a canvas object model.
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const MAX_SVG_BYTES = 2 * 1024 * 1024;
@@ -36,7 +37,7 @@ function parseDocument(source,assignIds,fragment) {
   if (doc.querySelector('parsererror') || root.localName !== 'svg' || root.namespaceURI !== SVG_NS) fail('SVG 尚不完整或不是有效 SVG，继续保留上一可显示版本。');
   const nodes = [root,...root.querySelectorAll('*')];
   if (nodes.length > 12000) fail('SVG 元素过多，保留原件；暂不开放直接编辑。');
-  const ids = new Set(), editorIds = new Set(), refs = [];
+  const ids = new Map(), editorIds = new Set(), refs = [];
   const reservedIds=assignIds?new Set(nodes.map(n=>n.getAttribute('data-tuyan-id')).filter(Boolean)):null;
   let nextId=1;
   const warnings = [];
@@ -57,7 +58,7 @@ function parseDocument(source,assignIds,fragment) {
       if (name === 'style') checkDeclarations(value);
       if (/url\s*\(/i.test(value)) { checkCssValue(value); refs.push(...localReferences(value)); }
     }
-    if (node.id) { if(ids.has(node.id)) fail(`重复元素标识 ${node.id}，无法可靠编辑引用。`); ids.add(node.id); }
+    if (node.id) { if(ids.has(node.id)) fail(`重复元素标识 ${node.id}，无法可靠编辑引用。`); ids.set(node.id,node); }
     if (node.localName === 'style') {
       const css=node.textContent;
       checkCssValue(css);
@@ -75,7 +76,7 @@ function parseDocument(source,assignIds,fragment) {
   // use cycles can hang browser renderers. Bound the reference graph before rendering.
   function visit(id, stack) {
     if(stack.includes(id) || stack.length>24) fail('SVG 引用循环或嵌套过深。');
-    const node=nodes.find(n=>n.id===id); if(!node)return;
+    const node=ids.get(id); if(!node)return;
     for(const use of [node,...node.querySelectorAll('use')].filter(n=>n.localName==='use')) {
       const href=use.getAttribute('href') || use.getAttributeNS('http://www.w3.org/1999/xlink','href');
       if(href?.startsWith('#'))visit(href.slice(1),[...stack,id]);
@@ -99,7 +100,7 @@ function parseDocument(source,assignIds,fragment) {
   return { doc, root, box, svg, warnings };
 }
 export const serializeSvg = root => new window.XMLSerializer().serializeToString(root);
-export const findSvgNode = (root,id) => [...root.querySelectorAll('[data-tuyan-id]')].find(n=>n.getAttribute('data-tuyan-id')===id);
+export const findSvgNode = (root,id) => root&&id ? svgIndex(root).byId.get(id) : undefined;
 // Older layered saves can include a second, purely structural shell.
 export function isLayerWrapper(node){
   return node.hasAttribute('data-tuyan-wrapper') || (node.localName==='g'&&
@@ -153,8 +154,8 @@ export function setSvgAttribute(node,name,value) {
   }
 }
 export function topSelection(root, ids) {
-  const selected=ids.map(id=>findSvgNode(root,id)).filter(Boolean);
-  return selected.filter(n=>!selected.some(other=>other!==n && other.contains(n)));
+  const {byId}=svgIndex(root);
+  return outermost(ids.map(id=>byId.get(id)).filter(Boolean));
 }
 // Evaluate structural edits on a detached copy first. Simple scoped styles can
 // remain intact; new matches, removed matches or dynamic selectors are unsafe.
@@ -252,11 +253,17 @@ export function setArrowDirection(root,node,direction,{initial=false}={}) {
   }
 }
 export function svgHistory(svg) { return {past:[],present:svg,future:[]}; }
-export function historyChange(history,svg) {
+/** @param {{mergeKey?:string, now?:number}} [options] */
+export function historyChange(history,svg,options={}) {
+  const {mergeKey,now=Date.now()}=options;
   if(svg===history.present)return history;
-  const past=[...history.past,history.present].slice(-40);
+  // A gesture, selection change, undo/redo or any unrelated tool ends a run.
+  const elapsed=now-history.lastEditAt;
+  const merge=mergeKey&&history.mergeKey===mergeKey&&!history.future.length&&elapsed>=0&&elapsed<=500;
+  const past=merge?history.past.slice():[...history.past,history.present].slice(-40);
+  if(merge&&past.at(-1)===svg)return {past:past.slice(0,-1),present:svg,future:[]};
   while(past.length>1 && past.reduce((sum,s)=>sum+s.length*2,0)>16*1024*1024)past.shift();
-  return {past,present:svg,future:[]};
+  return {past,present:svg,future:[],...(mergeKey?{mergeKey,lastEditAt:now}:{})};
 }
 export function historyStep(history, direction) {
   if(direction==='undo' && history.past.length)return {past:history.past.slice(0,-1),present:history.past.at(-1),future:[history.present,...history.future]};

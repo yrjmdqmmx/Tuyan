@@ -3,6 +3,7 @@
 // keep working; the attributes only add names, roles and layer-level state.
 import {SVG_NS,findSvgNode,isLayerWrapper,setSvgAttribute,topSelection} from './svgDocument.js';
 import {assertSvgEditable,svgEditBlockReason,svgLayerState} from './svgLayers.js';
+import {unbindRemovedNodes} from './svgGraph.js';
 import {setTextSizes} from './svgTypography.js';
 import {IDENTITY,invert,isIdentity,matrixAttribute,multiply,parseTransform} from './svgMatrix.js';
 
@@ -126,6 +127,7 @@ export function deleteSvgLayer(root,id) {
   if(node.querySelector('style'))fail('图层包含全局样式表，暂不删除，以免改变其他对象外观。');
   // Removing a subtree never changes simple selector matches for the rest.
   if(structuralSelectors(root).some(s=>/[:+~\[\]]/.test(s)))fail('此 SVG 样式表使用位置、状态或属性选择器，删除图层可能改变其他对象外观，暂不执行。');
+  unbindRemovedNodes(root,new Set([node,...node.querySelectorAll('*')]));
   node.remove();
 }
 /** direction: forward | backward | front | back (paint order). */
@@ -221,8 +223,11 @@ function assertLayerEditable(node) {
   const reason=svgEditBlockReason(node);
   if(reason)fail(reason.replace('对象或父组','图层'));
 }
-/** Replaces painted (non-none, non-gradient) fills and/or strokes in a layer. */
-export function recolorSvgLayer(root,id,{fill,stroke}={}) {
+/** Replaces painted (non-none, non-gradient) fills and/or strokes in a layer.
+ * @param {{fill?:string,stroke?:string}} [options]
+ */
+export function recolorSvgLayer(root,id,options={}) {
+  const {fill,stroke}=options;
   const layer=layerNode(root,id);assertLayerEditable(layer);
   let changed=0;
   for(const node of leaves(layer)){
@@ -249,8 +254,11 @@ export function applyPaletteToLayer(root,id,colors) {
   });
   return series.length;
 }
-/** Unifies text size and/or family across a layer, keeping relative tspan sizes. */
-export function setSvgLayerTypography(root,id,{fontSize,fontFamily}={}) {
+/** Unifies text size and/or family across a layer, keeping relative tspan sizes.
+ * @param {{fontSize?:number|string,fontFamily?:string}} [options]
+ */
+export function setSvgLayerTypography(root,id,options={}) {
+  const {fontSize,fontFamily}=options;
   const layer=layerNode(root,id);assertLayerEditable(layer);
   if(fontSize!==undefined&&!(Number(fontSize)>0&&Number(fontSize)<=500))fail('字号需在 1–500 之间。');
   if(fontSize!==undefined)setTextSizes(layer.querySelectorAll('text'),Number(fontSize));
@@ -264,6 +272,7 @@ export function setSvgLayerTypography(root,id,{fontSize,fontFamily}={}) {
   return texts.length;
 }
 
+/** @type {Array<[string, RegExp]>} */
 const ROLE_HINTS=[
   ['background',/(^|[-_\s])(bg|background|backdrop|patch_1|canvas)([-_\s\d]|$)/i],
   ['axes',/axis|axes|tick|grid|spine|xlabel|ylabel/i],
@@ -312,8 +321,12 @@ export function organizeSvgLayers(root) {
   for(const node of topLevelContent(root))if(isSemanticLayer(node)&&!node.hasAttribute(LAYER_NAME))node.setAttribute(LAYER_NAME,defaultName(root,node));
   return plans.length;
 }
-/** Layer that new objects join: the selection's layer, else the active one. */
-export function insertionLayer(root,{selectedId,activeLayerId}={}) {
+/**
+ * Layer that new objects join: the selection's layer, else the active one.
+ * @param {{selectedId?:string,activeLayerId?:string}} [options]
+ */
+export function insertionLayer(root,options={}) {
+  const {selectedId,activeLayerId}=options;
   const fromSelection=selectedId?semanticLayerOf(findSvgNode(root,selectedId)):null;
   const candidate=fromSelection||(activeLayerId?findSvgNode(root,activeLayerId):null);
   if(!isSemanticLayer(candidate)||candidate.getAttribute(LAYER_KIND)==='raster'||svgEditBlockReason(candidate))return null;

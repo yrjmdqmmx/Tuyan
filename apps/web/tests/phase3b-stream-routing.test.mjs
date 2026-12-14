@@ -297,3 +297,48 @@ test('the last job error distinguishes capacity from a model or syntax failure',
   await applyJobSnapshot(task,run,{status:'failed',error:'PLOT_WORKER_BUSY: 容量已满'},{live:{current:true},stateRef,dispatch,terminal:['failed']});
   assert.match(stateRef.current.tasks[0].runs[0].error,/执行器繁忙.*无需修改代码/);
 });
+
+test('non-plot engines inherit publication style without stale chart toggles; plots retain compatible normalized options',()=>{
+  const common={stylePreset:'mechanism',palette:'okabe_ito',widthMm:120};
+  const figureStyle={...common,palette:'okabe-ito',showGrid:true,showValues:false,orientation:'horizontal',dpi:300};
+  for(const engine of ['auto','elk','smiles','graphviz','llm-svg']){
+    const {task,run}=setup('svg',{vectorEngine:engine,figureStyle});
+    const body=buildWorkspaceRequest({task,run,models});
+    assert.equal(body.generationPath,'smart-v2');
+    assert.deepEqual(body.figureStyle,common);assert.equal(body.figureData,undefined);
+  }
+  const {task,run}=setup('svg',{vectorEngine:'plot',figureTypeId:'bar',figureStyle});
+  run.input.attachments=[{id:'m',purpose:'research',format:'csv',filename:'rows.csv'}];
+  const request=buildWorkspaceRequest({task,run,models});
+  assert.deepEqual(request.figureStyle,common);
+  assert.deepEqual(request.figureData.options,{palette:common.palette,widthMm:common.widthMm,orientation:'horizontal',showGrid:true,showValues:false,dpi:300});
+  assert.equal(request.figureData.options.stylePreset,undefined);
+  const png=setup('png',{vectorEngine:'graphviz',figureStyle});
+  assert.equal(buildWorkspaceRequest({...png,models}).figureStyle,undefined);
+});
+
+test('journal width is inherited and a drawing-specific width wins without changing the saved selection',()=>{
+  const journalSelection={widthMm:175};
+  const {task,run}=setup('svg',{vectorEngine:'elk',journalSelection});
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'journal',palette:'tuyan',widthMm:175});
+  run.input.settings.simple.figureStyle={widthMm:85,stylePreset:'grayscale'};
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'grayscale',palette:'tuyan',widthMm:85});
+  assert.equal(run.input.settings.simple.journalSelection.widthMm,175);
+});
+
+test('readability warnings arriving after a streamed SVG attach to the existing version and deduplicate panel messages',async()=>{
+  const {applyJobSnapshot}=await import('../src/workspace/workspaceExecution.js');
+  const stateRef={current:running()},task=stateRef.current.tasks[0],run=task.runs[0];
+  const dispatch=action=>{stateRef.current=workspaceReducer(stateRef.current,action);};
+  const apply=job=>applyJobSnapshot(task,run,job,{live:{current:true},stateRef,base:BASE,userId:'owner',dispatch,terminal:['completed']});
+  const image={filename:'a.svg',candidate_id:0,mime_type:'image/svg+xml'};
+  await apply({status:'running',result_images:[{...image,url:SVG_URL}]});
+  const [first]=versionsOf(stateRef.current);
+  const warning='85 mm 下最小字号低于目标';
+  const review={topology:{layout:{diagnostics:[{message:warning}]}},composition:{panels:[{review:{readabilityWarnings:[warning,'请检查分面 B 的标注']}}]}};
+  await apply({status:'completed',result_images:[{...image,review}]});
+  const versions=versionsOf(stateRef.current);
+  assert.equal(versions.length,1);assert.equal(versions[0].id,first.id);assert.equal(versions[0].url,first.url);
+  assert.equal(versions[0].review.split(warning).length,2);
+  assert.match(versions[0].review,/请检查分面 B 的标注/);
+});
