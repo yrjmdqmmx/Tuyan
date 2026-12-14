@@ -201,18 +201,31 @@ test('interrupted opening has one reverse animation, ignores stale completion an
  const book=screen.getByRole('button',{name:/Cell Reports/});fireEvent.click(book);
  assert.equal(document.querySelectorAll('.journal-book-flight').length,1);
  assert.equal(book.getAttribute('data-reading'),'true','The source book retains its shelf slot during flight');
- assert.equal(motions()[0].options.duration,400);
- assert.equal(motions()[0].options.easing,'cubic-bezier(0.22, 1, 0.36, 1)');
+ const opening=motions()[0].options.duration;
+ assert.ok(opening>=460&&opening<=520,`opening lasts ${opening}ms`);
+ assert.equal(motions()[0].options.easing,'linear');
  const leaf=transitions.find(a=>a.target.classList.contains('journal-flight-leaf'));
  assert.equal(leaf.frames[0].transform,'rotateY(0deg)');
  assert.equal(leaf.frames.at(-1).transform,'rotateY(-180deg)');
  const type=transitions.find(a=>a.target.classList.contains('journal-reading-pages'));
  assert.ok(type.options.delay>=leaf.options.delay+leaf.options.duration,'body copy appears only after the turn');
  for(const motion of [motions()[0],type])assert.ok(motion.frames.every(f=>!f.transform),'never scale the reader or the text');
- const stale=motions()[0].onfinish;
+ for(const anim of transitions){
+  for(const frame of anim.frames){
+   const animatedProps=Object.keys(frame).filter(k=>!['offset','easing','composite'].includes(k));
+   assert.ok(animatedProps.every(p=>p==='transform'||p==='opacity'),`animation on ${anim.target.className} must stay compositor-only, found ${animatedProps.join(',')}`);
+  }
+ }
+ const stale=motions()[0].onfinish,started=transitions.length;
+ motions()[0].currentTime=180;
  act(()=>ref.current.dismiss());
  assert.equal(motions()[0].cancelled,true);assert.equal(document.querySelectorAll('.journal-book-flight').length,1);
- assert.equal(motions()[1].options.duration,320);
+ // The same choreography runs backwards from the interrupted moment, every
+ // layer at one rate, so nothing jumps and the cover closes before the book flies home.
+ const reverse=transitions.slice(started);
+ assert.ok(transitions.slice(0,started).every(a=>a.cancelled||a.target.classList.contains('journal-shelf-view')));
+ assert.equal(reverse.length,started);
+ assert.ok(reverse.every(a=>a.currentTime===180&&a.playbackRate===motions()[1].playbackRate&&a.playbackRate<0));
  act(()=>stale());assert.ok(document.querySelector('.phase-closing'));
  act(()=>motions()[1].onfinish());
  assert.ok(document.querySelector('.journal-book-flight')===null,'Expected no matching DOM element');
@@ -222,7 +235,58 @@ test('interrupted opening has one reverse animation, ignores stale completion an
  act(()=>motions()[2].onfinish());assert.ok(screen.getByRole('heading',{name:'ACS Omega'}));
  assert.equal(document.querySelectorAll('.journal-reader').length,1);
  let closed=0;act(()=>{ref.current.dismiss(()=>closed++);ref.current.dismiss(()=>closed++);});
+ const closing=motions()[3].currentTime/-motions()[3].playbackRate;
+ assert.equal(motions()[3].currentTime,opening,'a full close starts from the open spread');
+ assert.ok(closing>=340&&closing<=380,`closing lasts ${closing}ms`);
  act(()=>motions()[3].onfinish());assert.equal(closed,1);
+});
+
+test('the cover turns on a fixed spine and the reader pages take over at the landed size',()=>{
+ const transitions=[];
+ const boxes={'journal-library':[0,0,1000,700],'journal-shelf-view':[0,0,1000,700],'journal-introduction':[0,0,300,700],
+   'journal-cover-space':[400,200,150,160],'journal-book-cover':[425,220,100,140]};
+ window.Element.prototype.getBoundingClientRect=function(){const hit=Object.keys(boxes).find(c=>this.classList.contains(c));
+   return new window.DOMRect(...(boxes[hit]||[0,0,10,10]));};
+ window.Element.prototype.animate=function(frames,options){const a={target:this,frames,options,cancel(){},onfinish:null};transitions.push(a);return a;};
+ render(React.createElement(JournalBookshelf,{onBrowse:()=>{},onNone:()=>{}}));
+ fireEvent.click(screen.getByRole('button',{name:/Cell Reports/}));
+ const on=c=>transitions.filter(a=>a.target.classList.contains(c));
+ const total=on('journal-reader')[0].options.duration,[leaf]=on('journal-flight-leaf');
+ const landed=(leaf.options.delay+leaf.options.duration)/total;
+ const flight=document.querySelector('.journal-book-flight'),leafWidth=parseFloat(flight.style.width);
+ assert.equal(parseFloat(flight.style.left),300,'the closed book is hinged on the reader spine');
+ assert.equal(leafWidth,300);
+ const [left]=on('is-left'),[right]=on('is-right'),[spine]=on('journal-spine');
+ const scale=a=>a.frames[0].transform.match(/^scale\(([^,]+),([^)]+)\)$/).slice(1).map(Number);
+ // Nothing exists left of the spine until the cover has landed; at that very
+ // offset the moving book disappears and the pages appear at its exact size.
+ for(const page of [left,right,spine])assert.equal(page.frames.find(f=>f.opacity===1).offset,landed);
+ const hide=on('journal-book-flight').find(a=>a.frames.some(f=>f.opacity===0));
+ assert.equal(hide.frames.find(f=>f.opacity===0).offset,landed);
+ assert.equal(scale(left)[0],leafWidth/300);assert.equal(scale(right)[0],leafWidth/700);
+ // Both pages and the spine share one vertical scale and easing, so their
+ // edges stay level; the spine never scales sideways, so its line never drifts.
+ assert.equal(scale(spine)[0],1);
+ assert.equal(new Set([left,right,spine].map(a=>scale(a)[1])).size,1);
+ assert.equal(new Set([left,right,spine].map(a=>JSON.stringify(a.frames.map(f=>[f.offset,f.easing])))).size,1);
+ assert.ok([left,right,spine].every(a=>a.frames.at(-1).transform==='scale(1,1)'));
+});
+
+test('shelf search and filter controls stay locked during opening so the active reader cannot unmount mid-flight',()=>{
+ const transitions=[];
+ window.Element.prototype.getBoundingClientRect=function(){return new window.DOMRect(40,100,this.classList.contains('journal-library')?900:120,this.classList.contains('journal-library')?600:160);};
+ window.Element.prototype.animate=function(frames,options){const a={target:this,frames,options,cancel(){},onfinish:null};transitions.push(a);return a;};
+ render(React.createElement(JournalBookshelf,{onBrowse:()=>{},onNone:()=>{assert.fail('must not clear during opening');}}));
+ fireEvent.click(screen.getByRole('button',{name:/Cell Reports/}));
+ assert.ok(document.querySelector('.journal-shelf-tools').hasAttribute('inert'));
+ assert.ok(document.querySelector('.journal-tag-filters').hasAttribute('inert'));
+ const search=document.querySelector('.journal-search input');
+ fireEvent.change(search,{target:{value:'no-such-journal'}});
+ assert.equal(search.value,'');
+ const motion=transitions.find(a=>a.target.classList.contains('journal-reader'));
+ act(()=>motion.onfinish());
+ assert.ok(document.querySelector('.phase-open'));
+ assert.ok(screen.getByRole('heading',{name:'Cell Reports'}));
 });
 
  test('reader has one back action, keeps confirmation inside the book, and closes only explicitly',async()=>{
