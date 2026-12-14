@@ -14,7 +14,7 @@ import { journalIssue, taskProject } from './workspaceJournal.js';
 import {currentTask,currentDraft,currentJournal,workspaceReducer,uid,locateVersion} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
-const PLUS_CLOSED='托管任务暂未开放，草稿已保留。',PLUS_INACTIVE='会员权益尚未生效，请在 Plus 套餐页核对；草稿已保留。';
+const PLUS_CLOSED='托管任务暂未开放，草稿已保留。',PLUS_INACTIVE='会员权益尚未生效，请在订阅套餐页核对；草稿已保留。';
 // Managed (admin-only) submission and its confirmation dialog load on first use,
 // so ordinary task shells never download the subscription catalog.
 const loadPlusWorkspace=()=>Promise.all([importWithRetry(()=>import('../plus/plusWorkspace.js')),importWithRetry(()=>import('../plus/PlusTaskConfirm.jsx'))]).then(([module])=>module);
