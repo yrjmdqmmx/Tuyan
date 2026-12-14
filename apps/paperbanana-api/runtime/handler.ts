@@ -11,7 +11,7 @@ import {renderProgrammaticSvg} from '../src/programmatic-svg.js'
 import { publishingJobStore } from '../src/job-stream.js'
 import {executeMcpTool} from '../src/mcp-tools.js'
 import {figureAction,figureMainModel} from '../src/figure-actions.js'
-import { mayReadJob } from '../src/figure-export.js'
+import { figureJobOperation, mayReadJob } from '../src/figure-export.js'
 import type { ExportFigureRequest, PreflightFigureRequest } from '../../../packages/types/src/index.js'
 import {createPlotRepair} from '../src/plot-code-repair.js'
 import { PLUS_CONTRACT_VERSION } from '../../../packages/api/src/plus.mjs'
@@ -36,8 +36,8 @@ import { legacyReferenceLimitLog, readJobHistory } from '../src/job-history.js'
 import { readDrawingActivity } from '../src/drawing-activity.js'
 import { catalogAbsenceReason, verifyPublicCatalogOmissions, PROVIDER_CATALOGS, readProviderCatalog, normalizeCatalogModel, exactModelDetails, mergeCatalogRows, type CatalogContinuation, type CatalogResult } from '../../../packages/api/src/provider-catalog.js'
 import { registryCardProjection } from '../../../packages/api/src/model-card-projection.mjs'
-import {admitJournal,journalFields,JOURNAL_VERSION,journalPrompt,journalFigureContent,JOURNAL_CONTENT,journalError} from '../../../packages/api/src/journal-rules.js'
-import {inspectJournalFile} from '../src/journal-export.js'
+import {admitJournal,journalFields,JOURNAL_VERSION,journalFigureContent,JOURNAL_CONTENT,journalError} from '../../../packages/api/src/journal-rules.js'
+import {checkGeneratedJournalFile, inspectJournalFile} from '../src/journal-export.js'
 import {indexVisualObservation,type VisualIssue} from '../../../packages/api/src/review-adjudication.js'
 import {numericReviewContract} from '../../../packages/api/src/numeric-review.js'
 import {buildSourceCatalog,sourceScope,sourcePanelBody,buildSourceProtocolSnapshot,assertSourceProtocolTask,resolveReviewSourceRefs,type SourceProtocolSnapshot} from '../src/source-provenance.js'
@@ -51,7 +51,8 @@ import {imageEvidenceBatches} from '../src/image-evidence.js'
 import {refineReviewRequirements,REFINE_REVIEW_REQUIREMENTS} from '../../../packages/api/src/refine-review.js'
 import {materialReviewImages} from '../src/material-review.js'
 import { figureRequestFields, validateFigureExecution, curatedFigureBytes } from '../src/figure-contract.js'
-import { pngObservationPrompt, parsePngObservation, pngDecisionPrompt, pngGenerationPrompt, pngPlanningConstraint, PNG_REVISION_REQUIREMENTS } from '../../../packages/api/src/png-workflow.js'
+import { pngObservationPrompt, parsePngObservation, pngDecisionPrompt, pngGenerationPrompt, pngRefinePrompt, pngPlanningConstraint, PNG_REVISION_REQUIREMENTS, withNegativePrompt, diagramPromptFromDescription, refineEditPrompt } from '../../../packages/api/src/png-workflow.js'
+export { withNegativePrompt }
 import {composeVectorPanels,allocateVectorPanels,figureOutputViewport} from '../src/figure-composition.js'
 import {compileDiagramTopology,parseDiagramTopology,resolveTopologySourceRefs,topologyExtractionPrompt,topologyReviewPrompt,validateTopologyAudit,isTopologyDiagram,inspectTopologySvg,topologyRendererContract} from '../src/diagram-topology.js'
 import {rendererContext,rendererPlanningPrompt,rendererReviewPrompt,programRendererReviewPrompt,rendererObservationPrompt,validateRendererAudit} from '../src/renderer-contract.js'
@@ -5432,6 +5433,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
     if (body.requirements !== undefined) {
       if (typeof body.requirements !== 'string' || !body.requirements.trim() || body.requirements.length > 12000) throw new Error('绘图要求须为 1～12000 字符');
       body.methodContent = body.requirements;
+      body.caption ??= '';
     }
     if(body.generationPath==='smart-v2' && body.materialFiles?.length) {
       await bindAccountGeneration(body)
@@ -6599,7 +6601,7 @@ async function runJob(
     try {
       const result = await atJobStage('planning', () => providerWorkflow.scope(`candidate-${i}`, () => runCandidate(jobId, i, body, routeSecrets, maxCriticRounds, referenceAnalysis, retrievalContext, referenceVisionInputs, message => appendLog(jobId, `Candidate ${i+1}: ${message}`), actualReferenceInputs)))
       const saved = await saveResult(jobId, i, result.content, result.mimeType, result.encoding)
-      const journalCheck=await checkGeneratedJournalFile(body,Buffer.from(result.content,result.encoding==='base64'?'base64':'utf8'))
+      const journalCheck=await checkGeneratedJournalFile(body.journalProfile,Buffer.from(result.content,result.encoding==='base64'?'base64':'utf8'),'generate')
       results[i] = {...vectorResultMeta(result),journalCheck,candidateId:i,...saved,objectKey:saved.objectKey || saved.filename,mimeType:result.mimeType,description:result.description,review:result.review}
       progress[i] = {candidateId:i,status:'succeeded',review:result.review}
       await persist()
@@ -7443,12 +7445,6 @@ async function buildVisualDescription(
   return description
 }
 
-async function checkGeneratedJournalFile(body:any,bytes:Buffer) {
-  if(!body.journalProfile)return undefined
-  try{return (await inspectJournalFile(bytes,body.journalProfile)).report}
-  catch(error:any){return {error:`期刊文件检查未完成：${error.message}`,ruleVersion:body.journalProfile.version}}
-}
-
 async function exportJournalFigure(body:any) {
   const job=await jobs.findOne({_id:String(body.jobId||'')})
   if(!job||!body.userId||job.userId!==body.userId)return fail('Task not found',404)
@@ -7462,7 +7458,7 @@ async function exportJournalFigure(body:any) {
   if(image.libraryId&&imageLibrary)await imageLibrary.get(body.userId,image.libraryId)
   else if(!key.startsWith(`${job._id}/`))return fail('Result unavailable',400)
   const bytes=await readStoredObject(objectStorage.bucket(bucketName),key,40*1024*1024,'期刊图件检查')
-  const {bytes:output,report}=await inspectJournalFile(bytes,snapshot,{format:body.format,flattenWhite:body.flattenWhite})
+  const {bytes:output,report}=await inspectJournalFile(bytes,snapshot,{format:body.format,flattenWhite:body.flattenWhite,operation:figureJobOperation(job)})
   return ok({report,...(body.download===true?{file:{filename:`tuyan-candidate-${candidateId+1}.${report.facts.format}`,mimeType:report.facts.format==='svg'?'image/svg+xml':`image/${report.facts.format}`,base64:output.toString('base64')}}:{})})
 }
 
@@ -7503,11 +7499,9 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
   const sourceDisplay=await ownedRefineWhiteCanvas(body)
   if(sourceDisplay)await recordStage(jobId,{candidateId:0,type:'reference',title:'精修原图显示副本',text:JSON.stringify({sourceObjectKey:body.sourceImageObjectKey,sourcePngHash:sourceDisplay.pngHash,submittedSourceImageHash:crypto.createHash('sha256').update(Buffer.from(sourceUrl.split(',')[1],'base64')).digest('hex'),displayBackground:'#ffffff',note:'使用当前账号任务结果已声明的白底显示副本；原始 PNG 保留。'})})
   const edit=body.refineInputs?await providerWorkflow.call(['refine-assets',body.refineInputs],()=>loadRefineAssets(body.refineInputs!)):undefined
-  const journalContext=body.journalProfile?'\nApplicable journal rules:\n'+JSON.stringify(journalPrompt(body)):''
-  const buildRefinePrompt=(plan:string)=>withNegativePrompt((body.refineMode==='direct-edit'?refineEditPrompt('Authoritative user modification request (takes priority over the old plan and any conflicting rewritten plan):\n'+body.editInstruction+'\n\nComplete supporting drawing plan:\n'+plan,body.imageSize || '2K')+refineReferencePrompt(body.refineInputs):diagramPromptFromDescription('Authoritative user modification request:\n'+body.editInstruction+'\n\nComplete supporting drawing plan:\n'+plan)),body.generationContext?.negativePrompt || '')+journalContext
-  const wanBudget=body.modelRoutes.image.accessProvider==='bailian' && /^wan2\.7-image/.test(body.modelRoutes.image.modelId)
-  const planBudget=wanBudget?5000-[...buildRefinePrompt('')].length:0
-  if(wanBudget && planBudget<400)throw new ReferenceUploadValidationError('原始精修要求过长，无法在万相 5000 字符内保留完整方案；未截断内容，未发起模型请求。')
+  let planningConstraint=''
+  try {planningConstraint=pngPlanningConstraint(body)}
+  catch(error:any){throw new ReferenceUploadValidationError(error.message)}
   await readTaskMaterials(jobId,body,routeSecrets,'refine-understanding')
   const main=modelRouteAccess(body,routeSecrets,'main')
   const imageRoute=modelRouteAccess(body,routeSecrets,'image')
@@ -7521,7 +7515,7 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
   const describeInputs=(items:RefineEvidence[])=>items.map(({id,submittedImageHash},index)=>({id,inputIndex:index+1,submittedImageHash}))
   const editContext={refineMode:body.refineMode,referenceRequirements:body.refineInputs||{},editRequirements}
   const planningBatches=batchesFor(inputEvidence),planningObservations:any[]=[]
-  const planningContext={...editContext,planningConstraint:wanBudget?`Return a complete compact plan of at most ${Math.min(2400,planBudget)} Unicode characters. The original user edit request is also passed verbatim to the image model.`:'',currentCandidate:'original image identified by imageOrder; mask is an editing constraint, not a candidate',previousReview:null}
+  const planningContext={...editContext,planningConstraint,currentCandidate:'original image identified by imageOrder; mask is an editing constraint, not a candidate',previousReview:null}
   const observer=modelRouteAccess(body,routeSecrets,observerRole)
   for(const [index,batch] of planningBatches.entries()){
     if(observerRole==='main'&&index===0)continue
@@ -7539,7 +7533,7 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
   const description=await atJobStage('planning',()=>callTextModel(main.provider,main.model,main.apiKey,mainDecisionSystemPrompt('refine'),context,observerRole==='vision'?[]:planningBatches[0].map(item=>item.image),{region:main.region,custom:main.custom, bailian: main.bailian}))
   if(!description.trim())throw new Error('主模型未返回完整精修方案，未发起图像请求。')
   await recordStage(jobId,{candidateId:0,type:'planner',title:'主模型精修方案',text:description})
-  const prompt=buildRefinePrompt(description)
+  const prompt=pngRefinePrompt(body,description)
   const base64=await atJobStage('rendering',()=>callImageModel(imageRoute.provider,imageRoute.model,imageRoute.apiKey,prompt,body.aspectRatio || '16:9',body.refineMode==='direct-edit'?sourceUrl:'',body.imageSize || '2K',true,imageRoute.region,imageRoute.custom,edit,imageRoute.bailian))
   const image=await saveStageImage(jobId,0,'refine-render',base64,'image/png','base64')
   await recordStage(jobId,{candidateId:0,type:'render',title:'精修渲染',text:prompt,image})
@@ -7596,7 +7590,7 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
   }
 
   const saved=await saveResult(jobId,0,base64,'image/png','base64')
-  const journalCheck=await checkGeneratedJournalFile(body,Buffer.from(base64,'base64'))
+  const journalCheck=await checkGeneratedJournalFile(body.journalProfile,Buffer.from(base64,'base64'),'generative-refine')
   await jobs.updateOne({_id:jobId},{$set:{status:'succeeded',resultImages:[{journalCheck,candidateId:0,...saved,objectKey:saved.objectKey || saved.filename,mimeType:'image/png',description,review}],candidateProgress:[{candidateId:0,status:'succeeded',review}],completedAt:new Date(),updatedAt:new Date()}})
 }
 
@@ -10844,16 +10838,6 @@ function diagramPrompt(method: string, caption: string, referenceAnalysis = '', 
   )
 }
 
-function diagramPromptFromDescription(description: string, negativePrompt = '') {
-  return withNegativePrompt([
-    'Render a high-quality scientific diagram based on the following detailed description.',
-    'Use a clean white or very light background, crisp vector-like shapes, readable labels, professional academic style.',
-    'Do not include a figure title or caption inside the image.',
-    '',
-    description,
-  ].join('\n'), negativePrompt)
-}
-
 function svgSystemPrompt() {
   return [
     'You are the SVG Diagram Agent for 图研.',
@@ -10962,20 +10946,6 @@ function retrievalUserPrompt(method: string, caption: string, candidates: any[],
     JSON.stringify(candidates),
     '',
     'Choose examples whose layout and visual intent best match the target figure.',
-  ].join('\n')
-}
-
-// Edit prompt sent directly to an image model that accepts the source image
-// as input (true image-to-image conditioned edit).
-function refineEditPrompt(instruction: string, imageSize: string) {
-  return [
-    'You are editing the attached source diagram image directly.',
-    'Apply the requested edits to the existing image while preserving everything else: keep the original layout, structure, labels, colors, and style intact except where the instruction requires a change.',
-    'Produce a high-quality academic diagram. Do not add a figure title or caption text inside the image.',
-    '',
-    `Edit instruction:\n${instruction}`,
-    '',
-    `Target quality: ${imageSize}`,
   ].join('\n')
 }
 
@@ -11238,18 +11208,6 @@ function withRetrievalContext(text: string, retrievalContext = '') {
     retrievalContext.trim(),
     '',
     'Use these examples as high-level few-shot guidance. Do not copy their scientific content unless it matches the provided methodology.',
-  ].join('\n')
-}
-
-export function withNegativePrompt(text: string, negativePrompt = '') {
-  const avoidance = String(negativePrompt || '').trim()
-  if (!avoidance) return text
-  return [
-    text,
-    '',
-    '<avoidance_constraints>',
-    avoidance,
-    '</avoidance_constraints>',
   ].join('\n')
 }
 

@@ -5,6 +5,7 @@ const {join}=require('node:path')
 const {createHash}=require('node:crypto')
 const sharp=require('sharp')
 const {compose,numeric,stringify,node,parse,walk}=require('./scene.cjs')
+const {svgViewport}=require('./viewport.cjs')
 const {labelObjects}=require('./drawing.cjs')
 const {compileBoundedResvgWasm}=require('../../assets/svg-review/wasm-memory.cjs')
 const {systemFaces,resolveFontAliases}=require('../../assets/svg-review/paint-effects.cjs')
@@ -37,7 +38,9 @@ async function pdf(doc,w,h,notice) {
   }
   fallback(doc)
   walk(doc,n=>{if(n.attrs.filter)notice('PDF 转换器不保留 SVG 滤镜效果')})
-  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,preserveAspectRatio:'none',fontCallback:(family,bold,italic,options)=>{
+  // The converter otherwise uses intrinsic dimensions even when the page size is supplied.
+  Object.assign(doc.attrs,{x:0,y:0,width:'100%',height:'100%'})
+  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,fontCallback:(family,bold,italic,options)=>{
       options.fauxBold=bold; options.fauxItalic=italic
       if(bold||italic)notice('PDF 使用嵌入 Noto 正文字体合成粗体或斜体')
       return join(fonts,files[String(family).replace('tuyan-','')]||files.latin)
@@ -50,18 +53,31 @@ async function pdf(doc,w,h,notice) {
 async function encode(input) {
   const format=input.format
   if(!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
-  const {doc,w,h,mm}=await compose(input)
-  const widthMm=numeric(input.widthMm??(input.heightMm?input.heightMm*w/h:mm??85),.1,1500,'widthMm'),heightMm=numeric(input.heightMm??widthMm*h/w,.1,1500,'heightMm')
+  const {doc:source,w,h,mm}=await compose(input)
+  const widthMm=numeric(input.widthMm??(input.heightMm?input.heightMm*(w/h):mm??85),.1,1500,'widthMm'),heightMm=numeric(input.heightMm??widthMm*(h/w),.1,1500,'heightMm')
   const dpi=input.dpi??300,pxW=Math.max(1,Math.round(widthMm*dpi/25.4)),pxH=Math.max(1,Math.round(heightMm*dpi/25.4))
   const checkPixels=()=>{if(Math.max(pxW,pxH)>8192||pxW*pxH>24_000_000)throw Error('Raster exceeds 8192 px edge / 24 MP limit')}
   const degradations=new Set()
   const notice=text=>degradations.add(text)
-  if(!doc.attrs.viewBox)doc.attrs.viewBox='0 0 '+w+' '+h
-  doc.attrs.preserveAspectRatio='none'
+  let doc=source
+  if(!source.attrs.viewBox)source.attrs.viewBox='0 0 '+w+' '+h
+  const white=input.background==='white'||format==='tiff'
+  const customFrame=input.widthMm!=null&&input.heightMm!=null&&Math.abs(widthMm/heightMm/(w/h)-1)>1e-9
+  // Fit the *source viewport*, not just its viewBox. The original can itself
+  // contain margins, an explicit non-uniform transform, or a slice crop.
+  if(customFrame || (white && ['transform','clip-path','mask','filter','opacity','style'].some(k=>source.attrs[k]))){
+    const {frame}=svgViewport([0,0,w,h],widthMm,heightMm)
+    Object.assign(source.attrs,{x:0,y:0,width:w,height:h})
+    doc=node('svg',{xmlns:source.attrs.xmlns,width:frame.width,height:frame.height,
+      viewBox:[frame.x,frame.y,frame.width,frame.height].join(' '),preserveAspectRatio:'xMidYMid meet'},[source])
+    if(customFrame)notice('目标画幅与原图比例不同，已等比居中适配并保留边距。')
+  }
   if(format==='svg' && !doc.attrs['data-tuyan-layer'])doc.attrs['data-tuyan-layer']='panel'
-  if(input.background==='white'||format==='tiff'){
-    const [x,y,width,height]=doc.attrs.viewBox.trim().split(/[ ,]+/).map(Number)
-    doc.children.unshift(node('rect',{x,y,width,height,fill:'white'}))
+  if(white){
+    const raster=format==='png'||format==='tiff'
+    const {frame}=svgViewport(doc.attrs.viewBox.trim().split(/[\s,]+/).map(Number),
+      raster?pxW:widthMm,raster?pxH:heightMm,doc.attrs.preserveAspectRatio)
+    doc.children.unshift(node('rect',{...frame,fill:'white',stroke:'none','fill-opacity':1}))
   }
   let bytes
   if(format==='svg'){

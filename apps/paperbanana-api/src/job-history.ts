@@ -2,7 +2,7 @@ import type { Db, Document } from 'mongodb'
 
 export const legacyReferenceLimitLog = 'ERROR: 本次图像分析输入超过图研的 8 张组合上限。'
 
-function imageFields(path: string, fields: string[]) {
+function projectFields(path: string, fields: string[]) {
   return Object.fromEntries(fields.map(field => [field, path + '.' + field]))
 }
 
@@ -11,17 +11,40 @@ function imageFields(path: string, fields: string[]) {
 const resultImages = { $map: {
   input: { $ifNull: ['$resultImages', []] }, as: 'image',
   in: {
-    ...imageFields('$$image', [
+    ...projectFields('$$image', [
       'filename', 'objectKey', 'object_key', 'url', 'storage', 'candidateId', 'candidate_id',
       'libraryId', 'library_id', 'storageStatus', 'storageError', 'storage_error',
       'mimeType', 'mime_type', 'size', 'journalCheck',
     ]),
     review: { $cond: [{ $eq: [{ $type: '$$image.review' }, 'object'] },
-      imageFields('$$image.review', ['status', 'mode', 'note', 'roundsUsed', 'limit', 'deliveredVersion', 'displayBackground']),
+      projectFields('$$image.review', ['status', 'mode', 'note', 'roundsUsed', 'limit', 'deliveredVersion', 'displayBackground']),
       '$$image.review',
     ] },
   },
 } }
+
+// Refine records also carry their frozen snapshot under generationContext.
+// Keep the complete top-level ZIP evidence, legacy-only and divergent copies.
+// Project the parent conditionally so ordinary jobs don't gain a new context.
+const generationContext = { $cond: [
+  { $eq: [{ $type: '$generationContext' }, 'object'] },
+  {
+    ...projectFields('$generationContext', ['figureTypeId', 'journalSelection', 'sourceContentType']),
+    journalProfile: { $cond: [
+      { $and: [
+        { $eq: [{ $type: '$journalProfile' }, 'object'] },
+        { $eq: ['$journalProfile', '$generationContext.journalProfile'] },
+      ] },
+      '$$REMOVE', '$generationContext.journalProfile',
+    ] },
+    materialFiles: { $cond: [
+      { $isArray: '$generationContext.materialFiles' },
+      { $map: {input:'$generationContext.materialFiles', as:'file', in:{id:'$$file.id'}} },
+      '$$REMOVE',
+    ] },
+  },
+  '$$REMOVE',
+] }
 
 // JobTable counts stages and its ZIP includes stage images. Neither it nor
 // workspace history needs the planning/review transcripts or material reads.
@@ -33,10 +56,8 @@ const projection = {
   provider: 1, modelRoutes: 1, routingMode: 1, modelRoutingSource: 1, providerRegions: 1,
   mainModelName: 1, imageModelName: 1, referenceVisionModelName: 1, visionMode: 1,
   methodContent: 1, negativePrompt: 1, negative_prompt: 1, caption: 1, infographicCategory: 1,
-  journalSelection: 1, journalProfile: 1, figureTypeId: 1, 'generationContext.figureTypeId': 1,
-  'generationContext.journalProfile': 1, 'generationContext.journalSelection': 1,
-  sourceContentType: 1, 'generationContext.sourceContentType': 1,
-  'materialFiles.id': 1, 'generationContext.materialFiles.id': 1, referenceImages: 1, resultImages, outputFormat: 1,
+  journalSelection: 1, journalProfile: 1, figureTypeId: 1, generationContext, sourceContentType: 1,
+  'materialFiles.id': 1, referenceImages: 1, resultImages, outputFormat: 1,
   aspectRatio: 1, imageSize: 1, numCandidates: 1, maxCriticRounds: 1, promptCharCount: 1,
   pipelineMode: 1, retrievalSetting: 1, manualReferenceIds: 1, criticMode: 1,
   referenceImageMode: 1, referenceImageModeUsed: 1, imageRefineMode: 1, imageRefineReason: 1,

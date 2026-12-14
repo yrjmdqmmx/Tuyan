@@ -1,5 +1,6 @@
 export type JournalSelection={journalId:string;version:string;stage:'initial'|'revision'|'production';purpose:'main'|'supplementary'|'graphical_abstract'|'toc'|'cover';contentType:'schematic'|'data'|'primary'|'illustration';contentSource?:'figure-type';figureTypeId?:string;widthMm:number;rasterKind:'color'|'grayscale'|'lineart'};
 export type JournalAiPolicy={operation:'generate'|'generative-refine'|'non-generative-edit';status:'conditional'|'prohibited'|'unspecified'|'conflict'|'unverified'};
+export type JournalOperation=JournalAiPolicy['operation']|'evaluate';
 export type JournalRule={id:string;field:string;requirement:'hard'|'recommendation'|'manual'|'unspecified'|'pending'|'conflict';text:string;sourceIds:string[];pendingFormats?:string[];openFormatList?:boolean;aiPolicy?:JournalAiPolicy;value:any;version:string;verifiedOn:string;applicability:{stages?:string[];purposes?:string[];formats?:string[];rasterKinds?:string[];contentTypes?:string[]}};
 export type JournalSource={id:string;title:string;url:string;scope:string;verification:string;verifiedOn:string;note?:string;publishedOn?:string;updatedOn?:string};
 export type JournalSnapshot={id:string;name:string;publisher:string;status:string;summary:string;subjects?:string[];version:string;verifiedOn:string;defaults:{widthMm:number};sourceIds:string[];sources:JournalSource[];inheritance:{sourceId:string;scope:string;status:string}[];rules:JournalRule[];selection:JournalSelection;snapshotSchema:1};
@@ -19,12 +20,18 @@ export function journalSelectionForFigure(input:JournalSelection|null,figureType
 export function journalSnapshot(input:unknown):JournalSnapshot|null;
 export function journalError(message:string):never;
 export function activeJournalRules(snapshot:JournalSnapshot|null,format?:string):JournalRule[];
-export function journalPolicyIssues(snapshot:JournalSnapshot|null,operation?:JournalAiPolicy['operation']):{code:string;blocking:boolean;kind:string;text:string;operation?:JournalAiPolicy['operation'];policyStatus?:JournalAiPolicy['status'];sourceIds?:string[]}[];
+export function journalPolicyIssues(snapshot:JournalSnapshot|null,operation?:JournalOperation):{code:string;blocking:boolean;kind:string;text:string;operation?:JournalAiPolicy['operation'];policyStatus?:JournalAiPolicy['status'];sourceIds?:string[]}[];
 export type JournalWidthConstraint={min?:number;max?:number;oneOf?:number[];pendingOneOf?:number[];vectorOneOf?:number[];rasterOneOf?:number[];ranges?:[number,number][]};
 export function journalWidthStatus(value:JournalWidthConstraint,widthMm:number,content?:'unknown'|'simple-vector'|'raster'):'checked'|'pending'|'unmet';
 export function journalPreflight(snapshot:JournalSnapshot|null,outputFormat?:string,operation?:JournalAiPolicy['operation']):ReturnType<typeof journalPolicyIssues>;
 export function admitJournal(input:unknown,outputFormat?:string,generationPath?:string,figureTypeId?:string,operation?:JournalAiPolicy['operation']):JournalSnapshot|null;
 export function journalFields(body:Record<string,any>):{journalSelection?:JournalSelection|null;journalProfile?:JournalSnapshot|null};
 export function journalPrompt(body:Record<string,any>):any;
+export function compactJournalPrompt(body:Record<string,any>):{
+  journal:string; version:string; instruction:string;
+  scope:Pick<JournalSelection,'journalId'|'stage'|'purpose'|'contentType'|'rasterKind'|'widthMm'>;
+  rules:Pick<JournalRule,'id'|'requirement'|'text'>[];
+  policy:(JournalAiPolicy & {id:string;text?:string})[];
+}|null;
 export function loadJournalSelection(storage:{getItem(key:string):string|null}):JournalSelection|null;
 export function saveJournalSelection(storage:{setItem(key:string,value:string):void},value:JournalSelection|null):boolean;

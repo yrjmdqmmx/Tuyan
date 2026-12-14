@@ -58,11 +58,16 @@ export function journalPolicyIssues(snapshot,operation) {
     const rules=activeJournalRules(snapshot);
     const restrictions=rules.filter(r=>r.value?.blockAI&&r.requirement==='hard');
     for(const r of restrictions)issues.push({code:`policy-${r.id}`,blocking:true,kind:'policy',text:r.text});
-    const assessments=rules.filter(r=>r.aiPolicy&&r.aiPolicy.operation!=='non-generative-edit');
+    const assessments=rules.filter(r=>r.aiPolicy&&(operation==='non-generative-edit'
+      ? r.aiPolicy.operation===operation : r.aiPolicy.operation!=='non-generative-edit'));
+    // For files of unknown origin retain both policies and their sources. A
+    // single-operation ban cannot establish a restriction on the other path.
+    const bothProhibited=operation==null && ['generate','generative-refine'].every(op=>
+      assessments.some(r=>r.aiPolicy.operation===op && r.aiPolicy.status==='prohibited'));
     for(const r of assessments){
       const {operation:ruleOperation,status}=r.aiPolicy;
       // Unknown/conflicting permission is evidence to retain, not an invented publisher prohibition.
-      issues.push({code:`policy-${r.id}`,blocking:status==='prohibited'&&(!operation||operation===ruleOperation),kind:status==='conflict'?'conflict':status==='conditional'?'manual':status==='prohibited'?'policy':'pending',text:r.text,operation:ruleOperation,policyStatus:status,sourceIds:r.sourceIds});
+      issues.push({code:`policy-${r.id}`,blocking:status==='prohibited'&&(bothProhibited||operation===ruleOperation),kind:status==='conflict'?'conflict':status==='conditional'?'manual':status==='prohibited'?'policy':'pending',text:r.text,operation:ruleOperation,policyStatus:status,sourceIds:r.sourceIds});
     }
     if(!restrictions.length&&!assessments.length&&!rules.some(r=>r.value?.allowAI))issues.push({code:'purpose-unverified',blocking:false,kind:'pending',text:'当前用途的 AI 条件尚未完整核实；这不是官方禁令，也不是许可证明，投稿适用性仍待确认。'});
   } else {
@@ -113,6 +118,30 @@ export function journalPrompt(body) {
   const snapshot=body.journalProfile??body.generationContext?.journalProfile;
   if(!snapshot)return null;
   return {journal:snapshot.name,version:snapshot.version,scope:snapshot.selection,rules:activeJournalRules(snapshot,body.outputFormat).map(({id,field,requirement,text,aiPolicy})=>({id,field,requirement,text,...(aiPolicy?{aiPolicy}:{})})),limitations:journalPreflight(snapshot,body.outputFormat,body.action==='refineImage'||body.editInstruction?'generative-refine':'generate'),instruction:'Apply verified applicable layout, typography and labeling requirements throughout planning, generation and refinement. Explain conflicts; do not change models, research data or scientific conclusions. Pending/conflicting rules are not official hard requirements or permission. Disclosure is an obligation, not authorization. Generative refinement is not non-generative editing. Never claim pixel upscaling, DPI metadata, format conversion or visual review proves compliance. Scientific fidelity and disclosure require author review; final files are checked separately.'};
+}
+// Only the image transport uses this view. Admission, planning, review, file
+// checks and archived jobs still use the complete, versioned rules.
+const drawingFields = new Set(['font','stroke','color','background','layout','panels','labels','width','height','dimensions','pixelDimensions']);
+const manuscriptOnly = new Set(['nature-legend','nature-legend-length','cell-main-count','plos-supp-label']);
+export function compactJournalPrompt(body) {
+  const snapshot = body.journalProfile ?? body.generationContext?.journalProfile;
+  if (!snapshot) return null;
+  const {journalId,stage,purpose,contentType,rasterKind,widthMm} = snapshot.selection;
+  const operation = body.action === 'refineImage' || body.editInstruction ? 'generative-refine' : 'generate';
+  const rules = [], policy = [];
+  for (const rule of activeJournalRules(snapshot, body.outputFormat || 'png')) {
+    const {id,field,requirement,text,aiPolicy} = rule;
+    if (aiPolicy?.operation === operation) policy.push({id,...aiPolicy,...(aiPolicy.status === 'prohibited' ? {text} : {})});
+    if (rule.value?.blockAI || id === 'lis-map' ||
+        (drawingFields.has(field) && !manuscriptOnly.has(id) && ['hard','recommendation','manual'].includes(requirement))) {
+      rules.push({id,requirement,text});
+    }
+  }
+  return {
+    journal: snapshot.name, version: snapshot.version,
+    scope: {journalId,stage,purpose,contentType,rasterKind,widthMm}, rules, policy,
+    instruction: '仅按适用要求绘制，区分建议与硬性要求，不改模型、数据或结论，不伪造证据，不把披露当作许可，不宣称合规。'
+  };
 }
 export const JOURNAL_SETTINGS_KEY='tuyan.journal-selection.v1';
 export function loadJournalSelection(storage) {

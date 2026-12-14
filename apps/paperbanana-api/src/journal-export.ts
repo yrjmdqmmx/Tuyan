@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import {createHash} from 'node:crypto';
 import {SaxesParser} from 'saxes';
-import {activeJournalRules,journalPolicyIssues,journalWidthStatus} from '../../../packages/api/src/journal-rules.js';
+import {activeJournalRules,journalPolicyIssues,journalWidthStatus,type JournalOperation,type JournalSnapshot} from '../../../packages/api/src/journal-rules.js';
 
 type Check = {id:string;field:string;status:'checked'|'unmet'|'uncheckable'|'pending';text:string;requirement:string;sourceIds:string[]};
 const hash=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
@@ -45,7 +45,13 @@ function generatedTiffFacts(bytes:Buffer) {
     if((type===3||type===4)&&count<16){const base=count*size<=4?p+8:u32(p+8);tags[tag]=Array.from({length:count},(_,i)=>type===3?u16(base+i*size):u32(base+i*size));}}
   return {format:'tiff',width:tags[256]?.[0]||0,height:tags[257]?.[0]||0,space:tags[262]?.[0]===2?'srgb':tags[262]?.[0]===1?'b-w':'unknown',depth:tags[258]?.every(v=>v===8)?'uchar':'unknown',hasAlpha:Boolean(tags[338]),compression:tags[259]?.[0],pages:u32(ifd+2+u16(ifd)*12)===0?1:2};
 }
-export async function inspectJournalFile(sourceBytes:Buffer,snapshot:any,options:{format?:string;flattenWhite?:boolean}={}) {
+export async function checkGeneratedJournalFile(snapshot:JournalSnapshot|null|undefined, bytes:Buffer, operation:'generate'|'generative-refine') {
+  if (!snapshot) return undefined;
+  try { return (await inspectJournalFile(bytes, snapshot, {operation})).report; }
+  catch (error:any) { return {error:`期刊文件检查未完成：${error.message}`, ruleVersion:snapshot.version}; }
+}
+
+export async function inspectJournalFile(sourceBytes:Buffer,snapshot:any,options:{format?:string;flattenWhite?:boolean;operation?:JournalOperation}={}) {
   if(!snapshot?.selection||!Array.isArray(snapshot.rules))issue('任务没有保存期刊规则快照。');
   if(!sourceBytes.length||sourceBytes.length>MAX_BYTES)issue('文件为空或超过 40 MiB 检查上限。');
   if(!['original','tiff',undefined].includes(options.format))issue('仅支持原始文件检查或 PNG 转 TIFF。');
@@ -119,5 +125,5 @@ export async function inspectJournalFile(sourceBytes:Buffer,snapshot:any,options
   if(rules.some((r:any)=>r.field==='dpi'&&r.value?.byKind))add({id:'image-content-classification',field:'contentType',requirement:'manual'},'uncheckable','分辨率阈值按作者选择的彩色/灰度/线稿计算；文件通道数不能证明整图及每个面板的内容类别，混合图须人工确认更严格的适用要求。');
   add({id:'native-detail',field:'quality',requirement:'manual'},'uncheckable','无法从文件确认原生细节、是否曾放大、内嵌素材的有效分辨率或科学真实性。像素密度达标不等于图像质量达标。');
   if(facts.format==='svg')add({id:'svg-editability',field:'vector',requirement:'manual'},'uncheckable',facts.embeddedRaster?'实际 SVG 含 image 位图/外部图像节点，不能宣称纯矢量或完整可编辑。':`SVG XML 已解析，但未认证每个对象可编辑、字体正确或所有内容为矢量${facts.external?'；发现外部引用':''}。`);
-  return {bytes,report:{schema:1,checkedAt:new Date().toISOString(),journal:snapshot.name,ruleVersion:snapshot.version,selection:s,sourceSha256:hash(sourceBytes),exportSha256:hash(bytes),facts:{...facts,size:bytes.length,widthMm,heightMm,effectiveDpi},conversions,checks,policy:journalPolicyIssues(snapshot),sources:snapshot.sources,notice:'文件检查不是投稿合规证明；AI 许可、图像质量和科学真实性分别核对，最终由作者与期刊判断。'}};
+  return {bytes,report:{schema:1,checkedAt:new Date().toISOString(),journal:snapshot.name,ruleVersion:snapshot.version,selection:s,sourceSha256:hash(sourceBytes),exportSha256:hash(bytes),facts:{...facts,size:bytes.length,widthMm,heightMm,effectiveDpi},conversions,checks,policy:journalPolicyIssues(snapshot,options.operation),sources:snapshot.sources,notice:'文件检查不是投稿合规证明；AI 许可、图像质量和科学真实性分别核对，最终由作者与期刊判断。'}};
 }

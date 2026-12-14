@@ -4,6 +4,7 @@ import {
   activeJournalRules,
   defaultJournalSelection,
   journalSnapshot,
+  type JournalOperation,
   type JournalSnapshot
 } from '../../../packages/api/src/journal-rules.js'
 import type {
@@ -14,7 +15,7 @@ import type {
   PreflightAutoFixOptions,
   LayeredFigureDocument
 } from '../../../packages/types/src/index.js'
-import { FigureExportError, exportInlineFigure, resolveSource, type FigureStorage } from './figure-export.js'
+import { FigureExportError, exportInlineFigure, resolveFigureAsset, type FigureStorage } from './figure-export.js'
 import { inspectJournalFile } from './journal-export.js'
 import type { JobReadPrincipal } from './server.js'
 import { auditVector } from './preflight-vector.js'
@@ -113,7 +114,7 @@ const fixesCatalog: Record<PreflightFix['kind'], [string, string, boolean]> = {
   'switch-palette': ['调整易混淆的颜色', '可选 Okabe–Ito 色板，重新映射后再次检查。', false]
 }
 type Source = { svg?: string; pngBase64?: string; layeredDocument?: LayeredFigureDocument }
-async function inspect(source: Source, widthMm: number, snapshot: JournalSnapshot | null) {
+async function inspect(source: Source, widthMm: number, snapshot: JournalSnapshot | null, operation?: JournalOperation) {
   // Use the export worker's strict svg-review allowlist, embedded PNG decoder and
   // per-layer validation. Source offsets for fixes are always from the original SVG.
   const raster = Object.hasOwn(source, 'pngBase64')
@@ -170,7 +171,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
     }
   }
   const effectiveDpi = sample ? (sample.meta.width * 25.4) / widthMm : embeddedRasterMinDpi
-  const report = snapshot ? (await inspectJournalFile(bytes, snapshot)).report : null
+  const report = snapshot ? (await inspectJournalFile(bytes, snapshot, { operation })).report : null
   const checks = report?.checks ?? []
   const colorblind = auditPaletteColorblind(colors)
   function hygiene(id: string, field: string, met: boolean | null, text: string) {
@@ -257,12 +258,23 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
 }
 
 let active = 0
-export async function preflightInlineFigure(
-  source: Source,
-  input: PreflightFigureRequest
+type Asset = { source: Source; operation?: JournalOperation }
+async function runPreflight(
+  input: PreflightFigureRequest,
+  loadAsset: () => Asset | Promise<Asset>
 ): Promise<PreflightFigureResponse> {
   if (active >= 2) throw new FigureExportError('Figure preflight busy', 429)
   active++
+  try {
+    // Storage failures must keep their original error handling and must not
+    // become client-visible figure validation messages.
+    return await preflightAsset(input, await loadAsset())
+  } finally {
+    active--
+  }
+}
+
+async function preflightAsset(input: PreflightFigureRequest, { source, operation }: Asset): Promise<PreflightFigureResponse> {
   try {
     const snapshot = selection(input),
       widthMm = snapshot?.selection.widthMm ?? input.widthMm ?? 85
@@ -271,7 +283,7 @@ export async function preflightInlineFigure(
     const fix = input.autoFix
     fixOptions(fix)
     if (fix && Object.hasOwn(source, 'pngBase64')) invalid('Auto-fix requires an editable vector source')
-    const { summary, fixes, report } = await inspect(source, widthMm, snapshot)
+    const { summary, fixes, report } = await inspect(source, widthMm, snapshot, operation)
     const response: PreflightFigureResponse = {
       code: 0,
       ...summary,
@@ -293,7 +305,7 @@ export async function preflightInlineFigure(
         const doc = structuredClone(source.layeredDocument!)
         const scale = widthPt / doc.width
         for (const layer of doc.layers) {
-          if (!layer.svgContent || !layer.visible || layer.opacity === 0) continue
+          if (layer.locked || !layer.svgContent || !layer.visible || layer.opacity === 0) continue
           const audit = auditVector(
             layer.svgContent,
             scale * layer.width,
@@ -312,16 +324,18 @@ export async function preflightInlineFigure(
         fixed = { layeredDocument: doc }
         response.fixedLayeredDocument = doc
       }
-      response.afterSummary = (await inspect(fixed, widthMm, snapshot)).summary
+      response.afterSummary = (await inspect(fixed, widthMm, snapshot, operation)).summary
       response.appliedFixes = [...applied]
     }
     return response
   } catch (error) {
     if (error instanceof FigureExportError) throw error
     throw new FigureExportError(error instanceof Error ? error.message : 'Invalid figure')
-  } finally {
-    active--
   }
+}
+
+export function preflightInlineFigure(source: Source, input: PreflightFigureRequest) {
+  return runPreflight(input, () => ({ source }))
 }
 
 export async function preflightFigure(
@@ -330,5 +344,5 @@ export async function preflightFigure(
   storage: FigureStorage
 ) {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
-  return preflightInlineFigure(await resolveSource(input, principal, storage), input)
+  return runPreflight(input, () => resolveFigureAsset(input, principal, storage))
 }

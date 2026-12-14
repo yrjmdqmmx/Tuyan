@@ -29,7 +29,19 @@ function directSource(source: FigureExportSource) {
   return { [key]: (source as any)[key] }
 }
 
+// Creation records historically omit jobType. Never infer a stored operation
+// from request fields, an image filename, or a standalone library result.
+export function figureJobOperation(job: {jobType?: string; job_type?: string}): 'generate' | 'generative-refine' | undefined {
+  const kind = job.jobType ?? job.job_type ?? 'generate'
+  if (kind === 'generate') return 'generate'
+  if (kind === 'refine') return 'generative-refine'
+}
+
 export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage) {
+  return (await resolveFigureAsset(input, principal, storage)).source
+}
+
+export async function resolveFigureAsset(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage) {
   const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
   if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
   const library = async (owner: string, id: string) => {
@@ -43,7 +55,7 @@ export async function resolveSource(input: FigureSourceRequest, principal: JobRe
   if ('resultId' in input) {
     if (!principal.userId) throw new FigureExportError('Sign in required', 403)
     if (typeof input.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(input.resultId)) throw new FigureExportError('Invalid resultId')
-    return library(principal.userId, input.resultId)
+    return {source:await library(principal.userId, input.resultId)}
   }
   if ('jobId' in input) {
     const {jobId, candidateId} = input
@@ -68,10 +80,10 @@ export async function resolveSource(input: FigureSourceRequest, principal: JobRe
         ? {pngBase64:bytes.toString('base64')} : {svg:bytes.toString('utf8')}
     }
     if (await storage.deleted(jobId)) throw new FigureExportError('Task not found', 404)
-    return source
+    return {source, operation:figureJobOperation(job)}
   }
-  if ('source' in input) return directSource(input.source)
-  return {[keys[0]]: (input as any)[keys[0]]}
+  if ('source' in input) return {source:directSource(input.source)}
+  return {source:{[keys[0]]: (input as any)[keys[0]]}}
 }
 
 // Both src/ (tsx) and dist/ (esbuild) contain a sibling figure-export directory.
