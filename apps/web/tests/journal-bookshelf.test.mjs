@@ -209,6 +209,12 @@ test('interrupted opening has one reverse animation, ignores stale completion an
  const type=transitions.find(a=>a.target.classList.contains('journal-reading-pages'));
  assert.ok(type.options.delay>=leaf.options.delay+leaf.options.duration,'body copy appears only after the turn');
  for(const motion of [motions()[0],type])assert.ok(motion.frames.every(f=>!f.transform),'never scale the reader or the text');
+ for(const anim of transitions){
+  for(const frame of anim.frames){
+   const animatedProps=Object.keys(frame).filter(k=>!['offset','easing','composite'].includes(k));
+   assert.ok(animatedProps.every(p=>p==='transform'||p==='opacity'),`animation on ${anim.target.className} must stay compositor-only, found ${animatedProps.join(',')}`);
+  }
+ }
  const stale=motions()[0].onfinish;
  act(()=>ref.current.dismiss());
  assert.equal(motions()[0].cancelled,true);assert.equal(document.querySelectorAll('.journal-book-flight').length,1);

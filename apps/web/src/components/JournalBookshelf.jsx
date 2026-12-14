@@ -1,4 +1,4 @@
-import { forwardRef, memo, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
 import { media } from '../../../../packages/design-tokens/src/index.ts';
 import { JOURNALS } from '@paperbanana/api/journal-rules';
@@ -55,7 +55,7 @@ export const JournalCover = memo(function JournalCover({ id, name, generic = fal
     data-cloth={cloth.has(id) || undefined}
     style={{ '--cover-ratio': cover?.width / cover?.height || .72 }}>
     {src && !failed ? <img src={src} alt={`${name} 展示图`} width={cover.width} height={cover.height}
-      loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)}/>
+      loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} onError={() => setFailed(true)}/>
       : meta?.coverTitle ? <span className="journal-type-cover" aria-hidden="true">
           <small>{meta.imprint}</small>
           <strong style={{fontSize:titleSize(meta.coverTitle)}}>{meta.coverTitle}</strong>
@@ -68,24 +68,41 @@ export const JournalCover = memo(function JournalCover({ id, name, generic = fal
   </span>;
 });
 
+const JournalBookCard = memo(function JournalBookCard({ journal, selected, reading, onSelect }) {
+  return <button type="button" className="journal-book" data-journal={journal.id}
+    data-reading={reading || undefined} aria-current={selected || undefined}
+    aria-label={[journal.name, selected && '已选择', journal.status === 'pending' && '待核实'].filter(Boolean).join(' · ')}
+    onClick={e => onSelect(journal, e.currentTarget)}>
+    <span className="journal-cover-space">
+      <JournalCover id={journal.id} name={journal.name}/>
+      {selected && <span className="journal-selected"><Check size={13} aria-hidden="true"/>已选择</span>}
+      {!selected && journal.status === 'pending' && <span className="journal-pending">待核实</span>}
+    </span>
+    <span className="journal-book-caption" data-long={journal.name.length > 35 || undefined} title={journal.name}>{journal.name}</span>
+  </button>;
+});
+
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !window.Element.prototype.animate;
 const styleOf = (el, key, otherwise) => el ? getComputedStyle(el)[key] || otherwise : otherwise;
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const TURN_EASE = 'cubic-bezier(0.32, 0.08, 0.24, 1)';
 const spread = 'translate3d(0,0,0) scale(1)';
-const fullPaper = 'inset(0% 0% 0% 0% round 14px)';
+const fullPaper = 'translate3d(0,0,0) scale(1,1)';
 const folded = 'rotateY(0deg)', unfolded = 'rotateY(-180deg)';
 
-// Keep one moving leaf. The reader and its typography never inherit its
-// transforms. On an interrupted turn, sample all visible layers before cancel.
+// Keep one moving leaf and compositor-only properties (transform + opacity) on
+// every animated layer. The reader and its typography never scale. On an
+// interrupted turn, sample all visible layers before cancel.
 function frame(reader, flight, pages) {
+  const paperEl = reader.querySelector('.journal-paper');
+  const paperTransform = styleOf(paperEl, 'transform', fullPaper);
   return {
     position: styleOf(flight, 'transform', spread),
     leaf: styleOf(flight?.querySelector('.journal-flight-leaf'), 'transform', unfolded),
     shine: styleOf(flight?.querySelector('.journal-flight-shine'), 'opacity', '0'),
     cover: styleOf(flight, 'opacity', '0'),
-    clip: styleOf(reader.querySelector('.journal-paper'), 'clipPath', fullPaper),
-    paper: styleOf(reader.querySelector('.journal-paper'), 'opacity', '1'),
-    shadow: styleOf(reader, 'boxShadow', 'none'),
+    paperTransform: paperTransform === 'none' ? fullPaper : paperTransform,
+    paper: styleOf(paperEl, 'opacity', '1'),
     text: styleOf(pages, 'opacity', '1'),
   };
 }
@@ -104,33 +121,30 @@ function turnBook({ body, shelf, book, reader, pages, flight, opening, current }
   Object.assign(flight.style, { left: `${hinge}px`, top: `${top}px`, width: `${leafWidth}px`, height: `${leafHeight}px` });
   const x = (slot.left - background.left) / depth - hinge, y = (slot.top - background.top) / depth - top;
   const resting = `translate3d(${x}px,${y}px,0) scale(${width / leafWidth})`;
-  // The first visible paper is the right-hand page, exactly behind the cover.
-  // Wait for the cover to reach the hinge. Let the spread grow only as the
-  // back of the moving leaf comes into view.
-  const closedPaper = `inset(${top}px ${box.width - hinge - leafWidth}px ${top}px ${hinge}px round 5px)`;
+  // Pure GPU transform for the blank paper backdrop behind the moving leaf
+  // (avoids main-thread clip-path/box-shadow repaints every frame).
+  const closedPaper = `translate3d(${hinge}px,${top}px,0) scale(${leafWidth / Math.max(1, box.width)},${leafHeight / Math.max(1, box.height)})`;
   const options = { duration: opening ? 400 : 320, easing: EASE, fill: 'both' };
-  const shadow = '0 14px 36px rgb(54 47 32 / 15%)';
-  const motion = reader.animate(opening ? [{ boxShadow: 'none' }, { boxShadow: shadow }] :
-    [{ boxShadow: current.shadow }, { boxShadow: 'none' }], options);
+  const motion = reader.animate([{ opacity: 1 }, { opacity: 1 }], options);
   const move = flight.animate(opening ? [{ transform: resting }, { transform: spread }] :
-    [{ transform: current.position }, { transform: resting }], { ...options, delay: opening ? 0 : 174, duration: opening ? 144 : 146 });
+    [{ transform: current.position }, { transform: resting }], { ...options, delay: opening ? 0 : 120, duration: opening ? 220 : 200 });
   const leaf = flight.querySelector('.journal-flight-leaf').animate(opening ? [
-    { transform: folded }, { transform: 'rotateY(-16deg)', offset: .32 }, { transform: unfolded },
-  ] : [{ transform: current.leaf }, { transform: folded }], { ...options, delay: opening ? 104 : 0, duration: opening ? 216 : 178 });
+    { transform: folded }, { transform: unfolded },
+  ] : [{ transform: current.leaf }, { transform: folded }], { ...options, easing: TURN_EASE, delay: opening ? 60 : 20, duration: opening ? 240 : 175 });
   const light = flight.querySelector('.journal-flight-shine').animate([
-    { opacity: opening ? 0 : current.shine }, { opacity: .65, offset: .62 }, { opacity: 0 },
-  ], { ...options, delay: opening ? 104 : 0, duration: opening ? 216 : 178 });
+    { opacity: opening ? 0 : current.shine }, { opacity: opening ? .55 : .45, offset: .5 }, { opacity: 0 },
+  ], { ...options, easing: TURN_EASE, delay: opening ? 60 : 20, duration: opening ? 240 : 175 });
   const cover = flight.animate(opening ? [{ opacity: 1 }, { opacity: 0 }] :
-    [{ opacity: current.cover }, { opacity: 1 }], { ...options, delay: opening ? 315 : 0, duration: opening ? 85 : 52 });
+    [{ opacity: current.cover }, { opacity: 1 }], { ...options, delay: opening ? 250 : 0, duration: opening ? 115 : 55 });
   const paper = reader.querySelector('.journal-paper').animate(opening ? [
-    { clipPath: closedPaper, opacity: 0 }, { clipPath: closedPaper, opacity: 1, offset: .16 },
-    { clipPath: fullPaper, opacity: 1 },
+    { transform: closedPaper, opacity: 0 }, { transform: closedPaper, opacity: 1, offset: .14 },
+    { transform: fullPaper, opacity: 1 },
   ] : [
-    { clipPath: current.clip, opacity: current.paper }, { clipPath: closedPaper, opacity: current.paper, offset: .9 },
-    { clipPath: closedPaper, opacity: 0 },
-  ], { ...options, duration: opening ? 184 : 143, delay: opening ? 130 : 32 });
+    { transform: current.paperTransform, opacity: current.paper }, { transform: closedPaper, opacity: current.paper, offset: .88 },
+    { transform: closedPaper, opacity: 0 },
+  ], { ...options, duration: opening ? 225 : 165, delay: opening ? 85 : 20 });
   const text = pages.animate(opening ? [{ opacity: 0 }, { opacity: 1 }] :
-    [{ opacity: current.text }, { opacity: 0 }], { ...options, delay: opening ? 320 : 0, duration: opening ? 80 : 56 });
+    [{ opacity: current.text }, { opacity: 0 }], { ...options, delay: opening ? 300 : 0, duration: opening ? 100 : 70 });
   return [motion, move, leaf, light, cover, paper, text];
 }
 
@@ -153,23 +167,29 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
   const serial = useRef(0), animations = useRef([]), afterClose = useRef(null), restore = useRef(false);
   const started = useRef(false);
   const categories = sections[kind].categories;
-  const found = filterJournalBooks(query, '', '', kind);
-  const matches = found.filter(j => !category || books[j.id]?.category === category);
-  if (!query.trim()) matches.sort((a, b) => Number(b.id === value?.journalId) - Number(a.id === value?.journalId));
+  const found = useMemo(() => filterJournalBooks(query, '', '', kind), [query, kind]);
+  const selectedJournalId = value?.journalId;
+  const matches = useMemo(() => {
+    const list = found.filter(j => !category || books[j.id]?.category === category);
+    if (!query.trim()) list.sort((a, b) => Number(b.id === selectedJournalId) - Number(a.id === selectedJournalId));
+    return list;
+  }, [found, category, query, selectedJournalId]);
   const activeIndex = matches.findIndex(j => j.id === active), journal = matches[activeIndex], meta = books[active];
+  const phaseRef = useRef(phase); phaseRef.current = phase;
+  const onBrowseRef = useRef(onBrowse); onBrowseRef.current = onBrowse;
   function cancel() {
     ++serial.current;
     animations.current.forEach(animation => animation.cancel());
     animations.current = [];
   }
-  function browse(next, button) {
-    if (phase !== 'shelf') return;
+  const browse = useCallback((next, button) => {
+    if (phaseRef.current !== 'shelf') return;
     origin.current = button;
     button.blur();
-    onBrowse(next.id); setActive(next.id); setClearing(false);
+    onBrowseRef.current(next.id); setActive(next.id); setClearing(false);
     if (reducedMotion()) setPhase('open');
     else { setPhase('opening'); setFlight({ opening: true }); }
-  }
+  }, []);
   function switchBook(by) {
     if (phase !== 'open' || matches.length < 2) return;
     const next = matches[(activeIndex + by + matches.length) % matches.length];
@@ -238,22 +258,12 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
     <span className="journal-cover-space"><JournalCover generic name="不指定期刊"/></span>
     <span className="journal-book-caption">不指定期刊</span>
   </button>;
-  const cards = matches.map(j => {
-    const selected = value?.journalId === j.id;
-    return <button type="button" className="journal-book" key={j.id} data-journal={j.id}
-      data-reading={active === j.id || undefined} aria-current={selected || undefined}
-      aria-label={[j.name, selected && '已选择', j.status === 'pending' && '待核实'].filter(Boolean).join(' · ')} onClick={e => browse(j, e.currentTarget)}>
-      <span className="journal-cover-space">
-        <JournalCover id={j.id} name={j.name}/>
-        {selected && <span className="journal-selected"><Check size={13} aria-hidden="true"/>已选择</span>}
-        {!selected && j.status === 'pending' && <span className="journal-pending">待核实</span>}
-      </span>
-      <span className="journal-book-caption" data-long={j.name.length > 35 || undefined} title={j.name}>{j.name}</span>
-    </button>;
-  });
+  const cards = matches.map(j => (
+    <JournalBookCard key={j.id} journal={j} selected={selectedJournalId === j.id} reading={active === j.id} onSelect={browse}/>
+  ));
   cards.splice(value && matches[0]?.id === value.journalId ? 1 : 0, 0, none);
   return <div ref={body} className={`journal-library phase-${phase}`}>
-    <div className="journal-shelf-view" ref={shelf} inert={active ? true : undefined} aria-hidden={active ? true : undefined}>
+    <div className="journal-shelf-view" ref={shelf} inert={phase === 'open' ? true : undefined} aria-hidden={phase === 'open' ? true : undefined}>
       <div className="journal-shelf-tools" data-single-category={categories.length === 1 || undefined}>
         {header}
         <MenuSelect className="journal-type-filter" aria-label="类型筛选" value={kind}
