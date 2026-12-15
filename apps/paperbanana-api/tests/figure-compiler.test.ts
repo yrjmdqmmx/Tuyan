@@ -122,6 +122,9 @@ test('nested edges and their labels use absolute scene coordinates, including cr
   const l = scene.edges[0].lines[0], owner = byId.get('h')!
   assert.ok(l.x > owner.x && l.x + l.width < owner.x + owner.width)
   assert.ok(l.y > owner.y && l.y + l.height < owner.y + owner.height)
+  const svg = renderFigureSceneToSvg(scene)
+  assert.match(svg, /data-tuyan-edge="edge-1" data-tuyan-part="label"/)
+  assert.doesNotMatch(svg, /data-tuyan-for-edge=/)
 })
 
 test('entering a container clears its title or invalidates that candidate', async () => {
@@ -274,8 +277,9 @@ test('the SVG has four semantic markers, addressable parts, root layers and edit
   assert.equal(markers.filter(el => !el.attributes.id.endsWith('-start')).length, 4)
   assert.equal(markers.filter(el => el.attributes.id.endsWith('-start')).length, 2)
   assert.equal(items.filter(el => el.attributes['data-tuyan-node'] && el.attributes['data-tuyan-part'] === 'shape').length, 5)
-  const links = items.filter(el => el.attributes['data-tuyan-edge'])
+  const links = items.filter(el => el.attributes['data-tuyan-edge'] && el.attributes['data-tuyan-part'] === 'connector')
   assert.equal(links.length, 4)
+  assert.equal(items.filter(el => el.attributes['data-tuyan-edge'] && el.attributes['data-tuyan-part'] === 'label').length, 4)
   for (const [i, link] of links.entries()) {
     const a = link.attributes, kind = CONNECTOR_KINDS[i]
     assert.equal(a['data-tuyan-arrow-kind'], kind)

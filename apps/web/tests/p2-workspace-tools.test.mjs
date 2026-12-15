@@ -12,6 +12,7 @@ import { ORIGINAL_SCOPE, versionsOf } from '../src/workspace/workspaceSync.js';
 import { currentDraft, currentTask, newWorkspace, selectedVersion, workspaceReducer } from '../src/workspace/workspaceState.js';
 import { saveWorkspaceSvg } from '../src/workspace/saveWorkspaceSvg.js';
 import { compositionDocument } from '../src/workspace/compositionPublication.js';
+import { defaultJournalSelection } from '../../../packages/api/src/journal-rules.js';
 import WorkspacePanelComposer, { compositionPayload, panelChoices } from '../src/workspace/WorkspacePanelComposer.jsx';
 import WorkspaceTablePlot, { mappedPayload } from '../src/workspace/WorkspaceTablePlot.jsx';
 import TaskWorkspace from '../src/workspace/TaskWorkspace.jsx';
@@ -169,8 +170,10 @@ test('a 2–5 MiB composition keeps its original bytes and offers publication ex
   await screen.findByRole('dialog',{name:'出版级导出'});
 });
 
-test('oversize mixed publication sends the exact PNG separately, keeping vector labels, notes and paint order',async t=>{
-  const bytes='iVBORw0KGgo'+'A'.repeat(MAX_SVG_BYTES)+'=';
+test('oversize mixed publication sends the exact PNG separately, keeping fitted bounds, journal defaults, vector labels and paint order',async t=>{
+  // Real 100x100 PNG header (24 bytes -> 32 base64 chars) padded past MAX_SVG_BYTES.
+  const pngHeader=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,100,0,0,0,100]).toString('base64');
+  const bytes=pngHeader+'A'.repeat(MAX_SVG_BYTES)+'=';
   const source='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="175mm" height="70mm" viewBox="0 0 1600 640">'+
     '<rect width="100%" height="100%" fill="white"/><g data-panel="a" data-tuyan-id="panel-0"><text x="32" y="70">a</text>'+
     '<image x="32" y="82" width="756" height="544" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,'+bytes+'"/></g>'+
@@ -179,25 +182,31 @@ test('oversize mixed publication sends the exact PNG separately, keeping vector 
   const calls=intercept(t,()=>({file:{filename:'paper.pdf',mimeType:'application/pdf',base64:'AA=='},widthMm:175,heightMm:70}));
   t.mock.method(URL,'createObjectURL',()=>'blob:paper');
   t.mock.method(window.HTMLAnchorElement.prototype,'click',()=>{});
-  render(h(WorkspaceSvgEditor,{version,base,userId,taskId:'paper',figureTools:{defaults:{widthMm:175}}}));
+  const journalSelection={...defaultJournalSelection('nature'),widthMm:175};
+  render(h(WorkspaceSvgEditor,{version,base,userId,taskId:'paper',figureTools:{defaults:{widthMm:175,journalSelection}}}));
   await screen.findByRole('region',{name:'出版用 SVG'});
   fireEvent.click(button('出版级导出'));
   const dialog=within(await screen.findByRole('dialog',{name:'出版级导出'}));
-  fireEvent.click(dialog.getByRole('button',{name:'导出 PDF'}));
+  const exportBtn=await dialog.findByRole('button',{name:/^导出 (PDF|EPS|SVG)$/});
+  await waitFor(()=>assert.equal(exportBtn.disabled,false));
+  fireEvent.click(exportBtn);
   await dialog.findByText(/已下载 paper\.pdf/);
   assert.equal(calls.length,1);
   const [call]=calls;
   assert.equal(call.action,'exportFigure');assert.equal(call.widthMm,175);assert.equal(call.source.kind,'layered');
+  assert.deepEqual(call.journalSelection,journalSelection);
   const {layers,width,height}=call.source.layeredDocument;
   assert.deepEqual([width,height],[1600,640]);
   assert.deepEqual(layers.map(l=>l.kind),['svg','raster','svg']);
   assert.equal(layers[1].imageBase64,bytes);
-  assert.deepEqual(['x','y','width','height'].map(k=>layers[1][k]),[32,82,756,544]);
+  // 100x100 square PNG fitted inside 756x544 slot with xMidYMid meet -> 544x544 centered at x = 32 + (756 - 544)/2 = 138.
+  assert.deepEqual(['x','y','width','height'].map(k=>layers[1][k]),[138,82,544,544]);
   assert.match(layers[0].svgContent,/>a<\/text>/);
   assert.match(layers[2].svgContent,/>b<\/text>.*<rect.*Independent scales/);
   assert.ok(!layers.some(layer=>layer.svgContent?.includes('data:image')));
-  // Never detach a raster whose position or effects cannot be reproduced.
-  const small=source.replace(bytes,'AQID');
+  // Never detach a raster whose position, dimensions or effects cannot be reproduced.
+  const small=source.replace(bytes,pngHeader);
+  assert.equal(compositionDocument(source.replace(bytes,'AQID')),undefined);
   assert.equal(compositionDocument(small.replace('<g ','<g transform="translate(1 2)" ')),undefined);
   assert.equal(compositionDocument(small.replace('<image ','<image opacity=".2" ')),undefined);
   assert.throws(()=>compositionDocument(small.replace('<g ','<g onclick="bad()" ')),/事件/);

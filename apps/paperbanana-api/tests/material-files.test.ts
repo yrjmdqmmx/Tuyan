@@ -92,7 +92,7 @@ test('P2 mapped inputs only read finalized, current, owner-bound original bytes 
   assert.match(output.pngBase64,/^iVBOR/)
   assert.equal(output.sourceCode.language,'python')
   assert.equal(output.summary.usedRows,2)
-  const tsv=await upload('rows.tsv',Buffer.from('x\ty\n1\t2\n3\t4'))
+  const tsv=await upload('rows.tsv',Buffer.from('\uFEFFx\ty\n1\t2\n\n3\t4\n\n'))
   assert.deepEqual((await service.loadTable(owner,tsv.id)).table,{headers:['x','y'],rows:[['1','2'],['3','4']]})
   const json=await upload('rows.json',Buffer.from('[{"x":2,"y":4}]'))
   assert.deepEqual((await service.loadTable(owner,json.id)).table,[{x:2,y:4}])

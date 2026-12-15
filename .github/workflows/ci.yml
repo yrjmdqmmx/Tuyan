@@ -82,7 +82,7 @@ jobs:
 
   node-contracts-and-integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -107,6 +107,8 @@ jobs:
           node scripts/sync-card-display.mjs --check
           node --test scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs scripts/live-model-registry.test.mjs scripts/mini-build-budget-r24.test.mjs scripts/card-presentation-r22b.test.mjs scripts/run-sharded-tests.test.mjs
           node --test packages/figure-taxonomy/tests/*.test.mjs
+      - name: Install real plot and Office runtimes for Gateway/Core integration tests
+        run: bash .github/scripts/setup-core-test-runtimes.sh
       - run: pnpm --filter @paperbanana/auth-gateway test
       - name: Account lifecycle with disposable Mongo replica set
         run: apps/auth-gateway/tests/integration/run-account-lifecycle.sh

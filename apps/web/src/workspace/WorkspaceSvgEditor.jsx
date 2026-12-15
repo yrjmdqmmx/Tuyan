@@ -241,7 +241,7 @@ function TaskSvgEditor({onComposePanels,version,versionIds=[],taskId,userId,base
     </div>
     <p role="status" className="tw-editor-notice">{editorLimit}，可直接下载原图或进行出版级导出。</p>
     {version.url&&<img src={version.url} alt="出版用 SVG 预览" className="tw-publication-preview"/>}
-    {exportLarge&&<Suspense fallback={null}><PublicationExportDialog target={{version,publicationOnly:true}} base={base} userId={userId} initialWidthMm={figureTools?.defaults?.widthMm} onClose={()=>setExportLarge(false)}/></Suspense>}
+    {exportLarge&&<Suspense fallback={null}><PublicationExportDialog target={{version,publicationOnly:true}} subject="出版用 SVG" base={base} userId={userId} defaults={figureTools?.defaults} initialWidthMm={figureTools?.defaults?.widthMm} onClose={()=>setExportLarge(false)}/></Suspense>}
   </section>;
   return <section className="tw-svg-editor tw-inline-svg-editor svg-workspace" aria-label={version?`就地编辑 SVG · 候选 ${version.candidateLabel} · v${version.number}`:'SVG 空白画布'}>
     <div className="tw-editor-actions">

@@ -786,7 +786,7 @@ export function renderFigureSceneToSvg(scene: FigureScene) {
   const shapes: string[] = [], links: string[] = [], labels: string[] = []
   function text(lines: TextLine[], id: string, node: boolean) {
     const owner = node ? `data-tuyan-node="${id}" data-tuyan-part="label"`
-      : `data-tuyan-for-edge="${id}" data-tuyan-part="edge-label"`
+      : `data-tuyan-edge="${id}" data-tuyan-part="label"`
     for (const [i, line] of lines.entries()) {
       if (!line.text) continue
       const x = coordinate(line.x) + coordinate(line.width) / 2, y = coordinate(line.y) + coordinate(line.ascent)

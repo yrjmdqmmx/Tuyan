@@ -107,7 +107,8 @@ export function createMaterialFiles({db,bucket,ownerPrefix,assertOwner}: {db:any
     const text=new TextDecoder('utf8',{fatal:true}).decode(bytes)
     if(f.format==='json')table=JSON.parse(text)
     else{
-     const [headers,...rows]=delimited(text,f.format==='tsv'?'\t':',',true)
+     const [headers,...rows]=delimited(text.replace(/^\uFEFF/,''),f.format==='tsv'?'\t':',',true)
+      .filter(row=>row.length>1||row[0].trim())
      table={headers,rows}
     }
    }catch{materialError('请检查 UTF-8 编码、表格大小、引号和数据格式。')}

@@ -4,6 +4,18 @@ import { parsePublicationSvg, serializeSvg } from '../lib/svgDocument.js';
 const png = 'data:image/png;base64,';
 const only = (node, fields) => [...node.attributes].every(attr => fields.includes(attr.localName));
 
+function pngDimensions(base64) {
+  try {
+    const bin = atob(base64.slice(0, 32));
+    if (bin.length < 24 || bin.slice(0, 8) !== '\x89PNG\r\n\x1a\n' || bin.slice(12, 16) !== 'IHDR') return null;
+    const u32 = i => ((bin.charCodeAt(i) << 24) | (bin.charCodeAt(i + 1) << 16) | (bin.charCodeAt(i + 2) << 8) | bin.charCodeAt(i + 3)) >>> 0;
+    const width = u32(16), height = u32(20);
+    return width > 0 && height > 0 ? { width, height } : null;
+  } catch {
+    return null;
+  }
+}
+
 // Convert only an untouched Core composition. A placed PNG is a raster
 // layer, not SVG path data. Keep its bytes and the original paint order,
 // with each intervening run of vector elements in full-page coordinates.
@@ -25,8 +37,14 @@ export function compositionDocument(svg) {
         panel.firstElementChild.localName !== 'text' || panel.lastElementChild !== image) return;
     const [left, top, w, h] = ['x', 'y', 'width', 'height'].map(key => Number(image.getAttribute(key)));
     if (!(left >= 0 && top >= 0 && w > 0 && h > 0 && left + w <= width && top + h <= height)) return;
-    panels.set(panel, { kind: 'raster', name: '面板 ' + label, x: left, y: top, width: w, height: h,
-      imageBase64: href.slice(png.length), imageMimeType: 'image/png' });
+    const imageBase64 = href.slice(png.length);
+    const natural = pngDimensions(imageBase64);
+    if (!natural) return;
+    const scale = Math.min(w / natural.width, h / natural.height);
+    const fitWidth = natural.width * scale, fitHeight = natural.height * scale;
+    const fitX = left + (w - fitWidth) / 2, fitY = top + (h - fitHeight) / 2;
+    panels.set(panel, { kind: 'raster', name: '面板 ' + label, x: fitX, y: fitY, width: fitWidth, height: fitHeight,
+      imageBase64, imageMimeType: 'image/png' });
   }
   const layers = [], vector = root.cloneNode(false);
   function add(layer) {
