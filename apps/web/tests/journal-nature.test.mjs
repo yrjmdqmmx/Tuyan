@@ -19,14 +19,24 @@ test('Nature main journal is searchable and the existing reader shows official l
  assert.equal(screen.getByRole('link',{name:'官方投稿入口 ↗'}).getAttribute('href'),'https://mts-nature.nature.com/');
  assert.ok(Array.from(document.images).some(img=>img.getAttribute('src')===books.nature.cover.src));
  assert.ok(screen.getByText(books.nature.description));
- assert.ok(screen.getByText(/规则版本 2026-12-14.v13 · 核验 2026-10-19/));
+ assert.ok(screen.getByText(/规则版本 2026-12-15.v14 · 核验 2026-12-15/));
  changeControl(screen.getByLabelText('投稿阶段'),{target:{value:'production'}});
- assert.ok(screen.getByText(/正文图栏宽存在差异/));
- assert.ok(screen.getAllByText('来源冲突').length>0);
+ assert.ok(screen.getByText(/正文终稿制作标准栏宽为单栏 89 mm、双栏 183 mm/));
+ assert.equal(screen.queryByText('来源冲突'),null);
+ assert.equal(screen.queryByText('官方口径差异'),null);
  changeControl(screen.getByLabelText('图件用途'),{target:{value:'cover'}});
  assert.ok(screen.getByRole('status').textContent.includes('当前不可执行：封面'));
  assert.ok(screen.getByText(/213×285 mm/));
  changeControl(screen.getByLabelText('图件用途'),{target:{value:'main'}});
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
- assert.equal(saved.journalId,'nature');assert.equal(saved.version,'2026-12-14.v13');assert.equal(saved.stage,'production');
+ assert.equal(saved.journalId,'nature');assert.equal(saved.version,'2026-12-15.v14');assert.equal(saved.stage,'production');
+});
+
+test('HSSC reader renders genuine publisher policy divergence as 官方口径差异 instead of 来源冲突',()=>{
+ render(React.createElement(JournalRulePicker,{value:null,onChange:()=>{},figureTypeId:'workflow'}));
+ fireEvent.click(document.querySelector('.journal-entry'));
+ fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Humanities and Social Sciences Communications'}});
+ fireEvent.click(screen.getByRole('button',{name:/Humanities and Social Sciences Communications/}));
+ assert.ok(screen.getByText(/继承关系 .*官方口径差异/));
+ assert.equal(screen.queryByText(/来源冲突/),null);
 });

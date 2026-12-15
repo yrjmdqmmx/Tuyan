@@ -25,17 +25,26 @@ test('figure-bound content follows taxonomy while manual declarations and histor
  assert.throws(()=>journalSnapshot({...bound,contentSource:'untrusted'}),/不一致/);
 });
 test('catalog provenance, scope and status do not imply full adaptation',()=>{
+ const reviewed=new Set(['nature-dpi','nature-extended-height','nature-width','nature-legend-length','nature-format','nature-format-conflict','plos-size']);
  assert.deepEqual(JOURNALS.slice(0,18).map(j=>j.id),['nature','plos-one','frontiers-ai','advanced-materials-interfaces','acs-omega','ieee-access','cell-reports','scientific-reports','jingjixuejia','caijing-luncong','shanxi-finance-economics','social-sciences-in-china','sage-open','hssc','population-research','acta-psychologica-sinica','advances-psychological-science','library-information-service']);assert.ok(JOURNALS.every(j=>j.status!=='supported'));
  for(const journal of JOURNALS.slice(0,18)){
   const archivedRules=['nature','sage-open','hssc','population-research','acta-psychologica-sinica','advances-psychological-science','library-information-service'].includes(journal.id)?[]:journalSnapshot(select(journal.id,{version:'2026-10-13.v5'}))!.rules;
-  for(const rule of journal.rules){assert.equal(rule.version,JOURNAL_VERSION);const archived=archivedRules.find(r=>r.id===(rule.derivedFrom??rule.id));assert.equal(rule.verifiedOn,journal.id==='nature'?'2026-10-19':journal.id==='cell-reports'&&rule.id!=='author-integrity'?'2026-10-14':archived?.verifiedOn??'2026-10-14');assert.ok(rule.applicability.purposes?.length);if(rule.id!=='author-integrity')assert.ok(rule.sourceIds.length);}
+  for(const rule of journal.rules){
+   assert.equal(rule.version,JOURNAL_VERSION);
+   const archived=archivedRules.find(r=>r.id===(rule.derivedFrom??rule.id));
+   const originalDate=journal.id==='nature'?'2026-10-19':journal.id==='cell-reports'&&rule.id!=='author-integrity'?'2026-10-14':archived?.verifiedOn??'2026-10-14';
+   assert.equal(rule.verifiedOn,reviewed.has(rule.id)?'2026-12-15':originalDate,rule.id);
+   assert.ok(rule.applicability.purposes?.length);
+   if(rule.id!=='author-integrity')assert.ok(rule.sourceIds.length);
+  }
  }
  assert.equal(admitJournal(null),null);
  for(const version of ['old-unknown','__proto__','constructor'])assert.throws(()=>journalSnapshot(select('plos-one',{version})),/规则版本不可用/);
  assert.throws(()=>journalSnapshot(select('plos-one',{widthMm:0})),/排版宽度/);
  const snap=journalSnapshot({...select(),rules:[],name:'forged'})!;assert.equal(snap.name,'PLOS ONE');assert.ok(snap.rules.length>5);
  snap.rules.length=0;assert.ok(journalSnapshot(select())!.rules.length>5);
- const sources=journalSnapshot(select())!;sources.sources[0].verifiedOn='tampered';assert.equal(journalSnapshot(select())!.sources[0].verifiedOn,'2026-10-13');
+ const sources=journalSnapshot(select())!;sources.sources[0].verifiedOn='tampered';assert.equal(journalSnapshot(select())!.sources[0].verifiedOn,'2026-12-15');
+ assert.equal(journalSnapshot(select('advanced-materials-interfaces'))!.sources.find(s=>s.id==='ami')!.verifiedOn,'2026-10-13');
  assert.equal(JOURNALS.find(j=>j.id==='plos-one')!.rules.find(r=>r.id==='plos-line')!.requirement,'unspecified');
  assert.equal(JOURNALS.find(j=>j.id==='scientific-reports')!.rules.find(r=>r.id==='srep-width')!.requirement,'unspecified');
 });
@@ -43,7 +52,8 @@ test('stages, purposes, inheritance and conflicts are not flattened',()=>{
  assert.equal(activeJournalRules(journalSnapshot(select())).filter(r=>r.field==='format').length,0);
  assert.deepEqual(activeJournalRules(journalSnapshot(select('plos-one',{stage:'production'}))).find(r=>r.field==='format')?.value,['tiff','eps']);
  assert.equal(activeJournalRules(journalSnapshot(select('plos-one',{stage:'production',purpose:'supplementary'}))).find(r=>r.field==='format')?.value?.[0],'*');
- assert.equal(activeJournalRules(journalSnapshot(select('advanced-materials-interfaces'))).find(r=>r.field==='dpi')?.requirement,'conflict');
+ assert.equal(activeJournalRules(journalSnapshot(select('advanced-materials-interfaces'))).find(r=>r.id==='ami-dpi')?.requirement,'hard');
+ assert.equal(activeJournalRules(journalSnapshot(select('advanced-materials-interfaces',{version:'2026-12-14.v13'}))).find(r=>r.id==='ami-dpi')?.requirement,'conflict');
  assert.ok(journalSnapshot(select('ieee-access'))!.sources.some(i=>i.id==='accessTemplate'));
  assert.equal(activeJournalRules(journalSnapshot(select('ieee-access'))).find(r=>r.field==='dpi')?.requirement,'hard');
  const formats=activeJournalRules(journalSnapshot(select('frontiers-ai',{stage:'production'}))).filter(r=>r.field==='format');assert.equal(formats.length,1);assert.ok(formats[0].value?.includes('eps'));
@@ -99,7 +109,7 @@ test('SVG inspection does not certify embedded rasters, DPI or editability; malf
  await assert.rejects(()=>inspectJournalFile(Buffer.from('<svg><text></svg>'),journalSnapshot(select())),/XML/);
 });
 
-test('file-size conflict checks reject unequivocally oversized files but preserve disputed boundaries',async()=>{
+test('file-size checks reject unequivocally oversized files but preserve ambiguous MB boundaries',async()=>{
  const png=await sharp({create:{width:10,height:10,channels:3,background:'white'}}).png().toBuffer(),profile=journalSnapshot(select('plos-one',{stage:'production'}));
  for(const [size,status] of [[10000000,'pending'],[11*1024*1024,'unmet']] as const){const bytes=Buffer.concat([png,Buffer.alloc(size-png.length)]);const result=await inspectJournalFile(bytes,profile);assert.equal(result.report.checks.find(c=>c.id==='plos-size')?.status,status);}
 });
