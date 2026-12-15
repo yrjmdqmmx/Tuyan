@@ -1,7 +1,8 @@
 import type {JournalSelection, JournalRule} from './journal-rules.js';
 export const JOURNAL_VERSION_V12: '2026-12-14.v12';
 export const JOURNAL_VERSION_V13: '2026-12-14.v13';
-export const JOURNAL_VERSION: typeof JOURNAL_VERSION_V13;
+export const JOURNAL_VERSION_V14: '2026-12-15.v14';
+export const JOURNAL_VERSION: typeof JOURNAL_VERSION_V14;
 export const JOURNAL_STAGES: Readonly<Record<JournalSelection['stage'], string>>;
 export function journalStageLabels(journalId?:string):Readonly<{label:string;stages:typeof JOURNAL_STAGES}>;
 export const JOURNAL_PURPOSES: Readonly<Record<JournalSelection['purpose'], string>>;

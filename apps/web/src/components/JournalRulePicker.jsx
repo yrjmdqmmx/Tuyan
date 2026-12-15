@@ -165,7 +165,7 @@ function Reader({ value, initialJournalId, inherited, figureTypeId, refineContex
           {notices.filter(i => !i.blocking && ['pending','conflict'].includes(i.kind)).map(i =>
             <p key={i.code} role="status" className="journal-notice">{i.text}</p>)}
           <RuleList rules={visibleRules.filter(r => !primary(r))} sources={snapshot.sources}/>
-          {snapshot.inheritance.map(item => <p key={item.sourceId}>继承关系 · {item.scope} · {item.status === 'verified' ? '已核实' : item.status === 'conflict' ? '来源冲突' : '待确认'}</p>)}
+          {snapshot.inheritance.map(item => <p key={item.sourceId}>继承关系 · {item.scope} · {item.status === 'verified' ? '已核实' : item.status === 'conflict' ? '官方口径差异' : '待确认'}</p>)}
           {snapshot.sources.map(src => <p key={src.id}>{linkable(src) ? <a href={src.url} target="_blank" rel="noreferrer">{src.title} <ExternalLink size={12}/></a> : src.title}<br/>
             <small>{src.scope}{src.publishedOn ? ` · 发布 ${src.publishedOn}` : ''}{src.updatedOn ? ` · 来源更新 ${src.updatedOn}` : ''} · 核验 {src.verifiedOn}{src.note ? ` · ${src.note}` : src.verification?.includes('403') ? ' · 页面直连 403' : ''}</small></p>)}
         </details>

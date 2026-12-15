@@ -12,8 +12,9 @@ import * as v9 from './journal-catalog-v9.js';
 import * as v10 from './journal-catalog-v10.js';
 import * as v11 from './journal-catalog-v11.js';
 import * as v12 from './journal-catalog-v12.js';
-import * as current from './journal-catalog-v13.js';
-export {JOURNALS, JOURNAL_SOURCES, JOURNAL_VERSION, VERIFIED_ON} from './journal-catalog-v13.js';
+import * as v13 from './journal-catalog-v13.js';
+import * as current from './journal-catalog-v14.js';
+export {JOURNALS, JOURNAL_SOURCES, JOURNAL_VERSION, VERIFIED_ON} from './journal-catalog-v14.js';
 
 function freeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -29,5 +30,5 @@ function archive(bundle, policySchemaVersion = bundle.policySchemaVersion ?? 3) 
 }
 export const JOURNAL_ARCHIVES = freeze(Object.fromEntries([
   archive(v1, 1), archive(v2, 2), archive(v3), archive(v4), archive(v5), archive(v6),
-  archive(v7), archive(v8), archive(v9), archive(v10), archive(v11), archive(v12), archive(current),
+  archive(v7), archive(v8), archive(v9), archive(v10), archive(v11), archive(v12), archive(v13), archive(current),
 ]));

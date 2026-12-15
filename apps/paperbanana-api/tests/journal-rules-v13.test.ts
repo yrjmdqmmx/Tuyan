@@ -5,18 +5,18 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import sharp from 'sharp'
 import {
-  JOURNAL_ARCHIVES, JOURNAL_SOURCES, JOURNAL_VERSION, JOURNALS,
+  JOURNAL_ARCHIVES,
   activeJournalRules, admitJournal, defaultJournalSelection, journalSnapshot, journalPolicyIssues,
   resolveJournalSpecs, journalWidthStatus, type JournalSelection,
 } from '../../../packages/api/src/journal-rules.js'
 import {JOURNALS as v12, JOURNAL_SOURCES as v12Sources} from '../../../packages/api/src/journal-catalog-v12.js'
-import {pngGenerationPrompt, pngRefinePrompt, pngPlanningConstraint, PNG_REVISION_REQUIREMENTS} from '../../../packages/api/src/png-workflow.js'
+import {JOURNALS, JOURNAL_SOURCES, JOURNAL_VERSION} from '../../../packages/api/src/journal-catalog-v13.js'
+import {assertWanJournalBudget} from './helpers/journal-wan-budget.js'
 import {inspectJournalFile} from '../src/journal-export.js'
 
 const profile = (journalId:string, extra:Partial<JournalSelection>={}) =>
-  journalSnapshot({...defaultJournalSelection(journalId), ...extra})!
+  journalSnapshot({...defaultJournalSelection(journalId), version:JOURNAL_VERSION, ...extra})!
 const stages = ['initial','revision','production'] as const
-const purposes = ['main','supplementary','graphical_abstract','toc','cover'] as const
 
 test('the v13 implementation checks against the discriminated rule union, not just its declaration file', () => {
   execFileSync(process.execPath, [fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
@@ -190,28 +190,6 @@ test('MDPI uses minimum width and height, Cell stays square, and manual file-siz
   assert.equal(await check('pnas',100,100,'fileSize'),'uncheckable')
 })
 
-test('Wan 5,000 Unicode characters: 60 entries × 3 stages × 5 purposes × revision and both edit modes, without truncation', () => {
-  const modelRoutes = {image:{accessProvider:'bailian',modelId:'wan2.7-image'}}
-  const extra = {referenceAnalysis:'',retrievalContext:''}
-  const plan = (body:Record<string,unknown>) => {
-    const limit = Number(pngPlanningConstraint(body,extra).match(/at most (\d+) characters/)![1])
-    assert.ok(limit>=400 && limit<=2400)
-    return '🧬'.repeat(limit)
-  }
-  let count = 0
-  for (const {id} of JOURNALS) for (const stage of stages) for (const purpose of purposes) {
-    const journalProfile = profile(id,{stage,purpose})
-    const body = {generationPath:'model-v1',methodContent:'绘制工作流',figureTypeId:'workflow',outputFormat:'png',modelRoutes,journalProfile}
-    const text = plan(body)
-    const revision = pngGenerationPrompt(body,text,{...extra,revisionRequirements:PNG_REVISION_REQUIREMENTS},true)
-    assert.ok([...revision].length<=5000 && revision.endsWith(text) && revision.includes(JOURNAL_VERSION),id)
-    count++
-    for (const refineMode of ['direct-edit','regenerate']) {
-      const refine = {action:'refineImage',modelRoutes,refineMode,editInstruction:'移动箭头🔬',generationContext:{journalProfile,negativePrompt:'保留标注'}}
-      const edit = plan(refine), prompt = pngRefinePrompt(refine,edit)
-      assert.ok([...prompt].length<=5000 && prompt.includes(edit) && prompt.includes('移动箭头🔬') && prompt.includes(JOURNAL_VERSION),id)
-      count++
-    }
-  }
-  assert.equal(count,2700)
+test('v13 Wan 5,000 Unicode characters: 60 entries × 3 stages × 5 purposes × revision and both edit modes, without truncation', () => {
+  assertWanJournalBudget(JOURNALS,JOURNAL_VERSION)
 })
