@@ -371,7 +371,6 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
           <div className="journal-reader-actions">{footer}</div>
         </div>
       </div>
-      {onDismiss && <button type="button" className="journal-close journal-reader-close" aria-label="关闭期刊规则" onClick={onDismiss}><X size={19}/></button>}
       {flight && <div className="journal-book-flight" ref={leaf} aria-hidden="true">
         <span className="journal-flight-shadow"/>
         <span className="journal-flight-page"><span className="journal-flight-cast"/></span>
