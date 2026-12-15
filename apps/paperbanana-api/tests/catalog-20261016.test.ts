@@ -74,7 +74,9 @@ test('Argon thinking uses exact GenerateContent fields, rejects off and clears d
   assert.throws(()=>compileThinkingSelection({...selection,options:{mode:'disabled'}},'main'))
 })
 
-test('new text and vision selections reach exact channel URLs and preserve output ceilings (mock transport)',async()=>{
+test('new text and vision selections reach exact channel URLs and preserve output ceilings (mock transport)',async t=>{
+  let now=Date.parse('2026-10-16T12:00:00+08:00')
+  t.mock.method(Date,'now',()=>now)
   const r:any=await createRefineRuntime();let calls:any[]=[],pending:any
   try {
     r.legacy.configureProviderWorkflow({...r.workflow,active:()=>true,call:async(_d:any,fn:any)=>fn(),pending:async()=>pending,checkpoint:async(v:any)=>{pending=v},record:async()=>{}})
@@ -107,6 +109,11 @@ test('new text and vision selections reach exact channel URLs and preserve outpu
         }
       }
     }
+    now=Date.parse('2026-12-15T00:00:00Z');calls=[];pending=undefined
+    await assert.rejects(r.legacy.callTextModel('gemini','gemini-4-argon','fixture-key','system','prompt',[]),{
+      businessCode:'MODEL_UNAVAILABLE',requestState:'not_sent',replacement:'gemini-4-carbon',
+    })
+    assert.equal(calls.length,0)
   }finally{await r.close()}
 })
 
