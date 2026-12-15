@@ -1,18 +1,47 @@
-import {publicationPalette} from '../../api/src/publication-palettes.mjs'
-const keys=['palette','orientation','showGrid','showValues','title','subtitle','transparent','dpi','widthMm','errorBars','significanceAnnotations']
-export function publicationStyle(body, fail) {
- const opt=body.figureData?.options||{}, kind=body.figureTypeId, variants=body.figureVariantIds||[]
+import {publicationPalette, normalizePublicationPaletteId as canonicalPaletteId} from '../../api/src/publication-palettes.mjs'
+export {PUBLICATION_PALETTES} from '../../api/src/publication-palettes.mjs'
+
+// The historical taxonomy API uses null for unknown presets.
+export const normalizePublicationPaletteId = value => canonicalPaletteId(value) ?? null
+export const getPublicationPalette = value => publicationPalette(value) ?? null
+const fonts = new Set(['Arial','Helvetica','Times New Roman','Liberation Sans','Liberation Serif',
+  'Noto Sans','Noto Sans CJK SC','DejaVu Sans'])
+
+export const isPlotFont = value => fonts.has(value)
+export function checkPlotTypography(body, invalid) {
+  const o = body.figureData?.options ?? {}
+  for (const [field, value] of [['fontFamily',o.fontFamily],['projectFontFamily',body.projectFontFamily]]) {
+    if (value !== undefined && (typeof value !== 'string' || !fonts.has(value))) invalid(field)
+  }
+  for (const [field,min,max] of [['minFontPt',4,36],['minLineWidthPt',0.1,10]]) {
+    const value = o[field]
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)) invalid(field)
+  }
+}
+
+const keys=['palette','orientation','showGrid','showValues','title','subtitle','transparent','dpi','widthMm','fontFamily','minFontPt','minLineWidthPt','errorBars','significanceAnnotations']
+export function publicationOptions(opt={}, kind, fail=message=>{throw Error(message)}) {
+ if(!opt||typeof opt!=='object'||Array.isArray(opt))fail('出版设置必须为对象。')
+ checkPlotTypography({figureData:{options:opt}}, field=>fail('绘图参数无效或不在支持范围内。'+field))
  const selected=Object.fromEntries(keys.filter(k=>opt[k]!==undefined).map(k=>[k,opt[k]]))
- if(!Object.keys(selected).length&&!variants.length)return null
- const palette = publicationPalette(opt.palette)
- if(opt.palette!==undefined && opt.palette!=='default' && !palette)fail('不支持的科研色板。')
- if(palette)selected.palette=palette.id
+ if(opt.palette!==undefined && opt.palette!=='default'){
+  const palette=getPublicationPalette(opt.palette)
+  if(!palette)fail('不支持的科研色板。')
+  selected.palette=palette.id
+  selected.colors=palette.colors
+ }
  for(const k of ['showGrid','showValues','transparent'])if(k in selected && typeof opt[k]!=='boolean')fail(k+' 必须为布尔值。')
  for(const k of ['title','subtitle'])if(k in selected && (typeof opt[k]!=='string'||opt[k].length>256))fail(k+' 必须为最多256字的文本。')
  if('dpi' in selected && ![150,200,300,600].includes(opt.dpi))fail('dpi 必须为150、200、300或600。')
  if('widthMm' in selected && !(Number.isFinite(opt.widthMm)&&opt.widthMm>=10&&opt.widthMm<=1000))fail('widthMm 需要10至1000毫米。')
- if('orientation' in selected && (kind!=='bar'||!['horizontal','vertical'].includes(opt.orientation)))fail('仅柱图支持 horizontal / vertical 方向。')
- if(opt.showValues && !['bar','stripplot','scatter','dotplot','line','heatmap','confusion_matrix'].includes(kind))fail('该图型不支持额外数值标签。')
+ if('orientation' in selected && (kind&&kind!=='bar'||!['horizontal','vertical'].includes(opt.orientation)))fail('仅柱图支持 horizontal / vertical 方向。')
+ if(kind&&opt.showValues && !['bar','stripplot','scatter','dotplot','line','heatmap','confusion_matrix'].includes(kind))fail('该图型不支持额外数值标签。')
+ return selected
+}
+export function publicationStyle(body, fail) {
+ const opt=body.figureData?.options||{}, kind=body.figureTypeId, variants=body.figureVariantIds||[]
+ const selected=publicationOptions(opt,kind,fail)
+ if(!Object.keys(selected).length&&!variants.length)return null
  const comparative=['bar','boxplot','violin','stripplot']
  if('errorBars' in selected && (!['sd','se','ci95','none'].includes(opt.errorBars)||!comparative.includes(kind)))fail('该图型或误差棒类型不受支持。')
  const rows=body.figureData.rows
@@ -37,10 +66,10 @@ export function publicationStyle(body, fail) {
    if(!pair.label&&pair.pValue===undefined)fail('显著性标注需要实际 pValue 或 label。')
   }
  }
- return {...selected, colors:palette?.colors}
+ return selected
 }
 
-export const styledBar=String.raw`
+export const styledBar=`
     horizontal=opt.get('orientation','horizontal')=='horizontal'
     names=list(dict.fromkeys(labels))
     grouped='bar.v1' in d['variants'] or 'bar.v2' in d['variants']
@@ -76,7 +105,7 @@ export const styledBar=String.raw`
     if horizontal:ax.set_yticks(np.arange(len(categories)),categories);ax.invert_yaxis();ax.set_xlabel(unit['value'])
     else:ax.set_xticks(np.arange(len(categories)),categories);ax.set_ylabel(unit['value'])
 `
-export const uncertaintyCode=String.raw`
+export const uncertaintyCode=`
 def uncertainty(values):
     sd=float(np.std(values,ddof=1))
     if opt['errorBars']=='sd':return sd
@@ -85,7 +114,7 @@ def uncertainty(values):
     from scipy.stats import t
     return float(t.ppf(.975,len(values)-1))*se
 `
-export const finishStyle=String.raw`
+export const finishStyle=`
 if opt.get('title'):fig.suptitle(opt['title'])
 if opt.get('subtitle'):ax.set_title(opt['subtitle'],loc='left',fontsize=d['plotStyle']['fontSize']*.85)
 if 'showGrid' in opt:ax.grid(opt['showGrid']);ax.set_axisbelow(True)

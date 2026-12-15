@@ -1,3 +1,4 @@
+import { FIGURE_ACTIONS } from '../../../packages/api/src/figure-actions.js';
 export class BackendError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -62,8 +63,8 @@ export function createBackendClient({
     if (mode === 'node') {
       headers['x-paperbanana-gateway-token'] = gatewayToken;
       if (options.authUserId) headers['x-paperbanana-auth-user-id'] = safeHeader(options.authUserId, 200);
-      if (['preflightFigure','exportFigure','decomposeImageLayers','patchSvgElements'].includes(body.action)) headers['x-tuyan-figure-export'] = '1';
-      if (['getJob', 'preflightFigure','exportFigure','decomposeImageLayers','patchSvgElements'].includes(body.action) && options.guestOwner) headers['x-paperbanana-guest-owner'] = safeHeader(options.guestOwner, 200);
+      if (FIGURE_ACTIONS.has(body.action)) headers['x-tuyan-figure-export'] = '1';
+      if ((body.action === 'getJob' || FIGURE_ACTIONS.has(body.action)) && options.guestOwner) headers['x-paperbanana-guest-owner'] = safeHeader(options.guestOwner, 200);
       if (body.action === 'mcpExecuteTool' && options.mcpPrincipal) headers['x-paperbanana-mcp-principal'] = options.mcpPrincipal;
       if (options.imageStorage && body.action === 'imageLibrarySave') headers['x-paperbanana-image-storage'] = '1';
       if (options.adminAction) {

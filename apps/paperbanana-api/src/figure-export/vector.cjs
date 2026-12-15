@@ -1,6 +1,6 @@
 'use strict'
 const sharp=require('sharp')
-const {draw,at,bounds,color,length}=require('./drawing.cjs')
+const {draw,at,bounds,color}=require('./drawing.cjs')
 
 async function pptx(scene,c) {
   const Pptx=require('pptxgenjs'),ppt=new Pptx()
@@ -20,22 +20,22 @@ async function pptx(scene,c) {
         if(cmd==='Q'||cmd==='C')point.curve={type:cmd==='Q'?'quadratic':'cubic',x1:xx(p[0]),y1:yy(p[1]),...(cmd==='C'?{x2:xx(p[2]),y2:yy(p[3])}:{})}
         return point
       })
-      if(source.style?.['marker-end'] || source.style?.['marker-start'])c.notice('SVG 标记映射为可编辑的 PowerPoint 三角箭头')
       const stroke=Number(a['stroke-width']??1)*Math.hypot(m[0],m[1])
       const hasFill=a.fill!=='none'&&a.fill!=='transparent'
       const hasStroke=Boolean(a.stroke&&a.stroke!=='none'&&a.stroke!=='transparent'&&stroke>0)
+      if(source.arrows?.end || source.arrows?.start)c.notice(hasStroke?'SVG 三角标记映射为 PowerPoint 原生三角箭头，大小和颜色随线条调整':'PowerPoint 无法为无描边路径添加箭头，已省略三角标记')
       slide.addShape(ppt.ShapeType.custGeom,{objectName:source.layer||source.tag||'Path',x:dx+b.x/72,y:dy+b.y/72,w:Math.max(b.w/72,.00001),h:Math.max(b.h/72,.00001),points,
         fill:hasFill?{color:color(a.fill),transparency:100*(1-alpha*Number(a['fill-opacity']??1))}:{type:'none'},
         ...(hasStroke?{line:{color:color(a.stroke),width:stroke,transparency:100*(1-alpha*Number(a['stroke-opacity']??1)),
-          ...(a['stroke-dasharray']?{dashType:'dash'}:{}),...(source.style?.['marker-end']?{endArrowType:'triangle'}:{}),...(source.style?.['marker-start']?{beginArrowType:'triangle'}:{})}}:{})})
+          ...(a['stroke-dasharray']?{dashType:'dash'}:{}),...(source.arrows?.end?{endArrowType:'triangle'}:{}),...(source.arrows?.start?{beginArrowType:'triangle'}:{})}}:{})})
     },
     text(source,m,b,alpha,fill) {
       const scale=Math.hypot(m[0],m[1]), sy=Math.hypot(m[2],m[3])
-      const runs=source.runs.map(({text,style:s})=>{
+      const runs=source.runs.map(({text,style:s,font:fontSize,baseline})=>{
         const shorthand=s.font?.match(/([\d.]+(?:px|pt))\s+(.+)/)
-        const size=(length(s['font-size']||shorthand?.[1])||16)*sy
+        const size=fontSize*sy
         const font=(s['font-family']||shorthand?.[2]||'Noto Sans').split(',')[0].replace(/['"]/g,'').trim()
-        return {text,options:{fontFace:font,fontSize:size,bold:/bold|[6-9]00/.test(s['font-weight']||s.font||''),italic:/italic|oblique/.test(s['font-style']||s.font||''),color:color(s.fill,color(fill)),transparency:100*(1-alpha)}}
+        return {text,options:{fontFace:font,fontSize:size,baseline,bold:/bold|[6-9]00/.test(s['font-weight']||s.font||''),italic:/italic|oblique/.test(s['font-style']||s.font||''),color:color(s.fill,color(fill)),transparency:100*(1-alpha)}}
       })
       const font=Math.max(...runs.map(r=>r.options.fontSize)), width=Math.max(b.w*scale+font*.25,1)
       const height=Math.max(font*1.25,b.h*sy)

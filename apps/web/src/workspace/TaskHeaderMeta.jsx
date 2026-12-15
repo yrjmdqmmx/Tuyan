@@ -13,7 +13,7 @@ const PaperProjectDialog = lazyWithRetry(() => import('./PaperProjectDialog.jsx'
  * one step from a menu (or a new project created around it), and a reversible
  * 已搞定 toggle. Loaded after the shell, so it stays off the first-screen path.
  */
-export default function TaskHeaderMeta({ taskId, projectId = null, done = false, projects = [], dispatch }) {
+export default function TaskHeaderMeta({ onComposePanels, taskId, projectId = null, done = false, projects = [], dispatch }) {
   const menu = useMenuTrigger(), [creating, setCreating] = useState(false);
   const project = projectId ? projects.find(p => p.id === projectId) : null, task = { id: taskId, projectId };
   return <div className="tw-task-meta">
@@ -21,6 +21,7 @@ export default function TaskHeaderMeta({ taskId, projectId = null, done = false,
       <Folder size={14} aria-hidden="true" /><span>{project ? project.title : '归类项目'}</span><ChevronDown size={13} aria-hidden="true" />
     </button>
     {menu.open && <MenuPopover id={menu.id} label="论文项目" triggerRef={menu.trigger} firstIndex={menu.firstIndex.current} align="start" onClose={menu.close}>
+      {onComposePanels && <button type="button" role="menuitem" tabIndex={-1} onClick={() => menu.act(() => onComposePanels(projectId))}>论文拼版</button>}
       <ProjectMenuItems picker task={task} projects={projects} dispatch={dispatch} act={menu.act} onNewProject={() => setCreating(true)} />
     </MenuPopover>}
     <button type="button" className="tw-task-done" aria-label="已搞定" aria-pressed={done} onClick={() => dispatch({ type: 'TOGGLE_DONE', taskId })}>

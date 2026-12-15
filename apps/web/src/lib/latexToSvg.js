@@ -2,7 +2,8 @@
 // No font outlines or external renderer: glyphs stay real text, so exported
 // PDF / EPS / PPTX keep selectable, editable characters. Widths are estimated
 // from per-class advance tables tuned for Times-like math fonts.
-import {SVG_NS} from './svgDocument.js';
+import {SVG_NS,setSvgAttribute} from './svgDocument.js';
+import {svgEditBlockReason} from './svgLayers.js';
 
 export const FORMULA_ATTR='data-tuyan-formula',FORMULA_SIZE='data-tuyan-formula-size';
 export const FORMULA_FONT="'Times New Roman', 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', serif";
@@ -389,7 +390,12 @@ export function latexToSvg(source,{size=24,color='#1f2933',padding=4}={}) {
   root.append(node);
   return new window.XMLSerializer().serializeToString(root);
 }
-/** Inserts a formula centred in the viewBox (or at x/y baseline); returns its node. */
+/**
+ * Inserts a formula centred in the viewBox (or at x/y baseline).
+ * @param {SVGSVGElement} root
+ * @param {string} source
+ * @param {{size?: number, color?: string, x?: number, y?: number, parent?: Element}} [options]
+ */
 export function insertFormula(root,source,{size,color,x,y,parent}={}) {
   const [vx,vy,vw,vh]=root.getAttribute('viewBox').split(/[ ,]+/).map(Number);
   const fontSize=size||Math.max(14,Math.round(Math.min(vw,vh)*.05));
@@ -399,12 +405,30 @@ export function insertFormula(root,source,{size,color,x,y,parent}={}) {
   (parent||root).append(node);
   return node;
 }
-/** Re-renders an existing formula in place, keeping its transform, id and colour. */
-export function replaceFormula(node,source) {
+/** Re-layout keeps the authored group (including references and transforms).
+ * A size-only change also keeps stable identities of corresponding glyphs. */
+export function replaceFormula(node,source,size=Number(node?.getAttribute(FORMULA_SIZE))||24) {
   if(!node?.hasAttribute(FORMULA_ATTR))fail('所选对象不是公式。');
-  const size=Number(node.getAttribute(FORMULA_SIZE))||24,color=node.getAttribute('fill')||'#1f2933';
+  // A deep selection may only name one glyph. Reflow affects all siblings.
+  const blocked=svgEditBlockReason(node);
+  if(blocked)fail(blocked);
+  const color=node.getAttribute('fill')||'#1f2933';
   const {node:next}=createFormulaNode(node.ownerDocument,source,{size,color});
-  for(const name of ['transform','data-tuyan-id','opacity','style','data-tuyan-locked','data-tuyan-hidden'])if(node.hasAttribute(name))next.setAttribute(name,node.getAttribute(name));
-  node.replaceWith(next);
-  return next;
+  if(source===node.getAttribute(FORMULA_ATTR)){
+    [...next.children].forEach((child,i)=>{
+      const old=node.children[i];
+      if(old?.localName!==child.localName)return;
+      for(const name of ['id','data-tuyan-id','class','style','font-family','font-weight','font-style','fill']){
+        if(old.hasAttribute(name))child.setAttribute(name,old.getAttribute(name));
+      }
+    });
+  }
+  node.setAttribute(FORMULA_ATTR,source);
+  node.setAttribute(FORMULA_SIZE,fmt(size));
+  node.replaceChildren(...next.childNodes);
+  // Match selectors only after attaching the glyphs to their original group.
+  if(node.ownerDocument.querySelector('style')||node.querySelector('text[style]')){
+    for(const text of node.querySelectorAll('text'))setSvgAttribute(text,'font-size',text.getAttribute('font-size'));
+  }
+  return node;
 }

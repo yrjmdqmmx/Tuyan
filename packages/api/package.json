@@ -7,6 +7,10 @@
   "exports": {
     ".": "./src/index.js",
     "./journal-figure-content": "./src/journal-figure-content.js",
+    "./figure-p2": {
+      "types": "./src/figure-p2.d.ts",
+      "default": "./src/figure-p2.js"
+    },
     "./figure-layering": {
       "types": "./src/figure-layering.d.ts",
       "default": "./src/figure-layering.js"

@@ -2,7 +2,7 @@ import { changeControl } from './menu-helpers.mjs';
 import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React,{useReducer} from 'react';
-import {render,screen,cleanup,fireEvent,waitFor} from '@testing-library/react';
+import {act,render,screen,cleanup,fireEvent,waitFor} from '@testing-library/react';
 import {indexedDB} from 'fake-indexeddb';
 import TaskWorkspace from '../src/workspace/TaskWorkspace.jsx';
 import WorkspaceSvgEditor from '../src/workspace/WorkspaceSvgEditor.jsx';
@@ -140,4 +140,40 @@ test('legacy job-index backups are offered only inside the exact source task and
  render(React.createElement(WorkspaceSvgEditor,{version:{id:'imported-v1',url:'data:image/svg+xml,'+encodeURIComponent(source),history:{source:'core',jobId,index:0}},taskId:'original-imported-task',base,userId:'owner',onSave:async(svg,ids)=>calls.push({svg,ids})}));
  await screen.findByLabelText('SVG 直接编辑画布');assert.match(document.querySelector('.svg-document-host').shadowRoot.textContent,/原始图示/);click('恢复编辑内容');
  await waitFor(()=>assert.equal(calls.length,1),{timeout:2500});assert.equal(calls[0].ids.parentId,'imported-v1');assert.match(calls[0].svg,/旧工作台编辑/);assert.equal((await readSvgDraft(key)).svg,legacy);
+});
+
+test('registered task switch saves the focused multiline inline edit before leaving, even before blur',async()=>{
+ const calls=[];let flush;
+ render(React.createElement(WorkspaceSvgEditor,{
+   version:{id:'v1',url:'data:image/svg+xml,'+encodeURIComponent(source)},taskId:'switch-during-typing',
+   base:'https://inline.test',userId:'owner',dataProtected:false,registerFlush:fn=>{flush=fn;},
+   onSave:async(svg,ids)=>calls.push({svg,...ids}),
+ }));
+ await screen.findByLabelText('SVG 直接编辑画布');
+ fireEvent.doubleClick(screen.getByTestId('svg-document-host').shadowRoot.querySelector('text'));
+ fireEvent.change(screen.getByLabelText('直接修改文字'),{target:{value:'H_2O\nCa^{2+}'}});
+ assert.equal(calls.length,0);
+ await act(async()=>{await flush();});
+ assert.equal(calls.length,1);assert.equal(calls[0].parentId,'v1');
+ const text=parseSvg(calls[0].svg).root.querySelector('text');
+ assert.equal(text.children.length,2);
+ assert.equal(text.querySelector('[baseline-shift="super"]').textContent,'2+');
+ assert.equal(screen.queryByLabelText('直接修改文字'),null);
+ await act(async()=>{await flush();});assert.equal(calls.length,1);
+});
+
+test('pagehide journals the currently focused inline text and flushes the latest version without an extra blur',async()=>{
+ const calls=[],base='https://inline.test',taskId='pagehide-edit';
+ render(React.createElement(WorkspaceSvgEditor,{
+   version:{id:'v1',url:'data:image/svg+xml,'+encodeURIComponent(source)},taskId,
+   base,userId:'owner',dataProtected:false,onSave:async(svg,ids)=>calls.push({svg,...ids}),
+ }));
+ await screen.findByLabelText('SVG 直接编辑画布');
+ fireEvent.doubleClick(screen.getByTestId('svg-document-host').shadowRoot.querySelector('text'));
+ fireEvent.change(screen.getByLabelText('直接修改文字'),{target:{value:'页面关闭前最后一次输入'}});
+ act(()=>window.dispatchEvent(new window.Event('pagehide')));
+ const saved=await readSvgDraft(svgDraftKey(base,'owner',taskId,'v1'));
+ assert.match(saved?.svg||calls[0]?.svg||'',/页面关闭前最后一次输入/);
+ await waitFor(()=>assert.equal(calls.length,1),{timeout:3000});
+ assert.match(calls[0].svg,/页面关闭前最后一次输入/);
 });

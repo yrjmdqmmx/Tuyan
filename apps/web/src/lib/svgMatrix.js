@@ -49,3 +49,10 @@ export function decompose(m) {
   if(Math.abs((m[0]*m[2]+m[1]*m[3])/(sx*sy))>1e-6)return null;
   return {sx,sy,rotation:Math.atan2(m[1],m[0])*180/Math.PI,tx:m[4],ty:m[5]};
 }
+
+// Compose a detached SVG element into its document coordinate system.
+export function documentMatrix(node,root){
+  let m=IDENTITY;
+  for(let n=node;n&&n!==root;n=n.parentElement)m=multiply(parseTransform(n.getAttribute('transform')),m);
+  return m;
+}

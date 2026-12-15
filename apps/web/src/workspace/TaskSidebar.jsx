@@ -40,7 +40,7 @@ export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   </div>);
 });
 
-export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
+export default function TaskSidebar({ onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
   const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null), [doneOpen, setDoneOpen] = useState(false);
   const { pinned, recent, done, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
@@ -79,7 +79,7 @@ export default function TaskSidebar({ state, dispatch, onClose, onSearch, onNavi
       </div>
       <nav className="tw-tasks" aria-label="创作任务">
         <section className="tw-projects"><div className="tw-section-head"><h2>论文项目</h2><button type="button" className="tw-icon" aria-label="新建论文项目" onClick={() => setProjectEditor({})}><Plus size={15} aria-hidden="true" /></button></div>
-          {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
+          {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders onCompose={onComposePanels && (id=>{onNavigate('workspace');onComposePanels(id);})} projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
         </section>
         {pinned.length > 0 && <section><h2>置顶</h2>{rows(pinned)}</section>}
         <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && !done.length && !state.projects?.length && <p className="tw-tasks-empty">还没有任务</p>}</section>

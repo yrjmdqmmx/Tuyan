@@ -17,18 +17,22 @@ function bounds(segs) {
   for(const [, ...pts] of segs)for(let i=0;i<pts.length;i+=2){x=Math.min(x,pts[i]);r=Math.max(r,pts[i]);y=Math.min(y,pts[i+1]);b=Math.max(b,pts[i+1])}
   return {x,y,w:r-x,h:b-y}
 }
-function styles(a,inherited={}) {
-  const out={...inherited,...a}
-  for(const item of (a.style||'').split(';')){const i=item.indexOf(':');if(i>0)out[item.slice(0,i).trim()]=item.slice(i+1).trim()}
-  return out
-}
-function textRuns(n, inherited={}) {
-  const style=styles(n.attrs,inherited)
-  return n.children.flatMap(c=>typeof c==='string'?[{text:c,style}]:textRuns(c,style))
-}
-function labelObjects(doc,format) {
-  const map=new Map(), ids=new Set()
-  walk(doc,n=>ids.add(n.attrs.id))
+const {styles,textRuns,pptxArrows}=require('./pptx-objects.cjs')
+function labelObjects(doc,format,notice) {
+  const map=new Map(), ids=new Set(), markers=new Map()
+  let hasMarkerRules=false
+  walk(doc,n=>{
+    ids.add(n.attrs.id)
+    if(n.tag==='marker' && n.attrs.id)markers.set(n.attrs.id,n)
+    if(n.tag==='style'){
+      const css=n.children.join('')
+      if(/marker(?:-start|-mid|-end)?\s*:/i.test(css)){
+        hasMarkerRules=true
+        if(format==='pptx')notice('PowerPoint 样式表中的 marker 交由 SVG 渲染器展开，无法作为原生箭头编辑')
+      }
+      if(format==='pptx' && /baseline-shift\s*:/i.test(css))notice('PowerPoint 不解析样式表中的 baseline-shift，请核对上下标')
+    }
+  })
   let index=0
   function visit(n, inherited={}, layer=''){
     if(typeof n!=='object')return
@@ -36,12 +40,8 @@ function labelObjects(doc,format) {
     layer=n.attrs['data-layer-name']||layer
     let id=n.attrs.id
     if(!id){do{id='tuyan-object-'+(++index)}while(ids.has(id));n.attrs.id=id}
-    map.set(id,{layer,tag:n.tag,style,runs:n.tag==='text'?textRuns(n,inherited):undefined})
-    if(format==='pptx' && ['line','path','polyline'].includes(n.tag)){
-      for(const key of ['marker-start','marker-end']){
-        if(n.attrs[key]?.startsWith('url(')) delete n.attrs[key]
-      }
-    }
+    const arrows=format==='pptx'?pptxArrows(n,style,markers,hasMarkerRules,notice):undefined
+    map.set(id,{layer,tag:n.tag,style,arrows,runs:n.tag==='text'?textRuns(n,inherited,format==='pptx'?notice:()=>{}):undefined})
     for(const child of n.children)visit(child,style,layer)
   }
   visit(doc)
@@ -87,7 +87,8 @@ function fitsClip(n, parent, clip) {
 async function draw(doc,context,sink) {
   const {render,objects,width,height,notice}=context
   const vb=doc.attrs.viewBox.split(/[ ,]+/).map(Number)
-  const sx=width/vb[2],sy=height/vb[3]
+  const scale=Math.min(width/vb[2],height/vb[3])
+  const sx=context.stretch?width/vb[2]:scale,sy=context.stretch?height/vb[3]:scale
   const defs=doc.children.filter(n=>n.tag==='defs')
   const clips = new Map()
   for (const def of defs) walk(def, n => {
@@ -114,6 +115,7 @@ async function draw(doc,context,sink) {
     if(a.filter||a.mask||clipped||[a.fill,a.stroke].some(v=>v?.startsWith('url(')))return fragment(n,parent,alpha,'滤镜、裁剪或纹理')
     if(n.tag==='g' && a.opacity < 1 && n.children.filter(c=>typeof c==='object').length>1 && !source.runs)
       return fragment(n,parent,alpha,'半透明组合')
+    if(!sink.text && source.runs && n.tag==='g' && n.children.some(c=>c.tag==='path'))notice('EPS 文本已转为矢量轮廓，无法作为文字编辑或检索')
     if(sink.text && source.runs && n.tag==='g'){
       const paths=[]
       function outlines(el,mat){
@@ -140,7 +142,7 @@ async function draw(doc,context,sink) {
       for(const child of n.children)await visit(child,m,opacity)
     }else await fragment(n,parent,alpha,n.tag)
   }
-  const initial=[sx,0,0,sy,-vb[0]*sx,-vb[1]*sy]
+  const initial=[sx,0,0,sy,(width-vb[2]*sx)/2-vb[0]*sx,(height-vb[3]*sy)/2-vb[1]*sy]
   for(const n of doc.children)await visit(n,initial,1)
 }
 const color=(v,fallback='000000')=>/^#[a-f\d]{6}$/i.test(v)?v.slice(1):fallback

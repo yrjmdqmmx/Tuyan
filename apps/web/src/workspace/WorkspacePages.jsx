@@ -3,7 +3,7 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
 import { adminStatusRequest, submitFeedbackRequest } from '../../../../packages/api/src/jobs.js';
 import { API_BASE_DEFAULT, AUTH_BASE_DEFAULT, CLIENT_VERSION, LOCAL_CONSUMPTION_TEST } from '../config.js';
-import { indexSearchTasks } from './workspaceSearchBase.js';
+import { taskRecords } from './workspaceNavigationIndex.js';
 import { workspacePageId } from './workspacePageIds.js';
 import { WORKSPACE_PAGE_LOADERS as load } from './workspacePageLoaders.js';
 // Heavy pages and occasional modal dialogs load on first visit; the task shell stays light.
@@ -40,7 +40,7 @@ export default function WorkspacePages({page, pageId, ...props}) {
   const id = workspacePageId(pageId) || workspacePageId(page);
   return <ErrorBoundary className="is-inline" resetKey={id} onReset={props.onClose}><WorkspacePageContent {...props} page={id}/></ErrorBoundary>;
 }
-function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin,plusAccess=false,onPlusMembership}) {
+function WorkspacePageContent({page,initialTool,onSaveSvg,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin,plusAccess=false,onPlusMembership}) {
   const [feedback,setFeedback]=useState({busy:false,error:'',success:false});
   async function submit(payload){setFeedback({busy:true,error:'',success:false});try{await submitFeedbackRequest(API_BASE_DEFAULT,health,{...payload,platform:'web',clientVersion:CLIENT_VERSION});setFeedback({busy:false,error:'',success:true});return true;}catch(error){setFeedback({busy:false,error:error.message,success:false});return false;}}
   const dialogs={agents:AgentConnectionDialog,contact:ContactDialog,miniprogram:MiniProgramDialog};
@@ -48,9 +48,9 @@ function WorkspacePageContent({page,initialTool,navigation,tasks=[],onSelectTask
   if(Dialog)return <Suspense fallback={null}><Dialog open onClose={onClose}/></Suspense>;
   if(page==='feedback')return <Suspense fallback={null}><FeedbackDialog open isSubmitting={feedback.busy} error={feedback.error} success={feedback.success} onSubmit={submit} onClose={onClose}/></Suspense>;
   if(page==='not-found')return <section><h2>页面未找到</h2><p>这个地址不存在，或页面已经移动。</p><button type="button" onClick={onClose}>返回任务</button></section>;
-  if(page==='records'){const entries=indexSearchTasks(tasks);return <section aria-label="任务记录"><div className="tw-search-results">{entries.map(entry=><button type="button" key={entry.id} onClick={()=>onSelectTask(entry.id)}><strong>{entry.name}</strong><span>{entry.description}</span></button>)}</div>{!entries.length&&<p role="status">还没有任务记录。</p>}</section>;}
+  if(page==='records'){const entries=taskRecords(tasks);return <section aria-label="任务记录"><div className="tw-search-results">{entries.map(entry=><button type="button" key={entry.id} onClick={()=>onSelectTask(entry.id)}><strong>{entry.name}</strong><span>{entry.description}</span></button>)}</div>{!entries.length&&<p role="status">还没有任务记录。</p>}</section>;}
   if(page==='leaderboard')return <Suspense fallback={<p role="status">正在加载排行榜…</p>}><WorkspaceLeaderboard navigation={navigation} account={account} isAdmin={isAdmin} onReturn={onClose} onAdmin={()=>onNavigate('prompt-review')}/></Suspense>;
-  if(page==='ecosystem')return <Suspense fallback={<p role="status">正在加载科研工具…</p>}><ResearchEcosystem account={account} initialTool={initialTool}/></Suspense>;
+  if(page==='ecosystem')return <Suspense fallback={<p role="status">正在加载科研工具…</p>}><ResearchEcosystem onSaveSvg={onSaveSvg} account={account} initialTool={initialTool}/></Suspense>;
   if(page==='guide')return <Suspense fallback={<p role="status">正在加载使用教程…</p>}><GuidePanel workspace onStart={onClose} onContact={()=>onNavigate('contact')} registryVersion={models.registry?.registryVersion} providerLabels={Object.keys(models.registry?.providers||{})}/></Suspense>;
   if(page==='changelog')return <Suspense fallback={<p>正在加载更新日志…</p>}><Changelog embedded/></Suspense>;
   // Plus stays admin-only: without access the page neither loads its chunk nor calls /api/plus.

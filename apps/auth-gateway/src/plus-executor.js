@@ -3,6 +3,9 @@ import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs';
 import {plusProviderUsage} from '../../../packages/api/src/plus-usage.mjs';
 import {meterPlusUsage} from '../../../packages/api/src/plus-metering.mjs';
 import {plusStoreNamespace} from './plus-admin-pilot.js';
+import {patchOutput} from '../../../packages/api/src/plus-patch.mjs';
+const singleStep = spec => spec?.kind === 'optimize' || spec?.kind === 'patch';
+const prefix = spec => spec.kind === 'patch' ? 'patch:' : 'opt:';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 // The only managed-model transport is the existing authenticated Core client.
 // Production gates and a reviewed tariff are checked before obtaining a key.
@@ -11,7 +14,7 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
   const coreKey = key => config.adminPilotPlan ? `${plusStoreNamespace(config)}:${key}` : key;
   return {
     async preflight({userId,workspace,spec,pricing}){
-      const optimizing=spec?.kind==='optimize';
+      const optimizing=singleStep(spec);
       if(!optimizing){
         if(!workspace)throw fail('PLUS_WORKSPACE_REQUIRED',400);
         const task=(await workspaceStore.get(userId)).state?.tasks.find(t=>t.id===workspace.taskId);
@@ -22,7 +25,10 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
       for(const key of [selected.mainModel,selected.imageModel].filter(Boolean))if(!keys[key.split(':')[0]]?.trim())throw fail('PLUS_MODEL_NOT_CONFIGURED',503);
       const health=await backend.call({action:'health'},{},{authUserId:userId,timeoutMs:10000});
-      if(health.status!==200||health.data?.plusManagedContractVersion!==PLUS_CONTRACT_VERSION||optimizing&&health.data?.plusOptimizePrepared!==true)throw fail('PLUS_CORE_NOT_PREPARED',503);
+      if(selected.plusVectorStrategyVersion!==undefined&&health.data?.plusVectorStrategyVersion!==selected.plusVectorStrategyVersion)
+        throw fail('PLUS_CORE_NOT_PREPARED',503);
+      const prepared=spec?.kind==='patch'?health.data?.plusPatchPrepared:health.data?.plusOptimizePrepared;
+      if(health.status!==200||health.data?.plusManagedContractVersion!==PLUS_CONTRACT_VERSION||optimizing&&prepared!==true)throw fail('PLUS_CORE_NOT_PREPARED',503);
     },
     async submit({userId,operationKey,spec,workspace,credits,pricing}){
       const body=plusModelRequest(workspace,spec,{apiKeys:config.providerApiKeys,apiKey:config.bailianApiKey,operationKey:coreKey(operationKey),budget:{maxCostMicros:credits*pricing.creditCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}});
@@ -38,14 +44,14 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
     async optimize({userId,operationKey,spec,request,credits,pricing,limits,maxCostMicros}){
       const text=resolvePlusTextModel(spec.mainModel), key=coreKey(operationKey);
       const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
-      const body={action:'optimizeInputs',...request,userId,
+      const body={...request,action:spec.kind==='patch'?'patchSvgElements':'optimizeInputs',userId,
         mainRoute:{accessProvider:text.provider,modelId:text.modelId},apiKeys:{[text.provider]:keys[text.provider]},
         plusPreset:{version:PLUS_PRESET_VERSION,tier:spec.tier,mode:spec.mode,mainModel:text.key},
         plusBilling:{version:1,operationKey:key,maxCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits}};
-      const result=await backend.call(body,{},{authUserId:userId,timeoutMs:request.materialFiles.length?120000:75000});
+      const result=await backend.call(body,{},{authUserId:userId,timeoutMs:request.materialFiles?.length?120000:spec.kind==='patch'?90000:75000});
       const data=result.data;
-      if(!data?.id?.startsWith('opt:')){
-        if(data?.requestState==='not_sent'&&!data?.plusUsage)throw Object.assign(fail(optimizeErrorCode(data),400),{confirmedNotSent:true});
+      if(!data?.id?.startsWith(prefix(spec))){
+        if(data?.requestState==='not_sent'&&!data?.plusUsage&&!data?.id)throw Object.assign(fail(optimizeErrorCode(data,spec),400),{confirmedNotSent:true});
         throw fail('PLUS_SUBMISSION_UNKNOWN',503);
       }
       if(data.businessCode==='PLUS_RESULT_PENDING')return {id:data.id,status:'failed',billing:'unknown',simulation:false};
@@ -57,15 +63,15 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       if(result.status!==200||result.data?.code)throw fail('PLUS_RESULT_PENDING',503);
       const job=result.data?.job;
       if(!job)return null;
-      if(String(job.userId)!==userId||job.plusUsage?.operationKey!==key||spec?.kind==='optimize'&&!job.id?.startsWith('opt:'))throw fail('PLUS_RESULT_PENDING',503);
+      if(String(job.userId)!==userId||job.plusUsage?.operationKey!==key||singleStep(spec)&&!job.id?.startsWith(prefix(spec)))throw fail('PLUS_RESULT_PENDING',503);
       return job.id;
     },
     async get({userId,id,spec,credits,pricing,operationKey}){
-      if(spec.kind==='optimize'){
+      if(singleStep(spec)){
         const key=coreKey(operationKey);
         const result=await backend.call({action:'getPlusOperation',userId,operationKey:key},{},{authUserId:userId,timeoutMs:10000});
         const job=result.data?.job;
-        if(result.status!==200||result.data?.code||!id.startsWith('opt:')||job?.id!==id||job?.userId!==userId||job.plusUsage?.operationKey!==key)throw fail('PLUS_RESULT_PENDING',503);
+        if(result.status!==200||result.data?.code||!id.startsWith(prefix(spec))||job?.id!==id||job?.userId!==userId||job.plusUsage?.operationKey!==key)throw fail('PLUS_RESULT_PENDING',503);
         return optimizeJob(job,spec,credits,pricing,key);
       }
       const result=await backend.call({action:'getJob',jobId:id},{},{authUserId:userId,timeoutMs:10000});
@@ -89,8 +95,8 @@ function meterJob(safe,job,spec,credits,pricing,operationKey){
       : manifest.contractVersion!==undefined && ![1,2,PLUS_CONTRACT_VERSION].includes(manifest.contractVersion))) return {...safe,billing:'unknown'};
   const calls=manifest.calls.map(plusProviderUsage);
   // Older stored specs predate model selection and always used Bailian.
-  const optimizing=spec.kind==='optimize';
-  if(optimizing && (calls.length>1 || manifest.calls.some(c=>c?.workflowStepId!==job.id+':optimize:0') ||
+  const optimizing=singleStep(spec);
+  if(optimizing && (calls.length>1 || manifest.calls.some(c=>c?.workflowStepId!==job.id+':'+spec.kind+':0') ||
     manifest.confirmedUnbilled!==!calls.length))return {...safe,billing:'unknown'};
   const selected=spec.mainModel?(optimizing?plusOptimizeSpec(spec):plusTaskSpec(spec)):null;
   const allowed=selected ? [selected.mainModel,...(selected.imageModel?[selected.imageModel]:[])] : [
@@ -104,7 +110,8 @@ function meterJob(safe,job,spec,credits,pricing,operationKey){
   return {...safe,...usage,status:job.status==='cancelled'?'failed':safe.status};
 }
 
-function optimizeErrorCode(data){
+function optimizeErrorCode(data,spec){
+  if(spec.kind==='patch')return ['PLUS_PATCH_INVALID_INPUT','PLUS_CORE_NOT_PREPARED'].includes(data?.businessCode)?data.businessCode:'PLUS_PATCH_FAILED';
   if(data?.businessCode==='MATERIAL_READ_ERROR')return 'MATERIAL_READ_ERROR';
   if(['PLUS_OPTIMIZE_INVALID_INPUT','PLUS_CORE_NOT_PREPARED'].includes(data?.businessCode))return data.businessCode;
   return 'PLUS_OPTIMIZE_FAILED';
@@ -112,9 +119,13 @@ function optimizeErrorCode(data){
 
 function optimizeJob(job,spec,credits,pricing,key){
   const safe={id:job.id,status:job.status==='succeeded'?'completed':job.status,simulation:false};
-  if(safe.status==='failed')Object.assign(safe,{businessCode:optimizeErrorCode(job),errorStatus:[400,404,409,422,429,502,503,504].includes(job.code)?job.code:502});
+  if(safe.status==='failed')Object.assign(safe,{businessCode:optimizeErrorCode(job,spec),errorStatus:[400,404,409,422,429,502,503,504].includes(job.code)?job.code:502});
   if(!['completed','failed'].includes(safe.status))return safe;
   const metered=meterJob(safe,job,spec,credits,pricing,key);
+  if(spec.kind==='patch'){
+    const output=metered.billing==='confirmed_usage'&&safe.status==='completed'?patchOutput(job):null;
+    return output?{...metered,...output}:metered;
+  }
   if(metered.billing==='confirmed_usage' && safe.status==='completed' && typeof job.optimizedText==='string'){
     return {...metered,target:job.target,optimizedText:job.optimizedText,materialWarnings:Array.isArray(job.materialWarnings)?job.materialWarnings.filter(w=>typeof w==='string'):[]};
   }

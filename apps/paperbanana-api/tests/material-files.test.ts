@@ -48,3 +48,80 @@ test('DOCX/XLSX real reads, unsupported visuals, malformed PPTX, explicit unhand
  const {unzipSync}=await import('fflate'),z=unzipSync(await fixture('research-slides.pptx'));z['ppt/slides/slide1.xml']=strToU8(Buffer.from(z['ppt/slides/slide1.xml']).toString().replace('</p:sld>','<p:timing/><p:oleObj/><a:videoFile/><a:audioFile/><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"/></p:sld>'));const special=Buffer.from(zipSync(z));const native=await readMaterialBytes(special,'special.pptx',{op:'read',pages:[1]});assert.equal(native.status,'partial');for(const q of ['嵌入对象','视频','音频','动画','公式'])assert.ok(native.warnings.some((w:string)=>w.includes(q)));await assert.rejects(readMaterialBytes(special,'special.pptx',{op:'render',pages:[1]}),/OLE/)
  await assert.rejects(readMaterialBytes(Buffer.from('{'),'broken.json',{op:'read'}));assert.equal((await readMaterialBytes(Buffer.from('{'),'broken.json',{op:'overview'})).status,'unread')
 })
+
+test('P2 mapped inputs only read finalized, current, owner-bound original bytes and recheck after the read',async()=>{
+  const db=memoryDb(),objects=new Map<string,Buffer>(),owner={userId:'alice',accountGeneration:'current'}
+  let afterRead=async()=>{}
+  const store={
+    getUploadUrl:async(k:string)=>'https://fixture.invalid/'+k,
+    readFile:async(k:string)=>{const bytes=objects.get(k);assert.ok(bytes);await afterRead();return bytes},
+    writeFile:async(k:string,b:Buffer)=>objects.set(k,Buffer.from(b)),deleteFile:async(k:string)=>objects.delete(k)
+  }
+  const service=createMaterialFiles({db,bucket:()=>store,ownerPrefix:o=>o.userId,assertOwner:async()=>{}})
+  const files=db.collection('paperbanana_material_files')
+  async function upload(filename:string,bytes:Buffer){
+    const [u]=await service.prepare(owner,[{filename,size:bytes.length}])
+    objects.set(u.objectKey,bytes)
+    await assert.rejects(service.loadTable(owner,u.id),{statusCode:404})
+    return service.finalize(owner,u.id)
+  }
+  const {renderMappedPlot}=await import('../src/figure-mapped-plot.js')
+  const {renderPlot}=await import('./helpers/plot-worker.js')
+  const csv=await upload('samples.csv',Buffer.from('name,value\r\n"A,a",1\r\nB,2\r\n'))
+  const input={materialFileId:csv.id,mapping:{figureTypeId:'bar',xColumn:'name',yColumn:'value',widthMm:100,dpi:300}}
+  let renders=0
+  const adapters={
+    loadTable:async(userId:string,id:string,sheet?:string)=>service.loadTable({...owner,userId},id,sheet),
+    renderPlot:async(code:string,vector_output:boolean,options:Record<string,unknown>)=>{
+      renders++
+      const result=await renderPlot({code,vector_output,...options})
+      return {base64:result.image_base64,error:result.error,svg:Buffer.from(result.svg_base64??'','base64').toString(),validation:result.render_validation}
+    }
+  }
+  const principal={userId:owner.userId,isAdmin:false}
+  await assert.rejects(renderMappedPlot(input,{userId:'other',isAdmin:true},adapters),{statusCode:404})
+  await assert.rejects(service.loadTable({...owner,accountGeneration:'stale'},csv.id),{statusCode:404})
+  await assert.rejects(service.read(owner,csv.id,{op:'mapped-table'}),/未知/)
+  await assert.rejects(service.loadTable(owner,csv.id,'sheet'),/XLSX/)
+  assert.equal(renders,0)
+  const output=await renderMappedPlot(input,principal,adapters)
+  assert.equal(renders,1)
+  assert.equal(output.summary.cells[0].x,'A,a')
+  assert.deepEqual(output.summary.source,{materialFileId:csv.id,format:'csv',sha256:csv.sha256})
+  assert.match(output.svg,/<svg\b/)
+  assert.match(output.pngBase64,/^iVBOR/)
+  assert.equal(output.sourceCode.language,'python')
+  assert.equal(output.summary.usedRows,2)
+  const tsv=await upload('rows.tsv',Buffer.from('\uFEFFx\ty\n1\t2\n\n3\t4\n\n'))
+  assert.deepEqual((await service.loadTable(owner,tsv.id)).table,{headers:['x','y'],rows:[['1','2'],['3','4']]})
+  const json=await upload('rows.json',Buffer.from('[{"x":2,"y":4}]'))
+  assert.deepEqual((await service.loadTable(owner,json.id)).table,[{x:2,y:4}])
+  const bad=await files.findOne({_id:csv.id})
+  objects.set(bad.objectKey,Buffer.from('changed'))
+  await assert.rejects(renderMappedPlot(input,principal,adapters),{statusCode:409})
+  await files.updateOne({_id:json.id},{$set:{expiresAt:new Date(0)}})
+  await assert.rejects(service.loadTable(owner,json.id),{statusCode:410})
+  afterRead=async()=>{await files.updateOne({_id:tsv.id},{$set:{status:'deleted'}})}
+  await assert.rejects(service.loadTable(owner,tsv.id),{statusCode:404})
+  assert.equal(renders,1)
+})
+
+test('P2 worksheet isolation preserves absolute sparse cell coordinates and refuses missing formula caches',async()=>{
+  const bytes=await fixture('observations.xlsx')
+  await assert.rejects(readMaterialBytes(bytes,'data.xlsx',{op:'mapped-table',sheet:'missing'}),/不存在/)
+  await assert.rejects(readMaterialBytes(bytes,'data.xlsx',{op:'mapped-table'}),/缓存/)
+  const {unzipSync}=await import('fflate')
+  const archive=unzipSync(bytes)
+  const sheet=Object.keys(archive).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k))!
+  const inline=(col:string,value:string)=>'<c r="'+col+'" t="inlineStr"><is><t>'+value+'</t></is></c>'
+  function read(cells:string){
+    archive[sheet]=strToU8('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">'+
+      inline('A1','x')+inline('B1','other')+inline('C1','y')+'</row><row r="2">'+cells+'</row></sheetData></worksheet>')
+    return readMaterialBytes(Buffer.from(zipSync(archive)),'data.xlsx',{op:'mapped-table',sheet:'原始数据'})
+  }
+  const actual=await read('<c r="A2"><v>3</v></c><c r="C2"><f>A2*2</f><v>6</v></c>')
+  assert.equal(actual.sheet,'原始数据')
+  assert.deepEqual(actual.table,{headers:['x','other','y'],rows:[['3',null,'6']]})
+  await assert.rejects(read('<c r="A2"><v>1</v></c><c r="A2"><v>2</v></c>'),/重复/)
+  await assert.rejects(read('<c r="A10002"><v>1</v></c>'),/过大/)
+})

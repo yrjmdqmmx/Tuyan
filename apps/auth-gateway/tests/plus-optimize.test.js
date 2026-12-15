@@ -194,6 +194,19 @@ test('HTTP optimization enforces all gates and rate limits; simulation replay sp
   assert.equal(result.membership.spent,1);assert.equal(calls.length,0);
 });
 
+test('simulated Plus patch never fabricates a changed SVG and shares operation identity with optimization',async()=>{
+  const {service,calls}=fixture({simulation:true});
+  const input={key:'patch-simulation',svg:'<svg><rect data-tuyan-id="box"/></svg>',targetIds:['box'],instruction:'blue'};
+  const result=await service.patch('owner',input);
+  assert.equal(result.simulation,true);
+  assert.equal(result.mode,'simulation');
+  assert.equal(result.svg,undefined);
+  assert.equal(result.membership.spent,1);
+  assert.deepEqual(await service.patch('owner',input),result);
+  await assert.rejects(service.optimize('owner',{...payload,key:input.key}),{message:'PLUS_IDEMPOTENCY_CONFLICT'});
+  assert.equal(calls.length,0);
+});
+
 test('the real Plus HTTP route uses the authenticated Core transport and reconciles the v4 receipt',async t=>{
   const {createProviderWorkflow}=await tsImport('../../paperbanana-api/src/provider-workflow.ts',import.meta.url);
   const {createRefineRuntime}=await tsImport('../../../test-support/refine-runtime.mjs',import.meta.url);

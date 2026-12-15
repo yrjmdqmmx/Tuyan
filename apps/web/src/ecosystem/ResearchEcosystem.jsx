@@ -2,6 +2,7 @@ import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, ChartNoAxesCombined, Download, FlaskConical, Layers3, LoaderCircle, PenTool, Upload } from 'lucide-react';
+import { canvasBackup, latestCanvasDraft } from '../lib/standaloneSvgDraft.js';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { appPath } from '../appPaths.js';
 import { API_BASE_DEFAULT } from '../config.js';
@@ -20,8 +21,10 @@ const PREVIEWS = {
   dataviz: new URL('./previews/dataviz.png', import.meta.url).href,
 };
 
-export default function ResearchEcosystem({ account = {}, base = API_BASE_DEFAULT, request = renderEcosystem, initialTool = null }) {
+export default function ResearchEcosystem({ account = {}, base = API_BASE_DEFAULT, request = renderEcosystem, initialTool = null, onSaveSvg }) {
   const [selected, setSelected] = useState(() => TOOLS.some(tool => tool.id === initialTool) ? initialTool : null);
+  const canLeave=useRef(null);
+  const switchTool=id=>{if(id!==selected&&canLeave.current?.()!==false)setSelected(id);};
   const tool = TOOLS.find(item => item.id === selected);
   return <section className="te-root" aria-label="他山科研生态">
     {!tool ? <>
@@ -32,26 +35,36 @@ export default function ResearchEcosystem({ account = {}, base = API_BASE_DEFAUL
           <span className="te-preview-caption">示例预览</span>
         </div>
         <div className="te-tool-copy"><span className="te-engine"><Icon size={16} strokeWidth={1.6} aria-hidden="true" />{item.engine}</span><h3>{item.name}</h3><p>{item.description}</p><div className="te-formats"><span>{item.input}</span><ArrowRight size={13} aria-hidden="true" /><span>{item.output}</span></div></div>
-        <button type="button" className="te-open" onClick={() => setSelected(item.id)} aria-label={`打开${item.name}`}>打开工具<ArrowUpRight size={18} aria-hidden="true" /></button>
+        <button type="button" className="te-open" onClick={() => switchTool(item.id)} aria-label={`打开${item.name}`}>打开工具<ArrowUpRight size={18} aria-hidden="true" /></button>
       </article>)}</div>
       <p className="te-attribution">工具由原作者开源提供，他山收录，图研适配。各工具保留原项目来源与许可。</p>
     </> : <>
-      <div className="te-workbench-header"><button type="button" className="te-back" onClick={() => setSelected(null)}><ArrowLeft size={16} />全部工具</button><nav aria-label="切换科研工具">{TOOLS.map(item => <button type="button" key={item.id} aria-current={selected === item.id ? 'page' : undefined} onClick={() => setSelected(item.id)}>{item.engine}</button>)}</nav></div>
+      <div className="te-workbench-header"><button type="button" className="te-back" onClick={() => switchTool(null)}><ArrowLeft size={16} />全部工具</button><nav aria-label="切换科研工具">{TOOLS.map(item => <button type="button" key={item.id} aria-current={selected === item.id ? 'page' : undefined} onClick={() => switchTool(item.id)}>{item.engine}</button>)}</nav></div>
       <div className="te-tool-heading"><div><h2>{tool.name}</h2><p>{tool.description}</p></div><a href={tool.source} target="_blank" rel="noreferrer">项目来源<ArrowUpRight size={14} /></a></div>
-      <ToolWorkbench key={`${account.user?.id || 'guest'}:${tool.id}`} tool={tool} account={account} base={base} request={request} />
+      <ToolWorkbench key={`${account.user?.id || 'guest'}:${tool.id}`} tool={tool} account={account} base={base} request={request} onSaveSvg={onSaveSvg} canLeave={canLeave} />
       <p className="te-attribution"><a href={tool.catalog} target="_blank" rel="noreferrer">他山收录</a><span>·</span><a href={tool.source} target="_blank" rel="noreferrer">{tool.engine} / {tool.license}</a></p>
     </>}
   </section>;
 }
 
-function ToolWorkbench({ tool, account, base, request }) {
+function ToolWorkbench({ tool, account, base, request, onSaveSvg, canLeave }) {
   const [text, setText] = useState(''), [chart, setChart] = useState('scatter'), [fields, setFields] = useState({});
   const [title, setTitle] = useState(''), [file, setFile] = useState(null), [sample, setSample] = useState(false);
   const [field, setField] = useState(''), [camera, setCamera] = useState('isometric'), [colormap, setColormap] = useState('Viridis');
   const [availableFields, setAvailableFields] = useState([]);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false), [error, setError] = useState(''), [result, setResult] = useState(null);
   const [synthetic, setSynthetic] = useState(false), [zoom, setZoom] = useState(100), [vector, setVector] = useState(null);
-  const drafts = useRef(new WeakMap());
+  const baseline=useRef(null),drafts=useRef(new WeakMap()),backup=useRef(null),dirty=useRef(false),saving=useRef(false);
+  const [recovery,setRecovery]=useState(null),[warning,setWarning]=useState('');
+  const scope={base,userId:account.user?.id,taskId:'ecosystem-'+tool.id,candidateId:tool.id};
+  useEffect(()=>{
+    let active=true;
+    if(!spatial)latestCanvasDraft(scope).then(d=>{if(active&&d?.svg)setRecovery(d);}).catch(()=>{});
+    canLeave.current=()=>!saving.current&&(!dirty.current||window.confirm('矢量修改尚未保存到工作区，离开可能丢失修改。可先导出当前稿。确定离开？'));
+    const warn=e=>{if(dirty.current){e.preventDefault();e.returnValue='';}};
+    window.addEventListener('beforeunload',warn);
+    return ()=>{active=false;canLeave.current=null;window.removeEventListener('beforeunload',warn);};
+  },[base,account.user?.id,tool.id]);
   const pending = useRef(null), revision = useRef(0), alive = useRef(true), fileInput = useRef(null);
   const inputId = useId(), spatial = tool.id === 'viznoir';
   useEffect(() => { alive.current = true; return () => { alive.current = false; revision.current++; pending.current?.abort(); }; }, []);
@@ -93,13 +106,43 @@ function ToolWorkbench({ tool, account, base, request }) {
       finally { if (alive.current && revision.current === current) { setBusy(false); pending.current = null; } }
     } catch (e) { setError(e.message); }
   }
-  function openVector() {
-    try { setVector({ result, svg: drafts.current.get(result) || new TextDecoder().decode(resultBytes(result)) }); }
-    catch { setError('结果无法在矢量画布中打开，请下载 SVG 后使用其他编辑器。'); }
+  function openVector(previous){
+    try{
+      const restored=previous?.svg?previous:null;
+      const source=restored||result,existing=drafts.current.get(source);
+      baseline.current=null;
+      backup.current=existing?.backup||canvasBackup(scope,setWarning,restored);
+      dirty.current=!!(restored||existing?.dirty);
+      setVector({result:source,svg:existing?.svg||restored?.svg||new TextDecoder().decode(resultBytes(result)),taskId:crypto.randomUUID(),title:restored?.title||title.trim()||tool.engine+' 矢量图'});
+    }catch{setError('结果无法在矢量画布中打开，请下载 SVG 后使用其他编辑器。');}
+  }
+  function record(svg){
+    baseline.current??=svg;
+    if(!dirty.current&&svg===baseline.current)return;
+    dirty.current=true;
+    drafts.current.set(vector.result,{svg,backup:backup.current,dirty:true});
+    backup.current.write({svg,title:vector.title,origin:'生态画布'});
+  }
+  function closeVector(){
+    if(!canLeave.current())return;
+    setVector(null);
+    if(dirty.current)latestCanvasDraft(scope).then(d=>{if(d?.svg)setRecovery(d);}).catch(()=>{});
+  }
+  async function save(svg,identity){
+    saving.current=true;
+    try{
+      await onSaveSvg(svg,{...identity,taskId:vector.taskId,newTaskTitle:vector.title,parentId:null,origin:'生态画布'});
+      await backup.current.retire(svg);
+      dirty.current=false;drafts.current.set(vector.result,{svg,dirty:false});setRecovery(null);
+      baseline.current=svg;
+      setVector(current=>current&&{...current,taskId:crypto.randomUUID()});
+    }finally{saving.current=false;}
   }
   const select = (label, name, choices, value, optional = false) => <ControlField className="te-field" label={label}><MenuSelect value={value} onChange={event => edit(() => setFields(current => ({ ...current, [name]: event.target.value })))}><option value="">{optional ? '不分组' : '选择字段'}</option>{choices.map(key => <option value={key} key={key}>{key}</option>)}</MenuSelect></ControlField>;
   return <>
-    {vector && <Suspense fallback={<p className="te-hint" role="status">正在打开矢量画布…</p>}><div className="te-vector-editor"><WorkspaceSvgEditor standalone initialSvg={vector.svg} title={`矢量画布 · ${tool.engine}`} closeLabel="返回结果" onClose={() => setVector(null)} onDraftChange={svg => drafts.current.set(vector.result, svg)} dataProtected figureTools={account.user?.id ? { base, userId: account.user.id } : undefined} /></div></Suspense>}
+    {warning&&<p role="alert" className="te-hint">{warning}</p>}
+    {!vector&&recovery&&<button type="button" className="te-back" onClick={()=>openVector(recovery)}>恢复本机矢量稿</button>}
+    {vector && <Suspense fallback={<p className="te-hint" role="status">正在打开矢量画布…</p>}><div className="te-vector-editor"><WorkspaceSvgEditor standalone initialSvg={vector.svg} title={`矢量画布 · ${tool.engine}`} closeLabel="返回结果" onClose={closeVector} onSave={onSaveSvg?save:undefined} onDraftChange={record} dataProtected figureTools={account.user?.id ? { base, userId: account.user.id } : undefined} /></div></Suspense>}
     <div className="te-workbench" hidden={!!vector}>
     <form className="te-input" onSubmit={run}>
       <div className="te-input-title"><h3>{spatial ? '科学数据' : '数据与图表'}</h3><button type="button" onClick={useExample} disabled={reading}>载入示例</button></div>

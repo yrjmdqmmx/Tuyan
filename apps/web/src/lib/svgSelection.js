@@ -1,3 +1,4 @@
+import {cachedBounds,objectId,outermost,svgIndex} from './svgIndex.js';
 import {topSelection} from './svgDocument.js';
 import {svgEditBlockReason,svgLayerState} from './svgLayers.js';
 import {resizeFromHandle} from './svgViewport.js';
@@ -14,13 +15,27 @@ export function selectedDragTarget(root,target,ids){
   for(let n=target;n&&n!==root;n=n.parentElement)if(ids.includes(n.getAttribute('data-tuyan-id')))return n;
   return null;
 }
-export function marqueeSelection(root,box,getBounds,visible=n=>visibleSvgObject(n,root)){
-  const nodes=[...root.querySelectorAll('[data-tuyan-id]')].filter(n=>n.localName!=='tspan'&&!(n.parentElement===root&&n.hasAttribute('data-tuyan-layer'))&&!n.closest('defs,clipPath,mask,marker,pattern,symbol')&&visible(n)&&!svgEditBlockReason(n)&&containsBox(box,getBounds(n)));
-  return topSelection(root,nodes.map(n=>n.getAttribute('data-tuyan-id'))).map(n=>n.getAttribute('data-tuyan-id'));
+// Snapshot visibility, locks and bounds at pointer-down. Moving the marquee
+// thereafter is a numeric containment check and an ancestor walk only.
+export function marqueeCandidates(root,getBounds,visible=n=>visibleSvgObject(n,root)){
+  const index=svgIndex(root);
+  return index.objects.filter(n=>visible(n)&&!svgEditBlockReason(n))
+    .map(node=>({node,box:cachedBounds(index,node,getBounds)}));
+}
+export function selectMarquee(candidates,box){
+  return outermost(candidates.filter(item=>containsBox(box,item.box)).map(item=>item.node)).map(objectId);
+}
+export function marqueeSelection(root,box,getBounds,visible){
+  return selectMarquee(marqueeCandidates(root,getBounds,visible),box);
 }
 export function snapReferences(root,ids,getBounds,visible=n=>visibleSvgObject(n,root)){
-  const moving=topSelection(root,ids);
-  return [...root.querySelectorAll('[data-tuyan-id]')].filter(n=>n.localName!=='tspan'&&!n.closest('defs,clipPath,mask,marker,pattern,symbol')&&visible(n)&&!moving.some(m=>m.contains(n)||n.contains(m))).map(n=>getBounds(n));
+  const index=svgIndex(root), moving=new Set(topSelection(root,ids)), parents=new Set();
+  for(const node of moving)for(let p=node.parentElement;p&&p!==root;p=p.parentElement)parents.add(p);
+  return index.objects.filter(node=>{
+    if(parents.has(node))return false;
+    for(let n=node;n&&n!==root;n=n.parentElement)if(moving.has(n))return false;
+    return visible(node);
+  }).map(node=>cachedBounds(index,node,getBounds));
 }
 const anchors=(box,axis)=>{const size=axis==='x'?'width':'height';return [box[axis],box[axis]+box[size]/2,box[axis]+box[size]];};
 const snapTargets=(axis,references,guides)=>[...guides.filter(g=>g.axis===axis).map(g=>({value:g.position,kind:'guide'})),...references.flatMap(b=>anchors(b,axis).map(value=>({value,kind:'object'})))];

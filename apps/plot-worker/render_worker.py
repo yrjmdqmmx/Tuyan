@@ -428,6 +428,53 @@ def _sanitize_error(name: str, detail: str) -> str:
         return name
 
 
+def _semantic_layers(tree):
+    """Expose independent Matplotlib artists in paint order, keeping defs intact."""
+    from xml.etree import ElementTree as ET
+
+    # Only flatten Matplotlib's plain structural containers. A referenced group
+    # or a group with its own transform, clipping, etc. must remain atomic.
+    referenced = set()
+    for element in tree.iter():
+        for attr, value in element.attrib.items():
+            if attr.split("}")[-1] == "href" and value.startswith("#"):
+                referenced.add(value[1:])
+            referenced.update(re.findall(r"url\(#([\w.-]+)\)", value))
+
+    def artists(parent):
+        panel = parent.get("id", "").startswith("axes_")
+        for element in parent:
+            tag = element.tag.split("}")[-1]
+            identifier = element.get("id", "")
+            if tag in ("defs", "style", "title", "desc"):
+                yield element
+                continue
+            if (tag == "g" and re.fullmatch(r"(figure|axes)_\d+", identifier)
+                    and len(element.attrib) == 1 and identifier not in referenced):
+                yield from artists(element)
+                continue
+            if identifier.startswith(("legend_", "text_")):
+                role = "annotations"
+            elif identifier.startswith(("matplotlib.axis", "xtick_", "ytick_")):
+                role = "axes"
+            elif identifier.startswith(("figure_", "axes_")):
+                role = "panel"
+            elif identifier.startswith("patch_") and panel:
+                role, panel = "panel", False
+            elif identifier == "patch_1":
+                role = "background"
+            else:
+                role = "data"
+            if tag != "g":
+                group = ET.Element("{http://www.w3.org/2000/svg}g")
+                group.append(element)
+                element = group
+            element.set("data-tuyan-layer", role)
+            yield element
+
+    tree[:] = list(artists(tree))
+
+
 def _render(code_text: str, vector_output: bool, options=None):
     options = options or {}
     _apply_resource_limits()
@@ -535,24 +582,7 @@ def _render(code_text: str, vector_output: bool, options=None):
         for child in list(tree):
             if child.tag.split("}")[-1] == "metadata":
                 tree.remove(child)
-        tree.set("data-tuyan-layer", "panel")
-        def annotate(element, inherited=""):
-            identifier = element.get("id", "")
-            role = inherited
-            if identifier.startswith("legend_"):
-                role = "legend"
-            elif inherited not in ("axes", "legend"):
-                if identifier.startswith(("matplotlib.axis", "xtick_", "ytick_")):
-                    role = "axes"
-                elif identifier.startswith("text_"):
-                    role = "annotations"
-                elif identifier.startswith(("line2d_", "PathCollection_", "PolyCollection_", "QuadMesh_", "patch_")):
-                    role = "background" if identifier in ("patch_1", "patch_2") else "data"
-            if role != inherited:
-                element.set("data-tuyan-layer", role)
-            for child in element:
-                annotate(child, role)
-        annotate(tree)
+        _semantic_layers(tree)
         ET.register_namespace("", "http://www.w3.org/2000/svg")
         ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
         svg_bytes = ET.tostring(tree, encoding="utf-8")

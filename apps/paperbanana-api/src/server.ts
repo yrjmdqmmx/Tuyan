@@ -1,3 +1,4 @@
+import {FIGURE_ACTIONS as figureActions, LOCAL_FIGURE_INPUTS} from '../../../packages/api/src/figure-actions.js'
 import { TOKENDANCE_ACTIONS, TokenDanceError } from '../../../packages/api/src/tokendance.js'
 import type { createTokenDanceService } from './tokendance-service.js'
 import type { createProviderWorkflow } from './provider-workflow.js'
@@ -71,7 +72,7 @@ const corsHeaders = {
   'Access-Control-Max-Age': '86400',
 }
 
-const figureActions = new Set(['preflightFigure','exportFigure','patchSvgElements','decomposeImageLayers'])
+
 const adminActions = new Set([
   ...ADMIN_OPERATIONS_ACTIONS,
   'adminJobs',
@@ -276,7 +277,7 @@ export function createApp({
     if (discoveryTransport && !gatewayTransport && action !== 'modelRegistry') {
       return response.status(403).json({ code: 403, error: 'Discovery transport is read-only' })
     }
-    if (action === 'getPlusOperation' || (action === 'optimizeInputs' && Object.hasOwn(body,'plusBilling'))) {
+    if (action === 'getPlusOperation' || (['optimizeInputs','patchSvgElements'].includes(action) && Object.hasOwn(body,'plusBilling'))) {
       const owner = safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200)
       if (!owner || body.userId !== owner) return response.status(403).json({code:403,error:'Plus operation access denied'})
     }
@@ -286,7 +287,9 @@ export function createApp({
       && adminTransport
       && tokensMatch(adminTransport, config.adminTransportToken),
     )
-    const usesCustom = action === 'universalApiCheck' || (body.mainRoute as any)?.accessProvider === 'custom' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'custom')
+    const localFigure = Object.hasOwn(LOCAL_FIGURE_INPUTS, action) ||
+      (action === 'patchSvgElements' && Object.hasOwn(body,'operations'))
+    const usesCustom = !localFigure && (action === 'universalApiCheck' || (body.mainRoute as any)?.accessProvider === 'custom' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'custom'))
     let needsCustom = false
     try { needsCustom = usesCustom && (action === 'universalApiCheck' || !requiresCustomCredential || await requiresCustomCredential(body)) }
     catch (error: any) {
@@ -300,7 +303,7 @@ export function createApp({
       response.setHeader('Cache-Control', 'no-store')
     }
     const tokenDanceAction = action === 'providerResume' || (TOKENDANCE_ACTIONS as readonly string[]).includes(action) || action === 'adminTokenDancePricing'
-    const usesTokenDance = ['createJob', 'refineImage', 'optimizeInputs','patchSvgElements','decomposeImageLayers'].includes(action) && (body.provider === 'tokendance' || (body.mainRoute as any)?.accessProvider === 'tokendance' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'tokendance'))
+    const usesTokenDance = !localFigure && ['createJob', 'refineImage', 'optimizeInputs','patchSvgElements','decomposeImageLayers'].includes(action) && (body.provider === 'tokendance' || (body.mainRoute as any)?.accessProvider === 'tokendance' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'tokendance'))
     // Client-supplied TD keys and identities are never authoritative.
     if (body.apiKeys && typeof body.apiKeys === 'object') { body.apiKeys = { ...(body.apiKeys as object) }; delete (body.apiKeys as any).tokendance }
     if (usesTokenDance || tokenDanceAction) {

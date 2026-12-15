@@ -1,8 +1,9 @@
 'use strict'
 const {parentPort,workerData}=require('node:worker_threads')
-const {readFileSync}=require('node:fs')
-const {join}=require('node:path')
 const {createHash}=require('node:crypto')
+const {readFileSync}=require('node:fs')
+const {lockedFonts,rasterTextRuns}=require('../../assets/svg-review/locked-fonts.cjs')
+const {styles}=require('./pptx-objects.cjs')
 const sharp=require('sharp')
 const pngWithDensity=require('./png-density.cjs')
 const {compose,numeric,stringify,node,parse,walk}=require('./scene.cjs')
@@ -10,7 +11,6 @@ const {svgViewport}=require('./viewport.cjs')
 const {labelObjects}=require('./drawing.cjs')
 const {compileBoundedResvgWasm}=require('../../assets/svg-review/wasm-memory.cjs')
 const {systemFaces,resolveFontAliases}=require('../../assets/svg-review/paint-effects.cjs')
-const fonts=join(__dirname,'../../assets/svg-review/fonts')
 const mime={svg:'image/svg+xml',png:'image/png',tiff:'image/tiff',pdf:'application/pdf',eps:'application/postscript',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}
 
 async function pdf(doc,w,h,notice) {
@@ -19,18 +19,18 @@ async function pdf(doc,w,h,notice) {
   const chunks=[]
   const complete=new Promise((resolve,reject)=>page.on('data',chunk=>chunks.push(chunk)).once('error',reject).once('end',()=>resolve(Buffer.concat(chunks))))
   // Split fallback runs without changing the SVG's positioned text/tspans.
-  const files={latin:'NotoSans-Regular.ttf',cjk:'NotoSansCJKsc-Regular.otf',math:'NotoSansMath-Regular.ttf'}
-  const faces=Object.fromEntries(Object.entries(files).map(([k,v])=>[k,page.font(join(fonts,v))._font.font]))
-  function fallback(n){
-    for(const child of n.children)if(typeof child==='object')fallback(child)
+  const fonts=lockedFonts()
+  function fallback(n,inherited={}){
+    const style=styles(n.attrs,inherited)
+    for(const child of n.children)if(typeof child==='object')fallback(child,style)
     if(!['text','tspan','textPath'].includes(n.tag))return
     n.children=n.children.flatMap(c=>{
       if(typeof c!=='string')return [c]
       const runs=[]
       for(const char of c){
-        const match=Object.keys(faces).find(k=>faces[k].hasGlyphForCodePoint(char.codePointAt(0)))
-        if(!match)notice('嵌入的 Noto 字体缺少部分字符')
-        const key=match||'latin'
+        const {face,glyph}=fonts.resolve(char.codePointAt(0),/^(bold|[6-9]00)$/.test(style['font-weight']),style['font-style']==='italic',style['font-family'])
+        if(!glyph&&!/\s/.test(char))notice('嵌入的 Noto 字体缺少部分字符')
+        const key=face.name
         if(runs.at(-1)?.key===key)runs.at(-1).value+=char
         else runs.push({key,value:char})
       }
@@ -41,10 +41,18 @@ async function pdf(doc,w,h,notice) {
   walk(doc,n=>{if(n.attrs.filter)notice('PDF 转换器不保留 SVG 滤镜效果')})
   // The converter otherwise uses intrinsic dimensions even when the page size is supplied.
   Object.assign(doc.attrs,{x:0,y:0,width:'100%',height:'100%'})
-  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,fontCallback:(family,bold,italic,options)=>{
-      options.fauxBold=bold; options.fauxItalic=italic
-      if(bold||italic)notice('PDF 使用嵌入 Noto 正文字体合成粗体或斜体')
-      return join(fonts,files[String(family).replace('tuyan-','')]||files.latin)
+  svgToPDF(page,stringify(doc),0,0,{width:w,height:h,preserveAspectRatio:doc.attrs.preserveAspectRatio,fontCallback:(family,bold,italic,options)=>{
+      // Only injected glyph runs paint text. Ignore grouping callbacks when
+      // reporting unavailable faces (e.g. an italic parent with normal spans).
+      const name=/^tuyan-(latin|cjk|math)$/.exec(family)?.[1]
+      const face=fonts.get(name||'latin',bold,italic)
+      options.fauxBold=bold && face.weight!==700
+      options.fauxItalic=italic && face.style!=='italic'
+      if(name && (options.fauxBold||options.fauxItalic)) {
+        const missing=[options.fauxBold?'粗体':'',options.fauxItalic?'斜体':''].filter(Boolean).join('和')
+        notice('PDF 中 '+face.family+' 缺少真'+missing+'，仅该字体的相应文字使用合成'+missing)
+      }
+      return face.path
     },
     imageCallback:v=>{if(!v.startsWith('data:image/png;base64,'))throw Error('Invalid PDF image');return Buffer.from(v.split(',')[1],'base64')},
     documentCallback:()=>[],warningCallback:()=>notice('部分 SVG 特性无法在 PDF 中精确表示')})
@@ -53,7 +61,7 @@ async function pdf(doc,w,h,notice) {
 }
 async function encode(input) {
   const format=input.format
-  if(!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
+  if(![true,false,undefined].includes(input.stretch)||!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
   const raster=format==='png'||format==='tiff'
   const bitmap=input.pngBase64!==undefined
   if(input.preserveNativePixels!==undefined && typeof input.preserveNativePixels!=='boolean')throw Error('Invalid preserveNativePixels')
@@ -66,6 +74,9 @@ async function encode(input) {
   const checkPixels=()=>{if(Math.max(pxW,pxH)>8192||pxW*pxH>24_000_000)throw Error('Raster exceeds 8192 px edge / 24 MP limit')}
   const degradations=new Set()
   const notice=text=>degradations.add(text)
+  const stretch=input.stretch===true
+  if(stretch && input.preserveNativePixels)throw Error('Native pixels cannot be stretched')
+  if(stretch)notice('已按 stretch 选项拉伸图形，非等比缩放可能改变科学图形的比例')
   let doc=source
   if(!source.attrs.viewBox)source.attrs.viewBox='0 0 '+w+' '+h
   const white=input.background==='white'||format==='tiff'
@@ -73,25 +84,27 @@ async function encode(input) {
   if(customFrame && input.preserveNativePixels)throw Error('Native pixels require the original aspect ratio')
   // Fit the *source viewport*, not just its viewBox. The original can itself
   // contain margins, an explicit non-uniform transform, or a slice crop.
-  if(customFrame || (white && ['transform','clip-path','mask','filter','opacity','style'].some(k=>source.attrs[k]))){
-    const {frame}=svgViewport([0,0,w,h],widthMm,heightMm)
+  if(customFrame && !stretch)notice('目标画幅与原图比例不同，已等比居中适配并保留边距。')
+  // PPTX and EPS fit the scene in drawing.cjs. A redundant nested SVG would
+  // add a clip and rasterize editable objects crossing the original viewport.
+  const frameInWriter=format==='pptx'||format==='eps'
+  if((!frameInWriter && (customFrame || stretch)) || (white && ['transform','clip-path','mask','filter','opacity','style'].some(k=>source.attrs[k]))){
+    const {frame}=svgViewport([0,0,w,h],widthMm,heightMm,stretch?'none':'xMidYMid meet')
     Object.assign(source.attrs,{x:0,y:0,width:w,height:h})
     doc=node('svg',{xmlns:source.attrs.xmlns,width:frame.width,height:frame.height,
-      viewBox:[frame.x,frame.y,frame.width,frame.height].join(' '),preserveAspectRatio:'xMidYMid meet'},[source])
-    if(customFrame)notice('目标画幅与原图比例不同，已等比居中适配并保留边距。')
+      viewBox:[frame.x,frame.y,frame.width,frame.height].join(' '),preserveAspectRatio:stretch?'none':'xMidYMid meet'},[source])
   }
-  if(format==='svg' && !doc.attrs['data-tuyan-layer'])doc.attrs['data-tuyan-layer']='panel'
   if(white){
     const {frame}=svgViewport(doc.attrs.viewBox.trim().split(/[\s,]+/).map(Number),
       raster?pxW:widthMm,raster?pxH:heightMm,doc.attrs.preserveAspectRatio)
-    doc.children.unshift(node('rect',{...frame,fill:'white',stroke:'none','fill-opacity':1}))
+    doc.children.unshift(node('rect',{...frame,'data-tuyan-document-background':'true',fill:'white',stroke:'none','fill-opacity':1}))
   }
   let bytes, pixelFacts
   async function encodeRaster(png, direct) {
     checkPixels()
     const scale=direct?Math.min(pxW/w,pxH/h):1
-    const resampled=direct && Math.abs(scale-1)>1e-9
-    if(resampled)notice(`位图已重采样${scale>1?'放大':'缩小'}（原图 ${w}×${h} px，导出 ${pxW}×${pxH} px）。导出像素密度不代表原生细节。`)
+    const resampled=direct && (stretch ? w!==pxW || h!==pxH : Math.abs(scale-1)>1e-9)
+    if(resampled)notice(`位图已重采样${stretch?'拉伸':scale>1?'放大':'缩小'}（原图 ${w}×${h} px，导出 ${pxW}×${pxH} px）。导出像素密度不代表原生细节。`)
     if(!direct)walk(source, item=>{
       if(item.tag==='image')notice('内嵌位图已按导出画幅合成，可能发生重采样。输出密度不能证明各图层的原生分辨率。')
     })
@@ -104,7 +117,7 @@ async function encode(input) {
     } else {
       let pipeline=sharp(png,{limitInputPixels:24_000_000,failOn:'warning'})
       if(direct && !input.preserveNativePixels && (w!==pxW || h!==pxH)){
-        pipeline=pipeline.resize(pxW,pxH,{fit:'contain',background:white?'white':'#00000000'})
+        pipeline=pipeline.resize(pxW,pxH,{fit:stretch?'fill':'contain',background:white?'white':'#00000000'})
       }
       if(white)pipeline=pipeline.flatten({background:'white'}).toColourspace('srgb')
       const encoder=format==='png'?pipeline.png():pipeline.tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'})
@@ -129,15 +142,11 @@ async function encode(input) {
     const {Resvg,initWasm}=require('@resvg/resvg-wasm')
     const wasm=compileBoundedResvgWasm(readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')),256*1024*1024)
     await initWasm(wasm.module)
-    const buffers=JSON.parse(readFileSync(join(fonts,'manifest.json'))).fonts.map(f=>{
-      const data=readFileSync(join(fonts,f.file))
-      if(createHash('sha256').update(data).digest('hex')!==f.sha256)throw Error('Invalid packaged font')
-      return data
-    })
+    const {buffers}=lockedFonts()
     const opts={font:{fontBuffers:[...buffers,...systemFaces()],defaultFontFamily:'Noto Sans',sansSerifFamily:'Noto Sans'},languages:['zh-CN','en']}
     function render(svg){
       checkPixels()
-      const instance=new Resvg(resolveFontAliases(svg),opts),image=instance.render()
+      const instance=new Resvg(resolveFontAliases(rasterTextRuns(svg)),opts),image=instance.render()
       const png=Buffer.from(image.asPng());image.free();instance.free()
       return png
     }
@@ -145,11 +154,11 @@ async function encode(input) {
       Object.assign(doc.attrs,{width:pxW,height:pxH})
       bytes=await encodeRaster(render(stringify(doc)),false)
     }else{
-      const objects=labelObjects(doc,format)
-      const instance=new Resvg(resolveFontAliases(stringify(doc)),opts)
+      const objects=labelObjects(doc,format,notice)
+      const instance=new Resvg(resolveFontAliases(rasterTextRuns(stringify(doc))),opts)
       const scene=parse(instance.toString());instance.free()
       const writer=require('./vector.cjs')[format]
-      bytes=await writer(scene,{width:widthMm*72/25.4,height:heightMm*72/25.4,pxW,pxH,layout:input.slideLayout||'fit',render,objects,notice})
+      bytes=await writer(scene,{width:widthMm*72/25.4,height:heightMm*72/25.4,pxW,pxH,stretch,layout:input.slideLayout||'fit',render,objects,notice})
     }
   }
   if(bytes.length>40*1024*1024)throw Error('Export exceeds 40 MiB')

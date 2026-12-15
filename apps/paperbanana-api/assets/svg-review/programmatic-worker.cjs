@@ -2,8 +2,6 @@
 
 const { parentPort, workerData } = require('node:worker_threads')
 const { readFileSync } = require('node:fs')
-const { join } = require('node:path')
-const { createHash } = require('node:crypto')
 const { SaxesParser } = require('saxes')
 const { compileBoundedResvgWasm } = require('./wasm-memory.cjs')
 
@@ -21,6 +19,12 @@ const CSS_FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'calc', 'min', 'max
   'matrix', 'translate', 'translatex', 'translatey', 'scale', 'scalex', 'scaley', 'rotate', 'skewx', 'skewy'])
 
 function fail(code, detail) { throw new Error(`PROGRAMMATIC_SVG_${code}: ${detail}`) }
+
+// Packaging mistakes must use the worker's bounded error response too.
+function fontTools() {
+  try { return require('./locked-fonts.cjs') }
+  catch { fail('FONT_UNAVAILABLE', 'font verifier is missing from this package') }
+}
 
 function dimensions(width, height, limits) {
   if (![width, height].every(n => Number.isFinite(n) && n > 0)) fail('DIMENSIONS', 'positive finite canvas dimensions are required')
@@ -46,6 +50,7 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
   const ids = new Map()
   const refs = []
   const issues = new Set()
+  const { checkFontStyle } = fontTools()
   const requestedFamilies = new Set()
   let text = ''
   let root
@@ -95,9 +100,8 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
     }
     for (const match of css.matchAll(/font-family\s*:\s*([^;}]+)/gi)) fontFamily(match[1])
     for (const match of css.matchAll(/font-size\s*:\s*([^;}]+)/gi)) fontSize(match[1])
-    if (/font-(?:weight|style)\s*:\s*(?:bold|[6-9]00|italic|oblique)/i.test(css)) {
-      issues.add('Verify requested bold/italic styling against installed font faces.')
-    }
+    for (const match of css.matchAll(/font-(weight|style)\s*:\s*([^;}]+)/gi))
+      checkFontStyle(match[1].toLowerCase(), match[2], issues)
   }
 
   parser.on('error', error => fail('XML', error.message))
@@ -148,9 +152,7 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
       if (name === 'style' || /url\s*\(|\\|@import/i.test(value)) inspectCss(value, node)
       if (name === 'font-family') fontFamily(value)
       if (name === 'font-size') fontSize(value)
-      if (name === 'font-weight' && /^(?:bold|[6-9]00)$/.test(value) || name === 'font-style' && /^(?:italic|oblique)$/.test(value)) {
-        issues.add('Verify requested bold/italic styling against installed font faces.')
-      }
+      if (name === 'font-weight' || name === 'font-style') checkFontStyle(name.slice(5), value, issues)
     }
     if (tag.local === 'image' && !node.attrs.href) fail('UNSAFE','missing embedded PNG')
     validateEffect(node, fail)
@@ -251,6 +253,9 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
   const weight=node=>{
     if(weightMemo.has(node))return weightMemo.get(node)
     let size=Object.values(node.attrs).reduce((sum,value)=>sum+value.length,0)+node.css.length
+    // In a generated composition these bytes are separately bounded by the
+    // source limit and decoded pixel budget, not part of path expansion.
+    if (workerData?.embeddedPng && embeddedPng && node.name === 'image') size -= node.attrs.href.length
     for(const child of [...node.children,...node.refs]) {size+=weight(child);if(size>2_000_000)fail('COMPLEXITY','expanded attribute/geometry content exceeds 2 million characters')}
     if(size>2_000_000)fail('COMPLEXITY','expanded geometry limit exceeded')
     weightMemo.set(node,size);return size
@@ -260,84 +265,33 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
   return { text, codeIssues: [...issues], requestedFamilies: [...requestedFamilies] }
 }
 
-// The only parsed fonts are our pinned, hash-verified files. Read Unicode cmap
-// formats 4/12 to reject unsupported labels before resvg can emit tofu/skip them.
-function glyphLookup(font) {
-  const tableCount = font.readUInt16BE(4)
-  let cmap
-  for (let i = 0; i < tableCount; i++) {
-    const entry = 12 + i * 16
-    if (font.toString('ascii', entry, entry + 4) === 'cmap') cmap = font.readUInt32BE(entry + 8)
-  }
-  if (cmap === undefined) fail('FONT_UNAVAILABLE', 'font has no Unicode cmap')
-  const lookups = []
-  const count = font.readUInt16BE(cmap + 2)
-  for (let i = 0; i < count; i++) {
-    const record = cmap + 4 + i * 8
-    const platform = font.readUInt16BE(record)
-    const encoding = font.readUInt16BE(record + 2)
-    if (platform !== 0 && !(platform === 3 && [1, 10].includes(encoding))) continue
-    const offset = cmap + font.readUInt32BE(record + 4)
-    const format = font.readUInt16BE(offset)
-    if (format === 12) {
-      const groups = font.readUInt32BE(offset + 12)
-      lookups.push(code => {
-        let low = 0, high = groups - 1
-        while (low <= high) {
-          const mid = (low + high) >>> 1
-          const entry = offset + 16 + mid * 12
-          const start = font.readUInt32BE(entry), end = font.readUInt32BE(entry + 4)
-          if (code < start) high = mid - 1
-          else if (code > end) low = mid + 1
-          else return font.readUInt32BE(entry + 8) + code - start !== 0
-        }
-        return false
-      })
-    } else if (format === 4) {
-      const segments = font.readUInt16BE(offset + 6) / 2
-      lookups.push(code => {
-        if (code > 0xffff) return false
-        for (let j = 0; j < segments; j++) {
-          const end = font.readUInt16BE(offset + 14 + j * 2)
-          if (code > end) continue
-          const start = font.readUInt16BE(offset + 16 + segments * 2 + j * 2)
-          if (code < start) return false
-          const delta = font.readInt16BE(offset + 16 + segments * 4 + j * 2)
-          const rangePosition = offset + 16 + segments * 6 + j * 2
-          const range = font.readUInt16BE(rangePosition)
-          if (!range) return ((code + delta) & 0xffff) !== 0
-          const glyph = font.readUInt16BE(rangePosition + range + (code - start) * 2)
-          return glyph !== 0 && ((glyph + delta) & 0xffff) !== 0
-        }
-        return false
-      })
-    }
-  }
-  if (!lookups.length) fail('FONT_UNAVAILABLE', 'font Unicode cmap format is unsupported')
-  return code => lookups.some(lookup => lookup(code))
-}
-
 async function render(svg, limits) {
-  const validated = validate(svg, limits)
+  const validationOptions = {embeddedPng: workerData.embeddedPng === true}
+  const validated = validate(svg, limits, validationOptions)
+  const { lockedFonts, glyphLookup, rasterTextRuns } = fontTools()
+  const paintSource = rasterTextRuns(svg)
+  if (paintSource !== svg) validate(paintSource, limits, validationOptions)
+  const paint = resolveFontAliases(paintSource)
   let manifest, buffers
   try {
-    manifest = JSON.parse(readFileSync(join(__dirname, 'fonts/manifest.json'), 'utf8'))
-    buffers = manifest.fonts.map(font => {
-      const buffer = readFileSync(join(__dirname, 'fonts', font.file))
-      if (createHash('sha256').update(buffer).digest('hex') !== font.sha256) fail('FONT_UNAVAILABLE', `font checksum mismatch: ${font.file}`)
-      return buffer
-    })
+    const fonts = lockedFonts()
+    manifest = fonts.manifest
+    buffers = [...fonts.buffers, ...systemFaces()]
   } catch (error) {
     fail('FONT_UNAVAILABLE', `packaged fonts could not be verified (${error.code || 'invalid font package'})`)
   }
-  if (buffers.length !== 3) fail('FONT_UNAVAILABLE', 'Latin, CJK and math fonts are required')
-  const faces = systemFaces()
-  buffers.push(...faces)
   const lookups = buffers.map(glyphLookup)
+  const unchanged = new Set(workerData.unchangedText)
   for (const character of new Set(validated.text)) {
     const code = character.codePointAt(0)
     if (/^[\t\r\n ]$/.test(character)) continue
     if (!lookups.some(lookup => lookup(code))) {
+      // An existing unselected glyph can be outside the bundled fonts. Still
+      // render the full SVG and disclose the fallback. New text stays strict.
+      if (unchanged.has(character)) {
+        validated.codeIssues.push('An unchanged original glyph is unavailable in the preview font.')
+        continue
+      }
       fail('FONT_GLYPH', `bundled fonts do not support U+${code.toString(16).toUpperCase().padStart(4, '0')}; use supported text or outline the glyph`)
     }
   }
@@ -351,14 +305,14 @@ async function render(svg, limits) {
   }
   let instance, raster, trapped = false
   try {
-    instance = new Resvg(resolveFontAliases(svg), options)
+    instance = new Resvg(paint, options)
     dimensions(instance.width, instance.height, limits)
     if (instance.imagesToResolve().length) fail('UNSAFE', 'renderer found an external image dependency')
     raster = instance.render()
     dimensions(raster.width, raster.height, limits)
     return { ok: true, png: raster.asPng(), width: raster.width, height: raster.height,
-      codeIssues: validated.codeIssues, renderer: 'resvg-wasm@2.6.2/scientific-composition-v1/memory-256MiB',
-      fontInfo: { families: manifest.fonts.map(font => font.family),
+      codeIssues: validated.codeIssues, renderer: 'resvg-wasm@2.6.2/scientific-composition-v2/memory-256MiB',
+      fontInfo: { families: [...new Set(manifest.fonts.map(font => font.family))],
         sha256: Object.fromEntries(manifest.fonts.map(font => [font.file, font.sha256])), requestedFamilies: validated.requestedFamilies } }
   } catch (error) {
     if (error instanceof WebAssembly.RuntimeError || error instanceof RangeError) {

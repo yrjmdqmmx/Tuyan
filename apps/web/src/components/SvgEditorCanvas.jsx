@@ -1,13 +1,26 @@
+import InfoTip from './InfoTip.jsx';
+import {useSvgTransaction} from '../lib/svgTransaction.js';
 import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {arrowPoints,changeSvg,findSvgNode,groupSvg,parseSvg,selectionOwner,setArrowDirection,setArrowPoints,setSvgAttribute,topSelection,ungroupSvg} from '../lib/svgDocument.js';
-import {inspectSvgFonts,SVG_CANVAS_STYLE} from '../lib/svgTypography.js';
+import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {captureEndpoint,captureTransforms,logicalTarget,documentMatrix} from '../lib/svgGraph.js';
+import {cachedBounds,edgeId,svgIndex} from '../lib/svgIndex.js';
+import {anchorTargets,bindEndpoint,nearestAnchor,nodeAnchors,nodeBox,setConnectorPaint} from '../lib/svgConnectors.js';
+import {connectorEnds,readConnector} from '../lib/svgConnectorGeometry.js';
+import {apply as applyMatrix} from '../lib/svgMatrix.js';
+import {copyObjects,copiedObjects,pasteSelection} from '../lib/svgClipboard.js';
+import {applyAppearance,presentationValue,sampleAppearance,similarObjects} from '../lib/svgAppearance.js';
+import SvgConnectorTools from './SvgConnectorTools.jsx';
+import {changeSvg,findSvgNode,groupSvg,parseSvg,selectionOwner,setSvgAttribute,topSelection,ungroupSvg} from '../lib/svgDocument.js';
+import {inlineOwner,inlineTextValue,writeInlineText} from '../lib/svgInlineText.js';
+import {printMeasurement,printScale} from '../lib/svgPrint.js';
+import SvgInlineEditor from './SvgInlineEditor.jsx';
+import {inspectSvgFonts,primaryFont,setTextSizes,SVG_CANVAS_STYLE} from '../lib/svgTypography.js';
 import {addSvgObject,deleteSvgObjects,duplicateSvgObjects} from '../lib/svgObjects.js';
 import {assertSvgEditable,assertSvgResourceEditable,reorderSvgLayers,setSvgHidden,setSvgLocked,sortSvgObject,svgEditBlockReason,svgLayerState} from '../lib/svgLayers.js';
-import {rectangleBetween,selectedDragTarget,marqueeSelection,snapReferences,snapTranslation,snapPoint,snapResize,readSvgGuides,writeSvgGuides,addSvgGuide} from '../lib/svgSelection.js';
+import {rectangleBetween,selectedDragTarget,marqueeCandidates,selectMarquee,visibleSvgObject,snapReferences,snapTranslation,snapPoint,snapResize,readSvgGuides,writeSvgGuides,addSvgGuide} from '../lib/svgSelection.js';
 import SvgObjectTree from './SvgObjectTree.jsx';
-import {MousePointer2,Hand,Type,Shapes,Layers,Copy,Trash2,Undo2,Redo2,ZoomIn,ZoomOut,Scan,Focus,RotateCw,Palette,Move,AlignHorizontalJustifyCenter,ArrowUpRight,BoxSelect,Magnet,Ruler,Spline,CircleHelp,ImagePlus,Sigma,FlaskConical,Code2,Frame,Sparkles} from 'lucide-react';
+import {Bold,Italic,Paintbrush,MousePointer2,Hand,Type,Shapes,Layers,Copy,Trash2,Undo2,Redo2,ZoomIn,ZoomOut,Scan,Focus,RotateCw,Palette,Move,AlignHorizontalJustifyCenter,ArrowUpRight,BoxSelect,Magnet,Ruler,Spline,CircleHelp,ImagePlus,Sigma,FlaskConical,Code2,Frame,Sparkles} from 'lucide-react';
 import SvgColorField,{SvgPaletteSwatches} from './SvgColorField.jsx';
 import SvgFormulaDialog from './SvgFormulaDialog.jsx';
 import SvgIconLibrary from './SvgIconLibrary.jsx';
@@ -45,21 +58,26 @@ function union(boxes) {
   const x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
   return {x,y,width:Math.max(...boxes.map(b=>b.x+b.width))-x,height:Math.max(...boxes.map(b=>b.y+b.height))-y};
 }
-const matrixString = m => `matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].map(n=>Number(n.toFixed(6))).join(' ')})`;
-function freshId(root,prefix){const used=new Set([...root.querySelectorAll('[data-tuyan-id]')].map(n=>n.getAttribute('data-tuyan-id')));let n=1;while(used.has(`${prefix}-${n}`))n++;return `${prefix}-${n}`;}
+function freshId(root,prefix){const used=svgIndex(root).byId;let n=1;while(used.has(`${prefix}-${n}`))n++;return `${prefix}-${n}`;}
 function contentBounds(root){
   const boxes=[];
   for(const node of topLevelContent(root)){if(svgLayerState(node).hidden||typeof node.getBBox!=='function')continue;try{const b=bounds(node,root);if(b.width>0||b.height>0)boxes.push(b);}catch{/* non-rendered node */}}
   return boxes.length?union(boxes):null;
 }
-function Field({label,value,onApply,type='text',...props}) {
+const typefaces=['Noto Sans','Arial','Times New Roman','DejaVu Sans'];
+function Field({label,value,onApply,type='text',printProperty,scale,...props}) {
   const [draft,setDraft]=useState(String(value??''));
   const cancelled=useRef(false);
+  const printId=useId(),measurement=printMeasurement(draft,scale,printProperty);
   useEffect(()=>setDraft(String(value??'')),[value]);
-  return <ControlField label={label}><input aria-label={label} type={type} value={draft} {...props} onChange={e=>{cancelled.current=false;setDraft(e.target.value);}} onBlur={()=>{if(!cancelled.current&&draft!==String(value??''))onApply(type==='number'?Number(draft):draft);cancelled.current=false;setDraft(String(value??''));}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancelled.current=true;setDraft(String(value??''));e.currentTarget.blur();}}}/></ControlField>;
+  return <ControlField label={label}><input aria-label={label} aria-describedby={measurement?printId:undefined} type={type} value={draft} {...props} onChange={e=>{cancelled.current=false;setDraft(e.target.value);}} onBlur={()=>{if(!cancelled.current&&draft!==String(value??''))onApply(type==='number'?Number(draft):draft);cancelled.current=false;setDraft(String(value??''));}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancelled.current=true;setDraft(String(value??''));e.currentTarget.blur();}}}/>
+    {measurement&&<span id={printId} aria-live="polite" className={`svg-print-pt${measurement.low?' is-low':''}`}>
+      {measurement.pt.toFixed(2)} pt{measurement.low&&<span> · 低于 {measurement.minimum} pt</span>}
+    </span>}
+  </ControlField>;
 }
 
-export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer,defaultPaletteId,journalSelection,preferredWidth,requestedPalette,requestedVision}) {
+export default function SvgEditorCanvas({svg,readOnly,onChange:write,transaction:parentTransaction,onError,onUndo,onRedo,canUndo,canRedo,dataProtected,geometryAllowed,onAllowGeometry,ratio='16:9',inspectorLayout='floating',onAiPatchSelection,onDecomposeRasterLayer,defaultPaletteId,defaultWidthMm,clipboardScope,pendingText,onComposePanels,generatedSource,journalSelection,preferredWidth,requestedPalette,requestedVision}) {
   const host=useRef(null),viewport=useRef(null),rendered=useRef(null),gesture=useRef(null),current=useRef({}),fileInput=useRef(null),opacityPreview=useRef(new Map());
   // Color vision simulation filters only the displayed host, never the SVG, history or export.
   const [vision,setVision]=useState(null);
@@ -71,33 +89,39 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   const [selected,setSelected]=useState([]),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[panMode,setPanMode]=useState(false),[overlay,setOverlay]=useState(null),[textEdit,setTextEdit]=useState(null),[measure,setMeasure]=useState(0);
   const [fontReport,setFontReport]=useState([]),[objectsOpen,setObjectsOpen]=useState(false),[hover,setHover]=useState(null),[spacePan,setSpacePan]=useState(false),[inspector,setInspector]=useState('style'),[keepRatio,setKeepRatio]=useState(true),[gestureHint,setGestureHint]=useState('');
   const [marqueeMode,setMarqueeMode]=useState(false),[marquee,setMarquee]=useState(null),[snapEnabled,setSnapEnabled]=useState(true),[snapLines,setSnapLines]=useState([]),[guidesOpen,setGuidesOpen]=useState(false),[guidePreview,setGuidePreview]=useState(null),[guideMap,setGuideMap]=useState(null);
+  const [brush,setBrush]=useState(null);
+  const [anchorPreview,setAnchorPreview]=useState(null);
   const [pathSelection,setPathSelection]=useState({subpath:0,index:0}),[pathPreview,setPathPreview]=useState(null);
   const usingPan=panMode||spacePan;
-  const parsed=useRef(null);const blocked=readOnly || (dataProtected&&!geometryAllowed);
+  const parsed=useRef(null),requestedPath=useRef(null);
+  const localTransaction=useSvgTransaction({svg,readOnly,dataProtected,geometryAllowed,onAllowGeometry,onChange:write});
+  const transaction=parentTransaction||localTransaction;
+  const blocked=readOnly||(dataProtected&&!geometryAllowed&&!onAllowGeometry);
+  const onChange=(next,geometry=true,mergeKey)=>transaction.commit(next,{geometry,mergeKey});
+  const mergeId=name=>JSON.stringify([name,...selected]);
   const safe=fn=>{try{return fn();}catch(error){onError(error.message);return undefined;}};
-  const mutate=(fn,geometry=false,ids=selected)=>{if(readOnly)return;if(geometry && blocked){onError('此图包含数据编码几何；请先确认几何修改对数值表达的影响。');return;}return safe(()=>{const next=changeSvg(svg,root=>{assertSvgEditable(root,ids);fn(root);});onChange(next);return next;});};
-  function transformNodes(ids, worldMatrix, source=svg) {
-    const live=rendered.current;
-    return changeSvg(source,root=>{
-      assertSvgEditable(root,ids);
-      for(const node of topSelection(root,ids)) {
-        const original=findSvgNode(live,node.getAttribute('data-tuyan-id'));
-        const parent=elementMatrix(original.parentElement,live),local=elementMatrix(original,live);
-        node.setAttribute('transform',matrixString(parent.inverse().multiply(worldMatrix).multiply(local)));
-      }
-    });
+  const mutate=(fn,geometry=false,ids=selected,mergeKey)=>{
+    if(readOnly)return;
+    return safe(()=>onChange(changeSvg(svg,root=>{assertSvgEditable(root,ids);fn(root);}),geometry,mergeKey));
+  };
+  function transformNodes(ids,worldMatrix,source=svg) {
+    const plan=captureTransforms(rendered.current,ids,elementMatrix);
+    return changeSvg(source,plan.write(worldMatrix));
   }
-  const transform=(matrix)=>{if(blocked){onError('请先确认数据几何修改的影响。');return;}safe(()=>onChange(transformNodes(selected,matrix)));};
+  const transform=(matrix,mergeKey)=>{if(blocked){onError('请先确认数据几何修改的影响。');return;}safe(()=>onChange(transformNodes(selected,matrix),true,mergeKey));};
   function refreshOverlay(){
     const root=rendered.current,view=viewport.current;
+    if(gesture.current?.type==='marquee')return;
     if(!root||!view||!selected.length){setOverlay(null);return;}
     safe(()=>{
       const nodes=selected.map(id=>findSvgNode(root,id)).filter(n=>n&&!svgLayerState(n).hidden);if(!nodes.length){setOverlay(null);return;}
-      const b=union(nodes.map(n=>bounds(n,root))),m=root.getScreenCTM(),r=overlayOrigin(view);
+      const index=svgIndex(root);
+      const b=union(nodes.map(n=>cachedBounds(index,n,el=>bounds(el,root)))),m=root.getScreenCTM(),r=overlayOrigin(view);
       const tl=new DOMPoint(b.x,b.y).matrixTransform(m),br=new DOMPoint(b.x+b.width,b.y+b.height).matrixTransform(m);
-      const points=nodes.length===1?arrowPoints(nodes[0]):null;
+      const points=nodes.length===1?connectorEnds(readConnector(nodes[0])):null;
+      const anchorBox=nodes.length===1?nodeBox(svgIndex(root),nodes[0],n=>bounds(n,root)):null;
       const endpoints=points?[0,2].map(i=>{const p=new DOMPoint(points[i],points[i+1]).matrixTransform(nodes[0].getScreenCTM());return {x:p.x-r.left,y:p.y-r.top};}):[];
-      setOverlay({left:tl.x-r.left,top:tl.y-r.top,width:br.x-tl.x,height:br.y-tl.y,box:b,endpoints});
+      setOverlay({left:tl.x-r.left,top:tl.y-r.top,width:br.x-tl.x,height:br.y-tl.y,box:b,endpoints,anchors:anchorBox?nodeAnchors(anchorBox):[]});
     });
   }
   function zoomTo(next,point){const changed=zoomAroundPoint(current.current.zoom,current.current.pan,next,point);setZoom(changed.zoom);setPan(changed.pan);setHover(null);}
@@ -116,19 +140,47 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     setPan({x:(pan.x+v.clientWidth/2-(left+right)/2)*scale,y:(pan.y+v.clientHeight/2-(top+bottom)/2)*scale});setZoom(next);setHover(null);
   }
   function cancelGesture(){
-    const g=gesture.current;gesture.current=null;if(g?.frame)cancelAnimationFrame(g.frame);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);if(g?.type==='marquee')setSelected(g.previous);
+    const g=gesture.current;gesture.current=null;if(g?.frame)cancelAnimationFrame(g.frame);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);setAnchorPreview(null);if(g?.type==='marquee')setSelected(g.previous);
     // Frames wrote the live nodes directly; put back the committed geometry.
-    if(g?.touched&&svg){const original=parseSvg(svg).root;for(const to of rendered.current?.querySelectorAll('[data-tuyan-id]')||[]){const from=findSvgNode(original,to.getAttribute('data-tuyan-id'));if(from)for(const name of ['transform','x1','y1','x2','y2','points','d']){if(from.hasAttribute(name))to.setAttribute(name,from.getAttribute(name));else to.removeAttribute(name);}}}setMeasure(n=>n+1);
+    if(g?.touched&&svg){
+      const original=svgIndex(parsed.current.root),view=svgIndex(rendered.current);
+      view.worldBounds.clear();
+      for(const id of g.plan?.ids||[g.id]){
+        const from=original.byId.get(id),to=view.byId.get(id);
+        if(!from||!to)continue;
+        for(const name of ['transform','x1','y1','x2','y2','points','d']){
+          if(from.hasAttribute(name))to.setAttribute(name,from.getAttribute(name));else to.removeAttribute(name);
+        }
+      }
+    }
+    setMeasure(n=>n+1);
   }
   function beginTextEdit(node){
     if(current.current.readOnly||!node)return;
     const reason=svgEditBlockReason(node);if(reason){setObjectsOpen(true);onError(reason);return;}
-    const leaf=node.children.length?node.querySelector('tspan:not(:has(tspan))'):node;
-    if(!leaf||leaf.children.length){onError('此文字包含复杂路径或混排，请选择一个独立文字片段。');return;}
+    const leaf=inlineOwner(node);
+    if(!leaf){onError('此文字包含复杂路径或混排，请选择一个独立文字片段。');return;}
     const id=leaf.getAttribute('data-tuyan-id');if(!id)return;
     if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
-    gesture.current=null;setSelected([id]);setTextEdit({id,value:leaf.textContent});
+    gesture.current=null;setSelected([id]);setTextEdit({id,value:inlineTextValue(leaf)});
   }
+  function commitText(){
+    if(!textEdit)return true;
+    const {id,value}=textEdit,leaf=findSvgNode(rendered.current,id);
+    if(!leaf)return false;
+    if(inlineTextValue(leaf)!==value&&!mutate(root=>writeInlineText(findSvgNode(root,id),value),true,[id]))return false;
+    if(pendingText)pendingText.current=null;
+    setTextEdit(null);
+    return true;
+  }
+  // A task switch or pagehide can happen while the textarea still has focus.
+  // Give the owning autosave session a synchronous way to journal this edit
+  // before it takes its final immutable snapshot.
+  useLayoutEffect(()=>{
+    if(!pendingText)return;
+    pendingText.current=textEdit&&!readOnly?commitText:null;
+    return ()=>{pendingText.current=null;};
+  });
   function editFormula(node){
     if(current.current.readOnly||!node)return;
     const reason=svgEditBlockReason(node);if(reason){setObjectsOpen(true);onError(reason);return;}
@@ -136,7 +188,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     gesture.current=null;setTextEdit(null);setSelected([node.getAttribute('data-tuyan-id')]);
     setFormula({id:node.getAttribute('data-tuyan-id'),source:node.getAttribute(FORMULA_ATTR)||'',size:Number(node.getAttribute(FORMULA_SIZE))||24});setPanel('formula');
   }
-  current.current={svg,readOnly,blocked,selected,marqueeMode,snapEnabled,panMode:usingPan,pan,zoom,mutate,transformNodes,onChange,onError,editFormula};
+  current.current={svg,readOnly,blocked,selected,marqueeMode,snapEnabled,panMode:usingPan,pan,zoom,mutate,transformNodes,onChange,onError,editFormula,brush};
   useEffect(()=>{
     const view=viewport.current;
     const wheel=event=>{event.preventDefault();if(gesture.current)return;const state=current.current;if(event.ctrlKey||event.metaKey){const r=view.getBoundingClientRect();zoomTo(state.zoom*Math.exp(-event.deltaY*.01),{x:event.clientX-r.left-r.width/2,y:event.clientY-r.top-r.height/2});}else setPan(p=>({x:p.x-event.deltaX,y:p.y-event.deltaY}));};
@@ -148,7 +200,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     if(!host.current)return;
     const shadow=host.current.shadowRoot||host.current.attachShadow({mode:'open'});
     if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
-    shadow.replaceChildren();rendered.current=null;gesture.current=null;setHover(null);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);
+    shadow.replaceChildren();rendered.current=null;setBrush(null);gesture.current=null;setHover(null);setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);setAnchorPreview(null);
     if(!svg){parsed.current=null;return;}
     try {
       parsed.current=parseSvg(svg);
@@ -167,12 +219,21 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         if(event.type==='dblclick')return target.closest('tspan,text');
         // A marquee may select children inside a group; dragging one keeps that selection.
         if(event.type==='pointerdown'&&!event.altKey&&!event.shiftKey){const selectedNode=selectedDragTarget(root,target,current.current.selected);if(selectedNode)return selectedNode;}
-        return selectionOwner(root,target,event.altKey);
+        const owner=selectionOwner(root,target,event.altKey);
+        if(event.altKey)return target.closest('text[data-tuyan-node],text[data-tuyan-edge]')||owner;
+        return logicalTarget(root,target.closest('[data-tuyan-node],[data-tuyan-edge]')||owner);
       };
       root.addEventListener('pointermove',event=>{const n=choose(event);previewObject(n?.getAttribute('data-tuyan-id'));});
       root.addEventListener('pointerleave',()=>setHover(null));
       root.addEventListener('pointerdown',event=>{setHover(null);
         const state=current.current;if(state.marqueeMode||state.panMode||event.button===1||event.button===2)return;
+        if(state.brush&&!state.readOnly){
+          event.stopPropagation();
+          const target=event.target.closest('text')||event.target.closest('[data-tuyan-id]');
+          const id=target?.getAttribute('data-tuyan-id');
+          if(id&&state.mutate(doc=>applyAppearance(doc,findSvgNode(doc,id),state.brush),false,[id]))setSelected([id]);
+          setBrush(null);viewport.current.focus({preventScroll:true});return;
+        }
         const node=choose(event),id=node?.getAttribute('data-tuyan-id');
         if(!id){setSelected([]);return;}
         const ids=event.shiftKey?(state.selected.includes(id)?state.selected.filter(x=>x!==id):[...state.selected,id]):state.selected.includes(id)?state.selected:[id];
@@ -187,6 +248,12 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         if(current.current.marqueeMode||current.current.panMode)return;
         const formulaNode=event.target instanceof window.Element?event.target.closest(`[${FORMULA_ATTR}]`):null;
         if(formulaNode&&root.contains(formulaNode)){current.current.editFormula(formulaNode);return;}
+        const path=event.target.closest('path[data-tuyan-id]');
+        if(path&&!current.current.readOnly&&!svgEditBlockReason(path)){
+          const id=path.getAttribute('data-tuyan-id');
+          requestedPath.current=current.current.selected.length===1&&current.current.selected[0]===id?null:id;setSelected([id]);setInspector('nodes');
+          viewport.current.focus({preventScroll:true});return;
+        }
         beginTextEdit(choose(event));
       });
       setMeasure(n=>n+1);
@@ -198,7 +265,8 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     inspectSvgFonts(rendered.current).then(report=>{if(active)setFontReport(report);});
     return()=>{active=false;};
   },[svg,readOnly]);
-  useLayoutEffect(refreshOverlay,[selected,svg,zoom,pan,measure]);
+  useLayoutEffect(()=>{if(rendered.current)svgIndex(rendered.current).worldBounds.clear();},[measure,fontReport]);
+  useLayoutEffect(refreshOverlay,[selected,svg,zoom,pan,measure,fontReport,!!marquee]);
   // Measure after CSS pan/zoom has been applied, including when nothing is selected.
   useLayoutEffect(()=>{const m=rendered.current?.getScreenCTM?.(),r=viewport.current&&overlayOrigin(viewport.current);setGuideMap(m&&r?{m,...r}:null);},[svg,zoom,pan,measure]);
   useEffect(()=>{const observer=new ResizeObserver(()=>setMeasure(n=>n+1));if(viewport.current)observer.observe(viewport.current);return()=>observer.disconnect();},[]);
@@ -207,11 +275,17 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     const recoverTyping=event=>{
       if(!textEdit||readOnly)return;
       const existing=findSvgNode(rendered.current,textEdit.id);
-      if(existing?.textContent===textEdit.value)return;
+      if(!existing||inlineTextValue(existing)===textEdit.value)return;
       // onChange journals synchronously before IndexedDB, including interrupted inline typing.
-      mutate(root=>{findSvgNode(root,textEdit.id).textContent=textEdit.value;});event.preventDefault();event.returnValue='';
+      commitText();
+      if(event.type==='beforeunload'){event.preventDefault();event.returnValue='';}
     };
-    window.addEventListener('beforeunload',recoverTyping);return()=>window.removeEventListener('beforeunload',recoverTyping);
+    window.addEventListener('beforeunload',recoverTyping,true);
+    if(!pendingText)window.addEventListener('pagehide',recoverTyping);
+    return()=>{
+      window.removeEventListener('beforeunload',recoverTyping,true);
+      window.removeEventListener('pagehide',recoverTyping);
+    };
   },[textEdit,svg,readOnly]);
   const live=rendered.current;
   const guides=readSvgGuides(live),guidesVisible=live?.getAttribute('data-tuyan-guides-hidden')!=='true';
@@ -228,29 +302,39 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     const inverse=live.getScreenCTM().inverse();gesture.current={type:'marquee',start:{x:event.clientX,y:event.clientY},inverse,base:event.shiftKey?selected:[],previous:selected};
     const r=overlayOrigin(viewport.current);setMarquee({x:event.clientX-r.left,y:event.clientY-r.top,width:0,height:0});
   }
-  const selectionIssue=live?selected.map(id=>svgEditBlockReason(findSvgNode(live,id))).find(Boolean)||'':'';
+  const selectionIssue=useMemo(()=>live&&!marquee?selected.map(id=>svgEditBlockReason(findSvgNode(live,id))).find(Boolean)||'':'',[live,selected,!!marquee]);
   const node=selected.length===1&&live?findSvgNode(live,selected[0]):null;
-  const textNodes=live?selected.map(id=>findSvgNode(live,id)).filter(n=>n&&['text','tspan'].includes(n.localName)):[];
+  const textNodes=useMemo(()=>live&&!marquee?selected.map(id=>findSvgNode(live,id)).filter(n=>n&&['text','tspan'].includes(n.localName)):[],[live,selected,!!marquee]);
   const textSelection=textNodes.length>0&&textNodes.length===selected.length;
-  const textAttr=name=>{const values=textNodes.map(n=>window.getComputedStyle(n).getPropertyValue(name));return new Set(values).size===1?values[0]:'';};
+  const textAttr=name=>{const values=textNodes.map(n=>presentationValue(n,name,window.getComputedStyle(n)));return new Set(values).size===1?values[0]:'';};
+  const family=textSelection?primaryFont(textAttr('font-family')):'';
+  const bold=textSelection&&['bold','700'].includes(textAttr('font-weight'));
+  const italic=textSelection&&textAttr('font-style')==='italic';
   const type=node?.localName;
   const special=node?.hasAttribute(FORMULA_ATTR)?'formula':node?.hasAttribute(ICON_ATTR)?'icon':'';
   const attr=name=>node?.style?.getPropertyValue(name)||node?.getAttribute(name)||(node&&window.getComputedStyle(node).getPropertyValue(name))||'';
   // Palette swatches paint the stroke of open lines and the fill of everything else.
   const strokeOnly=!special&&(['line','polyline'].includes(type)||(!!node&&attr('fill')==='none'&&!!attr('stroke')&&attr('stroke')!=='none'));
-  const applyAttr=(name,value)=>mutate(root=>(textSelection&&/^(font-|letter-spacing$|word-spacing$|text-anchor$)/.test(name)?selected.map(id=>findSvgNode(root,id)):topSelection(root,selected)).forEach(n=>{
+  const applyAttr=(name,value)=>mutate(root=>{
+    if(name==='font-size'){
+      const texts=selected.flatMap(id=>{const n=findSvgNode(root,id);return n.matches('text,tspan')?[n]:[...n.querySelectorAll('text,tspan')];});
+      setTextSizes(texts,value);return;
+    }
+    (textSelection&&/^(font-|letter-spacing$|word-spacing$|text-anchor$)/.test(name)?selected.map(id=>findSvgNode(root,id)):topSelection(root,selected)).forEach(n=>{
     // Formulas re-render in their colour; icons paint with currentColor.
     if(n.hasAttribute(FORMULA_ATTR)&&['fill','stroke'].includes(name)&&value!=='none'){n.setAttribute('fill',String(value));replaceFormula(n,n.getAttribute(FORMULA_ATTR));}
     else if(n.hasAttribute(ICON_ATTR)&&['fill','stroke'].includes(name)&&value!=='none')setSvgAttribute(n,'color',value);
     else if(n.localName==='g'&&['fill','stroke','stroke-width','font-family','font-size'].includes(name)){
       for(const child of n.querySelectorAll('[data-tuyan-id]'))if(child.localName!=='g')setSvgAttribute(child,name,value);
-    }else setSvgAttribute(n,name,value);
-  }));
-  const points=node?arrowPoints(node):null;
+    }else if(edgeId(n)&&name.startsWith('stroke')&&n.matches('path,polyline,line'))setConnectorPaint(root,n,name,value);
+    else setSvgAttribute(n,name,value);
+    });
+  },false,selected,['fill','stroke','font-size','stroke-width'].includes(name)?mergeId(name):undefined);
+  const route=useMemo(()=>readConnector(node),[node]),points=connectorEnds(route);
   const pathInfo=useMemo(()=>{
     if(type!=='path'||!svg)return {};
-    try{return {model:parseEditablePath(findSvgNode(parseSvg(svg).root,selected[0]).getAttribute('d'))};}catch(error){return {error:error.message};}
-  },[svg,selected[0],type]);
+    try{return {model:parseEditablePath(node.getAttribute('d'))};}catch(error){return {error:error.message};}
+  },[node]);
   const pathModel=pathPreview||pathInfo.model,pathMode=type==='path'&&inspector==='nodes'&&!!pathModel;
   const pathPart=Math.min(pathSelection.subpath,(pathModel?.subpaths.length||1)-1),pathIndex=Math.min(pathSelection.index,(pathModel?.subpaths[pathPart]?.nodes.length||1)-1);
   const pathPoint={...pathSelection,subpath:pathPart,index:pathIndex};
@@ -265,7 +349,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   if(inspectorAvoid&&pathMode&&guideMap&&node){for(const h of pathHandles(pathModel,pathPart,pathIndex)){const p=new DOMPoint(h.point.x,h.point.y).matrixTransform(node.getScreenCTM());inspectorAvoid.left=Math.min(inspectorAvoid.left,p.x-guideMap.left-20);inspectorAvoid.top=Math.min(inspectorAvoid.top,p.y-guideMap.top-20);inspectorAvoid.right=Math.max(inspectorAvoid.right,p.x-guideMap.left+20);inspectorAvoid.bottom=Math.max(inspectorAvoid.bottom,p.y-guideMap.top+20);}}
   if(inspectorAvoid){for(const h of arcHandles){inspectorAvoid.left=Math.min(inspectorAvoid.left,h.screen.x-25);inspectorAvoid.top=Math.min(inspectorAvoid.top,h.screen.y-25);inspectorAvoid.right=Math.max(inspectorAvoid.right,h.screen.x+25);inspectorAvoid.bottom=Math.max(inspectorAvoid.bottom,h.screen.y+25);}}
 
-  useEffect(()=>{setInspector(textSelection?'text':type==='path'?'nodes':points?'arrow':'style');setPathSelection({subpath:0,index:0});setPathPreview(null);},[selected.join('|'),type]);
+  useEffect(()=>{setInspector(type==='path'&&requestedPath.current===selected[0]?'nodes':textSelection?'text':selected.length>1?'arrange':points?'arrow':'style');requestedPath.current=null;setPathSelection({subpath:0,index:0});setPathPreview(null);},[selected.join('|'),type]);
   const geometry=()=>{if(selectionIssue){onError(selectionIssue);return false;}if(blocked){onError('请先确认数据几何修改的影响。');return false;}return true;};
   function snapContext(ids){
     const root=rendered.current,m=root.getScreenCTM(),[x,y,width,height]=parsed.current.box;
@@ -273,11 +357,30 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   }
   function beginScale(event,handle,x,y){
     event.stopPropagation();event.preventDefault();setHover(null);
-    safe(()=>{const inverse=live.getScreenCTM().inverse();gesture.current={type:'scale',ids:selected,handle,uniform:keepRatio,clientStart:{x:event.clientX,y:event.clientY},start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),origin:{x:overlay.box.x+overlay.box.width*x,y:overlay.box.y+overlay.box.height*y},source:svg,box:overlay.box,inverse,...snapContext(selected),transforms:topSelection(live,selected).map(n=>({id:n.getAttribute('data-tuyan-id'),parent:elementMatrix(n.parentElement,live),local:elementMatrix(n,live)}))};viewport.current.setPointerCapture(event.pointerId);});
+    safe(()=>{const inverse=live.getScreenCTM().inverse(),plan=captureTransforms(live,selected,elementMatrix);gesture.current={type:'scale',ids:selected,handle,uniform:keepRatio,clientStart:{x:event.clientX,y:event.clientY},start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),origin:{x:overlay.box.x+overlay.box.width*x,y:overlay.box.y+overlay.box.height*y},source:svg,box:overlay.box,inverse,plan,...snapContext(plan.ids)};viewport.current.setPointerCapture(event.pointerId);});
   }
   function beginEndpoint(event,index){
     event.stopPropagation();event.preventDefault();setHover(null);
-    safe(()=>{const inverse=live.getScreenCTM().inverse(),localToWorld=elementMatrix(node,live),points=arrowPoints(node);gesture.current={type:'endpoint',source:svg,id:selected[0],index,points,inverse,worldToLocal:localToWorld.inverse(),clientStart:{x:event.clientX,y:event.clientY},start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),origin:new DOMPoint(points[index*2],points[index*2+1]).matrixTransform(localToWorld),...snapContext(selected)};viewport.current.setPointerCapture(event.pointerId);});
+    safe(()=>{
+      const screen=live.getScreenCTM(),inverse=screen.inverse();
+      const plan=captureEndpoint(live,node,index,elementMatrix);
+      const context=snapContext(plan.ids);
+      gesture.current={type:'endpoint',source:svg,id:selected[0],index,inverse,plan,
+        clientStart:{x:event.clientX,y:event.clientY},start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),
+        origin:plan.start,scale:{x:Math.hypot(screen.a,screen.b),y:Math.hypot(screen.c,screen.d)},
+        targets:type==='polygon'?[]:anchorTargets(live,n=>bounds(n,live),n=>visibleSvgObject(n,live)),...context};
+      viewport.current.setPointerCapture(event.pointerId);
+    });
+  }
+  function setEndpointCoordinate(i,v){
+    const end=i>1?1:0,values=[...points];values[i]=v;
+    mutate(root=>{
+      const n=findSvgNode(root,selected[0]),plan=captureEndpoint(root,n,end);
+      const point={x:values[end*2],y:values[end*2+1]};
+      // Coordinate fields are in the shaft's own coordinate system.
+      plan.write(applyMatrix(documentMatrix(n,root),point.x,point.y))(root);
+      bindEndpoint(root,n,end);
+    },true);
   }
   function beginPathPoint(event,selection){
     event.stopPropagation();event.preventDefault();if(!geometry()||readOnly)return;
@@ -304,10 +407,13 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   function finishGesture(event){
     const g=gesture.current;
     if(g?.frame){cancelAnimationFrame(g.frame);g.frame=0;applyGesture(g,g.pending);}
-    gesture.current=null;setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);
+    gesture.current=null;setGestureHint('');setMarquee(null);setSnapLines([]);setGuidePreview(null);setPathPreview(null);setAnchorPreview(null);
     if(viewport.current?.hasPointerCapture(event.pointerId))viewport.current.releasePointerCapture(event.pointerId);
     if(g?.type==='marquee'){if(!g.moved)setSelected(g.base);return;}
-    if(g?.write && !current.current.readOnly&&g.source===current.current.svg){safe(()=>{assertSvgEditable(rendered.current,g.type==='guide'?[]:g.ids||(g.id?[g.id]:selected));current.current.onChange(changeSvg(g.source,g.write));});}
+    if(g?.write && !current.current.readOnly&&g.source===current.current.svg){safe(()=>{assertSvgEditable(rendered.current,g.type==='guide'?[]:g.ids||(g.id?[g.id]:selected));try{current.current.onChange(changeSvg(g.source,root=>{
+      g.write(root);
+      if(g.type==='endpoint')bindEndpoint(root,findSvgNode(root,g.id),g.index,g.binding);
+    }),g.type!=='guide');}catch(e){gesture.current=g;cancelGesture();throw e;}});}
     else if(g?.moved)setMeasure(n=>n+1);
   }
   function applyGesture(g,p){
@@ -321,11 +427,19 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     if(state.readOnly||state.blocked)return;
     safe(()=>{
       let write;
-      const transforms=matrix=>{const values=g.transforms.map(({id,parent,local})=>[id,matrixString(parent.inverse().multiply(matrix).multiply(local))]);return root=>values.forEach(([id,value])=>findSvgNode(root,id).setAttribute('transform',value));};
+      const transforms=matrix=>{
+        g.plan??=captureTransforms(rendered.current,g.ids,elementMatrix);
+        return g.plan.write(matrix);
+      };
       if(g.type==='move'){
         const start=new DOMPoint(g.start.x,g.start.y).matrixTransform(g.inverse),end=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse);
         // Calculate against original matrices, not last frame's temporary render.
-        if(!g.transforms){const root=rendered.current,nodes=topSelection(root,g.ids);g.transforms=nodes.map(n=>({id:n.getAttribute('data-tuyan-id'),parent:elementMatrix(n.parentElement,root),local:elementMatrix(n,root)}));g.box=union(nodes.map(n=>bounds(n,root)));Object.assign(g,snapContext(g.ids));}
+        if(!g.plan){
+          const root=rendered.current;
+          g.plan=captureTransforms(root,g.ids,elementMatrix);
+          g.box=union(g.plan.representatives.map(n=>bounds(n,root)));
+          Object.assign(g,snapContext(g.plan.ids));
+        }
         let delta={x:end.x-start.x,y:end.y-start.y};
         if(state.snapEnabled&&!p.altKey){delta=snapTranslation(g.box,delta,g.references,g.guides,g.threshold);setSnapLines(delta.lines);}else setSnapLines([]);
         write=transforms(new DOMMatrix().translate(delta.x,delta.y));
@@ -343,9 +457,14 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         setGestureHint(g.kind==='rotation'?`${changes.rotation.toFixed(1)}°${changes.limited?' · 半径随固定端点修正':''}`:`${g.kind==='rx'?'半径 X':'半径 Y'} ${(g.kind==='rx'?changes.rx:changes.ry).toFixed(2)}${changes.limited?' · 已达固定端点下限':''}`);
       } else if(g.type==='endpoint'){
         const point0=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse);let point={x:g.origin.x+point0.x-g.start.x,y:g.origin.y+point0.y-g.start.y};
-        if(state.snapEnabled&&!p.altKey){point=snapPoint(point,g.references,g.guides,g.threshold);setSnapLines(point.lines);}else setSnapLines([]);
-        const local=new DOMPoint(point.x,point.y).matrixTransform(g.worldToLocal),values=[...g.points];values[g.index*2]=local.x;values[g.index*2+1]=local.y;
-        write=root=>setArrowPoints(findSvgNode(root,g.id),values);
+        const snap=state.snapEnabled&&!p.altKey;
+        const target=snap?nearestAnchor(g.targets,point,g.scale):null;
+        setAnchorPreview(target);
+        g.binding=target?.snap?target:null;
+        if(g.binding){point=target.anchor;setSnapLines([]);}
+        else if(snap){point=snapPoint(point,g.references,g.guides,g.threshold);setSnapLines(point.lines);}
+        else setSnapLines([]);
+        write=g.plan.write(point);
       } else if(g.type==='scale'){
         const point0=new DOMPoint(p.clientX,p.clientY).matrixTransform(g.inverse),point={x:point0.x-g.start.x+g.origin.x,y:point0.y-g.start.y+g.origin.y},uniform=p.shiftKey||g.uniform;
         const r=state.snapEnabled&&!p.altKey?snapResize(g.box,g.handle,point,uniform,g.references,g.guides,g.threshold):resizeFromHandle(g.box,g.handle,point,uniform);setSnapLines(r.lines||[]);
@@ -355,7 +474,9 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         write=transforms(new DOMMatrix().translate(g.centre.x,g.centre.y).rotate(angle).translate(-g.centre.x,-g.centre.y));setGestureHint(`${Math.round(angle)}°`);
       }
       if(!write)return;
-      g.moved=true;g.touched=true;write(rendered.current);g.write=write;refreshOverlay();
+      g.moved=true;g.touched=true;write(rendered.current);
+      if(!g.plan)svgIndex(rendered.current).worldBounds.delete(g.id);
+      g.write=write;refreshOverlay();
     });
   }
   function moveGesture(event){
@@ -366,7 +487,11 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       if(Math.hypot(event.clientX-g.start.x,event.clientY-g.start.y)<3&&!g.moved)return;
       g.moved=true;const r=overlayOrigin(viewport.current);setMarquee(rectangleBetween({x:g.start.x-r.left,y:g.start.y-r.top},{x:event.clientX-r.left,y:event.clientY-r.top}));
       const box=rectangleBetween(new DOMPoint(g.start.x,g.start.y).matrixTransform(g.inverse),new DOMPoint(event.clientX,event.clientY).matrixTransform(g.inverse));
-      safe(()=>setSelected([...new Set([...g.base,...marqueeSelection(rendered.current,box,n=>bounds(n,rendered.current))]) ]));return;
+      safe(()=>{
+        g.candidates??=marqueeCandidates(rendered.current,n=>bounds(n,rendered.current));
+        const ids=[...new Set([...g.base,...selectMarquee(g.candidates,box)])];
+        setSelected(previous=>previous.length===ids.length&&ids.every((id,i)=>id===previous[i])?previous:ids);
+      });return;
     }
     if(g.type==='guide'?state.readOnly:state.readOnly||state.blocked)return;
     if(g.type==='move'){
@@ -380,18 +505,24 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   function align(axis,mode){
     if(!geometry())return;
     safe(()=>{
-      const nodes=topSelection(live,selected),boxes=nodes.map(n=>bounds(n,live)),all=union(boxes);
+      const plan=captureTransforms(live,selected,elementMatrix),nodes=plan.representatives,boxes=nodes.map(n=>bounds(n,live)),all=union(boxes);
       const size=axis==='x'?'width':'height';
       const shifts=boxes.map(b=>all[axis]-b[axis]+(mode==='center'?(all[size]-b[size])/2:mode==='end'?all[size]-b[size]:0));
-      onChange(changeSvg(svg,root=>nodes.forEach((n,i)=>{const parent=elementMatrix(n.parentElement,live),local=elementMatrix(n,live);findSvgNode(root,n.getAttribute('data-tuyan-id')).setAttribute('transform',matrixString(parent.inverse().multiply(new DOMMatrix().translate(axis==='x'?shifts[i]:0,axis==='y'?shifts[i]:0)).multiply(local)));})));
+      const moves=new Map(nodes.map((n,i)=>[n,new DOMMatrix().translate(axis==='x'?shifts[i]:0,axis==='y'?shifts[i]:0)]));
+      onChange(changeSvg(svg,plan.write(moves)));
     });
   }
   function distribute(axis){
     if(!geometry())return;
     safe(()=>{
-      const size=axis==='x'?'width':'height',items=topSelection(live,selected).map(n=>({n,b:bounds(n,live)})).sort((a,b)=>a.b[axis]-b.b[axis]);if(items.length<3)return;
+      const plan=captureTransforms(live,selected,elementMatrix);
+      const size=axis==='x'?'width':'height',items=plan.representatives.map(n=>({n,b:bounds(n,live)})).sort((a,b)=>a.b[axis]-b.b[axis]);if(items.length<3)return;
       const total=items.at(-1).b[axis]+items.at(-1).b[size]-items[0].b[axis],gap=(total-items.reduce((s,i)=>s+i.b[size],0))/(items.length-1);let cursor=items[0].b[axis];
-      onChange(changeSvg(svg,root=>items.forEach(({n,b})=>{const delta=cursor-b[axis];cursor+=b[size]+gap;const parent=elementMatrix(n.parentElement,live);findSvgNode(root,n.getAttribute('data-tuyan-id')).setAttribute('transform',matrixString(parent.inverse().multiply(new DOMMatrix().translate(axis==='x'?delta:0,axis==='y'?delta:0)).multiply(elementMatrix(n,live))));})));
+      const moves=new Map(items.map(({n,b})=>{
+        const delta=cursor-b[axis];cursor+=b[size]+gap;
+        return [n,new DOMMatrix().translate(axis==='x'?delta:0,axis==='y'?delta:0)];
+      }));
+      onChange(changeSvg(svg,plan.write(moves)));
     });
   }
   function addObject(kind){
@@ -414,21 +545,21 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     if(!file||readOnly)return;
     try{
       const image=await readRasterFile(file);let ids;
-      if(current.current.mutate(root=>{ids=insertRasterLayer(root,image);},true,[])){setActiveLayer(ids.layerId);setSelected([ids.imageId]);setObjectsOpen(true);}
+      if(mutate(root=>{ids=insertRasterLayer(root,image);},true,[])){setActiveLayer(ids.layerId);setSelected([ids.imageId]);setObjectsOpen(true);}
     }catch(error){onError(error.message);}
   }
   function submitFormula(source,size){
     if(formula?.id){
-      if(mutate(root=>{const n=findSvgNode(root,formula.id);n.setAttribute(FORMULA_SIZE,String(size));replaceFormula(n,source);},false,[formula.id])){setFormula(null);setPanel('');}
+      if(mutate(root=>{const n=findSvgNode(root,formula.id);replaceFormula(n,source,size);},source!==formula.source,[formula.id])){setFormula(null);setPanel('');}
     }else if(insertObject('ty-formula',root=>insertFormula(root,source,{size}))){setFormula(null);setPanel('');}
   }
   const togglePanel=name=>{setPanel(previous=>previous===name?'':name);if(name==='formula')setFormula(null);};
   function fitCanvas(padding){
     if(!live)return;
-    safe(()=>{const box=fitToContent(contentBounds(live),padding);mutate(root=>setCanvasViewBox(root,box),false,[]);});
+    safe(()=>{const box=fitToContent(contentBounds(live),padding);mutate(root=>setCanvasViewBox(root,box),true,[]);});
   }
   function applyPreset(preset){
-    mutate(root=>{if(preset.widthMm)setPhysicalWidth(root,preset.widthMm);else setCanvasViewBox(root,expandToRatio(readViewBox(root),preset.ratio));},false,[]);
+    mutate(root=>{if(preset.widthMm)setPhysicalWidth(root,preset.widthMm);else setCanvasViewBox(root,expandToRatio(readViewBox(root),preset.ratio));},!preset.widthMm,[]);
   }
   function addPanelLabels(style){
     if(!live)return;
@@ -452,9 +583,14 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   function arrangePanels(layoutId){
     if(!geometry())return;
     safe(()=>{
-      const cells=panelCells(parsed.current.box,layoutId),items=readingOrder(topSelection(live,selected).map(n=>({n,box:bounds(n,live)})));
+      const plan=captureTransforms(live,selected,elementMatrix);
+      const cells=panelCells(parsed.current.box,layoutId),items=readingOrder(plan.representatives.map(n=>({n,box:bounds(n,live)})));
       if(items.length>cells.length)throw new Error(`此布局最多放 ${cells.length} 个对象，请减少所选对象。`);
-      onChange(changeSvg(svg,root=>{assertSvgEditable(root,selected);items.forEach(({n,box},i)=>{const fit=fitIntoCell(box,cells[i]),world=new DOMMatrix().translate(fit.tx,fit.ty).scale(fit.scale);findSvgNode(root,n.getAttribute('data-tuyan-id')).setAttribute('transform',matrixString(elementMatrix(n.parentElement,live).inverse().multiply(world).multiply(elementMatrix(n,live))));});}));
+      const moves=new Map(items.map(({n,box},i)=>{
+        const fit=fitIntoCell(box,cells[i]);
+        return [n,new DOMMatrix().translate(fit.tx,fit.ty).scale(fit.scale)];
+      }));
+      onChange(changeSvg(svg,plan.write(moves)));
     });
   }
   function previewLayerOpacity(id,value){
@@ -467,8 +603,8 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   const layerActions={
     active:activeLayer,paletteId,onPaletteChange:setPaletteId,
     onActivate:setActiveLayer,
-    onCreate:()=>{let id;if(mutate(root=>{id=createSvgLayer(root,{position:'front'});},false,[]))setActiveLayer(id);},
-    onOrganize:()=>mutate(root=>{organizeSvgLayers(root);},false,[]),
+    onCreate:()=>{let id;if(mutate(root=>{id=createSvgLayer(root,{position:'front'});},true,[]))setActiveLayer(id);},
+    onOrganize:()=>mutate(root=>{assertSvgResourceEditable(root);organizeSvgLayers(root);},true,[]),
     onRename:(id,name)=>mutate(root=>renameSvgLayer(root,id,name),false,[]),
     onRole:(id,role)=>mutate(root=>setSvgLayerRole(root,id,role),false,[]),
     onDelete:id=>{if(mutate(root=>deleteSvgLayer(root,id),true,[])){setActiveLayer(null);setSelected([]);setTextEdit(null);}},
@@ -480,9 +616,20 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     onPalette:(id,colors)=>mutate(root=>applyPaletteToLayer(root,id,colors),false,[id]),
     onTypography:(id,typography)=>mutate(root=>setSvgLayerTypography(root,id,typography),false,[id]),
     onMoveObjects:(ids,layerId)=>mutate(root=>moveObjectsToLayer(root,ids,layerId),true,ids),
-    onDecompose:onDecomposeRasterLayer,
+    onDecompose:onDecomposeRasterLayer&&((id)=>safe(()=>{transaction.check({ids:[id]});onDecomposeRasterLayer(id);})),
   };
-  const layerTargets=live?listSvgLayers(live).filter(layer=>layer.kind!=='raster'&&!layer.locked&&!layer.hidden):[];
+  const layerTargets=useMemo(()=>live?listSvgLayers(live).filter(layer=>layer.kind!=='raster'&&!layer.locked&&!layer.hidden):[],[live]);
+  function pasteObjects(source){
+    let ids;
+    if(mutate(root=>{ids=pasteSelection(root,source);},true,[])){
+      setSelected(ids);setPanMode(false);setMarqueeMode(false);
+      viewport.current.focus({preventScroll:true});
+    }
+  }
+  function matchAppearance(key){
+    const matches=safe(()=>similarObjects(live,node,key));
+    if(matches?.length){setSelected(matches);setInspector('style');viewport.current.focus({preventScroll:true});}
+  }
   function duplicateObjects(){
     let ids=[];
     if(mutate(root=>{ids=duplicateSvgObjects(root,selected);},true))setSelected(ids);
@@ -490,28 +637,45 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
   function deleteObjects(){
     if(mutate(root=>deleteSvgObjects(root,selected),true)){setSelected([]);setTextEdit(null);}
   }
-  const gradients=live?[...live.querySelectorAll('linearGradient,radialGradient')]:[];
+  const gradients=live?svgIndex(live).gradients:[];
   const fillId=attr('fill').match(/url\(["']?#([^)'" ]+)/)?.[1];
   const gradient=gradients.find(g=>g.id===fillId);
+  const physical=live&&physicalSize(live);
   return <div className={`svg-editor${inspectorLayout==='side'?' has-side-inspector':''}`} onKeyDown={event=>{
     if(event.target.matches('input,textarea,select')||event.target.isContentEditable)return;
     if(event.code==='Space'&&event.target===viewport.current){event.preventDefault();setSpacePan(true);return;}
     if(readOnly)return;
+    if(event.key==='Escape'&&brush){event.preventDefault();setBrush(null);return;}
+    if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='c'&&selected.length){
+      event.preventDefault();safe(()=>copyObjects(parsed.current.root,selected,clipboardScope));return;
+    }
+    if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='v'){
+      const source=copiedObjects(clipboardScope);
+      if(source){event.preventDefault();pasteObjects(source);}return;
+    }
     if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?onRedo():onUndo();}
     if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='d'&&selected.length){event.preventDefault();duplicateObjects();}
     if(['Delete','Backspace'].includes(event.key)&&selected.length){event.preventDefault();if(pathMode)updatePath('delete');else deleteObjects();}
-    if(event.key==='Escape'){const previous=gesture.current?.type==='marquee'?gesture.current.previous:[];cancelGesture();setSelected(previous);setTextEdit(null);setHover(null);}
-    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)&&selected.length){event.preventDefault();const step=event.shiftKey?10:1,dx=event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,dy=event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0;if(pathMode){if(!geometry())return;safe(()=>{const selection=pathSelection.control&&pathInfo.model.subpaths[pathPart].segments[pathSelection.segment]?.[pathSelection.control]?pathPoint:{subpath:pathPart,index:pathIndex},p=selection.control?pathInfo.model.subpaths[pathPart].segments[selection.segment][selection.control]:pathInfo.model.subpaths[pathPart].nodes[pathIndex],m=elementMatrix(node,live),world=new DOMPoint(p.x,p.y).matrixTransform(m),local=new DOMPoint(world.x+dx,world.y+dy).matrixTransform(m.inverse()),next=movePathPoint(pathInfo.model,selection,local);mutate(root=>findSvgNode(root,selected[0]).setAttribute('d',serializeEditablePath(next)),true);});}else transform(new DOMMatrix().translate(dx,dy));}
+    if(event.key==='Enter'&&type==='path'&&!event.target.closest('button')&&!selectionIssue){
+      event.preventDefault();setInspector('nodes');return;
+    }
+    if(event.key==='Escape'&&(selected.length||gesture.current)){
+      event.preventDefault();event.stopPropagation();
+      if(type==='path'&&inspector==='nodes'){cancelGesture();setInspector(points?'arrow':'style');return;}
+      const previous=gesture.current?.type==='marquee'?gesture.current.previous:[];cancelGesture();setSelected(previous);setTextEdit(null);setHover(null);}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)&&selected.length){event.preventDefault();const step=event.shiftKey?10:1,dx=event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,dy=event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0;if(pathMode){if(!geometry())return;safe(()=>{const selection=pathSelection.control&&pathInfo.model.subpaths[pathPart].segments[pathSelection.segment]?.[pathSelection.control]?pathPoint:{subpath:pathPart,index:pathIndex},p=selection.control?pathInfo.model.subpaths[pathPart].segments[selection.segment][selection.control]:pathInfo.model.subpaths[pathPart].nodes[pathIndex],m=elementMatrix(node,live),world=new DOMPoint(p.x,p.y).matrixTransform(m),local=new DOMPoint(world.x+dx,world.y+dy).matrixTransform(m.inverse()),next=movePathPoint(pathInfo.model,selection,local);mutate(root=>findSvgNode(root,selected[0]).setAttribute('d',serializeEditablePath(next)),true,selected,mergeId('point-'+JSON.stringify(selection)));});}else transform(new DOMMatrix().translate(dx,dy),mergeId('nudge'));}
   }}>
     {guidesOpen&&<div className="svg-guides-panel" role="region" aria-label="辅助线设置">
       <div className="svg-tool-row"><strong>辅助线</strong><button type="button" disabled={readOnly||!live||guides.length>=100} onClick={()=>addGuide('x')}>＋ 垂直</button><button type="button" disabled={readOnly||!live||guides.length>=100} onClick={()=>addGuide('y')}>＋ 水平</button><button type="button" disabled={readOnly||!guides.length} aria-pressed={guidesVisible} onClick={()=>mutate(root=>{if(guidesVisible)root.setAttribute('data-tuyan-guides-hidden','true');else root.removeAttribute('data-tuyan-guides-hidden');},false,[])}>{guidesVisible?'隐藏辅助线':'显示辅助线'}</button><button type="button" disabled={readOnly||!guides.length} onClick={()=>mutate(root=>writeSvgGuides(root,[]),false,[])}>清空辅助线</button><button type="button" aria-label="收起辅助线设置" onClick={()=>setGuidesOpen(false)}>收起</button></div>
       {guides.length>0&&<div className="svg-guide-list">{guides.map((g,i)=><div key={g.id}><Field label={`${g.axis==='x'?'垂直':'水平'}辅助线 ${i+1}`} type="number" value={g.position} disabled={readOnly} onApply={position=>updateGuide(g.id,position)}/><button type="button" disabled={readOnly} aria-label={`删除辅助线 ${i+1}`} onClick={()=>mutate(root=>writeSvgGuides(root,readSvgGuides(root).filter(item=>item.id!==g.id)),false,[])}>×</button></div>)}</div>}
-      <span className="svg-small">拖动线上的坐标标签可调整位置。随草稿保存，不画入导出图；隐藏后不参与吸附。</span>
+      <InfoTip label="辅助线说明">拖动线上的坐标标签可调整位置。随草稿保存，不画入导出图；隐藏后不参与吸附。</InfoTip>
     </div>}
     {panel==='formula'&&<SvgFormulaDialog key={formula?.id||'new'} initial={formula?.source||''} initialSize={formula?.size||Math.max(14,Math.round(Math.min(parsed.current?.box[2]||600,parsed.current?.box[3]||400)*.05))} editing={!!formula?.id} disabled={readOnly} onSubmit={submitFormula} onClose={()=>{setPanel('');setFormula(null);}}/>}
     {panel==='icons'&&<SvgIconLibrary disabled={readOnly} onInsert={item=>insertObject('ty-icon',root=>insertScientificIcon(root,item))} onClose={()=>setPanel('')}/>}
-    {panel==='source'&&svg&&<SvgSourceDrawer svg={svg} readOnly={readOnly} onClose={()=>setPanel('')} onApply={next=>{if(readOnly)return false;if(blocked){onError('请先确认数据几何修改的影响。');return false;}if(next!==svg){setSelected([]);setTextEdit(null);onChange(next);}return true;}}/>}
-    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel journalSelection={journalSelection} preferredWidth={preferredWidth} box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),false,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
+    {panel==='source'&&svg&&<SvgSourceDrawer generatedSource={generatedSource} svg={svg} readOnly={readOnly} revision={transaction.revision} onClose={()=>setPanel('')} onApply={(next,base)=>{
+      transaction.commit(next,{base,external:true});setSelected([]);setTextEdit(null);
+    }}/>}
+    {panel==='canvas'&&parsed.current&&<SvgCanvasPanel onComposePanels={onComposePanels} journalSelection={journalSelection} preferredWidth={preferredWidth??defaultWidthMm} box={parsed.current.box} physical={live?physicalSize(live):null} readOnly={readOnly} selectedCount={selected.length} onViewBox={box=>mutate(root=>setCanvasViewBox(root,box),true,[])} onPreset={applyPreset} onClearPhysical={()=>mutate(root=>clearPhysicalSize(root),false,[])} onFit={fitCanvas} onPanelLabels={addPanelLabels} onArrange={arrangePanels} onClose={()=>setPanel('')}/>}
     <div className={`svg-editing-area${objectsOpen?' with-objects':''}`}>
       <div className="svg-tool-rail" role="toolbar" aria-label="画布常用工具">
         <ToolButton icon={MousePointer2} label="选择对象" aria-pressed={!panMode&&!marqueeMode} onClick={()=>{setPanMode(false);setMarqueeMode(false);}}>选择</ToolButton>
@@ -530,7 +694,7 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       </div>
 
     {objectsOpen&&<SvgObjectTree root={live} selected={selected} readOnly={readOnly} onLock={(id,locked)=>mutate(root=>setSvgLocked(root,id,locked),false,[])} onHide={(id,hidden)=>mutate(root=>setSvgHidden(root,id,hidden),true,[])} onSort={(id,target,position)=>mutate(root=>sortSvgObject(root,id,target,position),true,[id])} onHover={previewObject} layers={layerActions} onClose={()=>setObjectsOpen(false)} onSelect={(id,multi)=>{setSelected(previous=>multi?(previous.includes(id)?previous.filter(value=>value!==id):[...previous,id]):[id]);setPanMode(false);setMarqueeMode(false);}}/>}
-    <div ref={viewport} className={`svg-viewport${usingPan?' is-panning':marqueeMode?' is-marquee':''}`} onPointerDownCapture={beginMarquee} tabIndex={0} aria-label="SVG 直接编辑画布" onPointerDown={event=>{
+    <div ref={viewport} className={`svg-viewport${brush?' is-brushing':''}${usingPan?' is-panning':marqueeMode?' is-marquee':''}`} onPointerDownCapture={beginMarquee} tabIndex={0} aria-label="SVG 直接编辑画布" onPointerDown={event=>{
       event.currentTarget.focus({preventScroll:true});if(usingPan||event.button===1){event.preventDefault();gesture.current={type:'pan',pan,start:{x:event.clientX,y:event.clientY}};event.currentTarget.setPointerCapture(event.pointerId);}
       else if(event.target===event.currentTarget)setSelected([]);
     }} onPointerMove={moveGesture} onPointerUp={finishGesture} onPointerCancel={cancelGesture} onLostPointerCapture={event=>{if(event.target===event.currentTarget&&gesture.current)cancelGesture();}} onContextMenu={e=>e.preventDefault()}>
@@ -539,34 +703,70 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
       {displayGuides.map((g,i)=><div key={g.id} className={`svg-guide-line axis-${g.axis}`} style={guideStyle(g)}><button type="button" style={g.axis==='x'&&overlay&&overlay.top+overlay.height/2>(viewport.current?.clientHeight||0)/2?{top:'auto',bottom:4}:undefined} aria-label={`拖动${g.axis==='x'?'垂直':'水平'}辅助线 ${i+1}`} disabled={readOnly||usingPan} title="拖动调整辅助线位置" onPointerDown={event=>{event.preventDefault();event.stopPropagation();setHover(null);const inverse=live.getScreenCTM().inverse();gesture.current={type:'guide',source:svg,guide:g,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};viewport.current.setPointerCapture(event.pointerId);}}>{g.axis==='x'?'X':'Y'} {Math.round(g.position*10)/10}</button></div>)}
       {snapLines.map(g=><div key={g.axis} className={`svg-snap-line axis-${g.axis}`} style={guideStyle(g)}/>)}
       {marquee&&<div className="svg-marquee" style={{left:marquee.x,top:marquee.y,width:marquee.width,height:marquee.height}}/>}
+      {!blocked&&!selectionIssue&&!marquee&&!pathMode&&guideMap&&(anchorPreview?.anchors||overlay?.anchors)?.map(anchor=>{
+        const p=new DOMPoint(anchor.x,anchor.y).matrixTransform(guideMap.m);
+        return <span key={anchor.side} aria-hidden="true" className={`svg-connector-anchor${anchorPreview?.snap&&anchorPreview.anchor===anchor?' is-snapped':''}`}
+          style={{left:p.x-guideMap.left,top:p.y-guideMap.top}}/>;
+      })}
       {overlay&&!marquee&&<div className={`svg-selection${selectionIssue?' is-protected':''}`} style={{left:overlay.left,top:overlay.top,width:Math.max(1,overlay.width),height:Math.max(1,overlay.height)}}>
         <span className="svg-selection-label">{gestureHint||`${selected.length>1?selected.length+' 个对象':objectNames[type]||type}${selectionIssue?' · 已保护':''}`}</span>
         {!blocked&&!selectionIssue&&!pathMode&&!usingPan&&!marqueeMode&&<>
           {!points&&overlay.box.width>0&&overlay.box.height>0&&resizeHandles.map(([handle,x,y,label])=><button type="button" key={handle} className={`svg-scale-handle handle-${handle}`} style={{left:`${x*100}%`,top:`${y*100}%`,transform:`translate(${x===0?'-100%':x===1?'0':'-50%'},${y===0?'-100%':y===1?'0':'-50%'})`}} aria-label={`缩放：${label}`} title="拖动缩放并吸附 · Shift 保持比例 · Alt 临时关闭吸附" onPointerDown={event=>beginScale(event,handle,x,y)}/>)}
-          <button type="button" className="svg-rotate-handle" aria-label="拖动旋转选中对象" title="拖动旋转 · Shift 按 15° 吸附" onPointerDown={event=>{event.stopPropagation();setHover(null);const inverse=live.getScreenCTM().inverse();gesture.current={type:'rotate',source:svg,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),centre:{x:overlay.box.x+overlay.box.width/2,y:overlay.box.y+overlay.box.height/2},transforms:topSelection(live,selected).map(n=>({id:n.getAttribute('data-tuyan-id'),parent:elementMatrix(n.parentElement,live),local:elementMatrix(n,live)}))};viewport.current.setPointerCapture(event.pointerId);}}><RotateCw size={14}/></button>
+          <button type="button" className="svg-rotate-handle" aria-label="拖动旋转选中对象" title="拖动旋转 · Shift 按 15° 吸附" onPointerDown={event=>{event.stopPropagation();setHover(null);const inverse=live.getScreenCTM().inverse();gesture.current={type:'rotate',source:svg,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),centre:{x:overlay.box.x+overlay.box.width/2,y:overlay.box.y+overlay.box.height/2},ids:selected};viewport.current.setPointerCapture(event.pointerId);}}><RotateCw size={14}/></button>
         </>}
       </div>}
       {hover&&<div className="svg-hover-outline" style={{left:hover.left,top:hover.top,width:Math.max(1,hover.width),height:Math.max(1,hover.height)}}><span>{hover.label}</span></div>}
       {!blocked&&!selectionIssue&&!pathMode&&!usingPan&&!marqueeMode&&overlay?.endpoints.map((p,index)=><button type="button" key={index} className={`svg-endpoint endpoint-${index}`} style={{left:p.x,top:p.y}} aria-label={`箭头${index?'终':'起'}点`} title={`拖动${index?'终':'起'}点并吸附 · Alt 临时关闭吸附`} onPointerDown={event=>beginEndpoint(event,index)}><span>{index?'终':'起'}</span></button>)}
       {pathMode&&!blocked&&!selectionIssue&&!usingPan&&!marqueeMode&&guideMap&&<SvgPathNodes model={pathModel} selection={pathPoint} matrix={node?.getScreenCTM()} origin={guideMap} onPointDown={beginPathPoint} arcHandles={arcHandles} onArcDown={beginArcParameter}/>}
-      {textEdit&&!readOnly&&<div className="svg-inline-text" style={{left:Math.max(4,Math.min(overlay?.left||20,(viewport.current?.clientWidth||400)-240)),top:Math.max(8,(overlay?.top||40)-8)}}><textarea autoFocus aria-label="直接修改文字" value={textEdit.value} onBlur={event=>{if(event.relatedTarget?.hasAttribute('data-svg-cancel'))return;mutate(root=>{findSvgNode(root,textEdit.id).textContent=textEdit.value;});setTextEdit(null);}} onChange={e=>setTextEdit({...textEdit,value:e.target.value})} onKeyDown={e=>{if(e.key==='Escape')setTextEdit(null);if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){mutate(root=>{findSvgNode(root,textEdit.id).textContent=textEdit.value;});setTextEdit(null);}}}/><button type="button" onClick={()=>{mutate(root=>{findSvgNode(root,textEdit.id).textContent=textEdit.value;});setTextEdit(null);}}>确定文字</button><button type="button" data-svg-cancel onClick={()=>setTextEdit(null)}>取消</button></div>}
+      {textEdit&&!readOnly&&<SvgInlineEditor value={textEdit.value} onChange={value=>setTextEdit({...textEdit,value})} onCommit={commitText} onCancel={()=>setTextEdit(null)}
+        style={{left:Math.max(4,Math.min(overlay?.left||20,(viewport.current?.clientWidth||400)-240)),top:Math.max(8,(overlay?.top||40)-8)}}/>}
     </div>
     <div className="svg-inspector-slot">
-    {inspectorLayout==='side'&&(!selected.length||readOnly||selectionIssue)&&<div className="svg-inspector-empty"><Palette size={22} aria-hidden="true"/><strong>对象属性</strong><span>{readOnly?'执行期间暂不可编辑':selectionIssue||'选择画布中的对象，调整外观、位置与尺寸。'}</span></div>}
+    {inspectorLayout==='side'&&(!selected.length||readOnly||selectionIssue)&&<div className="svg-inspector-empty">
+      <strong>{selected.length?'对象属性':'画布'}</strong>
+      {readOnly||selectionIssue?<span>{readOnly?'执行期间暂不可编辑':selectionIssue}</span>:<>
+        <span>{physical?[physical.widthMm,physical.heightMm].join(' × ')+' mm':parsed.current?.box.slice(2).join(' × ')+' px'}</span>
+        <button type="button" onClick={()=>togglePanel('canvas')}>调整尺寸与拼版</button>
+        <button type="button" onClick={()=>setObjectsOpen(true)}>查看图层</button>
+      </>}
+    </div>}
     {selected.length>0&&!readOnly&&!selectionIssue&&!marquee&&<SvgInspector layout={inspectorLayout} viewport={viewport} avoid={inspectorAvoid} selectionKey={`${selected.join('|')}:${inspector}`} interacting={!!gesture.current?.moved||!!textEdit}>
-      <div className="svg-inspector-heading"><strong>{selected.length>1?`${selected.length} 个对象`:objectNames[type]||type}</strong>{special==='formula'&&<ToolButton icon={Sigma} label="编辑公式" onClick={()=>editFormula(node)}/>}{onAiPatchSelection&&<ToolButton icon={Sparkles} label="AI 修改所选" onClick={()=>onAiPatchSelection([...selected])}/>}<ToolButton icon={Copy} label="复制" disabled={readOnly||!!selectionIssue} onClick={duplicateObjects} title="复制选中对象（Ctrl / ⌘ D）"/><ToolButton icon={Trash2} label="删除" disabled={readOnly||!!selectionIssue} onClick={deleteObjects} title="删除选中对象（Delete / Backspace）"/></div>
-      <div className="svg-property-tabs" role="group" aria-label="对象属性分组">{[['style',Palette,'外观'],...(textSelection?[['text',Type,'文字']]:[]),['transform',Move,'位置与尺寸'],...(type==='path'?[['nodes',Spline,'节点']]:[]),...(points?[['arrow',ArrowUpRight,'箭头与端点']]:[]),['arrange',AlignHorizontalJustifyCenter,'排列与分组'],...(gradient?[['gradient',Palette,'渐变色标']]:[])].map(([key,Icon,label])=><ToolButton key={key} icon={Icon} label={label} title={`${label} · 再次点击收起`} aria-pressed={inspector===key} onClick={()=>setInspector(inspector===key?'':key)}>{label}</ToolButton>)}</div>
-      <div className="svg-property-section" hidden={inspector!=='style'}>{special?<SvgColorField label={special==='formula'?'公式颜色':'图标颜色'} value={special==='formula'?node.getAttribute('fill')||'':node.getAttribute('color')||''} onApply={v=>v!=='none'&&applyAttr('fill',v)}/>:<><SvgColorField label="填充" value={attr('fill')} onApply={v=>applyAttr('fill',v||'none')}/><SvgColorField label="描边" value={attr('stroke')} onApply={v=>applyAttr('stroke',v||'none')}/></>}<SvgPaletteSwatches paletteId={paletteId} onPalette={setPaletteId} onPick={color=>applyAttr(strokeOnly?'stroke':'fill',color)}/><Field label="线宽" type="number" min="0" max="100" value={attr('stroke-width')||1} onApply={v=>Number.isFinite(v)&&v>=0&&applyAttr('stroke-width',v)}/><Field label="透明度" type="number" min="0" max="1" step="0.1" value={attr('opacity')||1} onApply={v=>v>=0&&v<=1&&applyAttr('opacity',v)}/></div>
-      {textSelection&&<div className="svg-property-section" hidden={inspector!=='text'}><Field label="字体" value={textAttr('font-family')} placeholder="混合字体" onApply={v=>v.trim()&&mutate(root=>selected.forEach(id=>setSvgAttribute(findSvgNode(root,id),'font-family',v)))}/><Field label="字号" type="number" min="1" max="500" value={parseFloat(textAttr('font-size'))||''} onApply={v=>v>0&&v<=500&&applyAttr('font-size',v)}/><ControlField label={<>文字对齐</>}><MenuSelect aria-label="文字对齐" value={textAttr('text-anchor')} onChange={e=>applyAttr('text-anchor',e.target.value)}><option value="" disabled>混合</option><option value="start">左</option><option value="middle">中</option><option value="end">右</option></MenuSelect></ControlField>{node&&<button type="button" disabled={node.children.length>0} onClick={()=>setTextEdit({id:selected[0],value:node.textContent})}>改字</button>}<details><summary>字重与间距</summary><div className="svg-tool-row"><Field label="字重" value={textAttr('font-weight')} placeholder="如 400 / 700" onApply={v=>/^(normal|bold|[1-9]\d{0,2}|1000)$/.test(v)&&applyAttr('font-weight',v)}/><ControlField label={<>字形</>}><MenuSelect aria-label="字形" value={textAttr('font-style')} onChange={e=>applyAttr('font-style',e.target.value)}><option value="" disabled>混合</option><option value="normal">正体</option><option value="italic">斜体</option><option value="oblique">倾斜</option></MenuSelect></ControlField>{[['letter-spacing','字距'],['word-spacing','词距']].map(([name,label])=><Field key={name} label={label} value={textAttr(name)} placeholder="如 0.5px / normal" onApply={v=>{if(/^(normal|[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|pt)?)$/.test(v))applyAttr(name,v==='normal'||/[a-z]$/.test(v)?v:`${v}px`);else onError('间距请填写 normal 或 px、em、pt 数值。');}}/>)}</div><p className="svg-small">间距会影响文字占用宽度；已有 tspan 的位置与上下标保持不变。</p></details><ToolButton icon={Type} label="选择全部文字" onClick={()=>setSelected([...live.querySelectorAll('text,tspan')].filter(n=>n.hasAttribute('data-tuyan-id')&&!svgEditBlockReason(n)).map(n=>n.getAttribute('data-tuyan-id')))}>选择全部文字</ToolButton></div>}
-      <div className="svg-property-section" hidden={inspector!=='transform'}>{overlay&&<>{[['x','位置 X'],['y','位置 Y'],['width','宽度'],['height','高度']].map(([key,label])=><Field key={key} label={label} type="number" value={Number(overlay.box[key].toFixed(2))} disabled={blocked||((key==='width'||key==='height')&&overlay.box[key]<=0)} onApply={value=>{if(!Number.isFinite(value))return;const b=overlay.box;if(key==='x'||key==='y')transform(new DOMMatrix().translate(key==='x'?value-b.x:0,key==='y'?value-b.y:0));else if(value>0){const scale=value/b[key];transform(new DOMMatrix().translate(b.x,b.y).scale(key==='width'||keepRatio?scale:1,key==='height'||keepRatio?scale:1).translate(-b.x,-b.y));}}}/>)}<label className="svg-ratio-toggle"><input type="checkbox" checked={keepRatio} onChange={e=>setKeepRatio(e.target.checked)}/>等比缩放</label></>}<Field label="旋转增量°" type="number" value="0" onApply={v=>{if(Number.isFinite(v)&&overlay){const b=overlay.box;transform(new DOMMatrix().translate(b.x+b.width/2,b.y+b.height/2).rotate(v).translate(-b.x-b.width/2,-b.y-b.height/2));}}}/><span className="svg-small">位置与尺寸为画布坐标中的外接框。等比缩放优先保留比例，冲突的目标不会同时吸附。</span></div>
-      {points&&<div className="svg-property-section" hidden={inspector!=='arrow'}><div className="svg-tool-row">{['起点 X','起点 Y','终点 X','终点 Y'].map((label,i)=><Field key={label} label={label} type="number" value={Number(points[i].toFixed(2))} onApply={v=>mutate(root=>{const n=findSvgNode(root,selected[0]),p=arrowPoints(n);p[i]=v;setArrowPoints(n,p);},true)}/>)}<ControlField label={<>箭头方向</>}><MenuSelect aria-label="箭头方向" defaultValue="" onChange={e=>mutate(root=>setArrowDirection(root,findSvgNode(root,selected[0]),e.target.value),true)}><option value="" disabled>保留原样</option><option value="end">正向</option><option value="start">反向</option><option value="both">双向</option><option value="none">无箭头</option></MenuSelect></ControlField><ControlField label={<>线条样式</>}><MenuSelect aria-label="线条样式" value={attr('stroke-dasharray')==='none'||!attr('stroke-dasharray')?'none':'dash'} onChange={e=>applyAttr('stroke-dasharray',e.target.value==='dash'?'8 5':'none')}><option value="none">实线</option><option value="dash">虚线</option></MenuSelect></ControlField></div></div>}
-      {type==='path'&&<div className="svg-property-section" hidden={inspector!=='nodes'}>{pathInfo.error?<span className="svg-small" role="status">{pathInfo.error}</span>:pathModel&&<><ControlField label={<>选中节点</>}><MenuSelect aria-label="选中路径节点" value={`${pathPart}:${pathIndex}`} onChange={e=>{const [subpath,index]=e.target.value.split(':').map(Number);setPathSelection({subpath,index});}}>{pathModel.subpaths.flatMap((part,s)=>part.nodes.map((p,n)=><option key={`${s}:${n}`} value={`${s}:${n}`}>路径 {s+1} · 节点 {n+1}</option>))}</MenuSelect></ControlField><button type="button" disabled={blocked||!pathModel.subpaths[pathPart].segments[pathIndex]} title="在选中节点后的线段中点新增，保持原曲线形状" onClick={()=>updatePath('add')}>＋ 节点</button><button type="button" disabled={blocked||!!pathNodeDeleteReason(pathModel,pathPart,pathIndex)} title={pathNodeDeleteReason(pathModel,pathPart,pathIndex)||'重新连接相邻线段，会改变曲线形状'} onClick={()=>updatePath('delete')}>删除节点</button><span className="svg-small">拖动方形端点或圆形控制柄。新增保持曲线形状；删除会改变曲线。{attr('marker-mid')&&attr('marker-mid')!=='none'?' 中间箭头标记会随节点数变化。':''}</span>
+      <div className="svg-inspector-heading"><strong>{selected.length>1?`${selected.length} 个对象`:objectNames[type]||type}</strong>{special==='formula'&&<ToolButton icon={Sigma} label="编辑公式" onClick={()=>editFormula(node)}/>}{onAiPatchSelection&&<ToolButton icon={Sparkles} label="AI 修改所选" onClick={()=>safe(()=>{transaction.check({ids:selected});onAiPatchSelection([...selected],{root:rendered.current,bounds});})}/>}<ToolButton icon={Copy} label="复制" disabled={readOnly||!!selectionIssue} onClick={duplicateObjects} title="复制选中对象（Ctrl / ⌘ D）"/><ToolButton icon={Trash2} label="删除" disabled={readOnly||!!selectionIssue} onClick={deleteObjects} title="删除选中对象（Delete / Backspace）"/></div>
+      {node&&node.matches('text,tspan,rect,circle,ellipse,polygon,line,polyline,path,use')&&<div className="svg-quick-format">
+        <ToolButton icon={Paintbrush} label="格式刷" title="吸取格式后点选目标 · Esc 取消" aria-pressed={!!brush} onClick={()=>safe(()=>{
+          setBrush(brush?null:sampleAppearance(node));setMarqueeMode(false);setPanMode(false);viewport.current.focus({preventScroll:true});
+        })}>格式刷</ToolButton>
+        <MenuSelect aria-label="选择同类" value="" onChange={e=>matchAppearance(e.target.value)}>
+          <option disabled value="">选择同类</option>
+          <option value="fill" disabled={strokeOnly||attr('fill')==='none'}>相同填充色</option>
+          <option value="stroke" disabled={attr('stroke')==='none'}>相同描边色</option>
+          {textSelection&&<option value="font-size">相同字号</option>}
+        </MenuSelect>
+      </div>}
+      <div className="svg-property-tabs" role="group" aria-label="对象属性分组">{[['style',Palette,'外观'],...(textSelection?[['text',Type,'文字']]:[]),['transform',Move,'位置与尺寸'],...(type==='path'?[['nodes',Spline,'节点']]:[]),...(points?[['arrow',ArrowUpRight,'箭头与端点']]:[]),...(selected.length>1||type==='g'?[['arrange',AlignHorizontalJustifyCenter,'排列与分组']]:[]),...(gradient?[['gradient',Palette,'渐变色标']]:[])].map(([key,Icon,label])=><ToolButton key={key} icon={Icon} label={label} title={`${label} · 再次点击收起`} aria-pressed={inspector===key} onClick={()=>setInspector(inspector===key?'':key)}>{label}</ToolButton>)}</div>
+      <div className="svg-property-section" hidden={inspector!=='style'}>{special?<SvgColorField label={special==='formula'?'公式颜色':'图标颜色'} value={special==='formula'?node.getAttribute('fill')||'':node.getAttribute('color')||''} onApply={v=>v!=='none'&&applyAttr('fill',v)}/>:<><SvgColorField label="填充" value={attr('fill')} onApply={v=>applyAttr('fill',v||'none')}/><SvgColorField label="描边" value={attr('stroke')} onApply={v=>applyAttr('stroke',v||'none')}/></>}<SvgPaletteSwatches paletteId={paletteId} onPalette={setPaletteId} onPick={color=>applyAttr(strokeOnly?'stroke':'fill',color)}/><Field label="线宽" type="number" min="0" step="0.1" max="100" printProperty="stroke-width" scale={printScale(live,node,defaultWidthMm,'stroke-width')} value={parseFloat(attr('stroke-width')||'1')} onApply={v=>Number.isFinite(v)&&v>=0&&applyAttr('stroke-width',v)}/><Field label="透明度" type="number" min="0" max="1" step="0.1" value={attr('opacity')||1} onApply={v=>v>=0&&v<=1&&applyAttr('opacity',v)}/></div>
+      {textSelection&&<div className="svg-property-section" hidden={inspector!=='text'}>
+        <div className="svg-segments" role="group" aria-label="文字样式">
+          <ToolButton icon={Bold} label="粗体" aria-pressed={bold} onClick={()=>applyAttr('font-weight',bold?'400':'700')}/>
+          <ToolButton icon={Italic} label="斜体" aria-pressed={italic} onClick={()=>applyAttr('font-style',italic?'normal':'italic')}/>
+        </div>
+        <ControlField label="常用字体"><MenuSelect aria-label="常用字体" value={typefaces.includes(family)?family:''} onChange={e=>applyAttr('font-family',e.target.value)}>
+          <option value="" disabled>自定义</option>
+          {typefaces.map(name=><option key={name} value={name}>{name}</option>)}
+        </MenuSelect></ControlField>
+        <Field label="字体" value={textAttr('font-family')} placeholder="混合字体" onApply={v=>v.trim()&&mutate(root=>selected.forEach(id=>setSvgAttribute(findSvgNode(root,id),'font-family',v)))}/><Field label="字号" type="number" printProperty="font-size" scale={printScale(live,node,defaultWidthMm,'font-size')} min="1" max="500" value={parseFloat(textAttr('font-size'))||''} onApply={v=>v>0&&v<=500&&applyAttr('font-size',v)}/><ControlField label={<>文字对齐</>}><MenuSelect aria-label="文字对齐" value={textAttr('text-anchor')} onChange={e=>applyAttr('text-anchor',e.target.value)}><option value="" disabled>混合</option><option value="start">左</option><option value="middle">中</option><option value="end">右</option></MenuSelect></ControlField>{node&&<button type="button" disabled={!inlineOwner(node)} onClick={()=>beginTextEdit(node)}>改字</button>}<details><summary>字重与间距</summary><div className="svg-tool-row"><Field label="字重" value={textAttr('font-weight')} placeholder="如 400 / 700" onApply={v=>/^(normal|bold|[1-9]\d{0,2}|1000)$/.test(v)&&applyAttr('font-weight',v)}/><ControlField label={<>字形</>}><MenuSelect aria-label="字形" value={textAttr('font-style')} onChange={e=>applyAttr('font-style',e.target.value)}><option value="" disabled>混合</option><option value="normal">正体</option><option value="italic">斜体</option><option value="oblique">倾斜</option></MenuSelect></ControlField>{[['letter-spacing','字距'],['word-spacing','词距']].map(([name,label])=><Field key={name} label={label} value={textAttr(name)} placeholder="如 0.5px / normal" onApply={v=>{if(/^(normal|[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|pt)?)$/.test(v))applyAttr(name,v==='normal'||/[a-z]$/.test(v)?v:`${v}px`);else onError('间距请填写 normal 或 px、em、pt 数值。');}}/>)}</div><InfoTip label="文字间距说明">间距会影响文字占用宽度；已有 tspan 的位置与上下标保持不变。</InfoTip></details><ToolButton icon={Type} label="选择全部文字" onClick={()=>setSelected([...live.querySelectorAll('text,tspan')].filter(n=>n.hasAttribute('data-tuyan-id')&&!svgEditBlockReason(n)).map(n=>n.getAttribute('data-tuyan-id')))}>选择全部文字</ToolButton></div>}
+      <div className="svg-property-section" hidden={inspector!=='transform'}>{overlay&&<>{[['x','位置 X'],['y','位置 Y'],['width','宽度'],['height','高度']].map(([key,label])=><Field key={key} label={label} type="number" value={Number(overlay.box[key].toFixed(2))} disabled={blocked||((key==='width'||key==='height')&&overlay.box[key]<=0)} onApply={value=>{if(!Number.isFinite(value))return;const b=overlay.box;if(key==='x'||key==='y')transform(new DOMMatrix().translate(key==='x'?value-b.x:0,key==='y'?value-b.y:0));else if(value>0){const scale=value/b[key];transform(new DOMMatrix().translate(b.x,b.y).scale(key==='width'||keepRatio?scale:1,key==='height'||keepRatio?scale:1).translate(-b.x,-b.y));}}}/>)}<label className="svg-ratio-toggle"><input type="checkbox" checked={keepRatio} onChange={e=>setKeepRatio(e.target.checked)}/>等比缩放</label></>}<Field label="旋转增量°" type="number" value="0" onApply={v=>{if(Number.isFinite(v)&&overlay){const b=overlay.box;transform(new DOMMatrix().translate(b.x+b.width/2,b.y+b.height/2).rotate(v).translate(-b.x-b.width/2,-b.y-b.height/2));}}}/><InfoTip label="位置与尺寸说明">位置与尺寸为画布坐标中的外接框。等比缩放优先保留比例，冲突的目标不会同时吸附。</InfoTip></div>
+      {points&&<div className="svg-property-section" hidden={inspector!=='arrow'}>
+        <SvgConnectorTools node={node} route={route} mutate={mutate} blocked={blocked} dashed={!!attr('stroke-dasharray')&&attr('stroke-dasharray')!=='none'}/>
+        {['起点 X','起点 Y','终点 X','终点 Y'].map((label,i)=><Field key={label} label={label} type="number" disabled={blocked} value={Number(points[i].toFixed(2))} onApply={v=>setEndpointCoordinate(i,v)}/>)}
+      </div>}
+      {type==='path'&&<div className="svg-property-section" hidden={inspector!=='nodes'}>{pathInfo.error?<span className="svg-small" role="status">{pathInfo.error}</span>:pathModel&&<><ControlField label={<>选中节点</>}><MenuSelect aria-label="选中路径节点" value={`${pathPart}:${pathIndex}`} onChange={e=>{const [subpath,index]=e.target.value.split(':').map(Number);setPathSelection({subpath,index});}}>{pathModel.subpaths.flatMap((part,s)=>part.nodes.map((p,n)=><option key={`${s}:${n}`} value={`${s}:${n}`}>路径 {s+1} · 节点 {n+1}</option>))}</MenuSelect></ControlField><button type="button" disabled={blocked||!pathModel.subpaths[pathPart].segments[pathIndex]} title="在选中节点后的线段中点新增，保持原曲线形状" onClick={()=>updatePath('add')}>＋ 节点</button><button type="button" disabled={blocked||!!pathNodeDeleteReason(pathModel,pathPart,pathIndex)} title={pathNodeDeleteReason(pathModel,pathPart,pathIndex)||'重新连接相邻线段，会改变曲线形状'} onClick={()=>updatePath('delete')}>删除节点</button><InfoTip label="路径节点说明">拖动方形端点或圆形控制柄。新增保持曲线形状；删除会改变曲线。{attr('marker-mid')&&attr('marker-mid')!=='none'?' 中间箭头标记会随节点数变化。':''}</InfoTip>
       {activeArc&&<div className="svg-arc-properties"><ControlField label={<>圆弧段</>}><MenuSelect aria-label="圆弧段" value={`${activeArc.subpath}:${activeArc.index}`} onChange={e=>{const [subpath,index]=e.target.value.split(':').map(Number);setPathSelection({subpath,index});}}>{arcSegments.map(a=><option key={`${a.subpath}:${a.index}`} value={`${a.subpath}:${a.index}`}>路径 {a.subpath+1} · 弧 {a.index+1}</option>)}</MenuSelect></ControlField>
       {[['rx','半径 X'],['ry','半径 Y'],['rotation','轴旋转°']].map(([key,label])=><Field key={key} label={label} type="number" min={key==='rotation'?undefined:0} value={activeArc.segment[key]} disabled={blocked} onApply={v=>applyArc({[key]:v})}/>)}
       <ControlField label={<>圆弧方向</>}><MenuSelect aria-label="圆弧方向" disabled={blocked} value={activeArc.segment.sweep} onChange={e=>applyArc({sweep:Number(e.target.value)})}><option value="1">正向（sweep 1）</option><option value="0">反向（sweep 0）</option></MenuSelect></ControlField>
       <ControlField label={<>弧线大小</>}><MenuSelect aria-label="弧线大小" disabled={blocked} value={activeArc.segment.largeArc} onChange={e=>applyArc({largeArc:Number(e.target.value)})}><option value="0">小弧</option><option value="1">大弧</option></MenuSelect></ControlField>
       <details><summary>圆弧端点坐标</summary><div className="svg-tool-row">{[0,1].flatMap(offset=>['x','y'].map(axis=>{const index=(activeArc.index+offset)%arcPart.nodes.length;return <Field key={`${offset}${axis}`} label={`圆弧${offset?'终':'起'}点 ${axis.toUpperCase()}`} type="number" value={arcPart.nodes[index][axis]} disabled={blocked} onApply={v=>safe(()=>{if(!geometry())return;const next=movePathPoint(pathInfo.model,{subpath:activeArc.subpath,index},{...arcPart.nodes[index],[axis]:v});mutate(root=>findSvgNode(root,selected[0]).setAttribute('d',serializeEditablePath(next)),true);})}/>;}))}</div></details>
-      <p className="svg-small">拖动 X / Y 柄调有效半径，↻ 柄调角度（Shift 按 15°）。端点固定，虚线从两端中点量起。{arcFrame?.restoring?'退化为直线：拖柄恢复椭圆。':''}原生 A · 半径、端点及方向按局部坐标；镜像变换会反转视觉方向。{arcShape.kind==='empty'?'端点重合，圆弧不可见。':arcShape.kind==='line'?'零半径按直线显示，仍保留 A。':arcShape.corrected?`半径不足，SVG 有效半径为 ${arcShape.rx.toFixed(2)} × ${arcShape.ry.toFixed(2)}；输入值保留。`:''}</p>
+      <InfoTip label="圆弧编辑说明">拖动 X / Y 柄调有效半径，↻ 柄调角度（Shift 按 15°）。端点固定，虚线从两端中点量起。{arcFrame?.restoring?'退化为直线：拖柄恢复椭圆。':''}原生 A · 半径、端点及方向按局部坐标；镜像变换会反转视觉方向。{arcShape.kind==='empty'?'端点重合，圆弧不可见。':arcShape.kind==='line'?'零半径按直线显示，仍保留 A。':arcShape.corrected?`半径不足，SVG 有效半径为 ${arcShape.rx.toFixed(2)} × ${arcShape.ry.toFixed(2)}；输入值保留。`:''}</InfoTip>
       {pathNodeDeleteReason(pathModel,pathPart,pathIndex).includes('圆弧')&&<p className="svg-small">{pathNodeDeleteReason(pathModel,pathPart,pathIndex)}</p>}</div>}
       </>}</div>}
       {gradient&&<div className="svg-property-section" hidden={inspector!=='gradient'}><p className="svg-small">修改会同步影响使用此渐变的对象。</p>{[...gradient.querySelectorAll('stop')].map((stop,i)=><div className="svg-tool-row" key={i}><Field label={`色标 ${i+1} 颜色`} value={stop.style.getPropertyValue('stop-color')||stop.getAttribute('stop-color')} onApply={v=>mutate(root=>{assertSvgResourceEditable(root);const g=[...root.querySelectorAll('linearGradient,radialGradient')].find(g=>g.id===fillId);setSvgAttribute(g.querySelectorAll('stop')[i],'stop-color',v);})}/><Field label={`色标 ${i+1} 位置`} value={stop.getAttribute('offset')} onApply={v=>mutate(root=>{assertSvgResourceEditable(root);const g=[...root.querySelectorAll('linearGradient,radialGradient')].find(g=>g.id===fillId);g.querySelectorAll('stop')[i].setAttribute('offset',v);})}/></div>)}</div>}
@@ -574,7 +774,12 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
     </SvgInspector>}
     </div>
     </div>
-    <div className="svg-view-bar">      <div className="svg-tool-group" role="toolbar" aria-label="画布查看与历史">
+    <div className="svg-view-bar">
+      {dataProtected&&!readOnly&&<div className="svg-guard-badge">
+        <label><input type="checkbox" aria-label="允许修改数据图几何" checked={!!geometryAllowed} disabled={readOnly||!onAllowGeometry} onChange={e=>e.target.checked?safe(()=>transaction.check({geometry:true})):onAllowGeometry(false)}/>{geometryAllowed?'允许改动几何':'数据保护'}</label>
+        <InfoTip label="数据保护说明">移动、增删、缩放或改动数值标签可能使数据失真，原始数据不会同步改变。</InfoTip>
+      </div>}
+      <div className="svg-tool-group" role="toolbar" aria-label="画布查看与历史">
         <ToolButton icon={Undo2} label="撤销" disabled={readOnly||!canUndo} onClick={onUndo}/><ToolButton icon={Redo2} label="重做" disabled={readOnly||!canRedo} onClick={onRedo}/>
       </div>
       <div className="svg-tool-group svg-alignment-tools" role="toolbar" aria-label="吸附与辅助线">
@@ -594,15 +799,12 @@ export default function SvgEditorCanvas({svg,readOnly,onChange,onError,onUndo,on
         <ToolButton icon={Focus} label="聚焦所选" disabled={!overlay} onClick={focusSelection}/>
       </div>
     <SvgToolMenu label="帮助" icon={CircleHelp} className="svg-editor-help">
-    {objectsOpen&&<p className="svg-small">隐藏会影响导出，内容仍保留在 SVG 中；显示恢复原样式。锁定仅在图研编辑器中生效。状态与顺序随草稿保存，可撤销重做。</p>}
     {fontReport.length>0&&<details className="svg-compatibility"><summary>字体与外部查看</summary><p>{fontReport.map(f=>`${f.family}（${({available:'本机可定位',generic:'通用字体族',unresolved:'未定位',unknown:'未能检测'})[f.status]}）`).join('；')}</p><p>仅探测当前浏览器的本地字体名，不保证字形覆盖或 Inkscape 能找到同一字体。导出保留可编辑文字，不嵌入字体；外部查看需使用相同字体文件，缩放、抗锯齿与色彩管理仍可能产生显示差异。</p></details>}
-    <p className="svg-small">框选完整圈住对象（部分圈住组时选择组内对象）· Shift 追加框选 / 点选 · 移动、缩放和箭头端点吸附边缘、中心与辅助线，Alt 临时关闭 · Alt 单击组内对象 · 方向键微移 · 双击文字 · Ctrl/⌘ Z 撤销 · Ctrl/⌘ D 复制 · Delete 删除 · 平移工具或滚轮查看{readOnly?' · 当前仅查看':''}</p>
+    <p className="svg-small">框选完整圈住对象（部分圈住组时选择组内对象）· Shift 追加框选 / 点选 · 移动、缩放和箭头端点吸附边缘、中心与辅助线，Alt 临时关闭 · Alt 单击组内对象 · 方向键微移 · 双击路径或按 Enter 编辑节点 · Esc 退出节点 · 双击文字 · Ctrl/⌘ Z 撤销 · Ctrl/⌘ D 原位复制 · Ctrl/⌘ C / V 跨画布复制粘贴 · Delete 删除 · 平移工具或滚轮查看{readOnly?' · 当前仅查看':''}</p>
 
     </SvgToolMenu></div>
     {selected.length>0&&!readOnly&&selectionIssue&&<p className="svg-notice" role="status">{selectionIssue}<button type="button" onClick={()=>setObjectsOpen(true)}>打开对象列表</button></p>}
 
-    {!dataProtected&&svg&&<p className="svg-small svg-data-reminder">若图中含数据编码，修改柱高、位置、连线或数值标签会影响数值表达；手工编辑不会同步修改源数据。</p>}
-    {dataProtected&&!readOnly&&<label className="svg-data-guard"><input type="checkbox" checked={geometryAllowed} onChange={e=>onAllowGeometry(e.target.checked)}/>允许修改数据图几何：新增、隐藏、复制、删除、移动、缩放、连线、排序可能改变数值表达；原始数据不会同步改变。</label>}
     {fontReport.some(f=>f.status==='unresolved')&&<p className="svg-notice svg-warning" role="status">浏览器未能定位字体名：{fontReport.filter(f=>f.status==='unresolved').map(f=>f.family).join('、')}。可能正在使用替代字体，字形和字距会变化；可选择文字后指定两端都安装的字体。原字体声明未被自动替换。</p>}
 
   </div>;

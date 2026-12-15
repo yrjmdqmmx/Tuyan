@@ -3,6 +3,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {access} from 'node:fs/promises'
 import path from 'node:path'
 import {spawn} from 'node:child_process'
+import {delimited} from './tabular-plot-bridge.js'
 
 export const MATERIAL_FILE_VERSION=2
 export const MATERIAL_RETENTION_DAYS=1
@@ -88,7 +89,35 @@ export function createMaterialFiles({db,bucket,ownerPrefix,assertOwner}: {db:any
   await bucket().deleteFile(f.objectKey);return publicFile({...f,...next})
  }
  async function bind(owner:MaterialOwner,input:any[]){if(!Array.isArray(input)||input.length>10||new Set(input.map(f=>f?.id)).size!==input.length)materialError('文档引用无效或超过 10 份。');return Promise.all(input.map(async ref=>publicFile(await owned(owner,ref.id))))}
+ async function loadTable(owner:MaterialOwner,id:string,sheet?:string){
+  const f=await owned(owner,id)
+  if(!['csv','tsv','xlsx','json'].includes(f.format))materialError('请上传 CSV、TSV、JSON 或 XLSX 表格。')
+  if(sheet!==undefined && (f.format!=='xlsx'||typeof sheet!=='string'||!sheet.trim()||sheet.length>128))
+   materialError('仅 XLSX 可指定工作表名。')
+  const bytes=Buffer.from(await bucket().readFile(f.objectKey,MATERIAL_MAX_BYTES))
+  if(digest(bytes)!==f.sha256)materialError('原文件内容已改变，请重新上传。',409)
+  let table,worksheet
+  if(f.format==='xlsx'){
+   const result=await readMaterialBytes(bytes,f.filename,{op:'mapped-table',sheet})
+   table=result.table
+   worksheet=result.sheet
+  }else{
+   if(bytes.length>4*1024*1024)materialError('表格文件过大，请缩小范围。',413)
+   try{
+    const text=new TextDecoder('utf8',{fatal:true}).decode(bytes)
+    if(f.format==='json')table=JSON.parse(text)
+    else{
+     const [headers,...rows]=delimited(text.replace(/^\uFEFF/,''),f.format==='tsv'?'\t':',',true)
+      .filter(row=>row.length>1||row[0].trim())
+     table={headers,rows}
+    }
+   }catch{materialError('请检查 UTF-8 编码、表格大小、引号和数据格式。')}
+  }
+  if((await owned(owner,id)).sha256!==f.sha256)materialError('原文件内容已改变，请重新上传。',409)
+  return {table,source:{materialFileId:id,sha256:f.sha256,format:f.format,...(worksheet?{sheet:worksheet}:{})}}
+ }
  async function read(owner:MaterialOwner,id:string,operation:any,jobId?:string){
+  if(operation?.op==='mapped-table')materialError('未知读取操作。')
   if(jobId!==undefined&&(typeof jobId!=='string'||jobId.length>200||!/^[\w-]*$/.test(jobId)))materialError('任务 ID 无效。');
   const f=await owned(owner,id);if(!operation||typeof operation!=='object'||JSON.stringify(operation).length>2000)materialError('读取参数无效。')
   if(jobId){const job=await db.collection('paperbanana_jobs').findOne({_id:jobId,userId:owner.userId});if(!job||(job.accountGeneration||'')!==(owner.accountGeneration||'')||!(job.materialFiles||job.generationContext?.materialFiles||[]).some((m:any)=>m.id===id))materialError('文件未授权给当前任务。',403)}
@@ -131,7 +160,7 @@ export function createMaterialFiles({db,bucket,ownerPrefix,assertOwner}: {db:any
   catch{await db.collection('paperbanana_jobs').updateOne({_id:jobId},{$set:{materialCleanup:{status:'pending',at:new Date()}}}).catch(()=>{});}
  }
 
- return {prepare,finalize,bind,read,get,claim,finishJob,
+ return {prepare,finalize,bind,read,loadTable,get,claim,finishJob,
   async deleteJob(job:any){
    const rows=await files.find({jobId:job._id,userId:job.userId,accountGeneration:job.accountGeneration||''}).toArray();
    for(const f of rows){await erase(f,true);const keep=new Set(['_id','userId','accountGeneration','jobId','status','objectKey','uploadObjectKey','pendingObjectKeys','putExpiresAt','expiresAt','cleanupComplete','cleanupCheckedAt']);await files.updateOne({_id:f._id},{$unset:Object.fromEntries(Object.keys(f).filter(k=>!keep.has(k)).map(k=>[k,'']))});}

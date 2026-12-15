@@ -4,7 +4,8 @@
 // raster layers carry PNG pixels plus their placed rectangle and rotation.
 // Tuyan-only details ride in `metadata`, so our own documents reload losslessly
 // while documents from other producers still load through the geometry.
-import {SVG_NS,parseSvg,serializeSvg,setSvgAttribute} from './svgDocument.js';
+import {SVG_NS,parseSvg,parseLayerFragment,serializeSvg} from './svgDocument.js';
+import {physicalSize} from './svgCanvasSize.js';
 import {setSvgHidden} from './svgLayers.js';
 import {DOCUMENT_BACKGROUND,LAYER_ATTR,LAYER_KIND,LAYER_NAME,LAYER_ROLES,isSemanticLayer,svgLayerInfo,topLevelContent} from './svgSemanticLayers.js';
 import {apply,decompose,multiply,parseTransform,round} from './svgMatrix.js';
@@ -117,8 +118,8 @@ const leafKind=nodes=>{
 export async function svgToLayeredDocument(svg,{toPng=rasterToPng}={}) {
   const {root,box}=parseSvg(svg,{assignIds:false});
   const [vx,vy,vw,vh]=box,widthAttr=root.getAttribute('width'),heightAttr=root.getAttribute('height');
-  const mm=/^\s*\d+(?:\.\d+)?\s*mm\s*$/i,unit=mm.test(widthAttr||'')&&mm.test(heightAttr||'')?'mm':'px';
-  const W=unit==='mm'?parseFloat(widthAttr):vw,H=unit==='mm'?parseFloat(heightAttr):vh,kx=W/vw,ky=H/vh;
+  const dimensions=physicalSize(root),unit=dimensions?'mm':'px';
+  const W=dimensions?.widthMm??vw,H=dimensions?.heightMm??vh,kx=W/vw,ky=H/vh;
   const shared=[...root.children].filter(n=>SHARED.has(n.localName));
   const base={tuyanViewBox:[vx,vy,vw,vh],tuyanRootSize:[widthAttr,heightAttr]};
   const backgroundNode=root.querySelector(`:scope>rect[${DOCUMENT_BACKGROUND}]`),background=backgroundNode?.getAttribute('fill');
@@ -159,9 +160,13 @@ export async function svgToLayeredDocument(svg,{toPng=rasterToPng}={}) {
   return assertLayeredDocument(doc);
 }
 
-function prefixIds(container,prefix) {
+function prefixIds(container,prefix,renamed) {
   const map=new Map();
   for(const node of container.querySelectorAll('[id]')){map.set(node.id,prefix+node.id);node.id=prefix+node.id;}
+  for(const [id,to] of map)renamed.set(id,renamed.has(id)?null:to);
+  rewriteReferences(container,map);
+}
+function rewriteReferences(container,map) {
   if(!map.size)return;
   const rewrite=value=>value.replace(/url\(\s*(['"]?)#([^\s)'";]+)\1\s*\)/gi,(m,q,id)=>map.has(id)?`url(#${map.get(id)})`:m);
   for(const node of [container,...container.querySelectorAll('*')]){
@@ -169,7 +174,7 @@ function prefixIds(container,prefix) {
       let value=attr.localName==='href'&&attr.value.startsWith('#')&&map.has(attr.value.slice(1))?`#${map.get(attr.value.slice(1))}`:rewrite(attr.value);
       if(value!==attr.value)node.setAttributeNS(attr.namespaceURI,attr.name,value);
     }
-    if(node.localName==='style')node.textContent=rewrite(node.textContent).replace(/#([-\w]+)/g,(m,id)=>map.has(id)?`#${map.get(id)}`:m);
+    if(node.localName==='style')node.textContent=rewrite(node.textContent).replace(/([^{}]+)\{/g,selector=>selector.replace(/#([-\w]+)/g,(m,id)=>map.has(id)?`#${map.get(id)}`:m));
   }
 }
 const ID_PATTERN=/^[\w:.-]{1,128}$/;
@@ -188,7 +193,7 @@ export function layeredDocumentToSvg(doc) {
   const document=new window.DOMParser().parseFromString(`<svg xmlns="${SVG_NS}"/>`,'image/svg+xml'),root=document.documentElement;
   const size=layers.map(l=>l.metadata?.tuyanRootSize).find(Array.isArray);
   const sharedSlot=document.createElementNS(SVG_NS,'g');root.append(sharedSlot);
-  const sharedSeen=new Set(),usedIds=new Set();let rootAttributesSet=false;
+  const sharedSeen=new Set(),usedIds=new Set(),renamed=new Map();let rootAttributesSet=false;
   if(doc.background&&doc.background!=='transparent'){
     const rect=document.createElementNS(SVG_NS,'rect');
     const saved=layers.map(l=>l.metadata?.tuyanBackground).find(v=>v&&typeof v==='object'&&v.fill===doc.background&&v[DOCUMENT_BACKGROUND]==='true');
@@ -221,7 +226,7 @@ export function layeredDocumentToSvg(doc) {
       image.setAttribute('href',href);
       group.append(image);
     }else if(typeof layer.svgContent==='string'){
-      const content=parseSvg(layer.svgContent,{assignIds:false}).root,[bx,by,bw,bh]=content.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+      const content=parseLayerFragment(layer.svgContent),[bx,by,bw,bh]=content.getAttribute('viewBox').split(/[ ,]+/).map(Number);
       const placed=identity&&close(bx,vx)&&close(by,vy)&&close(bw,vw)&&close(bh,vh);
       if(placed&&!rootAttributesSet){copyRootAttributes(content,root);rootAttributesSet=true;}
       const children=[...content.children];
@@ -233,19 +238,29 @@ export function layeredDocumentToSvg(doc) {
         const key=serializeSvg(node);if(sharedSeen.has(key))continue;
         sharedSeen.add(key);sharedSlot.append(document.importNode(node,true));
       }
-      const rest=[...content.children],inner=rest.length===1&&rest[0].getAttribute(CONTENT)==='true'?rest[0]:null;
+      // The server supplies bare children, a content wrapper for group
+      // attributes, or (older results) the original semantic group.
+      const rest=[...content.children],paint=topLevelContent(content);
+      const inner=paint.length===1&&paint[0].localName==='g'&&
+        (paint[0].getAttribute(CONTENT)==='true'||paint[0].hasAttribute(LAYER_ATTR))?paint[0]:null;
       if(placed&&inner&&inner.getAttribute(LOOSE)==='true'&&meta.tuyanLoose){
         for(const child of [...inner.childNodes])root.append(document.importNode(child,true));
         return;
       }
-      if(inner){for(const attr of [...inner.attributes])if(![CONTENT,LOOSE].includes(attr.name))group.setAttribute(attr.name,attr.value);}
-      const nodes=inner?[...inner.childNodes]:rest;
+      if(inner){for(const attr of [...inner.attributes])if(![CONTENT,LOOSE,LAYER_ATTR].includes(attr.name))group.setAttributeNS(attr.namespaceURI,attr.name,attr.value);}
+      const nodes=rest.flatMap(n=>n===inner?[...inner.childNodes]:[n]);
       if(placed)nodes.forEach(n=>group.append(document.importNode(n,true)));
       else{
         const holder=document.createElementNS(SVG_NS,'g'),x=vx+layer.x*kx,y=vy+layer.y*ky,w=layer.width*kx,h=layer.height*ky;
         holder.setAttribute('transform',`translate(${round(x)} ${round(y)})${layer.rotation?` rotate(${round(layer.rotation)} ${round(w/2)} ${round(h/2)})`:''} scale(${round(w/bw)} ${round(h/bh)}) translate(${round(-bx)} ${round(-by)})`);
-        for(const n of [...content.children])holder.append(document.importNode(n,true));
-        prefixIds(holder,`l${index+1}-`);
+        // Placement is a coordinate system, never a selectable object.
+        holder.setAttribute('data-tuyan-wrapper','true');
+        if(group.hasAttribute('transform')){
+          holder.setAttribute('transform',holder.getAttribute('transform')+' '+group.getAttribute('transform'));
+          group.removeAttribute('transform');
+        }
+        for(const n of nodes)holder.append(document.importNode(n,true));
+        prefixIds(holder,`l${index+1}-`,renamed);
         group.append(holder);
       }
     }
@@ -253,17 +268,21 @@ export function layeredDocumentToSvg(doc) {
     group.setAttribute(LAYER_ATTR,layer.semanticRole&&ROLES.has(layer.semanticRole)?layer.semanticRole:'custom');
     if(layer.kind==='raster'){group.removeAttribute(LAYER_KIND);group.setAttribute(LAYER_KIND,'raster');}
     if(meta.tuyanDefaultName!==layer.name)group.setAttribute(LAYER_NAME,String(layer.name||'图层').slice(0,64)||'图层');
-    if(layer.opacity<1){if(meta.tuyanOpacityStyle)setSvgAttribute(group,'opacity',layer.opacity);else group.setAttribute('opacity',String(layer.opacity));}
+    if(layer.opacity<1){if(meta.tuyanOpacityStyle)group.style.setProperty('opacity',String(layer.opacity));group.setAttribute('opacity',String(layer.opacity));}
     if(layer.locked)group.setAttribute('data-tuyan-locked','true');
     if(!layer.visible)hide.push(layerId);
     root.append(group);
   });
   for(const node of [...sharedSlot.childNodes])sharedSlot.before(node);
   sharedSlot.remove();
+  // An unambiguous target in a re-placed layer can also be referenced by
+  // another layer. Keep a still-present, unprefixed target authoritative.
+  for(const [id,to] of renamed)if(!to||document.getElementById(id))renamed.delete(id);
+  rewriteReferences(root,renamed);
   root.setAttribute('viewBox',box.map(v=>round(v)).join(' '));
   const [width,height]=size||[];
   if(width!==undefined||height!==undefined){if(width)root.setAttribute('width',width);if(height)root.setAttribute('height',height);}
   else if(unit==='mm'){root.setAttribute('width',`${round(W)}mm`);root.setAttribute('height',`${round(H)}mm`);}
-  for(const id of hide)setSvgHidden(root,id,true);
+  for(const id of hide)setSvgHidden(root,id,true,{restoring:true});
   return parseSvg(serializeSvg(root)).svg;
 }

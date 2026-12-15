@@ -42,3 +42,4 @@ function freezeContract(value) {
 }
 export const WORKFLOW_CONTRACT = freezeContract(content.workflowContract);
 export const WORKFLOW_TEXT = Object.freeze(content.workflowText);
+export { FIGURE_TYPES as agentTypes };

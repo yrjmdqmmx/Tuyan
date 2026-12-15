@@ -1,3 +1,5 @@
+import { FIGURE_ARROW_KINDS, FIGURE_NODE_ROLES, FIGURE_STYLE_PRESETS } from '../../figure-taxonomy/src/figure-style.js';
+import { TIKZ_UNAVAILABLE } from './smart-vector.js';
 // The same closed top-level schemas guard both sides of the gateway transport.
 const text = { type: 'string', minLength: 1 };
 const object = { type: 'object' };
@@ -21,11 +23,15 @@ const inline = {
     ['kind']
   )
 };
+const figureStyle = closed({
+  stylePreset: enumeration(...FIGURE_STYLE_PRESETS), palette:text, widthMm:number,
+  minFontPt:number, minStrokePt:number
+});
 const node = closed(
-  { id: text, label: text, shape: enumeration('rect', 'rounded', 'diamond', 'database', 'stack') },
+  { id: text, label: text, role:enumeration(...FIGURE_NODE_ROLES), shape: enumeration('rect', 'rounded', 'diamond', 'database', 'stack') },
   ['id', 'label']
 );
-const edge = closed({ id: text, source: text, target: text, label: { type: 'string' } }, [
+const edge = closed({ id: text, arrowKind:enumeration(...FIGURE_ARROW_KINDS), dashed:flag, source: text, target: text, label: { type: 'string' } }, [
   'source',
   'target'
 ]);
@@ -57,11 +63,12 @@ const publicationOptions = closed({
 export const MCP_TOOL_SCHEMAS = {
   'tuyan.validate_svg': closed({ svg: text }, ['svg']),
   'tuyan.compile_dsl': closed(
-    { engine: enumeration('graphviz', 'mermaid', 'smiles', 'tikz', 'elk-json'), content: text },
+    { figureStyle, engine: enumeration('graphviz', 'mermaid', 'smiles', 'elk-json'), content: text },
     ['engine', 'content']
   ),
   'tuyan.compile_topology': closed(
     {
+      figureStyle,
       nodes: list(node, 160),
       edges: list(edge, 200),
       groups: list(group, 80),
@@ -103,6 +110,7 @@ export const MCP_TOOL_SCHEMAS = {
       preserveNativePixels: flag,
       widthMm: number,
       heightMm: number,
+      stretch: flag,
       dpi: enumeration(300, 600),
       background: enumeration('transparent', 'white'),
       slideLayout: enumeration('fit', '4:3', '16:9')
@@ -128,6 +136,7 @@ function matches(s, v) {
   return typeof v === 'boolean';
 }
 export function validateMcpTool(name, args) {
+  if (name === 'tuyan.compile_dsl' && args?.engine === 'tikz') throw Error(TIKZ_UNAVAILABLE);
   if (!Object.hasOwn(MCP_TOOL_SCHEMAS, name) || !matches(MCP_TOOL_SCHEMAS[name], args))
     throw Error('Invalid scientific tool arguments');
 }

@@ -10,7 +10,7 @@ import {renderSvgForReview} from '../src/svg-review.js'
 import {renderProgrammaticSvg} from '../src/programmatic-svg.js'
 import {semanticFixture,mockTopology,mockTopologyAudit} from './helpers/topology-fixtures.js'
 import {validateRendererAudit,rendererReviewPrompt} from '../src/renderer-contract.js'
-const old='../../docs/infographic-v400/completion/evidence/live-bailian',out='../../.superpowers/sdd/2026-10-10-svg-topology-repair/unit-render'
+const old='../../docs/infographic-v400/completion/evidence/live-bailian',out=(process.env.TUYAN_QA_EVIDENCE_DIR || '../../.superpowers/sdd/2026-10-10-svg-topology-repair')+'/unit-render'
 const input=async(name:string)=>JSON.parse(await readFile(`${old}/${name}/input.json`,'utf8'))
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex')
 

@@ -50,8 +50,50 @@ test('replicate-based uncertainty and supplied significance produce actual SVG a
   }
 })
 
+import {PUBLICATION_PALETTES, getPublicationPalette, normalizePublicationPaletteId, publicationOptions, figureStagePrompt} from '../src/index.js'
+test('shared publication swatches are ordered, immutable and identical across both spellings and renderers',()=>{
+  assert.deepEqual(PUBLICATION_PALETTES.map(p=>p.id), ['nature','science','cell','lancet','nejm','okabe_ito','tol_bright','tuyan','viridis','grayscale'])
+  assert.ok(Object.isFrozen(PUBLICATION_PALETTES))
+  for(const item of PUBLICATION_PALETTES) {
+    assert.ok(item.name && Object.isFrozen(item) && Object.isFrozen(item.colors))
+    assert.ok(item.colors.every(x=>/^#[A-F0-9]{6}$/.test(x)))
+    assert.equal(getPublicationPalette(item.id), item)
+    const legacy=item.id.replaceAll('_','-')
+    assert.equal(normalizePublicationPaletteId(legacy),item.id)
+    assert.deepEqual(publicationOptions({palette:legacy},'bar').colors,item.colors)
+    assert.deepEqual(deterministicPlotRendererContract(chart({palette:legacy})).appliedOptions.colors,item.colors)
+  }
+  assert.equal(getPublicationPalette('okabe-ito').colors[0],'#0072B2')
+  assert.equal(getPublicationPalette('tuyan').colors[0],'#2F6F8F')
+  for(const bad of ['__proto__','constructor','unknown',{},null]) {
+    assert.equal(getPublicationPalette(bad),null)
+    assert.throws(()=>publicationOptions({palette:bad}),/色板/)
+  }
+})
+test('material planning distinguishes the free Python stage from fixed typed plots',()=>{
+  const b={generationPath:'smart-v2',taskName:'plot',outputFormat:'svg',figureTypeId:'bar'}
+  const plan=figureStagePrompt({...b,figureData:{options:{palette:'nature'}}},'planning')
+  assert.match(plan,/code stage writes Python.*editable SVG/)
+  assert.doesNotMatch(plan,/Do not create Python|immutable deterministic/)
+  assert.match(figureStagePrompt({...b,...base},'planning'),/Do not create Python/)
+})
+
+test('only variants with numeric and export checks have deterministic bar execution status', async()=>{
+  const {getFigureType}=await import('../src/index.js')
+  const variants=getFigureType('bar').variants
+  const verified=variants.filter(v=>v.support.execution==='deterministic')
+  assert.deepEqual(verified.map(v=>v.id),['bar.v1','bar.v2','bar.v4'])
+  assert.ok(verified.every(v=>v.support.validation==='same_scene_numeric_and_export_verified'))
+  assert.equal(variants.find(v=>v.id==='bar.v3').support.execution,'unavailable')
+})
+
 test('project palettes and legacy IDs reach the deterministic renderer at all project widths', async () => {
-  const {PUBLICATION_PALETTES} = await import('../../api/src/publication-palettes.mjs')
+  const api = await import('../../api/src/publication-palettes.mjs')
+  assert.equal(api.PUBLICATION_PALETTES, PUBLICATION_PALETTES)
+  for (const item of PUBLICATION_PALETTES) {
+    assert.equal(item.name, item.label)
+    assert.equal(api.publicationPalette(item.id.replaceAll('_','-')), item)
+  }
   for (const {id,colors} of PUBLICATION_PALETTES) {
     const {appliedOptions} = deterministicPlotRendererContract(chart({palette:id,widthMm:1000}))
     assert.deepEqual(appliedOptions.colors,colors)

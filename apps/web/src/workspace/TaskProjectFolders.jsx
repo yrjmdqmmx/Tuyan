@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronRight, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronRight, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Plus, PanelsTopLeft } from 'lucide-react';
 import { projectFigures } from './workspaceState.js';
 import { TaskRows, rowOf, sameRows } from './TaskSidebar.jsx';
 
@@ -8,7 +8,7 @@ import { TaskRows, rowOf, sameRows } from './TaskSidebar.jsx';
  * Figures are numbered in the project's figure order; archived figures are
  * hidden here as in the other task lists. Finished figures keep their number.
  */
-export default function TaskProjectFolders({ projects, tasks, selectedId, actions, onCreate, onEdit }) {
+export default function TaskProjectFolders({ projects, tasks, selectedId, actions, onCreate, onEdit, onCompose }) {
   const [collapsed, setCollapsed] = useState(() => new Set());
   const previous = useRef(new Map());
   const folders = useMemo(() => {
@@ -37,6 +37,7 @@ export default function TaskProjectFolders({ projects, tasks, selectedId, action
       </div>
       {open && <div className="tw-project-figures" role="group" aria-label={project.title}>
         <TaskRows rows={rows} selectedId={selectedId} actions={actions} />
+        {onCompose && <button type="button" className="tw-project-new" onClick={() => onCompose(project.id)}><PanelsTopLeft size={14} aria-hidden="true" />论文拼版</button>}
         <button type="button" className="tw-project-new" aria-label={`在 ${project.title} 中新建图件`} onClick={() => onCreate(project.id)}><Plus size={14} aria-hidden="true" />新建图件</button>
       </div>}
     </div>;

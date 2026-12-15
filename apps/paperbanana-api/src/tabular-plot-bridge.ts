@@ -1,9 +1,10 @@
+import { plotPublicationInstructions } from './material-plot-style.js'
 import { isTabularMaterial as tabular } from '../../../packages/api/src/smart-vector.js'
-export function delimited(text: string, delimiter: string) {
+export function delimited(text: string, delimiter: string, bounded = false) {
   const rows: string[][] = []
   let row: string[] = [],
     cell = '',
-    quoted = false
+    quoted = false, cells = 0
   for (let i = 0; i < text.length; i++) {
     const c = text[i]
     if (c === '"' && (quoted || !cell)) {
@@ -12,9 +13,11 @@ export function delimited(text: string, delimiter: string) {
         i++
       } else quoted = !quoted
     } else if (!quoted && c === delimiter) {
+      if (bounded && (++cells > 200128 || row.length >= 127)) throw Error('Table too large')
       row.push(cell)
       cell = ''
     } else if (!quoted && /[\r\n]/.test(c)) {
+      if (bounded && (++cells > 200128 || rows.length > 10000)) throw Error('Table too large')
       if (c === '\r' && text[i + 1] === '\n') i++
       row.push(cell)
       rows.push(row)
@@ -151,7 +154,7 @@ export function tabularPlotContext(body: Record<string, any>) {
   }
   const type = body.requestedPlotType ? '\nRequested chart type: ' + body.requestedPlotType : ''
   return (
-    type +
+    type + (body.generationPath === 'smart-v2' && !body.figureData?.rows?.length ? plotPublicationInstructions(body) : '') +
     (tables.length
       ? '\nOriginal table values and statistics over read rows only:\n' + JSON.stringify(tables)
       : '')

@@ -200,6 +200,12 @@ export function checkBundleBudget(distDir, budget = BUDGET) {
         js, css, total: { raw: js.raw + css.raw, gzip: js.gzip + css.gzip },
         files: [...files.js, ...files.css].map(file => path.basename(file)).sort(),
       };
+      if (name === 'workspace') {
+        for (const file of criticalPaths[name].files) {
+          if (/^(?:MultiPanelComposerDialog|TabularColumnMapper|DslRecompilePanel|AiPatchPreviewCard|figure-p2|figureP2Request|WorkspacePanelComposer|WorkspaceTablePlot)-/.test(file))
+            failures.push('critical path workspace statically loads ' + file);
+        }
+      }
       failures.push(...files.failures, ...over(`critical path ${name} JS`, js, spec.js), ...over(`critical path ${name} CSS`, css, spec.css));
     }
   }

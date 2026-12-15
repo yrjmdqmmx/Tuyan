@@ -1,3 +1,4 @@
+import {normalizeFigureStyle} from '../../../packages/figure-taxonomy/src/figure-style.js'
 import {validatePlotTypography} from './journal-plot-options.js'
 import {materialPlot} from './smart-vector-route.js'
 import {readFile,access} from 'node:fs/promises'
@@ -7,12 +8,15 @@ import {fileURLToPath} from 'node:url'
 import {TAXONOMY_VERSION,getFigureType,validateFigureRequest} from '../../../packages/figure-taxonomy/src/index.js'
 import {validateDeterministicOptions} from '../../../packages/figure-taxonomy/src/plot.js'
 import {selectFigureReferences} from '../../../packages/figure-taxonomy/src/library.js'
-export const FIGURE_FIELDS=['projectFontFamily','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','generationPath','vectorEngine','sourceMaterials','materialFiles'] as const
+export const FIGURE_FIELDS=['projectFontFamily','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles'] as const
 export function figureRequestFields(body:Record<string,any>) {
  return Object.fromEntries(FIGURE_FIELDS.filter(key=>body[key]!==undefined).map(key=>[key,body[key]]))
 }
 export function validateFigureExecution(body:Record<string,any>) {
  const fail=(message:string,code='FIGURE_INPUT_INVALID')=>{throw Object.assign(new Error(message),{businessCode:code})}
+ if(body.figureStyle!==undefined){
+  try{normalizeFigureStyle(body.figureStyle)}catch{fail('无效的出版风格、色板或幅宽。')}
+ }
  validatePlotTypography(body)
  if(!body.figureTypeId)return
  if(body.figureSpecVersion&&body.figureSpecVersion!==TAXONOMY_VERSION)fail('图型规范版本已变更，请刷新设置再提交。','FIGURE_SPEC_VERSION_MISMATCH')

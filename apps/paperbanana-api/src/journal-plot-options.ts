@@ -1,3 +1,4 @@
+import {checkPlotTypography, isPlotFont} from '../../../packages/figure-taxonomy/src/index.js'
 import {resolveJournalSpecs} from '../../../packages/api/src/journal-specs.js'
 import type {JournalSnapshot} from '../../../packages/api/src/journal-rules.js'
 
@@ -7,22 +8,12 @@ type PlotInput = {
   projectFontFamily?: string
 }
 
-const fonts = new Set(['Arial','Helvetica','Times New Roman','Liberation Sans','Liberation Serif',
-  'Noto Sans','Noto Sans CJK SC','DejaVu Sans'])
-
 function invalid(field:string):never {
   throw Object.assign(new Error('绘图参数无效或不在支持范围内。'+field), {businessCode:'FIGURE_INPUT_INVALID'})
 }
 
 export function validatePlotTypography(body:PlotInput) {
-  const o = body.figureData?.options ?? {}
-  for (const [field, value] of [['fontFamily',o.fontFamily],['projectFontFamily',body.projectFontFamily]] as const) {
-    if (value !== undefined && (typeof value !== 'string' || !fonts.has(value))) invalid(field)
-  }
-  for (const [field,min,max] of [['minFontPt',4,36],['minLineWidthPt',0.1,10]] as const) {
-    const value = o[field]
-    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)) invalid(field)
-  }
+  checkPlotTypography(body, invalid)
 }
 
 /** The Worker produces a PNG even when an editable SVG is also requested.
@@ -32,7 +23,7 @@ export function resolveJournalPlotOptions(body:PlotInput) {
   const o = body.figureData?.options ?? {}
   const profile = body.journalProfile
   const {font,stroke,dpi,widthPresets} = resolveJournalSpecs(profile ?? null,'png').effective
-  const journalFont = font?.families?.find(f => fonts.has(f)) ?? (font?.preferSansSerif ? 'Arial' : undefined)
+  const journalFont = font?.families?.find(isPlotFont) ?? (font?.preferSansSerif ? 'Arial' : undefined)
   const min = dpi?.min === undefined ? undefined : Math.ceil(dpi.min + (dpi.exclusiveMin ? 1 : 0))
   const values = {
     width_mm:o.widthMm ?? profile?.selection.widthMm ?? widthPresets[0]?.widthMm,

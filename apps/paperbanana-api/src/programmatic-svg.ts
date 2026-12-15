@@ -1,3 +1,4 @@
+import { MAX_SVG_BYTES, SVG_SIZE_ERROR, validSvgSize } from './svg-source-limit.cjs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -8,7 +9,7 @@ import { Worker } from 'node:worker_threads'
  * Does not change the stricter model-generated SVG review policy.
  * Bounds apply to the exact source and the real raster, never a truncated proxy. */
 export const PROGRAMMATIC_SVG_LIMITS = Object.freeze({
-  maxBytes: 5 * 1024 * 1024,
+  maxBytes: MAX_SVG_BYTES,
   maxEdge: 4096,
   maxPixels: 8_000_000,
   maxElements: 20_000,
@@ -81,9 +82,19 @@ async function acquireSlot(): Promise<() => void> {
 }
 
 /** Does not certify visual quality. codeIssues are structural hints for the critic. */
-export async function renderProgrammaticSvg(svg: string): Promise<ProgrammaticSvgRender> {
-  if (typeof svg !== 'string' || !svg.trim() || Buffer.byteLength(svg, 'utf8') > PROGRAMMATIC_SVG_LIMITS.maxBytes) {
-    throw new Error('PROGRAMMATIC_SVG_SIZE: SVG must contain 1–5242880 UTF-8 bytes')
+export async function renderProgrammaticSvg(svg: string, patch?: {unchangedText: string}): Promise<ProgrammaticSvgRender> {
+  return render(svg, false, patch?.unchangedText)
+}
+
+/** Only for compositions whose inline rasters have been decoded, re-encoded
+ * and bounded by figureRaster. Generic SVG / Patch must never opt in. */
+export async function renderComposedSvg(svg: string): Promise<ProgrammaticSvgRender> {
+  return render(svg, true)
+}
+
+async function render(svg: string, embeddedPng: boolean, unchangedText?: string): Promise<ProgrammaticSvgRender> {
+  if (!validSvgSize(svg)) {
+    throw new Error('PROGRAMMATIC_SVG_SIZE: ' + SVG_SIZE_ERROR)
   }
   const filename = workerPath()
   const release = await acquireSlot()
@@ -91,7 +102,7 @@ export async function renderProgrammaticSvg(svg: string): Promise<ProgrammaticSv
   try {
     const rendered = await new Promise<Omit<ProgrammaticSvgRender, 'svg' | 'svgHash' | 'pngHash'>>((resolve, reject) => {
       worker = new Worker(filename, {
-        workerData: { svg, limits: PROGRAMMATIC_SVG_LIMITS },
+        workerData: { svg, limits: PROGRAMMATIC_SVG_LIMITS, embeddedPng, unchangedText },
         // V8 heap/stack bound in addition to source, geometry and wall-time caps.
         // The worker also gives the WASM module a real 256MiB memory maximum.
         // Neither limit is a total-process RSS/OS sandbox limit.

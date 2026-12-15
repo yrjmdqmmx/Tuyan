@@ -1,19 +1,5 @@
-import { fetchJson } from './client.js'
+import { figureRequest } from './figure-request.js'
 
-function figureRequest(action, apiBase, payload, { signal, accountId } = {}) {
-  const base = apiBase.replace(/\/+$/, '').replace(/\/paperbanana-api$/, '')
-  return fetchJson(base + '/paperbanana-api', {
-    method: 'POST',
-    credentials: 'include',
-    signal,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Tuyan-Figure-Export': '1',
-      ...(accountId ? { 'X-Workspace-Account': accountId } : {})
-    },
-    body: JSON.stringify({ ...payload, action })
-  })
-}
 export const decomposeImageLayers = (apiBase, payload, options) =>
   figureRequest('decomposeImageLayers', apiBase, payload, options)
 export const patchSvgElements = (apiBase, payload, options) =>

@@ -7,6 +7,8 @@ export const PLUS_PRODUCT = Object.freeze({
 });
 export const PLUS_PRESET_VERSION = 'tuyan-sub-20261210-v3';
 export const PLUS_CONTRACT_VERSION = 3;
+export const PLUS_VECTOR_STRATEGY_VERSION = 1;
+export const PLUS_VECTOR_ENGINES = Object.freeze(['auto','plot','elk','smiles','llm-svg','graphviz']);
 export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
 export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
 const sizes = Object.freeze(['1K', '2K']);
@@ -43,6 +45,15 @@ export const PLUS_MODEL_POOL = Object.freeze({
   text: managedPool(domestic.text, OVERSEAS_TEXT_MODELS),
   image: managedPool(domestic.image, OVERSEAS_IMAGE_MODELS),
 });
+// Preserve both model identities on a signed quote and on replay. The model
+// may be selected only with its own reviewed tariff, never by rewriting a key.
+const previousAstra = 'zenmux:openai/gpt-6.2-astra';
+const currentAstra = OVERSEAS_TEXT_MODELS[previousAstra].replacedBy;
+export function matchesPlusModelPricing(key, version) {
+  if (key === previousAstra) return version === 'plus-20261211-v3' || version === 'plus-20261211-v4';
+  if (key === currentAstra) return version === 'plus-20261214-v5';
+  return true;
+}
 function resolveModel(entries, ref) {
   if (typeof ref === 'string') {
     if (Object.hasOwn(entries,ref)) return entries[ref];
@@ -95,6 +106,18 @@ export function plusTaskSpec(input={}) {
     throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
   }
   const spec={tier,path,mode,kind,candidates,reviews,imageSize,aspectRatio,mainModel:text.key};
+  const strategy=input.plusVectorStrategyVersion;
+  const smart=input.workspace?.request?.generationPath==='smart-v2';
+  if(strategy!==undefined||smart){
+    if(path!=='svg'||kind!=='generate'||strategy!==undefined&&strategy!==PLUS_VECTOR_STRATEGY_VERSION||
+      input.workspace&&!smart)throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
+    // Only a tier preset or its explicitly supported Astra option can be
+    // bound by the Gateway. The workspace itself never supplies a route.
+    const allowed = [resolvePlusTextModel(preset.mainModel).key, currentAstra, previousAstra];
+    if(!allowed.includes(text.key) || input.imageModel!==undefined)
+      throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
+    return {...spec,plusVectorStrategyVersion:PLUS_VECTOR_STRATEGY_VERSION};
+  }
   if(path==='svg')return spec;
   if(kind==='edit'&&image.generateOnly||!(kind==='edit'?image.editSizes:image.generateSizes).includes(imageSize))throw Error('PLUS_UNSUPPORTED_MODEL_DIMENSIONS');
   return {...spec,imageModel:image.key};

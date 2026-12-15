@@ -41,19 +41,19 @@ export function figureJobOperation(job: {jobType?: string; job_type?: string}): 
   if (kind === 'refine') return 'generative-refine'
 }
 
-export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage) {
-  return (await resolveFigureAsset(input, principal, storage)).source
+export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage, panel = false) {
+  return (await resolveFigureAsset(input, principal, storage, panel)).source
 }
 
-export async function resolveFigureAsset(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage) {
+export async function resolveFigureAsset(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage, panel = false) {
   const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
   if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
   const library = async (owner: string, id: string) => {
     if (!storage.library) throw new FigureExportError('Image library unavailable', 503)
     const row = await storage.library(owner, id)
-    if (!row.base64) throw new FigureExportError('Result unavailable', 404)
+    if (!row?.base64) throw new FigureExportError('Result unavailable', 404)
     if (row.format === 'svg') return {svg:Buffer.from(row.base64,'base64').toString('utf8')}
-    if (row.format === 'png') return {pngBase64:row.base64}
+    if (row.format === 'png' || panel && ['jpg','jpeg','webp'].includes(row.format)) return {pngBase64:row.base64}
     throw new FigureExportError('Unsupported result image')
   }
   if ('resultId' in input) {
@@ -80,7 +80,8 @@ export async function resolveFigureAsset(input: FigureSourceRequest, principal: 
       if (typeof key !== 'string' || !key.startsWith(jobId + '/') || key.split('/').some(s => !s || !/^[\w.-]+$/.test(s) || s === '.' || s === '..'))
         throw new FigureExportError('Result unavailable', 404)
       const bytes = await storage.readObject(key, owner)
-      source = bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a','hex'))
+      source = bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a','hex')) ||
+        panel && (bytes[0] === 0xff || bytes.toString('ascii',0,4) === 'RIFF')
         ? {pngBase64:bytes.toString('base64')} : {svg:bytes.toString('utf8')}
     }
     if (await storage.deleted(jobId)) throw new FigureExportError('Task not found', 404)
@@ -104,7 +105,7 @@ export async function exportFigure(input: ExportFigureRequest, principal: JobRea
 }
 
 // This entry point has no storage or account principal.
-type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'|
+type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'|'stretch'|
   'journalSelection'|'journalId'|'preserveNativePixels'>
 type ExportAsset = {source: Record<string,unknown>; operation?:JournalOperation}
 export function exportInlineFigure(source: Record<string,unknown>, input: ExportOptions) {
@@ -115,11 +116,11 @@ async function runExport(loadSource:()=>ExportAsset|Promise<ExportAsset>, input:
   if (active >= 2) throw new FigureExportError('Figure export busy', 429)
   active++
   try {
-    const {format, heightMm, dpi, background, slideLayout, journalId, journalSelection, preserveNativePixels} = input
+    const {format, heightMm, dpi, background, slideLayout, stretch, journalId, journalSelection, preserveNativePixels} = input
     const snapshot = figureJournalSnapshot({journalId, journalSelection, widthMm:input.widthMm})
     const widthMm = input.widthMm ?? snapshot?.selection.widthMm
     const {source, operation} = await loadSource()
-    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout, preserveNativePixels},
+    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout, stretch, preserveNativePixels},
       execArgv:[], resourceLimits:{maxOldGenerationSizeMb:320, stackSizeMb:4}})
     let result: ExportFigureResponse
     try {

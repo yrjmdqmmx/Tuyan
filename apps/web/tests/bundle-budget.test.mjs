@@ -150,3 +150,19 @@ test('web build runs the bundle budget after vite', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.match(pkg.scripts.build, /^vite build && .*node scripts\/check-bundle-budget\.mjs$/)
 })
+
+test('P2 components and SDK are forbidden in the workspace static closure even when tiny', () => {
+  assert.deepEqual(BUDGET.criticalPaths.workspace.js, { raw: 780000, gzip: 260000 })
+  assert.deepEqual(BUDGET.criticalPaths.workspace.css, { raw: 129000, gzip: 28300 })
+  const chunks = ['MultiPanelComposerDialog', 'TabularColumnMapper', 'DslRecompilePanel', 'AiPatchPreviewCard', 'figure-p2']
+  const files = Object.fromEntries(chunks.map(name => ['assets/' + name + '-tiny.js', 'export const version=2;']))
+  const dist = fixtureDist({ ...healthy, ...files })
+  try {
+    const host = path.join(dist, 'assets/WorkspaceHost-h1.js')
+    writeFileSync(host, chunks.map(name => 'import("./' + name + '-tiny.js");').join(''))
+    assert.deepEqual(checkBundleBudget(dist).failures, [])
+    writeFileSync(host, chunks.map(name => 'import "./' + name + '-tiny.js";').join(''))
+    const result = checkBundleBudget(dist)
+    for (const name of chunks) assert.ok(result.failures.includes('critical path workspace statically loads ' + name + '-tiny.js'))
+  } finally { rmSync(dist, {recursive:true, force:true}) }
+})

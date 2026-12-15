@@ -1492,3 +1492,149 @@ test('job SSE checks the signed principal and cancels its upstream when the read
     assert.equal(opened,1);
   });
 });
+
+test('P2 figure actions bind account or signed guest, enforce no-store, independent rate limits and local-only bodies',async()=>{
+  let now=1_800_000_000;
+  const settings=config({requireLogin:true});
+  const cookie=settings.guestCookie.name+'='+createGuestToken({random:Buffer.alloc(32,9).toString('base64url'),
+    expiresAt:now+600,secret:settings.guestCookie.secret});
+  await withApp({appConfig:settings,nowSeconds:()=>now},async({baseUrl,backend})=>{
+    const dsl={action:'compileVectorDsl',engine:'dot',content:'digraph {A -> B}'};
+    const header={'x-tuyan-figure-export':'1'};
+    assert.equal((await post(baseUrl,dsl,header)).status,401);
+    assert.equal((await post(baseUrl,dsl,{...header,cookie:cookie+'bad'})).status,401);
+    assert.equal((await post(baseUrl,dsl,{'x-test-session':'owner'})).status,400);
+    assert.equal((await post(baseUrl,dsl,{...figureHeaders,'x-workspace-account':'stale'})).status,409);
+    assert.equal((await post(baseUrl,{...dsl,workspaceExecution:{}},figureHeaders)).status,400);
+    assert.equal(backend.calls.length,0);
+    for(const [input,max] of [
+      [dsl,12],
+      [{action:'renderMappedPlot',mapping:{xColumn:'x',yColumn:'y',figureTypeId:'line'},table:[{x:1,y:2}]},6],
+      [{action:'composeFigurePanels',layout:'1x2',panels:[{svg:'<svg/>'},{jobId:'job',candidateId:0}]},10],
+      [{action:'patchSvgElements',svg:'<svg/>',operations:[]},30],
+    ]){
+      const before=backend.calls.length;
+      for(let i=0;i<max;i++){
+        const result=await post(baseUrl,{...input,userId:'spoofed',guestOwner:'guest:other',plusBilling:{},isAdmin:true},figureHeaders);
+        assert.equal(result.status,200);
+        assert.equal(result.headers.get('cache-control'),'no-store');
+        assert.deepEqual(backend.calls.at(-1).body,input);
+        assert.deepEqual(backend.calls.at(-1).options,{authUserId:'owner',timeoutMs:90000});
+      }
+      const blocked=await post(baseUrl,input,figureHeaders);
+      assert.equal(blocked.status,429);
+      assert.equal(blocked.headers.get('retry-after'),'60');
+      assert.equal((await blocked.json()).businessCode,'FIGURE_RATE_LIMIT');
+      assert.equal(backend.calls.length,before+max);
+      assert.equal((await post(baseUrl,input,{...header,cookie})).status,200);
+      assert.match(backend.calls.at(-1).options.guestOwner,/^guest:/);
+      assert.equal(backend.calls.at(-1).options.authUserId,undefined);
+    }
+    now+=60;
+    assert.equal((await post(baseUrl,dsl,figureHeaders)).status,200);
+    assert.equal((await post(baseUrl,{...dsl,code:'unexpected'},figureHeaders)).status,400);
+    assert.equal((await post(baseUrl,{...figurePatch,operations:[]},figureHeaders)).status,400);
+    const vision={...figurePatch,previewPngBase64:'png',neighborSummaries:[{id:'a',bbox:{x:1,y:2,width:3,height:4}}]};
+    assert.equal((await post(baseUrl,vision,figureHeaders)).status,200);
+    assert.deepEqual(backend.calls.at(-1).body,vision);
+  });
+});
+
+test('P2 panel resolution is owner-only, replaces before lookup, and never trusts admin or nested principal fields',async()=>{
+  const id='a'.repeat(64),svg='<svg/>',reads=[];
+  const auth=fakeAuth({workspaceStore:{async result(owner,resultId){
+    reads.push({owner,resultId});
+    if(owner!=='owner'||resultId!==id) throw Object.assign(Error('RESULT_NOT_FOUND'),{status:404});
+    return {format:'svg',base64:Buffer.from(svg).toString('base64')};
+  }}});
+  await withApp({auth},async({baseUrl,backend})=>{
+    const compose={action:'composeFigurePanels',layout:'2x1',panels:[{resultId:id},{resultId:'b'.repeat(64)}],
+      replaceIndex:1,replacement:{jobId:'job',candidateId:2}};
+    assert.equal((await post(baseUrl,compose,{...figureHeaders,'x-test-session':'other'})).status,404);
+    assert.equal((await post(baseUrl,compose,{...figureHeaders,'x-test-session':'admin-id'})).status,404);
+    assert.equal((await post(baseUrl,{...compose,panels:[{resultId:id,svg},{svg}]},figureHeaders)).status,400);
+    assert.equal((await post(baseUrl,{...compose,replacement:{jobId:'job',candidateId:2,isAdmin:true}},figureHeaders)).status,400);
+    assert.equal(backend.calls.length,0);
+    assert.equal((await post(baseUrl,compose,figureHeaders)).status,200);
+    assert.deepEqual(reads.map(item=>item.owner),['other','admin-id','owner']);
+    assert.ok(reads.every(item=>item.resultId===id));
+    assert.deepEqual(backend.calls[0].body,{action:compose.action,layout:compose.layout,panels:[{svg},compose.replacement]});
+    assert.equal((await post(baseUrl,{...compose,panels:[{svg},{svg}]},{...figureHeaders,'x-test-session':'admin-id'})).status,200);
+    assert.deepEqual(backend.calls.at(-1).options,{authUserId:'admin-id',timeoutMs:90000});
+  });
+});
+
+test('P2 HTTP Gateway and Core render mapped data with the real plot worker and never dispatch a provider',async t=>{
+  // The in-memory Core fixture locates packaged workers from its service root.
+  const cwd=process.cwd();
+  process.chdir((await import('node:url')).fileURLToPath(new URL('../../paperbanana-api/',import.meta.url)));
+  t.after(()=>process.chdir(cwd));
+  const {createRequire}=await import('node:module');
+  const requireCore=createRequire(new URL('../../paperbanana-api/package.json',import.meta.url));
+  const {tsImport}=requireCore('tsx/esm/api');
+  const {createRefineRuntime}=await tsImport('../../../test-support/refine-runtime.mjs',import.meta.url);
+  const {renderPlot}=await tsImport('../../paperbanana-api/tests/helpers/plot-worker.ts',import.meta.url);
+  const {createBackendClient}=await import('../src/backend-client.js');
+  const r=await createRefineRuntime({tokenDance:true});
+  t.after(()=>r.close());
+  const original=process.env.PLOT_WORKER_URL;
+  process.env.PLOT_WORKER_URL='http://plot.invalid';
+  t.after(()=>{if(original===undefined)delete process.env.PLOT_WORKER_URL;else process.env.PLOT_WORKER_URL=original});
+  const renders=[];
+  r.legacy.configureRuntimeFetch(async(url,init)=>{
+    assert.equal(url,'http://plot.invalid/render');
+    const wire=JSON.parse(init.body);
+    assert.equal(wire.vector_output,true);
+    assert.deepEqual(Object.keys(wire).sort(),['code','dpi','token','transparent','vector_output','width_mm']);
+    renders.push(wire.code);
+    return Response.json(await renderPlot(wire));
+  });
+  const backend=createBackendClient({mode:'node',url:r.baseUrl+'/core/paperbanana-api',gatewayToken:'local-refine-gateway',timeoutMs:60000});
+  const settings=config({requireLogin:true});
+  const guest={'x-tuyan-figure-export':'1',cookie:settings.guestCookie.name+'='+createGuestToken({
+    random:Buffer.alloc(32,4).toString('base64url'),expiresAt:1_800_000_600,secret:settings.guestCookie.secret})};
+  await withApp({backend,appConfig:settings},async({baseUrl})=>{
+    const send=async(body,status,headers=figureHeaders)=>{
+      const response=await post(baseUrl,body,headers);
+      assert.equal(response.headers.get('cache-control'),'no-store');
+      const data=await response.json();
+      assert.equal(response.status,status,JSON.stringify([data.code,data.businessCode,data.error]));
+      return data;
+    };
+    const action='compileVectorDsl';
+    assert.equal((await send({action,engine:'python',content:'print(1)'},400)).businessCode,'PYTHON_RECOMPILE_UNAVAILABLE');
+    assert.equal((await send({action,engine:'tikz',content:'x'},400)).businessCode,'TIKZ_UNAVAILABLE');
+    assert.equal((await send({action,engine:'dot',content:'digraph {\na -> ; }'},400)).line,2);
+    const dag=await send({action,engine:'mermaid',content:'flowchart LR\n A --> B\n B --> A',figureTypeId:'causal_dag'},400);
+    assert.equal(dag.businessCode,'CAUSAL_DAG_CYCLE');
+    const compiled=await send({action,engine:'mermaid',content:'flowchart LR\n A --> B',figureTypeId:'workflow'},200,guest);
+    assert.equal(compiled.layoutEvidence.measurement,'injected');
+    assert.equal(compiled.vectorInputSyntax,'mermaid');
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect data-tuyan-id="item" width="60" height="90" fill="red"/></svg>';
+    const patch=await send({action:'patchSvgElements',svg,operations:[{op:'setFill',targetId:'item',value:'#114488'}]},200,guest);
+    assert.equal(patch.code,0);assert.equal(patch.mode,'operations');assert.match(patch.svg,/#114488/);
+    const table={columns:['group','value'],rows:[['A',2],['A',4],['B',3],['B',5]]};
+    const mapping={figureTypeId:'bar',xColumn:'group',yColumn:'value',errorBars:'sd',palette:'okabe_ito',showGrid:true,showValues:true,transparent:true,widthMm:85,dpi:300};
+    const input={action:'renderMappedPlot',table,mapping};
+    for(const extra of [{code:'print(1)'},{mapping:{...mapping,code:'run'}},{mapping:{...mapping,figureTypeId:'python'}},
+      {mapping:{...mapping,xColumn:'bad'},table:{headers:['bad','bad'],rows:[[1,3]]}},{materialFileId:'duplicate'}])
+      await send({...input,...extra},400);
+    assert.equal(renders.length,0);
+    const output=await send(input,200,guest);
+    assert.equal(output.vectorEngineUsed,'plot');
+    assert.match(output.svg,/<svg\b/);
+    assert.doesNotMatch(output.svg,/<image\b/);
+    assert.match(output.pngBase64,/^iVBORw0KGgo/);
+    assert.equal(output.summary.cells[0].mean,3);
+    assert.deepEqual(output.summary.cells[0].sourceRows,[1,2]);
+    assert.equal(output.sourceCode.language,'python');
+    assert.deepEqual(renders,[output.sourceCode.content]);
+    const vectors=await send({action:'composeFigurePanels',layout:'1x2',panels:[{svg:compiled.svg},{svg:output.svg}]},200);
+    assert.equal(vectors.composition.kind,'vector');
+    assert.doesNotMatch(vectors.svg,/<image\b/);
+    const composed=await send({action:'composeFigurePanels',layout:'1x2',panels:[{svg:compiled.svg},{pngBase64:output.pngBase64}]},200);
+    assert.equal(composed.composition.kind,'mixed');
+    assert.ok(composed.composition.panels[1].effectiveDpi>0);
+    assert.equal(r.providerCalls.length,0);
+  });
+});

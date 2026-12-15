@@ -83,6 +83,12 @@ test('resampling in either direction is disclosed with the exported density and 
     }
   }
   assert.equal(plos.widthMm,85)
+  await assert.rejects(exportInlineFigure({pngBase64},{format:'png',journalSelection:plos,preserveNativePixels:true,stretch:true}),/cannot be stretched/)
+  const stretched = await exportInlineFigure({pngBase64},{format:'png',journalSelection:plos,widthMm:25.4,heightMm:25.4,stretch:true})
+  assert.equal(stretched.pixelFacts?.resampled,true)
+  assert.equal(stretched.journalReport?.selection.widthMm,25.4)
+  assert.equal(stretched.pixelFacts?.exportedHeight,300)
+  assert.ok(stretched.degradations.some(d=>d.includes('拉伸')))
   await assert.rejects(exportInlineFigure({pngBase64},{format:'tiff',widthMm:85,heightMm:85,preserveNativePixels:true}),/aspect ratio/)
   await assert.rejects(exportInlineFigure({pngBase64},{format:'png',journalSelection:plos,journalId:'nature'}),/one journal/)
   await assert.rejects(exportInlineFigure({pngBase64},{format:'png',journalSelection:{...plos,version:'missing'}}),/版本不可用/)

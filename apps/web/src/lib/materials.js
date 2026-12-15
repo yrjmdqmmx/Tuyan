@@ -19,8 +19,8 @@ async function officeZip(bytes) {
  return zip;
 }
 async function readXml(zip,path){const file=zip.file(path);if(!file)throw Error(`文件结构缺失：${path}`);const s=await file.async('string');if(s.length>5000000)throw Error('文档 XML 超过读取上限。');return xml(s);}
-/** @param {File} file @param {{ pdfLoader?: () => Promise<any> }} [options] */
-export async function parseMaterial(file,{pdfLoader}={}) {
+/** @param {File} file @param {{ pdfLoader?: () => Promise<any>, tableOnly?: boolean }} [options] */
+export async function parseMaterial(file,{pdfLoader,tableOnly=false}={}) {
  const format=file.name.split('.').pop().toLowerCase();
  if(!['txt','md','csv','tsv','json','xlsx','docx','pdf'].includes(format))throw Error('不支持该格式。请使用列出的文件格式，旧版 DOC / XLS 请另存为 DOCX / XLSX。');
  if(!file.size||file.size>10_000_000)throw Error('文档须大于 0 且不超过 10 MB。');
@@ -49,7 +49,7 @@ export async function parseMaterial(file,{pdfLoader}={}) {
   try{doc=await task.promise;if(doc.numPages>30)throw Error('PDF 超过 30 页，请截取相关页后上传。');const pages=[];for(let n=1;n<=doc.numPages;n++){const content=await(await doc.getPage(n)).getTextContent();const page=content.items.map(item=>('str' in item?item.str+(item.hasEOL?'\n':' '):'')).join('');if(!page.trim())throw Error(`PDF 第 ${n} 页没有可读取的文字，可能是扫描页；请转为图片上传或先执行 OCR。`);pages.push(`[第 ${n} 页]\n${page}`);if(pages.join('').length>60000)throw Error('PDF 文字超过 6 万字符，请精简相关页。');}text=pages.join('\n\n');warnings.push('仅提取 PDF 文字层；插图、扫描内容和表格布局未读取。需要这些内容时请另行上传图片或原始表格。');}finally{await task.destroy();}
  }
  if(!text.trim())throw Error('未读取到有效文字或数据，请检查文件内容。');
- if(text.length>60000)throw Error('单文件解析内容超过 6 万字符，请精简文件；未截断内容。');
+ if(text.length>60000&&!(tableOnly&&['csv','tsv','xlsx'].includes(format)))throw Error('单文件解析内容超过 6 万字符，请精简文件；未截断内容。');
  const digest=await crypto.subtle.digest('SHA-256',bytes);
  return {id:crypto.randomUUID(),filename:file.name,format,size:file.size,text,status:warnings.length?'partial':'ready',warnings,sha256:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')};
 }

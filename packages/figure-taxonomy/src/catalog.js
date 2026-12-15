@@ -116,17 +116,31 @@ const numericFields = {
  line:'x,y',area:'x,y',streamgraph:'x,y',kaplan_meier:'time,event',scatter:'x,y',bubble:'x,y,size',heatmap:'value',bubble_matrix:'value',correlation_matrix:'value',parallel_coordinates:'',ordination:'x,y',
  pie:'value',treemap:'value',circle_packing:'value',rose:'value',alluvial:'value',point_map:'x,y',choropleth:'value',contour:'x,y,value',vector_field:'x,y,u,v',volcano:'effect,p',ma_plot:'mean,effect',enrichment:'count,background,p',gene_track:'start,end',protein_domain:'start,end',motif_logo:'position,value',genome_circos:'start,end',synteny:'start,end',phylogenetic:'',roc:'fpr,tpr',pr_curve:'precision,recall',confusion_matrix:'value',calibration:'predicted,observed,count',bland_altman:'a,b',funnel_meta:'effect,se',
 }
-export const FIGURE_TYPES = entries.map(line=>{
+// These three variants have independent numeric and SVG checks in
+// publication-style.test.mjs. Do not infer support for every mapper option.
+const verifiedVariants = new Set(['bar.v1','bar.v2','bar.v4'])
+export const agentTypes = entries.map(line=>{
  const [id,label,english,group,kind,definition,inputs,encoding,confusable,variants]=line.split('|')
  const [en,...aliases]=english.split(';')
  return {id,label,en,aliases,group,kind,definition,purpose:({schematic:'explain',process:'sequence',architecture:'structure',relation:'relate',comparison:'compare',distribution:'distribution',trend:'change',association:'associate',composition:'part_to_whole',spatial:'locate',bioscience:'biological_annotation',evaluation:'evaluate',assembly:'compose'})[group],scientificDomains:group==='bioscience'||id.startsWith('sbgn_')?['生命科学']:id==='geological_section'?['地球科学']:id==='circuit'?['电子工程']:id==='chemical_reaction'||id==='energy_diagram'?['化学']:['跨学科'],composition:kind==='composite'?'panels':'single',suitable:definition,unsuitable:TYPE_DETAILS[id].unsuitable,
   requiredInputs:inputs.split('、'),elements:TYPE_DETAILS[id].elements,encodingRules:[...encoding.split('；'),...(DOMAIN_RULES[id]||[])],confusable:confusable.split(','),
-  variants:variants.split(';').map((name,index)=>({id:`${id}.v${index+1}`,label:name,support:{specification:'defined',execution:kind==='data'||kind==='composite'?'unavailable':'prompt_contract_only',validation:'not_independently_verified'}})),numericFields:(numericFields[id]||'').split(',').filter(Boolean),
+  variants:variants.split(';').map((name,index)=>{
+   const key=`${id}.v${index+1}`
+   return {id:key,label:name,support:{specification:'defined',execution:kind==='data'||kind==='composite'?'unavailable':'prompt_contract_only',validation:'not_independently_verified'}}
+  }),numericFields:(numericFields[id]||'').split(',').filter(Boolean),
   generationRequirements:[...encoding.split('；'),...(DOMAIN_RULES[id]||[]),'仅使用用户给出的事实；未知内容标注缺失，禁止复制参考论文的数值和结论。'],
   reviewRequirements:[...[...encoding.split('；'),...(DOMAIN_RULES[id]||[])].map(rule=>`核对：${rule}`),'逐项核对必要输入；记录证据缺口，不把模型的自信作为事实依据。'],
   support:{specification:'defined',research:REFERENCE_EXAMPLES[id]?.length?'paper_boundary_reviewed':'case_gap',pipeline:kind==='data'?(DETERMINISTIC_PLOT_TYPES.includes(id)?'deterministic_base':'candidate_unavailable'):kind==='composite'?'mixed_vector_panels':'generative_contract',formats:['png','svg'],validation:DETERMINISTIC_PLOT_TYPES.includes(id)?'same_scene_numeric_and_export_verified':kind==='composite'?'program_runtime_and_mock_models_verified':'contract_passed_visual_not_verified'},referenceExamples:REFERENCE_EXAMPLES[id]||[],referenceIds:(REFERENCE_EXAMPLES[id]||[]).map(r=>r.id),
  }
 })
+
+// The offline Skill has no hosted renderer. Keep its execution evidence
+// independent of the service, while sharing all authored names and IDs.
+export const FIGURE_TYPES = agentTypes.map(type=>({
+ ...type,variants:type.variants.map(variant=>verifiedVariants.has(variant.id)
+  ?{...variant,support:{specification:'defined',execution:'deterministic',validation:'same_scene_numeric_and_export_verified'}}
+  :variant)
+}))
 
 export const ANALYSIS_METHODS = [
  {id:'mantel',label:'Mantel 距离矩阵检验',typeId:'matrix_link_overlay',required:['对齐样本的距离矩阵','距离度量','置换策略、次数、系数与P值来源'],checks:['连线统计量不同于相关格','不能把空间或组内依赖忽略为独立样本']},

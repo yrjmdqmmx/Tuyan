@@ -14,21 +14,22 @@ const colors = {
 }
 
 const names = {
-  tuyan:'图研', nature:'Nature', science:'Science', cell:'Cell', nejm:'NEJM', lancet:'Lancet',
-  okabe_ito:'Okabe-Ito 色盲友好', tol_bright:'Tol Bright', viridis:'Viridis', grayscale:'灰度'
+  nature:'Nature', science:'Science', cell:'Cell', lancet:'Lancet', nejm:'NEJM',
+  okabe_ito:'Okabe-Ito 色盲友好', tol_bright:'Tol Bright', tuyan:'图研', viridis:'Viridis', grayscale:'灰度'
 }
 export const PUBLICATION_PALETTE_IDS = Object.freeze(Object.keys(names))
 // The persistence-only import must not pull palette colors onto the first screen.
 function buildPalettes() {
   return Object.freeze(PUBLICATION_PALETTE_IDS.map(id =>
-    Object.freeze({id, label:names[id], colors:Object.freeze(colors[id])})))
+    Object.freeze({id, label:names[id], name:names[id], colors:Object.freeze(colors[id])})))
 }
 export const PUBLICATION_PALETTES = /* @__PURE__ */ buildPalettes()
 
 /** Undefined means unknown. Persistence must never substitute a default for it. */
 export function normalizePublicationPaletteId(value) {
-  if (value === 'okabe-ito') return 'okabe_ito'
-  return typeof value === 'string' && Object.hasOwn(names,value) ? value : undefined
+  if (typeof value !== 'string') return undefined
+  const id = value.trim().toLowerCase().replaceAll('-', '_')
+  return Object.hasOwn(names, id) ? id : undefined
 }
 export function publicationPalette(value) {
   const id = normalizePublicationPaletteId(value)

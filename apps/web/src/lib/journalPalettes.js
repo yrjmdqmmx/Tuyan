@@ -1,9 +1,7 @@
-import { PUBLICATION_PALETTES, normalizePublicationPaletteId } from '@paperbanana/api/publication-palettes';
-
-export const JOURNAL_PALETTES = Object.freeze(PUBLICATION_PALETTES.map(({id, label, colors}) => ({
-  id, name: label, colors,
-})));
-export const paletteById = id => JOURNAL_PALETTES.find(item => item.id === normalizePublicationPaletteId(id)) || JOURNAL_PALETTES[0];
+import { PUBLICATION_PALETTES, publicationPalette } from '@paperbanana/api/publication-palettes';
+// One canonical palette table (label and name) shared with the sync serializer.
+export const JOURNAL_PALETTES = PUBLICATION_PALETTES;
+export const paletteById = id => publicationPalette(id) ?? publicationPalette('tuyan');
 
 const NAMED={black:'#000000',white:'#ffffff',red:'#ff0000',green:'#008000',blue:'#0000ff',gray:'#808080',grey:'#808080',orange:'#ffa500',yellow:'#ffff00',purple:'#800080',navy:'#000080',teal:'#008080'};
 /** #rrggbb for colour inputs, or '' when the value is none / a gradient / unknown. */
