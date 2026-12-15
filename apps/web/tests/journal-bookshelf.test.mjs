@@ -300,10 +300,12 @@ test('shelf search and filter controls stay locked during opening so the active 
  fireEvent.click(screen.getByRole('button',{name:'返回书架'}));
  assert.ok(screen.getByRole('dialog'));assert.equal(screen.getByRole('searchbox').value,'Nature');assert.equal(saved,null);
  await waitFor(()=>assert.ok(document.activeElement===book,'Focus returns to the filtered source book'));
- fireEvent.click(book);fireEvent.keyDown(document,{key:'Escape'});
+ fireEvent.click(book);
+ assert.ok(screen.queryByRole('button',{name:'关闭期刊规则'})===null,'Reader omits top-right close button');
+ fireEvent.keyDown(document,{key:'Escape'});
  assert.ok(screen.getByRole('navigation'));assert.equal(saved,null);
- fireEvent.click(book);fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));
- assert.ok(screen.queryByRole('dialog')===null,'Explicit close exits the library');assert.equal(saved,null);
+ fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));
+ assert.ok(screen.queryByRole('dialog')===null,'Explicit close on shelf exits the library');assert.equal(saved,null);
  });
 
 test('the selected book comes first, partial support stays off covers and clearing a configuration is deliberate', () => {
