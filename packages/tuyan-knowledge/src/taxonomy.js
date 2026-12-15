@@ -1,4 +1,4 @@
-import { FIGURE_TYPES, FIGURE_GROUPS, TAXONOMY_VERSION, ANALYSIS_METHODS, LEGACY_CATEGORIES, figureContract } from '../../figure-taxonomy/src/index.js';
+import { agentTypes as FIGURE_TYPES, FIGURE_GROUPS, TAXONOMY_VERSION, ANALYSIS_METHODS, LEGACY_CATEGORIES, figureContract } from '../../figure-taxonomy/src/index.js';
 import { CATEGORY_CATALOG } from './catalog.js';
 
 export const FIGURE_TAXONOMY = {

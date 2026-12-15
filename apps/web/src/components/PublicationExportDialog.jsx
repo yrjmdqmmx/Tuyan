@@ -12,7 +12,8 @@ import ControlField from './ControlField.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import InfoTip from './InfoTip.jsx';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
-import { downloadBase64File, exportSource, versionReference } from '../workspace/workspaceFigureTools.js';
+import { downloadBase64File, publicationSource } from '../workspace/workspaceFigureTools.js';
+import { vectorErrorMessage } from '../workspace/vectorErrors.js';
 import './figureDialogs.css';
 
 export const EXPORT_FORMATS = Object.freeze([
@@ -56,7 +57,11 @@ export default function PublicationExportDialog({
   request = exportFigureRequest, download = downloadBase64File,
 }) {
   const png = target.version?.format === 'png' && !target.layeredDocument;
-  const [width, setWidth] = useState(() => initialWidthMm ?? defaults?.widthMm ?? journalSelection?.widthMm ?? 85);
+  // A canvas already measured in mm is its own layout width when no default applies.
+  const [width, setWidth] = useState(() => {
+    const doc = target.layeredDocument;
+    return initialWidthMm ?? defaults?.widthMm ?? (doc?.unit === 'mm' && validWidth(doc.width) ? doc.width : journalSelection?.widthMm) ?? 85;
+  });
   const [chosen, setChosen] = useState(() => EXPORT_FORMATS.some(item => item.id === initialFormat) ? initialFormat : null);
   const [density, setDensity] = useState(() => [300, 600].includes(Number(initialDpi)) ? Number(initialDpi) : null);
   const [background, setBackground] = useState('white'), [slideLayout, setSlideLayout] = useState('fit');
@@ -82,18 +87,19 @@ export default function PublicationExportDialog({
     const abort = controller.current = new AbortController();
     setBusy(true); setError(''); setResult(null);
     try {
-      const source = target.layeredDocument ? exportSource({ layeredDocument: target.layeredDocument })
-        : exportSource(await versionReference(target.version, { run: target.run, base, userId }));
+      const source = await publicationSource(target, { base, userId, signal: abort.signal });
       if (abort.signal.aborted) return;
       const payload = exportPayload({ format, width, dpi, background, slideLayout, journalSelection, preserveNativePixels: native });
       const response = await request(base, { ...source, ...payload }, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       download(response.file);
       const { widthMm, heightMm, pixelFacts, journalReport, degradations = [] } = response;
+      // Every reported change stays visible, repeats included; report conversions are added once.
+      const conversions = (journalReport?.conversions || []).filter(item => !degradations.includes(item));
       setResult({ filename: response.file.filename, widthMm, heightMm, pixelFacts, journalReport,
-        degradations: [...new Set([...degradations, ...(journalReport?.conversions || [])])] });
+        degradations: [...degradations, ...new Set(conversions)] });
     } catch (e) {
-      if (!abort.signal.aborted) setError(e.status === 401 || e.status === 403 ? '请先登录后再导出。' : e.status === 429 ? '导出服务繁忙，请稍后再试。' : e.message || '导出失败，原图保持不变。');
+      if (!abort.signal.aborted) setError(vectorErrorMessage(e) || (e.status === 401 || e.status === 403 ? '请先登录后再导出。' : e.status === 429 ? '导出服务繁忙，请稍后再试。' : e.message || '导出失败，原图保持不变。'));
     } finally {
       if (controller.current === abort) { controller.current = null; setBusy(false); }
     }
@@ -140,7 +146,7 @@ export default function PublicationExportDialog({
       <div className="tw-figure-result" role="status">
         <p>已下载 {result.filename}{Number.isFinite(result.widthMm) && Number.isFinite(result.heightMm) ? ` · ${result.widthMm.toFixed(1)} × ${result.heightMm.toFixed(1)} mm` : ''}</p>
         {result.pixelFacts && <PixelFacts facts={result.pixelFacts}/>}
-        {result.degradations.length > 0 && <><h3>转换说明</h3><ul>{result.degradations.map(item => <li key={item}>{item}</li>)}</ul></>}
+        {result.degradations.length > 0 && <><h3>转换说明</h3><ul aria-label="导出变化">{result.degradations.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
       </div>
       {result.journalReport && <JournalCheckReport report={result.journalReport}/>}
     </>}

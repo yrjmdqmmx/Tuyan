@@ -1,3 +1,18 @@
+import {FORMULA_ATTR,replaceFormula} from './latexToSvg.js';
+import {setSvgAttribute} from './svgDocument.js';
+
+// A batch font-size edit must scale fractions, indices and their offsets together.
+export function setTextSizes(texts,size){
+  const formulas=new Set();
+  for(const text of texts){
+    if(text.matches('[data-tuyan-script],[data-tuyan-line]'))continue;
+    const formula=text.closest(`g[${FORMULA_ATTR}]`);
+    if(formula)formulas.add(formula);
+    else setSvgAttribute(text,'font-size',size);
+  }
+  for(const formula of formulas)replaceFormula(formula,formula.getAttribute(FORMULA_ATTR),size);
+}
+
 // A shadow tree scopes selectors, but inherited page styles still cross its host.
 // Reset the host, not the SVG: authored SVG presentation attributes must keep winning.
 export const SVG_CANVAS_STYLE = ':host{all:initial;direction:ltr;unicode-bidi:normal;display:block;width:100%;height:100%}:host>svg{display:block;width:100%!important;height:100%!important;overflow:hidden;user-select:none}';

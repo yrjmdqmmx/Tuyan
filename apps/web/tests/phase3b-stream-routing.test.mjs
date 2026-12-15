@@ -193,12 +193,12 @@ test('publication style becomes figureData.options only for code plots, with eve
 });
 
 // ---- sync and result fields ---------------------------------------------
-test('engine choices and result source metadata stay local and never look like a sync change', () => {
-  assert.deepEqual([...LOCAL_ONLY_FIELDS].sort(), ['customJournal', 'figureStyle', 'jobCandidateId', 'plusImageModel', 'plusMainModel', 'sourceCode', 'sourceDeclaration', 'vectorEngine', 'vectorEngineUsed']);
+test('vector result metadata syncs while engine preferences, journal provenance, candidate index and layout evidence stay local', () => {
+  assert.deepEqual([...LOCAL_ONLY_FIELDS].sort(), ['customJournal', 'figureStyle', 'jobCandidateId', 'layoutEvidence', 'plusImageModel', 'plusMainModel', 'sourceDeclaration', 'sourceSyncOmitted', 'vectorEngine']);
   let state = workspaceReducer(running(), { type: 'RESULT', runId: 'run', candidateId: 'a', version: { id: 'v1', format: 'svg', url: SVG_URL } });
   const plain = structuredClone(state);
   const version = state.tasks[0].branches.svg.groups[0].candidates[0].versions[0];
-  Object.assign(version, vectorResultFields(doneJob.result_images[0]), { jobCandidateId: 0 });
+  Object.assign(version, { jobCandidateId: 0, layoutEvidence: { candidateCount: 8 } });
   const draft = currentDraft(state);
   assert.ok(draft?.settings, 'the draft is addressable in place');
   state.tasks[0].customJournal = true;
@@ -206,6 +206,9 @@ test('engine choices and result source metadata stay local and never look like a
   draft.settings.simple.vectorEngine = 'elk';
   draft.settings.simple.figureStyle = { palette: 'nature' };
   assert.ok(equal(plain, state), 'the synced fingerprint ignores local-only fields');
+  Object.assign(version, vectorResultFields(doneJob.result_images[0]));
+  assert.ok(!equal(plain, state), 'lightweight version metadata must reach the account');
+  Object.assign(plain, structuredClone(state));
   draft.text = 'changed';
   assert.ok(!equal(plain, state), 'real edits still count');
 });
@@ -217,4 +220,132 @@ test('result source fields are validated and file names stay plain', () => {
   assert.equal(sourceFilename({ language: 'tikz', filename: '../../etc/passwd' }, 'stem'), 'passwd');
   assert.equal(sourceFilename({ language: 'tikz', filename: '.env' }, 'stem'), 'stem.tex');
   assert.equal(sourceFilename({ language: 'smiles' }), 'Tuyan-source.smi');
+});
+
+test('automatic and historical Mermaid requests use ELK with the original syntax and TikZ is rejected before dispatch',()=>{
+  for(const vectorEngine of [undefined,'mermaid','elk']){
+    const {task,run}=setup('svg',{vectorEngine});
+    const text=run.input.text='flowchart LR\n A-->B';
+    const body=buildWorkspaceRequest({task,run,models});
+    assert.equal(body.vectorEngine,'elk');assert.equal(body.requirements,text);
+  }
+  for(const [vectorEngine,text] of [['tikz','普通说明'],[undefined,'\\begin{tikzpicture}\n\\end{tikzpicture}']]){
+    const {task,run}=setup('svg',{vectorEngine});
+    run.input.text=text;
+    for(const plus of [false,true])assert.throws(()=>buildWorkspaceRequest({task,run,models,plus}),/TikZ.*下线/);
+  }
+  const {task,run}=setup('svg',{vectorEngine:'graphviz'});
+  run.input.text='graph TD;A-->B';
+  assert.throws(()=>buildWorkspaceRequest({task,run,models}),/不兼容/);
+});
+test('the engine picker has five primary choices, optional advanced engines and a disabled TikZ migration prompt',async()=>{
+  const {default:Settings}=await import('../src/workspace/WorkspaceVectorSettings.jsx');
+  const {fireEvent,screen}=await import('@testing-library/react');
+  const {chooseMenuOption}=await import('./menu-helpers.mjs');
+  let value;
+  const field=vectorEngine=>React.createElement(Settings,{settings:{figureTypeId:'method_framework',vectorEngine},onChange:next=>{value=next.vectorEngine;}});
+  const view=render(field(undefined));
+  const select=()=>screen.getByRole('combobox',{name:'引擎'});
+  fireEvent.click(select());
+  assert.deepEqual(screen.getAllByRole('option').map(o=>o.dataset.value),['auto','plot','elk','smiles','llm-svg']);
+  chooseMenuOption(select(),'elk');assert.equal(value,'elk');
+  const details=screen.getByText('高级引擎').closest('details');
+  assert.equal(details.open,false);
+  fireEvent.click(screen.getByText('高级引擎'));
+  for(const [label,id] of [['Graphviz','graphviz'],['Recraft 矢量','recraft']]){
+    fireEvent.click(screen.getByRole('button',{name:label}));
+    assert.equal(value,id);
+    view.rerender(field(value));
+    assert.equal(screen.getByRole('button',{name:label}).getAttribute('aria-pressed'),'true');
+  }
+  view.rerender(field('mermaid'));
+  assert.equal(select().value,'elk');
+  view.rerender(field('tikz'));
+  assert.match(screen.getByRole('alert').textContent,/TikZ.*下线/);
+  chooseMenuOption(select(),'auto');assert.equal(value,undefined);
+});
+test('workspace and editor use the exact publication palette IDs, names, swatches and alias normalization',async()=>{
+  const {PUBLICATION_PALETTES,normalizePublicationPaletteId}=await import('../../../packages/figure-taxonomy/src/publication-style.js');
+  const {PUBLICATION_PALETTES:menu}=await import('../src/workspace/publicationPalettes.js');
+  const {JOURNAL_PALETTES,paletteById}=await import('../src/lib/journalPalettes.js');
+  assert.deepEqual(menu,PUBLICATION_PALETTES.map(({id,name})=>[id,name]));
+  assert.equal(JOURNAL_PALETTES,PUBLICATION_PALETTES);
+  for(const id of ['cell','okabe_ito','tol_bright']){
+    assert.equal(paletteById(id).id,id);
+    assert.deepEqual(paletteById(id).colors,PUBLICATION_PALETTES.find(p=>p.id===id).colors);
+  }
+  assert.equal(normalizePublicationPaletteId('okabe-ito'),'okabe_ito');
+  assert.equal(paletteById('okabe-ito'),paletteById('okabe_ito'));
+  assert.equal(publicationOptions({palette:'okabe-ito'}).palette,'okabe_ito');
+});
+
+test('terminal compiler metadata enriches a streamed asset without fetching it again or appending a version',async()=>{
+  const {applyJobSnapshot}=await import('../src/workspace/workspaceExecution.js');
+  const stateRef={current:running()},task=stateRef.current.tasks[0],run=task.runs[0];
+  const dispatch=action=>{stateRef.current=workspaceReducer(stateRef.current,action);};
+  const apply=job=>applyJobSnapshot(task,run,job,{live:{current:true},stateRef,base:BASE,userId:'owner',dispatch,terminal:['completed','failed']});
+  const image={filename:'a.svg',candidate_id:0,mime_type:'image/svg+xml'};
+  await apply({status:'running',result_images:[{...image,url:SVG_URL}]});
+  const [first]=versionsOf(stateRef.current);
+  assert.ok(first.url);assert.equal(first.vectorEngineUsed,undefined);
+  const sourceCode={language:'mermaid',content:'flowchart LR\nA-->B'};
+  await apply({status:'completed',vectorEngineUsed:'elk',vectorInputSyntax:'mermaid',sourceCode,result_images:[image]});
+  const results=versionsOf(stateRef.current);
+  assert.equal(results.length,1);
+  assert.deepEqual(results[0],{...first,vectorEngineUsed:'elk',vectorInputSyntax:'mermaid',sourceCode});
+  assert.equal(stateRef.current.tasks[0].activeRunId,null);
+});
+test('the last job error distinguishes capacity from a model or syntax failure',async()=>{
+  const {applyJobSnapshot}=await import('../src/workspace/workspaceExecution.js');
+  const stateRef={current:running()},task=stateRef.current.tasks[0],run=task.runs[0];
+  const dispatch=action=>{stateRef.current=workspaceReducer(stateRef.current,action);};
+  await applyJobSnapshot(task,run,{status:'failed',error:'PLOT_WORKER_BUSY: 容量已满'},{live:{current:true},stateRef,dispatch,terminal:['failed']});
+  assert.match(stateRef.current.tasks[0].runs[0].error,/执行器繁忙.*无需修改代码/);
+});
+
+test('non-plot engines inherit publication style without stale chart toggles; plots retain compatible normalized options',()=>{
+  const common={stylePreset:'mechanism',palette:'okabe_ito',widthMm:120};
+  const figureStyle={...common,palette:'okabe-ito',showGrid:true,showValues:false,orientation:'horizontal',dpi:300};
+  for(const engine of ['auto','elk','smiles','graphviz','llm-svg']){
+    const {task,run}=setup('svg',{vectorEngine:engine,figureStyle});
+    const body=buildWorkspaceRequest({task,run,models});
+    assert.equal(body.generationPath,'smart-v2');
+    assert.deepEqual(body.figureStyle,common);assert.equal(body.figureData,undefined);
+  }
+  const {task,run}=setup('svg',{vectorEngine:'plot',figureTypeId:'bar',figureStyle});
+  run.input.attachments=[{id:'m',purpose:'research',format:'csv',filename:'rows.csv'}];
+  const request=buildWorkspaceRequest({task,run,models});
+  assert.deepEqual(request.figureStyle,common);
+  assert.deepEqual(request.figureData.options,{palette:common.palette,widthMm:common.widthMm,orientation:'horizontal',showGrid:true,showValues:false,dpi:300});
+  assert.equal(request.figureData.options.stylePreset,undefined);
+  const png=setup('png',{vectorEngine:'graphviz',figureStyle});
+  assert.equal(buildWorkspaceRequest({...png,models}).figureStyle,undefined);
+});
+
+test('the journal width is the single layout width; a drawing width applies only without a journal',()=>{
+  const journalSelection={widthMm:175};
+  const {task,run}=setup('svg',{vectorEngine:'elk',journalSelection});
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'journal',palette:'tuyan',widthMm:175});
+  run.input.settings.simple.figureStyle={widthMm:85,stylePreset:'grayscale'};
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'grayscale',palette:'tuyan',widthMm:175});
+  assert.equal(run.input.settings.simple.journalSelection.widthMm,175);
+  run.input.settings.simple.journalSelection=null;
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'grayscale',palette:'tuyan',widthMm:85});
+});
+
+test('readability warnings arriving after a streamed SVG attach to the existing version and deduplicate panel messages',async()=>{
+  const {applyJobSnapshot}=await import('../src/workspace/workspaceExecution.js');
+  const stateRef={current:running()},task=stateRef.current.tasks[0],run=task.runs[0];
+  const dispatch=action=>{stateRef.current=workspaceReducer(stateRef.current,action);};
+  const apply=job=>applyJobSnapshot(task,run,job,{live:{current:true},stateRef,base:BASE,userId:'owner',dispatch,terminal:['completed']});
+  const image={filename:'a.svg',candidate_id:0,mime_type:'image/svg+xml'};
+  await apply({status:'running',result_images:[{...image,url:SVG_URL}]});
+  const [first]=versionsOf(stateRef.current);
+  const warning='85 mm 下最小字号低于目标';
+  const review={topology:{layout:{diagnostics:[{message:warning}]}},composition:{panels:[{review:{readabilityWarnings:[warning,'请检查分面 B 的标注']}}]}};
+  await apply({status:'completed',result_images:[{...image,review}]});
+  const versions=versionsOf(stateRef.current);
+  assert.equal(versions.length,1);assert.equal(versions[0].id,first.id);assert.equal(versions[0].url,first.url);
+  assert.equal(versions[0].review.split(warning).length,2);
+  assert.match(versions[0].review,/请检查分面 B 的标注/);
 });

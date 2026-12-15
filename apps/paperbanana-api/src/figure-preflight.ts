@@ -1,3 +1,4 @@
+import {textOverlaps} from './text-geometry.js'
 import sharp from 'sharp'
 import { auditPaletteColorblind } from '../../../packages/api/src/colorblind.mjs'
 import {
@@ -249,7 +250,7 @@ async function inspect(source: Source, widthMm: number, snapshot: JournalSnapsho
       autoApplicable: auto && !vector?.uncertain
     }
   })
-  return { summary, fixes, report, resolvedSpecs }
+  return { summary, fixes, report, resolvedSpecs, measuredText:vector?.measuredText }
 }
 
 let active = 0
@@ -280,7 +281,7 @@ async function preflightAsset(input: PreflightFigureRequest, { source, operation
     const fix = input.autoFix
     fixOptions(fix)
     if (fix && Object.hasOwn(source, 'pngBase64')) invalid('Auto-fix requires an editable vector source')
-    const { summary, fixes, report, resolvedSpecs } = await inspect(source, widthMm, snapshot, mode, operation)
+    const { summary, fixes, report, resolvedSpecs, measuredText } = await inspect(source, widthMm, snapshot, mode, operation)
     const response: PreflightFigureResponse = {
       code: 0,
       ...summary,
@@ -323,7 +324,18 @@ async function preflightAsset(input: PreflightFigureRequest, { source, operation
         fixed = { layeredDocument: doc }
         response.fixedLayeredDocument = doc
       }
-      response.afterSummary = (await inspect(fixed, widthMm, snapshot, mode, operation)).summary
+      const after=await inspect(fixed, widthMm, snapshot, mode, operation)
+      response.afterSummary = after.summary
+      // Compare final composite coordinates too: two labels can be in different layers.
+      if(applied.has('scale-min-font')&&after.measuredText&&measuredText){
+        const warnings=textOverlaps(after.measuredText,measuredText)
+        if (warnings.length) {
+          after.summary.textOverlapWarnings=warnings
+          after.summary.checks.push({id:'publication-text-overlap',field:'font',status:'unmet',
+            text:'自动放大字号后可能产生文字重叠，请检查 '+warnings.slice(0,3).join('、'),
+            requirement:'recommendation',sourceIds:[]})
+        }
+      }
       response.appliedFixes = [...applied]
     }
     return response

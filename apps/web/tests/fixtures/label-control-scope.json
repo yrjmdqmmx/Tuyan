@@ -20,6 +20,7 @@
     "components/PublicationWidthField.jsx",
     "components/ReferenceLibraryPanel.jsx",
     "components/SvgCanvasPanel.jsx",
+    "components/SvgConnectorTools.jsx",
     "components/SvgEditorCanvas.jsx",
     "components/WatchaIdentityPanel.jsx",
     "components/admin/AdminCommon.jsx",

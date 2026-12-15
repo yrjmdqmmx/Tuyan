@@ -43,15 +43,21 @@ export type { ThinkingOptions, ThinkingSelection, ThinkingConfiguration, Thinkin
 export type { VisionMode, CandidateReview, CandidateProgress, WorkflowSettings } from './workflow.js'
 export type { ModelSpecifications, SpecificationSupport } from './model-specifications.js'
 
+export type { FigureStyle, FigureStyleToken, FigureStylePreset, FigureNodeRole, FigureArrowKind } from '../../figure-taxonomy/src/figure-style.js'
+export { normalizeFigureStyle, figureStyleForRequest, resolveFigureStyle, createFigureStyleToken,
+  FIGURE_STYLE_PRESETS, FIGURE_NODE_ROLES, FIGURE_ARROW_KINDS } from '../../figure-taxonomy/src/figure-style.js'
 export type { FigureRequest } from "./figure-taxonomy.js"
+export type * from './figure-p2.js'
 
 export type { BailianWorkspace } from '../../api/src/bailian-workspace.js'
 
-export type VectorEngine = 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'tikz' | 'smiles' | 'recraft' | 'llm-svg'
+export type VectorEngine = 'auto' | 'plot' | 'elk' | 'graphviz' | 'mermaid' | 'smiles' | 'recraft' | 'llm-svg'
 export interface VectorJobMetadata {
   readonly vectorEngineUsed?: string
+  readonly vectorInputSyntax?: 'mermaid'
   readonly sourceCode?: {language:'python' | 'dot' | 'mermaid' | 'tikz' | 'smiles' | 'elk-json'; content:string; filename?:string}
   readonly layeredDocument?: LayeredFigureDocument
+  readonly layoutEvidence?: import('./figure-p2.js').LayoutEvidence
 }
 export interface LayeredFigureLayer {
   id: string
@@ -92,6 +98,9 @@ export interface DecomposeImageLayersResponse {
 }
 export interface PatchSvgElementsResponse {
   code:0
+  mode:'operations'|'replacements'
+  appliedOps?:number
+  warnings?:string[]
   svg:string
   patchedIds:string[]
   summary:string
@@ -114,6 +123,8 @@ export type ExportFigureRequest = FigureSourceRequest & {
   dpi?: 300 | 600
   background?: 'white' | 'transparent'
   slideLayout?: 'fit' | '16:9' | '4:3'
+  /** Only opt in to non-uniform scaling for an explicitly sized canvas. */
+  stretch?: boolean
   journalSelection?: JournalSelection | null
   journalId?: string
   preserveNativePixels?: boolean
@@ -170,7 +181,7 @@ export interface PaperProject {
   title: string
   kind?: PaperProjectKind
   journalSelection?: JournalSelection
-  paletteId?: import('../../api/src/publication-palettes.mjs').PublicationPaletteId
+  paletteId?: import('../../api/src/publication-palettes.mjs').PublicationPaletteId | 'okabe-ito' | 'tol-bright'
   fontFamily?: 'Noto Sans' | 'Arial' | 'Helvetica' | 'Times New Roman' | 'Liberation Sans' | 'DejaVu Sans'
   widthMm?: number
   figureOrder?: string[]
@@ -222,6 +233,8 @@ export interface PreflightFix {
   autoApplicable: boolean
 }
 export interface PreflightSummary {
+  /** Pairs of text runs that may newly overlap after enlarging text. */
+  textOverlapWarnings?: string[]
   widthMm: number
   heightMm: number
   typography: {

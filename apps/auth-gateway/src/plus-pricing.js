@@ -1,5 +1,7 @@
+import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
+import {isPatchPricingVersion} from '../../../packages/api/src/plus-patch.mjs';
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
-import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, SUBSCRIPTION_PLANS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {matchesPlusModelPricing, DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, SUBSCRIPTION_PLANS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
 const models = {...PLUS_MODEL_POOL.text, ...PLUS_MODEL_POOL.image};
 const units = {
@@ -13,6 +15,12 @@ const invalid = () => { throw Error('PLUS_PRICING_NOT_VALIDATED'); };
 
 export function enabledPlusModels(pricing) {
   return pricing.enabledModels === undefined ? DOMESTIC_PLUS_MODEL_KEYS : pricing.enabledModels;
+}
+
+// A pricing document can contain historical rates. Only the selected route
+// must match the loaded version when publishing availability or reserving.
+export function isPlusModelEnabled(pricing, key) {
+  return matchesPlusModelPricing(key, pricing.version) && enabledPlusModels(pricing).includes(key);
 }
 
 function validateModelRates(entry, tariff) {
@@ -91,9 +99,13 @@ export function validatePlusPricing(value) {
 
 export function plusPreparedQuote(input, pricing) {
   const spec = plusTaskSpec(input);
+  // Validate the managed route before selecting the existing SVG tariff.
+  // Vector compilers are local and do not introduce a chargeable model role.
+  if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec))
+    throw Object.assign(Error('PLUS_WORKSPACE_REQUIRED'),{code:'PLUS_WORKSPACE_REQUIRED',status:400});
   validatePlusPricing(pricing);
   const selected = spec.imageModel ? [spec.mainModel, spec.imageModel] : [spec.mainModel];
-  if (!selected.every(key => enabledPlusModels(pricing).includes(key))) {
+  if (!selected.every(key => isPlusModelEnabled(pricing, key))) {
     throw Object.assign(Error('PLUS_MODEL_NOT_AVAILABLE'), {code: 'PLUS_MODEL_NOT_AVAILABLE', status: 409});
   }
   const caps = pricing.modelTaskCaps?.[selected.join('|')] ?? pricing.taskCaps[spec.path];
@@ -104,15 +116,20 @@ export function plusPreparedQuote(input, pricing) {
 export function plusOptimizeQuote(input, request, pricing) {
   const spec = plusOptimizeSpec(input);
   validatePlusPricing(pricing);
-  if (!enabledPlusModels(pricing).includes(spec.mainModel))
+  if (!isPlusModelEnabled(pricing, spec.mainModel))
     throw Object.assign(Error('PLUS_MODEL_NOT_AVAILABLE'), {code:'PLUS_MODEL_NOT_AVAILABLE', status:409});
   const text = PLUS_MODEL_POOL.text[spec.mainModel];
   const transport = pricing.transportLimits;
-  const hasMaterials = request.materialFiles.length > 0;
+  const patch = input.kind === 'patch';
+  if (patch && !isPatchPricingVersion(pricing.version)) invalid();
+  const hasMaterials = !patch && request.materialFiles.length > 0;
   // Core embeds the inputs as JSON in a chat message, then JSON-encodes the wire body.
-  const inputPayloadBytes = Buffer.byteLength(JSON.stringify(JSON.stringify(request.inputs)));
+  const textInput = patch ? {...request,previewPngBase64:undefined} : request.inputs;
+  const inputPayloadBytes = Buffer.byteLength(JSON.stringify(JSON.stringify(textInput)));
+  const images = patch ? Number(Boolean(request.previewPngBase64)) : hasMaterials ? transport.maxImages : 0;
+  if (images > transport.maxImages) invalid();
   const limits = {...transport,
-    maxImages:hasMaterials ? transport.maxImages : 0,
+    maxImages:images,
     maxInputBytes:hasMaterials ? transport.maxInputBytes : Math.min(transport.maxInputBytes, Math.max(32768, inputPayloadBytes + 16384)),
     maxOutputTokens:Math.max(text.minMaxTokens ?? 1, Math.min(4096, transport.maxOutputTokens)),
   };

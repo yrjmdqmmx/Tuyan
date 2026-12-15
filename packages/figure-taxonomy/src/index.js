@@ -1,3 +1,4 @@
+export { PUBLICATION_PALETTES, normalizePublicationPaletteId, getPublicationPalette, publicationOptions, isPlotFont, checkPlotTypography } from './publication-style.js'
 import {validateSpecialistData} from './specialist-schemas.js'
 export {SPECIALIST_SCHEMAS,SPECIALIST_PLOT_TYPES,getSpecialistSchema,validateSpecialistData} from './specialist-schemas.js'
 export {FIGURE_EXECUTION_VERSION} from './capabilities.js'
@@ -30,6 +31,8 @@ export function figureContract(body={}) {
 }
 export function figureStagePrompt(body,stage) {
  const spec=figureContract(body)
+ const freePlot=body.generationPath==='smart-v2' && body.taskName==='plot' && !body.figureData?.rows?.length
+ if(freePlot)return '\n<figure_type_contract stage="'+stage+'">\n'+JSON.stringify(spec,null,2)+'\n</figure_type_contract>\nPlan and review a material-based Matplotlib plot. The code stage writes Python. Respect the requested chart type, publication options, exact supplied values and units. Never invent statistics. Target output: '+(body.outputFormat==='svg'?'editable SVG':'PNG')+'.'
  return `\n<figure_type_contract stage="${stage}">\n${JSON.stringify(spec,null,2)}\n</figure_type_contract>\n${stage==='review'?'Apply EVERY applicable type-specific check. A visual judgement cannot certify numeric/statistical correctness. Report missing evidence explicitly.':'Preserve this contract independently of the intermediate plan; a plan cannot relax its constraints.'}${body.generationPath!=='model-v1'&&spec.kind==='data'?'\nThis typed plot uses an immutable deterministic data renderer. Do not create Python, replace data or infer new statistics. The complete plan (including revised_description if revising) must be a JSON string/object with plan and plotStyle:{width,height,fontSize}. Width 6-16 inches, height 4-14 inches, fontSize 10-20 points are the supported layout controls. A revision must change a supported control; if a requested change is unsupported, report that limitation instead of claiming it was applied.':''}`
 }
 const fail=message=>{const error=new Error(message);error.businessCode='FIGURE_INPUT_INVALID';throw error}
@@ -119,3 +122,6 @@ export function rankFigureReferences(rows,body) {
   return [{...row,match:{level:exact?'exact':compatible?'compatible':'legacy',score,requestedTypeId:type?.id||null,preferences,reason:exact?'图型或明确标注的子图精确匹配':compatible?`明确兼容的结构参考；保留目标图型 ${type.label}，不迁移其数据语义`:'历史未细分类别；仅作为通用设计参考'}}]
  }).sort((a,b)=>b.match.score-a.match.score||a.id.localeCompare(b.id))
 }
+export { normalizeFigureStyle, figureStyleForRequest, resolveFigureStyle, createFigureStyleToken,
+  FIGURE_STYLE_PRESETS, FIGURE_NODE_ROLES, FIGURE_ARROW_KINDS } from './figure-style.js'
+export { SCIENTIFIC_ICON_PATHS, SCIENTIFIC_ICON_IDS } from './scientific-icons.js'

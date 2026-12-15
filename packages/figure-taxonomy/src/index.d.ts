@@ -1,7 +1,18 @@
+export * from './scientific-icons.js'
+export * from './figure-style.js'
+export type PublicationPalette = import('../../api/src/publication-palettes.mjs').PublicationPalette
+export const PUBLICATION_PALETTES: readonly PublicationPalette[]
+export function normalizePublicationPaletteId(value:unknown):string|null
+export function getPublicationPalette(value:unknown):PublicationPalette|null
+export function isPlotFont(value:unknown):boolean
+export function checkPlotTypography(body:{figureData?:{options?:Record<string,unknown>},projectFontFamily?:string}, invalid:(field:string)=>never):void
+export function publicationOptions(options?:Record<string,any>, kind?:string, fail?:(message:string)=>never):Record<string,any>
 export type FigureType = {id:string;label:string;en:string;group:string;kind:string;[key:string]:any}
 export const TAXONOMY_VERSION:string
 export const FIGURE_EXECUTION_VERSION:number
 export const FIGURE_TYPES:FigureType[]
+/** Offline agents share definitions without claiming access to hosted renderers. */
+export const agentTypes:FigureType[]
 export const FIGURE_GROUPS:any[]
 export const LEGACY_CATEGORIES:Record<string,string|null>
 export const ANALYSIS_METHODS:any[]

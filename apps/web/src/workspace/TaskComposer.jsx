@@ -118,7 +118,7 @@ function useJournalGate(context) {
   return { pending, warning: sourceIssue(context) || (key && !pending ? verdict.issue : '') };
 }
 
-export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
@@ -205,7 +205,10 @@ export default function TaskComposer({ plusEnabled=false, plusPlanName='Plus', p
       <textarea onBeforeInput={onInputStart} onCompositionStart={onInputStart} onFocus={() => setExpanded(true)} onBlur={local.commit} wrap="soft" ref={textRef} id={inputId} value={text.text} maxLength={100000} rows={mobile ? 1 : 3} placeholder={mobile ? target ? '描述修改要求…' : '描述你想绘制的图…' : target ? '说明希望修改什么，以及哪些内容需要保持…' : '描述研究内容、绘图目标，以及需要保留或避免的细节…'} onChange={e => editText('text', e)} onKeyDown={e => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && e.keyCode !== 229) submit(e);
       }} />
-      {!!d.attachments.length && <div className="tw-attachments">{d.attachments.map(a => <div className="tw-attachment" key={a.id}><FileText size={17} /><span title={a.filename}>{a.filename}</span><MenuSelect aria-label={`${a.filename} 的用途`} value={a.purpose || ''} onChange={e => edit({ attachments: d.attachments.map(item => item.id === a.id ? { ...item, purpose: e.target.value } : item) })}>
+      {!!d.attachments.length && <div className="tw-attachments">
+        {onMapTable && (t.path === 'svg' || getFigureType(settings.figureTypeId)?.kind === 'data') && d.attachments.some(a => /^(csv|tsv|xlsx)$/i.test(a.format)) &&
+        <button type="button" className="tw-text-button" disabled={busy || !!t.activeRunId} onClick={() => { local.commit(); onMapTable(); }}>表格快速绘图（零模型费）</button>}
+        {d.attachments.map(a => <div className="tw-attachment" key={a.id}><FileText size={17} /><span title={a.filename}>{a.filename}</span><MenuSelect aria-label={`${a.filename} 的用途`} value={a.purpose || ''} onChange={e => edit({ attachments: d.attachments.map(item => item.id === a.id ? { ...item, purpose: e.target.value } : item) })}>
         <option value="">确认用途</option><option value="research">研究材料</option><option value="reference">参考图片</option><option value="source">待修改原图</option>
       </MenuSelect>{pngEditing && a.purpose === 'reference' && <MenuSelect aria-label={`${a.filename} 的参考目的`} value={a.referencePurpose || ''} onChange={e => edit({attachments:d.attachments.map(item => item.id===a.id ? {...item,referencePurpose:e.target.value} : item)})}><option value="">确认参考目的</option><option value="content">内容</option><option value="layout">布局</option><option value="color">配色</option><option value="style">风格</option></MenuSelect>}<button type="button" className="tw-icon" aria-label={`移除 ${a.filename}`} onClick={() => edit({ attachments: d.attachments.filter(item => item.id !== a.id) })}><X size={15} /></button></div>)}</div>}
       {(text.caption || text.avoid) && <div className="tw-supplements"><ControlField label={<>指定图注</>}><input value={text.caption} onBlur={local.commit} onChange={e => editText('caption', e)} /></ControlField><ControlField label={<>避免出现</>}><input value={text.avoid} onBlur={local.commit} onChange={e => editText('avoid', e)} /></ControlField></div>}

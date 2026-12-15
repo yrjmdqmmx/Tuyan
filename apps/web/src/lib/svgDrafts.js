@@ -70,8 +70,8 @@ export async function saveSvgDraft(draft) {
 // newer work must survive, including its recovery journal.
 export async function retireSvgDraft(key, saved) {
   const matches = draft => draft?.writer === saved.writer && draft.revision === saved.revision && draft.svg === saved.svg;
-  const db = await openDatabase();
-  await new Promise((resolve,reject)=>{
+  const db = window.indexedDB && await openDatabase();
+  if(db)await new Promise((resolve,reject)=>{
     const tx=db.transaction('drafts','readwrite'),store=tx.objectStore('drafts'),request=store.get(key);
     request.onsuccess=()=>{if(matches(request.result))store.delete(key);};
     tx.oncomplete=()=>{db.close();resolve();};

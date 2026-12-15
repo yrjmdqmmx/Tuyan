@@ -59,3 +59,47 @@ test('following a saved SVG remembers the edit without moving the active task or
  // an automatic background completion never forces a different creation path.
  assert.equal(state.selectedTaskId,'a');assert.equal(state.tasks.length,2);
 });
+
+test('the durable recovery draft advances after short pauses while versions use a trailing 15 s quiet window',async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout'],now:100000});
+ const versions=[],s=setup('cadence',async(svg,ids)=>versions.push({svg,...ids}));
+ s.change(edit('first'));await s.queue;
+ assert.equal(s.draftSaved,true);assert.equal(versions.length,0);
+ t.mock.timers.tick(899);assert.equal(s.inFlight,null);
+ t.mock.timers.tick(1);await s.inFlight;assert.equal(versions.length,1);
+ for(let i=1;i<=4;i++){
+   s.change(edit('small-edit-'+i));await s.queue;
+   assert.equal(s.draftSaved,true);assert.equal((await readSvgDraft(s.key)).svg,edit('small-edit-'+i));
+   t.mock.timers.tick(2000);assert.equal(versions.length,1);assert.equal(s.inFlight,null);
+ }
+ t.mock.timers.tick(12999);assert.equal(s.inFlight,null);
+ t.mock.timers.tick(1);await s.inFlight;
+ assert.equal(versions.length,2);assert.equal(versions[1].svg,edit('small-edit-4'));
+ assert.equal(versions[1].parentId,versions[0].versionId);
+ assert.equal(await readSvgDraft(s.key),null);
+});
+
+test('continuous changes reach a hard checkpoint at 60 s, and closing bypasses the remaining delay',async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout'],now:200000});
+ const calls=[],s=setup('max-delay',async svg=>calls.push(svg));
+ s.change(edit('first'));await s.flush();
+ for(let i=0;i<6;i++){
+   s.change(edit('typing-'+i));await s.queue;
+   assert.equal(calls.length,1);
+   t.mock.timers.tick(10000);
+ }
+ await s.inFlight;
+ assert.deepEqual(calls,[edit('first'),edit('typing-5')]);
+ s.change(edit('final'));s.close();await s.inFlight;
+ assert.deepEqual(calls,[edit('first'),edit('typing-5'),edit('final')]);
+});
+
+test('returning to the saved contents cancels a pending immutable milestone',async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout'],now:300000});
+ const versions=[],s=setup('revert-edit',async svg=>versions.push(svg));
+ s.change(edit('saved'));await s.flush();
+ s.change(edit('temp'));s.change(edit('saved'));await s.queue;
+ t.mock.timers.tick(65000);
+ assert.equal(s.dirty,false);assert.equal(s.inFlight,null);
+ assert.deepEqual(versions,[edit('saved')]);
+});

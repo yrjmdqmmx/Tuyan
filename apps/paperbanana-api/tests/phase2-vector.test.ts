@@ -19,14 +19,6 @@ for (const [engine, code] of [
   ['smiles', 'CC(=O)Oc1ccccc1C(=O)O'],
   ['smiles', 'CCO>>CC=O'],
   [
-    'tikz',
-    String.raw`\begin{tikzpicture}
-\node[draw] (a) at (0,0) {Source};
-\node[draw] (b) at (3,0) {Target};
-\draw[->] (a) -- (b);
-\end{tikzpicture}`
-  ],
-  [
     'elk',
     JSON.stringify({
       children: [
@@ -166,6 +158,8 @@ test('PNG service validates ownership and BYOK, reconstructs layered documents o
     diagram.layeredDocument.layers.map((l) => l.semanticRole),
     ['background', 'shapes', 'connectors', 'labels']
   )
+  for (const doc of [diagram.layeredDocument, text.layeredDocument])
+    for (const l of doc.layers) if (l.svgContent) assert.doesNotMatch(l.svgContent, /data-tuyan-layer=/)
   let posts = 0,
     downloads = 0
   const fal = await decomposeImageLayers(

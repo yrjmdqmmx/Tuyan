@@ -1,6 +1,13 @@
+import {svgIndex,outermost} from './svgIndex.js';
 // Native SVG is the source of truth. Never reconstruct it through a canvas object model.
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const MAX_SVG_BYTES = 2 * 1024 * 1024;
+export const SVG_SIZE_NOTICE = 'Web 编辑器上限为 2 MiB（含对象标识），服务端出版上限为 5 MiB。原图仍可下载。';
+const SVG_ELEMENT_NOTICE = 'SVG 元素过多，保留原件；暂不开放直接编辑。';
+export function editorLimitNotice(message) {
+  if (message?.includes(SVG_SIZE_NOTICE)) return '超过 Web 编辑器 2 MiB 上限';
+  return message === SVG_ELEMENT_NOTICE ? '超过 Web 编辑器 12,000 个元素上限' : '';
+}
 export const DRAWABLE = new Set(['g','text','tspan','rect','circle','ellipse','line','path','polygon','polyline','image','use']);
 const TAGS = new Set(['svg','g','defs','symbol','title','desc','metadata','text','tspan','textPath','rect','circle','ellipse','line','path','polygon','polyline','image','use','marker','linearGradient','radialGradient','stop','clipPath','mask','pattern','style','filter','feGaussianBlur','feOffset','feComponentTransfer','feFuncR','feFuncG','feFuncB','feFuncA','feMerge','feMergeNode','feBlend','feComposite','feColorMatrix','feFlood','feDropShadow']);
 const CSS_PROPERTIES = new Set(('filter flood-color flood-opacity color-interpolation-filters fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit opacity color stop-color stop-opacity font font-family font-size font-style font-weight font-variant letter-spacing word-spacing text-anchor dominant-baseline alignment-baseline baseline-shift paint-order clip-path clip-rule mask marker marker-start marker-mid marker-end visibility display vector-effect').split(' '));
@@ -19,14 +26,40 @@ function checkDeclarations(text) {
   }
 }
 export function parseSvg(source, { assignIds = true } = {}) {
-  if (typeof source !== 'string' || new TextEncoder().encode(source).length > MAX_SVG_BYTES) fail('SVG 为空或超过 2 MB 的编辑上限。');
+  return parseDocument(source,assignIds,false);
+}
+// Larger compositions are safe to preview as images and export, never to
+// mount as editable documents. Run the same XML, CSS and reference checks.
+export function parsePublicationSvg(source) {
+  return parseDocument(source,false,false,5*1024*1024,20000);
+}
+// Only size and element count are eligible for the publication path. An
+// unsafe or invalid document must still fail before any preview or save.
+export function parseFigureOutput(source) {
+  try { return { svg: parseSvg(source).svg, editorLimit: '' }; }
+  catch (error) {
+    const editorLimit = editorLimitNotice(error.message);
+    if (!editorLimit) throw error;
+    return { svg: parsePublicationSvg(source).svg, editorLimit };
+  }
+}
+// A single layer may refer to a sibling. Never mount a fragment directly.
+// layeredDocumentToSvg validates the complete reference graph before returning.
+export function parseLayerFragment(source) {
+  return parseDocument(source,false,true).root;
+}
+function parseDocument(source,assignIds,fragment,limit=MAX_SVG_BYTES,maxElements=12000) {
+  if (typeof source !== 'string' || !source.trim()) fail('SVG 为空。');
+  if (new TextEncoder().encode(source).length > limit) fail(limit===MAX_SVG_BYTES?SVG_SIZE_NOTICE:'SVG 超出 5 MiB 出版上限。');
   if (/<!DOCTYPE|<!ENTITY|<\?/i.test(source.replace(/^\s*<\?xml[^?]*\?>/,''))) fail('SVG 含不支持的实体或处理指令。');
   const doc = new window.DOMParser().parseFromString(source,'image/svg+xml');
   const root = doc.documentElement;
   if (doc.querySelector('parsererror') || root.localName !== 'svg' || root.namespaceURI !== SVG_NS) fail('SVG 尚不完整或不是有效 SVG，继续保留上一可显示版本。');
   const nodes = [root,...root.querySelectorAll('*')];
-  if (nodes.length > 12000) fail('SVG 元素过多，保留原件；暂不开放直接编辑。');
-  const ids = new Set(), editorIds = new Set(), refs = [];
+  if (nodes.length > maxElements) fail(maxElements===12000?SVG_ELEMENT_NOTICE:'SVG 超出 20,000 个元素的出版上限。');
+  const ids = new Map(), editorIds = new Set(), refs = [];
+  const reservedIds=assignIds?new Set(nodes.map(n=>n.getAttribute('data-tuyan-id')).filter(Boolean)):null;
+  let nextId=1;
   const warnings = [];
   for (const node of nodes) {
     // Metadata is inert, but active elements and event attributes remain forbidden there too.
@@ -45,7 +78,7 @@ export function parseSvg(source, { assignIds = true } = {}) {
       if (name === 'style') checkDeclarations(value);
       if (/url\s*\(/i.test(value)) { checkCssValue(value); refs.push(...localReferences(value)); }
     }
-    if (node.id) { if(ids.has(node.id)) fail(`重复元素标识 ${node.id}，无法可靠编辑引用。`); ids.add(node.id); }
+    if (node.id) { if(ids.has(node.id)) fail(`重复元素标识 ${node.id}，无法可靠编辑引用。`); ids.set(node.id,node); }
     if (node.localName === 'style') {
       const css=node.textContent;
       checkCssValue(css);
@@ -55,15 +88,15 @@ export function parseSvg(source, { assignIds = true } = {}) {
     }
     if (assignIds && DRAWABLE.has(node.localName) && !node.hasAttribute('data-tuyan-wrapper') && !node.closest('defs,symbol,clipPath,mask,marker,pattern')) {
       let id=node.getAttribute('data-tuyan-id');
-      if (!id || editorIds.has(id)) { let n=editorIds.size+1; do { id=`ty-${n++}`; } while(editorIds.has(id) || root.querySelector(`[data-tuyan-id="${id}"]`)); node.setAttribute('data-tuyan-id',id); }
+      if (!id || editorIds.has(id)) { do { id=`ty-${nextId++}`; } while(reservedIds.has(id)); node.setAttribute('data-tuyan-id',id); }
       editorIds.add(id);
     }
   }
-  for (const id of refs) if (!ids.has(id)) fail(`引用 #${id} 尚未完整，继续显示上一版本。`);
+  if(!fragment)for (const id of refs) if (!ids.has(id)) fail(`引用 #${id} 尚未完整，继续显示上一版本。`);
   // use cycles can hang browser renderers. Bound the reference graph before rendering.
   function visit(id, stack) {
     if(stack.includes(id) || stack.length>24) fail('SVG 引用循环或嵌套过深。');
-    const node=nodes.find(n=>n.id===id); if(!node)return;
+    const node=ids.get(id); if(!node)return;
     for(const use of [node,...node.querySelectorAll('use')].filter(n=>n.localName==='use')) {
       const href=use.getAttribute('href') || use.getAttributeNS('http://www.w3.org/1999/xlink','href');
       if(href?.startsWith('#'))visit(href.slice(1),[...stack,id]);
@@ -82,17 +115,25 @@ export function parseSvg(source, { assignIds = true } = {}) {
     box=[0,0,width,height]; root.setAttribute('viewBox',box.join(' '));
   }
   if(box.some(v=>Math.abs(v)>1000000))fail('SVG 坐标超出编辑范围。');
-  return { doc, root, box, svg:serializeSvg(root), warnings };
+  const svg=serializeSvg(root);
+  if(assignIds && new TextEncoder().encode(svg).length>MAX_SVG_BYTES)fail('补齐对象标识后超出编辑容量。'+SVG_SIZE_NOTICE);
+  return { doc, root, box, svg, warnings };
 }
 export const serializeSvg = root => new window.XMLSerializer().serializeToString(root);
-export const findSvgNode = (root,id) => [...root.querySelectorAll('[data-tuyan-id]')].find(n=>n.getAttribute('data-tuyan-id')===id);
+export const findSvgNode = (root,id) => root&&id ? svgIndex(root).byId.get(id) : undefined;
+// Older layered saves can include a second, purely structural shell.
+export function isLayerWrapper(node){
+  return node.hasAttribute('data-tuyan-wrapper') || (node.localName==='g'&&
+    (node.hasAttribute('data-tuyan-layer')||node.getAttribute('data-tuyan-layer-content')==='true')&&
+    !!node.parentElement?.closest('[data-tuyan-layer]'));
+}
 export function selectionOwner(root,target,deep=false) {
   while(target && target!==root && !target.hasAttribute('data-tuyan-id'))target=target.parentElement;
   if(!target || target===root)return null;
   if(deep)return target;
   let owner=target,parent=target.parentElement;
   while(parent && parent!==root) {
-    if(parent.hasAttribute('data-tuyan-wrapper')){parent=parent.parentElement;continue;}
+    if(isLayerWrapper(parent)){parent=parent.parentElement;continue;}
     if(!parent.hasAttribute('data-tuyan-id'))break;
     // Semantic layers organise objects; clicking selects the object, not the layer.
     if(parent.hasAttribute('data-tuyan-layer')&&parent.parentElement===root)break;
@@ -104,13 +145,37 @@ export function changeSvg(source, change) {
   const {root}=parseSvg(source); change(root); return parseSvg(serializeSvg(root)).svg;
 }
 export function setSvgAttribute(node,name,value) {
-  // Presentation properties in style override attributes. Edit both representations consistently.
-  if(node.style && CSS_PROPERTIES.has(name)) node.style.setProperty(name,String(value),'important');
   node.setAttribute(name,String(value));
+  if(!node.style||!CSS_PROPERTIES.has(name))return;
+  // Attribute values suffice on plain shapes. Override existing inline styles
+  // and author rules at their own priority, including font/marker shorthand.
+  const shorthand=name.startsWith('font-')?'font':name.startsWith('marker-')?'marker':null;
+  const previous=node.style.getPropertyValue(name);
+  const group=shorthand&&node.style.getPropertyValue(shorthand);
+  let inline=previous||group||/^(font-family|font-weight|letter-spacing|word-spacing)$/.test(name);
+  let priority=node.style.getPropertyPriority(name)||(group?node.style.getPropertyPriority(shorthand):'');
+  for(const sheet of node.ownerDocument.querySelectorAll('style')){
+    for(const [,selectors,body] of sheet.textContent.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+      const declarations=body.split(';').filter(d=>{const key=d.split(':',1)[0].trim().toLowerCase();return key===name||key===shorthand;});
+      if(!declarations.length)continue;
+      try{if(!node.matches(selectors))continue;}catch{/* Preserve a valid override even on unsupported selectors. */}
+      inline=true;
+      if(declarations.some(d=>/!\s*important\s*$/i.test(d)))priority='important';
+    }
+  }
+  if(inline){
+    const css=name==='font-size'&&Number.isFinite(Number(value))?`${value}px`:String(value);
+    node.style.setProperty(name,css,priority);
+    // Some CSSOM implementations update the longhand in memory but still
+    // serialize the original shorthand, losing the edit on the next parse.
+    if(shorthand==='font'&&group&&node.style.font&&node.style.font!==node.style.getPropertyValue('font')){
+      node.style.setProperty('font',node.style.font,priority);
+    }
+  }
 }
 export function topSelection(root, ids) {
-  const selected=ids.map(id=>findSvgNode(root,id)).filter(Boolean);
-  return selected.filter(n=>!selected.some(other=>other!==n && other.contains(n)));
+  const {byId}=svgIndex(root);
+  return outermost(ids.map(id=>byId.get(id)).filter(Boolean));
 }
 // Evaluate structural edits on a detached copy first. Simple scoped styles can
 // remain intact; new matches, removed matches or dynamic selectors are unsafe.
@@ -187,7 +252,14 @@ export function setArrowPoints(node,p) {
   } else if(node.localName==='path' && arrowPoints(node)) node.setAttribute('d',`M ${p[0]} ${p[1]} L ${p[2]} ${p[3]}`);
   else fail('曲线端点编辑尚未支持；可以移动、缩放和调整描边，原曲线保留。');
 }
-export function setArrowDirection(root,node,direction) {
+export function setArrowDirection(root,node,direction,{initial=false}={}) {
+  const clear=end=>{
+    const name=`marker-${end}`;
+    node.removeAttribute(name);
+    node.style?.removeProperty(name);
+    if(root.querySelector('style')||node.closest('[marker],[style*="marker"]')||node.parentElement?.closest(`[${name}]`))setSvgAttribute(node,name,'none');
+  };
+  if(direction==='none'){clear('start');clear('end');return;}
   let defs=root.querySelector('defs'); if(!defs){defs=root.ownerDocument.createElementNS(SVG_NS,'defs');root.prepend(defs);}
   let marker=[...defs.querySelectorAll('marker')].find(n=>n.getAttribute('data-tuyan-arrow')==='true');
   if(!marker){
@@ -195,14 +267,23 @@ export function setArrowDirection(root,node,direction) {
     Object.entries({id:`ty-arrow-${n}`,viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'6',markerHeight:'6',orient:'auto-start-reverse','data-tuyan-arrow':'true'}).forEach(([k,v])=>marker.setAttribute(k,v));
     const path=root.ownerDocument.createElementNS(SVG_NS,'path');path.setAttribute('d','M 0 0 L 10 5 L 0 10 Z');path.setAttribute('fill','context-stroke');marker.append(path);defs.append(marker);
   }
-  for(const end of ['start','end'])setSvgAttribute(node,`marker-${end}`,direction==='both'||direction===end?`url(#${marker.id})`:'none');
+  for(const end of ['start','end']){
+    if(direction==='both'||direction===end)setSvgAttribute(node,`marker-${end}`,`url(#${marker.id})`);
+    else if(!initial)clear(end);
+  }
 }
 export function svgHistory(svg) { return {past:[],present:svg,future:[]}; }
-export function historyChange(history,svg) {
+/** @param {{mergeKey?:string, now?:number}} [options] */
+export function historyChange(history,svg,options={}) {
+  const {mergeKey,now=Date.now()}=options;
   if(svg===history.present)return history;
-  const past=[...history.past,history.present].slice(-40);
+  // A gesture, selection change, undo/redo or any unrelated tool ends a run.
+  const elapsed=now-history.lastEditAt;
+  const merge=mergeKey&&history.mergeKey===mergeKey&&!history.future.length&&elapsed>=0&&elapsed<=500;
+  const past=merge?history.past.slice():[...history.past,history.present].slice(-40);
+  if(merge&&past.at(-1)===svg)return {past:past.slice(0,-1),present:svg,future:[]};
   while(past.length>1 && past.reduce((sum,s)=>sum+s.length*2,0)>16*1024*1024)past.shift();
-  return {past,present:svg,future:[]};
+  return {past,present:svg,future:[],...(mergeKey?{mergeKey,lastEditAt:now}:{})};
 }
 export function historyStep(history, direction) {
   if(direction==='undo' && history.past.length)return {past:history.past.slice(0,-1),present:history.past.at(-1),future:[history.present,...history.future]};

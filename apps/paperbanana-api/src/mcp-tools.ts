@@ -1,3 +1,4 @@
+import { TIKZ_UNAVAILABLE } from '../../../packages/api/src/smart-vector.js'
 import { validateMcpTool } from '../../../packages/api/src/mcp-tool-contract.mjs'
 import { buildDeterministicPlotCode } from '../../../packages/figure-taxonomy/src/plot.js'
 import { compileVectorDsl } from './vector-dsl-engines.js'
@@ -8,6 +9,8 @@ import { FigureExportError, exportInlineFigure } from './figure-export.js'
 import { resolveJournalPlotOptions } from './journal-plot-options.js'
 import { figureJournalSnapshot } from './figure-journal.js'
 import { preflightInlineFigure } from './figure-preflight.js'
+import { assertPlotWorkerAvailable, PLOT_BUSY_MESSAGE } from './plot-code-repair.js'
+import { SVG_SIZE_ERROR, validSvgSize } from './svg-source-limit.cjs'
 import type { PreflightFigureRequest, ExportFigureRequest } from '../../../packages/types/src/index.js'
 
 type RenderPlot = (
@@ -29,7 +32,7 @@ function inline(args: Record<string, any>) {
   return { [field]: source[field] }
 }
 function topology(args: Record<string, any>) {
-  const entries = args.nodes.map((n: any) => ({ id: n.id, shape: n.shape, labels: [{ text: n.label }] }))
+  const entries = args.nodes.map((n: any) => ({ id: n.id, shape: n.shape, role:n.role, semanticRole:n.semanticRole, labels: [{ text: n.label }] }))
   const nodes = new Map<string, any>(entries.map((n: any) => [n.id, n]))
   if (nodes.size !== entries.length) throw new FigureExportError('Duplicate node')
   const grouped = new Set<string>()
@@ -48,6 +51,7 @@ function topology(args: Record<string, any>) {
     children: [...entries.filter((n: any) => !grouped.has(n.id)), ...containers],
     edges: args.edges.map((e: any, i: number) => ({
       id: e.id ?? 'edge-' + i,
+      arrowKind:e.arrowKind, dashed:e.dashed,
       sources: [e.source],
       targets: [e.target],
       labels: e.label ? [{ text: e.label }] : []
@@ -79,6 +83,7 @@ async function plot(args: Record<string, any>, render: RenderPlot) {
     export_formats: formats,
     ...renderOptions
   })
+  assertPlotWorkerAvailable(200, result.error)
   if (result.error) throw new FigureExportError('Plot worker could not render this figure', 502)
   const files: Record<string, string> = {}
   for (const format of formats) {
@@ -99,6 +104,7 @@ export async function executeMcpTool(name: string, args: Record<string, any>, re
     validateMcpTool(name, args)
     switch (name) {
       case 'tuyan.validate_svg': {
+        if (!validSvgSize(args.svg)) throw new FigureExportError(SVG_SIZE_ERROR)
         const { width, height, svgHash, codeIssues } = await renderProgrammaticSvg(args.svg)
         const elements = svgElements(args.svg, true)
         const geometry: Record<string, number> = {}
@@ -127,9 +133,9 @@ export async function executeMcpTool(name: string, args: Record<string, any>, re
         }
       }
       case 'tuyan.compile_dsl':
-        return await compileVectorDsl(args.engine === 'elk-json' ? 'elk' : args.engine, args.content)
+        return await compileVectorDsl(args.engine === 'elk-json' ? 'elk' : args.engine, args.content,args)
       case 'tuyan.compile_topology':
-        return { svg: normalizeSvgLayers(await renderExtendedTopology(topology(args))) }
+        return { svg: normalizeSvgLayers(await renderExtendedTopology(topology(args),args)) }
       case 'tuyan.render_plot':
         return await plot(args, render)
       case 'tuyan.preflight_figure':
@@ -141,6 +147,8 @@ export async function executeMcpTool(name: string, args: Record<string, any>, re
     }
   } catch (error) {
     if (error instanceof FigureExportError) throw error
+    if (error instanceof Error && error.message === TIKZ_UNAVAILABLE) throw new FigureExportError(TIKZ_UNAVAILABLE)
+    if (error instanceof Error && error.message === PLOT_BUSY_MESSAGE) throw new FigureExportError(PLOT_BUSY_MESSAGE, 503)
     throw new FigureExportError('Invalid scientific tool input')
   }
 }

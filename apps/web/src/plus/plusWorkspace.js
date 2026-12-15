@@ -1,5 +1,20 @@
-import {plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
+import {isNewVectorRun,managedVectorFields} from '../workspace/vectorRequest.js';
+import {PLUS_VECTOR_ENGINES,plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
+import {managedTasksOpen} from './plusGate.js';
 import {MANAGED_DEFAULT_SIZE,imageSizesFor,managedTaskIssue,memberTier,resolveManagedModels} from './plusCatalog.js';
+
+// Keep managed-only admission and confirmation out of the task shell.
+export async function loadManagedContext(request){
+  const [catalog,account]=await Promise.all([request('/catalog'),request('/account')]);
+  if(!managedTasksOpen(catalog))throw Error('托管任务暂未开放，草稿已保留。');
+  let membership=account?.membership;
+  // A pilot check can only grant a cycle while new purchases are disabled.
+  if(membership?.status!=='active'&&catalog.newPurchasesEnabled!==true){
+    membership=(await request('/membership/check',{}))?.membership||membership;
+  }
+  if(membership?.status!=='active')throw Error('会员权益尚未生效，请在订阅套餐页核对；草稿已保留。');
+  return {catalog,membership};
+}
 
 const SPEC_ERRORS={PLUS_UNSUPPORTED_MODEL:'所选模型不在当前方案内，请在绘图设置改选。',PLUS_INVALID_TIER:'当前会员方案暂不支持托管任务。',PLUS_EDIT_SINGLE_CANDIDATE:'修改原图每次只生成一个结果。'};
 
@@ -11,37 +26,69 @@ const SPEC_ERRORS={PLUS_UNSUPPORTED_MODEL:'所选模型不在当前方案内，�
 export function plusRunSpec({run,body,catalog=null,membership=null}){
   const s=run.input.settings[run.input.mode],tier=memberTier(membership,catalog);
   // A PNG with an uploaded original is a refinement even without a saved target.
-  const kind=run.path==='png'?(body.action==='refineImage'?'edit':'generate'):run.kind==='generate'?'generate':'edit';
+  const vector=body.generationPath==='smart-v2';
+  if(vector&&(!isNewVectorRun(run)||!PLUS_VECTOR_ENGINES.includes(body.vectorEngine)))
+    throw Error('此任务不能使用所选托管矢量策略。');
+  const kind=run.path==='png'?(body.action==='refineImage'?'edit':'generate'):
+    run.kind==='generate'&&!run.parentId&&!run.input.attachments?.some(a=>a.purpose==='source')?'generate':'edit';
   const editing=kind==='edit',imageSize=body.imageSize||MANAGED_DEFAULT_SIZE;
   const source=run.input.attachments?.find(a=>a.purpose==='source');
   if(run.path==='png'&&editing&&s.refineMask&&s.refineMask.sourceId!==(run.parentId||source?.id))throw Error('遮罩属于另一张原图，请清除或重新绘制。');
-  const resolved=resolveManagedModels({catalog,tier,mode:s.plusMode,mainModel:s.plusMainModel,imageModel:s.plusImageModel});
+  const resolved=resolveManagedModels({catalog,tier,mode:s.plusMode,mainModel:vector?undefined:s.plusMainModel,imageModel:vector?undefined:s.plusImageModel});
   const issue=managedTaskIssue({catalog,tier,path:run.path,editing,imageSize,aspectRatio:body.aspectRatio,mask:run.path==='png'&&editing&&Boolean(s.refineMask),resolved});
   if(issue)throw Error(issue);
   try{
-    return plusTaskSpec({tier,path:run.path,mode:s.plusMode,kind,candidates:body.numCandidates,reviews:body.maxCriticRounds||1,imageSize,aspectRatio:body.aspectRatio,
-      ...(s.plusMainModel?{mainModel:resolved.text.key}:{}),...(run.path==='png'&&s.plusImageModel?{imageModel:resolved.image.key}:{})});
+    const spec=plusTaskSpec({tier,path:run.path,mode:s.plusMode,kind,candidates:body.numCandidates,reviews:body.maxCriticRounds||1,imageSize,aspectRatio:body.aspectRatio,
+      ...(!vector&&s.plusMainModel?{mainModel:resolved.text.key}:{}),...(run.path==='png'&&s.plusImageModel?{imageModel:resolved.image.key}:{})});
+    // An initial vector quote must not specify a model. Only the canonical
+    // server response may include a preset key when we submit that quote.
+    if(vector)delete spec.mainModel;
+    return spec;
   }catch(error){
     if(error.message==='PLUS_UNSUPPORTED_MODEL_DIMENSIONS')throw Error(`${resolved.image?.label||'当前绘图模型'} ${editing?'修改':'生成'}支持 ${imageSizesFor(resolved.image,editing).join('、')||'—'}，请在绘图设置调整清晰度。`);
     throw Error(SPEC_ERRORS[error.code||error.message]||error.message);
   }
 }
 
-export async function submitPlusWorkspace({request,taskId,run,prepared,confirm,isCurrent=()=>true,catalog=null,membership=null}){
-  let spec,workspace,quote;
+export async function submitPlusWorkspace({request,taskId,run,prepared,confirm,isCurrent=()=>true,catalog=null,membership=null,dispatch}){
+  const snapshot={workspace:null,spec:null,quote:null};
   try{
-    const {workspaceExecution:_execution,workspaceAccount:_account,...body}=prepared;
-    spec=plusRunSpec({run,body,catalog,membership});
-    workspace={taskId,runId:run.id,request:structuredClone(body)};
-    quote=await request('/quote',{...spec,workspace});
-    // The server normalizes the spec under the member's actual cycle; reserve exactly that.
-    if(quote?.spec&&typeof quote.spec==='object')spec=quote.spec;
-    if(!isCurrent()||!await confirm({quote,spec,catalog})||!isCurrent())throw Error('已取消，未开始模型任务。');
+    const {workspaceExecution:_execution,workspaceAccount:_account,...original}=prepared;
+    const input=structuredClone(original), initialSpec=plusRunSpec({run,body:input,catalog,membership});
+    const vector=input.generationPath==='smart-v2';
+    let generation=0, confirmedSettings;
+    async function price(choices) {
+      const revision=++generation;
+      snapshot.quote=null;
+      const body=structuredClone(input);
+      if(choices){
+        delete body.figureData;
+        Object.assign(body,managedVectorFields(run,choices));
+      }
+      const candidate={taskId,runId:run.id,request:body};
+      const result=await request('/quote',{...initialSpec,workspace:candidate});
+      if(revision!==generation||!isCurrent())return null;
+      snapshot.workspace=candidate;
+      snapshot.quote=result;
+      snapshot.spec=result?.spec&&typeof result.spec==='object'?result.spec:initialSpec;
+      if(choices)confirmedSettings=choices;
+      return {quote:result,spec:snapshot.spec};
+    }
+    await price();
+    const {vectorEngine,figureStyle,figureTypeId,journalSelection}=run.input.settings[run.input.mode];
+    const settings={vectorEngine,figureStyle,figureTypeId,journalSelection};
+    const options=vector?{settings,attachments:run.input.attachments,text:run.input.text,
+      requote:next=>price({vectorEngine:next.vectorEngine,figureStyle:structuredClone(next.figureStyle)})}:null;
+    if(!isCurrent()||!snapshot.quote||!await confirm({quote:snapshot.quote,spec:snapshot.spec,catalog,vector:options})||!isCurrent())throw Error('已取消，未开始模型任务。');
+    const {quote}=snapshot;
+    if(!quote)throw Error('参数已变化，请重新确认积分报价。');
     if(Number.isFinite(quote.expiresAt)&&quote.expiresAt<=Date.now())throw Error('积分报价已过期，请重新确认；尚未开始模型任务。');
+    if(confirmedSettings)dispatch?.({type:'EXECUTION',taskId,runId:run.id,vectorSettings:confirmedSettings});
   }catch(error){error.beforeDispatch=true;throw error;}
   // Once submitted, any uncertainty is reconciled under the same run ID.
   // Never regenerate a key, automatically retry, or infer failure from timeout.
   try{
+    const {workspace,quote,spec}=snapshot;
     const operation=await request('/jobs',{key:run.id,quote:quote.token,spec,workspace});
     return {id:operation.jobId};
   }catch(error){

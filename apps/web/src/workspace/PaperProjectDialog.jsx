@@ -61,7 +61,7 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
       <JournalEntry value={journalSelection && validWidth(width) ? { ...journalSelection, widthMm } : journalSelection}
         onChange={selection => { setJournalSelection(selection); if (selection) setWidth(selection.widthMm); }} outputFormat={null} backdropClassName="tw-nested-backdrop"/>
       <ControlField className="tw-setting-row" label={<>出版色板</>}>
-        <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">不指定</option>{PROJECT_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
+        <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">不指定</option>{PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
       </ControlField>
       <ControlField className="tw-setting-row" label={<>字体</>}>
         <MenuSelect value={fontFamily} onChange={e => setFontFamily(e.target.value)}><option value="">不指定</option>{PROJECT_FONTS.map(font => <option key={font} value={font}>{font}</option>)}</MenuSelect>

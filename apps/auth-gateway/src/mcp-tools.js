@@ -1,3 +1,4 @@
+import { TIKZ_UNAVAILABLE } from '../../../packages/api/src/smart-vector.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import { fromJsonSchema, McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
@@ -18,7 +19,7 @@ const descriptions = {
   'tuyan.validate_svg':
     'Validate an inline SVG and return its dimensions, geometry count and semantic layers.',
   'tuyan.compile_dsl':
-    'Compile supplied offline vector source. Select graphviz, mermaid, smiles, tikz or elk-json.',
+    'Compile offline Graphviz DOT, SMILES or ELK JSON. Mermaid is a compatible input subset rendered by ELK.',
   'tuyan.compile_topology':
     'Lay out labeled nodes and directed edges as SVG. Optional groups contain nodeIds.',
   'tuyan.render_plot':
@@ -195,6 +196,8 @@ export function createTuyanMcpToolsRouter({
       !principal.scopes.includes(tool)
     )
       return rpc(response, 403, -32001, 'Tool scope required', id);
+    if (request.body?.method === 'tools/call' && tool === 'tuyan.compile_dsl' && request.body.params.arguments?.engine === 'tikz')
+      return rpc(response, 400, -32602, TIKZ_UNAVAILABLE, id);
     const server = toolsServer();
     for (const [name, schema] of Object.entries(MCP_TOOL_SCHEMAS)) {
       server.registerTool(

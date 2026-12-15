@@ -1,30 +1,19 @@
 import {createPlusClient} from '../plus/plusClient.js';
-import {managedTasksOpen} from '../plus/plusGate.js';
 import {importWithRetry} from '../lib/chunkRecovery.js';
-import {workspaceProgress} from './workspaceProgress.js';
 import {generationProgressSnapshot} from './generationProgress.js';
-import { historyJob } from '../../../../packages/api/src/workspace-history.mjs';
-import { mergeAccountHistory } from './workspaceHistory.js';
 import {useEffect,useRef,useState} from 'react';
 import useBackendHealth from '../hooks/useBackendHealth.js';
 import {API_BASE_DEFAULT} from '../config.js';
-import {workspaceResultDataUrl,workspaceAccountResultDataUrl} from './workspaceResultAsset.js';
 import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
 import { journalIssue, taskProject } from './workspaceJournal.js';
-import {currentTask,currentDraft,currentJournal,workspaceReducer,uid,locateVersion} from './workspaceState.js';
+import {currentTask,currentDraft,currentJournal,workspaceReducer,uid} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
-const PLUS_CLOSED='托管任务暂未开放，草稿已保留。',PLUS_INACTIVE='会员权益尚未生效，请在订阅套餐页核对；草稿已保留。';
 // Managed (admin-only) submission and its confirmation dialog load on first use,
 // so ordinary task shells never download the subscription catalog.
 const loadPlusWorkspace=()=>Promise.all([importWithRetry(()=>import('../plus/plusWorkspace.js')),importWithRetry(()=>import('../plus/PlusTaskConfirm.jsx'))]).then(([module])=>module);
 // A dropped stream is retried at most this many times per run, after a pause.
 const STREAM_ATTEMPTS=3,STREAM_RETRY_MS=30000;
-function reviewSummary(review,simulation){
-  if(simulation)return '本地模拟 · 未执行模型评审';
-  if(typeof review==='string')return review.slice(0,1000);
-  return ({passed:'模型评审通过',issues_found:'模型评审发现问题',modified_unreviewed:'修改后的版本尚未复审',review_failed:'模型评审未完成'})[review?.status]||'未提供评审结论';
-}
 export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership,onPlusRefresh}){
   const {health,healthError,healthStatus,retryHealth}=useBackendHealth(base);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[plusConfirmation,setPlusConfirmation]=useState(null);
@@ -38,6 +27,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   // the selected task's active run streams; everything else keeps polling.
   const streams=useRef(new Map());
   useEffect(()=>{live.current=true;return()=>{live.current=false;plusAnswer.current?.(false);plusAnswer.current=null;};},[base]);
+  const activeId=taskId=>stateRef.current.tasks.find(t=>t.id===taskId)?.activeRunId;
   function closeStream(runId){const entry=streams.current.get(runId);entry?.controller.abort();streams.current.delete(runId);}
   function pruneStreams(){
     const s=stateRef.current;
@@ -53,16 +43,9 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   };
   // One job snapshot applied to the task, from polling or from the event stream.
   async function applyJob(t,run,job,executor){
-    if(!live.current||stateRef.current.tasks.find(task=>task.id===t.id)?.activeRunId!==run.id)return;
+    if(!live.current||activeId(t.id)!==run.id)return;
     setProgressByRunId(current=>({...current,[run.id]:generationProgressSnapshot(job,{taskId:t.id,runId:run.id,base})}));
-    if(run.history){sync.setState(current=>mergeAccountHistory(current,[historyJob(job,run.history.source,userId)]));return;}
-    for(const [i,image]of(job.result_images||[]).entries()){const format=image.mime_type==='image/svg+xml'||/\.svg(?:$|\?)/i.test(image.filename)?'svg':'png';if(format!==run.path)throw Error('返回格式与此执行不一致，未替换已有版本。');if(!image.url&&!image.storage_error)continue;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${run.id}:${image.candidate_id}:${image.filename}`));const versionId=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');if(!live.current)return;
-      // Live events repeat earlier results; skip the download for a version already shown.
-      const task=stateRef.current.tasks.find(task=>task.id===t.id);if(task&&locateVersion(task,versionId))continue;
-      const candidate=Number(image.candidate_id);
-      dispatch({type:'RESULT',taskId:t.id,runId:run.id,candidateId:`${run.id}-${image.candidate_id}`,label:String.fromCharCode(65+i),version:{id:versionId,format,url:image.storage_error?'':image.library_id?await workspaceAccountResultDataUrl(image.library_id,format,base,userId):await workspaceResultDataUrl(image.url,format,base),...(image.library_id?{resultId:image.library_id}:{}),...(image.storage_error?{loadError:image.storage_error}:{}),review:reviewSummary(image.review,run.execution.simulation),...(Number.isSafeInteger(candidate)&&candidate>=0?{jobCandidateId:candidate}:{}),...executor.vectorResultFields(image)}});}
-    if(terminal.includes(job.status))dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:['failed','cancelled'].includes(job.status)?job.error||'执行未完成，已有结果及要求保留。':''});
-    else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:`${run.execution.simulation?'本地模拟 · ':''}${workspaceProgress(job)}`});
+    return executor.applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId,dispatch,terminal});
   }
   function reportFailure(t,run,e){setProgressByRunId(current=>current[run.id]?{...current,[run.id]:{...current[run.id],refreshFailed:true}}:current);dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:e.message+'；保留当前执行并稍后查询。'});}
   // Server-sent snapshots replace the 5 s poll while the stream is healthy. Any
@@ -115,9 +98,11 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         const executor=await loadWorkspaceExecution(),{recoverWorkspaceRun,pollWorkspaceRun}=executor;if(!live.current)return;
         const plus=run.execution.billing==='plus';
         let job,remote;
-        if(plus){const result=await plusRequest('/jobs/'+encodeURIComponent(run.id));remote=result.operation;job=result.job;
-          if(['released','settled'].includes(remote.status)&&!job){dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:remote.status==='settled'?'费用已核对，但未恢复到输出；请联系支持，原执行记录已保留。':remote.settlement?.kind==='not_sent'?'本次未调用模型，预留积分已释放。':'已确认未产生模型计费，预留积分已释放。'});void onPlusRefresh?.();continue;}
-          if(job&&['completed','failed','cancelled'].includes(job.status)&&!['settled','released'].includes(remote.status))job={...job,status:'awaiting_provider'};
+        if(plus){
+          const result=await executor.recoverManagedOperation(plusRequest,run.id);
+          if(!live.current)return;
+          remote=result.remote;job=result.job;
+          if(result.error){dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:result.error});void onPlusRefresh?.();continue;}
         }else remote=run.execution.jobId?{jobId:run.execution.jobId}:await recoverWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id);
         if(!live.current)return;
         if(!remote?.jobId){if(remote?.status==='failed')dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'执行未获接收，原要求已保留。'});else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:'正在核对提交状态；不会重复发送。'});continue;}
@@ -160,16 +145,10 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     // the tier, its presets and which models may run. Both precede any upload.
     let plusContext=null;
     if(plus){try{
-      const owner=userId,[catalog,account]=await Promise.all([plusRequest('/catalog'),plusRequest('/account')]);
-      if(!managedTasksOpen(catalog))throw Error(PLUS_CLOSED);
-      let membership=account?.membership||null;
-      // A pilot cycle is granted on the first check of each calendar month. With
-      // purchases closed the check can never open a checkout, so it runs once here.
-      if(membership?.status!=='active'&&catalog.newPurchasesEnabled!==true)membership=(await plusRequest('/membership/check',{}))?.membership||membership;
+      plusContext=await plusModule.loadManagedContext(plusRequest);
       if(!live.current)return;
-      if(membership?.status!=='active')throw Error(PLUS_INACTIVE);
-      onPlusMembership?.(owner,membership);
-      simulation=catalog.executionMode==='simulation';plusContext={catalog,membership};
+      onPlusMembership?.(userId,plusContext.membership);
+      simulation=plusContext.catalog.executionMode==='simulation';
     }catch(e){if(live.current)setError(e.message);return;}}
     if (submitting.current.size) return;
     if (!unchanged()) { if (live.current) setError('输入已变化，请确认后再次提交。'); return; }
@@ -183,9 +162,9 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
       const issue=plus?'':workspaceExecutionIssue(health,request);if(issue)throw Error(issue);
       dispatch({type:'BEGIN',taskId:task.id,runId,execution});begun=true;
       await sync.ensureSynced();if(!live.current)return;
-      if(stateRef.current.tasks.find(t=>t.id===task.id)?.activeRunId!==runId)throw Error('另一标签页已更新本任务的执行，请查看当前进度。');
+      if(activeId(task.id)!==runId)throw Error('另一标签页已更新本任务的执行，请查看当前进度。');
       requestStarted=true;
-      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>plusModule.submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,...plusContext,isCurrent:()=>live.current,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})})}:{})});if(!live.current)return;
+      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>plusModule.submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,dispatch,...plusContext,isCurrent:()=>live.current&&activeId(task.id)===run.id,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})})}:{})});if(!live.current)return;
       dispatch({type:'EXECUTION',taskId:task.id,runId,execution:{jobId:result.id}});dispatch({type:'ACCEPT',taskId:task.id,runId});
       if(plus)void onPlusRefresh?.();
     }catch(e){if(live.current){if(begun&&(!requestStarted||e.beforeDispatch||!plus&&e.status>=400&&e.status<500))dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});else if(begun)dispatch({type:'EXECUTION',taskId:task.id,runId,stage:'提交状态待核对；不重复发送。'});if(plus&&requestStarted&&!e.beforeDispatch)void onPlusRefresh?.();setError(e.message);}}
@@ -196,8 +175,8 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     if(!run?.execution||run.accepted||busy)return;
     try {
       if(run.execution.billing==='plus'){await plusRequest('/jobs/'+encodeURIComponent(run.id)+'/cancel',{});if(live.current){dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'未发出的提交已关闭，原输入保留。'});void onPlusRefresh?.();}return;}
-      const response=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceCloseUnaccepted',workspaceExecution:{version:1,taskId:run.execution.taskId||t.id,runId:run.id}}),signal:AbortSignal.timeout(15000)});
-      const data=await response.json();if(!response.ok)throw Error(data.error||'暂时无法确认提交状态');
+      const {closeWorkspaceSubmission}=await loadWorkspaceExecution();
+      await closeWorkspaceSubmission(base,userId,run.execution.taskId||t.id,run.id);
       if(live.current)dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'未被服务接收的提交已取消，输入已保留。'});
     }catch(e){if(live.current)setError(e.message);}
   }

@@ -1,3 +1,4 @@
+import {MAX_SVG_BYTES, SVG_SIZE_ERROR, validSvgSize} from './svg-source-limit.cjs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -6,7 +7,7 @@ import { Worker } from 'node:worker_threads'
 
 /** Bounds apply to the exact source and the real raster, never a truncated proxy. */
 export const SVG_REVIEW_LIMITS = Object.freeze({
-  maxBytes: 5 * 1024 * 1024,
+  maxBytes: MAX_SVG_BYTES,
   maxEdge: 4096,
   maxPixels: 8_000_000,
   maxElements: 20_000,
@@ -105,8 +106,8 @@ async function acquireSlot(): Promise<() => void> {
 
 /** Does not certify visual quality. codeIssues are structural hints for the critic. */
 export async function renderSvgForReview(svg: string, options: {localQualityChecks?:boolean} = {}): Promise<SvgReviewRender> {
-  if (typeof svg !== 'string' || !svg.trim() || Buffer.byteLength(svg, 'utf8') > SVG_REVIEW_LIMITS.maxBytes) {
-    throw new Error('SVG_REVIEW_SIZE: SVG must contain 1–5242880 UTF-8 bytes')
+  if (!validSvgSize(svg)) {
+    throw new Error('SVG_REVIEW_SIZE: ' + SVG_SIZE_ERROR)
   }
   const filename = workerPath()
   const release = await acquireSlot()

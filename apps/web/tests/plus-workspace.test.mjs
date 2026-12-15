@@ -326,3 +326,156 @@ test('a pilot without the Ark key names the unavailable preset and accepts an av
  assert.deepEqual(menuOptions(screen.getByRole('combobox',{name:'绘图模型'})).find(o=>o.value==='ark:doubao-seedream-5-5-261028'),{value:'ark:doubao-seedream-5-5-261028',textContent:'Seedream 5.5 · 暂不可用',disabled:true});
  assert.equal(menuOptions(screen.getByRole('combobox',{name:'绘图模型'})).find(o=>o.value==='bailian:wan2.7-image-pro').disabled,false);
 });
+
+import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
+import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
+import {PLUS_VECTOR_ENGINES} from '../../../packages/api/src/plus.mjs';
+const printStyle={stylePreset:'architecture',palette:'okabe_ito',widthMm:175};
+function managedSvg(engine='elk',extra={}){
+ const context=fixture(),{run,task}=context;
+ Object.assign(run.input.settings.simple,{vectorEngine:engine,figureStyle:{...printStyle},...extra});
+ if(run.input.settings.simple.figureTypeId==='bar'){
+   run.input.attachments.push({id:'material-a',purpose:'data',format:'csv',filename:'input.csv'});
+ }
+ const prepared=buildWorkspaceRequest({task,run,models:{},plus:true});
+ if(run.input.attachments.length)prepared.materialFiles=[{id:'material-a',format:'csv',filename:'input.csv'}];
+ return {...context,prepared,taskId:task.id};
+}
+function serverQuote(body,token){
+ const spec=plusTaskSpec(body);
+ const normalized=plusWorkspaceRequest(body.workspace,spec).request;
+ assert.equal(spec.plusVectorStrategyVersion,1);
+ assert.equal(normalized.plusVectorStrategyVersion,1);
+ assert.equal(body.mainModel,undefined);assert.equal(body.imageModel,undefined);
+ return {token,credits:25,simulation:true,spec};
+}
+
+test('managed new SVG admits exactly the shared engine list with server-selected models and one signed snapshot',async()=>{
+ for(const engine of PLUS_VECTOR_ENGINES){
+   const args=managedSvg(engine,{plusMainModel:'stale-override',plusImageModel:'stale-image',
+     ...(engine==='plot'?{figureTypeId:'bar',figureStyle:{...printStyle,orientation:'horizontal',showGrid:false}}:{})});
+   const calls=[];
+   const request=async(path,body)=>{
+     calls.push([path,structuredClone(body)]);
+     if(path==='/quote')return serverQuote(body,'original');
+     return {jobId:'mock-job'};
+   };
+   const result=await submitPlusWorkspace({...args,request,catalog:plusCatalogFixture(),membership:proMember,
+     confirm:async({vector})=>{assert.equal(vector.settings.vectorEngine,engine);return true;}});
+   assert.equal(result.id,'mock-job');
+   const [[,quote],[,job]]=calls;
+   assert.deepEqual(job.workspace,quote.workspace);
+   assert.deepEqual(job.spec,plusTaskSpec(quote));
+   const action=plusWorkspaceRequest(job.workspace,job.spec).request;
+   assert.equal(action.generationPath,'smart-v2');assert.equal(action.vectorEngine,engine);
+   assert.deepEqual(action.figureStyle,printStyle);
+   assert.equal(plusVectorStrategyHash(action),plusVectorStrategyHash(plusWorkspaceRequest(quote.workspace,quote).request));
+   if(engine==='plot'){
+     assert.deepEqual(action.figureData.options,{palette:'okabe_ito',widthMm:175,orientation:'horizontal',showGrid:false});
+     assert.deepEqual(action.materialFiles,args.prepared.materialFiles);
+   }else assert.equal(action.figureData,undefined);
+ }
+});
+
+test('changing style, width and engine reprices from the original uploaded input and commits the latest valid quote only',async()=>{
+ const args=managedSvg(),quotes=[],jobs=[],events=[];
+ let resolveStale;
+ const request=async(path,body)=>{
+   if(path==='/jobs'){jobs.push(body);events.push('jobs');return {jobId:'priced'};}
+   quotes.push(structuredClone(body));
+   const quote=serverQuote(body,'q-'+quotes.length);
+   return quotes.length===2?new Promise(resolve=>{resolveStale=()=>resolve(quote);}):quote;
+ };
+ const changes={vectorEngine:'graphviz',figureStyle:{stylePreset:'mechanism',palette:'tuyan',widthMm:120}};
+ let revised=args.state;
+ await submitPlusWorkspace({...args,request,dispatch:action=>{events.push(action.type);revised=workspaceReducer(revised,action);},
+   confirm:async({vector})=>{
+     args.prepared.requirements='changed outside the dialog';
+     const stale=vector.requote({...vector.settings,vectorEngine:'llm-svg'});
+     const fresh=await vector.requote({...vector.settings,...changes});
+     assert.equal(fresh.quote.token,'q-3');
+     resolveStale();assert.equal(await stale,null);return true;
+   }});
+ assert.deepEqual(events,['EXECUTION','jobs']);assert.equal(jobs.length,1);
+ assert.equal(jobs[0].quote,'q-3');assert.deepEqual(jobs[0].workspace,quotes[2].workspace);
+ assert.equal(jobs[0].workspace.request.requirements,quotes[0].workspace.request.requirements);
+ assert.deepEqual(jobs[0].workspace.request.figureStyle,changes.figureStyle);
+ assert.equal(jobs[0].workspace.request.vectorEngine,'graphviz');
+ const selected=revised.tasks[0].runs[0].input.settings.simple;
+ assert.deepEqual(selected.figureStyle,changes.figureStyle);assert.equal(selected.vectorEngine,'graphviz');
+ assert.equal(args.run.input.settings.simple.vectorEngine,'elk');
+});
+
+test('stale or unavailable managed vector choices cannot reuse an older quote or submit a job',async()=>{
+ for(const engine of ['recraft','invented'])assert.throws(()=>managedSvg(engine),/不支持/);
+ const args=managedSvg(),paths=[];
+ assert.throws(()=>plusRunSpec({...args,body:{...args.prepared,vectorEngine:'recraft'}}),/矢量策略/);
+ await assert.rejects(submitPlusWorkspace({...args,request:async(path,body)=>{paths.push(path);return serverQuote(body,'previous');},
+   confirm:async({vector})=>{await assert.rejects(vector.requote({...vector.settings,vectorEngine:'recraft'}),/不支持/);return true;}}),
+   e=>e.beforeDispatch&&/参数已变化/.test(e.message));
+ assert.deepEqual(paths,['/quote']);
+});
+
+test('recovered, accepted, editing and PNG runs never acquire a new managed vector strategy',()=>{
+ for(const patch of [{history:{jobId:'past'}},{accepted:true},{status:'running'},{execution:{jobId:'past'}},{kind:'edit'},{parentId:'old'}]){
+   const {run,task}=fixture();Object.assign(run,patch);
+   run.input.settings.simple.vectorEngine='recraft';run.input.settings.simple.figureStyle=printStyle;
+   const body=buildWorkspaceRequest({task,run,models:{},plus:true});
+   assert.equal(body.generationPath,'model-v1');
+   for(const key of ['vectorEngine','figureStyle','plusVectorStrategyVersion'])assert.ok(!Object.hasOwn(body,key));
+   assert.throws(()=>plusRunSpec({run,body:{...body,generationPath:'smart-v2',vectorEngine:'elk'}}),/矢量策略/);
+ }
+ const {run,task}=fixture();run.input.attachments=[{purpose:'source',id:'original',format:'svg'}];
+ const upload=buildWorkspaceRequest({task,run,models:{},plus:true});
+ assert.equal(plusRunSpec({run,body:upload}).kind,'edit');assert.equal(upload.generationPath,'model-v1');
+ const png=pngFixture({vectorEngine:'elk',figureStyle:printStyle}).prepared;
+ assert.equal(png.generationPath,'model-v1');assert.equal(png.figureStyle,undefined);
+});
+
+test('four visual presets and publication controls are available only on the new managed SVG drawing form',async()=>{
+ for(const [path,editing] of [['png',false],['svg',true]]){
+   const {view}=renderManagedSettings({path,editing});
+   assert.equal(screen.queryByRole('group',{name:'视觉风格'}),null);
+   view.unmount();
+ }
+ const {view,draft,rerender}=renderManagedSettings({path:'svg',patch:{vectorEngine:'elk',figureTypeId:'method_framework'}});
+ const group=screen.getByRole('group',{name:'视觉风格'});
+ const buttons=within(group).getAllByRole('button');
+ assert.deepEqual(buttons.map(b=>b.textContent),['简洁期刊','机制图','工程架构','灰阶印刷']);
+ assert.equal(buttons.filter(b=>b.querySelector('svg')).length,4);
+ assert.deepEqual([...optionValues('引擎'),'graphviz'].sort(),[...PLUS_VECTOR_ENGINES].sort());
+ assert.ok(screen.getByText('Graphviz'));assert.equal(screen.queryByText('Recraft 矢量'),null);
+ assert.equal(screen.queryByText('网格'),null);
+ await userEvent.click(buttons[2]);rerender();
+ assert.equal(buttons[2].getAttribute('aria-pressed'),'true');
+ assert.deepEqual(optionValues('版面宽度'),['85','120','175','custom']);
+ chooseMenuOption(screen.getByRole('combobox',{name:'版面宽度'}),'175');rerender();
+ chooseMenuOption(screen.getByRole('combobox',{name:'出版色板'}),'okabe_ito');rerender();
+ assert.deepEqual(draft.settings.simple.figureStyle,printStyle);
+ Object.assign(draft.settings.simple,{vectorEngine:'plot',figureTypeId:'bar'});rerender();
+ assert.ok(screen.getByText('统计图选项'));assert.ok(screen.getByText('网格'));
+ assert.ok(screen.getByText('数值标签'));assert.ok(screen.getByText('方向'));
+ view.unmount();
+});
+
+test('credit confirmation disables submission during reprice and on failure, then displays the retried quote',async()=>{
+ const args=managedSvg();
+ let shown;
+ await assert.rejects(submitPlusWorkspace({...args,request:async(_,body)=>serverQuote(body,'start'),confirm:async value=>{shown=value;return false;}}),/已取消/);
+ let rejectFirst,attempts=0,confirmed=0;
+ shown.vector.requote=async settings=>{
+   attempts++;assert.equal(settings.figureStyle.stylePreset,'grayscale');
+   if(attempts===1)return new Promise((_,reject)=>{rejectFirst=reject;});
+   return {quote:{token:'new',credits:39,simulation:true},spec:shown.spec};
+ };
+ render(React.createElement(PlusTaskConfirm,{value:shown,onConfirm:()=>confirmed++,onCancel:()=>{}}));
+ await userEvent.click(screen.getByText(/工程架构.*175 mm/));
+ await userEvent.click(screen.getByRole('button',{name:'灰阶印刷'}));
+ const button=screen.getByRole('button',{name:'确认模拟执行'});
+ assert.ok(button.disabled);assert.ok(screen.getByText('正在重新报价…'));
+ await act(async()=>rejectFirst(Error('暂时无法报价')));
+ assert.ok(button.disabled);assert.match(screen.getByRole('alert').textContent,/暂时无法报价/);
+ await userEvent.click(screen.getByRole('button',{name:'重新报价'}));
+ assert.ok(screen.getByText('最多预留 39 积分'));assert.equal(button.disabled,false);
+ await userEvent.click(button);assert.equal(confirmed,1);
+});

@@ -3,23 +3,40 @@ import { ECOSYSTEM_TOOLS } from '../ecosystem/catalog.js';
 import { JOURNAL_NAMES } from '@paperbanana/api/journal-constants';
 import books from '../data/journal-books.json?aliases' with { type: 'json' };
 import { normalize } from '../lib/normalizeSearch.js';
-import { RESOURCE_ENTRIES, indexSearchTasks as indexTasks } from './workspaceSearchBase.js';
+import { RESOURCE_LINKS, taskRecords } from './workspaceNavigationIndex.js';
 import { savedJournal } from './workspaceJournal.js';
-export { RESOURCE_ENTRIES };
 
-/** @typedef {import('./workspaceSearchBase.js').SearchEntry} SearchEntry */
+/**
+ * @typedef {{ page?: string, view?: string, tool?: string, path?: string, panel?: string, section?: string, journalId?: string, composer?: string }} SearchTarget
+ * @typedef {{ id: string, name: string, group: string, description: string, aliases: string[], keywords: string[], admin?: boolean, target: SearchTarget }} SearchEntry
+ */
+
 const journalAliases = new Map(Object.entries(JOURNAL_NAMES).map(([id, name]) => [id, [name, ...(books[id]?.aliases || [])]]));
 const journalTerms = [...journalAliases.values()].flat();
 const exactJournal = new Map();
 for (const [id, aliases] of journalAliases) for (const alias of aliases) exactJournal.set(normalize(alias), id);
 
+// Full text plus the saved and executed journal names, built only when search opens.
 export function indexSearchTasks(tasks) {
-  return indexTasks(tasks, task => {
+  return taskRecords(tasks, task => {
     const ids = new Set([savedJournal(task)?.journalId]);
     for (const { input } of task.runs) ids.add(input.settings?.[input.mode]?.journalSelection?.journalId);
-    return [...ids].flatMap(id => journalAliases.get(id) || []);
+    const journals = [...ids].flatMap(id => journalAliases.get(id) || []);
+    return normalize([task.title, ...journals, ...task.runs.map(run => run.input.text), ...Object.values(task.branches).flatMap(branch => [branch.draft.text,...Object.values(branch.refinements).map(draft => draft.text)])].join(' '));
   });
 }
+
+// Navigation only. Never put execution, creation, import, or save callbacks here.
+const resourceSearch = {
+  'guide': { group:'功能', description:'了解绘图、材料、模型和结果操作', aliases:['帮助','指南','新手入门','教程','help'], keywords:['怎么用','说明','操作流程'] },
+  'agents': { group:'工具', description:'查看 MCP 与技能的接入说明', aliases:['MCP','Agent','AI 接入','Skills','技能'], keywords:['接口','自动化','Claude','Codex','ChatGPT'] },
+  'feedback': { group:'功能', description:'打开问题与建议反馈表', aliases:['反馈','报错','bug','建议'], keywords:['故障','问题','改进'] },
+  'contact': { group:'功能', description:'查看作者联系方式', aliases:['联系我们','作者','客服'], keywords:['合作','联系'] },
+  'mini-program': { group:'功能', description:'查看图研小程序入口', aliases:['小程序','微信','WeChat'], keywords:['手机','扫码'] },
+  'changelog': { group:'功能', description:'查看版本变化与更新说明', aliases:['版本记录','更新记录','changelog'], keywords:['发布','版本','新功能'] },
+};
+/** @type {SearchEntry[]} */
+export const RESOURCE_ENTRIES = RESOURCE_LINKS.map(link => ({ ...link, ...resourceSearch[link.id] }));
 
 /** @type {SearchEntry[]} */
 export const SEARCH_ENTRIES = [

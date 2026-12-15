@@ -17,6 +17,7 @@ import { simulateHex } from '@paperbanana/api/colorblind';
 import { COLORBLIND_LABELS } from './ColorblindPreviewControl.jsx';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
 import { blobBase64, downloadBase64File, exportSource, versionReference } from '../workspace/workspaceFigureTools.js';
+import { vectorErrorMessage } from '../workspace/vectorErrors.js';
 import './figureDialogs.css';
 import './figurePreflight.css';
 
@@ -144,7 +145,11 @@ function ColorAudit({ palette, onVision, onPalette }) {
 export default function FigurePreflightDialog({ target, subject, defaults, preset, base, userId, onApply, onApplySvg, onExport, onPalette, onVision, onClose, request = preflightFigureRequest, download = downloadBase64File }) {
   const original = defaults?.journalSelection || null;
   const [selection, setSelection] = useState(() => preset?.journalSelection !== undefined ? preset.journalSelection : original);
-  const [width, setWidth] = useState(() => preset?.widthMm ?? defaults?.widthMm ?? selection?.widthMm ?? 85);
+  // A canvas already measured in mm is its own layout width when no default applies.
+  const [width, setWidth] = useState(() => {
+    const doc = target.layeredDocument;
+    return preset?.widthMm ?? defaults?.widthMm ?? (doc?.unit === 'mm' && validWidth(doc.width) ? doc.width : selection?.widthMm) ?? 85;
+  });
   const [mode, setMode] = useState(preset?.checkMode || 'stage');
   const [trial, setTrial] = useState(false), [dirty, setDirty] = useState(false);
   const [report, setReport] = useState(null), [preview, setPreview] = useState(null), [chosen, setChosen] = useState(null);
@@ -172,7 +177,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
       if (abort.signal.aborted) return;
       if (autoFix) setPreview(response);
       else { setReport(response); setChosen(null); }
-    } catch (e) { if (!abort.signal.aborted) setError(errorMessage(e)); }
+    } catch (e) { if (!abort.signal.aborted) setError(vectorErrorMessage(e) || errorMessage(e)); }
     finally { if (controller.current === abort) { controller.current = null; setBusy(''); } }
   }
   useEffect(() => { void check(); return () => controller.current?.abort(); }, []);
@@ -229,6 +234,13 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
   const selected = chosen ?? autoFixes.map(f => f.kind);
   const fixLabel = kind => fixes.find(f => f.kind === kind)?.label || kind;
   const palette = report?.colorblind;
+  // Real font metrics: enlarging text may make labels collide after the fix.
+  const overlaps = [...new Set([
+    ...(preview?.afterSummary?.textOverlapWarnings || []),
+    ...[...(preview?.afterSummary?.checks || []), ...(preview?.checks || [])]
+      .filter(c => c.id === 'publication-text-overlap' && c.status !== 'checked')
+      .map(c => c.text),
+  ].filter(text => typeof text === 'string' && text.trim()))];
   const checks = [...(report?.checks || [])].sort((a, b) => CHECK_ORDER.indexOf(a.status) - CHECK_ORDER.indexOf(b.status));
   const canConfirm = preview?.appliedFixes?.length > 0 && (target.layeredDocument ? !!onApply && !!preview.fixedLayeredDocument : !!preview.fixedSvg);
 
@@ -305,6 +317,10 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
             <thead><tr><th scope="col">指标</th><th scope="col">当前</th><th scope="col">修复后</th></tr></thead>
             <tbody>{COMPARE.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value(preview)}</td><td>{value(preview.afterSummary)}</td></tr>)}</tbody>
           </table>}
+          {overlaps.length > 0 && <div className="tw-preflight-hint" role="alert">
+            <strong>放大字号后可能出现文字重叠</strong>
+            <ul>{overlaps.map(text => <li key={text}>{text}</li>)}</ul>
+          </div>}
           {canConfirm && <div className="tw-figure-actions">
             {target.layeredDocument ? <button type="button" className="tw-figure-primary" onClick={confirm}><Check size={16} aria-hidden="true" />应用到画布</button>
               : <button type="button" className="tw-figure-primary" onClick={confirm}><Download size={16} aria-hidden="true" />下载修复后 SVG</button>}

@@ -38,6 +38,12 @@ const plot = {
 const unavailable = async () => {
   throw Error('Unexpected plot call')
 }
+test('MCP preserves SVG byte limits and distinguishes worker capacity from bad plot input', async () => {
+  await assert.rejects(executeMcpTool('tuyan.validate_svg', {svg:'测'.repeat(1_800_000)}, unavailable), /5 MiB.*5242880/)
+  await assert.rejects(executeMcpTool('tuyan.render_plot', plot, async () => ({
+    base64:'', error:'render capacity exceeded'
+  })), {status:503, message:/PLOT_WORKER_BUSY/})
+})
 test('Core rejects account references, extra executable fields and unsupported input before rendering', async () => {
   for (const name of ['tuyan.export_figure', 'tuyan.preflight_figure']) {
     for (const source of [
@@ -63,6 +69,9 @@ test('Core rejects account references, extra executable fields and unsupported i
   )
   await assert.rejects(
     executeMcpTool('tuyan.validate_svg', { svg: svg.replaceAll('text', 'foreignObject') }, unavailable)
+  )
+  await assert.rejects(
+    executeMcpTool('tuyan.compile_dsl', { engine: 'tikz', content: 'example' }, unavailable), /TikZ.*ELK/
   )
   await assert.rejects(
     executeMcpTool('tuyan.compile_dsl', { engine: 'python', content: 'print(1)' }, unavailable)
@@ -149,14 +158,15 @@ test('all executable tools cross authenticated Gateway and internal Core, render
       ['graphviz', 'digraph { A -> B }'],
       ['mermaid', 'flowchart LR\nA --> B'],
       ['smiles', 'CCO'],
-      [
-        'tikz',
-        String.raw`\begin{tikzpicture}\node[draw] (a) at (0,0) {A};\node[draw] (b) at (2,0) {B};\draw[->] (a) -- (b);\end{tikzpicture}`
-      ],
       ['elk-json', JSON.stringify({ children: [{ id: 'a' }], edges: [] })]
     ]) {
       const out = await call('compile_dsl', { engine, content })
       assert.match(out.svg, /data-tuyan-layer=/)
+      if (engine === 'mermaid') {
+        assert.equal(out.vectorEngineUsed, 'elk')
+        assert.equal(out.vectorInputSyntax, 'mermaid')
+        assert.equal(out.sourceCode.language, 'mermaid')
+      }
     }
     assert.match((await call('compile_topology', graph)).svg, /Output/)
     const files = (await call('render_plot', plot)).files

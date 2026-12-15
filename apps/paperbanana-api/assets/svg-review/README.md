@@ -46,15 +46,18 @@ limit, RSS watchdog and execution timeout.
 
 Fonts are original unmodified upstream binaries under SIL Open Font License 1.1;
 each license and an immutable upstream URL/SHA-256 are included in `fonts/`.
-Files are checksum-verified before use. No system font lookup or runtime download
-is used. Noto Sans Regular supplies Latin, Greek and common scientific symbols;
-Noto Sans CJK SC Regular and Noto Sans Math Regular supply fallback glyphs. A
-Unicode cmap lookup rejects unsupported text rather than silently dropping it or
-rendering a missing-glyph box. These are not complete Unicode coverage or arbitrary
-font support. Only regular faces are bundled. Requested Arial/Times/custom/generic
-families can map to these fonts, so exact typography is not promised; diagnostics
-identify unsupported named families and bold/italic requests. Text converted to
-paths has no editable text or glyph-coverage guarantee.
+The manifest pins seven faces. Noto Sans supplies Regular, Bold, Italic and
+BoldItalic. Noto Sans CJK SC supplies Regular and Bold. Noto Sans Math supplies
+Regular. Every file is checksum-verified locally. No runtime download is needed.
+The packaged Linux renderer can also use its fixed Liberation aliases. Unicode
+cmap checks reject unsupported glyphs. Text converted to paths has no editable
+text or glyph-coverage guarantee.
+
+Supported weights are 400, 600, 700 and bold. In the private resvg paint copy,
+Chinese runs select the CJK family explicitly to preserve the requested weight
+during glyph fallback. Latin italics use real italic outlines. The reviewed SVG
+and its hash stay unchanged. PDF export reports synthetic styles only for a
+requested face missing from the corresponding family, such as CJK italics.
 
 `manifest.json` pins upstream files and their checksums. Renderer/font versions are
 returned with each result so a future font update is an explicit raster change.
