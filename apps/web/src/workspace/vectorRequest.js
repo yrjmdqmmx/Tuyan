@@ -17,7 +17,7 @@ export function publicationOptions(style,figureTypeId) {
   if(figureTypeId==='bar'&&['vertical','horizontal'].includes(style.orientation))out.orientation=style.orientation;
   for(const key of ['showGrid','showValues','transparent'])if(typeof style[key]==='boolean')out[key]=style[key];
   if([300,600].includes(style.dpi))out.dpi=style.dpi;
-  if(Number.isFinite(style.widthMm)&&style.widthMm>=10&&style.widthMm<=500)out.widthMm=style.widthMm;
+  if(Number.isFinite(style.widthMm)&&style.widthMm>=10&&style.widthMm<=1000)out.widthMm=style.widthMm;
   return Object.keys(out).length?out:null;
 }
 /**

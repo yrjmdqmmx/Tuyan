@@ -23,6 +23,43 @@
 
 ## 条目（最新在上）
 
+## 2026-12-15 · 托管矢量绘图、出版色板与期刊规则合并（本地）
+
+- [x] Shared / Gateway / Core。Patch 当前使用 `plus-20261214-v5`，兼容 `plus-20261211-v4` 滚动升级与历史回放，拒绝 v3 及更早版本。新报价和 Patch 在 v5 与模拟模式下均拒绝已退役的 6.2。Max / Ultra 可在报价或 Patch 顶层用 `mainModel` 选择 6.3，按原报价与原操作绑定的价目表结算。
+- [x] Shared / Core / Worker。任务级选刊、版本派生和源码限额并存。显式统计图参数优先于项目字体和期刊建议。导出同时支持期刊报告、原生像素保留和显式拉伸，保留原生像素时不能要求拉伸。预检返回当前阶段和生产目标建议，并应用真实字体度量。
+- [x] Knowledge / 小程序。知识快照沿用 v13 与矢量规则。小程序保持源码同步，未恢复独立发布。
+- [x] Web。合并工作区和编辑器时统一使用轻量色板导出，保留任务选刊、版本派生和源码字段。按网关目录显示可用型号，提交完整报价与原工作区，Patch 重查复用原 key（对预留前 `PLUS_MODEL_NOT_AVAILABLE` / `PLUS_UNSUPPORTED_MODEL` 拒绝则清理无效编号提示改选）。区分预检阶段建议与硬性错误，展示导出报告与降级提示；首屏 JS 748.38 kB（gzip 253.34 kB）。
+
+## 2026-12-14 · 托管模型池以 GPT-6.3 Astra 替换 GPT-6.2 Astra（v5 价目表）
+
+- [x] Shared / Core / Gateway. `plus-20261214-v5` 在 Max、Ultra 开放 `zenmux:openai/gpt-6.3-astra`，保留 29 个启用型号，费率与任务上限不变。6.2 标记为 `retired`，`replacedBy` 指向 6.3。v3/v4 仍可按原 ID 执行，历史操作按原价目表结算。v5 与模拟模式的目录隐藏 6.2。
+- [x] Web. 选择器按网关可用性展示，保留 v4 过渡期可用的 6.2，离线回退列表排除退役型号。
+
+## 2026-12-14 · 期刊规则库体系化扩容（v13，60 项）
+
+- [x] Shared / Core。新选择使用 `2026-12-14.v13`，继承 v12 的 18 本，新增 22 本期刊、7 组会议规范、9 项出版集团基线和 4 项科研场景模板。v1–v12 按原版本回放，保留原始核验日期和 AI 判定。分组用 `kind`，未核实条款及继承边界见 `status`、`inheritance`、`requirement` 和来源备注。工作预设不作为强制门槛。
+- [x] Core。区分图形摘要最小像素与精确尺寸，分列组合图与二值线稿分辨率。正文、图形摘要、TOC 与封面适用范围独立。人工核对项不作自动达标判定。无新增 action、网关转发或数据库迁移。
+- [x] Web。名称和别名可直接打开规则，确认采用后才更新任务。书架按类型和学科筛选，新增项使用文字装帧。完整规则延迟加载，封面授权与审校记录留在源数据。
+- [x] 小程序。同步 60 项轻量名称映射，不打包完整目录，独立发布仍暂停。
+- [x] 知识包与巡检。同步离线快照、引擎指纹与技能运行时。运行 `node scripts/check-journal-sources.mjs --offline` 检查一致性、来源、日期与别名，`--online` 单独探活。入口可达性不代表已确认全部条款。本批为本地变更。
+
+## 2026-12-14 · 期刊规则 v12 与图件处理契约（Batch 2，本地实现）
+
+- [x] Shared。新选择使用 `2026-12-14.v12`，沿用各条来源与核验日期。v1–v11 按保存版本回放。归档通过 `policySchemaVersion` 选择 AI 政策语义，规则可用 `excludeStages` 排除阶段。`model-v1` 和 `smart-v2` 共用准入。轻量入口为 `@paperbanana/api/journal-constants`、`/journal-specs` 和 `/publication-palettes`。
+- [x] Shared / Core。仅当前阶段适用规则参与准入。`resolveJournalSpecs(snapshot, format, {checkMode})` 按相同用途补出缺少的制作阶段视觉规格并标记 `productionTarget`，v12 提示中以 `targetSpecs` 提供排版参考。初投与修改稿不会因此新增生成阻断。
+- [x] Core / Gateway / MCP。预检支持 `checkMode: 'stage' | 'production-target'`（默认 `stage`），可返回 `resolvedSpecs`、每维度来源及检查项的 `advisoryInCurrentStage`。按期刊实际阈值检查字号、字体、线宽、分辨率和面板字母，保留手工判断项。制作目标检查保留原任务阶段与操作政策。
+- [x] Core / Gateway / MCP。`exportFigure` 及 `tuyan.export_figure` 可传 `journalSelection` 或 `journalId`。直接 PNG 输入导出 PNG / TIFF 可选 `preserveNativePixels`，保留原像素尺寸并按排版宽度写密度。位图输出附 `pixelFacts`，重采样写入 `degradations`。选刊时 PNG / TIFF / SVG 返回最终字节的 `journalReport`。旧 `journalFigureExport` 沿用 40 MiB 检查上限、任务快照与原响应，共享图库映射和读后删除复核。
+- [x] Core / Plot Worker。图件 `figureData.options` 可传 `fontFamily`、`minFontPt`、`minLineWidthPt`，显式设置优先，字体再取 `projectFontFamily`，其余按期刊补齐。Worker 新增白名单 `font_family`、`min_font_pt`（4–36）和 `min_line_width_pt`（0.1–10），分辨率支持 100–1200 dpi，仍限制边长 8192 px、总像素 2400 万。Arial / Helvetica / Times New Roman 使用 Liberation 替代，保留中文回退。
+- [x] Workspace / Knowledge。任务可保存顶级 `journalSelection`，显式 `null` 表示清除。兼容旧草稿分模式选择，三方合并按整份选择处理，不改已执行输入。项目宽度 10–1000 mm，十种色板共用标准 ID，`okabe-ito` 读作 `okabe_ito`。知识包选择 Schema 补齐 `contentSource` 与 `figureTypeId`，已重建离线快照、引擎指纹及运行时。
+- [x] Web（Batch 3）。任务级期刊选择兼容旧草稿，精修原图按来源确认性质。任务继承项目默认值，提交传递 `projectFontFamily`。统一版面宽度与色板，预检按冻结版本检查，试检设置可带入导出，画布修复后原地复检。PNG 原图导出 PNG / TIFF 可保留原像素并下载检查报告。
+- [x] 小程序（Batch 3）。记录与详情只读展示期刊名，优先使用历史档案名称，按选择 ID 回退。仅缓存名称，完整检查与导出保留在 Web。独立发布仍暂停。
+
+## 2026-12-14 · 期刊图件导出、渲染与预检（本地实现）
+
+- [x] Core。SVG 和 PDF 默认等比适配并保留源图的 `preserveAspectRatio`。指定的宽高与源图画幅不同时，居中留边并写入 `degradations`。预检和内联检查共用两个并发槽，满载时在读取任务、图库或对象前返回 429。自动修复跳过锁定图层，白底须覆盖完整画布，面板字母按序列识别。
+- [x] Shared / Core。PNG 生图与精修仅向图像模型传递精简期刊要求，万相按最终提示计算计划预算。规划、评审和存档仍使用完整规则。生成结果、期刊导出和已知任务预检根据服务端任务类型判断 `policy[].blocking`。来源未知时保留分操作的禁令、状态和来源，仅对生成与生成式精修均禁止的操作规则标记阻断。原始科研图像等既有准入限制不变。
+- [x] Core / Gateway / Web / 小程序。沿用现有请求和鉴权。仅在 `userJobs` 列表中，若嵌套的 `generationContext.journalProfile` 与顶层 `journalProfile` 完全相同，省略嵌套副本。保留顶层完整规则、来源、选择和图件报告，旧记录仅有的或不同的嵌套快照照常返回。`getJob` 和存储记录不变，客户端无需迁移。
+
 ## 2026-12-14 · 矢量绘图 P2 编译器、拼版、轻量重编译、表格直出与结构化 Patch
 
 - [x] Shared。按需 `import('@paperbanana/api/figure-p2')`，导出 `composeFigurePanels`、`compileVectorDsl`、`renderMappedPlot`、`patchSvgElements`、`patchSvgElementsPlus` 及各自的 `Request` 后缀别名。参数为 `(apiBase, payload, {signal?, accountId?})`，托管入口必传账号。工作区仍为 schema 1，版本可选保存 `vectorEngineUsed`、`vectorInputSyntax: "mermaid"` 与只读 `sourceCode: {language, content, filename?}`。language 仅 `python | dot | mermaid | smiles | elk-json`，文件名须为单一文件名，content 最多 48 KiB UTF-8，工作区合计 2,000,000 字节。超限时客户端保留本地下载并省略同步源码。在线表格路径验证了 `bar.v1/v2/v4`，离线知识包不承诺执行。
@@ -32,7 +69,7 @@
 - [x] Core。重编译传 `{engine, content, figureStyle?, figureTypeId?}`，仅 `elk | elk-json | graphviz | dot | smiles` 和兼容输入 `mermaid`（走 ELK）。源码最多 48,000 字节、500 行，独立 Worker 6 秒、160 MiB。返回 `{svg, vectorEngineUsed, vectorInputSyntax?, sourceCode, layeredDocument?, layoutEvidence?, warnings}`。错误含 `businessCode` 及可定位的 `line`，SDK 读取 `error.details.line`。Python 和 TikZ 均拒绝执行，分别报 400 `PYTHON_RECOMPILE_UNAVAILABLE`、`TIKZ_UNAVAILABLE`。
 - [x] Core。列映射传 `{table, mapping}` 或 `{materialFileId, sheet?, mapping}`，表格可为行对象数组或 `{headers | columns, rows}`。仅允许本人有效材料 CSV、TSV、JSON、XLSX。mapping 必填 `figureTypeId: bar | line | scatter | boxplot | violin | heatmap`、`xColumn, yColumn`，可选 `groupColumn, errorBars: none | sd | se | ci95, orientation, trendline, showR2, palette, widthMm, dpi, showGrid, showValues, transparent, title, subtitle, xLabel, yLabel`。服务端固定程序交绘图 Worker，校验同源哈希后返回 `{svg, pngBase64, vectorEngineUsed: "plot", summary, sourceCode, warnings}`。Python 源码只供复制下载。
 - [x] Core / Gateway。Patch 传 `{svg, operations, targetIds?}` 直接执行零费结构化编辑。AI 模式传 `{svg, targetIds, instruction, previewPngBase64?, neighborSummaries?}` 并沿用 BYOK / TokenDance 凭据。预览为原始静态 PNG Base64，最多 2 MiB、每边 1024 px。邻域最多 64 个 `{id, bbox:{x,y,width,height}, tag?, text?}`。模型可返回 operations 或受控 replacements，校验选区、锁定和完整 SVG 预渲染后返回 `{mode, svg, patchedIds, appliedOps?, summary, warnings}`，`appliedOps` 是操作数。
-- [x] Gateway / Core。托管 AI Patch 独立走 `POST /api/plus/patch`，账号会话、`X-Workspace-Account`、AI 参数和幂等 `key` 必填，可选 `mode, mainModel`，不传凭据或 operations。要求 Core `plusPatchPrepared`，v4 单步预留、按回执实结、确认未发送则释放，回执不明保留预留并用同一 key 查询，参数冲突 409。成功另带 `actualCredits, membership, simulation`。模拟模式返回 `mode: "simulation"`，无修改图。
+- [x] Gateway / Core。托管 AI Patch 独立走 `POST /api/plus/patch`，账号会话、`X-Workspace-Account`、AI 参数和幂等 `key` 必填，可选 `mode, mainModel`，不传凭据或 operations。要求 Core `plusPatchPrepared`，按 v5 价目表（兼容 v4 过渡与历史回放）单步预留、按回执实结、确认未发送则释放，回执不明保留预留并用同一 key 查询，参数冲突 409。成功另带 `actualCredits, membership, simulation`。模拟模式返回 `mode: "simulation"`，无修改图。
 - [x] 小程序。无新增 UI 或发布要求，旧任务和工作区快照继续兼容。
 - [x] Web。四个工具与 SDK 按需加载。论文拼版支持跨任务替换、有效 DPI 提示与大图出版导出，表格列映射可零模型费直出或转 AI。ELK JSON、DOT、SMILES 重编译另存候选，Mermaid、Python 只读，源码按单条 48 KiB 与工作区 2 MB 限额同步，超限保留本机。展示布局证据与限流提示。快捷操作和 AI 精修先对比，校验版本与保护状态后可一步撤销，Plus 同编号重试并更新积分。
 
@@ -42,13 +79,13 @@
 - [x] Core。预览、度量和导出共用七个锁定字体文件。支持字重 400、600、700、bold 和 Latin italic。PDF 的中文斜体及数学字体缺少的字形样式会在 `degradations` 标明。严格拓扑和扩展 ELK 按最终栏目或分面宽度排版，无法达到目标时返回可读性诊断。自动放大字号后新增的碰撞提示见 `afterSummary.textOverlapWarnings` 和检查项 `publication-text-overlap`。
 - [x] Core。拓扑状态 `role` 与设计角色 `semanticRole` 分开，后者可选 `input | module | frozen | trainable | output | decision | container | database | stack`。边接受 `arrowKind: arrow | bidirectional | inhibition | reversible` 和布尔 `dashed`。保留原始 `sourceRef`、几何及关系审计。以 `data-tuyan-layer` 分开背景、形状、连接器、节点文字和注释。跨层按 `data-tuyan-node` 关联 `data-tuyan-part="shape|label"`，按 `data-tuyan-edge` 关联 `shaft|return|label`；连接器另带 `data-tuyan-from`、`data-tuyan-to`、`data-tuyan-arrow-kind`。可逆边有两条关联路径，保留本地 `defs/marker` 与端点引用。组合图按面板同步加前缀。
 - [x] Core。LLM-SVG 上下文包含执行主题、逻辑身份和可用科研符号。空组如 `<g data-tuyan-icon-ref="dna" transform="translate(24 16) scale(2)"/>` 仅按白名单展开为静态矢量。SMILES 支持 `A > 上方条件 | 下方条件 > B > 条件 > C` 及多行反应，保留单分子、旧式单步和试剂结构。
-- [x] Gateway / Core。仅新建 Plus 托管 SVG 可在报价、预留共用的 `workspace.request` 内选 `generationPath: "smart-v2"`，配 `vectorEngine: auto | plot | elk | smiles | llm-svg | graphviz`、`figureStyle` 和 `figureData.options`。统计图使用本人上传的 `materialFiles`，重复给出的色板及栏宽须一致。服务端决定模型，固化 `plusVectorStrategyVersion: 1` 及策略摘要并核对原 v4 预算。提交沿用整份报价和工作区，修改参数须重新报价。禁止浏览器指定模型、Recraft 和额外隐式纠错。历史托管任务沿用持久化的 `model-v1`、原提示协议和预算。
+- [x] Gateway / Core。仅新建 Plus 托管 SVG 可在报价、预留共用的 `workspace.request` 内选 `generationPath: "smart-v2"`，配 `vectorEngine: auto | plot | elk | smiles | llm-svg | graphviz`、`figureStyle` 和 `figureData.options`。统计图使用本人上传的 `materialFiles`，重复给出的色板及栏宽须一致。默认使用套餐预设。Max / Ultra 的报价顶层可选经网关校验的 Astra。服务端固化 `plusVectorStrategyVersion: 1` 和策略摘要，按 v5 价目表（兼容 v4 过渡与历史回放）核对原预算。提交沿用整份报价和工作区，修改参数须重新报价。禁止在 `workspace.request` 注入模型或路由，禁用 Recraft 和额外隐式纠错。历史托管任务沿用持久化的 `model-v1`、原提示协议和预算。
 - [x] 小程序。本轮不改变默认请求和发布状态，旧任务保持兼容。
 - [x] Web（本地验证）。按上述结构传递主题风格卡、公共色板和栏宽，展示可读性、新增文字碰撞及导出降级信息。编辑器通过派生索引按逻辑 ID 联动节点、标签、装饰和连接器，支持 4 侧锚点吸附正交连接、4 类科研语义箭头、多行/上下标/粗斜体富文本、跨画布复制粘贴与格式刷、实时印刷等效 pt 提示以及恢复草稿与里程碑版本分离，保留独立绘制层、双路径与本地 marker。Plus 仅对新建 SVG 启用六引擎白名单策略，报价和提交共用同一工作区快照，参数变化重新报价，恢复历史任务不补写策略。首屏 JS 766.07 kB（gzip 258.22 kB），18 个新模块均按需懒加载。
 
 ## 2026-12-14 · 矢量绘图 P0 契约与可信度修复
 
-- [x] Shared。出版色板以 `packages/figure-taxonomy/src/index.js` 的 `PUBLICATION_PALETTES` 为准，每项为 `{id,name,colors}`。`normalizePublicationPaletteId` 和 `getPublicationPalette` 接受 `okabe-ito` / `okabe_ito` 等拼写，规范 ID 用下划线，未知值返回 `null`。工作区 schema 仍为 1。同一任务下新 SVG 候选的首版本可用 `parentId: null` 和 `derivedFromVersionId` 引用已有 PNG 或 SVG 版本，`origin` 记录拆层或生态画布等来源。后续版本沿用本格式 `parentId`，拒绝跨任务、悬空或循环派生。旧快照无需迁移。
+- [x] Shared。出版色板以 `@paperbanana/api/publication-palettes` 的 `PUBLICATION_PALETTES` 为准，figure-taxonomy 复用同一数组，每项为 `{id,label,name,colors}`。`normalizePublicationPaletteId` 和 `getPublicationPalette` 接受 `okabe-ito` / `okabe_ito` 等拼写，规范 ID 用下划线，未知值在 figure-taxonomy 返回 `null`，轻量 API 返回 `undefined`。工作区 schema 仍为 1。同一任务下新 SVG 候选的首版本可用 `parentId: null` 和 `derivedFromVersionId` 引用已有 PNG 或 SVG 版本，`origin` 记录拆层或生态画布等来源。后续版本沿用本格式 `parentId`，拒绝跨任务、悬空或循环派生。旧快照无需迁移。
 - [x] Core。`smart-v2` 的显式引擎和非表格源码优先于表格附件。冲突在调用前返回 `VECTOR_ENGINE_CONFLICT`。TikZ 已停用，旧请求返回 `TIKZ_UNAVAILABLE` 和迁移提示。Mermaid 仅兼容基础流程、状态、实体关系和顺序语法，经 ELK 布局，交付 `vectorEngineUsed: 'elk'`、`vectorInputSyntax: 'mermaid'` 和原始 `sourceCode.language: 'mermaid'`。严格拓扑的 `elk-json` 保留节点形状、方向和关系，重新编译时重新布局。
 - [x] Core / Plot Worker。材料统计图保留所选图型和 `figureData.options`，出版主题及物理尺寸进入自由绘图流程，返回的 Python 与实际执行源码一致。容量不足返回 `PLOT_WORKER_BUSY`，不交给模型改代码。通用 LLM-SVG 路径恢复箭头像素核对及数值评审。语义图层使用根 SVG 的直接子组 `<g data-tuyan-layer="…">`，图例归入 `annotations`。拆层内容去掉语义外壳，拼装面板同时隔离 XML ID 和对象 ID。Patch 支持本地 marker 和受限展示样式。
 - [x] Core / Gateway。出版导出与预检的 SVG 原文件上限为 5 MiB（UTF-8）。编辑器无效果声明在严格验证前清理。宽高同时指定时居中等比适配，仅显式 `stretch: true` 可拉伸。请展示 `degradations` 中的拉伸、箭头、文本及 EPS 轮廓提示。`tuyan.compile_dsl` 保留 `graphviz`、`elk-json`、`smiles` 和兼容输入 `mermaid`，旧 `tikz` 请求返回 JSON-RPC `-32602`。

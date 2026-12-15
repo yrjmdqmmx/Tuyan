@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {plusOptimizeRequest} from '../../../packages/api/src/plus-request.mjs'
-import {plusPatchRequest,patchOutput,PATCH_PRICING_VERSION} from '../../../packages/api/src/plus-patch.mjs'
+import {plusPatchRequest,patchOutput,isPatchPricingVersion} from '../../../packages/api/src/plus-patch.mjs'
+import {matchesPlusModelPricing} from '../../../packages/api/src/plus.mjs'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import {resolvePlusPlan} from './plus-plan.js'
 import type {createPlusBudget} from './plus-budget.js'
@@ -24,7 +25,9 @@ function optimizeTask(body:any) {
   const request = patch ? plusPatchRequest(body) : plusOptimizeRequest(body)
   if ('materialFiles' in request) {
     if (!request.materialFiles.length && limits.maxImages !== 0) throw Error('Invalid optimize image limit')
-  } else if (billing.pricingVersion !== PATCH_PRICING_VERSION ||
+  } else if (!isPatchPricingVersion(billing.pricingVersion) ||
+      !matchesPlusModelPricing(text.key, billing.pricingVersion) ||
+      (text.provider === 'zenmux' && !billing.tariff.rates?.[text.key]) ||
       limits.maxImages !== Number(Boolean(request.previewPngBase64))) throw Error('Invalid patch budget')
   const apiKey = body.apiKeys?.[text.provider]
   if (typeof apiKey !== 'string' || !apiKey.trim()) throw Error('Missing managed credential')

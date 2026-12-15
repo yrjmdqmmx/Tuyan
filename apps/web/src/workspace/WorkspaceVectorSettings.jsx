@@ -5,9 +5,10 @@ import { FIGURE_STYLE_PRESETS, resolveFigureStyle } from '../../../../packages/f
 import { smartPlot, TIKZ_UNAVAILABLE } from '../../../../packages/api/src/smart-vector.js';
 import { PUBLICATION_PALETTES, VECTOR_ENGINES, ADVANCED_VECTOR_ENGINES } from './workspaceVector.js';
 import { STYLE_LABELS, vectorStyle } from './vectorStyle.js';
+import PublicationWidthField, { usePublicationSpecs } from '../components/PublicationWidthField.jsx';
 import './vectorSettings.css';
 
-const WIDTHS = [[85, '单栏 85 mm'], [120, '1.5 栏 120 mm'], [175, '双栏 175 mm']];
+const GENERIC_SPECS = { widthPresets: [{ label: '单栏', widthMm: 85 }, { label: '1.5 栏', widthMm: 120 }, { label: '双栏', widthMm: 175 }] };
 const TOGGLES = [['showGrid', '网格'], ['showValues', '数值标签'], ['transparent', '透明背景']];
 
 function StyleSample({ preset, palette }) {
@@ -33,9 +34,10 @@ function StyleSample({ preset, palette }) {
   </svg>;
 }
 
-export default function WorkspaceVectorSettings({ settings, attachments = [], text, onChange, managed = !!settings.plusMode }) {
+export default function WorkspaceVectorSettings({ settings, journalSelection = settings.journalSelection, attachments = [], text, onChange, managed = !!settings.plusMode }) {
   const engine = settings.vectorEngine==='mermaid'?'elk':settings.vectorEngine || 'auto';
-  const style = settings.figureStyle || {}, common = vectorStyle(settings);
+  const style = settings.figureStyle || {}, common = vectorStyle({ ...settings, journalSelection });
+  const { specs } = usePublicationSpecs(journalSelection, 'svg');
   const advancedEngines = ADVANCED_VECTOR_ENGINES.filter(([id])=>!managed||id==='graphviz');
   const advanced = advancedEngines.find(([id])=>id===engine);
   const invalid = !advanced && !VECTOR_ENGINES.some(([id])=>id===engine);
@@ -44,8 +46,10 @@ export default function WorkspaceVectorSettings({ settings, attachments = [], te
     requirements:text,materialFiles:attachments.filter(a=>a.purpose!=='source')});
   const setStyle = (key, value) => {
     const next = { ...style };
-    if (value === '' || value === undefined) delete next[key]; else next[key] = value;
-    onChange({ ...settings, figureStyle: next });
+    if (value === '' || value == null) delete next[key]; else next[key] = value;
+    // The width is one task-level layout decision shared with the journal rule.
+    onChange({ ...settings, figureStyle: next,
+      ...(journalSelection && key === 'widthMm' && { journalSelection: { ...journalSelection, widthMm: value } }) });
   };
   return <section className="tw-settings-section tw-vector-settings">
     <div className="tw-vector-head"><h3>矢量引擎</h3><InfoTip label="矢量引擎说明">自动识别表格和源码。结构拓扑由 ELK 排版，兼容基础 Mermaid 语法。{managed?'托管模式按套餐自动选用模型。':'Recraft 需要对应的矢量绘图型号。'}</InfoTip></div>
@@ -73,12 +77,8 @@ export default function WorkspaceVectorSettings({ settings, attachments = [], te
         {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </MenuSelect>
     </ControlField>
-    <ControlField className="tw-setting-row" label={<>目标栏宽</>}>
-      <MenuSelect value={String(common.widthMm)} onChange={e => setStyle('widthMm', Number(e.target.value))}>
-        {!WIDTHS.some(([n])=>n===common.widthMm)&&<option value={common.widthMm}>{common.widthMm} mm</option>}
-        {WIDTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </MenuSelect>
-    </ControlField>
+    <PublicationWidthField key={journalSelection?.journalId} validOnly value={common.widthMm} onChange={value => setStyle('widthMm', value)}
+      specs={specs?.effective?.widthPresets?.length ? specs.effective : GENERIC_SPECS} />
     {plot && <details className="tw-figure-style" open={Object.keys(style).some(k=>!Object.hasOwn(common,k))||undefined}>
       <summary>统计图选项</summary>
       {settings.figureTypeId === 'bar' && <ControlField className="tw-setting-row" label={<>方向</>}>

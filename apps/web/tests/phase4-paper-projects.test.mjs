@@ -54,7 +54,8 @@ test('a new figure joins its project and starts from the journal rule, palette a
     const figure = task(s, id);
     assert.equal(figure.projectId, 'p1');
     for (const branch of Object.values(figure.branches)) for (const settings of Object.values(branch.draft.settings)) {
-      assert.deepEqual(settings.journalSelection, selection);
+      assert.deepEqual(settings.journalSelection, { ...selection, widthMm: 175 });
+      assert.deepEqual(figure.journalSelection, settings.journalSelection);
       assert.deepEqual(settings.figureStyle, { palette: 'okabe_ito', widthMm: 175 });
     }
   }
@@ -64,7 +65,7 @@ test('a new figure joins its project and starts from the journal rule, palette a
   assert.equal(taskHasContent(task(blank, 'f3')), true);
   assert.equal(reduce(blank, { type: 'CREATE_TASK', projectId: 'p1', id: 'f4' }).tasks.length, blank.tasks.length);
   assert.equal(workspaceReducer(s, { type: 'CREATE_TASK', projectId: 'missing' }), s);
-  // All shared publication palettes, including Viridis, seed the vector settings.
+  // All ten project palettes have a vector equivalent.
   const viridis = projectWorkspace({ paletteId: 'viridis' });
   assert.deepEqual(task(viridis, 'f1').branches.svg.draft.settings.simple.figureStyle, { palette: 'viridis', widthMm: 175 });
 });
@@ -73,7 +74,7 @@ test('figure tools start from the task settings, then the project', () => {
   const s = projectWorkspace();
   const own = { journalSelection: { ...selection, widthMm: 85 }, figureStyle: { widthMm: 85, palette: 'nature' } };
   assert.deepEqual(figureDefaults(s, task(s, 'f1'), own), { journalSelection: own.journalSelection, widthMm: 85, paletteId: 'nature' });
-  assert.deepEqual(figureDefaults(s, task(s, 'f1'), {}), { journalSelection: selection, widthMm: 175, paletteId: 'okabe_ito' });
+  assert.deepEqual(figureDefaults(s, task(s, 'f1'), {}), { journalSelection: { ...selection, widthMm: 175 }, widthMm: 175, paletteId: 'okabe_ito' });
   assert.deepEqual(figureDefaults(s, task(s, 'd1'), {}), { journalSelection: null, widthMm: undefined, paletteId: undefined });
 });
 
@@ -265,11 +266,11 @@ test('the project dialog creates a project with only the chosen defaults', async
   fireEvent.change(within(dialog).getByRole('textbox', { name: '项目名称' }), { target: { value: ' 毕业论文 ' } });
   chooseMenuOption(within(dialog).getByRole('combobox', { name: '类型' }), 'thesis');
   chooseMenuOption(within(dialog).getByRole('combobox', { name: '出版色板' }), 'okabe_ito');
-  chooseMenuOption(within(dialog).getByRole('combobox', { name: '默认幅宽' }), 'custom');
-  fireEvent.change(within(dialog).getByRole('spinbutton', { name: '自定义幅宽（mm）' }), { target: { value: '600' } });
-  assert.ok(within(dialog).getByText('幅宽需在 10–500 mm 之间。'));
+  chooseMenuOption(within(dialog).getByRole('combobox', { name: '版面宽度' }), 'custom');
+  fireEvent.change(within(dialog).getByRole('spinbutton', { name: '自定义版面宽度（mm）' }), { target: { value: '1001' } });
+  assert.ok(within(dialog).getByText('版面宽度需在 10–1000 mm 之间。'));
   assert.equal(submit.disabled, true);
-  fireEvent.change(within(dialog).getByRole('spinbutton', { name: '自定义幅宽（mm）' }), { target: { value: '120' } });
+  fireEvent.change(within(dialog).getByRole('spinbutton', { name: '自定义版面宽度（mm）' }), { target: { value: '120' } });
   fireEvent.click(submit);
   assert.equal(closed, 1);
   assert.equal(actions.length, 1);
@@ -286,7 +287,7 @@ test('deleting a project asks first and says its figures stay as ungrouped tasks
   render(React.createElement(PaperProjectDialog, { project: project(s), tasks: s.tasks, dispatch: action => actions.push(action), onClose: () => { closed += 1; } }));
   const dialog = screen.getByRole('dialog', { name: '编辑论文项目' });
   assert.equal(within(dialog).getByRole('textbox', { name: '项目名称' }).value, 'Nature 论文');
-  assert.equal(within(dialog).getByRole('combobox', { name: '默认幅宽' }).value, '175');
+  assert.equal(within(dialog).getByRole('combobox', { name: '版面宽度' }).value, '175');
   fireEvent.click(within(dialog).getByRole('button', { name: '删除项目' }));
   const confirm = await screen.findByRole('dialog', { name: '删除论文项目' });
   assert.ok(within(confirm).getByText('确定删除项目“Nature 论文”吗？'));

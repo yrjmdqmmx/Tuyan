@@ -15,7 +15,7 @@ const {svg,root}=parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
   '<text data-tuyan-id="note" x="11" y="12">单位 mg/L</text></svg>');
 const canvas={root,bounds:node=>({x:+node.getAttribute('x'),y:+node.getAttribute('y'),width:22,height:18})};
 const options={base,userId,svg,targetIds:['a','b'],canvas,onClose(){},defaultPalette:'okabe_ito'};
-const managed={...options,settings:{plusMode:'balanced',plusMainModel:'zenmux:openai/gpt-6.2-astra'},
+const managed={...options,settings:{plusMode:'balanced',plusMainModel:'zenmux:openai/gpt-6.3-astra'},
   plusEnabled:true,plusSummary:{available:122,held:2}};
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const membership={status:'active',planId:'max',available:115,held:0};
@@ -128,6 +128,22 @@ test('Plus replays the exact request after a lost response and a reopened dialog
   assert.ok(screen.getByText(/实结积分 7 · 可用 115 · 预留 0/));
   assert.equal(applied.length,0);
   fireEvent.click(apply);await waitFor(()=>assert.equal(applied.length,1));
+});
+
+test('a retired Astra pick is rejected before reserving and asks for a new model instead of a same-key retry',async t=>{
+  raster(t);
+  const calls=intercept(t,body=>body.mainModel==='zenmux:openai/gpt-6.2-astra'
+    ?Response.json({code:'PLUS_MODEL_NOT_AVAILABLE'},{status:403}):Response.json({...patch(body),actualCredits:3,membership}));
+  const retryRef={current:null},retired={...managed.settings,plusMainModel:'zenmux:openai/gpt-6.2-astra'};
+  const view=render(h(SvgAiPatchDialog,{...managed,settings:retired,retryRef,onApply(){}}));
+  type('改成橙色');fireEvent.click(button('预览 AI 修改'));
+  await screen.findByText(/已下线或不在当前方案内/);
+  assert.equal(retryRef.current,null);assert.equal(screen.queryByRole('button',{name:'用原编号重试'}),null);
+  view.rerender(h(SvgAiPatchDialog,{...managed,retryRef,onApply(){}}));
+  fireEvent.click(button('预览 AI 修改'));
+  await preview();
+  assert.equal(calls.length,2);assert.equal(calls[1].body.mainModel,'zenmux:openai/gpt-6.3-astra');
+  assert.notEqual(calls[1].body.key,calls[0].body.key);
 });
 
 test('Plus simulation updates the receipt without creating a blank candidate, and guests cannot trigger managed inference',async t=>{

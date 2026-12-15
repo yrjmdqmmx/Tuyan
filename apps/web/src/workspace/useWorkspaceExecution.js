@@ -5,7 +5,8 @@ import {useEffect,useRef,useState} from 'react';
 import useBackendHealth from '../hooks/useBackendHealth.js';
 import {API_BASE_DEFAULT} from '../config.js';
 import {loadWorkspaceExecution} from './workspaceExecutionLoader.js';
-import {currentTask,currentDraft,workspaceReducer,uid} from './workspaceState.js';
+import { journalIssue, taskProject } from './workspaceJournal.js';
+import {currentTask,currentDraft,currentJournal,workspaceReducer,uid} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE='执行模块加载失败，请检查网络后重试；草稿已保留。';
 // Managed (admin-only) submission and its confirmation dialog load on first use,
@@ -124,7 +125,16 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     if(submitting.current.size)return;setError('');if(!userId){setError('请先登录图研，任务执行需要账号归属。草稿已保留。');return;}
     if(!health){setWaitingForConnection(true);void retryHealth();return;}
     setWaitingForConnection(false);
-    const draft=currentDraft(stateRef.current);
+    const initial = stateRef.current, draft = currentDraft(initial);
+    const unchanged = () => {
+      const state = stateRef.current;
+      return live.current && currentTask(state).id === currentTask(initial).id &&
+        currentDraft(state).revision === draft.revision && currentDraft(state).mode === draft.mode &&
+        JSON.stringify(currentJournal(state)) === JSON.stringify(currentJournal(initial));
+    };
+    const journalProblem = await journalIssue(currentJournal(initial));
+    if (!live.current) return;
+    if (journalProblem || !unchanged()) { setError(journalProblem || '输入已变化，请确认后再次提交。'); return; }
     const plus=Boolean(draft.settings[draft.mode].plusMode);
     let executor,plusModule;try{[executor,plusModule]=await Promise.all([loadWorkspaceExecution(),plus?loadPlusWorkspace():null]);}catch{if(live.current)setError(EXECUTOR_UNAVAILABLE);return;}
     if(!live.current)return;
@@ -140,12 +150,14 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
       onPlusMembership?.(userId,plusContext.membership);
       simulation=plusContext.catalog.executionMode==='simulation';
     }catch(e){if(live.current)setError(e.message);return;}}
+    if (submitting.current.size) return;
+    if (!unchanged()) { if (live.current) setError('输入已变化，请确认后再次提交。'); return; }
     const execution={version:1,simulation,...(plus?{billing:'plus'}:{})};
     setBusy(true);const original=stateRef.current,task=currentTask(original),runId=uid();submitting.current.add(runId);
     let begun=false,requestStarted=false;
     try{
       const started=workspaceReducer(original,{type:'BEGIN',runId,execution}),run=started.tasks.find(t=>t.id===task.id).runs.find(r=>r.id===runId);if(!run)throw Error('请先完成当前任务的输入检查。');
-      const request=buildWorkspaceRequest({task,run,models,plus:Boolean(plusContext)});
+      const request=buildWorkspaceRequest({task,run,models,project:taskProject(original,task),plus:Boolean(plusContext)});
       if(plusContext)plusModule.plusRunSpec({run,body:request,...plusContext}); // Tier, model, size and mask checks precede any upload.
       const issue=plus?'':workspaceExecutionIssue(health,request);if(issue)throw Error(issue);
       dispatch({type:'BEGIN',taskId:task.id,runId,execution});begun=true;

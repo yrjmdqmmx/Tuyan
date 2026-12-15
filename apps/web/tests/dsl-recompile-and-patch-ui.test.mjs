@@ -162,7 +162,7 @@ test('local style, shared palette and alignment dispatch exact deterministic ope
     { op: 'setStrokeWidth', targetId: 'point', value: 1.5 },
     { op: 'setTypography', targetId: 'label', fontFamily: 'Arial' },
   ]);
-  choose('期刊色板', 'Okabe-Ito');
+  choose('期刊色板', /^Okabe-Ito/);
   await act(async () => { fireEvent.click(button('换期刊色板')); });
   assert.deepEqual(calls[1], [{ op: 'applyPalette', targetIds: ['bar', 'point', 'label'], palette: 'okabe_ito', property: 'fill' }]);
   choose('对齐方式', '底部对齐');

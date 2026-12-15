@@ -10,6 +10,7 @@ import {readWorkspaceAsset} from './workspaceAssets.js';
 import {svgIdentity} from './figureP2Request.js';
 import {SvgTaskAutosave} from './svgTaskAutosave.js';
 import {svgToLayeredDocument,layeredDocumentToSvg} from '../lib/layeredDocument.js';
+import {validWidth} from '../lib/publicationWidths.js';
 import {lazyWithRetry} from '../lib/chunkRecovery.js';
 import '../components/svgWorkspace.css';
 import './workspaceSvg.css';
@@ -63,11 +64,14 @@ const SvgAiPatchDialog=lazyWithRetry(()=>import('../components/SvgAiPatchDialog.
 function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed,overrides}){
   const patchRetry=useRef(null);
   const [dialog,setDialog]=useState(null),[notice,setNotice]=useState('');
+  const [palette,setPalette]=useState(null),[vision,setVision]=useState(null);
   const {revision}=transaction;
   useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),8000);return()=>clearTimeout(timer);},[notice]);
   const tools=figureTools||{},ai=!!tools.models&&!readOnly,close=()=>setDialog(null);
-  const scope={base:dialog?.base,ids:dialog?.ids||[]};
-  const commit=(next,message)=>{transaction.commit(next,{...scope,external:true,geometry:dialog.kind==='layer'});setNotice(message);};
+  // After a preflight fix the dialog has no token; it may write only while the
+  // canvas still holds the fixed copy it is re-checking.
+  const scope={base:dialog?.base||(dialog?.svg===revision.svg?revision:{svg:dialog?.svg}),ids:dialog?.ids||[]};
+  const commit=(next,message)=>{const svg=transaction.commit(next,{...scope,external:true,geometry:dialog.kind==='layer'});setNotice(message);return svg;};
   const slots={
     onExportPublication:overrides.onExportPublication||(figureTools?layeredDocument=>setDialog({kind:'export',layeredDocument}):undefined),
     onPreflight:overrides.onPreflight||(figureTools?(layeredDocument,svg)=>{setNotice('');setDialog({kind:'preflight',layeredDocument,svg,base:revision});}:undefined),
@@ -75,13 +79,25 @@ function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometry
     onDecomposeRasterLayer:overrides.onDecomposeRasterLayer||(ai?layerId=>{setNotice('');setDialog({kind:'layer',layerId,ids:[layerId],svg:revision.svg,base:revision});}:undefined),
   };
   const context={onBeforeRequest:()=>transaction.check({...scope,geometry:dialog.kind==='layer'}),models:tools.models,settings:tools.settings,base:tools.base,userId:tools.userId,onOpenModels:tools.onOpenModels,onClose:close};
+  // Canvas widths set in mm override the run's layout default for the current
+  // working copy only. A viewBox in pixels is not a physical measurement.
+  const doc = dialog?.layeredDocument;
+  const defaults = doc?.unit === 'mm' && validWidth(doc.width) ? { ...tools.defaults, widthMm: doc.width } : tools.defaults;
   const node=<>
     {notice&&<p className="tw-editor-notice" role="status">{notice}</p>}
     {dialog&&<Suspense fallback={null}>
-      {dialog.kind==='export'&&<PublicationExportDialog target={{layeredDocument:dialog.layeredDocument}} subject="当前画布" base={tools.base} userId={tools.userId} initialFormat={dialog.preset?.format} initialWidthMm={dialog.preset?.widthMm??tools.defaults?.widthMm} onClose={close}/>}
-      {dialog.kind==='preflight'&&<FigurePreflightDialog target={{layeredDocument:dialog.layeredDocument}} subject="当前画布" defaults={tools.defaults} base={tools.base} userId={tools.userId} onClose={close}
-        onApply={readOnly?undefined:doc=>commit(parseSvg(layeredDocumentToSvg(doc)).svg,'已应用投稿预检修复，可撤销')}
-        onExport={(format,widthMm)=>setDialog({kind:'export',layeredDocument:dialog.layeredDocument,preset:{format,widthMm}})}/>}
+      {dialog.kind==='export'&&<PublicationExportDialog target={{layeredDocument:dialog.layeredDocument}} subject="当前画布" base={tools.base} userId={tools.userId} defaults={defaults}
+        initialFormat={dialog.preset?.format} initialWidthMm={dialog.preset?.widthMm} initialDpi={dialog.preset?.dpi}
+        journalSelection={dialog.preset?.journalSelection} preserveNativePixels={dialog.preset?.preserveNativePixels} checkMode={dialog.preset?.checkMode} onClose={close}
+        onBack={dialog.preset ? patch=>setDialog({...dialog,kind:'preflight',preset:{...dialog.preset,...patch}}) : undefined}/>}
+      {dialog.kind==='preflight'&&<FigurePreflightDialog target={{layeredDocument:dialog.layeredDocument}} subject="当前画布" defaults={defaults} base={tools.base} userId={tools.userId} onClose={close}
+        preset={dialog.preset} onVision={mode=>setVision({mode})} onPalette={readOnly?undefined:id=>setPalette({id})}
+        onApply={readOnly?undefined:doc=>{
+          // The re-check continues on the fixed copy, bound to the canvas it produced.
+          const svg=commit(parseSvg(layeredDocumentToSvg(doc)).svg,'已应用投稿预检修复，可撤销');
+          setDialog({...dialog,svg,layeredDocument:doc,base:undefined});
+        }}
+        onExport={(format,widthMm,scope)=>setDialog({...dialog,kind:'export',preset:{...scope,format,widthMm}})}/>}
       {dialog.kind==='patch'&&<SvgAiPatchDialog {...context} svg={dialog.svg} targetIds={dialog.ids}
         revision={revision} baseRevision={dialog.base} canvas={dialog.canvas} readOnly={readOnly} defaultPalette={tools.defaults?.paletteId}
         dataProtected={dataProtected} geometryAllowed={geometryAllowed} confirmGeometryOnApply
@@ -90,7 +106,7 @@ function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometry
       {dialog.kind==='layer'&&<ImageLayeringDialog {...context} svg={dialog.svg} layerId={dialog.layerId} onApply={(next,notes)=>commit(next,['已拆分为可编辑图层，可撤销',...notes].join('；'))}/>}
     </Suspense>}
   </>;
-  return {slots,node};
+  return {slots,node,palette,vision};
 }
 function initialHistory(svg){try{return {history:svgHistory(parseSvg(svg).svg),error:''};}catch(e){return {history:svgHistory(''),error:e.message};}}
 /** In-memory editor for an SVG that does not belong to a task (e.g. a Semiotic chart). */
@@ -126,7 +142,7 @@ function StandaloneSvgEditor({initialSvg,title='矢量画布',onClose,closeLabel
     </div>
     {error&&<p role="alert" className="tw-editor-error">{error}</p>}
     {tools.node}
-    {history.present&&<SvgEditorCanvas clipboardScope={figureTools?.userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm}/>}
+    {history.present&&<SvgEditorCanvas clipboardScope={figureTools?.userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm} journalSelection={figureTools?.defaults?.journalSelection} preferredWidth={figureTools?.defaults?.widthMm} requestedPalette={tools.palette} requestedVision={tools.vision}/>}
   </section>;
 }
 export default function WorkspaceSvgEditor(props){return props.standalone?<StandaloneSvgEditor {...props}/>:<TaskSvgEditor {...props}/>;}
@@ -240,6 +256,6 @@ function TaskSvgEditor({onComposePanels,version,versionIds=[],taskId,userId,base
     {recoverable&&<div className="tw-svg-draft-notice" role="status">此任务有旧版编辑备份，原图保持不变。<button type="button" disabled={readOnly||saving} onClick={restoreDraft}>恢复编辑内容</button></div>}
     {(error||saveError)&&<p role="alert" className="tw-editor-error">{saveError||error}{!history.present?<button type="button" onClick={()=>setRetry(n=>n+1)}>重试载入</button>:saveError&&<button type="button" disabled={readOnly||saving} onClick={()=>void s.flush()}>重试自动保存</button>}</p>}
     {syncStatus==='error'&&history.present&&<p className="tw-editor-error" role="alert">{syncError||'账号同步未完成，本机修改仍保留。'}{onRetrySync&&<button type="button" onClick={onRetrySync}>重试同步</button>}</p>}
-    {history.present?<SvgEditorCanvas onComposePanels={onComposePanels} generatedSource={{version,base,userId,settings:figureTools?.sourceSettings||figureTools?.settings,onSaveVersion:saveCompilation}} pendingText={pendingText} clipboardScope={userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm}/>:!error&&<div className="tw-editor-loading" role="status"><LoaderCircle className="tw-spin" size={22}/>正在打开画布…</div>}
+    {history.present?<SvgEditorCanvas onComposePanels={onComposePanels} generatedSource={{version,base,userId,settings:figureTools?.sourceSettings||figureTools?.settings,onSaveVersion:saveCompilation}} pendingText={pendingText} clipboardScope={userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm} journalSelection={figureTools?.defaults?.journalSelection} preferredWidth={figureTools?.defaults?.widthMm} requestedPalette={tools.palette} requestedVision={tools.vision}/>:!error&&<div className="tw-editor-loading" role="status"><LoaderCircle className="tw-spin" size={22}/>正在打开画布…</div>}
   </section>;
 }

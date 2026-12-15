@@ -132,7 +132,7 @@ test('preflight requests send either a journal selection carrying the width or a
   assert.deepEqual(autoFixOptions(measured, ['widen-thin-strokes']), { minStrokePt: 0.25 });
   assert.deepEqual(widthChoice(175), ['175', '120']);
   assert.deepEqual(widthChoice(120), ['custom', '120']);
-  assert.deepEqual(widthChoice(900), ['85', '120'], 'export widths stop at 500 mm');
+  assert.deepEqual(widthChoice(900), ['custom', '900'], 'a 900 mm layout is valid');
 });
 
 test('the report shows metrics, simulated confusable pairs, check states, policy and notice', async () => {
@@ -142,14 +142,14 @@ test('the report shows metrics, simulated confusable pairs, check states, policy
   render(React.createElement(FigurePreflightDialog, { target: { layeredDocument: doc }, subject: '当前画布', defaults: { journalSelection: selection, widthMm: 175 }, base: BASE, userId: USER, request, onClose() {} }));
   const pairs = await screen.findByRole('list', { name: '易混淆颜色' }, { timeout: 5000 });
   assert.equal(calls.length, 1, 'the first check runs on open');
-  assert.deepEqual(calls[0].payload, { source: { kind: 'layered', layeredDocument: doc }, journalSelection: { ...selection, widthMm: 175 } });
+  assert.deepEqual(calls[0].payload, { source: { kind: 'layered', layeredDocument: doc }, journalSelection: { ...selection, widthMm: 175 }, checkMode: 'stage' });
   assert.equal(calls[0].base, BASE); assert.equal(calls[0].options.accountId, USER); assert.ok(calls[0].options.signal);
   assert.ok(document.querySelector('dl[aria-label="关键指标"]'));
   assert.ok(screen.getByText('85 × 63.8 mm'));
   assert.ok(screen.getByText('2 处 < 5 pt'));
   assert.ok(screen.getByText('1 处 < 0.25 pt'));
   assert.ok(screen.getByText('大小写不一'));
-  assert.ok(screen.getByText('存在混淆'));
+  assert.ok(within(screen.getByRole('region', { name: '色觉审计' })).getByText('未满足'));
   const simulated = [simulateHex('#d62728', 'deuteranopia'), simulateHex('#2ca02c', 'deuteranopia')];
   assert.ok(within(pairs).getByRole('img', { name: `绿色盲：${simulated.join('、')}` }));
   assert.ok(within(pairs).getByRole('img', { name: '原色：#d62728、#2ca02c' }));
@@ -157,15 +157,19 @@ test('the report shows metrics, simulated confusable pairs, check states, policy
   assert.ok(screen.getByRole('img', { name: /^Okabe–Ito 色板/ }));
   const checks = screen.getByRole('region', { name: '规范检查' });
   assert.deepEqual([...checks.querySelectorAll('li')].map(item => item.textContent),
-    ['未满足线宽不足 0.25 pt', '待确认文件格式待确认', '人工核对字体嵌入需人工核对', '达标最小字号 ≥ 5 pt', '提示如使用 AI 生成图像，请按期刊要求声明。']);
-  assert.ok(within(checks).getByText('预检结果仅供投稿前自查。'));
+    ['未满足线宽不足 0.25 pt', '待确认文件格式待确认', '提示如使用 AI 生成图像，请按期刊要求声明。', '人工核对字体嵌入需人工核对', '达标最小字号 ≥ 5 pt']);
+  assert.ok(within(checks).getByLabelText('检查范围'));
+  assert.equal(checks.querySelectorAll('details:not([open])').length, 2);
   // Back to the general rules: only the width is sent.
+  fireEvent.click(screen.getByRole('button', { name: '换期刊试检' }));
   chooseMenuOption(screen.getByRole('combobox', { name: '期刊规则' }), '');
+  assert.ok(screen.getByText('条件已变更，报告已过期'));
+  assert.equal(screen.queryByRole('region', { name: '规范检查' }), null);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重新检查' })); });
   assert.deepEqual(calls[1].payload, { source: { kind: 'layered', layeredDocument: doc }, widthMm: 175 });
-  chooseMenuOption(screen.getByRole('combobox', { name: '幅宽' }), 'custom');
-  fireEvent.change(screen.getByRole('spinbutton', { name: '自定义幅宽（mm）' }), { target: { value: '5' } });
-  assert.ok(screen.getByText('幅宽需在 10–1000 mm 之间。'));
+  chooseMenuOption(screen.getByRole('combobox', { name: '版面宽度' }), 'custom');
+  fireEvent.change(screen.getByRole('spinbutton', { name: '自定义版面宽度（mm）' }), { target: { value: '5' } });
+  assert.ok(screen.getByText('版面宽度需在 10–1000 mm 之间。'));
   assert.equal(screen.getByRole('button', { name: '重新检查' }).disabled, true);
 });
 
@@ -183,7 +187,7 @@ test('preflight errors are mapped to readable messages and nothing is applied', 
 });
 
 test('a saved SVG result previews the chosen fixes and downloads the fixed copy only on confirmation', async () => {
-  const calls = [], files = [];
+  const calls = [], files = [], applied = [];
   const fixedSvg = wrap('<rect width="400" height="300" fill="#ffffff"/>');
   const request = async (base, payload) => {
     calls.push(payload);
@@ -191,7 +195,7 @@ test('a saved SVG result previews the chosen fixes and downloads the fixed copy 
       afterSummary: summary({ typography: { ...summary().typography, minFontPt: 5, smallTextCount: 0 }, strokes: { ...summary().strokes, minStrokePt: 0.25, thinStrokeCount: 0 } }) } : report();
   };
   const version = { id: 's1', format: 'svg', resultId: HEX, candidateLabel: 'A', number: 2 };
-  render(React.createElement(FigurePreflightDialog, { target: { version, run: null }, base: BASE, userId: USER, request, download: file => files.push(file), onClose() {} }));
+  render(React.createElement(FigurePreflightDialog, { target: { version, run: null }, base: BASE, userId: USER, request, download: file => files.push(file), onApplySvg: svg => applied.push(svg), onClose() {} }));
   const fixes = await screen.findByRole('group', { name: '自动修复项目' }, { timeout: 5000 });
   assert.deepEqual(calls[0], { resultId: HEX, widthMm: 85 }, 'an account result is referenced, not uploaded');
   assert.deepEqual(within(fixes).getAllByRole('checkbox').map(box => box.checked), [true, true, true]);
@@ -210,6 +214,9 @@ test('a saved SVG result previews the chosen fixes and downloads the fixed copy 
   assert.equal(files[0].filename, 'Tuyan-A-v2-preflight.svg');
   assert.equal(files[0].mimeType, 'image/svg+xml');
   assert.equal(Buffer.from(files[0].base64, 'base64').toString(), fixedSvg);
+  assert.deepEqual(applied, []);
+  fireEvent.click(within(preview).getByRole('button', { name: '在画布中应用' }));
+  assert.deepEqual(applied, [fixedSvg]);
 });
 
 test('PNG results list export fixes only; an export fix hands its format and width to publication export', async () => {
@@ -222,21 +229,22 @@ test('PNG results list export fixes only; an export fix hands its format and wid
   assert.equal(screen.queryByRole('button', { name: '预览修复' }), null);
   fireEvent.click(tiff);
   fireEvent.click(screen.getByRole('button', { name: '导出矢量 PDF' }));
-  assert.deepEqual(exports, [['tiff', 175], ['pdf', 175]]);
+  const context = { journalSelection: null, checkMode: 'stage', dpi: 300, preserveNativePixels: true };
+  assert.deepEqual(exports, [['tiff', 175, context], ['pdf', 175, context]]);
 });
 
 test('publication export opens with the handed-over TIFF format at 300 DPI and the width', async () => {
   const version = { id: 'p1', format: 'png', resultId: HEX, candidateLabel: 'A', number: 1 };
   render(React.createElement(WorkspaceFigureTool, { kind: 'publication', version, run: null, base: BASE, userId: USER, exportPreset: { format: 'tiff', widthMm: 175 }, onClose() {} }));
-  assert.equal(screen.getByRole('button', { name: /^TIFF/ }).getAttribute('aria-pressed'), 'true');
+  assert.equal((await screen.findByRole('button', { name: /^TIFF/ })).getAttribute('aria-pressed'), 'true');
   assert.ok(screen.getByRole('button', { name: '导出 TIFF' }));
   assert.equal(screen.getByRole('combobox', { name: 'DPI' }).value, '300');
-  assert.equal(screen.getByRole('combobox', { name: '幅宽' }).value, '175');
+  assert.equal(screen.getByRole('combobox', { name: '版面宽度' }).value, '175');
   cleanup();
   render(React.createElement(WorkspaceFigureTool, { kind: 'publication', version, run: null, base: BASE, userId: USER, defaults: { widthMm: 120 }, onClose() {} }));
   assert.equal(screen.getByRole('button', { name: /^PDF/ }).getAttribute('aria-pressed'), 'true');
-  assert.equal(screen.getByRole('combobox', { name: '幅宽' }).value, 'custom', 'a project width preselects the custom width');
-  assert.equal(screen.getByRole('spinbutton', { name: '自定义幅宽（mm）' }).value, '120');
+  assert.equal(screen.getByRole('combobox', { name: '版面宽度' }).value, 'custom', 'a project width preselects the custom width');
+  assert.equal(screen.getByRole('spinbutton', { name: '自定义版面宽度（mm）' }).value, '120');
 });
 
 // ---- canvas and result entry points -------------------------------------
@@ -248,7 +256,7 @@ test('the canvas preflight previews a fix and applies it only on confirmation, a
     assert.equal(body.action, 'preflightFigure');
     assert.equal(options.headers['X-Tuyan-Figure-Export'], '1');
     assert.equal(options.headers['X-Workspace-Account'], USER);
-    if (!body.autoFix) return Response.json(report({ fixes: [fix('scale-min-font', '放大过小文字'), fix('export-pdf-vector', '导出矢量 PDF', false)] }));
+    if (!body.autoFix) return Response.json(report({ ...(bodies.length > 1 && { checks: [] }), fixes: [fix('scale-min-font', '放大过小文字'), fix('export-pdf-vector', '导出矢量 PDF', false)] }));
     const fixedLayeredDocument = JSON.parse(JSON.stringify(body.source.layeredDocument).replaceAll('#3366aa', '#cc0000'));
     return Response.json({ ...report(), appliedFixes: ['scale-min-font'], fixedLayeredDocument, afterSummary: summary() });
   });
@@ -265,8 +273,13 @@ test('the canvas preflight previews a fix and applies it only on confirmation, a
   assert.deepEqual(bodies[1].autoFix, { scaleMinFontPt: 5 });
   assert.equal(fill(), '#3366aa', 'the preview leaves the canvas unchanged');
   await act(async () => { fireEvent.click(apply); });
-  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: '投稿预检' }), null));
+  assert.ok(await within(dialog).findByText(/未满足 1 → 0/));
+  assert.equal(document.activeElement.className, 'tw-preflight-summary');
+  assert.equal(bodies.length, 3);
+  assert.ok(JSON.stringify(bodies[2].source).includes('#cc0000'));
   await waitFor(() => assert.equal(fill(), '#cc0000'));
+  fireEvent.click(within(dialog).getByRole('button', { name: '关闭投稿预检' }));
+  await waitFor(() => assert.ok(!screen.queryByRole('dialog', { name: '投稿预检' })));
   assert.ok(screen.getByText('已应用投稿预检修复，可撤销'));
   await act(async()=>{fireEvent.click(screen.getByRole('button', { name: '撤销' }));});
   assert.equal(fill(), '#3366aa', 'the applied fix is one undo step');
@@ -281,8 +294,11 @@ test('a canvas export fix opens publication export with the vector PDF preselect
   await act(async () => { fireEvent.click(handOff); });
   const dialog = await screen.findByRole('dialog', { name: '出版级导出' }, { timeout: 5000 });
   assert.equal(within(dialog).getByRole('button', { name: /^PDF/ }).getAttribute('aria-pressed'), 'true');
-  assert.equal(within(dialog).getByRole('combobox', { name: '幅宽' }).value, '175');
+  assert.equal(within(dialog).getByRole('combobox', { name: '版面宽度' }).value, '175');
   assert.equal(screen.queryByRole('dialog', { name: '投稿预检' }), null);
+  fireEvent.click(within(dialog).getByRole('button', { name: '返回预检' }));
+  assert.ok(await screen.findByRole('dialog', { name: '投稿预检' }));
+  assert.equal(screen.getByRole('combobox', { name: '版面宽度' }).value, '175');
 });
 
 function resultState(path, version) {
@@ -307,6 +323,11 @@ test('results open preflight beside publication export and hand an export fix ov
   fireEvent.click(screen.getByRole('button', { name: '投稿预检' }));
   act(() => handOff('tiff', 175));
   assert.deepEqual(opened, [{ kind: 'preflight', preset: null }, { kind: 'publication', preset: { format: 'tiff', widthMm: 175 } }]);
+  const another = resultState('png', { id: 'p2', format: 'png', url: 'data:image/png;base64,AA==', jobCandidateId: 1 });
+  view.rerender(React.createElement(ResultWorkspace, { state: another, dispatch() {}, renderFigureTool }));
+  assert.equal(screen.queryByRole('note'), null, 'switching versions dismisses the old report and export');
+  fireEvent.click(screen.getByRole('button', { name: '出版级导出' }));
+  assert.deepEqual(opened.at(-1), { kind: 'publication', preset: null }, 'the new version does not inherit a trial export');
   view.unmount();
   const svgVersion = { id: 's1', format: 'svg', url: 'data:image/svg+xml,<svg/>' };
   render(React.createElement(ResultWorkspace, { state: resultState('svg', svgVersion), dispatch() {}, renderFigureTool, renderSvgEditor: () => React.createElement('p', null, '画布') }));
@@ -328,7 +349,7 @@ test('first-screen modules import @paperbanana/api sources directly, keeping pre
   assert.doesNotMatch(viewport, /^import .*ColorblindPreviewControl/m);
 });
 
-test('publication and preflight both inherit canvas millimetres; an explicit project width takes precedence',async t=>{
+test('publication and preflight both inherit canvas millimetres, which take precedence over the task width',async t=>{
   const bodies=[];
   t.mock.method(globalThis,'fetch',async(_,options)=>{
     const b=JSON.parse(options.body);bodies.push(b);
@@ -341,10 +362,10 @@ test('publication and preflight both inherit canvas millimetres; an explicit pro
     for(const name of ['出版级导出','投稿预检']){
       await act(async()=>{fireEvent.click(screen.getByRole('button',{name}));});
       const dialog=await screen.findByRole('dialog',{name},{timeout:5000});
-      const input=within(dialog).getByRole('spinbutton',{name:/自定义幅宽/});
-      assert.equal(input.value,String(widthMm??183));
+      const input=within(dialog).getByRole('spinbutton',{name:/自定义版面宽度/});
+      assert.equal(input.value,'183');
       if(name==='投稿预检'){
-        await waitFor(()=>assert.equal(bodies.at(-1)?.widthMm,widthMm??183));
+        await waitFor(()=>assert.equal(bodies.at(-1)?.widthMm,183));
         assert.equal(bodies.at(-1).source.layeredDocument.width,183);
       }
       fireEvent.click(within(dialog).getByRole('button',{name:'关闭'+name}));
@@ -398,4 +419,64 @@ test('publication overlap checks and newly colliding labels are visible before a
  assert.ok(within(warning).getByText(check.text));
  assert.equal(within(warning).getAllByText(collision).length,1);
  assert.equal(files.length,0);
+});
+
+test('switching stage and purpose invalidates the report; export carries the trial scope and preserves frozen input', async () => {
+  const frozen = { ...defaultJournalSelection('nature'), stage: 'initial', purpose: 'main' };
+  const requests = [], exports = [], palettes = [], modes = [];
+  const request = async (_, payload) => {
+    requests.push(payload);
+    return report({ journalSelection: payload.journalSelection, widthMm: payload.journalSelection.widthMm,
+      resolvedSpecs: { sourceStages: { font: 'production' }, font: { minPt: 5, families: ['Arial'] } } });
+  };
+  render(React.createElement(FigurePreflightDialog, {
+    target: { layeredDocument: { schemaVersion: 1, width: 800, height: 600, layers: [] } }, request, base: BASE,
+    defaults: { journalSelection: frozen }, userId: USER, onClose() {}, onPalette: id => palettes.push(id),
+    onVision: mode => modes.push(mode), onExport: (...args) => exports.push(args),
+  }));
+  fireEvent.click(await screen.findByRole('button', { name: /模拟绿色盲/ }));
+  fireEvent.click(screen.getByRole('button', { name: /一键换色板/ }));
+  assert.deepEqual(modes, ['deuteranopia']);
+  assert.deepEqual(palettes, ['okabe_ito']);
+  assert.ok(screen.getByText('终稿参考'));
+  fireEvent.click(screen.getByRole('button', { name: '按终稿制作标准' }));
+  assert.equal(screen.queryByRole('button', { name: '出版级导出' }), null);
+  chooseMenuOption(screen.getByRole('combobox', { name: '投稿阶段' }), 'revision');
+  chooseMenuOption(screen.getByRole('combobox', { name: '图件用途' }), 'supplementary');
+  assert.equal(requests.length, 1);
+  assert.ok(screen.getByText('条件已变更，报告已过期'));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重新检查' })); });
+  fireEvent.click(screen.getByRole('button', { name: '出版级导出' }));
+  const next = { ...frozen, stage: 'revision', purpose: 'supplementary' };
+  assert.deepEqual(requests[1].journalSelection, next);
+  assert.equal(requests[1].checkMode, 'production-target');
+  assert.equal(exports[0][1], 89);
+  assert.deepEqual(exports[0][2], { journalSelection: next, checkMode: 'production-target', dpi: 300, preserveNativePixels: false });
+  assert.deepEqual(frozen, defaultJournalSelection('nature'));
+});
+
+test('the canvas passes its millimeter width to preflight and export, preserving it on return', async t => {
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const payload = JSON.parse(options.body);
+    sent.push(payload);
+    return Response.json(report({ widthMm: payload.journalSelection.widthMm, journalSelection: payload.journalSelection }));
+  });
+  const defaults = { widthMm: 89, journalSelection: defaultJournalSelection('nature') };
+  const svg = layered.replace('<svg ', '<svg width="123mm" height="92.25mm" ');
+  render(React.createElement(WorkspaceSvgEditor, { standalone: true, initialSvg: svg, figureTools: { base: BASE, userId: USER, defaults } }));
+  await screen.findByLabelText('SVG 直接编辑画布', {}, { timeout: 5000 });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '投稿预检' })); });
+  const dialog = await screen.findByRole('dialog', { name: '投稿预检' }, { timeout: 5000 });
+  const forward = await within(dialog).findByRole('button', { name: '导出矢量 PDF' });
+  assert.equal(sent[0].journalSelection.widthMm, 123);
+  fireEvent.click(forward);
+  const pub = await screen.findByRole('dialog', { name: '出版级导出' });
+  const width = within(pub).getByRole('spinbutton', { name: '自定义版面宽度（mm）' });
+  assert.equal(width.value, '123');
+  fireEvent.change(width, { target: { value: '111' } });
+  fireEvent.click(within(pub).getByRole('button', { name: '返回预检' }));
+  await waitFor(() => assert.equal(sent.length, 2));
+  assert.deepEqual(sent[1].journalSelection, { ...defaults.journalSelection, widthMm: 111 });
+  assert.equal(defaults.journalSelection.widthMm, 89);
 });

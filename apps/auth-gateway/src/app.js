@@ -535,7 +535,7 @@ export function createApp({
           return relay(response,await backend.call(body,context,{...jobReadOptions({...principal,isAdmin:false}),timeoutMs:90000}));
         }
         const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
-          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix']:action==='exportFigure'?[]:['mode','num_layers','targetIds','instruction','previewPngBase64','neighborSummaries','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
+          'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix','checkMode']:action==='exportFigure'?['journalSelection','journalId','preserveNativePixels','stretch']:['mode','num_layers','targetIds','instruction','previewPngBase64','neighborSummaries','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
         await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
         if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
           if (!principal.userId) return forbidden(response);

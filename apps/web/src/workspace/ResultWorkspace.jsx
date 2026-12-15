@@ -1,3 +1,5 @@
+import './workspaceResults.css';
+import { journalLabel } from '../lib/journalNames.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -10,7 +12,7 @@ import FigureViewport, { PreviewLoading } from './FigureViewport.jsx';
 import InfoTip from '../components/InfoTip.jsx';
 import GenerationCanvas from './GenerationCanvas.jsx';
 import GenerationProgressPanel from './GenerationProgressPanel.jsx';
-import { currentTask, currentBranch, selectedVersion, groupLabel, versionLabel, activeRun, currentDraft, canRestoreRun, PATHS } from './workspaceState.js';
+import { currentTask, currentBranch, figureDefaults, selectedVersion, groupLabel, versionLabel, activeRun, currentDraft, canRestoreRun, PATHS } from './workspaceState.js';
 import { thumbnailSrc, thumbnailFallback } from '../lib/thumbnailSource.js';
 
 // Execution details pull the model catalog and run evidence; load them when the dialog opens.
@@ -36,9 +38,24 @@ function taskVersions(task) {
   }
   return list;
 }
+const figurePanels = ['preflight', 'publication', 'layers'];
+
 export default function ResultWorkspace({ state, dispatch, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, userId, renderRecovery, executionProgress }) {
   const t = currentTask(state), b = currentBranch(state), v = selectedVersion(state), running = activeRun(state);
   const [panel, setPanel] = useState(null), [compareId, setCompareId] = useState(''), [exportPreset, setExportPreset] = useState(null);
+  const [vision, setVision] = useState(null);
+  // A late sync can replace the selected version even while a report is open.
+  // Unmount the old request before it can display or download another file.
+  const [toolVersion, setToolVersion] = useState(null);
+  useEffect(() => {
+    if (toolVersion && toolVersion !== v?.id) {
+      setToolVersion(null); setExportPreset(null);
+      setPanel(p => figurePanels.includes(p) ? null : p);
+    }
+  }, [toolVersion, v?.id]);
+  const versionRun = t.runs.find(r => r.id === v?.runId);
+  const input = versionRun?.input;
+  const journal = v && journalLabel(figureDefaults(state, t, input?.settings[input.mode]).journalSelection);
   const [downloading,setDownloading]=useState(false);
   const [progressOpen,setProgressOpen]=useState(false);
   const progressTrigger = useRef(null), progressPanelId = useId();
@@ -54,7 +71,10 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
   const versions = useMemo(() => taskVersions(t), [t]);
   const versionById = useMemo(() => new Map(versions.map(item => [item.id, item])), [versions]);
   const compare = (compareId !== v?.id && versionById.get(compareId)) || versionById.get(v?.parentId || v?.derivedFromVersionId) || versions.find(item => item.id !== v?.id);
-  function open(next) { setProgressOpen(false); dispatch({ type: 'INTERACT' }); setPanel(next); }
+  function open(next) {
+    setToolVersion(figurePanels.includes(next) ? v.id : null);
+    setExportPreset(null); setProgressOpen(false); dispatch({ type: 'INTERACT' }); setPanel(next);
+  }
   function showVersion(id) { dispatch({ type: 'VIEW', versionId: id }); setPanel(null); }
   const status = latest?.status === 'failed' ? latest.error : running ? `${PATHS[running.path]} · ${running.stage}` : latest ? latest.kind === 'edit' ? latest.stage || '手工编辑已保存' : '本次执行完成' : '';
   const restoreConflict = !canRestoreRun(t, latest);
@@ -69,6 +89,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     <div className="tw-result-toolbar">
       {!!b.groups.length && <ControlField label={<span className="tw-sr">生成组</span>}><MenuSelect aria-label="生成组" value={b.groupId || ''} onChange={e => dispatch({ type: 'VIEW_GROUP', id: e.target.value })}>{b.groups.map(g => <option value={g.id} key={g.id}>{groupLabel(t, g)}</option>)}</MenuSelect></ControlField>}
       {v && <span className="tw-version-label">{versionLabel(v)}<small>{v.format.toUpperCase()}</small></span>}
+      {journal && <span className="tw-version-journal" title={journal}>{journal}</span>}
       {v && (v.vectorEngineUsed || v.vectorInputSyntax || v.sourceCode) && <Suspense fallback={null}><VectorSourceActions engine={v.vectorEngineUsed} syntax={v.vectorInputSyntax} source={v.sourceCode} omitted={v.sourceSyncOmitted} stem={`Tuyan-${v.candidateLabel}-v${v.number}`} /></Suspense>}
       <div className="tw-toolbar-spacer" />
       {v && !v.loadError && <div className="tw-result-actions">
@@ -83,7 +104,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     </div>
     {!latest && b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>有新版本可查看<ArrowRight size={14} /></button>}
     <div className={`tw-canvas ${v ? 'has-figure' : ''} ${editableCanvas ? 'is-editing' : ''} ${showGeneration ? 'is-generating' : ''}`}>
-      {showGeneration ? <GenerationCanvas key={currentRun.id} run={currentRun} taskId={t.id} progress={executionProgress} /> : editableCanvas ? renderSvgEditor(v) : v?.loadError ? <div className="tw-preview-failure" role="alert">{v.loadError}</div> : v ? <FigureViewport key={v.id} version={v} interactionKey={running?.id} onInteract={() => dispatch({ type: 'INTERACT' })} onFullscreen={() => open('fullscreen')} />
+      {showGeneration ? <GenerationCanvas key={currentRun.id} run={currentRun} taskId={t.id} progress={executionProgress} /> : editableCanvas ? renderSvgEditor(v) : v?.loadError ? <div className="tw-preview-failure" role="alert">{v.loadError}</div> : v ? <FigureViewport key={v.id} version={v} requestedVision={vision?.id === v.id ? vision : null} interactionKey={running?.id} onInteract={() => dispatch({ type: 'INTERACT' })} onFullscreen={() => open('fullscreen')} />
         : <RatioCanvas ratio={(running?.path === t.path ? running.input : currentDraft(state)).settings[(running?.path === t.path ? running.input : currentDraft(state)).mode].ratio}><div className="tw-canvas-empty">{running?.path === t.path ? <LoaderCircle className="tw-spin" size={28} /> : <FileImage size={32} />}<h2>{availableVersionId?'已有结果可查看':running?.path === t.path ? '图像正在形成' : '此路径尚无结果'}</h2>{availableVersionId?<button type="button" onClick={()=>showVersion(availableVersionId)}>查看已生成版本</button>:<p>{running?.path === t.path ? '候选返回后会显示在这里。你可以继续准备下一次操作。' : '在下方描述绘图目标，开始一个新方案。'}</p>}</div></RatioCanvas>}
       {progressOpen && currentRun && <GenerationProgressPanel key={currentRun.id} id={progressPanelId} run={currentRun} taskId={t.id} progress={executionProgress} triggerRef={progressTrigger} onClose={closeProgress} />}
     </div>
@@ -96,8 +117,11 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     {panel === 'versions' && v && <WorkspaceDialog title="版本记录" onClose={() => setPanel(null)}><div className="tw-dialog-lead"><span>{groupLabel(t, group)} · 候选 {candidate.label}</span><InfoTip label="版本记录说明">选择版本后，下方输入将基于该版本继续修改。</InfoTip></div><div className="tw-version-list">{[...candidate.versions].reverse().map(item => <button type="button" key={item.id} aria-pressed={item.id === v.id} onClick={() => showVersion(item.id)}><strong>v{item.number} · {item.origin}</strong><span>{item.parentId ? `基于 v${versionById.get(item.parentId)?.number}` : '初始版本'} · {item.review}</span></button>)}</div></WorkspaceDialog>}
     {panel === 'fullscreen' && v && <WorkspaceDialog fullscreen title={versionLabel(v, true)} onClose={() => setPanel(null)}>{v.loadError?<p role="status">{v.loadError}</p>:<FigureViewport key={v.id} version={v} fullscreen onFullscreen={() => setPanel(null)} />}</WorkspaceDialog>}
     {panel === 'compare' && v && compare && <WorkspaceDialog wide title="版本比较" onClose={() => setPanel(null)}><div className="tw-compare-head"><ControlField className="tw-compare-picker" label={<>与哪个版本比较</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><InfoTip label="版本比较说明">比较仅用于查看，底部输入区的修改对象保持不变。</InfoTip></div><div className="tw-compare"><figure className="is-current"><figcaption><span>当前</span>{versionLabel(v, true)}</figcaption><Preview key={v.id} version={v} /></figure><figure><figcaption><span>对照</span>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div></WorkspaceDialog>}
-    {['publication', 'layers', 'preflight'].includes(panel) && v && renderFigureTool?.(panel, v, t.runs.find(r => r.id === v.runId), () => { setPanel(null); setExportPreset(null); },
-      { exportPreset, onExport: (format, widthMm) => { setExportPreset({ format, widthMm }); setPanel('publication'); } })}
+    {figurePanels.includes(panel) && v && toolVersion === v.id && renderFigureTool?.(panel, v, versionRun, () => { setPanel(null); setExportPreset(null); },
+      { exportPreset,
+        onVision: mode => setVision({ mode, id: v.id }),
+        onBack: exportPreset ? patch => { setExportPreset(previous => ({ ...previous, ...patch })); setPanel('preflight'); } : undefined,
+        onExport: (format, widthMm, context) => { setExportPreset({ ...context, format, widthMm }); setPanel('publication'); } })}
     {panel === 'execution' && <WorkspaceDialog className="tw-execution-dialog" title="执行详情" onClose={() => setPanel(null)}><Suspense fallback={<RouteLoading />}><WorkspaceExecutionDetails task={t} dispatch={dispatch} userId={userId} renderRecovery={renderRecovery} onShowVersion={showVersion}/></Suspense></WorkspaceDialog>}
   </section>;
 }

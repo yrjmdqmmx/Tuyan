@@ -12,7 +12,7 @@ export async function loadManagedContext(request){
   if(membership?.status!=='active'&&catalog.newPurchasesEnabled!==true){
     membership=(await request('/membership/check',{}))?.membership||membership;
   }
-  if(membership?.status!=='active')throw Error('会员权益尚未生效，请在 Plus 套餐页核对；草稿已保留。');
+  if(membership?.status!=='active')throw Error('会员权益尚未生效，请在订阅套餐页核对；草稿已保留。');
   return {catalog,membership};
 }
 

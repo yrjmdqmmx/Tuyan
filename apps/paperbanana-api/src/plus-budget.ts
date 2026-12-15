@@ -6,7 +6,7 @@ import {resolvePlusPlan} from './plus-plan.js'
 import {BAILIAN_ASYNC_IMAGE_URL, BAILIAN_MULTIMODAL_URL, BAILIAN_TASK_PREFIX, validBailianTaskId} from './bailian-image-task.js'
 import {plusProviderUsage,plusImagePixels,seedreamOutputUnit} from '../../../packages/api/src/plus-usage.mjs'
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs'
-import {PLUS_CONTRACT_VERSION, PLUS_VECTOR_STRATEGY_VERSION, PLUS_PRESET_VERSION, plusTaskSpec} from '../../../packages/api/src/plus.mjs'
+import {PLUS_CONTRACT_VERSION, PLUS_VECTOR_STRATEGY_VERSION, PLUS_PRESET_VERSION, matchesPlusModelPricing, plusTaskSpec} from '../../../packages/api/src/plus.mjs'
 import {OVERSEAS_IMAGE_ENDPOINT,OVERSEAS_TEXT_ENDPOINT} from '../../../packages/api/src/overseas-channels.mjs'
 import {isDataImage,runwareInferenceBody,runwareTaskUuid} from './overseas-channels.js'
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit,type PlusUsageUnit} from '../../../packages/api/src/plus-metering.mjs'
@@ -31,7 +31,9 @@ export function assertPlusVectorBudget(body:any) {
   try{
     const {version,tier,mode,mainModel}=body.plusPreset
     const preset=plusTaskSpec({path:'svg',tier,mode,mainModel,plusVectorStrategyVersion:body.plusVectorStrategyVersion})
-    if(version!==PLUS_PRESET_VERSION||tier!==preset.tier||mode!==preset.mode||mainModel!==preset.mainModel)
+    if(version!==PLUS_PRESET_VERSION||tier!==preset.tier||mode!==preset.mode||mainModel!==preset.mainModel||
+      !matchesPlusModelPricing(mainModel,policy.pricingVersion)||
+      (mainModel.startsWith('zenmux:')&&!policy.tariff?.rates?.[mainModel]))
       return deny('套餐矢量任务模型与服务端策略不符，未发送。')
     hash=plusVectorStrategyHash(body)
   }catch{return deny('套餐矢量策略无效，未发送。')}

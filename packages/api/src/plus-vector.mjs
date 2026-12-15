@@ -7,6 +7,7 @@ import {
   getFigureType,
   TAXONOMY_VERSION,
   publicationOptions,
+  isPlotFont,
   normalizeFigureStyle
 } from '../../figure-taxonomy/src/index.js'
 
@@ -25,6 +26,9 @@ const optionKeys = [
   'transparent',
   'dpi',
   'widthMm',
+  'fontFamily',
+  'minFontPt',
+  'minLineWidthPt',
   'errorBars',
   'significanceAnnotations'
 ]
@@ -84,6 +88,7 @@ export function plusVectorFields(body) {
       body.plusVectorStrategyVersion !== PLUS_VECTOR_STRATEGY_VERSION)
   )
     reject()
+  if (body.projectFontFamily !== undefined && !isPlotFont(body.projectFontFamily)) reject()
   const type = body.figureTypeId === undefined ? null : getFigureType(body.figureTypeId)
   if (
     (body.figureTypeId !== undefined && (!type || type.id !== body.figureTypeId)) ||
@@ -125,9 +130,8 @@ export function plusVectorFields(body) {
     // the drawing nor its chart options have a more specific override.
     if (style.widthMm === undefined && options?.widthMm === undefined && body.journalSelection?.widthMm != null)
       style = normalizeFigureStyle({ ...style, widthMm: Number(body.journalSelection.widthMm) })
-    // Plot Worker has a narrower physical range than a general SVG. Validate
-    // before issuing the quote, even when the width came from figureStyle.
-    if (plot && style.widthMm !== undefined) publicationOptions({ widthMm: style.widthMm }, type?.id)
+    // Keep the managed plot ceiling independent of the 1000 mm project limit.
+    if (plot && (style.widthMm ?? options?.widthMm) > 500) reject()
   } catch {
     reject()
   }
@@ -144,6 +148,7 @@ export function plusVectorFields(body) {
     plusVectorStrategyVersion: PLUS_VECTOR_STRATEGY_VERSION,
     vectorEngine,
     taskName: plot ? 'plot' : 'diagram',
+    ...(body.projectFontFamily !== undefined ? {projectFontFamily:body.projectFontFamily} : {}),
     ...(Object.keys(style).length ? { figureStyle: style } : {}),
     ...(options ? { figureData: { options } } : {})
   }

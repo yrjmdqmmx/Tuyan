@@ -25,6 +25,17 @@ class RenderAdmissionTests(unittest.IsolatedAsyncioTestCase):
         self.auth.start()
         self.addCleanup(self.auth.stop)
 
+    async def test_publication_options_are_validated_then_forwarded(self):
+        style = {"font_family": "Helvetica", "min_font_pt": 5, "min_line_width_pt": 0.25, "dpi": 1200}
+        req = worker_app.RenderRequest(code="pass", **style)
+        with patch.object(worker_app, "run_render", return_value={"ok": True}) as run:
+            await worker_app.render(req, None)
+            self.assertEqual({key: run.call_args.kwargs[key] for key in style}, style)
+        for key, value in (("font_family", "/tmp/font.ttf"), ("min_font_pt", "5"), ("min_font_pt", 37),
+                           ("min_line_width_pt", True), ("min_line_width_pt", 0.01)):
+            with self.assertRaises(ValueError):
+                worker_app.RenderRequest(code="pass", **{key: value})
+
     async def test_parallel_limit_and_bounded_queue(self):
         started = threading.Barrier(3)
         release = threading.Event()

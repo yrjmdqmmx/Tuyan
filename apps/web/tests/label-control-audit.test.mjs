@@ -89,8 +89,8 @@ test('every moved ControlField caption keeps span heading rules when rendered as
       }
     }
   }
-  // The two connector controls moved to SvgConnectorTools. The font preset adds one caption.
-  assert.equal(captions, 108, 'all migrated caption sites are covered, including conditional and repeated fields');
+  // Connector controls live in SvgConnectorTools (+1 font preset); journal width and canvas fields add the rest.
+  assert.equal(captions, 121, 'all migrated caption sites are covered, including conditional and repeated fields');
 });
 
 function applyHeadingStyles(files) {

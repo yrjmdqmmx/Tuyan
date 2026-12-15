@@ -402,3 +402,35 @@ test('a managed workflow consumes one extraction and never buys an implicit stru
     await r.close()
   }
 })
+
+test('managed smart SVG binds each Astra route to its priced budget, including v4 replay', async () => {
+  const {readFileSync} = await import('node:fs')
+  const {boundedPlusTransport} = await import('../src/plus-budget.js')
+  const budget = createPlusBudget(memoryDb() as any)
+  for (const [version, modelId, wrong] of [
+    ['plus-20261214-v5','openai/gpt-6.3-astra','openai/gpt-6.2-astra'],
+    ['plus-20261211-v4','openai/gpt-6.2-astra','openai/gpt-6.3-astra']
+  ]) {
+    const price = JSON.parse(readFileSync(new URL('../../auth-gateway/billing/'+version+'.json',import.meta.url),'utf8'))
+    const workspace = fixturePlusWorkspace()
+    Object.assign(workspace.request,{generationPath:'smart-v2',vectorEngine:'elk',requirements:graph})
+    const mainModel = 'zenmux:'+modelId
+    const body:any = {...plusModelRequest(workspace,{tier:'max',path:'svg',mainModel}, {
+      apiKeys:{zenmux:'fixture'},operationKey:version,budget:{
+        pricingVersion:version,tariff:price.tariff,limits:price.transportLimits,
+        maxCostMicros:price.modelTaskCaps[mainModel].fast.generate * price.creditCostMicros
+      }
+    }), userId}
+    const task = {kind:'create',jobId:'vector-'+version,body}
+    await budget.prepare(task)
+    await budget.prepare(structuredClone(task))
+    const bounded=boundedPlusTransport('https://zenmux.ai/api/v1/chat/completions',{
+      method:'POST',body:JSON.stringify({model:modelId,stream:false,max_tokens:4096,
+        messages:[{role:'user',content:'draw'}]})
+    },body)
+    assert.equal(bounded.modelId,modelId)
+    assert.ok(bounded.upperMicros > 0 && bounded.upperMicros <= body.plusBilling.maxCostMicros)
+    assert.throws(()=>assertPlusVectorBudget({...body,plusPreset:{...body.plusPreset,mainModel:'zenmux:'+wrong}}),
+      {requestState:'not_sent'})
+  }
+})

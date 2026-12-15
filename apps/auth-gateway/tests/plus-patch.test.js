@@ -17,7 +17,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect da
 const request={key:'patch-first',svg,targetIds:['box'],instruction:'Recolor',mainModel:'zenmux:google/gemini-4-hydrogen'};
 const now=()=>2000000;
 
-async function fixture(t){
+async function fixture(t,planId='pro'){
   const cwd=process.cwd();
   process.chdir((await import('node:url')).fileURLToPath(new URL('../../paperbanana-api/',import.meta.url)));
   t.after(()=>process.chdir(cwd));
@@ -34,7 +34,7 @@ async function fixture(t){
     assert.equal(url,'https://zenmux.ai/api/v1/chat/completions');
     const wire=JSON.parse(init.body);
     wires.push(wire);
-    assert.equal(wire.model,'google/gemini-4-hydrogen');
+    assert.equal(wire.model,behavior.model??'google/gemini-4-hydrogen');
     assert.equal(wire.max_tokens,4096);
     assert.equal(wire.messages.length,2);
     const content=JSON.stringify({operations:[{op:'setFill',targetId:behavior.bad?'other':'box',value:'#334455'}],summary:'Recolored'});
@@ -54,7 +54,7 @@ async function fixture(t){
   }};
   const config={enabled:true,newTasksEnabled:true,modelExecutionEnabled:true,executionMode:'managed',pricing,providerApiKeys:{zenmux:'fixture'}};
   const store=createPlusStore({db:r.db,now,assertActive:async()=>{}});
-  const payment={access:async()=>({access:'granted',startsAt:1000,expiresAt:1000+30*86400,planId:'pro'})};
+  const payment={access:async()=>({access:'granted',startsAt:1000,expiresAt:1000+30*86400,planId})};
   const service=createPlusService({store,payment,config,now,executor:createPlusCoreExecutor({backend,config}),secret:'fixture'});
   const app=express();
   app.use('/api/plus',createPlusRouter({config,service,auth:{optionalSession:async req=>req.get('identity')?{user:{id:req.get('identity')}}:null}}));
@@ -66,7 +66,7 @@ async function fixture(t){
     assert.equal(response.headers.get('cache-control'),'no-store');
     return {status:response.status,data:await response.json()};
   };
-  return {call,store,client,wires,dispatches,behavior,service};
+  return {call,store,client,wires,dispatches,behavior,service,config};
 }
 
 test('Plus Patch HTTP + Core + encrypted replay meter exactly one v4 receipt and protect the owner',async t=>{
@@ -130,4 +130,36 @@ test('Plus Patch releases unsent requests, settles failed paid edits, and reconc
     assert.equal(wires.length,before+1);
   }
   assert.equal(wires.length,3);
+});
+
+test('Patch settles an interrupted v4 operation under v5, blocks v3 and gates retired Astra before reserving',async t=>{
+  const {config,call,wires,behavior,store}=await fixture(t,'max');
+  const current=JSON.parse(readFileSync(new URL('../billing/plus-20261214-v5.json',import.meta.url)));
+  const old={...request,key:'v4-reconcile',mainModel:'zenmux:openai/gpt-6.2-astra'};
+  const next={...request,key:'v5-edit',mainModel:'zenmux:openai/gpt-6.3-astra'};
+  behavior.model='openai/gpt-6.2-astra';
+  behavior.ambiguous=true;
+  assert.equal((await call(old)).data.code,'PLUS_SUBMISSION_UNKNOWN');
+  config.pricing=current;
+  behavior.ambiguous=false;
+  assert.equal((await call(old)).data.actualCredits,3);
+  assert.equal((await store.operation('owner',old.key)).settlement.tariffVersion,pricing.tariff.version);
+  assert.equal((await call({...old,key:'retired'})).data.code,'PLUS_MODEL_NOT_AVAILABLE');
+  assert.equal(await store.operation('owner','retired'),null);
+  behavior.model='openai/gpt-6.3-astra';
+  const result=await call(next);
+  assert.equal(result.status,200,result.data.code);
+  assert.equal(result.data.actualCredits,3);
+  assert.deepEqual(await call(next),result);
+  const op=await store.operation('owner',next.key);
+  assert.equal(op.settlement.tariffVersion,current.tariff.version);
+  assert.equal(op.settlement.modelCostMicros,21000);
+  config.pricing=JSON.parse(readFileSync(new URL('../billing/plus-20261211-v3.json',import.meta.url)));
+  assert.equal((await call({...request,key:'v3-denied'})).data.code,'PLUS_PRICING_NOT_VALIDATED');
+  assert.equal(await store.operation('owner','v3-denied'),null);
+  config.executionMode='simulation';
+  assert.equal((await call({...old,key:'sim-retired'})).data.code,'PLUS_MODEL_NOT_AVAILABLE');
+  assert.equal((await call({...next,key:'sim-current'})).data.simulation,true);
+  assert.deepEqual(wires.map(w=>w.model),['openai/gpt-6.2-astra','openai/gpt-6.3-astra']);
+  assert.equal((await store.summary('owner')).held,0);
 });

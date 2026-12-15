@@ -3,8 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import {createRefineRuntime} from './helpers/native-asset-fixture.js'
-import {pngGenerationPrompt,pngPlanningConstraint,PNG_REVISION_REQUIREMENTS} from '../../../packages/api/src/png-workflow.js'
-import {FIGURE_TYPES,figureContract} from '../../../packages/figure-taxonomy/src/index.js'
+import {pngGenerationPrompt,pngRefinePrompt,pngPlanningConstraint,PNG_REVISION_REQUIREMENTS} from '../../../packages/api/src/png-workflow.js'
+import {compactJournalPrompt,defaultJournalSelection,journalPrompt,journalSnapshot} from '../../../packages/api/src/journal-rules.js'
+import {workflowContext} from '../../../packages/api/src/workflow-prompts.js'
+import {FIGURE_TYPES,figureContract,TAXONOMY_VERSION} from '../../../packages/figure-taxonomy/src/index.js'
+import {pngFixtureContext,pngFixtureDecision} from './helpers/png-review-fixture.js'
 
 test('typed PNG compaction preserves every executable rule and structural reference lesson',()=>{
  const references=[{id:'licensed-fixture',figureTypeId:'workflow',panels:['workflow'],match:{level:'exact'},layout:'sequence',density:'low',designLessons:['Retain branch arrows'],doNotTransfer:['Original values'],caption:'Source caption context '.repeat(500),license:{status:'verified'}}]
@@ -68,6 +71,110 @@ test('Wan plan budget bounds the final revision wire, including quotes and line 
     assert.ok([...wire].length<=5000)
     assert.ok(wire.endsWith(plan),'complete plan must not be escaped, truncated or rewritten')
   }
+})
+
+test('Nature production fits Wan workflow generation and refinement without losing evidence or budget checks', () => {
+  const journalProfile = journalSnapshot({...defaultJournalSelection('nature'), stage:'production'})!
+  const body = {generationPath:'model-v1', methodContent:'绘制工作流', figureTypeId:'workflow', outputFormat:'png',
+    modelRoutes:{image:{accessProvider:'bailian', modelId:'wan2.7-image'}}, journalProfile}
+  const full = journalPrompt(body)
+  assert.deepEqual(JSON.parse(workflowContext(body)).journalRules, full)
+  assert.match(JSON.stringify(full), /cover letter/)
+  assert.equal(compactJournalPrompt({}), null)
+  const extra = {referenceAnalysis:'', retrievalContext:''}
+  const limit = (input:Record<string,unknown>) =>
+    Number(pngPlanningConstraint(input, extra).match(/at most (\d+) characters/)![1])
+  const generationLimit = limit(body)
+  assert.ok(generationLimit >= 1200, String(generationLimit))
+  const plan = '图'.repeat(generationLimit)
+  const revision = pngGenerationPrompt(body, plan, {...extra, revisionRequirements:PNG_REVISION_REQUIREMENTS}, true)
+  assert.ok([...revision].length <= 5000 && revision.endsWith(plan))
+  assert.match(revision, /nature-generate/)
+  assert.match(revision, /绘制工作流/)
+  for (const mode of ['direct-edit','regenerate']) {
+    const refine = {action:'refineImage', modelRoutes:body.modelRoutes, refineMode:mode, editInstruction:'移动箭头🔬',
+      generationContext:{journalProfile, negativePrompt:'保留标注'}, refineInputs:{references:[{purpose:'layout', note:'布局参考'}]}}
+    const editLimit = limit(refine)
+    assert.equal(editLimit, 2400)
+    const editPlan = '🧬'.repeat(editLimit)
+    const prompt = pngRefinePrompt(refine, editPlan)
+    assert.ok([...prompt].length <= 5000 && prompt.includes(editPlan))
+    for (const text of ['移动箭头🔬', '保留标注', 'nature-generative-refine']) assert.ok(prompt.includes(text))
+    if (mode === 'direct-edit') assert.match(prompt, /布局参考/)
+    for (const wire of [revision, prompt]) {
+      for (const text of [journalProfile.version, 'Nature', 'production', 'nature-font', '5–7 pt', 'nature-stroke', '红绿'])
+        assert.ok(wire.includes(text), text)
+      assert.doesNotMatch(wire, /cover letter|利益冲突|稿件建议|图注长度|nature-article-length|Reporting Summary/)
+    }
+    const long = {...refine, editInstruction:'改'.repeat(2800)}
+    assert.equal(limit(long) + [...pngRefinePrompt(long, '')].length, 5000)
+    assert.throws(() => limit({...refine, editInstruction:'改'.repeat(4900)}), /精修要求过长/)
+  }
+  assert.deepEqual(journalPrompt(body), full)
+})
+
+test('Gateway/Core send compact Wan image prompts and save operation-specific journal checks with offline providers', async () => {
+  const runtime = await createRefineRuntime()
+  try {
+    const image = await sharp({create:{width:512,height:512,channels:3,background:'white'}}).png().toBuffer()
+    const renders:string[] = [], textCalls:string[] = []
+    runtime.legacy.configureRuntimeFetch(async (input:any, init:any={}) => {
+      const url = String(input)
+      if (url.endsWith('/models')) return Response.json({data:[]})
+      if (url === 'https://generated.invalid/test.png') return new Response(image,{headers:{'Content-Type':'image/png'}})
+      assert.equal(init.method, 'POST')
+      const wire = JSON.parse(String(init.body)), text = JSON.stringify(wire)
+      if (wire.model === 'wan2.7-image') {
+        renders.push(wire.input.messages[0].content.find((p:any)=>p.text).text)
+        return Response.json({output:{choices:[{message:{content:[{image:'https://generated.invalid/test.png'}]}}]}})
+      }
+      textCalls.push(text)
+      let content = JSON.stringify({status:'ready',missingInputs:[],plan:'Draw the Input → Process → Output workflow.'})
+      if (text.includes('PNG visual review AFTER generation')) {
+        const context = pngFixtureContext(wire)
+        content = JSON.stringify({...JSON.parse(pngFixtureDecision(wire)),
+          numericReview:{applicable:false,reason:'No numerical marks in this workflow',checks:[]},
+          editChecks:(context.editRequirements||[]).map((q:any)=>({id:q.id,status:'passed',evidence:'Synthetic comparison'}))})
+      } else if (text.includes('main model responsible for the scientific diagram')) content = 'Move the arrow. Keep all labels.'
+      return Response.json({choices:[{message:{content}}]})
+    })
+    const main = {accessProvider:'bailian',modelId:'qwen3.8-flash'}
+    const submit = async (body:Record<string,unknown>) => {
+      const result = await runtime.post({provider:'bailian',configurationMode:'advanced',apiKeys:{bailian:'fixture-only'},
+        modelRoutes:{main,vision:main,image:{accessProvider:'bailian',modelId:'wan2.7-image'}},
+        visionMode:'none',imageSize:'1K',aspectRatio:'1:1', ...body})
+      assert.equal(result.data.code, 0, result.data.error)
+      await runtime.legacy.drainJobAdmission()
+      const job = (await runtime.post({action:'getJob', jobId:result.data.jobId})).data.job
+      assert.equal(job.status, 'succeeded', job.error)
+      return job
+    }
+    const create = {action:'createJob',generationPath:'model-v1',requirements:'绘制工作流',figureTypeId:'workflow',
+      figureSpecVersion:TAXONOMY_VERSION,outputFormat:'png',pipelineMode:'planner_critic',retrievalSetting:'none',
+      numCandidates:1,maxCriticRounds:1}
+    const job = await submit({...create,journalSelection:{...defaultJournalSelection('nature'),stage:'production'}})
+    assert.equal(job.promptCharCount, 5)
+    const refined = await submit({action:'refineImage',sourceImageObjectKey:job.resultImages[0].objectKey,editInstruction:'移动箭头'})
+    assert.deepEqual(refined.journalProfile, job.journalProfile)
+    assert.equal(renders.length, 2)
+    for (const prompt of renders) {
+      assert.ok([...prompt].length <= 5000)
+      assert.doesNotMatch(prompt, /cover letter|利益冲突/)
+    }
+    assert.match(renders[0], /nature-generate/)
+    assert.match(renders[1], /nature-generative-refine/)
+    assert.ok(textCalls.length >= 3 && textCalls.every(text => text.includes('cover letter')))
+    assert.ok(textCalls.some(text => text.includes('at most 2400 characters')))
+
+    const cell = await submit({...create,journalSelection:{...defaultJournalSelection('cell-reports'),contentType:'data'}})
+    const inspected = await runtime.post({action:'journalFigureExport',jobId:cell.id,candidateId:0,format:'original'})
+    assert.equal(inspected.data.code, 0)
+    for (const report of [cell.resultImages[0].journalCheck, inspected.data.report]) {
+      const ban = report.policy.find((p:any) => p.code === 'policy-cell-data-refine')
+      assert.equal(ban.policyStatus, 'prohibited')
+      assert.equal(ban.blocking, false)
+    }
+  } finally { await runtime.close() }
 })
 
 test('local programming failures are not mislabeled as model-channel failures',()=>{

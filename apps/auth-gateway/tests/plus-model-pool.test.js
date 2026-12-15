@@ -135,6 +135,6 @@ test('optional overseas credentials preserve domestic-only managed startup',asyn
   assert.deepEqual(withOverseas.providerApiKeys,{...domestic.providerApiKeys,zenmux:optional.PLUS_ZENMUX_API_KEY,runware:optional.PLUS_RUNWARE_API_KEY});
   assert.throws(()=>loadPlusConfig({...env,...optional,PLUS_ARK_API_KEY:''}),/PLUS_MODEL_NOT_CONFIGURED/);
   assert.deepEqual(DOMESTIC_PLUS_MODEL_KEYS,[max,flash,seed,qima,wan]);
-  assert.equal(Object.keys(PLUS_MODEL_POOL.text).length,14);
+  assert.equal(Object.values(PLUS_MODEL_POOL.text).filter(model=>!model.retired).length,14);
   assert.equal(Object.keys(PLUS_MODEL_POOL.image).length,15);
 });

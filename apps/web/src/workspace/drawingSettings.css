@@ -9,8 +9,7 @@
 .tw-settings-section>.tw-managed-issue{margin:8px 0 0;padding:8px 12px;border-radius:var(--tuyan-radius-sm);background:var(--tuyan-warning-soft);color:var(--tuyan-warning-ink)}
 .tw-settings-section .tw-setting-row>:is(label, .control-field-label){color:var(--tuyan-ink);font-size:var(--tuyan-text-base)}
 
-.journal-setting>:is(label, .control-field){color:var(--tuyan-ink);font-size:var(--tuyan-text-base);font-weight:650}
-.journal-setting .journal-entry{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:56px;padding:10px 14px;text-align:left;color:var(--tuyan-ink);background:var(--tuyan-surface);border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-md);box-shadow:var(--tuyan-shadow-xs);transition:border-color var(--tuyan-duration-fast) var(--tuyan-ease),background-color var(--tuyan-duration-fast) var(--tuyan-ease)}
+.tw-settings-section .journal-setting .journal-entry{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:56px;padding:10px 14px;text-align:left;color:var(--tuyan-ink);background:var(--tuyan-surface);border:1px solid var(--tuyan-hairline);border-radius:var(--tuyan-radius-md);box-shadow:var(--tuyan-shadow-xs);transition:border-color var(--tuyan-duration-fast) var(--tuyan-ease),background-color var(--tuyan-duration-fast) var(--tuyan-ease)}
 .journal-setting .journal-entry:hover:not(:disabled){border-color:var(--tuyan-hairline-strong);background:var(--tuyan-paper-soft)}
 .journal-setting .journal-entry:focus-visible{outline:2px solid var(--tuyan-sage);outline-offset:2px}
 .journal-setting .journal-entry>svg{flex:none;color:var(--tuyan-sage)}

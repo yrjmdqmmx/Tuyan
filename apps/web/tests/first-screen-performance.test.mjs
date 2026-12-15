@@ -60,7 +60,7 @@ test('workspace host keeps journal rules, executor, model catalog and recovery p
     assert.ok(!packages.has('qrcode'), `${entry} must not statically load qrcode`)
   }
   const host = fs.readFileSync(path.join(src, 'workspace/WorkspaceHost.jsx'), 'utf8')
-  assert.match(host, /lazy\(\(\) => import\('\.\.\/components\/TokenDancePanel\.jsx'\)/)
+  assert.match(host, /lazyWithRetry\(\(\) => import\('\.\.\/components\/TokenDancePanel\.jsx'\)/)
   assert.match(host, /preloadWorkspaceExecutionWhenIdle\(\)/)
 })
 

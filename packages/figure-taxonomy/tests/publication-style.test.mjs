@@ -86,3 +86,19 @@ test('only variants with numeric and export checks have deterministic bar execut
   assert.ok(verified.every(v=>v.support.validation==='same_scene_numeric_and_export_verified'))
   assert.equal(variants.find(v=>v.id==='bar.v3').support.execution,'unavailable')
 })
+
+test('project palettes and legacy IDs reach the deterministic renderer at all project widths', async () => {
+  const api = await import('../../api/src/publication-palettes.mjs')
+  assert.equal(api.PUBLICATION_PALETTES, PUBLICATION_PALETTES)
+  for (const item of PUBLICATION_PALETTES) {
+    assert.equal(item.name, item.label)
+    assert.equal(api.publicationPalette(item.id.replaceAll('_','-')), item)
+  }
+  for (const {id,colors} of PUBLICATION_PALETTES) {
+    const {appliedOptions} = deterministicPlotRendererContract(chart({palette:id,widthMm:1000}))
+    assert.deepEqual(appliedOptions.colors,colors)
+    assert.equal(appliedOptions.palette,id)
+  }
+  assert.equal(deterministicPlotRendererContract(chart({palette:'okabe-ito'})).appliedOptions.palette,'okabe_ito')
+  assert.throws(()=>buildDeterministicPlotCode(chart({widthMm:1001})),/widthMm/)
+})

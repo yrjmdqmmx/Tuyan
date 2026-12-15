@@ -125,15 +125,55 @@ export type ExportFigureRequest = FigureSourceRequest & {
   slideLayout?: 'fit' | '16:9' | '4:3'
   /** Only opt in to non-uniform scaling for an explicitly sized canvas. */
   stretch?: boolean
+  journalSelection?: JournalSelection | null
+  journalId?: string
+  preserveNativePixels?: boolean
+}
+export interface FigurePixelFacts {
+  nativeWidth: number | null
+  nativeHeight: number | null
+  exportedWidth: number
+  exportedHeight: number
+  resampled: boolean
+  effectiveDpi: number
+  sha256: string
+}
+export interface JournalExportReport {
+  schema: number
+  checkedAt: string
+  journal: string
+  ruleVersion: string
+  selection: JournalSelection
+  sourceSha256: string
+  exportSha256: string
+  facts: {
+    format: string
+    width: number
+    height: number
+    widthMm: number
+    heightMm: number | null
+    effectiveDpi: number | null
+    size: number
+    [key: string]: unknown
+  }
+  conversions: string[]
+  checks: PreflightCheckItem[]
+  policy: PreflightFigureResponse['policy']
+  sources: JournalSource[]
+  notice: string
 }
 export interface ExportFigureResponse {
   file: {filename: string; mimeType: string; base64: string}
   widthMm: number
   heightMm: number
   degradations: string[]
+  pixelFacts?: FigurePixelFacts
+  journalReport?: JournalExportReport
 }
 
-import type { JournalSelection, JournalAiPolicy } from '../../api/src/journal-rules.js'
+import type { JournalSelection, JournalAiPolicy, JournalSource } from '../../api/src/journal-rules.js'
+import type { JournalCheckMode, EffectiveJournalSpecs, ResolvedJournalSpecs } from '../../api/src/journal-specs.js'
+export type { JournalSelection, JournalCheckMode }
 
 export type PaperProjectKind = 'paper' | 'grant' | 'thesis' | 'poster' | 'other'
 export interface PaperProject {
@@ -141,7 +181,7 @@ export interface PaperProject {
   title: string
   kind?: PaperProjectKind
   journalSelection?: JournalSelection
-  paletteId?: 'nature' | 'science' | 'cell' | 'nejm' | 'lancet' | 'okabe_ito' | 'okabe-ito' | 'tol_bright' | 'tol-bright' | 'tuyan' | 'viridis' | 'grayscale'
+  paletteId?: import('../../api/src/publication-palettes.mjs').PublicationPaletteId | 'okabe-ito' | 'tol-bright'
   fontFamily?: 'Noto Sans' | 'Arial' | 'Helvetica' | 'Times New Roman' | 'Liberation Sans' | 'DejaVu Sans'
   widthMm?: number
   figureOrder?: string[]
@@ -159,6 +199,7 @@ export type PreflightFigureRequest = FigureSourceRequest &
   Partial<Pick<JournalSelection, 'widthMm' | 'stage' | 'purpose' | 'contentType' | 'rasterKind'>> & {
     journalSelection?: JournalSelection | null
     journalId?: string
+    checkMode?: JournalCheckMode
     autoFix?: PreflightAutoFixOptions
   }
 export interface PreflightCheckItem {
@@ -168,6 +209,8 @@ export interface PreflightCheckItem {
   text: string
   requirement: string
   sourceIds: string[]
+  sourceStage?: JournalSelection['stage']
+  advisoryInCurrentStage?: boolean
 }
 export interface PreflightColorPair {
   a: string
@@ -219,7 +262,13 @@ export interface PreflightSummary {
   }
   checks: PreflightCheckItem[]
 }
+export interface PreflightResolvedSpecs extends EffectiveJournalSpecs {
+  sourceStage: JournalSelection['stage']
+  sourceStages: ResolvedJournalSpecs['sourceStages']
+  advisoryInCurrentStage: boolean
+}
 export interface PreflightFigureResponse extends PreflightSummary {
+  resolvedSpecs?: PreflightResolvedSpecs
   code: 0
   journalSelection: JournalSelection | null
   policy: Array<{

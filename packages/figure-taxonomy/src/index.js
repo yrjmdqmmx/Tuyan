@@ -1,4 +1,4 @@
-export { PUBLICATION_PALETTES, normalizePublicationPaletteId, getPublicationPalette, publicationOptions } from './publication-style.js'
+export { PUBLICATION_PALETTES, normalizePublicationPaletteId, getPublicationPalette, publicationOptions, isPlotFont, checkPlotTypography } from './publication-style.js'
 import {validateSpecialistData} from './specialist-schemas.js'
 export {SPECIALIST_SCHEMAS,SPECIALIST_PLOT_TYPES,getSpecialistSchema,validateSpecialistData} from './specialist-schemas.js'
 export {FIGURE_EXECUTION_VERSION} from './capabilities.js'

@@ -26,7 +26,11 @@ const managedErrors = {
   PLUS_PATCH_FAILED: '托管精修失败，请先核对积分记录。',
   PLUS_PATCH_RESULT_UNAVAILABLE: '精修结果暂不可用，请先核对积分记录。',
   ACCOUNT_CHANGED: '登录账号已变化，请重新打开画布。',
+  PLUS_MODEL_NOT_AVAILABLE: '所选文本模型已下线或不在当前方案内，请在绘图设置改选。',
+  PLUS_UNSUPPORTED_MODEL: '所选文本模型已下线或不在当前方案内，请在绘图设置改选。',
 };
+// The gateway rejects these before reserving, so the key has no operation to replay.
+const UNRESERVED = new Set(['PLUS_MODEL_NOT_AVAILABLE', 'PLUS_UNSUPPORTED_MODEL']);
 function sameAttempt(attempt, userId, svg, ids, settings) {
   return attempt?.owner === userId && attempt?.payload?.svg === svg &&
     attempt.payload.mode === settings?.plusMode && attempt.payload.mainModel === (settings?.plusMainModel || undefined) &&
@@ -103,6 +107,7 @@ export default function SvgAiPatchDialog({
       if (plus) {
         onPlusRefresh?.();
         const code = e.details?.businessCode || e.details?.code || e.details?.error || e.message;
+        if (UNRESERVED.has(code)) retry.current = null;
         setError(vectorErrorMessage(e) || managedErrors[code] || (e.status === 401 ? '请先登录后再使用托管精修。'
           : retry.current ? '尚未确认托管精修结果。请保留原指令，使用原编号重试。' : e.message));
       } else if (!local && e.status === 409) setConflict(figureConflictMessage(e));

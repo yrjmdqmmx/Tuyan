@@ -1,0 +1,6 @@
+.journal-setting>.journal-entry{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--tuyan-sage-wash);border:1px solid var(--tuyan-hairline);border-radius:10px;color:var(--tuyan-workspace-ink);font:inherit;text-align:left;cursor:pointer}
+.journal-entry>strong{margin-left:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:550}
+.journal-entry>svg,.journal-entry>small,.journal-entry>span{flex:none}
+.journal-entry>small{color:var(--tuyan-ink-muted);font-size:12px}
+.journal-entry>svg{color:var(--tuyan-sage)}
+@media(max-width:600px){.journal-setting>.journal-entry{flex-wrap:wrap}.journal-entry>strong{max-width:60%}.journal-entry>small{margin-left:auto}}

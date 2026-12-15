@@ -31,7 +31,8 @@ test('ZenMux uses the Singapore policy and Runware retains its existing eligibil
 
 test('ZenMux posts once to the fixed endpoint, with inline vision, bounded output and exact receipts', async () => {
   for (const [model,maxTokens,probe,expected] of [
-    [opus,undefined,false,8192], ['openai/gpt-6.2-astra',50000,false,32768], ['openai/gpt-6-luna',512,false,512],
+    [opus,undefined,false,8192], ['openai/gpt-6.3-astra',50000,false,32768], ['openai/gpt-6.2-astra',50000,false,32768],
+    ['openai/gpt-6-luna',512,false,512],
     ['google/gemini-4-carbon',24,false,2048], ['google/gemini-4-neon',24,false,2048],
     ['google/gemini-4-hydrogen',24,false,2048], ['google/gemini-4-neon',24,true,24],
   ] as const) {
@@ -54,6 +55,7 @@ test('ZenMux posts once to the fixed endpoint, with inline vision, bounded outpu
     assert.equal(calls,1)
     assert.deepEqual([result.text,result.reasoning,result.rawModel],['Figure A','Analysis',model])
     assert.deepEqual(records,[result.receipt])
+    assert.equal(result.receipt.modelId,model)
     assert.deepEqual(result.receipt.reportedCost,{costUsd:'0.000152',costNanoUsd:152000,costMicroUsdCeil:152})
   }
 })

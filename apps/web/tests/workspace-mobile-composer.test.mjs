@@ -554,6 +554,7 @@ test('mobile search preserves the sidebar and returns focus and scroll on cancel
   tasks.scrollTop = 120;
   for (const closeWithEscape of [false,true]) {
     fireEvent.click(trigger); // Safari touch need not focus the clicked control.
+    await screen.findByRole('dialog', {name:'搜索'});
     await settleFocus();
     assert.ok(nav.isConnected, 'search must retain the mounted navigation');
     assert.ok(container.querySelector('.tw-shell').classList.contains('tw-mobile-nav-open'));

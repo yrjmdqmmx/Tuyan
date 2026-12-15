@@ -4,7 +4,9 @@ const invalid = () => { throw Object.assign(Error('PLUS_PATCH_INVALID_INPUT'), {
 const plain = value => value && typeof value === 'object' && !Array.isArray(value);
 const id = value => typeof value === 'string' && value.trim() && value.length <= 200;
 export const PATCH_INPUT_FIELDS = ['svg','targetIds','instruction','previewPngBase64','neighborSummaries'];
-export const PATCH_PRICING_VERSION = 'plus-20261211-v4';
+export const PATCH_PRICING_VERSION = 'plus-20261214-v5';
+export const PATCH_PRICING_VERSIONS = Object.freeze(['plus-20261211-v4', PATCH_PRICING_VERSION]);
+export const isPatchPricingVersion = version => PATCH_PRICING_VERSIONS.includes(version);
 
 /** Only transport the checked result. In particular never echo credentials,
  * raw provider responses, task input or billing evidence into result caches. */

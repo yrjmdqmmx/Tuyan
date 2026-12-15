@@ -111,7 +111,7 @@ test('mapping actions are explicit, use shared palettes and width, never forward
   choose('误差棒', '95% 置信区间');
   fireEvent.click(field('出版色板'));
   assert.deepEqual(screen.getAllByRole('option').map(node => node.dataset.value), PUBLICATION_PALETTES.map(p => p.id));
-  fireEvent.click(screen.getByRole('option', { name: 'Okabe-Ito' }));
+  fireEvent.click(screen.getByRole('option', { name: /^Okabe-Ito/ }));
   choose('目标栏宽', '1.5 栏 120 mm');
   assert.deepEqual([rendered.length, switched.length], [0, 0]);
   await act(async () => { fireEvent.click(action()); });

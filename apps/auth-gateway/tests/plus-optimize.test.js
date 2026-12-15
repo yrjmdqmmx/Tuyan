@@ -19,10 +19,11 @@ import {plusOptimizeQuote} from '../src/plus-pricing.js';
 const requireCore=createRequire(new URL('../../paperbanana-api/package.json',import.meta.url));
 const {tsImport}=requireCore('tsx/esm/api');
 const {boundedPlusTransport}=await tsImport('../../paperbanana-api/src/plus-budget.ts',import.meta.url);
-const pricing=JSON.parse(readFileSync(new URL('../billing/plus-20261211-v4.json',import.meta.url)));
+const v4=JSON.parse(readFileSync(new URL('../billing/plus-20261211-v4.json',import.meta.url)));
+const v5=JSON.parse(readFileSync(new URL('../billing/plus-20261214-v5.json',import.meta.url)));
 const payload={key:'opt-123',target:'methodContent',inputs:{methodContent:'draw a flow',caption:'',negativePrompt:''}};
 const now=()=>2000000;
-function fixture({tier='plus',simulation=false,behavior='success'}={}){
+function fixture({tier='plus',simulation=false,behavior='success',pricing=v5}={}){
   const store=createPlusStore({db:memoryDb(),now,assertActive:async()=>{}});
   const config={enabled:true,newTasksEnabled:true,executionMode:simulation?'simulation':'managed',modelExecutionEnabled:true,
     providerApiKeys:{bailian:'fixture',zenmux:'fixture'},pricing};
@@ -36,7 +37,7 @@ function fixture({tier='plus',simulation=false,behavior='success'}={}){
     const call=accessProvider==='zenmux'?parseZenMuxChatReceipt(modelId,{id:'zen',usage:{cost:'0.001'}}):
       {provider:'bailian',model:modelId,requestId:'bai',usage:{prompt_tokens:40,completion_tokens:10,prompt_tokens_details:{cached_tokens:0}}};
     const id='opt:fixture',step=id+':optimize:0',unbilled=['material','timeout-material'].includes(behavior);
-    const manifest={contractVersion:3,operationKey:body.plusBilling.operationKey,pricingVersion:pricing.version,complete:true,
+    const manifest={contractVersion:3,operationKey:body.plusBilling.operationKey,pricingVersion:body.plusBilling.pricingVersion,complete:true,
       confirmedUnbilled:unbilled,calls:unbilled?[]:[{...call,workflowStepId:step}]};
     if(behavior==='missing-receipt')delete manifest.calls[0].usage;
     if(behavior==='wrong-model')manifest.calls[0].model='qwen4-max';
@@ -56,8 +57,9 @@ function fixture({tier='plus',simulation=false,behavior='success'}={}){
   return {service,store,config,calls};
 }
 
-test('v4 single-call ceilings are exact across models, modes and attachment limits',()=>{
-  for(const model of Object.values(PLUS_MODEL_POOL.text))for(const mode of Object.keys(PLUS_PRESETS))for(const hasMaterials of [true,false]){
+for(const pricing of [v4,v5])test(pricing.version+' single-call ceilings are exact across models, modes and attachment limits',()=>{
+  const models=Object.values(PLUS_MODEL_POOL.text).filter(model=>pricing.enabledModels.includes(model.key));
+  for(const model of models)for(const mode of Object.keys(PLUS_PRESETS))for(const hasMaterials of [true,false]){
     const spec=plusOptimizeSpec({tier:model.minTier,mainModel:model.key,mode});
     const request=plusOptimizeRequest({...payload,materialFiles:hasMaterials?[{id:'file'}]:[]});
     const {credits,limits,maxCostMicros}=plusOptimizeQuote(spec,request,pricing);
@@ -99,11 +101,37 @@ for(const tier of ['plus','pro'])test(tier+' optimizes once and immediately retu
   assert.equal(dispatch.body.apiKey,undefined);
   assert.deepEqual(dispatch.body.materialFiles,tier==='plus'?[]:[{id:'owned-file'}]);
   const op=await store.operation('owner',payload.key);
-  assert.ok(op.credits>1);assert.equal(op.settlement.tariffVersion,pricing.tariff.version);
+  assert.ok(op.credits>1);assert.equal(op.settlement.tariffVersion,v5.tariff.version);
   if(tier==='pro')assert.equal(op.settlement.modelCostMicros,7000);
   assert.deepEqual(await service.optimize('owner',request),result);
   await assert.rejects(service.optimize('owner',{...request,inputs:{...request.inputs,methodContent:'changed'}}),/IDEMPOTENCY_CONFLICT/);
   assert.equal(calls.filter(c=>c.body.action==='optimizeInputs').length,1);
+});
+
+test('a lost v4 Astra result settles once on its original tariff after switching to v5',async()=>{
+  const {service,store,config,calls}=fixture({tier:'max',behavior:'timeout',pricing:v4});
+  const request={...payload,mainModel:'zenmux:openai/gpt-6.2-astra'};
+  await assert.rejects(service.optimize('owner',request),/SUBMISSION_UNKNOWN/);
+  assert.ok((await store.summary('owner')).held>0);
+  config.pricing=v5;
+  await assert.rejects(service.optimize('owner',{...request,key:'new-v5'}),/MODEL_NOT_AVAILABLE/);
+  for(let i=0;i<2;i++)assert.equal((await service.optimize('owner',request)).actualCredits,1);
+  const operation=await store.operation('owner',request.key);
+  assert.equal(operation.spec.mainModel,request.mainModel);
+  assert.equal(operation.settlement.tariffVersion,v4.tariff.version);
+  assert.equal(operation.settlement.modelCostMicros,7000);
+  assert.equal((await store.summary('owner')).spent,1);
+  assert.equal((await store.summary('owner')).held,0);
+  assert.equal(calls.filter(c=>c.body.action==='optimizeInputs').length,1);
+});
+
+test('simulation denies new retired Astra requests even when a v4 fixture is present',async()=>{
+  const {service,store}=fixture({tier:'max',simulation:true,pricing:v4});
+  const request={...payload,mainModel:'zenmux:openai/gpt-6.2-astra'};
+  await assert.rejects(service.optimize('owner',request),/MODEL_NOT_AVAILABLE/);
+  await assert.rejects(service.quote('owner',{mainModel:request.mainModel}),/MODEL_NOT_AVAILABLE/);
+  assert.equal(await store.operation('owner',request.key),null);
+  assert.equal((await service.optimize('owner',{...request,mainModel:'zenmux:openai/gpt-6.3-astra'})).actualCredits,1);
 });
 
 test('preflight, validation and insufficient balance create no reservation or upstream call',async()=>{
@@ -202,7 +230,7 @@ test('the real Plus HTTP route uses the authenticated Core transport and reconci
     return Response.json({id:'local-receipt',usage:{cost:'0.003'},choices:[{message:{content:'Draw a clear flow.'},finish_reason:'stop'}]});
   });
   const backend=createBackendClient({mode:'node',url:r.baseUrl+'/core/paperbanana-api',gatewayToken:'local-refine-gateway',timeoutMs:3000});
-  const config={enabled:true,newTasksEnabled:true,modelExecutionEnabled:true,executionMode:'managed',pricing,providerApiKeys:{zenmux:'fixture'}};
+  const config={enabled:true,newTasksEnabled:true,modelExecutionEnabled:true,executionMode:'managed',pricing:v4,providerApiKeys:{zenmux:'fixture'}};
   const {accountWorkspaceStore}=await import('../src/workspace-lifecycle.js');
   const {PLUS_MUTATIONS}=await import('../src/plus-store.js');
   if(database)await database.collection('user').insertOne({_id:'owner'});

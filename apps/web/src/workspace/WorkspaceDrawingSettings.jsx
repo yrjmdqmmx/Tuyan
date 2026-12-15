@@ -6,10 +6,10 @@ import {workspaceImageResolution} from './workspaceImageSize.js';
 import {buildAspectRatioOptions,CANONICAL_ASPECT_RATIOS,resolutionLabel} from '../lib/aspectRatios.js';
 import RatioCanvas from './RatioCanvas.jsx';
 import FigureTypePicker from '../components/FigureTypePicker.jsx';
-import JournalRulePicker from '../components/JournalRulePicker.jsx';
+import JournalEntry from '../components/JournalEntry.jsx';
+import '../components/journal-entry.css';
 import { modelOption } from './workspaceModels.js';
 import WorkflowOptions from '../components/WorkflowOptions.jsx';
-import { journalSelectionForFigure, journalFigureContent } from '../../../../packages/api/src/journal-rules.js';
 import { Suspense, useEffect, useState } from 'react';
 import { importWithRetry, lazyWithRetry } from '../lib/chunkRecovery.js';
 import WorkspaceVectorSettings from './WorkspaceVectorSettings.jsx';
@@ -35,7 +35,7 @@ function useManagedKit(enabled) {
   return { kit: enabled ? kit : null, failed };
 }
 
-export default function WorkspaceDrawingSettings({ draft, path, editing, models, target, userId, base, onChange, focusSection, plus: plusContext = null }) {
+export default function WorkspaceDrawingSettings({ draft, path, editing, journal, onJournalChange, models, target, userId, base, onChange, focusSection, plus: plusContext = null }) {
   const settings = draft.settings[draft.mode], plus=Boolean(settings.plusMode),advanced=plus||draft.mode === 'advanced';
   const { kit, failed } = useManagedKit(plus);
   if (plus && !kit) return <p className="tw-muted" role={failed ? 'alert' : 'status'}>{failed ? '托管模型目录加载失败，请检查网络后重新打开绘图设置。' : '正在载入托管模型…'}</p>;
@@ -48,11 +48,17 @@ export default function WorkspaceDrawingSettings({ draft, path, editing, models,
   const model = plus ? managed.refineModel : entry ? modelOption(entry, models.library, models.registry, 'image', path, editing, models.summary?.tokenDance).model : models.registry?.providers?.[image?.accessProvider]?.models.find(m => m.id === image?.modelId);
   const resolutions = plus ? managed.resolutions : editing ? model?.capabilities?.refineResolutions : model?.capabilities?.resolutions;
   const ratioOptions=path==='svg'?['auto',...CANONICAL_ASPECT_RATIOS]:plus?managed.ratios:model?buildAspectRatioOptions({capabilities:model.capabilities,capabilityField:editing?'refineAspectRatios':'aspectRatios',resolution:workspaceImageResolution(model.capabilities,settings.imageSize,editing)}).map(o=>o.value):['auto','16:9','4:3','1:1','3:4'];
+  const selection = journal ? journal.selection : settings.journalSelection;
+  const origin = target?.id || draft.attachments?.find(a => a.purpose === 'source')?.id;
+  const refineContext = journal?.refineContext || (editing ? { hasSource: true, sourceId: origin,
+    contentType: origin && settings.sourceDeclaration?.id === origin ? settings.sourceDeclaration.contentType : undefined } : undefined);
   const update = (key, value) => onChange({ ...settings, [key]: value });
   return <>
     <section className="tw-settings-section"><h3>内容与规范</h3>
-      <div data-autofocus={focusSection === 'figure-type' ? true : undefined} tabIndex={focusSection === 'figure-type' ? -1 : undefined}><FigureTypePicker value={settings.figureTypeId || ''} onChange={figureTypeId => onChange({ ...settings, figureTypeId, journalSelection: journalSelectionForFigure(settings.journalSelection, figureTypeId) || null })}/></div>
-      <div data-autofocus={focusSection === 'journal' ? true : undefined} tabIndex={focusSection === 'journal' ? -1 : undefined}><JournalRulePicker backdropClassName="tw-nested-backdrop" value={settings.journalSelection || null} onChange={value => update('journalSelection', value)} figureTypeId={settings.figureTypeId} refineContext={editing ? { hasSource: true, contentType: settings.journalSelection?.contentType || journalFigureContent(settings.figureTypeId) || 'schematic' } : undefined} outputFormat={path}/></div>
+      <div data-autofocus={focusSection === 'figure-type' ? true : undefined} tabIndex={focusSection === 'figure-type' ? -1 : undefined}><FigureTypePicker value={settings.figureTypeId || ''} onChange={figureTypeId => update('figureTypeId', figureTypeId)}/></div>
+      <div data-autofocus={focusSection === 'journal' ? true : undefined} tabIndex={focusSection === 'journal' ? -1 : undefined}><JournalEntry key={origin} backdropClassName="tw-nested-backdrop" value={selection} inherited={journal?.inherited}
+        onChange={onJournalChange || (value => onChange({ ...settings, journalSelection: value, ...(value && origin && { sourceDeclaration: { id: origin, contentType: value.contentType } }) }))}
+        figureTypeId={settings.figureTypeId} refineContext={refineContext} outputFormat={path}/></div>
     </section>
     {plus && <section className="tw-settings-section tw-managed-models"><h3>模型</h3>
       <ControlField className="tw-setting-row" label={<>文本模型</>}><MenuSelect disabled={vector} value={vector?'':settings.plusMainModel || ''} onChange={e => update('plusMainModel', e.target.value || undefined)}>{vector?<option value="">按模式自动 · {managed.resolved.presetText?.label || '—'}</option>:kit.managedModelOptions({ groups: managed.textGroups, value: settings.plusMainModel, autoLabel: `按模式自动 · ${managed.resolved.presetText?.label || '—'}` })}</MenuSelect></ControlField>
@@ -74,7 +80,7 @@ export default function WorkspaceDrawingSettings({ draft, path, editing, models,
         plus ? null : <p className="tw-muted">清晰度：{resolutionLabel(settings.imageSize) || '沿用所选模型默认'}{!model ? '，选择绘图模型后显示可用选项。' : '。'}</p>
       ))}
     </section>
-    {vector && <WorkspaceVectorSettings settings={settings} text={draft.text} attachments={draft.attachments} onChange={onChange}/>}
+    {vector && <WorkspaceVectorSettings journalSelection={selection} settings={settings} text={draft.text} attachments={draft.attachments} onChange={onChange}/>}
     {!editing && <section className="tw-settings-section"><h3>生成方式</h3>{advanced ? <><ControlField className="tw-setting-row" label={<>图库检索</>}><MenuSelect value={settings.retrievalSetting || 'auto'} onChange={e => update('retrievalSetting', e.target.value)}><option value="auto">自动检索</option><option value="none">不检索</option><option value="random">随机参考</option><option value="manual">手动选择参考</option></MenuSelect></ControlField>{settings.retrievalSetting==='manual'&&<Suspense fallback={<p className="tw-muted" role="status">正在载入参考图库…</p>}><WorkspaceReferences selectedIds={settings.manualReferenceIds} onChange={value=>update('manualReferenceIds',value)}/></Suspense>}<FigureReferencePreferences mode={settings.retrievalSetting||'auto'} draft={{analysis:{referencePreferences:settings.referencePreferences}}} onChange={value=>update('referencePreferences',value.analysis.referencePreferences)}/>{!plus&&<WorkflowOptions value={settings.pipelineMode || 'full'} onChange={value => update('pipelineMode', value)} body={{generationPath:'model-v1',outputFormat:path,maxCriticRounds:settings.reviews}}/>}</> : <p>普通预设：{{none:'不检索',auto:'自动检索',random:'随机参考',manual:'手动参考'}[settings.retrievalSetting || 'auto']} · {settings.pipelineMode === 'planner_critic' ? '快速生成' : '完整生成'}。上传材料与图库检索相互独立。</p>}</section>}
     <section className="tw-settings-section"><h3>候选与评审</h3>{editing&&path==='png'?<p>单张精修并执行结果评审，沿用现有精修流程；生成时的候选数量与评审轮数不应用于本次精修。</p>:advanced ? <>{!editing && <ControlField className="tw-setting-row" label={<>候选数量</>}><MenuSelect value={settings.candidates} onChange={e => update('candidates', Number(e.target.value))}>{[1,2,3,4,5,6].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField>}<ControlField className="tw-setting-row" label={<>评审轮数</>}><MenuSelect value={settings.reviews} onChange={e => update('reviews', Number(e.target.value))}>{settings.reviews===0&&<option value={0} disabled>0 · 当前流程至少需要 1 轮</option>}{[1,2,3,4,5].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField></> : <p>{editing ? '修改所选版本' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</p>}</section>
     {editing&&path==='png'&&<WorkspaceRefineControls key={target?.id||draft.attachments.find(a=>a.purpose==='source')?.id} settings={settings} model={model} target={target} source={draft.attachments.find(a=>a.purpose==='source')} userId={userId} base={base} onChange={onChange}/>}

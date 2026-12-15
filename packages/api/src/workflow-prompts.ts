@@ -1,5 +1,5 @@
 import {historicalManagedSvg,HISTORICAL_SVG_CONSTRAINTS} from './legacy-svg-prompts.js'
-import {journalPrompt} from './journal-rules.js'
+import {compactJournalPrompt,journalPrompt} from './journal-rules.js'
 import {numericReviewContract} from './numeric-review.js'
 import {figureContract,figureStyleForRequest,resolveFigureStyle,SCIENTIFIC_ICON_IDS} from '../../figure-taxonomy/src/index.js'
 export const SVG_RENDERING_CONSTRAINTS = 'The final SVG uses a strict static renderer: use static vector geometry and local SVG markers for semantic arrows; supported linear/radial gradients are allowed, including gradients observed in source materials. Do not infer that static geometry requires solid fills. Do not propose or emit shadows, filter/feDropShadow, mask, pattern, clipPath, any overall opacity attribute/style (including on individual leaf shapes), blending, embedded images, HTML or external assets, including unused definitions. For leaf shapes use fill-opacity/stroke-opacity if transparency is needed; never emit opacity. These constraints override any incompatible styling in plans or references. Use Noto Sans / Noto Sans CJK SC with font-weight 400, 600, 700 or bold. Use bold headings and Latin font-style italic for genes, species and variables when appropriate. CJK has upright regular/bold faces and Noto Sans Math has an upright regular face. Preserve all required labels and relationships.'
@@ -17,11 +17,11 @@ export function svgStyleContext(body: Record<string, any>) {
 export const CONCISE_WORKFLOW_OUTPUT = 'Keep output proportional to the requested figure. For a simple schematic, aim for at most 600 words excluding exact labels, source values and required schema fields; expand only when needed to preserve evidence or complex content. State each constraint once. Use short actionable descriptions, not essays, repeated task context, hypothetical alternatives or extra decorative content. Keep every required fact, numeric check, issue and uncertainty. Preserve user-specified labels and punctuation verbatim, including final periods. Return only the requested output schema or artifact.'
 
 /** Every observer and decision maker receives this same bounded task context. */
-export function workflowContext(body: Record<string, any>, description = '', extra: Record<string, any> = {}) {
+export function workflowContext(body: Record<string, any>, description = '', extra: Record<string, any> = {}, target: 'full' | 'image' = 'full') {
   const original = body.generationContext || body
   const materialPlot = original.generationPath === 'smart-v2' && body.taskName === 'plot' && !original.figureData?.rows?.length
   return JSON.stringify({
-    journalRules: journalPrompt(body),
+    journalRules: target === 'image' ? compactJournalPrompt(body) : journalPrompt(body),
     originalRequest: original.methodContent || body.editInstruction || '',
     methodology: original.methodContent || '',
     visualIntent: original.caption || '',

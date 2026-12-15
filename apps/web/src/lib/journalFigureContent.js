@@ -1,4 +1,4 @@
-import { FIGURE_TYPES } from '../../../../packages/figure-taxonomy/src/catalog.js';
+import { FIGURE_TYPES } from '../../../../packages/figure-taxonomy/src/index.js';
 
 /** @type {Map<string, { kind?: string }> | null} */
 let byId = null;

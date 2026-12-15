@@ -8,11 +8,12 @@ export const STYLE_LABELS = Object.freeze({
 
 export function vectorStyle(settings) {
   const { stylePreset, palette, widthMm } = settings.figureStyle || {};
-  const valid = n => Number.isFinite(n) && n >= 10 && n <= 500;
+  const valid = n => Number.isFinite(n) && n >= 10 && n <= 1000;
   const journalWidth = settings.journalSelection?.widthMm;
   return {
     stylePreset: FIGURE_STYLE_PRESETS.includes(stylePreset) ? stylePreset : 'journal',
     palette: normalizePublicationPaletteId(palette) || 'tuyan',
-    widthMm: valid(widthMm) ? widthMm : valid(journalWidth) ? journalWidth : 85,
+    // The journal width is the task's layout decision; the style keeps it otherwise.
+    widthMm: valid(journalWidth) ? journalWidth : valid(widthMm) ? widthMm : 85,
   };
 }

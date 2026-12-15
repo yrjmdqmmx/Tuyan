@@ -1,37 +1,28 @@
-// Journal-inspired colors from https://github.com/nanxstats/ggsci/blob/master/R/palettes.R
-// Cell uses the Hallmarks of Cancer illustration. These are visual presets.
-const palettes = {
- nature:['#E64B35','#4DBBD5','#00A087','#3C5488','#F39B7F','#8491B4','#91D1C2'],
- science:['#3B4992','#EE0000','#008B45','#631879','#008280','#BB0021','#5F559B'],
- cell:['#165459','#7B0E0F','#5C8F39','#865C38','#9E3F52','#9E7F3B','#2D7A8B'],
- lancet:['#00468B','#ED0000','#42B540','#0099B4','#925E9F','#FDAF91','#AD002A'],
- nejm:['#BC3C29','#0072B5','#E18727','#20854E','#7876B1','#6F99AD','#FFDC91'],
- okabe_ito:['#0072B2','#E69F00','#009E73','#CC79A7','#D55E00','#56B4E9','#F0E442','#000000'],
- tol_bright:['#4477AA','#EE6677','#228833','#CCBB44','#66CCEE','#AA3377','#BBBBBB'],
- tuyan:['#2F6F8F','#E07A3F','#5B9A68','#C44E52','#8172B2','#937860','#DA8BC3','#8C8C8C'],
- viridis:['#440154','#443983','#31688E','#21918C','#35B779','#90D743','#FDE725'],
- grayscale:['#222222','#666666','#999999','#444444','#BBBBBB','#777777','#CCCCCC'],
+import {publicationPalette, normalizePublicationPaletteId as canonicalPaletteId} from '../../api/src/publication-palettes.mjs'
+export {PUBLICATION_PALETTES} from '../../api/src/publication-palettes.mjs'
+
+// The historical taxonomy API uses null for unknown presets.
+export const normalizePublicationPaletteId = value => canonicalPaletteId(value) ?? null
+export const getPublicationPalette = value => publicationPalette(value) ?? null
+const fonts = new Set(['Arial','Helvetica','Times New Roman','Liberation Sans','Liberation Serif',
+  'Noto Sans','Noto Sans CJK SC','DejaVu Sans'])
+
+export const isPlotFont = value => fonts.has(value)
+export function checkPlotTypography(body, invalid) {
+  const o = body.figureData?.options ?? {}
+  for (const [field, value] of [['fontFamily',o.fontFamily],['projectFontFamily',body.projectFontFamily]]) {
+    if (value !== undefined && (typeof value !== 'string' || !fonts.has(value))) invalid(field)
+  }
+  for (const [field,min,max] of [['minFontPt',4,36],['minLineWidthPt',0.1,10]]) {
+    const value = o[field]
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)) invalid(field)
+  }
 }
-const names = {
- nature:'Nature', science:'Science', cell:'Cell', lancet:'Lancet', nejm:'NEJM',
- okabe_ito:'Okabe-Ito', tol_bright:'Tol Bright', tuyan:'Tuyan', viridis:'Viridis', grayscale:'灰度',
-}
-// Preserve the original deterministic renderer order, including Cell and
-// Okabe-Ito. Clients can render this list without reordering any swatches.
-export const PUBLICATION_PALETTES = /* @__PURE__ */ (() => Object.freeze(Object.entries(palettes).map(([id,colors]) =>
- Object.freeze({id, name:names[id], colors:Object.freeze(colors)}))))()
-export function normalizePublicationPaletteId(value) {
- if(typeof value!=='string')return null
- const id=value.trim().toLowerCase().replaceAll('-','_')
- return Object.hasOwn(palettes,id) ? id : null
-}
-export function getPublicationPalette(value) {
- const id=normalizePublicationPaletteId(value)
- return PUBLICATION_PALETTES.find(item=>item.id===id) ?? null
-}
-const keys=['palette','orientation','showGrid','showValues','title','subtitle','transparent','dpi','widthMm','errorBars','significanceAnnotations']
+
+const keys=['palette','orientation','showGrid','showValues','title','subtitle','transparent','dpi','widthMm','fontFamily','minFontPt','minLineWidthPt','errorBars','significanceAnnotations']
 export function publicationOptions(opt={}, kind, fail=message=>{throw Error(message)}) {
  if(!opt||typeof opt!=='object'||Array.isArray(opt))fail('出版设置必须为对象。')
+ checkPlotTypography({figureData:{options:opt}}, field=>fail('绘图参数无效或不在支持范围内。'+field))
  const selected=Object.fromEntries(keys.filter(k=>opt[k]!==undefined).map(k=>[k,opt[k]]))
  if(opt.palette!==undefined && opt.palette!=='default'){
   const palette=getPublicationPalette(opt.palette)
@@ -42,7 +33,7 @@ export function publicationOptions(opt={}, kind, fail=message=>{throw Error(mess
  for(const k of ['showGrid','showValues','transparent'])if(k in selected && typeof opt[k]!=='boolean')fail(k+' 必须为布尔值。')
  for(const k of ['title','subtitle'])if(k in selected && (typeof opt[k]!=='string'||opt[k].length>256))fail(k+' 必须为最多256字的文本。')
  if('dpi' in selected && ![150,200,300,600].includes(opt.dpi))fail('dpi 必须为150、200、300或600。')
- if('widthMm' in selected && !(Number.isFinite(opt.widthMm)&&opt.widthMm>=10&&opt.widthMm<=500))fail('widthMm 需要10至500毫米。')
+ if('widthMm' in selected && !(Number.isFinite(opt.widthMm)&&opt.widthMm>=10&&opt.widthMm<=1000))fail('widthMm 需要10至1000毫米。')
  if('orientation' in selected && (kind&&kind!=='bar'||!['horizontal','vertical'].includes(opt.orientation)))fail('仅柱图支持 horizontal / vertical 方向。')
  if(kind&&opt.showValues && !['bar','stripplot','scatter','dotplot','line','heatmap','confusion_matrix'].includes(kind))fail('该图型不支持额外数值标签。')
  return selected

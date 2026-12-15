@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { memoryDb } from '../../../test-support/memory-db.mjs'
 import { fixturePlusPricing as pricing, fixturePlusWorkspace } from '../../../test-support/plus-fixture.mjs'
@@ -21,7 +22,7 @@ function workspace(extra = {}) {
   )
   return w
 }
-function fixture(version = 1) {
+function fixture(version = 1, planId = 'plus') {
   const db = memoryDb(),
     now = () => 2000000,
     store = createPlusStore({ db, now, assertActive: async () => {} })
@@ -36,7 +37,7 @@ function fixture(version = 1) {
     providerApiKeys: { bailian: 'fixture' }
   }
   const payment = {
-    access: async () => ({ access: 'granted', startsAt: 1000, expiresAt: 1000 + 30 * 86400 })
+    access: async () => ({ access: 'granted', planId, startsAt: 1000, expiresAt: 1000 + 30 * 86400 })
   }
   const calls = []
   const backend = {
@@ -200,4 +201,33 @@ test('old Core fails closed for smart-v2, and old model-v1 stays identical on re
       .generationPath,
     'model-v1'
   )
+})
+
+test('smart-v2 signs the priced Astra route, keeps v4 replay and gates retired models in simulation', async () => {
+  const v4 = JSON.parse(readFileSync(new URL('../billing/plus-20261211-v4.json', import.meta.url)))
+  const v5 = JSON.parse(readFileSync(new URL('../billing/plus-20261214-v5.json', import.meta.url)))
+  const old = 'zenmux:openai/gpt-6.2-astra', current = 'zenmux:openai/gpt-6.3-astra'
+  for (const [price, mainModel, unavailable] of [[v4, old, current], [v5, current, old]]) {
+    const { service, config, calls } = fixture(1, 'max')
+    config.pricing = price
+    config.providerApiKeys.zenmux = 'fixture'
+    const w = workspace()
+    const quote = (model) => service.quote('owner', { ...spec, mainModel: model, workspace: w })
+    await assert.rejects(quote(unavailable), /MODEL_NOT_AVAILABLE/)
+    const q = await quote(mainModel)
+    assert.equal(q.credits, price.modelTaskCaps[mainModel].fast.generate)
+    assert.equal(q.pricingVersion, price.version)
+    const submit = () => service.submit('owner', { key: w.runId, quote: q.token, spec: q.spec, workspace: w })
+    const job = await submit()
+    config.pricing = v5
+    assert.equal((await submit()).jobId, job.jobId)
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].plusBilling.pricingVersion, price.version)
+    assert.equal(calls[0].plusBilling.maxCostMicros, q.credits * price.creditCostMicros)
+    assert.equal(calls[0].plusPreset.mainModel, mainModel)
+    assert.equal(calls[0].modelRoutes.main.modelId, mainModel.slice('zenmux:'.length))
+    config.executionMode = 'simulation'
+    await assert.rejects(quote(old), /MODEL_NOT_AVAILABLE/)
+    assert.equal((await quote(current)).simulation, true)
+  }
 })

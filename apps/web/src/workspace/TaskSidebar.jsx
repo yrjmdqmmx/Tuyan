@@ -2,7 +2,7 @@ import TaskActionMenu from './TaskActionMenu.jsx';
 import { Suspense, memo, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PanelLeftClose, Plus, Search, Boxes, ChartNoAxesColumn, BookOpen, Check, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
-import { lazyWithRetry as lazy } from '../lib/chunkRecovery.js';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { logoUrl } from '../config.js';
 import { isFormalTask, savedTaskDrafts, taskUpdatedAt } from './workspaceState.js';
 import ResourceLinks from './ResourceLinks.jsx';
@@ -11,8 +11,8 @@ import SidebarTooltip, { searchShortcut } from './SidebarTooltip.jsx';
 import TashanLogo from './TashanLogo.jsx';
 
 // Paper projects: folders render once a project exists; the editor opens on demand.
-const TaskProjectFolders = lazy(() => import('./TaskProjectFolders.jsx'));
-const PaperProjectDialog = lazy(() => import('./PaperProjectDialog.jsx'));
+const TaskProjectFolders = lazyWithRetry(() => import('./TaskProjectFolders.jsx'));
+const PaperProjectDialog = lazyWithRetry(() => import('./PaperProjectDialog.jsx'));
 
 // Row data that the list actually renders. Typing in a draft changes the task
 // tree but rarely these fields, so the list keeps its previous identity.

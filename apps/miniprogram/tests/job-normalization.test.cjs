@@ -50,3 +50,26 @@ for (const record of [thinkingJob,toLocalJobSummary(thinkingJob),toRecordJobSumm
   assert.deepEqual(record.thinkingSnapshot,thinkingSnapshot)
 }
 assert.equal('thinkingConfig' in job,false)
+
+require('node:test').test('journal names survive summary hydration without storing publisher rules or changing cleared selections', async () => {
+  const { JOURNAL_NAMES } = await import('../../../packages/api/src/journal-constants.js')
+  for (const [journalId, name] of Object.entries(JOURNAL_NAMES)) {
+    const raw = { journalSelection: { journalId }, generationContext: { journalProfile: { name: 'Older profile' } } }
+    const summary = toLocalJobSummary(normalizeJob(raw))
+    assert.equal(summary.journal_name, name)
+    assert.equal(normalizeJob(summary).journal_name, name)
+    assert.equal(toRecordJobSummary(summary).journal_name, name)
+  }
+  const journalProfile = { name: '历史刊名', selection: { journalId: 'nature' }, rules: ['excluded'] }
+  const historical = normalizeJob({ journalProfile })
+  assert.equal(historical.journal_name, '历史刊名')
+  assert.ok(!JSON.stringify(historical).includes('excluded'))
+  assert.equal(normalizeJob({ generationContext: { journalProfile } }).journal_name, '历史刊名')
+  assert.equal(normalizeJob({ journalSelection: null, journalProfile: null, generationContext: { journalProfile } }).journal_name, '')
+  assert.equal(normalizeJob({ journalSelection: { journalId: 'future-journal' } }).journal_name, 'future-journal')
+  assert.equal(normalizeJob({}).journal_name, '')
+  for (const page of ['records', 'job-detail']) {
+    const template = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/pages', page, page + '.wxml'), 'utf8')
+    assert.match(template, /wx:if="{{(?:item|job)\.journal_name}}".*完整检查与导出请前往网页端/)
+  }
+})

@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import {createHash} from 'node:crypto';
 import {SaxesParser} from 'saxes';
-import {activeJournalRules,journalPolicyIssues,journalWidthStatus} from '../../../packages/api/src/journal-rules.js';
+import {activeJournalRules,journalPolicyIssues,journalWidthStatus,type JournalOperation,type JournalRule,type JournalSnapshot} from '../../../packages/api/src/journal-rules.js';
 
 type Check = {id:string;field:string;status:'checked'|'unmet'|'uncheckable'|'pending';text:string;requirement:string;sourceIds:string[]};
 const hash=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
@@ -45,7 +45,13 @@ function generatedTiffFacts(bytes:Buffer) {
     if((type===3||type===4)&&count<16){const base=count*size<=4?p+8:u32(p+8);tags[tag]=Array.from({length:count},(_,i)=>type===3?u16(base+i*size):u32(base+i*size));}}
   return {format:'tiff',width:tags[256]?.[0]||0,height:tags[257]?.[0]||0,space:tags[262]?.[0]===2?'srgb':tags[262]?.[0]===1?'b-w':'unknown',depth:tags[258]?.every(v=>v===8)?'uchar':'unknown',hasAlpha:Boolean(tags[338]),compression:tags[259]?.[0],pages:u32(ifd+2+u16(ifd)*12)===0?1:2};
 }
-export async function inspectJournalFile(sourceBytes:Buffer,snapshot:any,options:{format?:string;flattenWhite?:boolean}={}) {
+export async function checkGeneratedJournalFile(snapshot:JournalSnapshot|null|undefined, bytes:Buffer, operation:'generate'|'generative-refine') {
+  if (!snapshot) return undefined;
+  try { return (await inspectJournalFile(bytes, snapshot, {operation})).report; }
+  catch (error:any) { return {error:`期刊文件检查未完成：${error.message}`, ruleVersion:snapshot.version}; }
+}
+
+export async function inspectJournalFile(sourceBytes:Buffer,snapshot:JournalSnapshot|null,options:{format?:string;flattenWhite?:boolean;operation?:JournalOperation;preflightRules?:JournalRule[]}={}) {
   if(!snapshot?.selection||!Array.isArray(snapshot.rules))issue('任务没有保存期刊规则快照。');
   if(!sourceBytes.length||sourceBytes.length>MAX_BYTES)issue('文件为空或超过 40 MiB 检查上限。');
   if(!['original','tiff',undefined].includes(options.format))issue('仅支持原始文件检查或 PNG 转 TIFF。');
@@ -69,9 +75,29 @@ export async function inspectJournalFile(sourceBytes:Buffer,snapshot:any,options
     facts=encoded;
     conversions.push('PNG → 单页 RGB 8-bit 白底 TIFF（LZW）；像素数不变；DPI 元数据仅记录指定排版尺寸。');
   }
+  return journalFileReport(bytes, snapshot, facts, options.operation, hash(sourceBytes), conversions, options.preflightRules);
+}
+
+// Called only with final worker output. The TIFF decoder stays unavailable for
+// arbitrary uploads, including a TIFF disguised as a PNG.
+export async function inspectJournalExport(bytes:Buffer, snapshot:JournalSnapshot, format:'png'|'svg'|'tiff',
+  operation?:JournalOperation, sourceSha256?:string, conversions:string[] = []) {
+  if (!bytes.length || bytes.length > MAX_BYTES) issue('文件为空或超过 40 MiB 检查上限。');
+  if (format === 'tiff') {
+    const facts = generatedTiffFacts(bytes);
+    if (!facts.width || !facts.height) issue('导出 TIFF 缺少像素尺寸。');
+    return (await journalFileReport(bytes, snapshot, facts, operation, sourceSha256 ?? hash(bytes), conversions)).report;
+  }
+  const {report} = await inspectJournalFile(bytes, snapshot, {operation});
+  if (report.facts.format !== format) issue('导出格式与实际文件不一致。');
+  return {...report, sourceSha256:sourceSha256 ?? report.sourceSha256, conversions};
+}
+
+async function journalFileReport(bytes:Buffer, snapshot:JournalSnapshot, facts:any, operation:JournalOperation|undefined,
+  sourceSha256:string, conversions:string[], preflightRules?:JournalRule[]) {
   const s=snapshot.selection,widthMm=Number(s.widthMm),heightMm=facts.width>0&&facts.height>0?widthMm*facts.height/facts.width:null;
   const effectiveDpi=facts.format==='svg'||!facts.width?null:facts.width/widthMm*25.4;
-  const checks:Check[]=[],rules=activeJournalRules(snapshot,facts.format);
+  const checks:Check[]=[],rules=preflightRules ?? activeJournalRules(snapshot,facts.format);
   // An RGB container can contain a black-and-white figure. Check actual decoded pixels,
   // including profile conversion; a fully transparent pixel does not contribute visible colour.
   let achromatic:boolean|undefined;
@@ -89,35 +115,41 @@ export async function inspectJournalFile(sourceBytes:Buffer,snapshot:any,options
   }
   const add=(rule:any,status:Check['status'],text=rule.text)=>checks.push({id:rule.id,field:rule.field,status,text,requirement:rule.requirement,sourceIds:rule.sourceIds||[]});
   for(const rule of rules) {
-    const v=rule.value;
-    if(rule.field==='fileSize'&&(v?.boundaryMB||v?.boundaryKB)){
-      const lower=v.boundaryMB?v.boundaryMB*1e6:v.boundaryKB*1000,upper=v.boundaryMB?v.boundaryMB*1024*1024:v.boundaryKB*1024;
+    const {field,value:v}=rule;
+    if(field==='fileSize'&&rule.requirement!=='manual'&&(v?.boundaryMB||v?.boundaryKB)){
+      const lower=v.boundaryMB?v.boundaryMB*1e6:v.boundaryKB!*1000,upper=v.boundaryMB?v.boundaryMB*1024*1024:v.boundaryKB!*1024;
       add(rule,bytes.length<lower?'checked':bytes.length>upper?'unmet':'pending',`${rule.text} 实际 ${bytes.length} bytes${bytes.length<lower?'，低于两种单位解释下的上限':bytes.length>upper?'，超过两种单位解释下的上限':'，处在有争议边界区间，待人工确认'}。`);continue;
     }
-    if(['pending','conflict','unspecified'].includes(rule.requirement)){add(rule,'pending',`${rule.text}${rule.field==='dpi'&&effectiveDpi?` 本文件按指定宽度约 ${effectiveDpi.toFixed(1)} ppi。`:''}`);continue;}
+    if(['pending','conflict','unspecified'].includes(rule.requirement)){add(rule,'pending',`${rule.text}${field==='dpi'&&effectiveDpi?` 本文件按指定宽度约 ${effectiveDpi.toFixed(1)} ppi。`:''}`);continue;}
     if(rule.requirement==='manual'||!v){add(rule,'uncheckable');continue;}
     let met:boolean|undefined;
-    if(rule.field==='availability'&&v.unsupportedPurpose)met=false;
-    if(rule.field==='format'){if(!v.includes(facts.format)&&(rule.openFormatList||rule.pendingFormats?.includes(facts.format))){add(rule,'pending',rule.text);continue;}met=v.includes('*')||v.includes(facts.format);}
-    if(rule.field==='width'){
+    if(field==='availability'&&v.unsupportedPurpose)met=false;
+    if(field==='format'){if(!v.includes(facts.format)&&(rule.openFormatList||rule.pendingFormats?.includes(facts.format))){add(rule,'pending',rule.text);continue;}met=v.includes('*')||v.includes(facts.format);}
+    if(field==='width'){
+      if(Object.keys(v).every(key=>key==='presets')){add(rule,'uncheckable');continue;}
       const status=journalWidthStatus(v,widthMm,facts.format==='svg'?(facts.simpleVector?'simple-vector':'unknown'):['png','tiff'].includes(facts.format)?'raster':'unknown');
       if(status==='pending'){add(rule,'pending',`${rule.text} 本文件指定排版宽度 ${widthMm} mm，适用条件待确认。`);continue;}
       met=status==='checked';
     }
-    if(rule.field==='height'&&heightMm)met=!v.max||heightMm<=v.max;
-    if(rule.field==='dpi'&&effectiveDpi!==null){const min=v.byKind?v.byKind[s.rasterKind]:v.min??0;if(min===undefined){add(rule,'pending',`${rule.text} 当前选择的图像构成没有已核实阈值。`);continue;}met=(v.exclusiveMin?effectiveDpi>min:effectiveDpi>=min)&&(!v.max||effectiveDpi<=v.max);}
-    if(rule.field==='color'&&facts.format!=='svg')met=(!(v.spacesByKind?.[s.rasterKind]||v.spaces)||(v.spacesByKind?.[s.rasterKind]||v.spaces).includes(facts.space))&&(!v.depth||v.depth===facts.depth)&&(!v.opaque||!facts.hasAlpha)&&(!v.lzw||facts.format!=='tiff'||facts.compression===5&&facts.pages===1);
-    if(rule.field==='color'&&v.achromatic){
+    if(field==='height'&&heightMm)met=!v.max||heightMm<=v.max;
+    if(field==='dpi'&&effectiveDpi!==null){const min=v.byKind?v.byKind[s.rasterKind]:v.min??0;if(min===undefined){add(rule,'pending',`${rule.text} 当前选择的图像构成没有已核实阈值。`);continue;}met=(v.exclusiveMin?effectiveDpi>min:effectiveDpi>=min)&&(!v.max||effectiveDpi<=v.max);}
+    if(field==='color'&&facts.format!=='svg'){
+      const spaces = v.spacesByKind?.[s.rasterKind] ?? v.spaces;
+      met=(!spaces||spaces.includes(facts.space))&&(!v.depth||v.depth===facts.depth)&&(!v.opaque||!facts.hasAlpha)&&(!v.lzw||facts.format!=='tiff'||facts.compression===5&&facts.pages===1);
+    }
+    if(field==='color'&&v.achromatic){
       if(achromatic===undefined){add(rule,'uncheckable',`${rule.text} 当前检查器无法解码此 ${facts.format.toUpperCase()} 文件的实际像素；未根据来源图或容器信息推定黑白通过。`);continue;}
       met=met&&achromatic;
     }
-    if(rule.field==='pixelDimensions'&&facts.format!=='svg')met=facts.width===v.width&&facts.height===v.height;
-    if(rule.field==='dimensions'&&heightMm)met=v.pairs.some(([w,h]:number[],i:number)=>Math.abs(widthMm-w)<0.05&&Math.abs(heightMm-h)<0.1&&(facts.format==='svg'||facts.width>=v.pixelWidths[i]));
+    if(field==='pixelDimensions'&&facts.format!=='svg')met=v.minimum
+      ? facts.width>=v.width&&facts.height>=v.height
+      : facts.width===v.width&&facts.height===v.height;
+    if(field==='dimensions'&&heightMm)met=v.pairs.some(([w,h]:number[],i:number)=>Math.abs(widthMm-w)<0.05&&Math.abs(heightMm-h)<0.1&&(facts.format==='svg'||facts.width>=v.pixelWidths[i]));
     add(rule,met===undefined?'uncheckable':met?'checked':'unmet',`${rule.text}${met!==undefined?` 检查${met?'符合':'未满足'}${rule.field==='dpi'?`（${effectiveDpi?.toFixed(1)} ppi，仅像素密度）`:''}。`:''}`);
   }
   for(const field of ['format','width','height','dpi','fileSize','color','font','stroke','panels'])if(!rules.some((r:any)=>r.field===field))add({id:`scope-${field}`,field,requirement:rules.some((r:any)=>r.value?.formatExempt)?'manual':'pending'},rules.some((r:any)=>r.value?.formatExempt)?'uncheckable':'pending',rules.some((r:any)=>r.value?.formatExempt)?'当前阶段正文图豁免制作格式要求；未按录用后阈值检查。':`${({format:'格式',width:'宽度',height:'高度',dpi:'分辨率',fileSize:'文件大小',color:'色彩',font:'字体/字号',stroke:'线宽',panels:'多面板标号'} as any)[field]}：此阶段/用途没有已核实规则，不代表期刊未规定。`);
   if(rules.some((r:any)=>r.field==='dpi'&&r.value?.byKind))add({id:'image-content-classification',field:'contentType',requirement:'manual'},'uncheckable','分辨率阈值按作者选择的彩色/灰度/线稿计算；文件通道数不能证明整图及每个面板的内容类别，混合图须人工确认更严格的适用要求。');
   add({id:'native-detail',field:'quality',requirement:'manual'},'uncheckable','无法从文件确认原生细节、是否曾放大、内嵌素材的有效分辨率或科学真实性。像素密度达标不等于图像质量达标。');
   if(facts.format==='svg')add({id:'svg-editability',field:'vector',requirement:'manual'},'uncheckable',facts.embeddedRaster?'实际 SVG 含 image 位图/外部图像节点，不能宣称纯矢量或完整可编辑。':`SVG XML 已解析，但未认证每个对象可编辑、字体正确或所有内容为矢量${facts.external?'；发现外部引用':''}。`);
-  return {bytes,report:{schema:1,checkedAt:new Date().toISOString(),journal:snapshot.name,ruleVersion:snapshot.version,selection:s,sourceSha256:hash(sourceBytes),exportSha256:hash(bytes),facts:{...facts,size:bytes.length,widthMm,heightMm,effectiveDpi},conversions,checks,policy:journalPolicyIssues(snapshot),sources:snapshot.sources,notice:'文件检查不是投稿合规证明；AI 许可、图像质量和科学真实性分别核对，最终由作者与期刊判断。'}};
+  return {bytes,report:{schema:1,checkedAt:new Date().toISOString(),journal:snapshot.name,ruleVersion:snapshot.version,selection:s,sourceSha256,exportSha256:hash(bytes),facts:{...facts,size:bytes.length,widthMm,heightMm,effectiveDpi},conversions,checks,policy:journalPolicyIssues(snapshot,operation),sources:snapshot.sources,notice:'文件检查不是投稿合规证明；AI 许可、图像质量和科学真实性分别核对，最终由作者与期刊判断。'}};
 }

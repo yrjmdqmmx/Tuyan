@@ -14,8 +14,9 @@ export const KNOWLEDGE_CONTENT = structuredClone(content);
 const { journals, taxonomy, categories, schemas, legacySchemas } = content;
 
 export const {
-  archives: JOURNAL_ARCHIVES, version: JOURNAL_VERSION, verifiedOn: VERIFIED_ON,
+  version: JOURNAL_VERSION, verifiedOn: VERIFIED_ON,
 } = journals;
+export const JOURNAL_ARCHIVES = freezeContract(journals.archives);
 export const { journals: JOURNALS, sources: JOURNAL_SOURCES } = JOURNAL_ARCHIVES[JOURNAL_VERSION];
 export const {
   version: TAXONOMY_VERSION, groups: FIGURE_GROUPS, types: FIGURE_TYPES,

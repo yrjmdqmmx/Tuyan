@@ -117,3 +117,19 @@ test('legacy specs have no vector marker, opt-in is explicit and model routes re
   }
   assert.throws(() => plusWorkspaceRequest(workspace({ generationPath: 'model-v1' }), spec))
 })
+
+test('a managed plot preserves validated project and chart typography in the signed strategy', () => {
+  const options = { fontFamily: 'Arial', minFontPt: 8, minLineWidthPt: 0.5 }
+  const plot = { vectorEngine: 'plot', figureTypeId: 'bar', materialFiles: [{ id: 'a' }],
+    projectFontFamily: 'Helvetica', figureData: { options } }
+  const request = plusWorkspaceRequest(workspace(plot), spec).request
+  assert.deepEqual(request.figureData.options, options)
+  assert.equal(request.projectFontFamily, 'Helvetica')
+  const hash = plusVectorStrategyHash(request)
+  assert.notEqual(plusVectorStrategyHash({ ...request, projectFontFamily: 'Arial' }), hash)
+  request.figureData.options.minFontPt = 9
+  assert.notEqual(plusVectorStrategyHash(request), hash)
+  for (const changes of [{projectFontFamily:'bad.ttf'},{figureData:{options:{minFontPt:37}}},
+    {figureData:{options:{minLineWidthPt:0}}}])
+    assert.throws(() => plusWorkspaceRequest(workspace({ ...plot, ...changes }), spec))
+})

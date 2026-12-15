@@ -193,14 +193,16 @@ test('publication style becomes figureData.options only for code plots, with eve
 });
 
 // ---- sync and result fields ---------------------------------------------
-test('vector result metadata syncs while engine preferences, candidate index and layout evidence stay local', () => {
-  assert.deepEqual([...LOCAL_ONLY_FIELDS].sort(), ['figureStyle', 'jobCandidateId', 'layoutEvidence', 'plusImageModel', 'plusMainModel', 'sourceSyncOmitted', 'vectorEngine']);
+test('vector result metadata syncs while engine preferences, journal provenance, candidate index and layout evidence stay local', () => {
+  assert.deepEqual([...LOCAL_ONLY_FIELDS].sort(), ['customJournal', 'figureStyle', 'jobCandidateId', 'layoutEvidence', 'plusImageModel', 'plusMainModel', 'sourceDeclaration', 'sourceSyncOmitted', 'vectorEngine']);
   let state = workspaceReducer(running(), { type: 'RESULT', runId: 'run', candidateId: 'a', version: { id: 'v1', format: 'svg', url: SVG_URL } });
   const plain = structuredClone(state);
   const version = state.tasks[0].branches.svg.groups[0].candidates[0].versions[0];
   Object.assign(version, { jobCandidateId: 0, layoutEvidence: { candidateCount: 8 } });
   const draft = currentDraft(state);
   assert.ok(draft?.settings, 'the draft is addressable in place');
+  state.tasks[0].customJournal = true;
+  draft.settings.simple.sourceDeclaration = { id: 'v1', contentType: 'data' };
   draft.settings.simple.vectorEngine = 'elk';
   draft.settings.simple.figureStyle = { palette: 'nature' };
   assert.ok(equal(plain, state), 'the synced fingerprint ignores local-only fields');
@@ -320,13 +322,15 @@ test('non-plot engines inherit publication style without stale chart toggles; pl
   assert.equal(buildWorkspaceRequest({...png,models}).figureStyle,undefined);
 });
 
-test('journal width is inherited and a drawing-specific width wins without changing the saved selection',()=>{
+test('the journal width is the single layout width; a drawing width applies only without a journal',()=>{
   const journalSelection={widthMm:175};
   const {task,run}=setup('svg',{vectorEngine:'elk',journalSelection});
   assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'journal',palette:'tuyan',widthMm:175});
   run.input.settings.simple.figureStyle={widthMm:85,stylePreset:'grayscale'};
-  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'grayscale',palette:'tuyan',widthMm:85});
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'grayscale',palette:'tuyan',widthMm:175});
   assert.equal(run.input.settings.simple.journalSelection.widthMm,175);
+  run.input.settings.simple.journalSelection=null;
+  assert.deepEqual(buildWorkspaceRequest({task,run,models}).figureStyle,{stylePreset:'grayscale',palette:'tuyan',widthMm:85});
 });
 
 test('readability warnings arriving after a streamed SVG attach to the existing version and deduplicate panel messages',async()=>{

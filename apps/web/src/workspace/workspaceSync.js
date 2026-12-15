@@ -1,6 +1,6 @@
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
 import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
-import { cleanWorkspace } from '../../../../packages/api/src/workspace-sync.mjs';
+import { cleanWorkspace, withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
 import { newWorkspace, uid, taskHasContent, hasRequirements, normalizeProjects } from './workspaceState.js';
 import { isAssetRef, isInlineResult, replaceResultUrls, bytesToBase64 } from './workspaceAssets.js';
 import { readAccountResult } from './resultTransfer.js';
@@ -32,16 +32,18 @@ export async function runLimited(items, limit, worker) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
   if (failed) throw failure;
 }
-// Browser preferences and local evidence survive merges. Supported version
-// metadata participates in conflict detection, except acknowledged omissions.
-const LOCAL_SETTINGS=['vectorEngine','figureStyle','plusMainModel','plusImageModel'];
+// Browser preferences, journal provenance and local evidence survive merges.
+// Supported version metadata participates in conflict detection, except
+// acknowledged omissions.
+const LOCAL_SETTINGS=['sourceDeclaration','vectorEngine','figureStyle','plusMainModel','plusImageModel'];
 const LOCAL_RESULT=['layoutEvidence','jobCandidateId'];
 const SYNC_RESULT=['vectorEngineUsed','vectorInputSyntax','sourceCode'];
 const supportedEngine=value=>['plot','elk','graphviz','smiles','recraft','llm-svg','composition'].includes(value);
-export const LOCAL_ONLY_FIELDS = Object.freeze([...LOCAL_SETTINGS,...LOCAL_RESULT,'sourceSyncOmitted']);
+export const LOCAL_ONLY_FIELDS = Object.freeze(['customJournal',...LOCAL_SETTINGS,...LOCAL_RESULT,'sourceSyncOmitted']);
 function canonical(value, context = '') {
   if(Array.isArray(value)){const items=value.map(item=>canonical(item,context));return ['tasks','runs','groups','candidates','versions','projects'].includes(context)?items.sort((a,b)=>a.id.localeCompare(b.id)):items;}
   if(!value||typeof value!=='object')return value;
+  if(value.branches && value.runs)value=withTaskJournal(value);
   // Workspaces without paper projects keep their original fingerprint.
   return Object.fromEntries(Object.keys(value).sort().filter(key=> !(
     key==='sourceCode'&&value.sourceSyncOmitted || key==='vectorEngineUsed'&&!supportedEngine(value[key]) ||
@@ -66,6 +68,7 @@ export function readLegacy(storage = globalThis.localStorage) {
   if (!raw) return newWorkspace();
   const state = JSON.parse(raw)?.state;
   if (state?.schema !== 1 || !state.tasks?.length || !state.tasks.some(t=>t.id===state.selectedTaskId) || !state.tasks.every(t=>t.runs && ['png','svg'].every(p=>t.branches?.[p]?.draft?.settings && Array.isArray(t.branches[p].groups)))) throw Error('原浏览器草稿无法读取，已保留原存储；请先导出备份后处理。');
+  state.tasks = state.tasks.map(task => withTaskJournal(task));
   return state;
 }
 // Three-way merge at editable fields and stable entity IDs. Derived execution
@@ -101,6 +104,7 @@ function mergeValue(base, local, remote, fields, path='') {
   if(same(local,base))return clone(remote);
   if(same(remote,base))return clone(local);
   const key=path.split('.').at(-1);
+  if(key==='journalSelection'){fields.add(path);return clone(remote);}
   if(['text','caption','avoid'].includes(key)&&[base,local,remote].every(v=>typeof v==='string')){const merged=mergeText(base,local,remote);if(merged!==null)return merged;}
   if(['updatedAt','revision'].includes(key)&&Number.isFinite(local)&&Number.isFinite(remote))return Math.max(local,remote)+(key==='revision'?1:0);
   if(key==='createdAt'&&Number.isFinite(local)&&Number.isFinite(remote))return Math.min(local,remote);
@@ -169,7 +173,8 @@ export function mergeWorkspaces(base, local, remote, makeId = conflictId) {
   const baseline=new Map((base?.tasks||[]).map(t=>[t.id,t])),ours=new Map(local.tasks.map(t=>[t.id,t])),theirs=new Map(remote.tasks.map(t=>[t.id,t]));
   const tasks=[],copies=[];let conflicts=0;
   for(const id of new Set([...ours.keys(),...theirs.keys()])) {
-    const before=baseline.get(id),task=ours.get(id),other=theirs.get(id),fields=new Set();
+    const before=withTaskJournal(baseline.get(id)),fields=new Set();
+    const task=withTaskJournal(ours.get(id),before),other=withTaskJournal(theirs.get(id),before);
     if(!task&&!before){tasks.push(clone(other));continue;}
     if(!other&&!before){tasks.push(clone(task));continue;}
     // Compare content without view cursors, URLs or local material availability.
@@ -212,12 +217,13 @@ function restoreLocalSettings(targetDraft, sourceDraft) {
     const src = sourceDraft.settings[mode], dst = targetDraft.settings[mode];
     if (!src || !dst) continue;
     for (const key of LOCAL_SETTINGS) {
-      if (dst[key] === undefined && src[key] !== undefined) dst[key] = src[key];
+      if (dst[key] === undefined && src[key] !== undefined) dst[key] = clone(src[key]);
     }
   }
 }
 function preserveView(remote, local) {
   const task=structuredClone(remote);task.path=local.path;
+  if (local.customJournal && same(local.journalSelection,task.journalSelection)) task.customJournal=true;
   const versions=new Map(versionsOf({tasks:[local]}).map(v=>[v.id,v]));
   for(const v of versionsOf({tasks:[task]})){
     const previous=versions.get(v.id);

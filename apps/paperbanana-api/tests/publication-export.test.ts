@@ -3,13 +3,73 @@ import assert from 'node:assert/strict'
 import { inflateSync } from 'node:zlib'
 import { unzipSync, strFromU8 } from 'fflate'
 import sharp from 'sharp'
+import { PDFiumLibrary } from '@hyzyla/pdfium'
 import { exportFigure } from '../src/figure-export.js'
+import { preflightInlineFigure } from '../src/figure-preflight.js'
 import type { ExportFigureRequest, LayeredFigureDocument } from '../../../packages/types/src/index.js'
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><defs><marker id="tip" markerWidth="3" markerHeight="3"><path d="M0 0L3 1L0 2Z"/></marker></defs><rect x="4" y="4" width="40" height="20" fill="#e86d23"/><line x1="10" y1="20" x2="85" y2="50" stroke="black" marker-end="url(#tip)"/><text x="4" y="30">科研 Label</text></svg>'
 const noStorage = {job:async () => null, deleted:async () => false, readObject:async () => {throw Error('Unexpected read')}}
 const run = (request: ExportFigureRequest) => exportFigure(request, {userId:'owner'}, noStorage)
 const bytes = (result: Awaited<ReturnType<typeof run>>) => Buffer.from(result.file.base64, 'base64')
+
+const square = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 100"><circle cx="100" cy="50" r="30"/><text fill="red" x="5" y="15" font-size="10pt">Probe</text></svg>'
+const squareMm = 200 * 25.4 / 96
+function checkCircle(data: Uint8Array, width: number, height: number, diameter: number) {
+  let left = width, right = 0, top = height, bottom = 0
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = 4 * (y * width + x)
+    assert.equal(data[i + 3], 255, 'the white background must include the margins')
+    if (Math.max(data[i], data[i + 1], data[i + 2]) >= 128) continue
+    left = Math.min(left, x); right = Math.max(right, x)
+    top = Math.min(top, y); bottom = Math.max(bottom, y)
+  }
+  assert.ok(Math.abs(right - left + 1 - diameter) <= 1)
+  assert.ok(Math.abs(bottom - top + 1 - diameter) <= 1)
+  assert.ok(Math.abs(left + right + 1 - width) <= 1 && Math.abs(top + bottom + 1 - height) <= 1)
+}
+
+test('publication SVG round trip and rendered PDF preserve the original viewport and 10 pt labels', async () => {
+  const options = {svg:square, widthMm:squareMm, background:'white'} as const
+  const original = await preflightInlineFigure({svg:square}, options)
+  assert.equal(original.typography.minFontPt, 10)
+  const out = await run({...options, format:'svg'})
+  const exported = bytes(out).toString()
+  const audit = await preflightInlineFigure({svg:exported}, {svg:exported, widthMm:out.widthMm})
+  assert.equal(audit.typography.minFontPt, 10)
+  assert.equal(audit.hasWhiteBackground, true)
+  assert.doesNotMatch(exported, /preserveAspectRatio="none"/)
+  const {data, info} = await sharp(bytes(out)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  assert.deepEqual([info.width, info.height], [150, 150])
+  checkCircle(data, info.width, info.height, 45)
+
+  const pdf = bytes(await run({...options, format:'pdf'}))
+  const library = await PDFiumLibrary.init()
+  try {
+    const document = await library.loadDocument(pdf)
+    try {
+      const page = document.getPage(0)
+      assert.match(page.getText(), /Probe/)
+      const image = await page.render({scale:2, transparent:true, render:'bitmap'})
+      assert.deepEqual([image.width, image.height], [300, 300])
+      checkCircle(image.data, image.width, image.height, 90)
+    } finally { document.destroy() }
+  } finally { library.destroy() }
+})
+
+test('a custom page fits the entire source viewport and preserves explicit SVG alignment', async () => {
+  const out = await run({svg:square, format:'svg', widthMm:2*squareMm, heightMm:squareMm, background:'white'})
+  assert.ok(out.degradations.some(message => message.includes('等比')))
+  const image = await sharp(bytes(out)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  assert.deepEqual([image.info.width, image.info.height], [300, 150])
+  checkCircle(image.data, image.info.width, image.info.height, 45)
+  for (const ratio of ['xMinYMax meet', 'xMidYMid slice', 'none']) {
+    const source = square.replace('<svg ', '<svg preserveAspectRatio="' + ratio + '" ')
+    const single = await run({svg:source, format:'svg', heightMm:squareMm, background:'white'})
+    assert.ok(bytes(single).toString().includes('preserveAspectRatio="' + ratio + '"'))
+    assert.ok(Math.abs(single.widthMm-squareMm)<1e-8)
+  }
+})
 
 async function mixed(): Promise<LayeredFigureDocument> {
   const png = await sharp({create:{width:8,height:6,channels:4,background:'#20705080'}}).png().toBuffer()

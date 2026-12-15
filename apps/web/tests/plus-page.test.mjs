@@ -37,14 +37,14 @@ test('?view=plus routes to a wide, private page whose chunk is lazy and never pr
   const route=resolveWorkspaceLocation(new URL('https://paperbanana.asia/?view=plus'));
   assert.equal(route.page,'plus');assert.equal(route.publicPage,false);
   assert.equal(workspacePageHref('plus',new URL('https://paperbanana.asia/?keep=1')),'/?keep=1&view=plus');
-  assert.equal(workspacePageLabel('plus'),'Plus 套餐');
+  assert.equal(workspacePageLabel('plus'),'订阅套餐');
   assert.ok(WIDE_WORKSPACE_PAGES.has('plus'));assert.equal(PUBLIC_WORKSPACE_PAGES.has('plus'),false);
   assert.equal(typeof WORKSPACE_PAGE_LOADERS.plus,'function');
   for(const path of ['/','/?view=plus','/plus','/leaderboard/','/changelog/'])assert.notEqual(publicPageForPath(path),'plus',path);
 });
 
 test('quick search offers Plus only to admins whose host grants Plus access',()=>{
-  for(const query of ['Plus 套餐','订阅','会员','积分','Plus']){
+  for(const query of ['订阅套餐','Plus 套餐','订阅','会员','积分','Plus']){
     assert.equal(searchDestinations(query).some(entry=>entry.id==='plus'),false,`ordinary: ${query}`);
     assert.equal(searchDestinations(query,{isAdmin:true,plus:false}).some(entry=>entry.id==='plus'),false,`preview: ${query}`);
     assert.equal(searchDestinations(query,{isAdmin:false,plus:true}).some(entry=>entry.id==='plus'),false,`not admin: ${query}`);
@@ -81,10 +81,10 @@ test('the account menu shows Plus only for admins outside preview and opens the 
   const items=within(menu).getAllByRole('menuitem').map(item=>item.textContent);
   assert.deepEqual(items.slice(0,3),['订阅套餐','账户设置','站长页']);
   await userEvent.click(within(menu).getByRole('menuitem',{name:'订阅套餐'}));
-  assert.ok(screen.getByRole('heading',{level:1,name:'Plus 套餐'}));
+  assert.ok(screen.getByRole('heading',{level:1,name:'订阅套餐'}));
   assert.equal(new URL(window.location.href).searchParams.get('view'),'plus');
   assert.ok(screen.getByRole('main').querySelector('.tw-page.tw-page-wide'));
-  await screen.findByRole('region',{name:'Plus 套餐'});
+  await screen.findByRole('region',{name:'订阅套餐'});
   await screen.findByRole('heading',{level:2,name:'选择你的图研方案'});
   assert.deepEqual(plus().map(path=>new URL(path,'https://x.test').pathname).sort(),['/api/plus/account','/api/plus/catalog']);
   assert.ok(calls.length>=2);
@@ -96,9 +96,9 @@ test('direct ?view=plus without Plus access renders a placeholder and makes no P
     const {plus}=recordFetch();
     window.history.replaceState(null,'','/?view=plus');
     const {unmount}=render(React.createElement(Shell,props));
-    assert.ok(screen.getByRole('heading',{level:1,name:'Plus 套餐'}));
+    assert.ok(screen.getByRole('heading',{level:1,name:'订阅套餐'}));
     assert.ok(screen.getByRole('heading',{level:2,name:'页面暂不可用'}));
-    assert.equal(screen.queryByRole('region',{name:'Plus 套餐'}),null);
+    assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
     await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
     assert.deepEqual(plus(),[]);
     const back=within(screen.getByRole('main').querySelector('.tw-page-unavailable')).getByRole('button',{name:'返回任务'});
@@ -131,7 +131,7 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
   for(const props of [{isAdmin:false,onOpenPlus(){}},{isAdmin:true,preview:true,onOpenPlus(){}},{isAdmin:true}]){
     const {plus}=recordFetch();
     const {unmount}=render(React.createElement(WorkspaceAccountPage,{...accountProps,...props}));
-    assert.equal(screen.queryByRole('region',{name:'Plus 订阅'}),null);
+    assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
     assert.equal(screen.queryByRole('button',{name:'管理套餐与积分'}),null);
     await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
     assert.deepEqual(plus(),[]);
@@ -139,9 +139,12 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
   }
   const {plus}=recordFetch();let opened=0;
   render(React.createElement(WorkspaceAccountPage,{...accountProps,isAdmin:true,onOpenPlus:()=>opened++}));
-  const entry=screen.getByRole('region',{name:'Plus 订阅'});
+  const entry=screen.getByRole('region',{name:'订阅套餐'});
+  assert.ok(within(entry).getByRole('heading',{level:3,name:'订阅套餐'}));
   assert.match(entry.textContent,/¥39 \/ 月 · 2000 积分/);
-  assert.equal(screen.queryByRole('region',{name:'Plus 套餐'}),null,'the full panel no longer renders inside settings');
+  assert.doesNotMatch(entry.textContent,/Plus 订阅/);
+  assert.equal(screen.getAllByRole('region',{name:'订阅套餐'}).length,1);
+  assert.equal(document.querySelector('.tw-plus'),null,'the full panel no longer renders inside settings');
   await userEvent.click(within(entry).getByRole('button',{name:'管理套餐与积分'}));
   assert.equal(opened,1);
   await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
@@ -150,10 +153,13 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
 
 test('account settings shows the live plan and balance for an active cycle',async()=>{
   const {plus}=recordFetch();
-  const summary={planName:'Ultra',tier:'ultra',active:true,available:31681,held:1200,total:40000,status:'active'};
+  const summary={planName:'Ultra',tier:'ultra',active:true,available:31465,held:410,total:32000,status:'active'};
   render(React.createElement(WorkspaceAccountPage,{...accountProps,isAdmin:true,plusSummary:summary,onOpenPlus(){}}));
-  const entry=screen.getByRole('region',{name:'Plus 订阅'});
-  assert.match(entry.textContent,/Ultra · 可用 31,681 \/ 40,000 积分 · 预留 1,200/);
+  const entry=screen.getByRole('region',{name:'Ultra 套餐'});
+  assert.ok(within(entry).getByRole('heading',{level:3,name:'Ultra 套餐'}));
+  assert.equal(entry.querySelector('p').textContent,'可用 31,465 / 32,000 积分 · 预留 410');
+  assert.doesNotMatch(entry.textContent,/Ultra ·|Plus 订阅|订阅套餐/,'the plan is named once, in the heading');
+  assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
   assert.doesNotMatch(entry.textContent,/¥39/,'the entry price is only a fallback');
   await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
   assert.deepEqual(plus(),[],'the summary comes from the host, not a new request');
@@ -191,7 +197,9 @@ test('five data-driven tiers show price, credits and concurrency; only sellable 
     assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('文本 Gemini 4 Hydrogen / Claude Sonnet 5.5 / Claude Opus 5.5'));
     assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('绘图 GPT Image 2.6 Flare / GPT Image 2.6 Sunburst'));
     assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('文本 Claude Sonnet 5.5 / Claude Opus 5.5 / Claude Fable 5.2'));
-    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('解锁 Claude Fable 5.2 / GPT-6.2 Astra 超旗舰'));
+    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('解锁 Claude Fable 5.2 / GPT-6.3 Astra 超旗舰'));
+    // The retired GPT-6.2 Astra is not counted, from the gateway pool or the offline fallback.
+    assert.ok(within(screen.getByRole('article',{name:'Ultra'})).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 29 款模型'));
     await userEvent.click(within(plus).getByRole('button',{name:'查看沙箱购买入口'}));
     assert.ok(await within(plus).findByRole('link',{name:'模拟购买 ¥39'}));
     assert.deepEqual(checks,[{planId:'plus'}]);
@@ -207,7 +215,9 @@ test('free plan without navigation reads as available; a disabled service explai
   assert.ok(within(free).getByText('当前可用'));assert.equal(within(free).queryByRole('button'),null);
   cleanup();
   render(React.createElement(PlusPanel,{userId:'closed',enabled:true,request:async()=>{throw Object.assign(Error('Plus 尚未开放'),{status:404,code:'PLUS_DISABLED'});}}));
-  assert.ok(await screen.findByText('Plus 尚未开放'));
+  assert.equal((await screen.findByText('订阅套餐尚未开放')).getAttribute('role'),'status');
+  assert.equal(screen.queryByText('Plus 尚未开放'),null);
+  assert.ok(screen.getByRole('region',{name:'订阅套餐'}));
   assert.equal(screen.queryByRole('alert'),null);
 });
 

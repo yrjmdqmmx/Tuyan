@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,plusTaskSpec} from './plus.mjs';
+import {DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
 import {OVERSEAS_TIER_PRESETS,parseRunwareImageReceipt,parseZenMuxChatReceipt} from './overseas-channels.mjs';
 import {plusModelRequest} from './plus-request.mjs';
 import {plusProviderUsage} from './plus-usage.mjs';
@@ -16,7 +16,7 @@ test('five tier plans resolve their own presets and enforce the image and text m
     assert.equal(spec.imageModel,OVERSEAS_TIER_PRESETS[tier][mode].imageModel);
   }
   for(const tier of ['free','PLUS',null,'constructor'])assert.throws(()=>plusTaskSpec({tier}),/INVALID_TIER/);
-  for(const mainModel of ['zenmux:anthropic/claude-fable-5.2','zenmux:openai/gpt-6.2-astra']){
+  for(const mainModel of ['zenmux:anthropic/claude-fable-5.2','zenmux:openai/gpt-6.3-astra','zenmux:openai/gpt-6.2-astra']){
     assert.throws(()=>plusTaskSpec({tier:'pro',mainModel}),/UNSUPPORTED_MODEL/);
     assert.equal(plusTaskSpec({tier:'max',mainModel}).mainModel,mainModel);
   }
@@ -28,6 +28,23 @@ test('five tier plans resolve their own presets and enforce the image and text m
       if((kind==='generate'?image.generateSizes:image.editSizes).includes(imageSize))assert.equal(run().imageModel,image.key);
       else assert.throws(run,/DIMENSIONS/);
     }
+  }
+});
+test('Astra tasks, optimizations and receipts retain the exact current or historical identity',()=>{
+  const current=resolvePlusTextModel('zenmux:openai/gpt-6.3-astra');
+  const previous=resolvePlusTextModel('zenmux:openai/gpt-6.2-astra');
+  assert.equal(current.retired,undefined);
+  assert.equal(previous.retired,true);
+  assert.equal(previous.replacedBy,current.key);
+  for(const model of [current,previous]){
+    assert.equal(resolvePlusTextModel(model.modelId),model);
+    assert.equal(model.billingKind,'usd_receipt');
+    for(const spec of [plusTaskSpec,plusOptimizeSpec]){
+      for(const tier of ['plus','pro'])assert.throws(()=>spec({tier,mainModel:model.key}),/UNSUPPORTED_MODEL/);
+      for(const tier of ['max','ultra'])assert.equal(spec({tier,mainModel:model.modelId}).mainModel,model.key);
+    }
+    const receipt=parseZenMuxChatReceipt(model.modelId,{id:'chat',usage:{cost:'0.001'}});
+    assert.equal(plusProviderUsage({...receipt,workflowStepId:'step'}).modelKey,model.key);
   }
 });
 test('managed requests isolate credentials for mixed providers and pin the tier and protocol',()=>{

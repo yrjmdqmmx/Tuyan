@@ -18,6 +18,13 @@ function request(key:string) {
       limits:{...pricing.transportLimits,maxImages:0,maxOutputTokens:4096}}}
 }
 
+function invokeAsOwner(runtime:{baseUrl:string}) {
+  return async(body:Record<string,unknown>,userId=owner)=>(await fetch(runtime.baseUrl+'/core/paperbanana-api',{
+      method:'POST',headers:{'Content-Type':'application/json','X-Paperbanana-Gateway-Token':'local-refine-gateway',
+        'X-Paperbanana-Auth-User-Id':userId},body:JSON.stringify(body)
+    })).json() as Promise<any>
+}
+
 test('managed patch validates v4 limits before claiming, streams once and replays only for the bound owner',async()=>{
   const runtime:any=await createRefineRuntime({tokenDance:true})
   try {
@@ -39,15 +46,12 @@ test('managed patch validates v4 limits before claiming, streams once and replay
       return new Response(frames.map(f=>'data: '+JSON.stringify(f)+'\n\n').join('')+'data: [DONE]\n\n',
         {headers:{'Content-Type':'text/event-stream'}})
     })
-    const invoke=async(body:Record<string,unknown>,userId=owner)=>(await fetch(runtime.baseUrl+'/core/paperbanana-api',{
-      method:'POST',headers:{'Content-Type':'application/json','X-Paperbanana-Gateway-Token':'local-refine-gateway',
-        'X-Paperbanana-Auth-User-Id':userId},body:JSON.stringify(body)
-    })).json() as Promise<any>
+    const invoke=invokeAsOwner(runtime)
     const get=async(operationKey:string,userId=owner)=>(await invoke({action:'getPlusOperation',operationKey,userId},userId)).job
     const input=request('offline-patch')
     assert.equal((await invoke(input,'another-owner')).code,403)
     const {limits}=input.plusBilling
-    for(const override of [{pricingVersion:'old'},{limits:{...limits,maxImages:1}},{limits:{...limits,maxOutputTokens:4097}}]) {
+    for(const override of [{pricingVersion:'old'},{pricingVersion:'plus-20261211-v3'},{limits:{...limits,maxImages:1}},{limits:{...limits,maxOutputTokens:4097}}]) {
       const rejected=await invoke({...input,plusBilling:{...input.plusBilling,...override}})
       assert.equal(rejected.businessCode,'PLUS_PATCH_INVALID_INPUT')
       assert.equal(rejected.requestState,'not_sent')
@@ -67,5 +71,48 @@ test('managed patch validates v4 limits before claiming, streams once and replay
     assert.equal(await get('offline-patch','another-owner'),null)
     assert.notEqual((await invoke(input)).code,0)
     assert.equal(calls,1)
+  } finally {await runtime.close()}
+})
+
+test('Patch binds the Astra identity to v4 or v5 before dispatch and keeps original receipts',async()=>{
+  const runtime:any=await createRefineRuntime({tokenDance:true})
+  try {
+    const workflow=createProviderWorkflow({db:runtime.db,service:runtime.tokenDanceService,plusEnabled:true})
+    runtime.legacy.configureProviderWorkflow(workflow)
+    await workflow.ensureIndexes()
+    const invoke=invokeAsOwner(runtime)
+    const models:string[]=[]
+    runtime.legacy.configureRuntimeFetch(async(url:string,init:any)=>{
+      assert.equal(url,'https://zenmux.ai/api/v1/chat/completions')
+      const wire=JSON.parse(init.body)
+      models.push(wire.model)
+      const content=JSON.stringify({operations:[{op:'setFill',targetId:'box',value:'#104481'}],summary:'Colored'})
+      return Response.json({id:'patch-'+models.length,usage:{cost:'0.003'},choices:[{message:{content},finish_reason:'stop'}]})
+    })
+    const current=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261214-v5.json',import.meta.url),'utf8'))
+    for(const [price,modelId,wrong] of [
+      [pricing,'openai/gpt-6.2-astra','openai/gpt-6.3-astra'],
+      [current,'openai/gpt-6.3-astra','openai/gpt-6.2-astra']
+    ] as const){
+      const input=request('astra-'+price.version)
+      const body=(id:string)=>({...input,mainRoute:{accessProvider:'zenmux',modelId:id},apiKeys:{zenmux:'fixture'},
+        plusPreset:{...input.plusPreset,tier:'max',mainModel:'zenmux:'+id},
+        plusBilling:{...input.plusBilling,pricingVersion:price.version,tariff:price.tariff}})
+      const count=models.length
+      const rejected=await invoke(body(wrong))
+      assert.equal(rejected.businessCode,'PLUS_PATCH_INVALID_INPUT')
+      assert.equal(rejected.requestState,'not_sent')
+      assert.equal(models.length,count)
+      const result=await invoke(body(modelId))
+      assert.equal(result.code,0,result.businessCode)
+      assert.equal(result.plusUsage.pricingVersion,price.version)
+      const usage=plusProviderUsage(result.plusUsage.calls[0])
+      assert.equal(usage.state,'confirmed')
+      assert.equal(usage.modelKey,'zenmux:'+modelId)
+      const saved=await invoke({action:'getPlusOperation',userId:owner,operationKey:input.plusBilling.operationKey})
+      assert.equal(saved.job.svg,result.svg)
+      assert.equal(models.length,count+1)
+      assert.equal(models.at(-1),modelId)
+    }
   } finally {await runtime.close()}
 })

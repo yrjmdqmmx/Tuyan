@@ -1,4 +1,8 @@
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { figureJournalSnapshot } from './figure-journal.js'
+import { inspectJournalExport, inspectJournalFile } from './journal-export.js'
+import type { JournalOperation } from '../../../packages/api/src/journal-rules.js'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
@@ -29,7 +33,19 @@ function directSource(source: FigureExportSource) {
   return { [key]: (source as any)[key] }
 }
 
+// Creation records historically omit jobType. Never infer a stored operation
+// from request fields, an image filename, or a standalone library result.
+export function figureJobOperation(job: {jobType?: string; job_type?: string}): 'generate' | 'generative-refine' | undefined {
+  const kind = job.jobType ?? job.job_type ?? 'generate'
+  if (kind === 'generate') return 'generate'
+  if (kind === 'refine') return 'generative-refine'
+}
+
 export async function resolveSource(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage, panel = false) {
+  return (await resolveFigureAsset(input, principal, storage, panel)).source
+}
+
+export async function resolveFigureAsset(input: FigureSourceRequest, principal: JobReadPrincipal, storage: FigureStorage, panel = false) {
   const keys = ['source','svg','pngBase64','layeredDocument','jobId','resultId'].filter(k => Object.hasOwn(input, k))
   if (keys.length !== 1 || ('candidateId' in input && !('jobId' in input))) throw new FigureExportError('Select exactly one figure source')
   const library = async (owner: string, id: string) => {
@@ -43,7 +59,7 @@ export async function resolveSource(input: FigureSourceRequest, principal: JobRe
   if ('resultId' in input) {
     if (!principal.userId) throw new FigureExportError('Sign in required', 403)
     if (typeof input.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(input.resultId)) throw new FigureExportError('Invalid resultId')
-    return library(principal.userId, input.resultId)
+    return {source:await library(principal.userId, input.resultId)}
   }
   if ('jobId' in input) {
     const {jobId, candidateId} = input
@@ -69,10 +85,10 @@ export async function resolveSource(input: FigureSourceRequest, principal: JobRe
         ? {pngBase64:bytes.toString('base64')} : {svg:bytes.toString('utf8')}
     }
     if (await storage.deleted(jobId)) throw new FigureExportError('Task not found', 404)
-    return source
+    return {source, operation:figureJobOperation(job)}
   }
-  if ('source' in input) return directSource(input.source)
-  return {[keys[0]]: (input as any)[keys[0]]}
+  if ('source' in input) return {source:directSource(input.source)}
+  return {source:{[keys[0]]: (input as any)[keys[0]]}}
 }
 
 // Both src/ (tsx) and dist/ (esbuild) contain a sibling figure-export directory.
@@ -85,30 +101,73 @@ function workerPath() {
 let active = 0
 export async function exportFigure(input: ExportFigureRequest, principal: JobReadPrincipal | undefined, storage: FigureStorage): Promise<ExportFigureResponse> {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
-  return runExport(() => resolveSource(input, principal, storage), input)
+  return runExport(() => resolveFigureAsset(input, principal, storage), input)
 }
 
 // This entry point has no storage or account principal.
-type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'|'stretch'>
+type ExportOptions = Pick<ExportFigureRequest,'format'|'widthMm'|'heightMm'|'dpi'|'background'|'slideLayout'|'stretch'|
+  'journalSelection'|'journalId'|'preserveNativePixels'>
+type ExportAsset = {source: Record<string,unknown>; operation?:JournalOperation}
 export function exportInlineFigure(source: Record<string,unknown>, input: ExportOptions) {
-  return runExport(() => source, input)
+  return runExport(() => ({source}), input)
 }
 
-async function runExport(loadSource:()=>Record<string,unknown>|Promise<Record<string,unknown>>, input:ExportOptions):Promise<ExportFigureResponse> {
+async function runExport(loadSource:()=>ExportAsset|Promise<ExportAsset>, input:ExportOptions):Promise<ExportFigureResponse> {
   if (active >= 2) throw new FigureExportError('Figure export busy', 429)
   active++
   try {
-    const source = await loadSource()
-    const {format, widthMm, heightMm, dpi, background, slideLayout, stretch} = input
-    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout, stretch},
+    const {format, heightMm, dpi, background, slideLayout, stretch, journalId, journalSelection, preserveNativePixels} = input
+    const snapshot = figureJournalSnapshot({journalId, journalSelection, widthMm:input.widthMm})
+    const widthMm = input.widthMm ?? snapshot?.selection.widthMm
+    const {source, operation} = await loadSource()
+    const worker = new Worker(workerPath(), {workerData:{...source, format, widthMm, heightMm, dpi, background, slideLayout, stretch, preserveNativePixels},
       execArgv:[], resourceLimits:{maxOldGenerationSizeMb:320, stackSizeMb:4}})
+    let result: ExportFigureResponse
     try {
-      return await new Promise<ExportFigureResponse>((resolve, reject) => {
+      result = await new Promise<ExportFigureResponse>((resolve, reject) => {
         const timer = setTimeout(() => reject(new FigureExportError('Figure export timed out', 503)), 45000)
         worker.once('message', message => { clearTimeout(timer); if (message.error) reject(new FigureExportError(message.error)); else resolve(message.result) })
         worker.once('error', () => { clearTimeout(timer); reject(new FigureExportError('Export worker failed', 503)) })
         worker.once('exit', () => { clearTimeout(timer); reject(new FigureExportError('Export worker stopped', 503)) })
       })
     } finally { await worker.terminate() }
+    if (snapshot && (format === 'png' || format === 'tiff' || format === 'svg')) {
+      const bytes = Buffer.from(result.file.base64, 'base64')
+      const original = typeof source.pngBase64 === 'string' ? Buffer.from(source.pngBase64, 'base64') :
+        typeof source.svg === 'string' ? Buffer.from(source.svg) : undefined
+      const conversions = [...result.degradations]
+      if (preserveNativePixels) conversions.push('保留原始像素尺寸，密度仅记录排版尺寸。')
+      if (format === 'tiff') conversions.push('白底 TIFF（LZW）。')
+      result.journalReport = await inspectJournalExport(bytes, snapshot, format, operation,
+        original && createHash('sha256').update(original).digest('hex'), conversions)
+    }
+    return result
   } finally { active-- }
+}
+
+
+// Legacy endpoint: the job, selection and operation must all come from the
+// same owned record. Only the server chooses the larger 40 MiB storage budget.
+export async function exportJournalFigure(
+  body: {jobId:string; candidateId:number; userId?:string; format?:string; flattenWhite?:boolean; download?:boolean},
+  storage: FigureStorage
+) {
+  const jobId = String(body.jobId || '')
+  const candidateId = Number(body.candidateId)
+  if (!Number.isSafeInteger(candidateId) || candidateId < 0) throw new FigureExportError('Invalid candidateId')
+  const job = await storage.job(jobId)
+  if (!job || !body.userId || (job.userId ?? job.user_id) !== body.userId) throw new FigureExportError('Task not found', 404)
+  const snapshot = job.journalProfile ?? job.generationContext?.journalProfile
+  if (!snapshot) throw new FigureExportError('任务没有保存期刊规则；请先选择规则创建任务。')
+  const asset = await resolveFigureAsset({jobId,candidateId}, {userId:body.userId}, {...storage,job:async () => job})
+  const source: Record<string,unknown> = asset.source
+  const bytes = typeof source.pngBase64 === 'string' ? Buffer.from(source.pngBase64, 'base64') : Buffer.from(String(source.svg))
+  const {bytes:output,report} = await inspectJournalFile(bytes, snapshot, {
+    format:body.format, flattenWhite:body.flattenWhite, operation:asset.operation
+  })
+  const format = report.facts.format
+  return {report, ...(body.download === true && {file:{
+    filename:`tuyan-candidate-${candidateId+1}.${format}`,
+    mimeType: format === 'svg' ? 'image/svg+xml' : `image/${format}`, base64:output.toString('base64')
+  }})}
 }

@@ -26,7 +26,7 @@ test('edited source is validated by the safety parser and joins the undo stack',
 });
 
 test('journal width presets, viewBox edits and fit-to-content crop',()=>{
-  assert.deepEqual(CANVAS_PRESETS.filter(p=>p.widthMm).map(p=>p.widthMm),[89,183]);
+  assert.deepEqual(CANVAS_PRESETS.filter(p=>p.widthMm).map(p=>p.widthMm),[85,175]);
   let svg=changeSvg(source,root=>setPhysicalWidth(root,89));
   let root=parseSvg(svg).root;
   assert.deepEqual(physicalSize(root),{widthMm:89,heightMm:66.75});

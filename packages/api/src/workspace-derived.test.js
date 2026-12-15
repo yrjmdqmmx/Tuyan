@@ -155,3 +155,24 @@ test('source metadata counts against the total serialized workspace cap', () => 
   versions.length=38
   assert.equal(cleanWorkspace(state).schema,1)
 })
+
+test('task journal mirrors and explicit opt-out coexist with a derived SVG and immutable run inputs', async () => {
+  const { defaultJournalSelection } = await import('./journal-rules.js')
+  const { state, task, svg } = setup()
+  const executed = defaultJournalSelection('nature')
+  const chosen = defaultJournalSelection('plos-one')
+  task.journalSelection = chosen
+  task.runs[1].input.settings.simple.journalSelection = executed
+  Object.assign(svg, { vectorEngineUsed: 'elk', vectorInputSyntax: 'mermaid',
+    sourceCode: { language: 'mermaid', content: 'graph LR\n A --> B' } })
+  for (const selection of [chosen, null]) {
+    task.journalSelection = selection
+    const saved = cleanWorkspace(state)
+    const [restored] = saved.tasks
+    assert.deepEqual(restored.journalSelection, selection)
+    assert.deepEqual(restored.branches.svg.draft.settings.simple.journalSelection, selection)
+    assert.deepEqual(restored.runs[1].input.settings.simple.journalSelection, executed)
+    assert.deepEqual(restored.branches.svg.groups[0].candidates[0].versions[0], svg)
+    assert.deepEqual(cleanWorkspace(saved), saved)
+  }
+})

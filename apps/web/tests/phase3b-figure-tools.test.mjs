@@ -75,7 +75,7 @@ test('the export dialog sends each of the six formats, downloads the file and li
   await exportAs('PPTX', () => chooseMenuOption(screen.getByRole('combobox', { name: '幻灯片' }), '4:3'));
   await exportAs('TIFF', () => chooseMenuOption(screen.getByRole('combobox', { name: 'DPI' }), '600'));
   await exportAs('PNG', () => chooseMenuOption(screen.getByRole('combobox', { name: '背景' }), 'transparent'));
-  await exportAs('SVG', () => chooseMenuOption(screen.getByRole('combobox', { name: '幅宽' }), '175'));
+  await exportAs('SVG', () => chooseMenuOption(screen.getByRole('combobox', { name: '版面宽度' }), '175'));
   assert.deepEqual(calls.map(call => call.payload.format), ['pdf', 'eps', 'pptx', 'tiff', 'png', 'svg']);
   for (const call of calls) { assert.deepEqual(call.payload.source, { kind: 'layered', layeredDocument: doc }); assert.equal(call.options.accountId, USER); assert.ok(call.options.signal); }
   assert.equal(calls[2].payload.slideLayout, '4:3');
@@ -93,11 +93,11 @@ test('saved versions export by account result or job candidate, and a bad custom
   assert.deepEqual(inline, { pngBase64: PNG }, 'simulated runs send the bytes themselves');
   const calls = [];
   render(React.createElement(PublicationExportDialog, { target: { version: { ...pngVersion, resultId: HEX }, run: null }, base: BASE, userId: USER, onClose() {}, request: async (base, payload) => { calls.push(payload); throw Object.assign(Error('busy'), { status: 429 }); }, download() {} }));
-  chooseMenuOption(screen.getByRole('combobox', { name: '幅宽' }), 'custom');
-  fireEvent.change(screen.getByRole('spinbutton', { name: '自定义幅宽（mm）' }), { target: { value: '5' } });
+  chooseMenuOption(screen.getByRole('combobox', { name: '版面宽度' }), 'custom');
+  fireEvent.change(screen.getByRole('spinbutton', { name: '自定义版面宽度（mm）' }), { target: { value: '5' } });
   assert.equal(screen.getByRole('button', { name: '导出 PDF' }).disabled, true);
-  assert.ok(screen.getByText('幅宽需在 10–500 mm 之间。'));
-  fireEvent.change(screen.getByRole('spinbutton', { name: '自定义幅宽（mm）' }), { target: { value: '120' } });
+  assert.ok(screen.getByText('版面宽度需在 10–1000 mm 之间。'));
+  fireEvent.change(screen.getByRole('spinbutton', { name: '自定义版面宽度（mm）' }), { target: { value: '120' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: '导出 PDF' })); });
   await screen.findByText('导出服务繁忙，请稍后再试。');
   assert.deepEqual(calls, [{ resultId: HEX, format: 'pdf', widthMm: 120 }]);
@@ -477,7 +477,7 @@ test('export uses physical width, preserves every reported degradation and gives
     return {file:{filename:'a.eps'},degradations:messages};
   };
   render(React.createElement(PublicationExportDialog,{target:{layeredDocument:{...decomposed,unit:'mm',width:183.25}},initialFormat:'eps',request,download(){},onClose(){}}));
-  assert.equal(screen.getByRole('spinbutton',{name:'自定义幅宽（mm）'}).value,'183.25');
+  assert.equal(screen.getByRole('spinbutton',{name:'自定义版面宽度（mm）'}).value,'183.25');
   const submit=()=>act(async()=>{fireEvent.click(screen.getByRole('button',{name:'导出 EPS'}));});
   await submit();
   assert.deepEqual(within(screen.getByRole('list',{name:'导出变化'})).getAllByRole('listitem').map(l=>l.textContent),messages);
@@ -686,4 +686,38 @@ test('PDF and PPTX exports show the original font and arrow degradation messages
    assert.deepEqual(within(panel).getAllByRole('listitem').map(li=>li.textContent),degradations);
    view.unmount();
  }
+});
+
+test('native TIFF export exposes pixel facts and a downloadable journal report, then clears stale results on change', async t => {
+  const { defaultJournalSelection } = await import('@paperbanana/api/journal-rules');
+  const selection = defaultJournalSelection('nature'), downloads = [], calls = [], filenames = [];
+  const file = { filename: 'native.tiff', base64: 'YQ==', mimeType: 'image/tiff' };
+  const request = async (_, payload) => {
+    calls.push(payload);
+    return { file, widthMm: 89, heightMm: 60, degradations: ['固定白底'],
+      pixelFacts: { nativeWidth: 1400, nativeHeight: 900, exportedWidth: 1400, exportedHeight: 900, effectiveDpi: 399.55, resampled: false },
+      journalReport: { journal: 'Nature', ruleVersion: selection.version, checks: [{ id: 'font', status: 'unmet', text: '字号偏小' }] } };
+  };
+  render(React.createElement(PublicationExportDialog, {
+    target: { version: { ...pngVersion, resultId: HEX } }, defaults: { journalSelection: selection },
+    initialFormat: 'tiff', download: f => downloads.push(f), request, base: BASE, userId: USER, onClose() {},
+  }));
+  const keep = screen.getByRole('checkbox', { name: /保持原像素/ });
+  assert.ok(keep.checked);
+  const submit = screen.getByRole('button', { name: '导出 TIFF' });
+  await waitFor(() => assert.equal(submit.disabled, false));
+  await act(async () => { fireEvent.click(submit); });
+  assert.deepEqual(calls[0], { resultId: HEX, format: 'tiff', widthMm: 89, journalSelection: selection, preserveNativePixels: true });
+  assert.deepEqual(downloads, [file]);
+  assert.ok(screen.getByText('固定白底'));
+  assert.ok(screen.getByText('保留原像素尺寸'));
+  assert.ok(screen.getByText(/原图 1400 × 900 px → 导出 1400 × 900 px/));
+  const report = screen.getByRole('region', { name: '期刊检查报告' });
+  assert.ok(within(report).getByText('未满足 1'));
+  t.mock.method(window.HTMLAnchorElement.prototype, 'click', function () { filenames.push(this.download); });
+  fireEvent.click(within(report).getByRole('button', { name: '下载检查报告 JSON' }));
+  assert.deepEqual(filenames, ['journal-check.json']);
+  fireEvent.click(keep);
+  assert.equal(screen.queryByRole('region', { name: '期刊检查报告' }), null);
+  assert.equal(screen.getByRole('combobox', { name: 'DPI' }).value, '300');
 });
