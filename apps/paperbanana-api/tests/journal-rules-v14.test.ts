@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url'
 import sharp from 'sharp'
 import {
   JOURNAL_ARCHIVES, JOURNAL_LEVELS, JOURNAL_VERSION as currentVersion, JOURNAL_VERSION_V13,
-  activeJournalRules, admitJournal, defaultJournalSelection, journalPolicyIssues, journalPreflight,
-  journalSnapshot, resolveJournalSpecs, type JournalSelection,
+  activeJournalRules, admitJournal, compactJournalPrompt, defaultJournalSelection, journalPolicyIssues, journalPreflight,
+  journalPrompt, journalSnapshot, resolveJournalSpecs, type JournalSelection,
 } from '../../../packages/api/src/journal-rules.js'
 import {JOURNALS, JOURNAL_SOURCES, JOURNAL_VERSION, VERIFIED_ON, policySchemaVersion} from '../../../packages/api/src/journal-catalog-v14.js'
 import {inspectJournalFile} from '../src/journal-export.js'
@@ -134,6 +134,9 @@ test('Nature distinguishes working widths, legend guidance, file formats and the
     assert.ok(!journalPreflight(profile('nature',{widthMm}),'png').some(i=>i.code==='width-mismatch'))
   }
   assert.equal((await inspectJournalFile(await png(100),p)).report.checks.find(c=>c.id==='nature-width')?.status,'uncheckable')
+  assert.ok(journalPrompt({journalProfile:p}).rules.some(r=>r.id==='nature-width'))
+  assert.ok(!compactJournalPrompt({journalProfile:p})!.rules.some(r=>r.id==='nature-width'))
+  assert.equal(compactJournalPrompt({journalProfile:p})!.scope.widthMm,128)
   assert.equal(rule('nature-legend-length').requirement,'recommendation')
   assert.equal(rule('nature-legend-length').value,null)
   assert.match(rule('nature-legend-length').text,/250 词.*300 词/)
