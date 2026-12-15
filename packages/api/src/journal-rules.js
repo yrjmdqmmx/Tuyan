@@ -130,8 +130,9 @@ export function compactJournalPrompt(body) {
     if (rule.derivedFrom && rules.some(parent => parent.id === rule.derivedFrom)) continue;
     const {id,field,requirement,text,aiPolicy} = rule;
     if (aiPolicy?.operation === operation) policy.push({id,...aiPolicy,...(aiPolicy.status === 'prohibited' ? {text} : {})});
+    const presetOnlyWidth = field === 'width' && requirement !== 'hard' && rule.value && Object.keys(rule.value).every(key => key === 'presets');
     if (rule.value?.blockAI || id === 'lis-map' ||
-        (drawingFields.has(field) && !manuscriptOnly.has(id) && ['hard','recommendation','manual'].includes(requirement))) {
+        (drawingFields.has(field) && !manuscriptOnly.has(id) && !presetOnlyWidth && ['hard','recommendation','manual'].includes(requirement))) {
       rules.push({id,requirement,text});
     }
   }

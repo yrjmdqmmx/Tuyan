@@ -1,7 +1,8 @@
 // No catalogue or taxonomy imports. Safe for the workspace shell and saved selections.
 export const JOURNAL_VERSION_V12 = '2026-12-14.v12';
 export const JOURNAL_VERSION_V13 = '2026-12-14.v13';
-export const JOURNAL_VERSION = JOURNAL_VERSION_V13;
+export const JOURNAL_VERSION_V14 = '2026-12-15.v14';
+export const JOURNAL_VERSION = JOURNAL_VERSION_V14;
 export const JOURNAL_STAGES = Object.freeze({initial:'初次投稿',revision:'修改稿',production:'录用后制作'});
 const submission = Object.freeze({label:'投稿阶段', stages:JOURNAL_STAGES});
 const preparation = Object.freeze({label:'制作阶段', stages:Object.freeze({initial:'初稿',revision:'修改稿',production:'终稿'})});
@@ -11,7 +12,7 @@ export function journalStageLabels(journalId) {
 }
 export const JOURNAL_PURPOSES = Object.freeze({main:'正文图',supplementary:'补充图',graphical_abstract:'图形摘要',toc:'TOC 图',cover:'封面'});
 export const JOURNAL_CONTENT = Object.freeze({schematic:'普通示意图',data:'数据图',primary:'原始科研图像',illustration:'艺术性插图'});
-export const JOURNAL_LEVELS = Object.freeze({hard:'官方要求',recommendation:'官方建议',manual:'人工判断',unspecified:'未规定',pending:'待确认',conflict:'来源冲突'});
+export const JOURNAL_LEVELS = Object.freeze({hard:'官方要求',recommendation:'官方建议',manual:'人工判断',unspecified:'未规定',pending:'待确认',conflict:'官方口径差异'});
 export const JOURNAL_STATUS = Object.freeze({supported:'已支持',partial:'部分支持',pending:'待核实'});
 export const JOURNAL_SETTINGS_KEY = 'tuyan.journal-selection.v1';
 
