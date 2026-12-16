@@ -12949,6 +12949,24 @@
         "https://replicate.com/google/nano-banana-3"
       ],
       "notes": "按渠道型号专页及接口约束核对生成和编辑尺寸。"
+    },
+    "openai/gpt-image-2.6-flare": {
+      "generation": "gpt2",
+      "editing": "gpt2",
+      "reviewedAt": "2026-12-16",
+      "sources": [
+        "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare"
+      ],
+      "notes": "Benchmark v3 预注册尺寸复用 gpt2，16 px 对齐、最长边 3840、比例 1:3 至 3:1。真实调用与账户权限未验证。"
+    },
+    "openai/gpt-image-2.6-sunburst": {
+      "generation": "gpt2",
+      "editing": "gpt2",
+      "reviewedAt": "2026-12-16",
+      "sources": [
+        "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst"
+      ],
+      "notes": "Benchmark v3 预注册尺寸复用 gpt2，16 px 对齐、最长边 3840、比例 1:3 至 3:1。真实调用与账户权限未验证。"
     }
   }
 }

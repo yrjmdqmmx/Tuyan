@@ -1,0 +1,261 @@
+/* The SVG measures its own plot area, so the type and marks stay legible
+   even when the frontier has moved beneath it. */
+.bench-v3-pareto-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 29%, 330px);
+  align-items: start; gap: 22px; padding-top: 20px; border-top: 1px solid var(--bench-line);
+}
+.bench-v3-plot-frame { overflow: visible; min-width: 0; margin: 0; padding: 0 3px; border: 0; background: transparent }
+.bench-v3-plot { display: block; margin: 10px auto 0; width: 100%; height: auto; font-size: 12px }
+.bench-v3-grid line { stroke: var(--bench-line); stroke-dasharray: 3 4 }
+.bench-v3-grid text { fill: var(--quiet); font-size: 11px }
+.bench-v3-axis-label, .bench-v3-point-label { fill: var(--bench-ink); font-weight: 600 }
+.bench-v3-point-label { paint-order: stroke; stroke: var(--bench-paper); stroke-width: 4px; pointer-events: none }
+.bench-v3-frontier-line { fill: none; stroke: var(--tuyan-accent); stroke-width: 2 }
+.bench-v3-point { fill: var(--tuyan-sage-soft); stroke: var(--tuyan-sage); stroke-width: 1.7 }
+.bench-v3-point.is-frontier { fill: var(--tuyan-accent); stroke: var(--tuyan-accent-ink) }
+.bench-v3-point.is-retired { fill: var(--tuyan-surface); stroke-dasharray: 2 2 }
+.bench-v3-halo { stroke: var(--tuyan-sage); fill: none; pointer-events: none }
+.bench-v3-plot a:is(:hover, :focus-visible) circle { stroke-width: 3 }
+.bench-v3-legend, .bench-v3-legend span { display: flex; align-items: center; gap: 7px }
+.bench-v3-legend { padding: 0; font-weight: 500; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--quiet); margin-top: 8px }
+.bench-v3-legend span::before {
+  content: ""; border: 1.5px solid var(--tuyan-sage); background: var(--tuyan-sage-soft);
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.bench-v3-legend .is-frontier::before { background: var(--tuyan-accent); border-color: var(--tuyan-accent-ink) }
+.bench-v3-legend .is-retired::before { border-style: dashed; background: transparent }
+.bench-v3-frontier { min-width: 0 }
+.bench-v3-readout { padding: 16px; background: var(--wash); border-radius: 12px }
+.bench-v3-readout dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--tuyan-sage-soft) }
+.bench-v3-readout dt { color: var(--quiet); font-size: 12px }
+.bench-v3-readout dd { margin: 2px 0 0; color: var(--tuyan-sage-active); font-size: 17px; font-weight: 650 }
+.bench-v3-frontier h2 { display: flex; align-items: center; gap: 6px; margin: 18px 0 8px; font-size: 15px }
+.bench-v3-frontier h2 > span:first-child { padding: 1px 8px; border-radius: 99px; background: var(--tuyan-accent-wash); color: var(--tuyan-accent-ink); font-size: 12px }
+.bench-v3-frontier ol, .bench-v3-excluded ul { margin: 0; padding: 0; list-style: none }
+.bench-v3-frontier li, .bench-v3-excluded li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 0; border-top: 1px solid var(--bench-line);
+}
+.bench-v3-frontier li > span, .bench-v3-excluded li > span { display: grid; font-size: 13px; text-align: right; color: var(--quiet) }
+.bench-v3-frontier li > .bench-v3-frontier-rank { color: var(--tuyan-accent-ink); font-weight: 600 }
+.bench-v3-frontier li .bench-v3-identity { flex: 1 }
+.bench-v3-frontier li b { color: var(--tuyan-sage-active); font-size: 15px }
+.bench-v3-excluded { margin-top: 18px; border-block: 1px solid var(--bench-line); font-size: 13px }
+.bench-v3-excluded summary { padding: 12px 0; cursor: pointer; font-weight: 600 }
+@container board (max-width: 800px) {
+  .bench-v3-pareto-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px }
+  .bench-v3-readout dl { grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 0; border: none; margin-top: 8px }
+  .bench-v3-readout dd { font-size: 14px }
+  .bench-v3-readout { padding: 12px }
+}
+@container board (max-width: 380px) {
+  .bench-v3-readout dl { grid-template-columns: repeat(2, 1fr) }
+}
+
+/* Profile summary and evidence */
+.bench-v3 .bench-v3-back {
+  display: inline-flex; width: fit-content; align-items: center; gap: 6px;
+  color: var(--tuyan-sage); text-decoration: none; font-size: 13px; font-weight: 550; margin-bottom: 12px;
+}
+.bench-v3 .bench-v3-back:hover, .bench-v3-case footer a:hover, .bench-v3-case-group a:hover { text-decoration: underline; text-underline-offset: 3px }
+.bench-v3-detail-hero { padding-bottom: 16px; border-bottom: 1px solid var(--bench-line) }
+.bench-v3-detail-title p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--quiet); margin: 4px 0 0 }
+.bench-v3-kpis, .bench-v3-sample-scores, .bench-v3-axes { display: grid; gap: 12px; margin: 0 }
+.bench-v3-kpis { grid-template-columns: 1fr 1.5fr repeat(3, minmax(0, 1fr)); margin-top: 20px }
+.bench-v3-kpis dt, .bench-v3-sample-scores dt, .bench-v3-axes dt { font-size: 12px; color: var(--quiet) }
+.bench-v3-kpis dd, .bench-v3-sample-scores dd { margin: 4px 0 0; font-size: 19px; font-weight: 650; line-height: 1.25 }
+.bench-v3-detail .bench-v3-kpis dd { font-size: clamp(18px, 2.5cqi, 24px) }
+.bench-v3-detail .bench-v3-kpis > :nth-child(2) dd, .bench-v3-sample-scores > :first-child dd { color: var(--tuyan-sage) }
+.bench-v3-kpis .bench-v3-score { font-size: inherit }
+.bench-v3-kpis .bench-v3-score::after { display: none }
+.bench-v3-section { margin-top: 22px }
+.bench-v3-section h2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; font-size: 18px }
+.bench-v3-section h2 small, .bench-v3-case-meta { font-size: 12px; color: var(--quiet); font-weight: 400 }
+.bench-v3-case-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 336px), 1fr));
+  gap: 18px; margin-top: 16px;
+}
+.bench-v3-case {
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+  padding: 16px; border: 1px solid var(--bench-line); border-radius: 14px;
+  background: var(--bench-paper); min-width: 0; overflow-wrap: anywhere;
+}
+.bench-v3-case.is-picked { border-color: var(--tuyan-sage); box-shadow: 0 0 0 2px var(--tuyan-sage-soft) }
+.bench-v3-case > header { display: flex; align-items: center; gap: 5px 9px; flex-wrap: wrap }
+.bench-v3-case h3 { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 15px; font-weight: 600 }
+.bench-v3-case > header .bench-v3-case-meta { margin-left: auto }
+.bench-v3-case .bench-v3-case-model { flex-wrap: nowrap; min-height: 42px }
+.bench-v3-case-model .bench-v3-identity { flex: 1 }
+.bench-v3-case-model > span { color: var(--quiet); font-size: 12px; white-space: nowrap }
+.bench-v3-case-model input { width: 18px; height: 18px; flex: none }
+.bench-v3-redacted { color: var(--quiet); font-size: 13px; margin: 16px 0 0 }
+.bench-v3 .bench-v3-image {
+  position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10;
+  padding: 0; overflow: hidden; background: var(--tuyan-paper-soft); cursor: zoom-in;
+  border-radius: 9px; border: 1px solid var(--bench-line);
+}
+.bench-v3-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
+.bench-v3-image:not(.is-missing) svg {
+  position: absolute; bottom: 8px; right: 8px; width: 32px; height: 32px; padding: 7px;
+  background: var(--tuyan-sage-active); color: var(--tuyan-surface); border-radius: 8px; opacity: 0;
+}
+.bench-v3 .bench-v3-image:is(:hover, :focus-visible) { border-color: var(--tuyan-sage); background: var(--wash) }
+.bench-v3-image:is(:hover, :focus-visible) svg { opacity: 1 }
+.bench-v3-image.is-missing { align-content: center; gap: 8px; color: var(--quiet); font-size: 13px; cursor: default }
+@media (prefers-reduced-motion: no-preference) {
+  .bench-v3-image svg { transition: opacity var(--tuyan-duration-fast) var(--tuyan-ease) }
+}
+.bench-v3-sample-scores { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 }
+.bench-v3-sample-scores > div + div { border-left: 1px solid var(--bench-line); padding-left: 16% }
+.bench-v3-case > .bench-v3-badge { align-self: start }
+.bench-v3-redlines { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none }
+.bench-v3-redlines li { padding: 3px 7px; border-radius: 6px; background: var(--tuyan-danger-soft); color: var(--tuyan-danger-hover); font-size: 12px; font-weight: 550 }
+.bench-v3-axes { gap: 6px }
+.bench-v3-axes > div, .bench-v3-axes dd { display: flex; align-items: center; gap: 8px }
+.bench-v3-axes dt { flex: 1 }
+.bench-v3-axes dd { justify-content: end; width: 48%; margin: 0; font-size: 13px; font-weight: 550 }
+.bench-v3-axes dd[style]::before {
+  content: ""; margin-right: auto; width: calc(100% - 50px); height: 4px; border-radius: 3px;
+  background: linear-gradient(to right, var(--tuyan-sage) calc(var(--score) * 10%), var(--tuyan-sage-soft) 0);
+}
+.bench-v3-case > footer {
+  display: flex; justify-content: space-between; align-items: center; margin-top: auto;
+  padding-top: 12px; border-top: 1px solid var(--bench-line); color: var(--quiet); font-size: 12px;
+}
+.bench-v3-case > footer a { color: var(--tuyan-sage); font-size: 13px; text-decoration: none; font-weight: 600 }
+.bench-v3-instruction { margin: 16px 0; font-size: 13px }
+.bench-v3-instruction summary, .bench-v3-case-group summary { cursor: pointer; font-weight: 550 }
+.bench-v3-instruction summary { color: var(--tuyan-sage) }
+.bench-v3-instruction pre, .bench-v3-case-group pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; background: var(--tuyan-paper-soft);
+  font: inherit; line-height: 1.7; border-radius: 8px;
+}
+.bench-v3-case-nav { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 16px }
+.bench-v3 .bench-v3-case-nav :is(a, span) {
+  text-align: center; min-width: 46px; padding: 8px; border-radius: 7px; text-decoration: none;
+  color: var(--quiet); font: inherit; font-size: 13px; background: var(--tuyan-workspace-side);
+}
+.bench-v3 .bench-v3-case-nav a:hover { color: var(--tuyan-sage); background: var(--tuyan-sage-soft) }
+.bench-v3 .bench-v3-case-nav span[aria-current] { color: var(--tuyan-surface); background: var(--tuyan-sage) }
+.bench-v3-case-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 10px; color: var(--quiet); font-size: 13px }
+.bench-v3-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 0; padding: 6px 12px; border-radius: 9px; background: var(--tuyan-info-soft); color: var(--tuyan-info-ink) }
+.bench-v3-notice button { display: grid; border: 0; background: none; color: inherit; cursor: pointer }
+@container board (max-width: 720px) {
+  .bench-v3-detail .bench-v3-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .bench-v3-detail .bench-v3-kpis > div { grid-column: span 2 }
+  .bench-v3-detail .bench-v3-kpis > :nth-child(n+4) { grid-column: span 3 }
+  .bench-v3-case-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)) }
+}
+@container board (max-width: 460px) {
+  .bench-v3-detail .bench-v3-kpis { grid-template-columns: .65fr .65fr 1fr 1.4fr 1fr 1fr }
+  .bench-v3-case { padding: 12px; gap: 12px }
+  .bench-v3-detail-title .bench-v3-primary { min-height: 40px }
+  .bench-v3-case-nav { display: grid; grid-template-columns: repeat(4, 1fr) }
+  .bench-v3-case > footer a { padding-block: 10px; margin-block: -10px }
+}
+
+/* Both axes have a sticky header, with the corner above the intersection.
+   The lightbox is portalled outside the scrolling comparison panel. */
+.accessible-dialog-backdrop.bench-evidence-lightbox.bench-v3-lightbox { z-index: calc(var(--tuyan-z-dialog) + 1) }
+.accessible-dialog-backdrop.bench-v3-compare-backdrop {
+  position: fixed; inset: 0; z-index: var(--tuyan-z-dialog);
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+  padding: 20px; background: rgb(23 21 19 / 46%);
+}
+.accessible-dialog.bench-v3-compare-panel {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(1360px, 100%); min-width: 0;
+  max-height: calc(100dvh - 40px); border-radius: 16px; background: var(--bench-paper);
+  box-shadow: var(--tuyan-shadow-dialog); overflow: hidden;
+}
+.bench-v3-compare-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--bench-line) }
+.bench-v3-compare-head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; font-size: 18px }
+.bench-v3-compare-head small { color: var(--quiet); font-size: 13px; font-weight: 500 }
+.bench-v3 .bench-v3-compare-head button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: var(--tuyan-workspace-side); cursor: pointer }
+.bench-v3 .bench-v3-compare-head button:hover { background: var(--tuyan-sage-soft); color: var(--tuyan-sage-active) }
+.bench-v3-compare-scroll { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.bench-v3 .bench-v3-compare-scroll:focus-visible { outline-offset: -2px }
+.bench-v3-compare-table {
+  --axis-width: 124px; --item-width: 224px;
+  width: 100%; min-width: calc(var(--axis-width) + var(--v3-columns) * var(--item-width));
+  table-layout: fixed; border-spacing: 0; font-size: 14px;
+}
+.bench-v3-compare-table :is(th, td) {
+  text-align: center; padding: 10px 14px; border-bottom: 1px solid var(--bench-line);
+  overflow-wrap: anywhere; line-height: 1.4;
+}
+.bench-v3-compare-table thead th { position: sticky; top: 0; z-index: 2; background: var(--tuyan-workspace-side); text-wrap: balance; font-weight: 600 }
+.bench-v3-compare-table thead small { display: block; color: var(--quiet); font-weight: 500; margin-top: 3px }
+.bench-v3-compare-table tr > th:first-child { position: sticky; left: 0; width: var(--axis-width); text-align: left; border-right: 1px solid var(--bench-line) }
+.bench-v3-compare-table thead th:first-child { z-index: 3 }
+.bench-v3-compare-table tbody th { z-index: 1; background: var(--bench-paper); color: var(--quiet); font-size: 13px; font-weight: 500 }
+.bench-v3-compare-table tbody tr:nth-child(2) td { font-size: 18px; font-weight: 650 }
+.bench-v3-compare-table td.is-best { background: var(--wash); color: var(--tuyan-sage-active); font-weight: 700 }
+.bench-v3-compare-table td.is-best::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin: 0 6px 3px -11px; background: var(--tuyan-sage) }
+.bench-v3-compare-table .bench-v3-image { max-height: 35dvh }
+.bench-v3-compare-table .bench-v3-redlines { justify-content: center }
+@media (max-width: 767px) {
+  .accessible-dialog-backdrop.bench-v3-compare-backdrop { padding: 6px }
+  .accessible-dialog.bench-v3-compare-panel { max-height: calc(100dvh - 12px); border-radius: 12px }
+  .bench-v3-compare-head { padding: 10px 12px }
+  .bench-v3-compare-table { --axis-width: 76px; --item-width: 130px }
+  .bench-v3-compare-table :is(th, td) { padding: 9px 5px; font-size: 13px }
+  .bench-v3-compare-table tbody th { font-size: 12px }
+  .bench-v3-compare-table .bench-v3-image { aspect-ratio: 4 / 3 }
+}
+
+.bench-v3-method .bench-method-section { margin-top: 30px }
+.bench-v3-method .bench-method-section-head { align-items: center; gap: 9px; margin-bottom: 16px }
+.bench-v3-method .bench-method-section-head > span {
+  width: auto; height: auto; flex: none; color: var(--tuyan-accent-ink);
+  background: none; font-size: 13px; font-weight: 600;
+}
+.bench-v3-method .bench-method-section-head h2 { font-size: 19px; letter-spacing: 0; margin: 0 }
+.bench-v3-reviewers {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  margin: 0; padding: 0; list-style: none;
+}
+.bench-v3-reviewers li { display: grid; gap: 4px; border-radius: 10px; background: var(--wash); padding: 14px 16px }
+.bench-v3-reviewers strong { color: var(--tuyan-sage-active); font-weight: 600; font-size: 15px }
+.bench-v3-method .bench-v3-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; margin-block: 14px }
+.bench-v3-method .bench-v3-reviewers + .bench-v3-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 20px }
+.bench-v3-reviewers + .bench-v3-kpis dd { font-size: 14px; font-weight: 550 }
+.bench-v3-board-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-block: 1px solid var(--bench-line) }
+.bench-v3-scoring-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); align-items: start; gap: 18px }
+.bench-v3-mini-table {
+  width: 100%; border-collapse: separate; border-spacing: 0; background: var(--bench-paper);
+  border: 1px solid var(--bench-line); border-radius: 11px; font-size: 13px;
+}
+.bench-v3-mini-table :is(th, td) { padding: 10px 15px; text-align: right; overflow-wrap: anywhere }
+.bench-v3-mini-table tr > :first-child { text-align: left; font-weight: 500 }
+.bench-v3-mini-table thead th { padding-block: 7px; background: var(--tuyan-workspace-side); font-size: 12px; font-weight: 550; color: var(--quiet) }
+.bench-v3-mini-table thead th:first-child { border-start-start-radius: 10px }
+.bench-v3-mini-table thead th:last-child { border-start-end-radius: 10px }
+.bench-v3-mini-table tbody :is(th, td) { border-top: 1px solid var(--bench-line) }
+.bench-v3-mini-table tbody tr:hover { background: var(--wash) }
+.bench-v3-scoring-grid > :last-child tr > :first-child { width: 46% }
+.bench-v3-scoring-grid > :last-child :is(th, td) { text-align: left }
+.bench-v3-case-group h3 { display: flex; align-items: baseline; gap: 8px; margin: 24px 0 8px; font-size: 15px }
+.bench-v3-case-group h3 small { padding: 2px 9px; border-radius: 99px; background: var(--tuyan-workspace-side); color: var(--quiet); font-weight: 500 }
+.bench-v3-case-group > ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--bench-line) }
+.bench-v3-case-group > ul > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--bench-line); font-size: 13px;
+}
+.bench-v3-case-group summary { padding-top: 2px; overflow-wrap: anywhere }
+.bench-v3-case-group summary small { display: inline-block; margin-left: 8px; color: var(--quiet); font-size: 12px; font-weight: 400 }
+.bench-v3-case-group a { padding-top: 2px; color: var(--tuyan-sage); font-weight: 550; text-decoration: none }
+@container board (max-width: 720px) {
+  .bench-v3-method .bench-v3-reviewers + .bench-v3-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .bench-v3-board-switch { padding-bottom: 10px }
+  .bench-v3-reviewers { grid-template-columns: 1fr; gap: 4px }
+  .bench-v3-reviewers li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding: 10px 12px }
+  .bench-v3-reviewers strong { font-size: 14px }
+}
+@container board (max-width: 520px) {
+  .bench-v3-method .bench-v3-board-switch + .bench-v3-kpis { grid-template-columns: minmax(0, 1fr); gap: 4px }
+  .bench-v3-board-switch + .bench-v3-kpis > div { display: flex; align-items: center; justify-content: space-between }
+  .bench-v3-mini-table :is(th, td) { padding-inline: 7px }
+  .bench-v3-case-group > ul > li { grid-template-columns: minmax(0, 1fr) }
+  .bench-v3-case-group a { justify-self: end }
+  .bench-v3-case-group summary small { display: block; margin: 2px 0 0 15px }
+}

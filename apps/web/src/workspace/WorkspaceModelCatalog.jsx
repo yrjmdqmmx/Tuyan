@@ -17,6 +17,20 @@ import WorkspaceRoleFilter from './WorkspaceRoleFilter.jsx';
 import '../components/modelUnavailable.css';
 
 const PAGE_SIZE = 24;
+const PREFILL_KEYS = ['model', 'provider'];
+// A leaderboard "try in workbench" link (`?view=models&model=&provider=`) only
+// focuses the catalog entry; adding a model or generating stays a user action.
+export function readModelPrefill(location = globalThis.window?.location) {
+  const params = new URLSearchParams(location?.search || '');
+  const model = params.get('model')?.trim();
+  return model ? { model, provider: params.get('provider')?.trim() || '' } : null;
+}
+function clearModelPrefill() {
+  const url = new URL(window.location.href);
+  if (!PREFILL_KEYS.some(key => url.searchParams.has(key))) return;
+  for (const key of PREFILL_KEYS) url.searchParams.delete(key);
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+}
 const channelName = (id, registry) => MODEL_CHANNEL_LABELS[id] || registry?.providers?.[id]?.label || (id === 'custom' ? '自定义 API' : id);
 export function catalogRows(registry, { provider = '', developer = '', role = '', query = '' } = {}) {
   const needle = query.trim().toLocaleLowerCase();
@@ -90,6 +104,18 @@ export default function WorkspaceModelCatalog({ models, onConnection, mode = 'ca
   useEffect(() => {
     if (!saved) { setProvider(providerId); setDeveloper(developerId); }
   }, [saved, providerId, developerId]);
+  const [prefill, setPrefill] = useState(() => saved ? null : readModelPrefill());
+  useEffect(() => {
+    if (!prefill) return;
+    const match = catalog.find(row => row.model.id === prefill.model && (!prefill.provider || row.provider === prefill.provider)) || catalog.find(row => row.model.id === prefill.model);
+    // Wait for the live catalog unless the entry is already listed.
+    if (!match && registryStatus === 'loading') return;
+    if (match) {
+      setProvider(match.provider); setDeveloper(modelDeveloper(match.provider, match.model).id);
+      if (role && !match.model.roles?.includes(role)) setRole('');
+    }
+    setQuery(prefill.model); setPrefill(null); clearModelPrefill();
+  }, [prefill, catalog, registryStatus, role, setRole]);
   const rows = useMemo(() => channelRows.filter(row => !row.notice && matchesRow(row, { developer: developerId, role, query }, registry)), [channelRows, registry, developerId, role, query]);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [providerId, developerId, role, query]);
   function chooseProvider(id) {

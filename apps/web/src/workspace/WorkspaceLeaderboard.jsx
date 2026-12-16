@@ -33,7 +33,8 @@ function LeaderboardContent({account, isAdmin, onAdmin, onReturn, navigation, en
       return;
     }
     const next = resolveWorkspaceLocation(url);
-    if (!['leaderboard', 'prompt-review'].includes(next.page)) return;
+    // "Try in workbench" links open the model catalog in place; nothing is generated.
+    if (!['leaderboard', 'prompt-review', ...(navigation ? ['models'] : [])].includes(next.page)) return;
     // Hash links in the same document keep native scrolling and history.
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
     event.preventDefault();

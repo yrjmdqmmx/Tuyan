@@ -1,0 +1,299 @@
+/* Size the board against its own column. Workspace navigation can consume
+   anywhere from 0 to 258px at the same viewport width. */
+.bench-shell.bench-v3 {
+  container: board / inline-size;
+  --quiet: var(--tuyan-ink-muted);
+  --wash: var(--tuyan-sage-wash);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.bench-v3 :is(button, a, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--tuyan-sage);
+  outline-offset: 2px;
+}
+.bench-v3-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.bench-v3 .bench-nav { flex-wrap: wrap; gap: 10px 16px; padding-block: 10px }
+.bench-v3 .bench-nav + header { margin-top: 26px }
+.bench-v3-hero { padding-bottom: 8px }
+.bench-v3-title, .bench-v3-detail-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.bench-v3 :is(.bench-v3-title, .bench-v3-detail-title) h1 {
+  margin: 0; font-size: clamp(20px, 3cqi, 28px); line-height: 1.28; font-weight: 680;
+  letter-spacing: -.025em; overflow-wrap: anywhere;
+}
+.bench-v3-meta {
+  display: flex; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--quiet); gap: 4px 14px;
+}
+.bench-v3-meta { margin-top: 5px }
+.bench-v3-meta > span { display: inline-flex; align-items: center; min-height: 28px; gap: 3px }
+.bench-v3-meta > span + span::before { content: ""; width: 1px; height: 12px; margin-right: 11px; background: var(--bench-line) }
+.bench-v3-meta .accent { color: var(--tuyan-sage); font-weight: 650 }
+.bench-v3-history-bar { display: flex; justify-content: flex-end; margin-top: 14px }
+
+/* Keep both button and hover selectors above the workspace resets. */
+.bench-v3-segment {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px;
+  background: var(--tuyan-workspace-side); align-items: stretch;
+}
+.bench-v3-segment > button[type] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 30px; border: 0; padding: 5px 12px; border-radius: 6px;
+  font: inherit; font-size: 13px; line-height: 1.35; font-weight: 500;
+  color: var(--quiet); background: transparent; cursor: pointer;
+}
+.bench-v3-segment > button:hover { color: var(--tuyan-sage); background: var(--tuyan-workspace-hover) }
+.bench-v3-segment > button[aria-pressed=true] {
+  background: var(--bench-paper); color: var(--tuyan-sage-active); font-weight: 650;
+  box-shadow: var(--tuyan-shadow-xs), 0 0 0 1px var(--bench-line);
+}
+.bench-v3-title .bench-v3-segment { background: transparent; padding: 0 }
+.bench-v3-title .bench-v3-segment button { font-size: 12px; padding-inline: 10px }
+.bench-v3-title button[aria-pressed=true] { background: var(--tuyan-sage-soft); box-shadow: none }
+
+.bench-v3-tabs, .bench-v3-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 18px;
+}
+.bench-v3-tabs { justify-content: space-between; border-bottom: 1px solid var(--bench-line) }
+.bench-v3-tab-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.bench-v3-tracks, .bench-v3-orgs { background: transparent; padding: 0 }
+.bench-v3-tracks { border-radius: 0; gap: clamp(14px, 3cqi, 32px); max-width: 100% }
+.bench-v3 .bench-v3-tracks button {
+  min-height: 48px; border-radius: 0; font-size: 15px; padding: 7px 0; margin-bottom: -1px;
+  border-bottom: 2px solid transparent; background: transparent; box-shadow: none; text-wrap: balance;
+}
+.bench-v3 .bench-v3-tracks button[aria-pressed=true] { color: var(--tuyan-sage-active); border-color: var(--tuyan-sage) }
+.bench-v3-lanes > button[type], .bench-v3-views > button[type] { font-size: 12px; padding-inline: 11px }
+.bench-v3-orgs { flex: 1 0 100%; flex-wrap: wrap; gap: 6px }
+.bench-v3-orgs > button[type] { border-radius: 99px; font-size: 12px; padding: 5px 12px; border: 1px solid var(--bench-line) }
+.bench-v3-orgs > button[aria-pressed=true] { background: var(--wash); border-color: var(--tuyan-sage); box-shadow: none }
+.bench-v3-search { position: relative; display: flex; align-items: center; min-width: 0; flex: 1 }
+.bench-v3-search svg { position: absolute; left: 11px; color: var(--quiet) }
+.bench-v3 .bench-v3-search input {
+  width: 100%; min-width: 0; padding: 0 9px 0 35px; font: inherit; font-size: 13px; height: 36px; border-radius: 9px;
+  color: var(--bench-ink); background: var(--bench-paper); border: 1px solid var(--bench-line);
+}
+.bench-v3 .bench-v3-switch {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0;
+  border: 0; background: none; font: inherit; font-size: 13px; color: var(--quiet); cursor: pointer;
+}
+.bench-v3 .bench-v3-switch:hover { color: var(--tuyan-sage); background: transparent }
+.bench-v3-switch i { position: relative; width: 29px; height: 17px; border-radius: 99px; background: var(--tuyan-muted-2) }
+.bench-v3-switch i::after { content: ""; position: absolute; inset: 2px auto auto 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--tuyan-surface) }
+.bench-v3-switch[aria-checked=true] i { background: var(--tuyan-sage) }
+.bench-v3-switch[aria-checked=true] i::after { transform: translateX(12px) }
+.bench-v3-refreshing { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--quiet); font-size: 12px }
+
+
+/* Each snapshot is a real table so long names can wrap at any width. */
+.bench-v3-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start }
+.bench-v3-snapshot {
+  border-radius: 14px; border: 1px solid var(--bench-line); background: var(--tuyan-surface);
+  padding: 0 clamp(12px, 2cqi, 22px) 6px; box-shadow: var(--tuyan-shadow-xs);
+}
+.bench-v3-snapshot header, .bench-v3-snapshot h2, .bench-v3-snapshot header button {
+  display: flex; align-items: center; gap: 8px;
+}
+.bench-v3-snapshot header { min-height: 58px; justify-content: space-between; border-bottom: 1px solid var(--bench-line) }
+.bench-v3-snapshot h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em }
+.bench-v3-snapshot h2 svg { color: var(--tuyan-sage); flex: none }
+.bench-v3-snapshot h2 small, .bench-v3-overall header small { padding: 2px 8px; font-size: 12px; font-weight: 550; background: var(--tuyan-paper); color: var(--quiet); border-radius: 20px }
+.bench-v3-snapshot header button {
+  gap: 4px; white-space: nowrap; min-height: 36px; padding: 0; border: 0; background: none;
+  color: var(--tuyan-sage); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer;
+}
+.bench-v3-snapshot header button:hover { color: var(--tuyan-sage-active); text-decoration: underline; background: none }
+.bench-v3-snapshot p { text-align: center; font-size: 13px; color: var(--quiet) }
+.bench-v3-snapshot table { width: 100%; border-spacing: 0; table-layout: fixed }
+.bench-v3-snapshot :is(td, th) { height: 47px; padding: 8px 0; text-align: left }
+.bench-v3-snapshot tr + tr > * { border-top: 1px solid var(--bench-line) }
+.bench-v3-snapshot td:first-child { width: 36px }
+.bench-v3-snapshot td:last-child { text-align: right; width: 60px }
+.bench-v3-snapshot .bench-v3-identity strong { font-size: 13px; font-weight: 550 }
+.bench-v3-snapshot .bench-v3-score { font-size: 15px; min-width: 44px }
+.bench-v3-rank {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 7px;
+  font-weight: 600; font-size: 12px; color: var(--quiet);
+}
+.bench-v3-rank.place-1 { background: #faecc7; color: #85580b }
+.bench-v3-rank.place-2 { background: #eef0f2; color: #505b67 }
+.bench-v3-rank.place-3 { background: #f7e6db; color: #8f4d2b }
+.bench-v3-logo {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px;
+  vertical-align: middle; margin-right: 7px;
+}
+.bench-v3-logo img { width: 100%; height: 100%; object-fit: contain }
+.bench-v3-snapshot .bench-v3-logo { width: 18px; height: 18px }
+.bench-v3-detail-title .bench-v3-logo { width: 22px; height: 22px; vertical-align: -.06em }
+.bench-v3-dot { height: 8px; width: 8px; border-radius: 50%; background: var(--tuyan-sage) }
+.bench-v3-score { display: inline-block; font-size: 17px; line-height: 1.25; min-width: 80px; white-space: nowrap }
+.bench-v3-score b { font-weight: 660 }
+.bench-v3-score small { font-size: 12px; font-weight: 400; color: var(--quiet) }
+.bench-v3-score::after {
+  content: ""; display: block; height: 3px; border-radius: 2px; margin-top: 5px;
+  background: linear-gradient(to right, var(--tuyan-sage) calc(var(--score) * 10%), var(--tuyan-sage-soft) 0);
+}
+
+/* One semantic table at all widths. Only the model name and translated
+   headers wrap on desktop; no scrolling or independently sticky cells. */
+.bench-v3-overall { margin-top: 32px }
+.bench-v3-overall > header, .bench-v3-overall > header > div { display: flex; align-items: center }
+.bench-v3-overall > header { justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px }
+.bench-v3-overall[aria-busy=true] { min-height: 100dvh }
+.bench-v3-overall header h2 { font-size: 20px; margin: 0 9px 0 0; font-weight: 650 }
+.bench-v3-overall header small { background: var(--wash); color: var(--tuyan-sage-active) }
+.bench-v3-table .bench-v3-track { width: 104px; text-align: left }
+.bench-v3:lang(en) .bench-v3-track { width: 116px }
+.bench-v3-table .bench-v3-track button {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 5px 9px; border: 0; border-radius: 99px;
+  color: var(--tuyan-sage-active); background: var(--wash); cursor: pointer; font: inherit; font-size: 12px; font-weight: 550;
+}
+.bench-v3-table .bench-v3-track button:hover { background: var(--tuyan-sage-soft); text-decoration: underline }
+.bench-v3-ranking { background: var(--bench-paper); border-radius: 10px }
+.bench-v3-table { width: 100%; table-layout: fixed; border-spacing: 0; font-size: 13px }
+.bench-v3-table :is(th, td) {
+  text-align: right; padding: 9px clamp(5px, .92cqi, 14px);
+  border-bottom: 1px solid var(--bench-line); vertical-align: middle;
+}
+.bench-v3-table thead th {
+  background: var(--tuyan-workspace-side); color: var(--quiet); font-size: 12px;
+  font-weight: 550; padding-block: 0; line-height: 1.35;
+}
+.bench-v3-table thead th:first-child { border-radius: 8px 0 0 8px }
+.bench-v3-table thead th:last-child { border-radius: 0 8px 8px 0 }
+.bench-v3-table .bench-v3-pick { width: 32px; padding-right: 0; text-align: center }
+.bench-v3-pick input, .bench-v3-case-model input { width: 16px; height: 16px; vertical-align: middle; cursor: pointer; margin: 0; accent-color: var(--tuyan-sage) }
+.bench-v3-pick input:disabled, .bench-v3-case-model input:disabled { cursor: not-allowed }
+.bench-v3-table .bench-v3-place { text-align: center; width: 50px }
+:where(.bench-v3:lang(en)) .bench-v3-table .bench-v3-place { width: 76px }
+.bench-v3-table .bench-v3-model { width: auto; text-align: left }
+.bench-v3-table tr > :nth-child(4) { width: 15% }
+.bench-v3-table tr > :nth-child(n+5) { width: 12% }
+.bench-v3-table tr > :nth-child(6) { width: 14% }
+:where(.bench-v3:lang(en)) .bench-v3-table tr > :nth-child(6) { width: 130px }
+.bench-v3-table tr > :nth-child(7) { width: 10% }
+.bench-v3-table tr > :last-child { width: 64px }
+.bench-v3-table th button {
+  min-height: 40px; padding: 0; cursor: pointer; border: 0; font: inherit; color: inherit;
+  background: transparent; display: inline-flex; align-items: center; gap: 4px;
+}
+.bench-v3-table th[aria-sort=none] span { opacity: .6 }
+.bench-v3-table th:is([aria-sort=ascending], [aria-sort=descending]) button, .bench-v3-table th button:hover {
+  color: var(--tuyan-sage-active); font-weight: 650; background: transparent;
+}
+.bench-v3-table tbody td { white-space: nowrap }
+.bench-v3-table tbody tr.is-retired { color: var(--quiet) }
+.bench-v3-table tbody tr:hover { background: var(--tuyan-paper-soft) }
+.bench-v3-table tbody tr:has(:checked) { background: var(--wash) }
+.bench-v3-table tbody tr:has(:checked) td:first-child { box-shadow: inset 3px 0 var(--tuyan-sage) }
+.bench-v3-th { display: inline-flex; align-items: center }
+.bench-v3-identity { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere }
+.bench-v3-identity > a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; row-gap: 3px; color: inherit; text-decoration: none; min-width: 0 }
+.bench-v3-identity strong { font-size: 14px; font-weight: 620; line-height: 1.35 }
+.bench-v3-identity small { grid-column: 2; font-size: 12px; font-weight: 400; color: var(--quiet) }
+.bench-v3-identity a:hover strong, .bench-v3 .bench-v3-try:hover { color: var(--tuyan-sage); text-decoration: underline; text-underline-offset: 3px }
+.bench-v3-badge { background: var(--tuyan-workspace-side); flex: none; padding: 3px 7px; border-radius: 6px; font-size: 12px; font-weight: 550 }
+.bench-v3-badge.is-retired, .bench-v3-table .is-low { background: var(--tuyan-warning-soft); color: var(--tuyan-warning-ink) }
+.bench-v3-badge.is-usable, .bench-v3-table .is-high { background: var(--tuyan-success-soft); color: var(--tuyan-success-ink) }
+.bench-v3-table :is(.is-low, .is-high) { padding: 3px 6px; border-radius: 6px; font-weight: 600 }
+.bench-v3 .bench-v3-try { min-height: 32px; display: inline-flex; align-items: center; gap: 2px; font-weight: 550; color: var(--tuyan-sage); text-decoration: none }
+
+.bench-v3 .bench-v3-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 15px; border: 0; border-radius: 8px;
+  background: var(--tuyan-sage); color: var(--tuyan-surface); font: inherit;
+  font-weight: 600; font-size: 13px; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.bench-v3 .bench-v3-primary:hover { background: var(--tuyan-sage-hover) }
+.bench-v3 .bench-v3-primary:disabled { background: var(--tuyan-workspace-hover); color: var(--quiet); cursor: not-allowed }
+.bench-v3-tray {
+  position: sticky; z-index: 5; bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%;
+  margin: 16px auto 0; padding: 9px 10px 9px 16px; border: 1px solid var(--bench-line);
+  border-radius: 99px; background: var(--tuyan-surface); box-shadow: var(--tuyan-shadow-lg);
+}
+.bench-v3-tray-count { display: flex; align-items: center; white-space: nowrap; font-weight: 600; font-size: 13px }
+.bench-v3-tray .bench-v3-link-button { white-space: nowrap; border: 0; background: none; color: var(--quiet); font: inherit; font-size: 13px; cursor: pointer }
+.bench-v3-tray button:not(:disabled, .bench-v3-primary):hover { color: var(--tuyan-sage); background: var(--wash) }
+
+.bench-v3 .bench-v3-tray .bench-v3-primary { border-radius: 99px }
+@container board (max-width: 760px) {
+  .bench-v3-tabs { gap: 12px; border-bottom: none; margin-bottom: 14px }
+  .bench-v3-tab-tools { width: 100%; justify-content: space-between }
+  .bench-v3-tab-tools .bench-v3-views { margin-inline-start: auto }
+  .bench-v3-tracks { gap: 8px; width: 100%; justify-content: space-between; border-bottom: 1px solid var(--bench-line) }
+  .bench-v3 .bench-v3-tracks button { font-size: 14px; min-height: 42px }
+  .bench-v3-controls { gap: 10px; justify-content: space-between; margin-bottom: 12px }
+  .bench-v3-orgs > button[type] { padding-inline: 8px }
+  .bench-v3-table, .bench-v3-table :is(thead, tbody) { display: block }
+  .bench-v3-table thead tr {
+    display: flex; justify-content: space-around; align-items: center; background: var(--tuyan-workspace-side);
+    border-radius: 9px; padding-inline: 4px;
+  }
+  .bench-v3 .bench-v3-table tr > :is(th, td):nth-child(n) { width: auto; padding: 0; border: 0; background: transparent }
+  .bench-v3-table thead th:not([aria-sort]) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .bench-v3-table tbody tr {
+    display: grid; grid-template-columns: 25px 34px minmax(0, 1fr) repeat(2, 33.33%);
+    align-items: center; row-gap: 10px; padding: 14px; margin-top: 10px;
+    border: 1px solid var(--bench-line); border-radius: 12px; background: var(--tuyan-surface);
+  }
+  .bench-v3-table tbody tr:has(:checked) { border-color: var(--tuyan-sage) }
+  .bench-v3-table tbody tr:has(:checked) td:first-child { box-shadow: none }
+  .bench-v3-table tbody .bench-v3-pick { grid-area: 1 / 1; text-align: left }
+  .bench-v3-table tbody .bench-v3-place { grid-area: 1 / 2; text-align: left }
+  .bench-v3-table tbody .bench-v3-model { grid-area: 1 / 3 / 2 / -2 }
+  .bench-v3-table tbody td:nth-child(4) { grid-area: 1 / -2 }
+  .bench-v3-table tbody td:nth-child(5) { grid-column: 1 / 4; text-align: left }
+  .bench-v3-table tbody td:nth-child(6) { text-align: center }
+  .bench-v3-table tbody tr > td[data-label]:nth-child(n) { padding-top: 9px; border-top: 1px solid var(--bench-line) }
+  .bench-v3-table td[data-label]::before {
+    display: block; content: attr(data-label) / ""; font-size: 12px; font-weight: 400;
+    margin-bottom: 4px; color: var(--quiet); white-space: normal;
+  }
+  .bench-v3-table td:last-child { grid-area: 1 / -2; justify-self: end; align-self: end }
+  .bench-v3-table td:last-child:has(a) { margin-top: 36px }
+  .bench-v3-table td:nth-child(4):has(~ td a) { align-self: start }
+  .bench-v3-table .bench-v3-try { min-height: 24px }
+  .bench-v3-overall .bench-v3-table tbody tr { grid-template-columns: 32px minmax(0, 1fr) repeat(2, 33.33%) }
+  .bench-v3-overall tbody .bench-v3-place { grid-column: 1 }
+  .bench-v3-overall tbody .bench-v3-model { grid-column: 2 / -2 }
+  .bench-v3-overall tbody .bench-v3-track { grid-area: 2 / 2 / 3 / -2 }
+  .bench-v3-overall tbody td:nth-child(5) { grid-column: 1 / 3 }
+  .bench-v3-overall tbody td:last-child { grid-area: 2 / -2; align-self: center }
+  .bench-v3-overall tbody td:last-child:has(a) { margin-top: 0 }
+}
+@container board (width < 680px) {
+  .bench-v3-overview { grid-template-columns: minmax(0, 1fr); gap: 14px }
+}
+@container board (max-width: 530px) {
+  .bench-v3-title { gap: 4px }
+  .bench-v3 .bench-v3-title h1 { font-size: 18px }
+  .bench-v3-meta { margin-top: 2px }
+  .bench-v3-hero { padding-bottom: 3px }
+  .bench-v3-controls .bench-v3-search { flex-basis: calc(100% - 120px) }
+  .bench-v3-overall .bench-v3-search { flex-basis: 0 }
+  .bench-v3 .bench-v3-search input { font-size: 16px }
+  .bench-v3 .bench-v3-search input::placeholder { font-size: 13px }
+  .bench-v3 .bench-v3-switch { font-size: 12px; gap: 5px }
+  .bench-v3-segment:not(.bench-v3-tracks) > button[type] { padding-inline: 8px; font-size: 12px }
+  .bench-v3 .bench-v3-tracks button { font-size: clamp(12px, 3.6cqi, 14px) }
+  .bench-v3:lang(en) .bench-v3-tracks button { font-size: 12px }
+  .bench-v3-table tbody tr { padding: 12px; grid-template-columns: 24px 31px minmax(0, 1fr) repeat(2, 33.33%) }
+  .bench-v3-table .bench-v3-identity { flex-wrap: wrap; gap: 4px 6px }
+  .bench-v3-table .bench-v3-identity a { flex: 1 0 75% }
+  .bench-v3-table .bench-v3-identity strong { font-size: 13px }
+  .bench-v3-table .bench-v3-score { min-width: 0; font-size: 16px }
+  .bench-v3-tray { gap: 4px; padding: 6px 7px 6px 12px; flex-wrap: wrap }
+  .bench-v3 .bench-v3-tray .bench-v3-primary { padding-inline: 10px }
+}
+@container board (max-width: 360px) {
+  .bench-v3-tracks { gap: 4px }
+  .bench-v3-table th button { gap: 1px; font-size: 11px }
+  .bench-v3 .bench-v3-lanes button, .bench-v3 .bench-v3-views button { padding-inline: 6px }
+  .bench-v3:lang(en) .bench-v3-lanes button, .bench-v3:lang(en) .bench-v3-views button { padding-inline: 4px }
+}

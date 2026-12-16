@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpDown, BarChart3, ExternalLink, Loader2, Search } from 'lucide-react'
-import { benchmarkLeaderboardRequest } from '@paperbanana/api'
 
 import { appPath } from '../appPaths.js'
 import { LEADERBOARD_AXES, SCIENTIFIC_LEADERBOARD_AXES, leaderboardDetailHref, resolveLeaderboardRoute } from '../leaderboardRoutes.js'
@@ -14,10 +13,12 @@ import {
 } from './BenchmarkEvidencePages.jsx'
 import { normalizeLeaderboardRelease } from './benchmarkRelease.js'
 import useCompactLayout from '../hooks/useCompactLayout.js'
-import BenchmarkPareto from './BenchmarkPareto.jsx'
+import BenchmarkPareto, { isArchived } from './BenchmarkPareto.jsx'
 import BenchmarkRankingFilters from './BenchmarkRankingFilters.jsx'
 import { benchmarkRecordKey, benchmarkDeveloperName, matchesBenchmarkModel } from './benchmarkDevelopers.js'
 import { useBenchmarkLocale } from './BenchmarkLocale.jsx'
+import BenchmarkV3Board, { V3Segment } from './BenchmarkV3Board.jsx'
+import { benchmarkHref, benchmarkPublicRequest, isV3Release, normalizeV3Release, useV3Query, v3RequestFields } from './benchmarkV3.js'
 import './benchmark.css'
 
 export { BenchmarkEvidenceImage, BenchmarkPromptSubmissionForm }
@@ -83,14 +84,14 @@ function MetricValue({ model, metricId }) {
   return <span>#{rank} · {formatScore(value)}</span>
 }
 
-function LeaderboardNav() {
+function LeaderboardNav({ methodologyHref = METHODOLOGY_HREF }) {
   const { t, locale } = useBenchmarkLocale()
   return (
     <nav className="bench-nav" aria-label={t("排行榜导航")}>
       <a className="bench-brand" href={WORKSPACE_HREF}><img src={LOGO_HREF} alt="" />{t("图研Tuyan")}</a>
       <a href={WORKSPACE_HREF}>{t("工作台")}</a>
       <span aria-current="page">{t("排行榜")}</span>
-      <a href={METHODOLOGY_HREF}>{t("方法说明")}</a>
+      <a href={methodologyHref}>{t("方法说明")}</a>
       <a href={SUBMIT_HREF}>{t("提交评估题")}</a>
       <a href="https://github.com/yrjmdqmmx/Tuyan" target="_blank" rel="noreferrer">GitHub <ExternalLink size={12} /></a>
     </nav>
@@ -216,7 +217,7 @@ function LeaderboardMatrix({ axes, models, sortMetric, setSortMetric }) {
           <tbody>
             {visibleModels.map((model) => (
               <tr key={benchmarkRecordKey(model)}>
-                <th className="bench-model-column" scope="row"><a href={leaderboardDetailHref(`/leaderboard/models/${encodeURIComponent(model.profileId)}`)}><strong>{modelName(model)}</strong><small>{modelIdentity(model)}</small></a><span className="bench-developer" title={t('模型研发厂商')}>{benchmarkDeveloperName(model, locale)}</span></th>
+                <th className="bench-model-column" scope="row"><a href={leaderboardDetailHref(`/leaderboard/models/${encodeURIComponent(model.profileId)}`)}><strong>{modelName(model)}</strong><small>{modelIdentity(model)}</small></a><span className="bench-developer" title={t('模型研发厂商')}>{benchmarkDeveloperName(model, locale)}</span>{isArchived(model) ? <span className="bench-v3-badge is-retired">{t('已归档')}</span> : null}</th>
                 <td className={rankClass(metricRank(model, 'overall'))}><MetricValue model={model} metricId="overall" /></td>
                 {axes.map((axis) => <td className={rankClass(metricRank(model, axis.id))} key={axis.id}><MetricValue model={model} metricId={axis.id} /></td>)}
               </tr>
@@ -268,7 +269,7 @@ function InvalidDimension({ showNavigation = true }) {
       <section className="bench-not-found">
         <BarChart3 size={30} aria-hidden="true" />
         <h1>{t("没有这个排行榜维度")}</h1>
-        <p>{t("链接可能已失效，返回综合总榜继续浏览七个正式维度。")}</p>
+        <p>{t("链接可能已失效，返回综合总榜继续浏览。")}</p>
         <a href={LEADERBOARD_HREF}><ArrowLeft size={15} />{t("返回综合总榜")}</a>
       </section>
     </main>
@@ -298,38 +299,71 @@ export default function BenchmarkPage({ apiBase, backendMode = 'gateway', enable
   return <BenchmarkReleasePage apiBase={apiBase} backendMode={backendMode} enabled={enabled} pathname={pathname} showNavigation={showNavigation} embedded={embedded} />
 }
 
+/** v3 / v2.5 history switch, offered only when a v3 release exists or v2.5 was chosen. */
+const SUITE_VERSIONS = [{ id: '', label: 'v3' }, { id: 'v2', label: 'v2.5 历史' }]
+export function BenchmarkVersionSwitch({ suite, onSuite }) {
+  return <V3Segment label="榜单版本" options={SUITE_VERSIONS} value={suite === 'v2' ? 'v2' : ''} onChange={onSuite} />
+}
+
 function BenchmarkReleasePage({ apiBase, backendMode, enabled, pathname, showNavigation, embedded }) {
   const { t, locale } = useBenchmarkLocale()
   const route = resolveLeaderboardRoute(pathname)
-  const [release, setRelease] = useState(null)
+  const [query, setQuery] = useV3Query(pathname)
+  // Dimension pages exist only in v2.5, so their links keep reading that release.
+  const effective = route.dimension ? { ...query, suite: 'v2' } : query
+  const requestKey = JSON.stringify(v3RequestFields(effective))
+  // Share in-flight requests and validated results across the overview and
+  // category tabs. The cache lives only for this mounted gateway session.
+  const loadBoard = useMemo(() => {
+    const pending = new Map()
+    return (key) => {
+      if (!pending.has(key)) {
+        const request = benchmarkPublicRequest(apiBase, backendMode, { action: 'benchmarkLeaderboard', ...JSON.parse(key) })
+          .then(async ({ release }) => {
+            const v3 = isV3Release(release)
+            const normalized = release && (v3 ? normalizeV3Release(release) : normalizeLeaderboardRelease(release))
+            if (release && !normalized) throw new Error('排行榜数据格式不受支持')
+            if (!v3) {
+              pending.delete(key)
+              if (normalized) await import('./benchmarkPareto.css')
+            }
+            return { release: normalized, v3, key }
+          })
+          .catch((reason) => { pending.delete(key); throw reason })
+        pending.set(key, request)
+      }
+      return pending.get(key)
+    }
+  }, [apiBase, backendMode])
+  const [state, setState] = useState({ release: null, v3: false, key: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(enabled)
-
   useEffect(() => {
     if (!enabled || route.invalidSlug) return undefined
     let cancelled = false
     setLoading(true)
     setError('')
-    benchmarkLeaderboardRequest(apiBase, { backendMode })
-      .then((data) => {
-        if (cancelled) return
-        const normalized = data.release ? normalizeLeaderboardRelease(data.release) : null
-        if (data.release && !normalized) setError('排行榜数据格式不受支持')
-        setRelease(normalized)
-      })
-      .catch((reason) => { if (!cancelled) setError(reason?.message || String(reason)) })
+    loadBoard(requestKey)
+      .then((result) => { if (!cancelled) setState(result) })
+      .catch(() => { if (!cancelled) setError('请稍后重试。') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [apiBase, backendMode, enabled, route.invalidSlug])
+  }, [loadBoard, enabled, route.invalidSlug, requestKey])
 
   if (!enabled) return <BenchmarkUnavailable />
+  const { release } = state
+  const nav = showNavigation ? <LeaderboardNav methodologyHref={benchmarkHref('/leaderboard/methodology', effective)} /> : null
+  const versionSwitch = state.v3 || query.suite === 'v2' ? <BenchmarkVersionSwitch suite={query.suite} onSuite={(suite) => setQuery({ suite })} /> : null
+  if (state.v3 && release) {
+    return <BenchmarkV3Board loadBoard={loadBoard} release={state.key === requestKey ? release : null} query={query} onQuery={setQuery} refreshing={loading} nav={nav} versionSwitch={versionSwitch} error={error} />
+  }
   if (loading) return <div className="bench-state"><Loader2 className="spin" />{t("正在读取排行榜…")}</div>
   if (error) return <div className="bench-state bench-state-error">{t("排行榜暂不可用：")}{t(error)}</div>
-  if (!release) return <div className="bench-state">{t("排行榜尚无已发布数据。")}</div>
-  return <BenchmarkObservatory release={release} pathname={pathname} showNavigation={showNavigation} embedded={embedded} />
+  if (!release) return <div className="bench-state">{t("排行榜尚无已发布数据。")}{versionSwitch}</div>
+  return <BenchmarkObservatory release={release} pathname={pathname} showNavigation={showNavigation} embedded={embedded} versionSwitch={route.dimension ? null : versionSwitch} />
 }
 
-export function BenchmarkObservatory({ release, pathname = '/leaderboard', showNavigation = true, embedded = false }) {
+export function BenchmarkObservatory({ release, pathname = '/leaderboard', showNavigation = true, embedded = false, versionSwitch = null }) {
   const { t, locale } = useBenchmarkLocale()
   const [filters, setFilters] = useState(() => {
     try { const value = JSON.parse(window.sessionStorage.getItem('tuyan.benchmark.filters.v1') || '{}'); return { query: typeof value.query === 'string' ? value.query : '', vendor: typeof value.vendor === 'string' ? value.vendor : '', sortMetric: typeof value.sortMetric === 'string' ? value.sortMetric : 'overall' } } catch { return { query: '', vendor: '', sortMetric: 'overall' } }
@@ -363,7 +397,8 @@ export function BenchmarkObservatory({ release, pathname = '/leaderboard', showN
   const viewSwitch = scientific ? <div className="bench-view-switch" role="group" aria-label={t("排行榜视图")}><button aria-pressed={view === 'ranking'} onClick={() => changeView('ranking')}><BarChart3 size={16} />{t("排名")}</button><button aria-pressed={view === 'pareto'} onClick={() => changeView('pareto')}><span aria-hidden="true">↗</span>{t("帕累托")}</button></div> : null
   return (
     <main className={`bench-shell${scientific && view === 'pareto' ? ' bench-pareto-shell' : ''}`}>
-      {showNavigation ? <LeaderboardNav /> : null}
+      {showNavigation ? <LeaderboardNav methodologyHref={versionSwitch ? benchmarkHref('/leaderboard/methodology', { suite: 'v2' }) : METHODOLOGY_HREF} /> : null}
+      {versionSwitch ? <div className="bench-v3-history-bar">{versionSwitch}</div> : null}
       <LeaderboardHero release={release} compact={scientific && view === 'pareto'} embedded={embedded} />
 
       <div hidden={scientific && view === 'pareto'}>

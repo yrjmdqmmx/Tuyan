@@ -1,11 +1,13 @@
 import { useBenchmarkLocale } from './BenchmarkLocale.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Copy, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
-import { benchmarkMethodologyRequest } from '@paperbanana/api'
 
 import { appPath } from '../appPaths.js'
-import { normalizeMethodologyResponse } from './benchmarkMethodology.js'
+import { benchmarkErrorMessage, benchmarkPublicRequest, useV3Query, v3RequestFields } from './benchmarkV3.js'
+import { BenchmarkVersionSwitch } from './BenchmarkPage.jsx'
 import './benchmark.css'
+
+const BenchmarkV3Methodology = lazy(() => import('./BenchmarkV3Methodology.jsx'))
 
 const WORKSPACE_HREF = appPath('/')
 const LEADERBOARD_HREF = appPath('/leaderboard')
@@ -284,11 +286,12 @@ function ReviewLimits({ methodology }) {
   )
 }
 
-function MethodologyDocument({ data, showNavigation = true }) {
+function MethodologyDocument({ data, showNavigation = true, versionSwitch = null }) {
   const { t } = useBenchmarkLocale()
   return (
     <main className="bench-shell bench-method-page">
       {showNavigation ? <MethodologyNav /> : null}
+      {versionSwitch}
       <MethodologyHero data={data} />
       <p className="bench-original-note">{t('原始评测材料（保持原文）')}</p><PageDirectory />
       <EvaluationProcess data={data} />
@@ -318,12 +321,13 @@ function ScientificMethodologyCase({ benchmarkCase, index }) {
   )
 }
 
-function ScientificMethodologyDocument({ data, showNavigation = true }) {
+function ScientificMethodologyDocument({ data, showNavigation = true, versionSwitch = null }) {
   const { t, locale } = useBenchmarkLocale()
   const { methodology, scoring, suite } = data
   return (
     <main className="bench-shell bench-method-page bench-scientific-method-page">
       {showNavigation ? <MethodologyNav /> : null}
+      {versionSwitch}
       <header className="bench-method-hero">
         <a className="bench-method-back" href={LEADERBOARD_HREF}><ArrowLeft size={15} />{t("返回综合总榜")}</a>
         <div className="bench-eyebrow">{t("SCIENTIFIC FIGURE BENCHMARK V2")}</div><h1>{t("评测方法与完整题集")}</h1>
@@ -354,20 +358,28 @@ export default function BenchmarkMethodologyPage({ apiBase, backendMode = 'gatew
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(enabled)
   const [retryNonce, setRetryNonce] = useState(0)
+  const [query, setQuery] = useV3Query('/leaderboard/methodology')
+  const requestKey = JSON.stringify(v3RequestFields(query))
 
   useEffect(() => {
     if (!enabled) return undefined
     let cancelled = false
     setLoading(true)
     setError('')
-    benchmarkMethodologyRequest(apiBase, { backendMode })
-      .then((response) => { if (!cancelled) setData(normalizeMethodologyResponse(response)) })
-      .catch((reason) => { if (!cancelled) setError(reason?.message || String(reason)) })
+    benchmarkPublicRequest(apiBase, backendMode, { action: 'benchmarkMethodology', ...JSON.parse(requestKey) })
+      .then(async (response) => {
+        if (cancelled) return
+        if (response?.schemaVersion === 3) return setData({ v3: response })
+        const { normalizeMethodologyResponse } = await import('./benchmarkMethodology.js')
+        if (!cancelled) setData(normalizeMethodologyResponse(response))
+      })
+      .catch((reason) => { if (!cancelled) setError(benchmarkErrorMessage(reason)) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [apiBase, backendMode, enabled, retryNonce])
+  }, [apiBase, backendMode, enabled, retryNonce, requestKey])
 
   if (!enabled) return <MethodologyState>{t("方法说明尚未开放。")}</MethodologyState>
+  if (data?.v3) return <Suspense fallback={<MethodologyState><Loader2 className="spin" />{t("正在读取方法说明…")}</MethodologyState>}><BenchmarkV3Methodology data={data.v3} query={query} onQuery={setQuery} refreshing={loading} error={error} nav={showNavigation ? <MethodologyNav /> : null} /></Suspense>
   if (loading) return <MethodologyState><Loader2 className="spin" />{t("正在读取方法说明…")}</MethodologyState>
   if (error) return (
     <MethodologyState error>
@@ -379,7 +391,9 @@ export default function BenchmarkMethodologyPage({ apiBase, backendMode = 'gatew
   if (!data?.methodology || !data?.scoring || !Array.isArray(data?.suite?.cases) || ![4, 9].includes(data.suite.cases.length)) {
     return <MethodologyState><strong>{t("当前 release 未公开可复现题集")}</strong><a href={LEADERBOARD_HREF}><ArrowLeft size={15} />{t("返回综合总榜")}</a></MethodologyState>
   }
+  // An explicit v2.5 view keeps the way back to the current release.
+  const versionSwitch = query.suite === 'v2' ? <div className="bench-v3-history-bar"><BenchmarkVersionSwitch suite="v2" onSuite={(suite) => setQuery({ suite })} /></div> : null
   return data.suite.id === 'pb-scientific-figure-v2'
-    ? <ScientificMethodologyDocument data={data} showNavigation={showNavigation} />
-    : <MethodologyDocument data={data} showNavigation={showNavigation} />
+    ? <ScientificMethodologyDocument data={data} showNavigation={showNavigation} versionSwitch={versionSwitch} />
+    : <MethodologyDocument data={data} showNavigation={showNavigation} versionSwitch={versionSwitch} />
 }
