@@ -13,6 +13,7 @@ import { loadConfig } from './config.js'
 import { loadBuildProvenance } from './build-provenance.js'
 import { createMongoBenchmarkRepository, verifyScientificV2EvidenceMetadata } from './benchmark-repository.js'
 import { createBenchmarkService } from './benchmark-service.js'
+import { createFileOnlyV3Service } from './scientific-v3-service.js'
 import { configureCoreServices } from './core-services.js'
 import { listenWithCleanup } from './listen.js'
 import { createLogger } from './logger.js'
@@ -91,7 +92,10 @@ async function main(): Promise<void> {
   let removeBenchmarkData = async (_userId: string) => {}
   configureDeletionCleanup(async userId => { await tokenDance.eraseUserData(userId); await providerWorkflow.remove(userId); await removeBenchmarkData(userId) })
   let adminBenchmarkDb: Db | undefined
-  let benchmarkService: ReturnType<typeof createBenchmarkService> | undefined
+  let benchmarkService: ReturnType<typeof createBenchmarkService> | undefined =
+    !config.benchmark && process.env.TUYAN_V3_RELEASE_FILE
+      ? createFileOnlyV3Service(process.env.TUYAN_V3_RELEASE_FILE)
+      : undefined
   let closeBenchmark = async () => {}
   let benchmarkReady = !config.benchmark
   let benchmarkProbe = async () => {}
@@ -140,9 +144,15 @@ async function main(): Promise<void> {
       removeBenchmarkData = async (userId) => {
         await benchmarkMongo.db.collection('paperbanana_benchmark_prompt_submissions').deleteMany({ userId })
       }
+      const signEvidence = (key: string) => benchmarkBucket.getDownloadUrl(key, 15 * 60)
       benchmarkService = createBenchmarkService({
         repository: benchmarkRepository,
-        signEvidence: (key) => benchmarkBucket.getDownloadUrl(key, 15 * 60),
+        signEvidence,
+        v3Oss: {
+          headFile: benchmarkBucket.headFile,
+          readFile: benchmarkBucket.readFile,
+          signEvidence,
+        },
         verifyEvidence: verifyBenchmarkEvidence,
       })
       benchmarkReady = true

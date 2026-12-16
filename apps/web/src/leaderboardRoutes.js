@@ -70,7 +70,8 @@ export function resolveLeaderboardRoute(pathname = '') {
   }
   if (slug.startsWith('cases/')) {
     const caseId = slug.slice('cases/'.length)
-    if (CASE_IDS.has(caseId)) return { isLeaderboard: true, methodology: false, dimension: null, invalidSlug: false, caseId }
+    // v3 public case IDs (g01, e05, p02 …); the backend rejects unknown or private ones.
+    if (CASE_IDS.has(caseId) || /^[gepksx]\d{2}$/u.test(caseId)) return { isLeaderboard: true, methodology: false, dimension: null, invalidSlug: false, caseId }
     return { isLeaderboard: true, methodology: false, dimension: null, invalidSlug: true }
   }
   const dimension = DIMENSION_BY_SLUG.get(slug) || null

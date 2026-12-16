@@ -1,5 +1,3 @@
-@import './benchmarkPareto.css';
-
 :root {
   --bench-bg:var(--tuyan-paper);
   --bench-paper:var(--tuyan-surface);
