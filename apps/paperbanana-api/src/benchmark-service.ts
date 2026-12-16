@@ -1,3 +1,4 @@
+import { createScientificV3Reader, scientificCatalogLifecycle, type ScientificV3Oss } from './scientific-v3-service.js'
 import { publicScientificCost, scientificCostSummary } from './scientific-v2-cost.js'
 import {
   BENCHMARK_AXES,
@@ -473,7 +474,7 @@ export async function publicBenchmarkRelease(release: AnyRecord, signEvidence: (
   }
   const rankingMethod = scientificLeaderboard ? scientificRankingMethod() : arenaLeaderboard ? arenaRankingMethod() : undefined
   const publicModels: AnyRecord[] = scientificLeaderboard
-    ? visibleModels.map((model: AnyRecord) => publicModel(model, true))
+    ? visibleModels.map((model: AnyRecord) => ({ ...publicModel(model, true), ...scientificCatalogLifecycle(model) }))
     : arenaLeaderboard
     ? models.filter(isEligibleForPublicLeaderboard).map((model: AnyRecord) => ({
       ...publicModel(model, true),
@@ -558,18 +559,27 @@ interface BenchmarkRepository {
 
 export function createBenchmarkService({
   repository,
+  v3ReleaseFile,
+  v3Oss,
   signEvidence,
   verifyEvidence = async () => {},
 }: {
   repository: BenchmarkRepository
+  v3ReleaseFile?: string
+  v3Oss?: ScientificV3Oss
   signEvidence: (key: string) => Promise<string>
   verifyEvidence?: (key: string, imageHash: string) => Promise<void>
 }) {
+  const scientificV3 = createScientificV3Reader(v3ReleaseFile, v3Oss)
   return {
     async handle(body: AnyRecord, isAdmin: boolean): Promise<AnyRecord> {
       const action = String(body.action || '')
       if (!isBenchmarkAction(action)) throw new Error('UNKNOWN_BENCHMARK_ACTION')
       if (adminActions.has(action) && !isAdmin) throw new Error('BENCHMARK_ADMIN_REQUIRED')
+
+      const current = await scientificV3(body)
+      if (current) return current
+      if (body.suiteVersion === 'v3' && body.lane === '1K-economy') body = { ...body, lane: undefined }
 
       if (action === 'benchmarkLeaderboard') {
         const lane = String(body.lane || '').trim()

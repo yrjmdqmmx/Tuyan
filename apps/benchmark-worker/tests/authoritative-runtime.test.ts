@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 test('authoritative image runtime defaults Resvg WASM to the Worker package without an external runtime asset path', async () => {
   const previous = process.env.RESVG_WASM_PATH
   const previousRuntime = process.env.PAPERBANANA_BENCH_IMAGE_RUNTIME_PATH
   delete process.env.RESVG_WASM_PATH
-  process.env.PAPERBANANA_BENCH_IMAGE_RUNTIME_PATH = new URL('./fixtures/authoritative-runtime-fixture.mjs', import.meta.url).pathname
+  process.env.PAPERBANANA_BENCH_IMAGE_RUNTIME_PATH = fileURLToPath(new URL('./fixtures/authoritative-runtime-fixture.mjs', import.meta.url))
   try {
     const { loadAuthoritativeImageRuntime } = await import('../src/authoritative-runtime.js')
     await loadAuthoritativeImageRuntime()

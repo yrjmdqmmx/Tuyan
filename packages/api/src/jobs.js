@@ -298,10 +298,19 @@ async function benchmarkRequest(apiBase, health, body) {
   });
 }
 
+function benchmarkV3FilterFields(options = {}) {
+  return {
+    ...(options.suiteVersion ? { suiteVersion: options.suiteVersion } : {}),
+    ...(options.track ? { track: options.track } : {}),
+    ...(options.lane ? { lane: options.lane } : {}),
+    ...(options.includeRetired !== undefined ? { includeRetired: Boolean(options.includeRetired) } : {}),
+  };
+}
+
 export function benchmarkLeaderboardRequest(apiBase, health, options = {}) {
   return benchmarkRequest(apiBase, health, {
     action: 'benchmarkLeaderboard',
-    ...(options.lane ? { lane: options.lane } : {}),
+    ...benchmarkV3FilterFields(options),
     ...(options.axis ? { axis: options.axis } : {}),
   });
 }
@@ -315,13 +324,17 @@ export function benchmarkCaseEvidenceRequest(apiBase, health, caseId, options = 
   return benchmarkRequest(apiBase, health, {
     action: 'benchmarkCaseEvidence',
     caseId,
+    ...benchmarkV3FilterFields(options),
     ...(options.cursor ? { cursor: options.cursor } : {}),
     ...(options.limit ? { limit: options.limit } : {}),
   });
 }
 
-export function benchmarkMethodologyRequest(apiBase, health) {
-  return benchmarkRequest(apiBase, health, { action: 'benchmarkMethodology' });
+export function benchmarkMethodologyRequest(apiBase, health, options = {}) {
+  return benchmarkRequest(apiBase, health, {
+    action: 'benchmarkMethodology',
+    ...benchmarkV3FilterFields(options),
+  });
 }
 
 export function benchmarkPromptSubmissionRequest(apiBase, health, payload = {}) {

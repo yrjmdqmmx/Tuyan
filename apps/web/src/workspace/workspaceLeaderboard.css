@@ -50,3 +50,14 @@
 @media (max-width: 767px) {
   .tw-page .tw-leaderboard > nav > :is(button, .site-language-switch) { min-height: 44px; }
 }
+
+/* Align v3 with the workspace type scale; keep navigation in one row on
+   compact screens, including the longer English tab names. */
+.tw-page .tw-leaderboard .bench-v3 { font-family: inherit }
+.tw-page .tw-leaderboard .bench-v3 h1 { font-size: clamp(18px, 3.6cqi, 24px) }
+@container (max-width: 460px) {
+  .tw-page .tw-leaderboard:has(.bench-v3) > nav { gap: 6px 12px; margin-bottom: 16px }
+  .tw-page .tw-leaderboard:has(.bench-v3):lang(en) > nav { gap: 6px }
+  .tw-page .tw-leaderboard:has(.bench-v3):lang(en) > nav > button { font-size: 12px; white-space: normal; padding-inline: 1px }
+  .tw-page .tw-leaderboard:has(.bench-v3):lang(en) > nav > .site-language-switch { white-space: nowrap }
+}

@@ -23,6 +23,18 @@
 
 ## 条目（最新在上）
 
+## 2026-12-16 · Benchmark v3 双赛道与独立盲审（本地）
+
+- [x] Shared。身份为 `pb-scientific-figure-v3`、`triad-independent-blind-review-v3`、`schemaVersion=3`。30 个题位含 22 公开与 8 外置承诺，另有 4+2 固定复测只计稳定性。图像综合按生成 70% 与编辑 30% 加权，仅双能力参评。代码榜按 Python、ELK、原生 SVG、SVG Patch 各 25%。按题型启用评分轴。每项确定性红线或三审中至少两家确认同类同位置错误时，相关轴最多 4 分，该题有效分为零。单票进入复核队列。OpenAI 2.6 Flare / Sunburst 在尺寸目录映射到 `gpt2`，产品端维持未启用。
+- [x] Worker。独立命令 `pnpm --filter @paperbanana/benchmark-worker v3 --<阶段> <外置目录>`。阶段为 `preflight`、`run`、`evaluate-l0`、`export-blind-packs`、`import-reviews`（追加各审稿文件）、`build-release`。凭据、题目正文、扰动种子、盲审映射及原始响应均留在公开仓库外。预检仅查目录，不证明推理可用。执行默认关闭。见 [离线运行说明](apps/benchmark-worker/src/v3/README.md)。
+- [x] Core / Gateway。沿用 `benchmarkLeaderboard`、`benchmarkModelProfile`、`benchmarkMethodology`、`benchmarkCaseEvidence`，网关透传。可选 `suiteVersion: 'v3' | 'v2'`、`track: 'image_generation' | 'image_edit' | 'image_combined' | 'vector_code'`、`lane: '2K-standard' | '1K-economy'`、`includeRetired: boolean`。默认查 v3 生成主榜，代码榜响应 lane 为 `text-code`。优先读取 `TUYAN_V3_RELEASE_FILE` 指向的发布 JSON 及同级 `evidence/`，仅配置文件也可独立提供四个只读接口。可用 `TUYAN_V3_RELEASE_HASH` 固定哈希。配置旧库时，发布缺失或显式 v2 走历史接口，读取异常或校验失败直接报错。v2.5 原始哈希不变，目录已下线的型号标 `catalogLifecycle: 'retired'`，运营撤榜独立隐藏。
+  - [x] Core OSS。未指定本地文件时复用杭州 Benchmark 桶，默认读取 `bench/scientific-v3/active/v3-release.json`（可选 `TUYAN_V3_RELEASE_OSS_KEY`）。每 60 秒按需复查，缺失缓存 30 秒。公开图校验 `bench/scientific-v3/evidence/<sha256>.png` 元数据后签发 15 分钟有效的 HTTPS URL，私有题不读取、不签名。
+- [x] Web（Claude Opus 5.5）与小程序源码。按响应 `schemaVersion===3` 分流。榜单读 `release.models[]` 的 `profileId / family / exactModel / route / config / tierLane / lifecycle / overallRank / usableRate / usableMeanScore / effectiveScore / ci95 / differenceVsLeaderCI95 / repeatStability / cost / medianElapsedMs`。比例为 0–1，两项区间分别是本模型得分和本模型减榜首分差的 95% Bootstrap 区间（两元素数组），缺失成本及无可用样本均值显示未知。评审费用单列 `release.reviewProjectCostUsd`。区分 `rawSampleCount`（含复测）、`sampleCount`（主试次）、`visibleSampleCount`（公开主试次）。详情按 `profileId` 或 `modelId + provider` 并传同赛道与档位，读 `profile.cases / evidence` 全题位，私有项 `redacted: true`，公开图 `imageUrl` 为 OSS 签名 HTTPS URL、本地 PNG data URL 或 null。方法页读 `suite.cases / scoring / methodology.diagnostics`，私有题只展示承诺。证据页传 `caseId / cursor? / limit?`，读 `items / nextCursor / releaseHash`，跨版本、题号或筛选条件游标返回 409 后重置。退市默认隐藏，可按开关显示，撤榜始终隐藏。
+  - 已实现（本地）。默认请求不带新字段，无 v3 发布时无缝渲染 v2.5；「v3 / v2.5 历史」切换以 `?suite=v2` 显式发 `suiteVersion: 'v2'`，维度页与 v2.5 题目页固定 v2，旧模型链接遇 v3 404 自动改查 v2。主榜采用 Arena 风格总览（四赛道 Top 5 卡片 + 分赛道独立的图像模型 / 矢量与代码总排名）、品牌 Logo、四赛道全榜、2K / 1K 档位、顶部「列表 | 帕累托」切换、厂商筛选与 2–4 模型并排对比；v3 公共 DOM 隐藏内部哈希与评审内部标识，使用可读 `provider/model` 详情链接；私有题只展示计分计数与方法承诺；游标 409 或 `releaseHash` 变化自动重置重载。v3 帕累托排除未知价格/耗时与零可用样本，v2.5 帕累托默认剔除 `catalogLifecycle: 'retired'` 并标“已归档”。在架模型的“试用”仅定位工作台目录，不触发生成。小程序无榜单引用，源码无需改动。
+  - 共享客户端：`@paperbanana/api` 的 `benchmarkLeaderboardRequest / benchmarkMethodologyRequest / benchmarkCaseEvidenceRequest` 已补齐 `suiteVersion / track / lane / includeRetired` 可选透传（未传时不附带新字段，保持 v2.5 兼容）；`packages/api/src/jobs.test.js` 全绿。
+  - 首屏包体：工作台 JS 747.54 kB（gzip 252.96 kB），CSS 112.50 kB（gzip 23.83 kB）；排行榜 JS 982.98 kB（gzip 286.49 kB，上限 287.00 kB），CSS 177.67 kB（gzip 36.13 kB，上限 39.70 kB）。证据、对比、帕累托与方法页按需加载。
+  - 本地验证：Core test 1881 项（check + build）、Web test 1943 项（含 build 包体预算）、Worker test 219 项（check）、benchmark-core 71 项、小程序 check 与 222 项测试、sync 四项检查、部署脚本 103 项、仓库范围与客户端平台契约 9 项均通过。
+
 ## 2026-12-15 · 托管矢量绘图、出版色板与期刊规则合并（本地）
 
 - [x] Shared / Gateway / Core。Patch 当前使用 `plus-20261214-v5`，兼容 `plus-20261211-v4` 滚动升级与历史回放，拒绝 v3 及更早版本。新报价和 Patch 在 v5 与模拟模式下均拒绝已退役的 6.2。Max / Ultra 可在报价或 Patch 顶层用 `mainModel` 选择 6.3，按原报价与原操作绑定的价目表结算。

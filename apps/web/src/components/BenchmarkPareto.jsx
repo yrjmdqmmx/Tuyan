@@ -8,8 +8,10 @@ import { Brand, CostInfo, PriceTable, profileHref } from './BenchmarkParetoDetai
 import BenchmarkParetoScatter from './BenchmarkParetoScatter.jsx'
 import useCompactLayout from '../hooks/useCompactLayout.js'
 import { useBenchmarkLocale } from './BenchmarkLocale.jsx'
-import { benchmarkRecordKey, benchmarkDeveloperName, benchmarkDeveloperOptions } from './benchmarkDevelopers.js'
+import { benchmarkRecordKey, benchmarkDeveloperName, benchmarkDeveloperOptions, matchesBenchmarkModel } from './benchmarkDevelopers.js'
 import { modelDeveloperName } from '../lib/modelPresentation.js'
+
+export const isArchived = model => model?.catalogLifecycle === 'retired'
 
 function BudgetFilters({ vendors, vendor, min, max, ceiling, error, onVendor, onBudget, onReset }) {
   const { t, locale } = useBenchmarkLocale()
@@ -78,9 +80,14 @@ export default function BenchmarkPareto({ models, axes, viewSwitch, sharedFilter
   const [min, setMin] = useState(''), [max, setMax] = useState(''), [costBasis, setCostBasis] = useState('combined')
   const [filtersOpen, setFiltersOpen] = useState(false), [selectedId, setSelectedId] = useState(null), [hoverId, setHoverId] = useState(null), [focusRequest, setFocusRequest] = useState(null)
   const dataRef = useRef(null), plotRef = useRef(null)
+  const [archived, setArchived] = useState(false)
   const normalized = useMemo(() => models.map(model => ({ ...model, displayName: modelName(model) })), [models])
-  const rows = useMemo(() => normalized.map(model => ({ model, price: comparisonPrice(model, costBasis) })), [normalized, costBasis])
-  const filtered = useMemo(() => filterModels(rows, { query, vendor, min, max, metric }), [rows, query, vendor, min, max, metric])
+  // Models retired from the catalog stay ranked but leave the active recommendation unless requested.
+  const retiredCount = normalized.filter(isArchived).length
+  const pool = useMemo(() => archived ? normalized : normalized.filter(model => !isArchived(model)), [normalized, archived])
+  const rows = useMemo(() => pool.map(model => ({ model, price: comparisonPrice(model, costBasis) })), [pool, costBasis])
+  const filteredRows = useMemo(() => filterModels(rows, { query, vendor, min, max, metric }), [rows, query, vendor, min, max, metric])
+  const filtered = useMemo(() => archived ? filteredRows : { ...filteredRows, missing: [...filteredRows.missing, ...normalized.filter(model => isArchived(model) && matchesBenchmarkModel(model, query, vendor)).map(model => ({ model, price: { reason: '已归档：目录已下线，默认不参与前沿推荐。' } }))] }, [filteredRows, archived, normalized, query, vendor])
   const frontier = useMemo(() => paretoFrontier(filtered.visible, metric), [filtered.visible, metric])
   const vendors = benchmarkDeveloperOptions(models, locale)
   const label = metric === 'overall' ? t("总分") : t(axes.find(a => a.id === metric)?.label || metric)
@@ -106,6 +113,7 @@ export default function BenchmarkPareto({ models, axes, viewSwitch, sharedFilter
       <ControlField className="pareto-metric-label" label={<span className="pareto-sr-only">{t("评测维度")}</span>}><MenuSelect aria-label={t("评测维度")} value={metric} onChange={e => { setMetric(e.target.value);clear() }}><option value="overall">{t("总分")}</option>{axes.map(a => <option key={a.id} value={a.id}>{t(a.label)}</option>)}</MenuSelect></ControlField>
       <ControlField className="pareto-search" label={<Search size={17} />}><input aria-label={t("模型搜索")} value={query} placeholder={t("搜索模型")} onChange={e => { setQuery(e.target.value);clear() }} />{query && <button type="button" aria-label={t("清空搜索")} onClick={() => { setQuery('');clear() }}><X size={14} /></button>}</ControlField>
       <button type="button" className="pareto-filter-toggle" aria-expanded={filtersOpen} aria-controls="pareto-filters" onClick={() => setFiltersOpen(v => !v)}><SlidersHorizontal size={16} />{filtersOpen ? t("收起筛选") : t("筛选")}{filterCount > 0 && <b>{filterCount}</b>}</button>
+      {retiredCount > 0 && <button type="button" className="pareto-filter-toggle" aria-pressed={archived} onClick={() => { setArchived(v => !v);clear() }}>{t("含已归档 {v0}", { v0: retiredCount })}</button>}
     </div>
     {filtersOpen && <BudgetFilters vendors={vendors} vendor={vendor} min={min} max={max} ceiling={ceiling} error={t(filtered.error)} onVendor={v => { setVendor(v);clear() }} onBudget={budget} onReset={resetFilters} />}
     {!filtersOpen && filterCount > 0 && <div className="pareto-active-filters"><span>{vendor ? modelDeveloperName(vendor, locale) : t('全部研发厂商')} · {min || '0'}–{max || t('不限')} {t("USD/张")}</span><button type="button" onClick={resetFilters}>{t("清除筛选")}<X size={12} /></button>{filtered.error && <span role="alert">{t(filtered.error)}</span>}</div>}

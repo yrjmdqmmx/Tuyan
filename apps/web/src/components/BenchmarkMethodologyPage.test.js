@@ -434,3 +434,22 @@ test('disabling benchmark workers does not block the published nine-case methodo
     assert.equal(screen.queryByText('方法说明尚未开放。'), null)
   } finally { fetchMock.restore() }
 })
+
+test('an explicit v2.5 methodology link names the historical release and offers the way back to v3', async () => {
+  window.history.replaceState(null, '', '/leaderboard?__route=%2Fleaderboard%2Fmethodology&suite=v2')
+  const fetchMock = installFetch(() => jsonResponse(scientificMethodologyResponse()))
+  try {
+    render(React.createElement(BenchmarkMethodologyPage, { apiBase: 'https://gateway.example', backendMode: 'gateway', showNavigation: false }))
+    await screen.findByRole('heading', { name: '评测方法与完整题集' })
+    assert.deepEqual(fetchMock.calls.map((call) => call.body), [{ action: 'benchmarkMethodology', suiteVersion: 'v2' }])
+    const versions = screen.getByRole('group', { name: '榜单版本' })
+    assert.equal(within(versions).getByRole('button', { name: 'v2.5 历史' }).getAttribute('aria-pressed'), 'true')
+    fireEvent.click(within(versions).getByRole('button', { name: 'v3' }))
+    await act(async () => {})
+    assert.deepEqual(fetchMock.calls.at(-1).body, { action: 'benchmarkMethodology' })
+    assert.equal(new URLSearchParams(location.search).get('suite'), null)
+  } finally {
+    fetchMock.restore()
+    window.history.replaceState(null, '', '/')
+  }
+})

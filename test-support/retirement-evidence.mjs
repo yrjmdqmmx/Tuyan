@@ -103,6 +103,21 @@ export function batchExecutionFixture(includeDecember = true) {
         fixture[scope][patch.provider].models.splice(patch.index, 0, patch.model)
     }
   }
+  // The two 2.6 routes inherit only the frozen gpt2 dimensions. Keep every
+  // selection, reference-mode and availability assertion from the baseline.
+  if (includeDecember) for (const scope of ['core','web','mini','miniNormalizedStatic','miniNormalizedLive']) {
+    const models = fixture[scope].openai.models
+    const dimensions = models.find(m => m.id === 'gpt-image-2.5-flare').capabilities
+    for (const id of ['gpt-image-2.6-flare','gpt-image-2.6-sunburst']) {
+      const caps = models.find(m => m.id === id).capabilities
+      for (const key of ['resolutions','refineResolutions','aspectRatios','refineAspectRatios','requiresSourceImage',
+        'aspectRatiosByResolution','refineAspectRatiosByResolution']) caps[key] = structuredClone(dimensions[key])
+      if (dimensions.sizeReviewedAt) {
+        caps.sizeReviewedAt = '2026-12-16'
+        caps.sizeSourceUrls = ['https://developers.openai.com/api/docs/models/' + id]
+      }
+    }
+  }
   fixture.counts.coreModels = modelRows(fixture.core).length
   fixture.counts.staticModels = modelRows(fixture.web).length
   return fixture

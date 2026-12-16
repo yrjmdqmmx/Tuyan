@@ -5,7 +5,6 @@ import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState 
 import { ArrowLeft, ExternalLink, Image as ImageIcon, Loader2, Search, Send, X } from 'lucide-react'
 import {
   adminStatusRequest,
-  benchmarkCaseEvidenceRequest,
   benchmarkModelProfileRequest,
   benchmarkPromptSubmissionRequest,
 } from '@paperbanana/api'
@@ -15,9 +14,14 @@ import { LEADERBOARD_AXES, SCIENTIFIC_LEADERBOARD_AXES, leaderboardDetailHref } 
 import { hasScientificHint, normalizeScientificCaseResponse, normalizeScientificProfile } from './benchmarkRelease.js'
 import { benchmarkDeveloperName, matchesBenchmarkModel } from './benchmarkDevelopers.js'
 import { useLeaderboardSession } from './leaderboardSession.jsx'
+import { benchmarkErrorMessage, benchmarkPublicRequest, hasStatus, isV3CaseId, profileIdentity, useV3Query, v3RequestFields } from './benchmarkV3.js'
 import './benchmark.css'
 
 const AdminWorkspace = lazy(() => import('./admin/AdminWorkspace'));
+// v3 evidence, comparison and lightbox code loads only on v3 detail routes.
+const loadV3Evidence = () => import('./BenchmarkV3Evidence.jsx')
+const V3ModelProfile = lazy(() => loadV3Evidence().then((module) => ({ default: module.V3ModelProfile })))
+const V3CaseEvidence = lazy(() => loadV3Evidence().then((module) => ({ default: module.V3CaseEvidence })))
 const WORKSPACE_HREF = appPath('/')
 const LEADERBOARD_HREF = appPath('/leaderboard')
 const METHODOLOGY_HREF = appPath('/leaderboard/methodology')
@@ -184,25 +188,40 @@ function EvidenceState({ children, error = false }) {
 
 export function BenchmarkModelEvidencePage({ apiBase, backendMode, enabled, profileId, showNavigation = true }) {
   const { t, locale } = useBenchmarkLocale()
+  const [query] = useV3Query(`/leaderboard/models/${profileId}`)
+  const requestKey = JSON.stringify(v3RequestFields(query))
   const [profile, setProfile] = useState(null)
+  const [v3Profile, setV3Profile] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
     if (!enabled) return undefined
     let cancelled = false
-    benchmarkModelProfileRequest(apiBase, { backendMode }, { profileId })
+    const fields = JSON.parse(requestKey)
+    const request = (extra) => benchmarkModelProfileRequest(apiBase, { backendMode }, { ...profileIdentity(profileId), ...extra })
+    setError('')
+    request(fields)
+      // A v2.5 profile link without a version keeps working after v3 becomes the default board.
+      .catch((reason) => !fields.suiteVersion && hasStatus(reason, 404) ? request({ suiteVersion: 'v2' }) : Promise.reject(reason))
       .then((response) => {
         if (cancelled) return
         const rawProfile = response.profile || null
+        if (rawProfile && (response.schemaVersion === 3 || rawProfile.release?.schemaVersion === 3)) {
+          setProfile(null)
+          setV3Profile(rawProfile)
+          return
+        }
         const scientific = hasScientificHint(rawProfile) || hasScientificHint(rawProfile?.release)
         const normalized = scientific ? normalizeScientificProfile(rawProfile) : rawProfile
         if (rawProfile && !normalized) setError('模型证据数据格式不受支持')
+        setV3Profile(null)
         setProfile(normalized)
       })
-      .catch((reason) => { if (!cancelled) setError(reason?.message || String(reason)) })
+      .catch((reason) => { if (!cancelled) setError(benchmarkErrorMessage(reason)) })
     return () => { cancelled = true }
-  }, [apiBase, backendMode, enabled, profileId])
+  }, [apiBase, backendMode, enabled, profileId, requestKey])
   if (!enabled) return <EvidenceState>{t("排行榜尚未开放。")}</EvidenceState>
   if (error) return <EvidenceState error>{t("模型证据暂不可用：")}{t(error)}</EvidenceState>
+  if (v3Profile) return <Suspense fallback={<EvidenceState><Loader2 className="spin" />{t("正在读取模型生成证据…")}</EvidenceState>}><V3ModelProfile profile={v3Profile} query={query} nav={showNavigation ? <EvidenceNav current="leaderboard" /> : null} /></Suspense>
   if (!profile) return <EvidenceState><Loader2 className="spin" />{t("正在读取模型生成证据…")}</EvidenceState>
   const cases = new Map((profile.cases || []).map((benchmarkCase) => [benchmarkCase.id, benchmarkCase]))
   const modelName = profile.displayName || profile.modelId
@@ -227,7 +246,20 @@ export function BenchmarkModelEvidencePage({ apiBase, backendMode, enabled, prof
   )
 }
 
-export function BenchmarkCaseEvidencePage({ apiBase, backendMode, enabled, caseId, showNavigation = true }) {
+export function BenchmarkCaseEvidencePage(props) {
+  return isV3CaseId(props.caseId) ? <V3CaseEvidenceRoute {...props} /> : <LegacyCaseEvidencePage {...props} />
+}
+
+function V3CaseEvidenceRoute({ apiBase, backendMode, enabled, caseId, showNavigation = true }) {
+  const { t } = useBenchmarkLocale()
+  const [query, setQuery] = useV3Query(`/leaderboard/cases/${caseId}`)
+  if (!enabled) return <EvidenceState>{t("排行榜尚未开放。")}</EvidenceState>
+  return <Suspense fallback={<EvidenceState><Loader2 className="spin" />{t("正在读取题目生成证据…")}</EvidenceState>}>
+    <V3CaseEvidence key={caseId} apiBase={apiBase} backendMode={backendMode} caseId={caseId} query={query} onQuery={setQuery} nav={showNavigation ? <EvidenceNav current="leaderboard" /> : null} />
+  </Suspense>
+}
+
+function LegacyCaseEvidencePage({ apiBase, backendMode, enabled, caseId, showNavigation = true }) {
   const { t, locale } = useBenchmarkLocale()
   const [benchmarkCase, setBenchmarkCase] = useState(null)
   const [items, setItems] = useState([])
@@ -243,7 +275,8 @@ export function BenchmarkCaseEvidencePage({ apiBase, backendMode, enabled, caseI
     setLoading(true)
     setError('')
     try {
-      const response = await benchmarkCaseEvidenceRequest(apiBase, { backendMode }, caseId, { cursor: nextCursor, limit: 12 })
+      // v2.5 case IDs always read the historical release, also once v3 is the default board.
+      const response = await benchmarkPublicRequest(apiBase, backendMode, { action: 'benchmarkCaseEvidence', caseId, suiteVersion: 'v2', ...(nextCursor ? { cursor: nextCursor } : {}), limit: 12 })
       const normalized = caseId.startsWith('scientific-') ? normalizeScientificCaseResponse(response, caseId) : response
       if (!normalized) throw new Error('题目证据数据格式不受支持')
       setBenchmarkCase(normalized.case)
