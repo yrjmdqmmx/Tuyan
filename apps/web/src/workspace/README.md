@@ -72,7 +72,7 @@ Port 5189 preserves its existing browser drafts; 5187/5188 drafts are separate o
 - Attachment metadata includes filename, purpose, format, size and SHA-256 only. Merely viewing synced tasks/results, downloading, changing settings or modifying an already saved result does not request old originals. Submitting an operation that references attachments verifies this browser's files first. Missing files show a local re-upload action; bytes must match the recorded digest/size. A different file requires explicit removal/new attachment. Re-upload is browser-only and never starts execution automatically.
 - The account runner uses **real existing authentication but local Mongo database `tuyan_workspace_local`**. It does not send workspace data to production. The two-origin browser acceptance uses test accounts and an isolated QA Mongo database, proving separate browser stores rather than claiming a deployed physical-device service. The production host remains unchanged until separately authorized deployment.
 
-Validation: targeted sync/controller/material tests, existing account/workspace component regressions, gateway ownership/CAS/origin/lifecycle tests, production build, and local Chrome two-origin recovery of PNG/SVG results plus missing-original re-upload. Model catalog/channel files and Mini Program are untouched by this change.
+Validation: targeted sync/controller/material tests, existing account/workspace component regressions, gateway ownership/CAS/origin/lifecycle tests, production build, and local Chrome two-origin recovery of PNG/SVG results plus missing-original re-upload. Model catalog/channel files are untouched by this change.
 
 ## Connected account and model pages (2026-10-17)
 

@@ -326,23 +326,13 @@ figcaption {
 
 /* Official assets keep their original proportions and backgrounds. */
 
-.github-mark,
-.wechat-mark {
+.github-mark {
   display: block;
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
   object-fit: contain;
 }
-
-.wechat-mark {
-  width: 22px;
-  height: 22px;
-  padding: 3px;
-  border-radius: 5px;
-  background: #07c160;
-}
-
 
 /* Same-origin ICP filing footer rendered by WorkspaceFrame on tuyansci.cn. */
 .icp-footer { padding: 18px 12px; text-align: center; font-size: 12px; color: #58675d; }

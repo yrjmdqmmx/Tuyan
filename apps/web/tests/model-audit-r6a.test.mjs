@@ -1,9 +1,6 @@
 import batch from '../../../config/channel-audit/retirements-20261117.json' with {type:'json'}
-import reviewI4 from '../../../config/channel-audit/review-r24-20261110.json' with { type: 'json' }
-import {expectedHumanUrl} from '../../../test-support/source-links-i3-r24.mjs'
 import test, { afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 import { loadCard, archivedAuditText } from '../../../scripts/lib/model-card-audit.mjs'
@@ -11,7 +8,6 @@ import React from 'react'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { STATIC_MODEL_REGISTRY } from '../src/lib/staticModelCatalog.js'
 import { modelCardSpecifications } from '../src/lib/modelCardSpecifications.js'
-import { MODEL_AUDIT_DATA } from '../src/lib/modelAudit.js'
 import { ModelSpecifications } from '../src/components/ModelSpecifications.jsx'
 import { mergeCardFacts } from '../src/lib/catalogCardFacts.js'
 import { modalityIconStates } from '../src/lib/modelModalityIcons.js'
@@ -19,10 +15,7 @@ import channelSnapshot from '../../../config/channel-audit/tokendance-catalog-sn
 import baseline from './fixtures/model-modalities-main-c7b6a2fc.json' with { type: 'json' }
 import schemaExpectations from './fixtures/r22-exact-schema-expectations.json' with { type: 'json' }
 import {evidence as phase2} from '../../../test-support/phase2-modality.mjs'
-import reviewI7 from '../../../config/channel-audit/review-r27-20261110.json' with { type: 'json' }
 
-const require = createRequire(import.meta.url)
-const mini = require('../../miniprogram/miniprogram/utils/model-audit.js')
 const rows = Object.entries(STATIC_MODEL_REGISTRY).flatMap(([provider, entry]) => entry.models.map(model => ({ provider, model })))
 afterEach(cleanup)
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -87,29 +80,6 @@ test('every static card retains main supported modalities and all product image-
       }
     }
     assert.deepEqual(model, before, key + ' display must not mutate execution data')
-  }
-})
-
-test('Mini runtime projection agrees with Web for all four fields across the whole catalog', () => {
-  for (const { provider, model } of rows) {
-    const card = modelCardSpecifications(provider, model)
-    const web = card.fields
-    // The notice remains the primary source after the scheduled badge expires.
-    const notice = MODEL_AUDIT_DATA.notices[provider + '/' + model.id]
-    const noticePrimary = notice && (card.lifecycle?.sourceUrl || notice.sourceUrl) === card.sources[0]
-    const miniCard = mini.auditedModelSpecs(provider, model.id)
-    const small = miniCard.fields
-    for (const field of Object.keys(web)) {
-      assert.deepEqual(small[field].value, web[field].value, provider + '/' + model.id + '/' + field)
-      assert.equal(small[field].state, web[field].state, provider + '/' + model.id + '/' + field)
-      assert.equal(small[field].provenance, web[field].provenance, provider + '/' + model.id + '/' + field)
-      // Keep field citations when a retirement notice becomes primary, just as for fal. The retained field
-      // reference must still be exact; the visible card source is tested below.
-      const reviewed = (provider === 'fal' || noticePrimary ? web[field].sourceUrl : null) || reviewI7.reviews[provider + '/' + model.id]?.[field]?.sourceUrl
-        || reviewI7.preservedFieldSources[provider + '/' + model.id]?.[field]
-      assert.equal(small[field].sourceUrl, reviewed || (reviewI4.models[provider + '/' + model.id]?.fields[field] ? reviewI4.models[provider + '/' + model.id].fields[field].sourceUrl : expectedHumanUrl(web[field].sourceUrl) === miniCard.sourceUrl ? expectedHumanUrl(web[field].sourceUrl) : null), provider + '/' + model.id + '/' + field + '/source')
-    }
-    assert.equal(miniCard.sourceUrl, card.sources[0] || null, provider + '/' + model.id + '/visible-source')
   }
 })
 

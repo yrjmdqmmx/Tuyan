@@ -4,7 +4,7 @@ const laterIds = [...additions, ...december.models].filter(row => row.provider =
 export function priorTokenDanceModels(models) {
   return models.filter(model => !laterIds.includes(model.id))
 }
-// Gateway and compiled Mini tests run without a TS loader. Reuse Core's installed
+// Gateway tests run without a TS loader. Reuse Core's installed
 // loader only for the real in-memory runtime, preserving each package's command.
 import {createRequire} from 'node:module';
 const require = createRequire(new URL('../apps/paperbanana-api/package.json', import.meta.url));

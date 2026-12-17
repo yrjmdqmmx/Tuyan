@@ -1,4 +1,4 @@
-/* Accessible dialog frame plus the feedback, contact, mini program and agent dialogs. */
+/* Accessible dialog frame plus the feedback, contact and agent dialogs. */
 .feedback-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -153,38 +153,6 @@
   }
 }
 
-.accessible-dialog-backdrop.miniprogram-dialog-backdrop {
-  place-items: center;
-  padding: 20px;
-}
-
-.miniprogram-dialog {
-  position: relative;
-  width: min(430px, 100%);
-  max-height: calc(100dvh - 40px);
-  overflow: auto;
-  padding: 52px 24px 24px;
-  text-align: center;
-}
-
-.miniprogram-dialog p {
-  margin: 0 0 18px;
-}
-
-.miniprogram-code {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-inline: auto;
-  background: #fff;
-  object-fit: contain;
-}
-
-@media (max-width: 767px) {
-  .miniprogram-dialog { padding-inline: 18px; }
-  .miniprogram-dialog h2 { font-size: 20px; }
-}
-
 .accessible-dialog-backdrop.agent-connection-backdrop {
   place-items: center;
   padding: 20px;
@@ -200,18 +168,18 @@
 
 /* Tool dialogs share one frame and one close button. */
 
-:is(.contact-dialog, .miniprogram-dialog, .agent-connection-dialog, .feedback-dialog) {
+:is(.contact-dialog, .agent-connection-dialog, .feedback-dialog) {
   border: 1px solid var(--hairline);
   border-radius: var(--tuyan-radius-xl);
   background: var(--surface);
   box-shadow: var(--tuyan-shadow-dialog);
 }
 
-:is(.contact-dialog, .miniprogram-dialog) h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.4; }
+.contact-dialog h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.4; }
 
-:is(.contact-dialog > p, .miniprogram-dialog p, .agent-connection-dialog > p) { color: var(--tuyan-ink-muted); font-size: 14px; line-height: 1.7; }
+:is(.contact-dialog > p, .agent-connection-dialog > p) { color: var(--tuyan-ink-muted); font-size: 14px; line-height: 1.7; }
 
-:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close, .feedback-close-button) {
+:is(.contact-dialog-close, .agent-connection-close, .feedback-close-button) {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -223,11 +191,11 @@
   cursor: pointer;
 }
 
-:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close) { position: absolute; top: 16px; right: 16px; }
+:is(.contact-dialog-close, .agent-connection-close) { position: absolute; top: 16px; right: 16px; }
 
-:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close, .feedback-close-button):hover:not(:disabled) { color: var(--ink); background: #fff; border-color: var(--hairline-strong); }
+:is(.contact-dialog-close, .agent-connection-close, .feedback-close-button):hover:not(:disabled) { color: var(--ink); background: #fff; border-color: var(--hairline-strong); }
 
-:is(.contact-dialog-close, .miniprogram-dialog-close, .agent-connection-close, .feedback-close-button):focus-visible { outline: 3px solid var(--sage); outline-offset: 2px; }
+:is(.contact-dialog-close, .agent-connection-close, .feedback-close-button):focus-visible { outline: 3px solid var(--sage); outline-offset: 2px; }
 
 .agent-connection-heading {
   display: flex;
@@ -333,8 +301,8 @@
   .feedback-dialog { display: flex; flex-direction: column; overflow: hidden; }
   .feedback-dialog-head { flex-shrink: 0; }
   .feedback-form { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
-  .accessible-dialog-backdrop.miniprogram-dialog-backdrop, .accessible-dialog-backdrop.agent-connection-backdrop { padding: 12px; place-items: center; }
-  .agent-connection-dialog, .miniprogram-dialog { overflow: auto; max-height: 100%; }
-  .agent-connection-close, .miniprogram-dialog-close, .feedback-close-button, .contact-dialog-close { width: 44px; height: 44px; }
+  .accessible-dialog-backdrop.agent-connection-backdrop { padding: 12px; place-items: center; }
+  .agent-connection-dialog { overflow: auto; max-height: 100%; }
+  .agent-connection-close, .feedback-close-button, .contact-dialog-close { width: 44px; height: 44px; }
   .agent-connection-prompt { max-height: min(240px, 45dvh); }
 }

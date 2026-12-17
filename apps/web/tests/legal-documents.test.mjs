@@ -4,13 +4,13 @@ import test from 'node:test'
 
 const publicDir = new URL('../public/', import.meta.url)
 
-test('privacy policy describes the current Web and WeChat Mini Program data flow without placeholders', async () => {
+test('privacy policy describes the current Web data flow without placeholders', async () => {
   const source = await readFile(new URL('privacy-policy.html', publicDir), 'utf8')
   assert.doesNotMatch(source, /初稿模板|DRAFT TEMPLATE|\[fill in|请补充/)
   assert.match(source, /2026-08-19/)
   assert.match(source, /2026-10-31/)
-  assert.match(source, /可通过 Web 与微信小程序使用/)
-  assert.match(source, /available on the Web and WeChat Mini Program/)
+  assert.match(source, /可通过 Web 使用/)
+  assert.match(source, /available on the Web/)
   assert.match(source, /阿里云杭州/)
   assert.match(source, /Alibaba Cloud Hangzhou/)
   assert.match(source, /受限恢复副本/)

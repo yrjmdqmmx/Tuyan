@@ -2,7 +2,7 @@
   "name": "tuyan-clients",
   "private": true,
   "version": "0.0.0",
-  "description": "Tuyan Web and WeChat Mini Program monorepo",
+  "description": "Tuyan Web, API and workers monorepo",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.28.2",
   "engines": {

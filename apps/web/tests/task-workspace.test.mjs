@@ -136,7 +136,11 @@ test('collapsed resources use a menu with keyboard navigation, Escape and outsid
   await user.click(trigger);
   const menu = screen.getByRole('menu', { name: '资源与帮助' });
   const items = within(menu).getAllByRole('menuitem');
-  assert.equal(items.length, 9);
+  assert.equal(items.length, 8);
+  for (const name of ['使用教程', '智能体接入', '意见反馈', '联系作者', '更新日志', 'OpenAcad', 'GitHub', '观猹']) {
+    assert.ok(within(menu).getByRole('menuitem', { name, exact: true }));
+  }
+  assert.equal(within(menu).queryByRole('menuitem', { name: '微信小程序' }), null);
   assert.equal(within(menu).queryByRole('menuitem', { name: '绘图模板' }), null);
   assert.equal(screen.queryByRole('dialog', { name: '资源与帮助' }), null);
   assert.ok(document.activeElement === items[0]);

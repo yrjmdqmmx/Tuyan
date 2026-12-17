@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const clients = [
   ['web', ['apps/web/src/workspace/workspaceExecution.js', 'packages/api/src/jobs.js']],
-  ['miniprogram', ['apps/miniprogram/miniprogram/pages/index/index.ts']],
 ]
 
 test('every client that performs direct reference PUTs finalizes success and aborts failure', () => {

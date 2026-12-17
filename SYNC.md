@@ -1,6 +1,6 @@
 # SYNC.md — 跨端协调真相
 
-本仓库的用户客户端只保留 `web` 与 `miniprogram`；后端与 Worker 由独立 AI 会话 / 开发者维护（`paperbanana-api` / `auth-gateway` / `plot-worker` / `ecosystem-worker` / `benchmark-worker`）。
+本仓库的用户客户端只保留 `web`；后端与 Worker 由独立 AI 会话 / 开发者维护（`paperbanana-api` / `auth-gateway` / `plot-worker` / `ecosystem-worker` / `benchmark-worker`）。
 各会话互不可见——**本文件是唯一的跨端协调真相。**
 
 ## 协议（所有会话 / agent 必须遵守）
@@ -22,6 +22,14 @@
 ---
 
 ## 条目（最新在上）
+
+## 2026-12-17 · Web 成为唯一维护的用户客户端
+
+- [x] Web。移除微信小程序源码、扫码入口、导航、搜索和路由。网站微信登录保持独立。
+- [x] Shared / CI。移除专属依赖、包体预算和编译目标。模型目录、思考配置、参考图、工作流、卡片及 Agent 知识仍须通过 `pnpm run sync:check`。历史卡片测试用冻结展示数据复原旧审计，Web 仍从当前源码渲染。
+- [x] Core / Gateway / Types。`ActiveClientPlatform` 仅为 `web`。`HistoricalClientPlatform` 与 `PaperBananaClientPlatform` 继续包含 `miniprogram` 和历史桌面、移动平台。保留原有 `clientPlatform` / `client_platform` 读写兼容、历史来源标签和旧版 API，不改写存量记录，无数据库迁移。
+
+以下为当时的契约与验收记录。旧条目中小程序的同步、测试、接入和发布要求均已终止。
 
 ## 2026-12-16 · Benchmark v3 双赛道与独立盲审（本地）
 
@@ -159,7 +167,6 @@
 - [x] Shared / Gateway。订阅目录返回 Free、Plus、Pro、Max、Ultra 的 `plans`、`tierOrder`、按付费档位分组的 `presets` 和带 `minTier / enabled / available` 的 `modelPool`。Plus 及以上按会员周期授予积分，并发上限依次为 1、2、3、5。Pro / Max / Ultra 的 `sellable` 为 false。会员核对可指定 `planId`，支付适配器用 `access(userId, {planId})` 核对权益，旧周期和未带档位的授权沿用 Plus。
 - [x] Shared / Core。统一模型池包含 5 个国内模型、12 个 ZenMux 文本模型和 12 个 Runware 图像模型。省略 `enabledModels` 时仅启用 `DOMESTIC_PLUS_MODEL_KEYS`。新任务使用 `tuyan-sub-20261210-v3`；已保存的 v1 / v2 任务可按原模型恢复。海外模型先按审核费率预留人民币费用上界，按 `usd_receipt` 的整数 nano-USD 与预留时的汇率逐次向上取整到微元。缺失回执继续占用预留。Runware 恢复仅轮询原 UUID。
 - [x] Web（本地验证，公开入口仍关闭）。订阅页按 `tierOrder` 展示五档的价格、积分、并发与主要模型；仅 `sellable` 档位显示购买，核对时提交 `planId`；Pro / Max / Ultra 显示「即将开放」，已持有时显示当前方案。积分条、退款估算、流水与模拟任务按会员 `planId` 计算。托管模式保留三档预设，可按厂商分组改选文本与绘图模型；档位不足或不可用的型号置灰。尺寸取自所选型号的 `generateSizes / editSizes`；比例读取方舟或百炼型号卡，Runware 使用 7 种标准比例加自动；仅生成型号不能修改原图，遮罩只对 `supportsMask` 开放。报价与提交携带 `tier` 和规范化的 `mainModel / imageModel`，确认框显示档位、模型和最大预留。普通账号不请求订阅目录，托管代码按需加载。限制：自选模型只存在本机，不在共享同步白名单内。
-- [ ] 小程序。恢复订阅入口时使用相同目录、预设、可用性和操作限制；海外托管模型不加入公开 BYOK 选择器。
 
 ## 2026-12-09 · 海外模型后端通道（本地实现）
 
@@ -201,7 +208,6 @@
 - [x] Gateway。周期的 `planId` 使用档位名，历史会员周期按 `plus` 读取。目录返回 `plans`、`tierOrder`、`modelPool`。托管模式按启用模型检查 `PLUS_BAILIAN_API_KEY` 和 `PLUS_ARK_API_KEY`。定价文件可用 `enabledModels` 限制模型，并须覆盖默认预设。`modelTaskCaps` 以 SVG 的文本模型键或 PNG 的 `文本模型键|图片模型键` 覆盖对应的 `taskCaps[path]`，二者均按模式和操作给出单候选、单轮预留。未审核模板保持关闭。
 - [x] Core。托管能力版本 2，按选定路由限制出站模型、密钥、分辨率和用量。按预留时的费率核对各渠道回执，缺少账单依据时保留预留。
 - [x] Web（本地验证，公开入口仍关闭）。模型选择与五档展示见 2026-12-10 条目。托管模式的绘图设置按所选图片模型的 provider 读取画幅：Seedream 读方舟，Qwen / Wan 读百炼，不再固定查百炼。
-- [ ] 小程序。接入模型选择和多档订阅展示。
 
 ## 2026-12-08 · 每周型号目录（未发布）
 

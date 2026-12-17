@@ -6,7 +6,6 @@ import { createHash } from 'node:crypto';
 import { STATIC_MODEL_REGISTRY as catalog } from '../apps/web/src/lib/staticModelCatalog.js';
 import { MODEL_AUDIT_DATA, removedModel, auditedModelLifecycle } from '../apps/web/src/lib/modelAudit.js';
 import { modelDeveloper } from '../apps/web/src/lib/modelPresentation.js';
-import miniAudit from '../apps/miniprogram/miniprogram/utils/model-audit.js';
 import { catalogBeforeVersionReview } from '../test-support/catalog-version-review.mjs';
 const read = file => JSON.parse(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
 const batch = read('config/channel-audit/retirements-20261117.json');
@@ -45,7 +44,7 @@ test('batch 1 removes exactly 31 catalog identities and preserves every survivin
     assert.equal(MODEL_AUDIT_DATA.rows[key], undefined, key);
   }
 });
-test('removed names identify the exact batch API ID and both clients retain its developer', () => {
+test('removed names identify the exact batch API ID and Web retains its developer', () => {
   const normalize = name => name.toLowerCase().replace(/[ -]/g, '');
   const source = read('config/removed-models.json');
   const now = Date.parse('2026-11-24T12:00:00+08:00');
@@ -55,11 +54,10 @@ test('removed names identify the exact batch API ID and both clients retain its 
   }
   for (const [key, row] of Object.entries(source)) {
     const [provider, ...path] = key.split('/'), id = path.join('/');
-    for (const notice of [removedModel(provider, id, now), miniAudit.removedModel(provider, id, now)]) {
-      assert.equal(notice.displayName, row.displayName, key);
-      assert.equal(notice.developer, row.developer, key);
-      assert.notEqual(modelDeveloper(provider, { id, vendorId: notice.developer }).id, 'unconfirmed', key);
-    }
+    const notice = removedModel(provider, id, now);
+    assert.equal(notice.displayName, row.displayName, key);
+    assert.equal(notice.developer, row.developer, key);
+    assert.notEqual(modelDeveloper(provider, { id, vendorId: notice.developer }).id, 'unconfirmed', key);
     if (row.developer) assert.equal(modelDeveloper(provider, { id }).id, 'unconfirmed', key);
   }
 });

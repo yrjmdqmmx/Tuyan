@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createRequire} from 'node:module'
 import React from 'react'
 import {cleanup, render, within} from '@testing-library/react'
 import fixture from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
@@ -116,11 +115,10 @@ test('December 7 renders selectable cards with channel-specific limits, evidence
 })
 
 test('all eleven OpenAI replacement updates retain the model document and a separate retirement link across cutoff', t => {
-  const mini = createRequire(import.meta.url)('../../miniprogram/miniprogram/utils/model-audit.js')
   const clock = t.mock.method(Date, 'now')
   const records = fixture.lifecycle.filter(row => row.key.startsWith('openai/'))
   assert.equal(records.length, 11)
-  // Eight of them passed their December 11 cutoff and are now December 14 tombstones on both clients.
+  // Eight of them passed their December 11 cutoff and are now December 14 tombstones in the Web catalog.
   const retired = records.filter(row => december14Retired.has(row.key))
   assert.deepEqual(retired.map(row => row.key), ['openai/gpt-5', 'openai/gpt-5-2025-08-07', 'openai/gpt-5-pro', 'openai/gpt-5-pro-2025-10-06', 'openai/o3', 'openai/o3-2025-04-16', 'openai/o3-pro', 'openai/o3-pro-2025-06-10'])
   clock.mock.mockImplementation(() => Date.parse('2026-12-14T12:00:00+08:00'))
@@ -131,8 +129,6 @@ test('all eleven OpenAI replacement updates retain the model document and a sepa
     assert.equal(removal.replacement, replacement, key)
     assert.equal(removedModel('openai', id).sourceUrl, removal.source, key)
     assert.equal(removedModel('openai', id).replacementApiId, replacement, key)
-    assert.equal(mini.removedModel('openai', id).replacementApiId, replacement, key)
-    assert.match(mini.removedModelHint('openai', id), /原型号已不可用，请重新选择。推荐：GPT-6\.2 Sol$/, key)
   }
   for (const {key, date, displaySource} of records.filter(row => !december14Retired.has(row.key))) {
     const [, id] = parts(key)
@@ -140,13 +136,9 @@ test('all eleven OpenAI replacement updates retain the model document and a sepa
     for (const offset of [-1, 0]) {
       clock.mock.mockImplementation(() => Date.parse(date) + offset)
       const web = modelCardSpecifications('openai', {id})
-      const compact = mini.auditedModelSpecs('openai', id)
       assert.equal(web.sources[0], page, key)
-      assert.equal(compact.sourceUrl, page, key)
       assert.ok(web.lifecycleSources.includes(displaySource), key)
-      assert.ok(compact.retirementSources.includes(displaySource), key)
       assert.equal(Boolean(web.lifecycle), offset < 0, key)
-      assert.equal(Boolean(mini.auditedModelLifecycle('openai', id)), offset < 0, key)
     }
   }
 })

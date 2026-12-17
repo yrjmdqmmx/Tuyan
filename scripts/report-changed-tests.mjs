@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { changedTestHash } from './lib/changed-test-hash.mjs'
+import { changedTestHash, postReviewDigest } from './lib/changed-test-hash.mjs'
 import { hasCommit, requireHistory } from './lib/git-history.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url)), base = '8c456709'
@@ -15,22 +15,32 @@ const manifestPath = manifestArg < 0 ? path.join(root, 'docs/model-modality-chan
 const review = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
 const check = process.argv.includes('--check')
 const inventoryPath = path.join(root, 'test-support/fixtures/changed-tests-inventory.json')
-const commits = [...new Set([base, ...(review.followupChanges || []).map(row => row.comparisonBase)])]
+// This report closed at 011e923c. Recompute it between its two actual
+// revisions, including files that have since been removed from the checkout.
+const reviewed = '011e923c729b0b6c1eb6b8e51167a2356fcd63a6'
+const commits = [...new Set([base, reviewed, ...(review.followupChanges || []).map(row => row.comparisonBase)])]
 if (!check) requireHistory(root, commits)
 const historyAvailable = commits.every(commit => hasCommit(root, commit))
 const hash = text => createHash('sha256').update(text).digest('hex')
 const frozen = check ? JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) : null
+if (check) assert.equal(hash(fs.readFileSync(inventoryPath)), '3c6d79f4e12421c3d8f344c30e2289922686bf399381db7e30a364c38c71e772', 'Historical review inventory drift')
+const reviewedFiles = historyAvailable && new Set(git(['ls-tree', '-r', '--name-only', reviewed]).trim().split('\n'))
+const blobs = new Map()
+function reviewedBlob(file) {
+  if (!blobs.has(file)) blobs.set(file, git(['show', reviewed + ':' + file]))
+  return blobs.get(file)
+}
 let inventory = frozen
 if (historyAvailable) {
   const original = new Set(git(['ls-tree', '-r', '--name-only', base]).trim().split('\n'))
-  const changed = paths => git(['diff', '--no-renames', '--name-only', base, '--', ...paths]).trim().split('\n').filter(file => file && original.has(file))
+  const changed = paths => git(['diff', '--no-renames', '--name-only', base, reviewed, '--', ...paths]).trim().split('\n').filter(file => file && original.has(file))
   const files = changed(['*test*', '*tests*']).sort()
-  const testSources = [...original].filter(file => /test/.test(file) && /\.[cm]?[jt]s$/.test(file) && fs.existsSync(path.join(root, file)))
-  const fixtures = changed(['*.json']).filter(file => !files.includes(file) &&
-    testSources.some(test => fs.readFileSync(path.join(root, test), 'utf8').includes(path.basename(file)))).sort()
+  const testSources = [...original].filter(file => /test/.test(file) && /\.[cm]?[jt]s$/.test(file) && reviewedFiles.has(file))
+  const corpus = testSources.map(reviewedBlob).join('\n')
+  const fixtures = changed(['*.json']).filter(file => !files.includes(file) && corpus.includes(path.basename(file))).sort()
   const capture = (file, comparisonBase = base) => ({ file, comparisonBase,
-    contentSha256: hash(fs.readFileSync(path.join(root, file))),
-    diffSha256: changedTestHash(git(['show', comparisonBase + ':' + file]), fs.readFileSync(path.join(root, file))),
+    contentSha256: hash(reviewedBlob(file)),
+    diffSha256: changedTestHash(git(['show', comparisonBase + ':' + file]), reviewedBlob(file)),
   })
   inventory = { base, files: files.map(file => capture(file)), fixtures: fixtures.map(file => capture(file)),
     followupChanges: (review.followupChanges || []).map(file => capture(file.file, file.comparisonBase)) }
@@ -38,11 +48,19 @@ if (historyAvailable) {
 const files = inventory.files.map(entry => entry.file)
 const consumedFixtures = inventory.fixtures.map(entry => entry.file)
 assert.equal(inventory.base, base)
+function verifyEvidence(ref) {
+  const file = ref.split('#')[0]
+  if (historyAvailable) assert.ok(reviewedFiles.has(file), ref)
+  // These retired paths still appear in the signed historical review.
+  const archived = file.startsWith('apps/miniprogram/') || file === 'scripts/lib/mini-model-catalog.mjs' ||
+    file === 'apps/web/tests/figure-restore-privacy.test.mjs'
+  assert.equal(fs.existsSync(path.join(root, file)), !archived, ref)
+}
 const verifyFile = (file, entries) => {
   const captured = entries.find(entry => entry.file === file.file)
   assert.ok(captured, 'File missing from frozen review inventory: ' + file.file)
   assert.equal(file.diffSha256, captured.diffSha256, 'Review is stale: ' + file.file)
-  assert.equal(hash(fs.readFileSync(path.join(root, file.file))), captured.contentSha256, 'Reviewed file content drift: ' + file.file)
+  if (historyAvailable) assert.equal(hash(reviewedBlob(file.file)), captured.contentSha256, 'Reviewed file content drift: ' + file.file)
 }
 assert.equal(review.base, base)
 assert.deepEqual(review.files.map(entry => entry.file).sort(), files, 'Changed pre-existing test file missing from review (or stale entry)')
@@ -54,7 +72,7 @@ for (const file of [...review.files, ...review.fixtures]) {
     assert.ok(Number.isInteger(row.line) && row.line > 0 && Object.hasOwn(row, 'old') && Object.hasOwn(row, 'new'), file.file)
     assert.ok(row.reason && row.evidence.length && ['JUSTIFIED', 'UNJUSTIFIED', 'FLAGGED'].includes(row.verdict), file.file)
     assert.ok(row.verdict !== 'UNJUSTIFIED' || row.resolution === 'RESTORED', 'Unjustified assertion must be restored: ' + file.file)
-    for (const evidence of row.evidence) assert.ok(fs.existsSync(path.join(root, evidence.split('#')[0])), evidence)
+    for (const evidence of row.evidence) verifyEvidence(evidence)
   }
 }
 // Follow-up review also covers expectations introduced on this feature branch.
@@ -64,11 +82,23 @@ for (const file of review.followupChanges || []) {
   assert.ok(file.changes.length)
   for (const row of file.changes) {
     assert.ok(row.old && row.new && row.reason && row.verdict === 'JUSTIFIED')
-    for (const evidence of row.evidence) assert.ok(fs.existsSync(path.join(root, evidence.split('#')[0])))
+    for (const evidence of row.evidence) verifyEvidence(evidence)
   }
 }
 assert.deepEqual((review.followupChanges || []).map(file => file.file), inventory.followupChanges.map(file => file.file), 'Follow-up review inventory drift')
 if (check && historyAvailable) assert.deepEqual(inventory, frozen, 'Frozen review inventory drift; regenerate with full history')
+// The inventory and ledger are immutable even in source archives without Git.
+// Still check the working copies of every reviewed test/fixture. The later
+// changes include catalog updates and client retirements, never read deleted files.
+assert.equal(hash(JSON.stringify(review)), 'ecb1145b9fea7393aa1305eb2713c0f740a40bd3f9477fe71d2457fd5a7f3759', 'Historical review ledger drift')
+const drift = []
+for (const { file, contentSha256 } of [...inventory.files, ...inventory.fixtures, ...inventory.followupChanges]) {
+  const currentPath = path.join(root, file)
+  const actual = fs.existsSync(currentPath) ? hash(fs.readFileSync(currentPath)) : null
+  if (actual !== contentSha256) drift.push([file, actual])
+}
+assert.equal(hash(JSON.stringify(drift)), postReviewDigest,
+  'Reviewed working files changed since the client retirement. Check the affected test and its evidence before updating the digest.')
 const changes = review.files.flatMap(file => file.changes)
 const fixtureChanges = review.fixtures.flatMap(file => file.changes)
 const counts = { files: files.length, assertionAndFixtureInputChanges: changes.length, consumedJsonFixtures: consumedFixtures.length,

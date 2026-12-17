@@ -2,11 +2,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { createRequire } from 'node:module'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { STATIC_MODEL_REGISTRY, STATIC_MODEL_REGISTRY_VERSION } from '../apps/web/src/lib/staticModelCatalog.js'
-import { miniModelCatalog } from '../scripts/lib/mini-model-catalog.mjs'
 import { historicalModels, laterDisabled } from '../test-support/model-catalog-history.mjs'
 import { catalogBeforeNovember24 } from '../test-support/retirement-projections.mjs'
 import removed from '../config/removed-models.json' with {type:'json'}
@@ -16,8 +14,6 @@ import december7Catalog from '../test-support/fixtures/catalog-20261207.json' wi
 import { PROVIDERS } from '../apps/web/src/constants.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const require = createRequire(import.meta.url)
-const mini = require('../apps/miniprogram/miniprogram/utils/static-model-catalog.js')
 const audit = JSON.parse(fs.readFileSync(path.join(root, 'config/model-catalog-audit.json'), 'utf8'))
 const current = JSON.parse(fs.readFileSync(path.join(root, 'config/model-catalog-updates.json'), 'utf8'))
 const channels = ['cn', 'runware'].flatMap(name => JSON.parse(fs.readFileSync(path.join(root, `config/channel-audit/${name}-directory.json`), 'utf8')))
@@ -60,14 +56,8 @@ function assertOfficialEvidence(provider, model) {
   assert.equal(model.verified, false)
 }
 
-test('backend and both bundled catalogs are generated from the same reviewed source without drift', () => {
+test('backend and the bundled Web catalog are generated from the same reviewed source without drift', () => {
   assert.equal(STATIC_MODEL_REGISTRY_VERSION, current.version)
-  assert.equal(mini.STATIC_MODEL_REGISTRY_VERSION, current.version)
-  assert.deepEqual(mini.STATIC_MODEL_REGISTRY, miniModelCatalog({registry:STATIC_MODEL_REGISTRY}).registry)
-  for (const [provider, registry] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of registry.models) {
-    const projected = mini.STATIC_MODEL_REGISTRY[provider].models.find(m=>m.id===model.id)
-    for (const field of ['id','roles','selectable','disabledReason','availabilityNotes','regions','protocol']) assert.deepEqual(projected[field],model[field],`${provider}/${model.id}/${field}`)
-  }
   assert.match(execFileSync(process.execPath, ['scripts/sync-model-catalog.mjs', '--check'], { cwd: root, encoding: 'utf8' }), /no drift/)
   for (const [provider, registry] of Object.entries(STATIC_MODEL_REGISTRY)) {
     for (const role of ['main', 'image', 'vision']) {

@@ -33,7 +33,7 @@ test('shared tokens.css mirrors the TypeScript tokens and is the first global st
   assert.match(read('../src/appStyles.js'), /^(?:\/\/.*\n)*import '\.\.\/\.\.\/\.\.\/packages\/design-tokens\/src\/tokens\.css';/u)
 })
 
-test('the mini program palette contract keeps its original keys', () => {
+test('the shared palette contract keeps its original keys', () => {
   assert.deepEqual(Object.keys(colors), ['paper', 'paperSoft', 'surface', 'surfaceMuted', 'ink', 'inkSoft', 'muted', 'muted2', 'hairline', 'hairlineStrong', 'accent', 'accentSoft', 'accentWash', 'sage', 'blueSlate', 'danger'])
   assert.deepEqual(radii.panel, '14px')
   assert.deepEqual(radii.control, '9px')

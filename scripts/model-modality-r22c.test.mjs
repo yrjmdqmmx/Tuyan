@@ -1,15 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
 import { modalityIconStates } from '../packages/api/src/modality-presentation.mjs'
 import { STATIC_MODEL_REGISTRY } from '../apps/web/src/lib/staticModelCatalog.js'
 import { auditedModelSpecs } from '../apps/web/src/lib/modelAudit.js'
-const require = createRequire(import.meta.url)
-const mini = require('../apps/miniprogram/miniprogram/utils/card-presentation.js')
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 
-test('R22C shared and generated Mini presentation agree across all 993 identities and preserve captured quotes', () => {
+test('R22C shared presentation preserves captured quotes across all 993 identities', () => {
   const snapshot = JSON.parse(read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json'))
   for (const row of JSON.parse(read('config/channel-audit/tokendance-rendered-pages-20261130.json')).pages) {
     assert.equal(row.verified, true)
@@ -22,7 +19,6 @@ test('R22C shared and generated Mini presentation agree across all 993 identitie
     for (const field of ['inputModalities', 'outputModalities']) {
       const before = structuredClone(fields[field])
       const icons = modalityIconStates('', fields[field], channel, model.id)
-      assert.deepEqual(mini.modalityIconStates('', fields[field], channel, model.id), icons)
       assert.deepEqual(fields[field], before)
       const table = tables[channel + '/' + model.id]
       for (const icon of icons.filter(icon => ['supported', 'unsupported'].includes(icon.state))) {
@@ -42,7 +38,7 @@ test('R22C shared and generated Mini presentation agree across all 993 identitie
 })
 
 test('R22C solid grey glyphs exceed 3:1 on active card/dialog backgrounds', () => {
-  const css = read('apps/web/src/styles.css'), miniCss = read('apps/miniprogram/miniprogram/components/model-picker/model-picker.wxss')
+  const css = read('apps/web/src/styles.css')
   const tokens = read('packages/design-tokens/src/tokens.css')
   function token(name) {
     const alias = css.match(new RegExp('--' + name + ': var\\((--tuyan-[a-z-]+)\\)'))?.[1]
@@ -65,7 +61,5 @@ test('R22C solid grey glyphs exceed 3:1 on active card/dialog backgrounds', () =
     }
   }
   assert.match(read('apps/web/src/components/ModelSpecifications.css'), /is-unsupported[^}]*color: var\(--muted\)/)
-  assert.match(miniCss, /is-unsupported[^}]*color:#68786d/)
-  assert.equal((miniCss.match(/data:image\/svg\+xml/g) || []).length, 4, 'existing Lucide glyphs embedded without adding image files')
   console.log('R22C minimum active-card grey-glyph contrast: ' + Math.min(...ratios).toFixed(2) + ':1')
 })

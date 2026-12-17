@@ -40,4 +40,4 @@ test('R29 all 984 rendered cards: footer, field/dialog, links and retirement sou
   }
   assertUnifiedTitles(sourceSurfaces(rows))
 })
-test('R29 Web and Mini locales and UI references contain no conditional-support labels',()=>assertNoConditionalLabels())
+test('R29 Web locales and UI references contain no conditional-support labels',()=>assertNoConditionalLabels())

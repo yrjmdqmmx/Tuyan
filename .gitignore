@@ -43,8 +43,6 @@ pnpm-debug.log*
 __pycache__/
 *.py[cod]
 
-# WeChat Developer Tools local overrides
-apps/miniprogram/project.private.config.json
 .gstack/
 
 # Local private agent overrides (never commit)

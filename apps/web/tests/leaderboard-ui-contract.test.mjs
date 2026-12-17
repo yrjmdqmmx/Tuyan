@@ -14,7 +14,7 @@ test('production main delegates every application path to the new workspace', ()
   assert.doesNotMatch(source, /PaperBanana 模型横评/u)
 })
 
-test('workspace header exposes leaderboard and mini-program without retired client links', () => {
+test('workspace header exposes leaderboard without retired client links', () => {
   const source = readSource('../src/components/WorkbenchHeader.jsx')
   for (const [section, active] of [['workbench', '工作台'], ['leaderboard', '排行榜'], ['changelog', '更新日志']]) {
     const nav = document.createElement('div')
@@ -25,7 +25,7 @@ test('workspace header exposes leaderboard and mini-program without retired clie
     assert.deepEqual([...nav.querySelectorAll('.header-group')].map(group=>group.getAttribute('aria-label')), ['页面导航','工具与生态','支持与交流','语言与账户'])
     assert.deepEqual([...nav.querySelectorAll('.header-group-pages a')].map(link=>link.textContent.trim()), ['工作台','排行榜','openacad','更新日志'])
   }
-  assert.match(source, /微信小程序/u)
+  assert.doesNotMatch(source, /微信小程序|MiniProgram/u)
   assert.match(source, />\s*GitHub/u)
   assert.doesNotMatch(source, /Android 版|Windows 版|Mac 版|MonitorDown|\bApple\b/u)
   assert.doesNotMatch(source, /className="brand-tags"|>多智能体<|>学术图示生成</u)

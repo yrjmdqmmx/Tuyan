@@ -84,7 +84,7 @@ function assertSeparateControls(root = document.body) {
 }
 
 test('R15/R17 every retained source wrapping label is explicitly allow-listed with a reason', () => {
-  const ts = createRequire(new URL('../../miniprogram/package.json', import.meta.url))('typescript');
+  const ts = createRequire(import.meta.url)('typescript');
   const root = new URL('../src/', import.meta.url), wrappers = [];
   for (const file of [...keepFiles].sort()) {
     const source = ts.createSourceFile(file, fs.readFileSync(new URL(file, root), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

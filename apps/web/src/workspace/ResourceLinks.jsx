@@ -17,7 +17,7 @@ export default function ResourceLinks({ onNavigate, menu = false, id, onDismiss,
     {RESOURCE_LINKS.map(({id:resourceId,name:label,target}) => {
       const Icon = RESOURCE_ICONS[resourceId] || BookOpen;
       return <button type="button" key={resourceId} {...item} aria-current={page === target.page ? 'page' : undefined} onClick={() => onNavigate(target.page)}>
-        {resourceId === 'mini-program' ? <span className="tw-resource-icon tw-resource-wechat" aria-hidden="true"><img src={appPath('/brand/wechat-mark.svg')} alt="" /></span> : <Icon className="tw-resource-icon" size={17} aria-hidden="true" />}
+        <Icon className="tw-resource-icon" size={17} aria-hidden="true" />
         <span>{label}</span>
       </button>;
     })}

@@ -10,7 +10,6 @@ export const WORKSPACE_PAGES = Object.freeze({
   agents: '智能体接入',
   feedback: '意见反馈',
   contact: '联系作者',
-  miniprogram: '微信小程序',
   changelog: '更新日志',
   leaderboard: '排行榜',
   'prompt-review': '社区评估题审核',
@@ -36,7 +35,7 @@ export function workspacePageId(value) {
 
 export const workspacePageLabel = value => WORKSPACE_PAGES[workspacePageId(value)] || '';
 
-export const PUBLIC_WORKSPACE_PAGES = new Set(['changelog', 'leaderboard', 'guide', 'agents', 'contact', 'miniprogram', 'not-found']);
+export const PUBLIC_WORKSPACE_PAGES = new Set(['changelog', 'leaderboard', 'guide', 'agents', 'contact', 'not-found']);
 // Plus is admin-only: wide, routable by `?view=plus`, and never a public page.
 export const WIDE_WORKSPACE_PAGES = new Set(['models', 'leaderboard', 'ecosystem', 'admin', 'prompt-review', 'account', 'plus']);
 // Only pages whose interface is fully translated follow the English preference.

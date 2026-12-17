@@ -16,7 +16,7 @@ Only the active `main` branch and the current production deployment on `https://
 - **GitHub Private Reporting**：如仓库已启用 GitHub Security Advisories，也可通过 *Security → Advisories → Report a vulnerability* 私下提交。
 
 Please include:
-1. Affected component (`apps/web`, `apps/auth-gateway`, `apps/paperbanana-api`, `apps/plot-worker`, `apps/ecosystem-worker`, `apps/miniprogram`, or MCP/Skill).
+1. Affected component (`apps/web`, `apps/auth-gateway`, `apps/paperbanana-api`, `apps/plot-worker`, `apps/ecosystem-worker`, `apps/benchmark-worker`, or MCP/Skill).
 2. Clear reproduction steps or a minimal proof of concept (without impacting other users or invoking paid third-party model APIs).
 3. Expected impact and any suggested remediation.
 

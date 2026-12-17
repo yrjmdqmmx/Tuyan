@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { assertPhase2Facts, phase2Registry, evidence } from '../../../test-support/phase2-modality.mjs'
@@ -10,13 +9,9 @@ import { libraryRows, catalogRows } from '../src/workspace/WorkspaceModelCatalog
 import { modelOption } from '../src/workspace/workspaceModels.js'
 import { modalityIconStates } from '../src/lib/modelModalityIcons.js'
 
-test('phase 2 full Core objects, saved IDs, library rows, picker options and Mini live projections agree for every card', async t => {
+test('phase 2 full Core objects, saved IDs, library rows and picker options agree for every card', async t => {
   t.mock.method(Date, 'now', () => Date.parse('2026-11-09T12:00:00Z'))
   const registry = await phase2Registry(), byKey = new Map()
-  const require = createRequire(import.meta.url)
-  const { normalizeModelRegistry } = require('../../miniprogram/miniprogram/utils/model-registry.js')
-  const { readExecutionFixture } = await import('../../../test-support/execution-capability.mjs')
-  const mini = normalizeModelRegistry({...registry, providers:{...registry.providers, openrouter:readExecutionFixture().core.openrouter}})
   let count = 0, differences = 0
   for (const [channel, provider] of Object.entries(registry.providers)) for (const model of provider.models) {
     const key = channel + '/' + model.id, card = modelCardSpecifications(channel, model)
@@ -25,8 +20,6 @@ test('phase 2 full Core objects, saved IDs, library rows, picker options and Min
     assert.deepEqual(modelCardSpecifications(channel, {id:model.id}, registry), card, key + '/saved-ID')
     assert.deepEqual(model.cardSpecifications.fields, card.fields, key + '/Core projection')
     assert.equal(model.cardSpecifications.sourceUrl, card.sources[0] || null, key)
-    const normalized = mini.providers[channel].models.find(row => row.id === model.id)
-    assert.deepEqual(normalized.cardSpecifications, model.cardSpecifications, key + '/Mini full object')
     const offline = modelCardSpecifications(channel, {id:model.id})
     const view = value => ({source:value.sources[0],icons:['inputModalities','outputModalities'].map(field => modalityIconStates(null, value.fields[field]).map(({id,state})=>[id,state]))})
     if (JSON.stringify(view(offline)) !== JSON.stringify(view(card))) differences++

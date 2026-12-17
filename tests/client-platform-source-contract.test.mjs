@@ -8,11 +8,10 @@ function source(path) {
 const webJobs = source('packages/api/src/jobs.js')
 assert.match(webJobs, /const CLIENT_PLATFORM = 'web'/)
 assert.match(webJobs, /clientPlatform: CLIENT_PLATFORM/)
-
-const miniprogramPayload = source('apps/miniprogram/miniprogram/utils/payload.ts')
-const miniprogramRecords = source('apps/miniprogram/miniprogram/pages/records/records.wxml')
-assert.match(miniprogramPayload, /clientPlatform: 'miniprogram'/)
-assert.match(miniprogramRecords, /history-meta[^\n]*client_platform_text/)
+const types = source('packages/types/src/index.ts')
+assert.match(types, /export type ActiveClientPlatform = "web";/)
+assert.match(types, /export type HistoricalClientPlatform = ActiveClientPlatform \| "miniprogram" \| "desktop" \| "android" \| "ios" \| "windows" \| "macos" \| "harmony";/)
+assert.match(types, /export type PaperBananaClientPlatform = HistoricalClientPlatform;/)
 
 const core = source('apps/paperbanana-api/runtime/handler.ts')
 assert.match(core, /type ClientPlatform = 'web' \| 'miniprogram' \| 'android' \| 'ios' \| 'windows' \| 'macos' \| 'harmony'/)

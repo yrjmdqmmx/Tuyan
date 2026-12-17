@@ -34,7 +34,7 @@ test('all stages retain their COPY inputs in each service build context', () => 
 
 test('root context drops unrelated files and Core omits TIFFs from runtime layers', () => {
   const excluded = excludedFromContext(root)
-  for (const dir of ['docs', 'apps/web', 'apps/miniprogram', 'config', 'deploy', 'scripts', 'skills', 'tests']) {
+  for (const dir of ['docs', 'apps/web', 'apps/plot-worker', 'apps/ecosystem-worker', 'config', 'deploy', 'scripts', 'skills', 'tests']) {
     assert.ok(excluded(`${dir}/nested/file`), dir)
   }
   const references = 'apps/paperbanana-api/assets/reference-library'
