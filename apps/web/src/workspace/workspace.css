@@ -140,6 +140,8 @@
 .tw-app-frame{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .tw-app-content{position:relative;flex:1;min-height:0}
 .tw-app-content>.tw-preview-root,.tw-app-content>.tw-shell{height:100%;min-height:0}
+/* Anchor the fixed workbench to the space above the filing links. */
+.tw-app-content:has(+ .icp-footer)>.tw-preview-root{position:absolute}
 .tw-app-frame>.icp-footer{flex:none;margin:0;padding:6px 12px max(6px,env(safe-area-inset-bottom));font-size:var(--tuyan-text-xs);line-height:18px;background:#fff;border-top:1px solid #eff1ed}
 
 /* Account and model-library pages share the workspace's quiet list layout. */
