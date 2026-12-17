@@ -22,7 +22,7 @@
     "@paperbanana/tuyan-knowledge": "workspace:*",
     "better-auth": "^1.6.0",
     "cors": "^2.8.5",
-    "dotenv": "^16.6.1",
+    "dotenv": "^18.0.10",
     "express": "^4.22.1",
     "jose": "6.2.3",
     "mongodb": "^6.21.0",
