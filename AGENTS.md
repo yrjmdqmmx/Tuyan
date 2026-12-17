@@ -10,9 +10,8 @@
 
 ## 模块地图与现行入口
 
-- **用户客户端（仅保留两端）**：
+- **用户客户端（仅 Web）**：
   - **Web**：`apps/web`（React + Vite）
-  - **微信小程序**：`apps/miniprogram`（当前暂停独立发布，源码保持同步）
 - **服务端与 Worker**：
   - `apps/auth-gateway`：登录、会话、权限与 API 转发
   - `apps/paperbanana-api`：核心业务（主入口 `runtime/handler.ts`，服务逻辑在 `src/`；`runtime/handler.ts` 体量已很大，**新增或重构逻辑优先拆入 `src/` 与 `packages/*`，避免继续堆大单文件**）
@@ -44,7 +43,6 @@
 - **已退役 / 冻结架构（仅作追溯，禁止当作现行操作指引）**：
   - **Sealos / Sealaf** 已彻底退役，不得恢复其 SDK、环境变量、代理域名或工作流。
   - **香港旧主机（原 `paperbanana-hk`）** 仅保留冻结恢复副本与旧域名兼容转发，不得直接重启写入或沿用旧 HK / SG / Pages 发布工作流（历史核查见 [docs/operations/current-architecture.md](./docs/operations/current-architecture.md)）。
-  - **微信小程序** 恢复发布前须先核实杭州 OSS 合法域名。
 - **共享宿主边界**：宿主机还承载其他项目，禁止全局 Docker 清理、全局防火墙替换或未经核对调整整机资源。
 
 ## 本地验证清单（对齐 [.github/workflows/ci.yml](./.github/workflows/ci.yml)）
@@ -57,17 +55,13 @@
   ```
 - **模型目录 / 参考图 / 工作流 / Agent 知识生成物**：
   ```bash
-  node scripts/sync-agent-knowledge.mjs --check
-  node scripts/sync-model-catalog.mjs --check
-  node scripts/sync-reference-upload.mjs --check
-  node scripts/sync-workflow.mjs --check
+  pnpm run sync:check
   node --test scripts/pack-model-catalog.test.mjs
   ```
 - **各子包单测与构建**：
-  - Web：`pnpm --filter @paperbanana/web test && pnpm --filter @paperbanana/web build`
+  - Web：`pnpm --filter @paperbanana/web check && pnpm --filter @paperbanana/web test && pnpm --filter @paperbanana/web build`
   - Gateway：`pnpm --filter @paperbanana/auth-gateway test`
   - Core：`pnpm --filter @paperbanana/paperbanana-api test && pnpm --filter @paperbanana/paperbanana-api check && pnpm --filter @paperbanana/paperbanana-api build`
-  - 小程序：`pnpm --filter @paperbanana/miniprogram check && node --test apps/miniprogram/tests/*.test.cjs`
 
 ## 安全与高风险红线
 

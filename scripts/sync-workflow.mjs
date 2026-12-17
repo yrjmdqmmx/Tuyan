@@ -10,10 +10,6 @@ const targets = {
   'apps/auth-gateway/src/workflow.js': banner + ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText,
   'apps/web/src/lib/workflow.js': banner + ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022}}).outputText,
 }
-// The WeChat mini-program (3.5.x) does not consume this workflow contract: no
-// mini-program module imports it, and the copies were never committed, so `--check`
-// failed on main. Generating them would only add unused code to the mini-program
-// package. Add mini-program targets back together with code that imports them.
 for (const [file, value] of Object.entries(targets)) {
   const absolute = path.join(root, file)
   if (check) { if (!fs.existsSync(absolute) || fs.readFileSync(absolute, 'utf8') !== value) throw new Error('Workflow contract drift: '+file) }

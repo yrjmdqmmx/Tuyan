@@ -56,14 +56,14 @@ ${mapping.map(r=>`| ${MODEL_CHANNEL_LABELS[r.channel]} | ${r.displayName} | \`${
 - Replicate 固定 hash 请求继续使用原 hash；versionless 端点显示本轮 schema 的 version.id，仅为当时观察值。未用最新 hash 静默升级旧配置。
 - 官方未披露更细版本时保留具体渠道 SKU，并标明固定性 / 具体目标待确认。没有用研发厂商资料补造聚合渠道的映射。
 
-渠道分类次序（仅用于排序，界面名称及辅助标签不加国内 / 国外前缀；下面采用小程序 / 设置常量的既有同类顺序）：
+渠道分类次序（仅用于排序，界面名称及辅助标签不加国内 / 国外前缀；下面采用本报告的输入顺序）：
 
 1. 国内聚合：观猹 TokenDance → 硅基流动。
 2. 国内官方直连：${['bailian','ark','deepseek','kimi','zhipu','minimax'].map(id=>MODEL_CHANNEL_LABELS[id]).join(' → ')}。
 3. 国外官方直连：${['gemini','openai','anthropic','recraft','xai','bfl','stability','ideogram','mistral'].map(id=>MODEL_CHANNEL_LABELS[id]).join(' → ')}。
 4. 国外聚合：OpenRouter → Together AI → Fireworks AI → fal.ai → Replicate。
 
-同类内对传入顺序做稳定排序。Web 服务端注册表本来将深度求索 / Kimi / 智谱排在百炼 / 方舟之前，而小程序常量顺序相反；按本轮“保留现有相对顺序”要求保留该差异。四类优先级在所有入口一致，并非将同类全部重新排序。模型角色会过滤不支持该角色的渠道。
+同类内对传入顺序做稳定排序。四类优先级在所有入口一致，并非将同类全部重新排序。模型角色会过滤不支持该角色的渠道。
 
 验证与部署记录见 [本地验证记录](model-version-validation-20260921.md)。本轮公开文档 / 目录使用只读请求，真实付费推理为 0；无 push、无自动部署、无微信上传发布。目录及本地模拟测试不能证明账号权益或真实推理成功。
 `)

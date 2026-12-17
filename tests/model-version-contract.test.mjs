@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
-import { createRequire } from 'node:module'
 import { STATIC_MODEL_REGISTRY as registry } from '../apps/web/src/lib/staticModelCatalog.js'
 import { historicalModels, laterDisabled } from '../test-support/model-catalog-history.mjs'
 import { catalogBeforeNovember24 } from '../test-support/retirement-projections.mjs'
@@ -11,8 +10,6 @@ import removedLedger from '../config/removed-models.json' with {type:'json'}
 import { readExecutionFixture } from '../test-support/execution-capability.mjs'
 import { MODEL_AUDIT_DATA, removedModel } from '../apps/web/src/lib/modelAudit.js'
 import { modelVersionDetail, openRouterModelVersion, presentRegistryModel } from '../apps/web/src/lib/modelPresentation.js'
-const require = createRequire(import.meta.url)
-const mini = require('../apps/miniprogram/miniprogram/utils/model-registry.js')
 const audit = JSON.parse(fs.readFileSync(new URL('../config/model-version-audit.json', import.meta.url)))
 const get = (p,id) => registry[p].models.find(m => m.id === id)
 import november30Retirements from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
@@ -93,8 +90,7 @@ test('all 760 historical identities retain their contracts or have exact reviewe
     'd350724c86f9a5dfcd77559239e967a28b1337c63d6ed8177b1e4622ab10bf37')
 })
 
-test('every static ID carries reviewed version metadata through Web, Mini normalization, and repeated presentation', () => {
-  const normalized = mini.normalizeModelRegistry({registryVersion:'test',routeContractVersion:1,supportsModelRoutes:true,providers:{...registry,openrouter:{accessKind:'aggregator',defaults:{main:'example',vision:'',image:''},models:[{id:'example',roles:['main']}]}}})
+test('every static ID carries reviewed version metadata through Web and repeated presentation', () => {
   const vendorPrefixes = {
     'tokendance/glm-5.4': 'Z.ai: ',
     'tokendance/kimi-k3.1-pro': 'MoonshotAI: ',
@@ -113,9 +109,6 @@ test('every static ID carries reviewed version metadata through Web, Mini normal
     assert.match(row.checkedAt, /^\d{4}-\d{2}-\d{2}$/, key)
     assert.deepEqual(model.version, {kind:row.kind,id:row.versionId,checkedAt:row.checkedAt,sourceUrl:row.sourceUrls[0]})
     assert.equal((vendorPrefixes[key] ?? '') + model.label, row.displayName, key)
-    const client = normalized.providers[channel].models.find(m=>m.id===model.id)
-    assert.deepEqual(client.version,model.version)
-    assert.equal(client.label,model.label)
     assert.equal(presentRegistryModel(channel,model).label,model.label)
   }
 })
@@ -180,10 +173,8 @@ test('live aggregator metadata never borrows direct-provider targets or keeps a 
 })
 
 test('channel geography remains a sort rule and never appears in picker labels', () => {
-  for (const file of ['../apps/web/src/components/ModelPicker.jsx','../apps/miniprogram/miniprogram/components/model-picker/model-picker.ts']) {
-    const source=fs.readFileSync(new URL(file,import.meta.url),'utf8')
-    assert.doesNotMatch(source,/国内|国外|modelChannelCategoryLabel/)
-  }
+  const source = fs.readFileSync(new URL('../apps/web/src/components/ModelPicker.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(source,/国内|国外|modelChannelCategoryLabel/)
 })
 
 test('each November 24 retirement is absent from the live registry and retains its reviewed evidence', () => {

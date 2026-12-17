@@ -12,13 +12,11 @@ import review from '../config/tokendance/drift-review.json' with {type:'json'}
 import { buildTokenDanceDriftReport } from './check-tokendance-catalog.mjs'
 import { loadCard } from './lib/model-card-audit.mjs'
 import { STATIC_MODEL_REGISTRY as registry } from '../apps/web/src/lib/staticModelCatalog.js'
-import miniAudit from '../apps/miniprogram/miniprogram/utils/model-audit.js'
-import mini from '../apps/miniprogram/miniprogram/utils/static-model-catalog.js'
 
 const find = (provider,id,catalog=registry) => catalog[provider].models.find(m=>m.id===id)
 const identity = key => [key.split('/')[0],key.slice(key.indexOf('/')+1)]
 
-test('December 14 published card facts, channel evidence and developer names match on both clients', async ()=>{
+test('December 14 published card facts, channel evidence and developer names match on Web', async ()=>{
   const card = await loadCard(fileURLToPath(new URL('../',import.meta.url)))
   assert.equal(batch.models.length,14)
   assert.equal(batch.updated.length,4)
@@ -28,11 +26,11 @@ test('December 14 published card facts, channel evidence and developer names mat
     const model = find(provider,id)
     assert.equal(model.label,label,id)
     assert.equal(model.selectable,true,id)
-    if(i<developers.length) for(const entry of [model,find(provider,id,mini.STATIC_MODEL_REGISTRY)]){
-      assert.equal(entry.vendorId,developers[i],id)
+    if(i<developers.length) {
+      assert.equal(model.vendorId,developers[i],id)
       const vendor = presentation.vendors[developers[i]]
-      assert.equal(entry.vendor,vendor.labelZh || vendor.label,id)
-      assert.notEqual(entry.vendor,'开发方待确认')
+      assert.equal(model.vendor,vendor.labelZh || vendor.label,id)
+      assert.notEqual(model.vendor,'开发方待确认')
     }
     const {fields,sources}=card(provider,model)
     const publicSource = provider==='iflytek'?'https://www.xfyun.cn/doc/spark/HTTP调用文档.html'
@@ -73,7 +71,6 @@ test('December 14 removals and replacements are scoped to one channel and the fo
     assert.equal(model.replacementModelId,'gpt-6-luna')
     const display = 'https://developers.openai.com/api/docs/deprecations'
     assert.deepEqual(card('openai',model).lifecycleSources,[display])
-    assert.deepEqual(miniAudit.auditedModelSpecs('openai',id).retirementSources,[display])
   }
 })
 

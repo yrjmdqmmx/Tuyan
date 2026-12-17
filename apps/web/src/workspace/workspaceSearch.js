@@ -32,7 +32,6 @@ const resourceSearch = {
   'agents': { group:'工具', description:'查看 MCP 与技能的接入说明', aliases:['MCP','Agent','AI 接入','Skills','技能'], keywords:['接口','自动化','Claude','Codex','ChatGPT'] },
   'feedback': { group:'功能', description:'打开问题与建议反馈表', aliases:['反馈','报错','bug','建议'], keywords:['故障','问题','改进'] },
   'contact': { group:'功能', description:'查看作者联系方式', aliases:['联系我们','作者','客服'], keywords:['合作','联系'] },
-  'mini-program': { group:'功能', description:'查看图研小程序入口', aliases:['小程序','微信','WeChat'], keywords:['手机','扫码'] },
   'changelog': { group:'功能', description:'查看版本变化与更新说明', aliases:['版本记录','更新记录','changelog'], keywords:['发布','版本','新功能'] },
 };
 /** @type {SearchEntry[]} */

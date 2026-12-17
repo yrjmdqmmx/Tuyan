@@ -1,47 +1,8 @@
 {
-  "asOf": "2026-09-28",
+  "asOf": "2026-12-17",
   "tuyan": null,
   "benchmark": null,
-  "ecosystem": {
-    "changes": [
-      {
-        "kind": "优化",
-        "text": "小程序完善移动设置、账户布局和观猹身份接续；已完成源码与本地验证，微信正式版本状态仍待确认。",
-        "state": "local-verified",
-        "surfaces": [
-          "微信小程序"
-        ],
-        "sourceIds": [
-          "mini196"
-        ]
-      },
-      {
-        "kind": "修复",
-        "text": "小程序明确失败的充值订单允许重新尝试，不确定结果禁止重复下单；清理本地任务时只处理当前账号记录。",
-        "state": "local-verified",
-        "surfaces": [
-          "微信小程序"
-        ],
-        "sourceIds": [
-          "mini197"
-        ]
-      }
-    ],
-    "sources": [
-      {
-        "id": "mini196",
-        "kind": "pull-request",
-        "label": "小程序设置与身份接续",
-        "url": "https://github.com/yrjmdqmmx/Tuyan/pull/196"
-      },
-      {
-        "id": "mini197",
-        "kind": "pull-request",
-        "label": "小程序订单与记录修复",
-        "url": "https://github.com/yrjmdqmmx/Tuyan/pull/197"
-      }
-    ]
-  },
+  "ecosystem": null,
   "unassigned": [
     {
       "id": "account-lifecycle",

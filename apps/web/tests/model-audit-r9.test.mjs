@@ -9,7 +9,6 @@ import expectedSourceRows from './fixtures/model-audit-r9-source-rows-r24.json' 
 import {r29SourceRows,expectedI11} from '../../../test-support/source-title-history-r29.mjs'
 import test, { afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
 import React from 'react'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { STATIC_MODEL_REGISTRY } from '../src/lib/staticModelCatalog.js'
@@ -21,15 +20,11 @@ import * as web from '../src/lib/modelAudit.js'
 import * as core from '../../../packages/api/src/model-audit.ts'
 import * as gateway from '../../auth-gateway/src/model-audit.js'
 
-const require = createRequire(import.meta.url)
-const mini = require('../../miniprogram/miniprogram/utils/model-audit.js')
-const miniCatalog = require('../../miniprogram/miniprogram/utils/static-model-catalog.js').STATIC_MODEL_REGISTRY
-const miniPresentation = require('../../miniprogram/miniprogram/utils/model-presentation.js')
 beforeEach(t => t.mock.method(Date, 'now', () => Date.parse('2026-11-09')))
 afterEach(cleanup)
 
 test('R9 removal/lifecycle display names and notices contain no uncertainty or full-width notes in any runtime', () => {
-  for (const [runtime, api] of Object.entries({ web, core, gateway, mini })) {
+  for (const [runtime, api] of Object.entries({ web, core, gateway })) {
     assert.equal(api.modelDisplayName('xiaomi', 'mimo-v2.5'), 'MiMo-v2.5', runtime)
     assert.equal(api.modelDisplayName('xiaomi', 'mimo-v2.5-pro'), 'MiMo-v2.5-pro', runtime)
     assert.equal(api.modelDisplayName('bailian', 'deepseek-v4-flash'), 'DeepSeek-V4-Flash', runtime)
@@ -50,17 +45,12 @@ test('R9 removal/lifecycle display names and notices contain no uncertainty or f
     }
   }
   for (const [provider, channel] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of channel.models) {
-    const miniModel = miniCatalog[provider].models.find(row => row.id === model.id)
-    assert.ok(miniModel, provider + '/' + model.id)
-    for (const name of [model.label, modelCardName(provider, model), miniModel.label]) {
+    for (const name of [model.label, modelCardName(provider, model)]) {
       assert.doesNotMatch(name, /待确认/, provider + '/' + model.id)
     }
-    for (const detail of [modelVersionDetail(model), miniPresentation.modelVersionDetail(miniModel)]) {
-      assert.doesNotMatch(detail, /具体版本待确认/, provider + '/' + model.id)
-    }
+    assert.doesNotMatch(modelVersionDetail(model), /具体版本待确认/, provider + '/' + model.id)
   }
   assert.doesNotMatch(modelVersionDetail({ id: 'unknown' }), /具体版本待确认/)
-  assert.doesNotMatch(miniPresentation.modelVersionDetail({ id: 'unknown' }), /具体版本待确认/)
 })
 
 test('R9 Bailian Kimi K3 footer links to the channel source and the dialog retains both exact limits', () => {

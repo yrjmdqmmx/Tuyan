@@ -9,7 +9,6 @@ import { WORKSPACE_PAGE_LOADERS as load } from './workspacePageLoaders.js';
 // Heavy pages and occasional modal dialogs load on first visit; the task shell stays light.
 const AgentConnectionDialog = lazy(() => import('../components/AgentConnectionDialog.jsx'));
 const ContactDialog = lazy(() => import('../components/ContactDialog.jsx'));
-const MiniProgramDialog = lazy(() => import('../components/MiniProgramDialog.jsx'));
 const FeedbackDialog = lazy(() => import('../components/FeedbackDialog.jsx'));
 const WorkspaceLeaderboard = lazy(load.leaderboard);
 const GuidePanel = lazy(load.guide);
@@ -43,7 +42,7 @@ export default function WorkspacePages({page, pageId, ...props}) {
 function WorkspacePageContent({page,initialTool,onSaveSvg,navigation,tasks=[],onSelectTask,onClose,onNavigate,account,models,health,isAdmin,plusAccess=false,onPlusMembership}) {
   const [feedback,setFeedback]=useState({busy:false,error:'',success:false});
   async function submit(payload){setFeedback({busy:true,error:'',success:false});try{await submitFeedbackRequest(API_BASE_DEFAULT,health,{...payload,platform:'web',clientVersion:CLIENT_VERSION});setFeedback({busy:false,error:'',success:true});return true;}catch(error){setFeedback({busy:false,error:error.message,success:false});return false;}}
-  const dialogs={agents:AgentConnectionDialog,contact:ContactDialog,miniprogram:MiniProgramDialog};
+  const dialogs={agents:AgentConnectionDialog,contact:ContactDialog};
   const Dialog=dialogs[page];
   if(Dialog)return <Suspense fallback={null}><Dialog open onClose={onClose}/></Suspense>;
   if(page==='feedback')return <Suspense fallback={null}><FeedbackDialog open isSubmitting={feedback.busy} error={feedback.error} success={feedback.success} onSubmit={submit} onClose={onClose}/></Suspense>;

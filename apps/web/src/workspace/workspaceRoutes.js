@@ -8,7 +8,7 @@ import { resolveLeaderboardRoute } from '../leaderboardRoutes.js';
 import { PUBLIC_WORKSPACE_PAGES, workspacePageId } from './workspacePageIds.js';
 
 // `?view=` values are the stable page IDs that a query may open.
-const VIEW_PAGES = new Set(['guide', 'account', 'records', 'models', 'ecosystem', 'agents', 'feedback', 'contact', 'miniprogram', 'changelog', 'plus']);
+const VIEW_PAGES = new Set(['guide', 'account', 'records', 'models', 'ecosystem', 'agents', 'feedback', 'contact', 'changelog', 'plus']);
 const CHANGELOG_ANCHORS = new Set(changelogAnchors);
 const cleanPath = path => path.replace(/\/index\.html$/, '/').replace(/\/$/, '') || '/';
 

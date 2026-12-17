@@ -7,7 +7,6 @@ export const RESOURCE_LINKS = [
   ['agents', '智能体接入'],
   ['feedback', '意见反馈'],
   ['contact', '联系作者'],
-  ['mini-program', '微信小程序', 'miniprogram'],
   ['changelog', '更新日志'],
 ].map(([id, name, page = id]) => ({ id, name, target: { page } }));
 

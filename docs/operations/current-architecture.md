@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-  C[Web / 微信小程序 / Agent MCP] --> N[杭州 Nginx TLS tuyansci.cn]
+  C[Web / Agent MCP] --> N[杭州 Nginx TLS tuyansci.cn]
   N --> G[Node 24 Auth Gateway 127.0.0.1:13006]
   G --> A[Node 24 Core paperbanana-api]
   G --> M[杭州 MongoDB 副本集]

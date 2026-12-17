@@ -27,7 +27,7 @@
     "date": "YYYY-MM-DD",
     "status": "recorded",
     "title": "生态事件名称",
-    "summary": "已经发生的 Skill、MCP、小程序或平台事件。",
+    "summary": "已经发生的 Skill、MCP 或平台事件。",
     "surfaces": ["Agent"],
     "changes": [
       { "kind": "新增", "text": "已经完成的具体事件。", "state": "released", "sourceIds": ["release"] }

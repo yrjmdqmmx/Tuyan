@@ -61,8 +61,7 @@
 .auth-entry-button,
 .contact-author-button,
 .header-feedback-button,
-.header-agent-button,
-.header-miniprogram-button {
+.header-agent-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -80,8 +79,7 @@
 .auth-entry-button,
 .contact-author-button,
 .header-feedback-button,
-.header-agent-button,
-.header-miniprogram-button {
+.header-agent-button {
   cursor: pointer;
 }
 
@@ -102,8 +100,7 @@
 .auth-entry-button:hover,
 .contact-author-button:hover,
 .header-feedback-button:hover,
-.header-agent-button:hover,
-.header-miniprogram-button:hover {
+.header-agent-button:hover {
   border-color: var(--hairline-strong);
   background: var(--tuyan-surface);
   color: var(--ink);
@@ -266,8 +263,7 @@
 
   .auth-entry-button,
   .contact-author-button,
-  .header-feedback-button,
-  .header-miniprogram-button {
+  .header-feedback-button {
     justify-content: center;
     padding-inline: 10px;
     white-space: nowrap;
@@ -413,7 +409,7 @@ html[lang="en"] .brand h1 { font-size: clamp(21px, 2.2vw, 30px); }
   color: var(--ink-soft); background: transparent; text-decoration: none; cursor: pointer; box-shadow: none;
 }
 .header-group-items > :is(a, button):hover { background: var(--tuyan-surface-muted); }
-.header-group-items :is(svg, .github-mark, .wechat-mark) { width: 16px; height: 16px; flex-shrink: 0; }
+.header-group-items :is(svg, .github-mark) { width: 16px; height: 16px; flex-shrink: 0; }
 .header-group-items .header-product-link { font-size: 13px; letter-spacing: -.2px; }
 .header-group-items .header-primary-link[aria-current="page"] { color: var(--sage); background: var(--tuyan-sage-soft); border-color: var(--tuyan-hairline); }
 .header-group-items .site-language-switch { border-color: var(--tuyan-hairline); background: var(--tuyan-sage-wash); color: var(--sage); padding-inline: 10px; }

@@ -1,20 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createRequire} from 'node:module'
 import {buildR29TitleReport, currentTitlePresentations} from '../test-support/source-title-report-r29.mjs'
 import {sourceSurfaces, assertUnifiedTitles, titleIdentity} from '../test-support/source-titles-r29.mjs'
 import {restoreR29Titles} from '../test-support/source-title-history-r29.mjs'
 import {visibleSourceTitle, sourceTitleKey} from '../packages/api/src/card-presentation.mjs'
 import {assertNoConditionalLabels, conditionalLabel} from '../test-support/conditional-labels-r29.mjs'
-test('R29 all 993 cards: one strict title per URL on all surfaces, full Web/Mini formatter parity, exact title-only delta', async () => {
+test('R29 all 993 cards: one strict title per URL on all surfaces, exact title-only delta', async () => {
   const report = await buildR29TitleReport()
   const rows = await currentTitlePresentations(), surfaces = sourceSurfaces(rows)
   assertUnifiedTitles(surfaces)
-  const mini = createRequire(import.meta.url)('../apps/miniprogram/miniprogram/utils/card-presentation.js')
-  for (const url of new Set(surfaces.map(row => row.url))) {
-    assert.equal(mini.visibleSourceTitle(url),visibleSourceTitle(url),url)
-    for (const model of [{id:'unrelated',label:'Unrelated'},{}]) assert.equal(mini.visibleSourceTitle(url,model),visibleSourceTitle(url,model),url)
-  }
   for (const row of Object.values(rows)) delete row.web.noticeSource
   const {r29Baseline} = await import('../test-support/source-titles-r29.mjs')
   const before = structuredClone(r29Baseline.rows)

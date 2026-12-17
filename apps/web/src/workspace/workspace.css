@@ -25,8 +25,6 @@
 .tw-resource-links>a,.tw-resource-links>button{width:100%;min-height:36px;padding:8px 12px;text-align:left;justify-content:flex-start;display:flex;gap:8px;align-items:center;border-radius:9px}
 .tw-resource-links>a:hover,.tw-resource-links>button:hover{background:var(--tw-hover)}
 .tw-resource-links .tw-resource-icon{width:17px;height:17px;flex:0 0 17px;object-fit:contain;color:var(--tw-muted)}
-.tw-resource-links .tw-resource-wechat{display:flex;align-items:center;justify-content:center;border-radius:4px;background:#07c160;padding:2px}
-.tw-resource-wechat img{display:block;width:100%;height:auto}
 .tw-resource-links .tw-resource-external{margin-left:auto;flex-shrink:0;color:var(--tw-muted)}
 .tw-resource-links>.tw-resource-watcha{padding-block:9px}
 .tw-resource-watcha>img{display:block;width:100%;max-width:210px;height:auto;object-fit:contain}
