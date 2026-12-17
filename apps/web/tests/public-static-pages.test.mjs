@@ -34,12 +34,17 @@ test('404 keeps the leaderboard fallback hooks and its script before the body', 
   assert.match(html, /<a href="\/" data-app-home>返回图研Tuyan工作台<\/a>/u)
 })
 
-test('about keeps its SEO tags, legal links and ICP filing number', () => {
+test('about keeps its SEO tags, legal links and both filing numbers', () => {
   const html = read(pages.about)
   for (const tag of ['rel="canonical" href="https://tuyansci.cn/about.html"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'name="description"']) {
     assert.ok(html.includes(tag), `about.html keeps ${tag}`)
   }
   assert.match(html, /浙ICP备2026071869号-3/u)
+  const page = new window.DOMParser().parseFromString(html, 'text/html')
+  const psb = page.querySelector('footer a[href="https://beian.miit.gov.cn/"] + a')
+  assert.equal(psb.getAttribute('href'), 'https://beian.mps.gov.cn/#/query/webSearch?code=33021202004615')
+  assert.equal(psb.textContent.trim(), '浙公网安备33021202004615号')
+  assert.equal(psb.querySelector('img[alt=""]').getAttribute('src'), '/mps-beian.png')
   assert.match(html, /href="https:\/\/tuyansci\.cn\/privacy-policy\.html"/u)
   assert.match(html, /href="https:\/\/tuyansci\.cn\/terms-of-service\.html"/u)
 })

@@ -334,7 +334,16 @@ figcaption {
   object-fit: contain;
 }
 
-/* Same-origin ICP filing footer rendered by WorkspaceFrame on tuyansci.cn. */
-.icp-footer { padding: 18px 12px; text-align: center; font-size: 12px; color: #58675d; }
+/* Filing links rendered by WorkspaceFrame on tuyansci.cn. */
+.icp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 18px 12px;
+  font-size: 12px;
+  color: #58675d;
+}
 
-.icp-footer a { color: inherit; }
+.icp-footer a { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: inherit; }
+.icp-footer img { object-fit: contain; }
