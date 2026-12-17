@@ -26,14 +26,13 @@ function PrimaryPageLinks({ section }) {
   </>
 }
 
-export function SiteNavigation({ currentUser, onContact, onFeedback, onMiniProgram, onAgentConnection, onSignOut, onSignIn, onAccount, onWorkspaceAccount = onAccount, onGuide, onAdmin, onNavigate, showLanguage = true, inMenu = false, section = 'workbench' }) {
+export function SiteNavigation({ currentUser, onContact, onFeedback, onAgentConnection, onSignOut, onSignIn, onAccount, onWorkspaceAccount = onAccount, onGuide, onAdmin, onNavigate, showLanguage = true, inMenu = false, section = 'workbench' }) {
   const { t } = useBenchmarkLocale()
   return <nav className="header-navigation" aria-label={t('网站导航')} onClick={onNavigate}>
     <NavigationGroup id="pages" title="页面导航"><PrimaryPageLinks section={section} /></NavigationGroup>
     <NavigationGroup id="tools" title="工具与生态">
       <button type="button" className="header-agent-button" aria-haspopup="dialog" onClick={onAgentConnection}><Bot />{t('智能体接入')}</button>
       <a href="https://github.com/yrjmdqmmx/Tuyan" target="_blank" rel="noreferrer"><img className="github-mark" src={appPath('/brand/github-invertocat.svg')} alt="" aria-hidden="true" />GitHub</a>
-      <button type="button" className="header-miniprogram-button" aria-haspopup="dialog" onClick={onMiniProgram}><img className="wechat-mark" src={appPath('/brand/wechat-mark.svg')} alt="" aria-hidden="true" />{t('微信小程序')}</button>
       {inMenu && <button type="button" onClick={onGuide}><BookOpen />{t('使用教程')}</button>}
     </NavigationGroup>
     <NavigationGroup id="support" title="支持与交流">

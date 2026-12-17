@@ -58,6 +58,6 @@ test('legal pages gain a home bar but keep dates, operator, email and client nam
   }
   const privacy = read(pages.privacy)
   assert.match(privacy, /最近更新 \/ Last Updated:<\/strong> <span class="ph">2026-10-31<\/span>/u)
-  assert.match(privacy, /可通过 Web 与微信小程序使用/u)
-  assert.match(privacy, /available on the Web and WeChat Mini Program/u)
+  assert.match(privacy, /可通过 Web 使用/u)
+  assert.match(privacy, /available on the Web/u)
 })

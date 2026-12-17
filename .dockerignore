@@ -23,7 +23,6 @@ release
 .github/**
 .superpowers/**
 apps/web/**
-apps/miniprogram/**
 apps/plot-worker/**
 apps/ecosystem-worker/**
 config/**

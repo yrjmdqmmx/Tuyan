@@ -25,7 +25,28 @@ export const december7Projection = (scope, key) => december7[scope].find(row => 
 export const additionProjection = (scope, key) => additions[scope].find(row => row.key === key)
 export const november30Projection = (scope, key) => november30[scope].find(row => row.key === key)
 export const november24Projection = (scope, key) => november24[scope].find(row => row.key === key)
-export const beforeDecember7 = (scope, rows) => restoreBatch(beforeDecember8(scope, rows), december7[scope])
+export function beforeDecember7(scope, rows) {
+  const previous = restoreBatch(beforeDecember8(scope, rows), december7[scope])
+  if (scope === 'catalog') {
+    // PR #340 added only the reviewed dimension map for these two disabled IDs.
+    // Check every current capability byte before restoring the earlier shape.
+    for (const [variant, digest] of [
+      ['flare', '16aa6834f3a1c88cdf39c9209d73dea1b0d0d31e4b551f907f18b05d4337970d'],
+      ['sunburst', '1683ff0bf45ac8ba7d1ece4098dd4e5e31936645d54e50e2fafc7823a42962a1'],
+    ]) {
+      const key = 'openai/gpt-image-2.6-' + variant
+      const model = previous[key]
+      assert.equal(model.selectable, false, key)
+      assert.equal(hash(JSON.stringify(model.capabilities)), digest, key)
+      previous[key] = {...model, capabilities: {
+        maxReferenceImages: 1, referenceImages: true, imageGeneration: true,
+        imageEditing: true, imageEditMode: 'direct-edit', outputFormats: ['png'],
+        refineResolutions: [], aspectRatios: [], refineAspectRatios: [],
+      }}
+    }
+  }
+  return previous
+}
 export function beforeNovember24(scope, rows) {
   return restoreBatch(restoreBatch(restoreBatch(beforeDecember7(scope, rows), additions[scope]), november30[scope]), november24[scope])
 }

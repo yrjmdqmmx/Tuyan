@@ -6,14 +6,14 @@
 
 ## 客户端与 Core 的边界
 
-Web、小程序请求现有 Gateway 的 POST /paperbanana-api，携带图研登录态。TokenDance 操作不接受客户端 Key 或用户 ID 覆盖。Gateway 校验会话并用受保护的 x-paperbanana-auth-user-id 传递不可变用户 ID；Core 的内部 transport token 仍为必需。管理价目另外要求既有站长权限与管理员 transport，普通用户不可访问。
+Web 请求现有 Gateway 的 POST /paperbanana-api，携带图研登录态。TokenDance 操作不接受客户端 Key 或用户 ID 覆盖。Gateway 校验会话并用受保护的 x-paperbanana-auth-user-id 传递不可变用户 ID；Core 的内部 transport token 仍为必需。管理价目另外要求既有站长权限与管理员 transport，普通用户不可访问。
 
 所有 TokenDance 出站请求携带 X-App-URL: https://www.paperbanana.asia/；OAuth app_url 为同一固定值，包含结尾斜线。callback_url 是回调目的地，与应用归因值分开，客户端不能覆盖。浏览器在渲染和发起普通请求前清除一次性回调查询参数，使用 no-referrer。
 
 |action|客户端输入（除 action）|主要返回|
 |---|---|---|
 |tokenDanceStatus|无|available、connected、connectedAt、appUrl；connected 表示本地有加密连接，并非实时保证远端 Key 有效|
-|tokenDanceAuthorize|platform: web 或 miniprogram|state、authorizationUrl、expiresAt、mode|
+|tokenDanceAuthorize|platform: web（保留历史值 miniprogram）|state、authorizationUrl、expiresAt、mode|
 |tokenDanceExchange|state、code|connected；永不返回 Key|
 |tokenDanceCancel|state|cancelled|
 |tokenDanceDisconnect|无|connected:false、remoteRevoked:false|
@@ -74,6 +74,5 @@ Seedream Pro 和 Lite 单独使用 Ark /gateway/ark/v3/images/generations。Pro 
 3. 若 Core 使用 sg-required，先按既有出口发布流程安装已审核的 tokendance.space:443 精确 ACL，再从香港做无凭据公开目录连通性检查。代码和 Squid 规则已经同步，线上代理本轮未更新。不得临时绕过既定出口策略。
 4. 按现有锁与部署工作流发布 Core/Gateway，再发布 Web；核对 readiness、Mongo 索引、app_url 与 X-App-URL、回调根路径及 no-store。Laf 文件只作为共享处理器和兼容源码，本功能需要 Node Core，不向暂停的旧 Laf 发布。
 5. 在具备用户授权和测试消费额度后，分别验证真实 OAuth、Key 状态、60/27/2 的代表性与边界调用、真实图片结果、低额充值到账和站长价目。要声称所有型号真实可用，仍需逐型号真实调用并记录结果；契约测试不替代这一步。
-6. 小程序源码与 JS 同步完成；在开发者工具和真机确认登录、系统浏览器手动 code、余额及支付宝跳转后再上传/发布。微信环境不能假装原生支持支付宝：当前实现复制官方支付链接并引导系统浏览器使用 Web 钱包，订单到账仍由状态接口确认。
 
 远端撤销、单 Key 剩余额度、实际分润结算 API 尚无公开契约。当前不调用私有抓包端点实现这些能力，也不把预计单位分润展示为已结算收入。

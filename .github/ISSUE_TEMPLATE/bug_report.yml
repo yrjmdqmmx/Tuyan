@@ -1,5 +1,5 @@
 name: Bug Report / 问题反馈
-description: 报告 Web 工作台、微信小程序、后端、Worker 或 MCP / Skill 中的缺陷
+description: 报告 Web 工作台、后端、Worker 或 MCP / Skill 中的缺陷
 labels: ["bug"]
 body:
   - type: dropdown
@@ -8,7 +8,6 @@ body:
       label: 影响模块 / Component
       options:
         - Web 工作台 (apps/web)
-        - 微信小程序 (apps/miniprogram)
         - 认证网关 / 匿名 MCP (apps/auth-gateway)
         - 核心 API (apps/paperbanana-api)
         - 统计图 / 生态 Worker (plot-worker / ecosystem-worker)

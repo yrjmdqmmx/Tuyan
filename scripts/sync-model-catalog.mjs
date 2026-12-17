@@ -4,19 +4,15 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { buildSync, transformSync } from 'esbuild'
+import { buildSync } from 'esbuild'
 import { __unpackModelCatalog } from './lib/unpack-web-model-catalog.mjs'
 import { packModelCatalog } from './lib/pack-model-catalog.mjs'
 import { supplementModelAudit } from './lib/model-audit-supplement.mjs'
-import { miniModelCatalog, miniModelAudit, webModelAudit } from './lib/mini-model-catalog.mjs'
+import { webModelAudit } from './lib/web-model-audit.mjs'
 import { catalogCardFacts, needsImageInput, supportedModalities } from '../apps/web/src/lib/catalogCardFacts.js'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(path.join(root, 'apps/paperbanana-api/package.json'))('typescript')
-const miniWrites = new Map()
 const check = process.argv.includes('--check')
-// Explicit opt-out for isolated Web/Core work while the Mini Program stream is paused.
-// The default still checks/generates every client and therefore exposes pending drift.
-const skipMiniprogram = process.argv.includes('--skip-miniprogram')
 const specifications = JSON.parse(fs.readFileSync(path.join(root, 'config/model-specifications.json'), 'utf8'))
 const specificationsRuntime = fs.readFileSync(path.join(root, 'packages/types/src/model-specifications.ts'), 'utf8')
 write(path.join(root, 'apps/web/src/lib/modelSpecifications.js'), '// Generated from packages/types/src/model-specifications.ts\n' + ts.transpileModule(specificationsRuntime, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
@@ -38,22 +34,6 @@ write(path.join(root, 'packages/api/src/model-audit-data.ts'), '// Generated fro
 const modelAuditSource = fs.readFileSync(path.join(root, 'packages/api/src/model-audit.ts'), 'utf8').replace(/^import .* from .*\n/gm, '')
 lines.push(modelAuditData, modelAuditSource)
 write(path.join(root, 'apps/auth-gateway/src/model-audit.js'), '// Generated from packages/api/src/model-audit.ts and config/model-audit.generated.json\n' + modelAuditData.replace(': any', '') + ts.transpileModule(modelAuditSource, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
-// All runtimes share the same display names and unavailable wording.
-const clientAuditSource = modelAuditSource
-const miniAuditSource = clientAuditSource
-  .replace('sourceLinks: details?.sourceLinks || []', "sourceLabel: row?.[6] || '官方文档', specificationSourceUrl: details?.specificationSourceUrl, vendorSources: details?.vendorSources || [], retirementSources: details?.retirementSources || []")
-  .replace(/export function modelDisplayName[\s\S]*?(?=export function removedModelHint)/, `export function modelDisplayName(channel: string, id: string): string {
-  return removedModel(channel, id)?.displayName
-    || STATIC_MODEL_REGISTRY[channel]?.models.find((model: { id: string }) => model.id === id)?.label
-    || id.replace(/^accounts\\/[^/]+\\/models\\//, '')
-}
-
-`)
-  .replace('  unknownModalities?: string[]', '  suffix?: string\n  unknownModalities?: string[]')
-  .replace('  if (details?.unknownInputModalities)', '  result.totalContextTokens.suffix = details?.suffix\n  if (details?.unknownInputModalities)')
-  .replace(/^[ \t]*\/\/.*\n/gm, '')
-  .replace(/export function assertAuditedModelAvailable[\s\S]*?(?=export function withModelAudit)/, '').replace(/export function assertModelLibraryAdditions[\s\S]*$/, '')
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/model-audit.ts'), '// Generated card helpers from packages/api/src/model-audit.ts\nimport { STATIC_MODEL_REGISTRY } from \'./static-model-catalog\'\nconst MODEL_AUDIT_DATA = require(\'./model-audit-data.js\')\n' + miniAuditSource.trimEnd())
 const presentation = JSON.parse(fs.readFileSync(path.join(root, 'config/model-presentation.json'), 'utf8'))
 const presentationData = `export const MODEL_PRESENTATION: {
   channels: Record<string, string>;
@@ -67,13 +47,8 @@ write(path.join(root, 'packages/types/src/model-presentation-data.ts'), '// Gene
 const presentationRuntime = presentationData + fs.readFileSync(path.join(root, 'packages/types/src/model-presentation.ts'), 'utf8').replace(/^import .*model-presentation-data\.js'\n/m, '')
 lines.push(presentationRuntime)
 write(path.join(root, 'apps/web/src/lib/modelPresentation.js'), '// Generated from packages/types/src/model-presentation.ts and config/model-presentation.json\n' + ts.transpileModule(presentationRuntime, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
-// Keep the dictionary once, rather than in both Mini TS and compiled JS.
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/model-presentation-data.js'), '// Generated from config/model-presentation.json; existing lossless catalog codec.\nmodule.exports = require("./unpack-model-catalog.js").unpackModelCatalog(' + JSON.stringify(packModelCatalog(presentation)) + ')\n')
-const miniPresentation = presentationRuntime.replace(JSON.stringify(presentation), "require('./model-presentation-data.js')")
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/model-presentation.ts'), '// Generated from packages/types/src/model-presentation.ts and config/model-presentation.json\n' + miniPresentation)
 const aspectRuntime = fs.readFileSync(path.join(root, 'packages/types/src/aspect-ratios.ts'), 'utf8')
 write(path.join(root, 'apps/web/src/lib/aspectRatios.js'), '// Generated from packages/types/src/aspect-ratios.ts\n' + ts.transpileModule(aspectRuntime, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/aspect-ratios.ts'), '// Generated from packages/types/src/aspect-ratios.ts\n' + aspectRuntime)
 const imageChannelRoutes = JSON.parse(fs.readFileSync(path.join(root, 'config/image-channel-routes.json'), 'utf8'))
 const routeModule = '// Generated from config/image-channel-routes.json.\nexport const IMAGE_CHANNEL_ROUTES: Record<string, any> = ' + JSON.stringify(imageChannelRoutes) + '\n'
 write(path.join(root, 'packages/api/src/image-channel-routes.ts'), routeModule)
@@ -115,7 +90,6 @@ const regionRuntime = fs.readFileSync(path.join(root, 'packages/types/src/provid
 lines.push(regionRuntime)
 const regionJs = ts.transpileModule(regionRuntime, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText
 write(path.join(root, 'apps/web/src/lib/providerRegions.js'), '// Generated from packages/types/src/provider-regions.ts\n' + regionJs)
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/provider-regions.ts'), '// Generated from packages/types/src/provider-regions.ts\n' + regionRuntime)
 // New Bailian workspace routes share one validator across Web, Gateway and Core.
 const bailianContract = JSON.parse(fs.readFileSync(path.join(root, 'config/bailian-workspace.json'), 'utf8'))
 const bailianData = 'export const BAILIAN_WORKSPACE_CONTRACT: {version:number; checkedAt:string; regions:Record<string,string>; models:Record<string,{regions:string[]; sourceUrls:string[]; productInputModalities:string[]; notes:string}>} = ' + JSON.stringify(bailianContract) + '\n'
@@ -154,8 +128,6 @@ const universalRuntime = fs.readFileSync(path.join(root, 'packages/api/src/unive
 lines.push(universalRuntime)
 write(path.join(root, 'apps/web/src/lib/universalContract.js'), '// Generated from packages/api/src/universal-api.ts\n' + ts.transpileModule(universalRuntime, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
 write(path.join(root, 'apps/auth-gateway/src/universal-contract.js'), '// Generated from packages/api/src/universal-api.ts\n' + ts.transpileModule(universalRuntime, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
-const universalMiniTypes = universalRuntime.slice(0, universalRuntime.indexOf('const universalErrorMessages')) + universalRuntime.slice(universalRuntime.indexOf('export interface UniversalInputLimits'), universalRuntime.indexOf('export const UNIVERSAL_PLATFORM_LIMITS'))
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/universal-api.ts'), '// Generated shared history types; configuration and execution are Web/Core-only.\n' + universalMiniTypes)
 lines.push(fs.readFileSync(path.join(root, 'packages/api/src/tokendance-catalog.ts'), 'utf8'))
 lines.push(tokenDanceModels, fs.readFileSync(path.join(root, 'packages/api/src/tokendance.ts'), 'utf8').replace(/^import .* from .*\n/gm, ''))
 lines.push(sizeRuntime, `const imageSizeProfiles: Record<string, ImageSizeContract> = ${JSON.stringify(sizeConfig.profiles)}`, `const imageSizeRoutes: Record<string, {generation: string | null; editing: string | null; reviewedAt: string; sources: string[]; notes: string}> = ${JSON.stringify(sizeConfig.routes)}`)
@@ -284,11 +256,9 @@ source = source.includes(start)
   : source.replace('const fallbackReferences:', runtimeBlock + '\n\nconst fallbackReferences:')
 source = source.replace(/const modelRegistryVersion = '[^']+'/, `const modelRegistryVersion = '${config.version}'`)
 function write(file, content) {
-  if (skipMiniprogram && path.relative(root, file).startsWith('apps/miniprogram/')) return
   const previous = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
   if (previous === content) return
   if (check) throw new Error(`Generated model catalog drift: ${path.relative(root, file)}`)
-  if (path.relative(root, file).startsWith('apps/miniprogram/miniprogram/')) { miniWrites.set(file, content); return }
   fs.writeFileSync(file, content)
 }
 write(backend, source)
@@ -350,79 +320,11 @@ export const STATIC_MODEL_REGISTRY_VERSION = ${JSON.stringify(config.version)}
 export const STATIC_MODEL_REGISTRY = catalog.registry
 `
 write(path.join(root, 'apps/web/src/lib/staticModelCatalog.js'), generated)
-const webAuditSource = clientAuditSource
 write(path.join(root, 'apps/web/src/lib/modelAudit.js'), `// Generated card facts and lifecycle; identities reuse the static catalog.
 import { STATIC_MODEL_REGISTRY } from './staticModelCatalog.js'
 export const MODEL_AUDIT_DATA = ${JSON.stringify(webModelAudit(modelAudit, providers))}
 const keys = Object.entries(STATIC_MODEL_REGISTRY).flatMap(([channel, provider]) => provider.models.map(model => channel + '/' + model.id))
 MODEL_AUDIT_DATA.rows = { ...MODEL_AUDIT_DATA.extraRows, ...Object.fromEntries(keys.flatMap((key, i) => MODEL_AUDIT_DATA.rows[i] ? [[key, MODEL_AUDIT_DATA.rows[i]]] : [])) }
 delete MODEL_AUDIT_DATA.extraRows
-` + ts.transpileModule(webAuditSource, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
-// Keep the dictionary in one generated JS asset, rather than duplicating the
-// full catalog in both TS and compiled JS. Mini keeps execution/selection
-// fields and a compact picker projection; the full evidence stays in Web/Core.
-const packed = packModelCatalog(miniModelCatalog(fullCatalog))
-const reviewedCards = JSON.parse(fs.readFileSync(path.join(root, 'apps/web/src/data/model-card-specifications.json'), 'utf8'))
-const specificCards = JSON.parse(fs.readFileSync(path.join(root, 'config/channel-audit/specific-model-page-overrides.json'), 'utf8'))
-// Compact only the existing decoder initialization to offset the longer R13 URLs.
-// The packed data and runtime projection remain lossless; no denylist ships in Mini.
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/model-audit-data.js'), `// Generated.
-const data = require('./unpack-model-catalog.js').unpackModelCatalog(${JSON.stringify(packModelCatalog(miniModelAudit(modelAudit, providers, (channel, model) => catalogCardFacts(channel, model, reviewedCards, specificCards))))})
-${transformSync(`const registry = require('./static-model-catalog.js').STATIC_MODEL_REGISTRY
-${needsImageInput.toString()}
-${supportedModalities.toString()}
-const models = Object.entries(registry).flatMap(([channel, provider]) => provider.models.map(model => [channel + '/' + model.id, model]))
-data.details = Object.fromEntries(models.flatMap(([key], index) => data.rows[index][6] ? [[key, data.rows[index][6]]] : []))
-data.rows = Object.fromEntries(models.map(([key, model], index) => {
-  const row = data.rows[index]
-  row.splice(6)
-  row.splice(4, 0, 0)
-  if (row[5] === -2) row[5] = data.sources.push('https://tokendance.space/models/' + model.id) - 1
-  if (row[5] <= -3) {
-    const [prefix, suffix, format] = data.sourceTemplates[-3 - row[5]]
-    row[5] = data.sources.push(prefix + (format ? model.id.replace(/[:@]/g, '-') : model.id) + suffix) - 1
-  }
-  if (row[6]) row[6] = row[6] === 1 ? '下线公告' : '原厂规格'
-  for (let i = 0; i < 4; i++) {
-    const fact = [...data.facts[row[i]]], field = data.fields[i]
-    if (fact[3] === -1) fact[3] = row[5]
-    if (i >= 2) { row[i] = data.facts.push(fact) - 1; continue }
-    const value = fact[0] === 0 ? model[field] : fact[0]
-    const prior = fact[4] === 0 ? model[field] : fact[4]
-    const excluded = [...(data.details[key]?.unsupportedModalities?.[field] || []), ...(data.details[key]?.modalityMasks?.[field] || [])]
-    const image = i === 0 && needsImageInput(model) && !data.details[key]?.suppressFallback?.includes(field) && !excluded.includes('image')
-    const values = supportedModalities(value, prior, image).filter(value => !excluded.includes(value))
-    const product = image && !supportedModalities(value, prior).includes('image')
-    row[i] = data.facts.push([values.length ? values : null, values.length ? 'known' : fact[1], product ? 'product' : fact[2], product ? null : fact[3]]) - 1
-  }
-  return [key, row]
-}))
-data.removed = Object.fromEntries(Object.entries(data.removed).map(([key, [replacementApiId, displayName, replacementDisplayName, developer]]) => [key, {replacementApiId, displayName, replacementDisplayName, developer}]))
-module.exports = data
-`, { minify: true, target: 'es2019' }).code}`)
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/static-model-catalog-data.js'),
-  '// Generated by scripts/sync-model-catalog.mjs. Do not edit by hand.\nmodule.exports = ' + JSON.stringify(packed) + '\n')
-const miniCatalog = `// Generated by scripts/sync-model-catalog.mjs. Do not edit by hand.
-import { unpackModelCatalog } from './unpack-model-catalog'
-const catalog = unpackModelCatalog(require('./static-model-catalog-data.js'))
-export const EXTENDED_MODEL_CHANNELS: Record<string, any> = catalog.channels
-export const STATIC_MODEL_REGISTRY_VERSION = ${JSON.stringify(config.version)}
-export const STATIC_MODEL_REGISTRY: Record<string, any> = catalog.registry
-`
-write(path.join(root, 'apps/miniprogram/miniprogram/utils/static-model-catalog.ts'), miniCatalog)
-for (const [name, source] of [['static-model-catalog', miniCatalog], ['unpack-model-catalog', fs.readFileSync(path.join(root, 'apps/miniprogram/miniprogram/utils/unpack-model-catalog.ts'), 'utf8')]]) {
-  write(path.join(root, `apps/miniprogram/miniprogram/utils/${name}.js`), name === 'unpack-model-catalog' ? transformSync(ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2019,module:ts.ModuleKind.CommonJS,alwaysStrict:true}}).outputText, { minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:true,format:'cjs',charset:'utf8',target:'es2019' }).code : ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2019,module:ts.ModuleKind.CommonJS,alwaysStrict:true}}).outputText)
-}
-// Preflight generated sources AND their compiled JS before replacing Mini files.
-// Keep the original budget; an oversized projection never reaches the worktree.
-if (miniWrites.size) {
-  const projected = new Map(miniWrites)
-  for (const [file, content] of miniWrites) if (file.endsWith('.ts')) projected.set(file.slice(0, -3) + '.js', ts.transpileModule(content, {compilerOptions:{target:ts.ScriptTarget.ES2019,module:ts.ModuleKind.CommonJS,alwaysStrict:true}}).outputText)
-  const files = dir => fs.readdirSync(dir, {withFileTypes:true}).flatMap(entry => entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
-  const all = new Set([...files(path.join(root, 'apps/miniprogram/miniprogram')), ...projected.keys()])
-  const bytes = [...all].reduce((n, file) => n + (projected.has(file) ? Buffer.byteLength(projected.get(file)) : fs.statSync(file).size), 0)
-  if (bytes >= 1572864) throw new Error(`Mini source projection ${bytes} exceeds unchanged 1572864-byte budget; no Mini files written`)
-  for (const [file, content] of miniWrites) fs.writeFileSync(file, content)
-  console.log(`Mini source projection: ${bytes} bytes`)
-}
-console.log(`Catalog ${config.version}: ${Object.values(providers).reduce((n, p) => n + p.models.length, 0)} static models; ${check ? 'no drift' : 'generated'}${skipMiniprogram ? ' (Web/Core only; Mini Program skipped)' : ''}`)
+` + ts.transpileModule(modelAuditSource, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText)
+console.log(`Catalog ${config.version}: ${Object.values(providers).reduce((n, p) => n + p.models.length, 0)} static models; ${check ? 'no drift' : 'generated'}`)

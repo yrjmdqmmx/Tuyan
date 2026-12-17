@@ -70,7 +70,7 @@ test('robots allows public pages and excludes real account, API, admin and priva
     }
   }
   assert.equal(canCrawl(new URL('/?auth=sign-in', origin)), false)
-  for (const path of ['/', '/?view=guide', '/?view=agents', '/?view=contact', '/?view=miniprogram', '/leaderboard/scientific-faithfulness/', '/assets/main.js', '/logo.svg']) {
+  for (const path of ['/', '/?view=guide', '/?view=agents', '/?view=contact', '/leaderboard/scientific-faithfulness/', '/assets/main.js', '/logo.svg']) {
     assert.equal(canCrawl(new URL(path, origin)), true, path)
   }
 })

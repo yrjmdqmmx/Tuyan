@@ -4,12 +4,12 @@
 
 ## 开发环境
 
-- **Node.js**：`>= 24`（参见 `.nvmrc`）
+- **Node.js**：`>= 24`（见根目录 `package.json` 的 engines）
 - **包管理器**：`pnpm@10.28.2`（请在仓库根目录执行 `pnpm` 命令，勿在子包混用 `npm` / `yarn`）
 - **Python（仅改动 Worker 或部署脚本时需要）**：Python `3.11+`
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 ## 分支与 PR 流程
@@ -34,11 +34,6 @@ pnpm run test:contracts
 pnpm --filter @paperbanana/web check
 pnpm --filter @paperbanana/web test
 pnpm --filter @paperbanana/web build
-
-# 微信小程序（类型检查 / 构建 / 单测）
-pnpm --filter @paperbanana/miniprogram check
-pnpm --filter @paperbanana/miniprogram build
-node --test apps/miniprogram/tests/*.test.cjs
 
 # 认证网关与核心 API
 pnpm --filter @paperbanana/auth-gateway test

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 
-// Use the same JSX parser as R15, without changing the miniprogram sources.
-const ts = createRequire(new URL('../../miniprogram/package.json', import.meta.url))('typescript');
+// Use the same JSX parser as R15.
+const ts = createRequire(import.meta.url)('typescript');
 const controlTags = new Set(['input', 'select', 'textarea', 'button', 'MenuSelect', 'Select']);
 
 export function scanLabelControls(file, text) {

@@ -105,7 +105,7 @@ jobs:
           node scripts/sync-reference-upload.mjs --check
           node scripts/sync-workflow.mjs --check
           node scripts/sync-card-display.mjs --check
-          node --test scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs scripts/live-model-registry.test.mjs scripts/mini-build-budget-r24.test.mjs scripts/card-presentation-r22b.test.mjs scripts/run-sharded-tests.test.mjs
+          node --test scripts/pack-model-catalog.test.mjs scripts/docker-bundle-context.test.mjs scripts/live-model-registry.test.mjs scripts/card-presentation-r22b.test.mjs scripts/run-sharded-tests.test.mjs
           node --test packages/figure-taxonomy/tests/*.test.mjs
       - name: Install real plot and Office runtimes for Gateway/Core integration tests
         run: bash .github/scripts/setup-core-test-runtimes.sh
@@ -130,8 +130,6 @@ jobs:
       - run: pnpm --filter @paperbanana/benchmark-worker check
       - run: pnpm --filter @paperbanana/benchmark-worker build
       - run: node --test packages/api/src/*.test.js
-      - run: pnpm --filter @paperbanana/miniprogram check
-      - run: node --test apps/miniprogram/tests/*.test.cjs
       - name: Run retained client-platform contracts
         run: node --test tests/client-platform/*.test.mjs
       - run: node --test tests/*.test.mjs

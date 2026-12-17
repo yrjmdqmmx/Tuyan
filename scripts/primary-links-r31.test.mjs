@@ -2,7 +2,6 @@ import {beforeRetirements} from '../test-support/retirement-projections.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {createRequire} from 'node:module'
 import {imageInputPresentations} from '../test-support/image-input-r27.mjs'
 import {restoreI12} from '../test-support/pm-decisions-r30.mjs'
 import {restoreI13} from '../test-support/primary-links-r31.mjs'
@@ -14,7 +13,7 @@ import {validatedPrimaryPages} from './lib/primary-links-r31.mjs'
 import {visibleSourceTitle,sourceAcronyms} from '../packages/api/src/card-presentation.mjs'
 import {siblingEndpoint} from '../packages/api/src/model-card-sources.mjs'
 import {sourceSurfaces,assertUnifiedTitles} from '../test-support/source-titles-r29.mjs'
-test('R31 all 82 decisions match generated Web/Mini; all 993 retain only authorized primary and source changes',async()=>{
+test('R31 all 82 decisions match Web and frozen evidence; all 993 retain only authorized primary and source changes',async()=>{
  const live=await imageInputPresentations(),rows=beforeRetirements('cards',live),old=restoreI12(rows),i12=restoreI13(rows)
  const decisions=[...report.kept,...report.restored,...report.bailianOfficialPages]
  assert.deepEqual(decisions.map(r=>r.key).sort(),prior.primaryLinks.map(r=>r.key).sort())
@@ -47,15 +46,14 @@ test('R31 sibling rule rejects vendors, catalogs, notices, unrelated variants an
  for(const old of ['https://ai.google.dev/gemini-api/docs/models/gemini-3-pro-image','https://fal.ai/models','https://huggingface.co/fal-ai/flux-2-pro','https://fal.ai/models/fal-ai/flux-2-pro-ultra/edit/api'])assert.equal(siblingEndpoint('fal',old,own),false)
  assert.equal(siblingEndpoint('fal','https://fal.ai/models/fal-ai/flux-2-pro/edit/api',own),true)
 })
-test('R31 acronym casing across all source titles and unseen URLs, shared Web/Mini',async()=>{
- const mini=createRequire(import.meta.url)('../apps/miniprogram/miniprogram/utils/card-presentation.js')
+test('R31 acronym casing across all source titles and unseen URLs',async()=>{
  for(const token of ['GGUF','AWQ','GPTQ','FP8','FP16','BF16','INT4','INT8','MLX','ONNX','API','APIs','VL','MoE','LLM','OCR','SDXL','LoRA']){
   assert.equal(sourceAcronyms(token.toLowerCase()),token)
   const url='https://huggingface.co/example/Test-27B-'+token.toLowerCase()
-  assert.ok(visibleSourceTitle(url).endsWith(token),url);assert.equal(mini.visibleSourceTitle(url),visibleSourceTitle(url))
+  assert.ok(visibleSourceTitle(url).endsWith(token),url)
  }
  const rows=await imageInputPresentations()
- for(const surface of sourceSurfaces(rows)){assert.equal(mini.visibleSourceTitle(surface.url),visibleSourceTitle(surface.url));assert.doesNotMatch(surface.title,/\b(?:Gguf|Awq|Gptq|Fp8|Fp16|Bf16|Int4|Int8|Mlx|Onnx|Api|Apis|Vl|Moe|Llm)\b/)}
+ for(const surface of sourceSurfaces(rows)){assert.doesNotMatch(surface.title,/\b(?:Gguf|Awq|Gptq|Fp8|Fp16|Bf16|Int4|Int8|Mlx|Onnx|Api|Apis|Vl|Moe|Llm)\b/)}
  assert.equal(visibleSourceTitle(review.bonsai.url),'官方文档 · Hugging Face · Ternary Bonsai 27B GGUF')
  assert.equal(report.casing.count,4)
 })

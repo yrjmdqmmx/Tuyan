@@ -1,8 +1,7 @@
 import fs from 'node:fs'
 import {restoreI7IconWording} from './icon-simplify-r27.mjs'
-import vm from 'node:vm'
-import {createRequire} from 'node:module'
-import {productBundle, FrozenDate, withFrozenClock} from './execution-capability.mjs'
+import {historicalCard} from './retired-card-evidence.mjs'
+import {productBundle, withFrozenClock} from './execution-capability.mjs'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -89,21 +88,14 @@ export async function imageInputPresentations() {
     export {fieldSourceLines} from './packages/api/src/card-presentation.mjs';
     export {modelRefinePresentation} from './apps/web/src/lib/modelRegistry.js';
   `)
-  const require = createRequire(new URL('../apps/miniprogram/package.json', import.meta.url))
-  const filename = require.resolve('./miniprogram/components/model-picker/model-picker.js')
-  const context = {Component(){}, exports:{}, require:createRequire(filename), Date:FrozenDate}
-  vm.runInNewContext(fs.readFileSync(filename, 'utf8') + '\nthis.present=presentModel', context, {filename})
-  const mini = require('./miniprogram/utils/static-model-catalog.js').STATIC_MODEL_REGISTRY
-  const {auditedModelSpecs} = require('./miniprogram/utils/model-audit.js')
   return withFrozenClock(() => plain(Object.fromEntries(Object.entries(web.STATIC_MODEL_REGISTRY).flatMap(([channel, provider]) => provider.models.map(model => {
     const data = web.modelCardSpecifications(channel, model)
-    const miniModel = mini[channel].models.find(row => row.id === model.id)
     return [channel + '/' + model.id, {
       web: {name:web.modelCardName(channel, model), data, sources:web.modelSourceRows(data),
         inputIcons:web.modalityIconStates(data.input, data.inputFact, channel, model.id),
         outputIcons:web.modalityIconStates(data.output, data.outputFact, channel, model.id, 'output'),
         fieldSources:web.fieldSourceLines(data.fields, data.checkedAt), refine:web.modelRefinePresentation(model)},
-      mini: {card:context.present(miniModel, '', '', channel), audit:auditedModelSpecs(channel, model.id)},
+      mini: historicalCard(channel + '/' + model.id),
     }]
   })))))
 }

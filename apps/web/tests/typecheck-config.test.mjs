@@ -5,7 +5,7 @@ import test from 'node:test'
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 // Not named tsconfig.json: tsx (the test loader) would honour allowJs and resolve
-// .js imports to sibling .ts sources, e.g. the mini program's compiled pages.
+// .js imports to sibling .ts sources.
 test('progressive checkJs covers non-component Web modules with the package-owned compiler', () => {
   assert.equal(existsSync(new URL('../tsconfig.json', import.meta.url)), false)
   const config = JSON.parse(read('../tsconfig.check.json'))
