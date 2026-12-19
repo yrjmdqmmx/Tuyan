@@ -334,12 +334,18 @@ figcaption {
   object-fit: contain;
 }
 
-/* Filing links rendered by WorkspaceFrame on tuyansci.cn. */
-.icp-footer {
+/* Company and filing links rendered by WorkspaceFrame on tuyansci.cn. */
+.icp-footer, .icp-footer .filing-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 4px 16px;
+}
+
+.icp-footer {
+  text-align: center;
+  text-wrap: balance;
   padding: 18px 12px;
   font-size: 12px;
   color: #58675d;

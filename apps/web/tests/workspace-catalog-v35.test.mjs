@@ -15,6 +15,8 @@ const additions = [
   ['tokendance', 'deepseek-v4.1-flash-1017'],
 ];
 const registry = { providers: STATIC_MODEL_REGISTRY };
+// Replay the v35 picker before Together retired Beam on 2026-12-18.
+const v35Time = () => Date.parse('2026-10-19T12:00:00Z');
 const savedModels = (provider, modelId) => ({
   registry, registryStatus: 'ready', ready: true, busy: false,
   summary: { tokenDance: { connected: true } },
@@ -26,7 +28,8 @@ const savedModels = (provider, modelId) => ({
 });
 
 for (const [provider, modelId] of additions) {
-  test(`v35 ${provider} uses the existing picker and preserves the exact saved route`, () => {
+  test(`v35 ${provider} uses the existing picker and preserves the exact saved route`, t => {
+    if (provider === 'together') t.mock.method(Date, 'now', v35Time);
     const models = savedModels(provider, modelId);
     const model = registry.providers[provider].models.find(m => m.id === modelId);
     let selected;
@@ -43,7 +46,8 @@ for (const [provider, modelId] of additions) {
   });
 }
 
-test('v35 catalog preserves channel-specific vision roles and renders Reflection in the existing cards', () => {
+test('v35 catalog preserves channel-specific vision roles and renders Reflection in the existing cards', t => {
+  t.mock.method(Date, 'now', v35Time);
   for (const [provider, modelId] of additions) {
     const matches = catalogRows(registry, { provider, role: 'vision', query: modelId });
     assert.equal(matches.some(row => row.model.id === modelId), ['fireworks', 'qianfan'].includes(provider));
@@ -60,6 +64,19 @@ test('v35 catalog preserves channel-specific vision roles and renders Reflection
   assert.ok(within(card).getByLabelText('模型规格'));
   assert.equal(within(card).queryByText('规格与来源'), null);
   assert.equal(within(card).getByRole('button', { name: /添加/ }).disabled, false);
+});
+
+test('Together Beam leaves the catalog and the picker at retirement without changing the saved model', t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-18T00:00:00Z'));
+  const [provider, modelId] = additions[0];
+  assert.equal(catalogRows(registry, { provider, query: modelId }).length, 0);
+  const models = savedModels(provider, modelId);
+  const current = { libraryModelId: 'saved-model', connectionId: 'existing-connection', accessProvider: provider, modelId };
+  render(React.createElement(WorkspaceModelPicker, { models, role: 'main', path: 'svg', current, onChange: assert.fail }));
+  assert.match(screen.getByRole('status').textContent, /原型号已不可用，请重新选择/);
+  fireEvent.click(screen.getByRole('button', { name: '主模型', exact: true }));
+  assert.equal(screen.queryByRole('article'), null);
+  assert.equal(models.library.models[0].modelId, modelId);
 });
 
 test('v35 TokenDance import adds the new exact identity once and preserves the existing disabled choice', () => {

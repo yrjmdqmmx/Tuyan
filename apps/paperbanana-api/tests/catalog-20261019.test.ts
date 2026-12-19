@@ -28,7 +28,8 @@ test('weekly additions preserve all prior defaults, remain unverified and keep u
  assert.equal(catalog.qianfan.models.find((m:any)=>m.id==='deepseek-v4.1-flash-1017').specifications.maxOutputTokens,393216)
 })
 
-test('new channel identities use existing exact endpoints, roles, response parser and one submission',async()=>{
+test('new channel identities use existing exact endpoints, roles, response parser and one submission',async t=>{
+ const clock=t.mock.method(Date,'now',()=>Date.parse('2026-10-19T12:00:00Z'))
  const r:any=await createRefineRuntime();let calls:any[]=[],pending:any
  try{
   r.legacy.configureProviderWorkflow({...r.workflow,active:()=>true,key:async()=> 'fixture-key',call:async(_d:any,fn:any)=>fn(),pending:async()=>pending,checkpoint:async(v:any)=>{pending=v},record:async()=>{}})
@@ -47,6 +48,12 @@ test('new channel identities use existing exact endpoints, roles, response parse
    assert.equal(calls[0].body.reasoning_effort,undefined);assert.equal(calls[0].body.enable_thinking,undefined)
    if(withImage)assert.ok(calls[0].body.messages[1].content.some((x:any)=>x.type==='image_url'))
   }
+  // The historical endpoint check must not imply that Beam is still routable.
+  clock.mock.mockImplementation(()=>Date.parse('2026-12-18T00:00:00Z'))
+  calls=[]
+  await assert.rejects(r.legacy.callTextModel('together',added[0][1],'fixture-key','system','prompt'),
+   {businessCode:'MODEL_UNAVAILABLE',requestState:'not_sent'})
+  assert.equal(calls.length,0)
  }finally{await r.close()}
 })
 
