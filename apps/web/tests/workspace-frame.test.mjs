@@ -7,9 +7,12 @@ import WorkspaceFrame from '../src/workspace/WorkspaceFrame.jsx';
 
 afterEach(cleanup);
 
-test('Tuyan places the local public security badge and verification link next to the ICP filing', () => {
+const attribution = '© 2026 宁波拓扑学科技有限公司 · Ningbo Topology Technology Co., Ltd';
+
+test('Tuyan shows the company alongside the ICP filing and adjacent public security badge', () => {
   render(createElement(WorkspaceFrame, { origin: 'https://tuyansci.cn' }));
   const footer = within(screen.getByRole('contentinfo'));
+  assert.ok(footer.getByText(attribution));
   const icp = footer.getByRole('link', { name: '浙ICP备2026071869号-3' });
   const psb = footer.getByRole('link', { name: '浙公网安备33021202004615号' });
   assert.equal(icp.nextElementSibling, psb);
@@ -27,10 +30,11 @@ test('Tuyan places the local public security badge and verification link next to
   assert.equal(badge.height, 16);
 });
 
-test('other origins keep the workspace without either filing link', () => {
+test('other origins keep the workspace without the attribution or filing links', () => {
   for (const origin of ['http://localhost:5173', 'http://tuyansci.cn', 'https://www.tuyansci.cn', 'https://paperbanana.asia']) {
     const view = render(createElement(WorkspaceFrame, { origin }, 'Workspace'));
     assert.ok(view.getByText('Workspace'));
+    assert.equal(view.queryByText(/宁波拓扑学科技有限公司|Ningbo Topology/u), null, origin);
     assert.equal(view.queryByRole('contentinfo'), null, origin);
     assert.equal(view.queryByRole('link'), null, origin);
     view.unmount();

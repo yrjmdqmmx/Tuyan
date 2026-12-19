@@ -34,13 +34,19 @@ test('404 keeps the leaderboard fallback hooks and its script before the body', 
   assert.match(html, /<a href="\/" data-app-home>返回图研Tuyan工作台<\/a>/u)
 })
 
-test('about keeps its SEO tags, legal links and both filing numbers', () => {
+const companyZh = '宁波拓扑学科技有限公司'
+const companyEn = 'Ningbo Topology Technology Co., Ltd'
+const email = 'dingyi@tuyansci.cn'
+
+test('about shows the company and email and keeps its SEO tags, legal links and both filings', () => {
   const html = read(pages.about)
   for (const tag of ['rel="canonical" href="https://tuyansci.cn/about.html"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'name="description"']) {
     assert.ok(html.includes(tag), `about.html keeps ${tag}`)
   }
-  assert.match(html, /浙ICP备2026071869号-3/u)
   const page = new window.DOMParser().parseFromString(html, 'text/html')
+  assert.equal(page.querySelector('footer .attribution').textContent, `© 2026 ${companyZh} · ${companyEn}`)
+  assert.equal(page.querySelector(`footer a[href="mailto:${email}"]`).textContent, email)
+  assert.equal(page.querySelector('footer a[href="https://beian.miit.gov.cn/"]').textContent, '浙ICP备2026071869号-3')
   const psb = page.querySelector('footer a[href="https://beian.miit.gov.cn/"] + a')
   assert.equal(psb.getAttribute('href'), 'https://beian.mps.gov.cn/#/query/webSearch?code=33021202004615')
   assert.equal(psb.textContent.trim(), '浙公网安备33021202004615号')
@@ -49,20 +55,33 @@ test('about keeps its SEO tags, legal links and both filing numbers', () => {
   assert.match(html, /href="https:\/\/tuyansci\.cn\/terms-of-service\.html"/u)
 })
 
-test('legal pages gain a home bar but keep dates, operator, email and client names', () => {
+test('legal pages identify the company and its contact details in both languages', () => {
   for (const name of ['privacy', 'terms']) {
     const html = read(pages[name])
     const bar = html.indexOf('<header class="site-bar">')
     assert.ok(bar > html.indexOf('<body>') && bar < html.indexOf('<div class="wrap">'), `${name} bar sits above the document`)
     assert.match(html, /<a class="site-home" href="\/">返回工作台<\/a>/u)
-    assert.match(html, /生效日期 \/ Effective Date:<\/strong> <span class="ph">2026-08-19<\/span>/u)
-    assert.match(html, /运营方 \/ Operator:<\/strong> <span class="ph">赵鼎熠 \/ Zhao Dingyi<\/span>/u)
-    assert.match(html, /联系邮箱 \/ Contact Email:<\/strong> <span class="ph">zhaodingyi@yixingretail\.cn<\/span>/u)
+    assert.doesNotMatch(html, /yixingretail|赵鼎熠|Zhao Dingyi|Ningbo Topology Technology Co\., Ltd\./iu)
+    const page = new window.DOMParser().parseFromString(html, 'text/html')
+    assert.deepEqual(Array.from(page.querySelectorAll('.meta p'), p => p.textContent.trim()), [
+      '生效日期 / Effective Date: 2026-08-19',
+      '最近更新 / Last Updated: 2026-12-19',
+      `运营方 / Operator: ${companyZh} / ${companyEn}`,
+      `联系邮箱 / Contact Email: ${email}`,
+      '官方网站 / Website: https://tuyansci.cn/',
+    ], name)
+    const items = Array.from(page.querySelectorAll('li'), li => li.textContent.trim())
+    for (const contact of [`运营方：${companyZh}`, `Operator: ${companyEn}`, `邮箱：${email}`, `Email: ${email}`]) {
+      assert.ok(items.includes(contact), `${name} lists ${contact}`)
+    }
+    if (name === 'terms') {
+      assert.ok(page.body.textContent.includes(`您与 ${companyZh}（`))
+      assert.ok(page.body.textContent.includes(`between you and ${companyEn} (`))
+    }
     assert.match(style(html), /\.note\s*\{[\s\S]*?background: var\(--note-bg\)/u)
     assert.match(style(html), /--note-bg: #fff3d2;/u)
   }
   const privacy = read(pages.privacy)
-  assert.match(privacy, /最近更新 \/ Last Updated:<\/strong> <span class="ph">2026-10-31<\/span>/u)
   assert.match(privacy, /可通过 Web 使用/u)
   assert.match(privacy, /available on the Web/u)
 })
