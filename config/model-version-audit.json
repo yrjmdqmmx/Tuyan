@@ -8194,138 +8194,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "ByteDance/Seedream-5.0-lite",
-      "displayName": "Seedream 5.0 Lite",
-      "kind": "unconfirmed",
-      "versionId": "ByteDance/Seedream-5.0-lite",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Seedream 5.0 Lite"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen-Image-2.0",
-      "displayName": "Qwen Image 2.0",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen-Image-2.0",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Qwen Image 2.0"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen-Image-2.0-Pro",
-      "displayName": "Qwen Image 2.0 Pro",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen-Image-2.0-Pro",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Qwen Image 2.0 Pro"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen-Image",
-      "displayName": "Qwen Image",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen-Image",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Qwen Image"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen3.8-Flash",
-      "displayName": "Qwen3.8 Flash",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen3.8-Flash",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Qwen3.8 Flash"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen3.7-Max",
-      "displayName": "Qwen3.7 Max",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen3.7-Max",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Qwen3.7 Max"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen3.7-Plus",
-      "displayName": "Qwen3.7 Plus",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen3.7-Plus",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Qwen3.7 Plus"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Qwen/Qwen3.6-Plus",
-      "displayName": "Qwen3.6 Plus",
-      "kind": "unconfirmed",
-      "versionId": "Qwen/Qwen3.6-Plus",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "previousDisplayName": "Qwen3.6 Plus"
-    },
-    {
-      "channel": "together",
       "apiModelId": "Qwen/Qwen3.5-9B",
       "displayName": "Qwen3.5 9B",
       "kind": "unconfirmed",
@@ -8337,110 +8205,6 @@
       "idEvidence": "exact-id",
       "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
       "previousDisplayName": "Qwen3.5 9B"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Wan-AI/Wan2.6-image",
-      "displayName": "Wan 2.6 Image",
-      "kind": "unconfirmed",
-      "versionId": "Wan-AI/Wan2.6-image",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Wan 2.6 Image"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.2-dev",
-      "displayName": "FLUX.2 \\[dev]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.2-dev",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "FLUX.2 \\[dev]"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.2-flex",
-      "displayName": "FLUX.2 \\[flex]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.2-flex",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "FLUX.2 \\[flex]"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.2-max",
-      "displayName": "FLUX.2 \\[max]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.2-max",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "FLUX.2 \\[max]"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.2-pro",
-      "displayName": "FLUX.2 \\[pro]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.2-pro",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "FLUX.2 \\[pro]"
     },
     {
       "channel": "together",
@@ -8458,28 +8222,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "google/gemini-3-pro-image",
-      "displayName": "Gemini 3 Pro Image (Nano Banana Pro)",
-      "kind": "unconfirmed",
-      "versionId": "google/gemini-3-pro-image",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Gemini 3 Pro Image (Nano Banana Pro)"
-    },
-    {
-      "channel": "together",
       "apiModelId": "moonshotai/Kimi-K3",
       "displayName": "Kimi K3",
       "kind": "unconfirmed",
@@ -8491,63 +8233,6 @@
       "idEvidence": "exact-id",
       "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
       "previousDisplayName": "Kimi K3"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "openai/gpt-image-2",
-      "displayName": "GPT Image 2",
-      "kind": "unconfirmed",
-      "versionId": "openai/gpt-image-2",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "GPT Image 2"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "openai/gpt-image-1.5",
-      "displayName": "GPT Image 1.5",
-      "kind": "unconfirmed",
-      "versionId": "openai/gpt-image-1.5",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "GPT Image 1.5"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "stabilityai/stable-diffusion-xl-base-1.0",
-      "displayName": "Stable Diffusion XL Base 1.0",
-      "kind": "unconfirmed",
-      "versionId": "stabilityai/stable-diffusion-xl-base-1.0",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "SD XL"
     },
     {
       "channel": "together",
@@ -8593,44 +8278,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "ByteDance-Seed/Seedream-3.0",
-      "displayName": "Seedream 3.0",
-      "kind": "unconfirmed",
-      "versionId": "ByteDance-Seed/Seedream-3.0",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Seedream 3.0"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "ByteDance-Seed/Seedream-4.0",
-      "displayName": "Seedream 4.0",
-      "kind": "unconfirmed",
-      "versionId": "ByteDance-Seed/Seedream-4.0",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Seedream 4.0"
-    },
-    {
-      "channel": "together",
       "apiModelId": "Prism-ML/Ternary-Bonsai-27B",
       "displayName": "Ternary Bonsai 27B",
       "kind": "unconfirmed",
@@ -8642,167 +8289,6 @@
       "idEvidence": "exact-id",
       "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
       "previousDisplayName": "Ternary Bonsai 27B"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "RunDiffusion/Juggernaut-pro-flux",
-      "displayName": "Juggernaut Pro Flux",
-      "kind": "unconfirmed",
-      "versionId": "RunDiffusion/Juggernaut-pro-flux",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Juggernaut Pro Flux"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "Rundiffusion/Juggernaut-Lightning-Flux",
-      "displayName": "Juggernaut Lightning Flux",
-      "kind": "unconfirmed",
-      "versionId": "Rundiffusion/Juggernaut-Lightning-Flux",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Juggernaut Lightning Flux"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.1-kontext-max",
-      "displayName": "Flux.1 Kontext \\[max]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.1-kontext-max",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Flux.1 Kontext \\[max]"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.1-kontext-pro",
-      "displayName": "Flux.1 Kontext \\[pro]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.1-kontext-pro",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Flux.1 Kontext \\[pro]"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "black-forest-labs/FLUX.1.1-pro",
-      "displayName": "Flux1.1 \\[pro]",
-      "kind": "unconfirmed",
-      "versionId": "black-forest-labs/FLUX.1.1-pro",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Flux1.1 \\[pro]"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "google/flash-image-2.5",
-      "displayName": "Flash Image 2.5 (Nano Banana)",
-      "kind": "unconfirmed",
-      "versionId": "google/flash-image-2.5",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        },
-        "editing": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Flash Image 2.5 (Nano Banana)"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "google/flash-image-3.1",
-      "displayName": "Gemini 3.1 Flash Image (Nano Banana 2)",
-      "kind": "unconfirmed",
-      "versionId": "google/flash-image-3.1",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Gemini 3.1 Flash Image (Nano Banana 2)"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "google/flash-image-3.1-lite",
-      "displayName": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)",
-      "kind": "unconfirmed",
-      "versionId": "google/flash-image-3.1-lite",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)"
     },
     {
       "channel": "together",
@@ -8863,44 +8349,6 @@
     },
     {
       "channel": "together",
-      "apiModelId": "ideogram/ideogram-3.0",
-      "displayName": "Ideogram 3.0",
-      "kind": "unconfirmed",
-      "versionId": "ideogram/ideogram-3.0",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Ideogram 3.0"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "ideogram/ideogram-4.0",
-      "displayName": "Ideogram 4.0",
-      "kind": "unconfirmed",
-      "versionId": "ideogram/ideogram-4.0",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "Ideogram 4.0"
-    },
-    {
-      "channel": "together",
       "apiModelId": "meta-models/Muse-Glimmer-30B",
       "displayName": "Muse Glimmer 30B",
       "kind": "unconfirmed",
@@ -8912,25 +8360,6 @@
       "idEvidence": "exact-id",
       "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
       "previousDisplayName": "Muse Glimmer 30B"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "prunaai/p-image-ideogram",
-      "displayName": "P-Image-Ideogram",
-      "kind": "unconfirmed",
-      "versionId": "prunaai/p-image-ideogram",
-      "checkedAt": "2026-09-21",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道文档未明确固定快照或滚动指向；不从厂商、发布日期或系列名推断。",
-      "transport": {
-        "generation": {
-          "endpoint": "/v1/images/generations"
-        }
-      },
-      "previousDisplayName": "P-Image-Ideogram"
     },
     {
       "channel": "fireworks",
@@ -24589,44 +24018,6 @@
     },
     {
       "channel": "replicate",
-      "apiModelId": "google/gemini-3.5-flash",
-      "displayName": "gemini-3.5-flash",
-      "kind": "fixed",
-      "versionId": "570150b6a75f4814dca9dee143419cfe94f6df555acb7c10dd69fd14a5792523",
-      "checkedAt": "2026-10-09",
-      "sourceUrls": [
-        "https://replicate.com/google/gemini-3.5-flash/api/schema"
-      ],
-      "idEvidence": "exact-wire-selector",
-      "notes": "仅公开文档/schema核实；账户与真实调用未验证。",
-      "transport": {
-        "text": {
-          "version": "570150b6a75f4814dca9dee143419cfe94f6df555acb7c10dd69fd14a5792523"
-        }
-      },
-      "apiIdentifier": "google/gemini-3.5-flash"
-    },
-    {
-      "channel": "replicate",
-      "apiModelId": "google/gemini-3-flash",
-      "displayName": "gemini-3-flash",
-      "kind": "fixed",
-      "versionId": "c0a19130fe0c39f825c7321779080836edad7a82792ab144fb58adcadfc03145",
-      "checkedAt": "2026-10-09",
-      "sourceUrls": [
-        "https://replicate.com/google/gemini-3-flash/api/schema"
-      ],
-      "idEvidence": "exact-wire-selector",
-      "notes": "仅公开文档/schema核实；账户与真实调用未验证。",
-      "transport": {
-        "text": {
-          "version": "c0a19130fe0c39f825c7321779080836edad7a82792ab144fb58adcadfc03145"
-        }
-      },
-      "apiIdentifier": "google/gemini-3-flash"
-    },
-    {
-      "channel": "replicate",
       "apiModelId": "google/gemini-2.5-flash",
       "displayName": "gemini-2.5-flash",
       "kind": "fixed",
@@ -25066,21 +24457,6 @@
       "notes": "渠道资料确认此调用标识；未确认固定快照或滚动目标。"
     },
     {
-      "channel": "gemini",
-      "apiModelId": "gemini-4-argon",
-      "displayName": "Gemini 4 Argon",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-10-19",
-      "sourceUrls": [
-        "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
-        "https://ai.google.dev/gemini-api/docs/generate-content/thinking",
-        "https://ai.google.dev/gemini-api/docs/pricing"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道资料确认此调用标识；未确认固定快照或滚动目标。"
-    },
-    {
       "channel": "bailian",
       "apiModelId": "qwen-image-2.1-pro",
       "displayName": "Qwen Image 2.1 Pro",
@@ -25192,19 +24568,6 @@
       "kind": "unconfirmed",
       "versionId": "",
       "checkedAt": "2026-10-16",
-      "sourceUrls": [
-        "https://docs.together.ai/docs/serverless/models"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "渠道资料确认此调用标识；未确认固定快照或滚动目标。"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "reflection/Beam-1.0-501B-A23B",
-      "displayName": "Reflection Beam 1.0 501B A23B",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-10-19",
       "sourceUrls": [
         "https://docs.together.ai/docs/serverless/models"
       ],
@@ -26613,6 +25976,487 @@
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份；未确认权重快照。"
+    },
+    {
+      "channel": "gemini",
+      "apiModelId": "gemini-helium",
+      "displayName": "Gemini Helium",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-helium"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "mistral",
+      "apiModelId": "mistral-5-flash",
+      "displayName": "Mistral 5 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/mistral-5-flash"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "mistral",
+      "apiModelId": "mistral-5-nano",
+      "displayName": "Mistral 5 Nano",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/mistral-5-nano"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "minimax",
+      "apiModelId": "MiniMax-M4-Highspeed",
+      "displayName": "MiniMax-M4-Highspeed",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "minimax",
+      "apiModelId": "DeepSeek-Flash",
+      "displayName": "DeepSeek-Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "deepseek-v4.1-flash-1214",
+      "displayName": "DeepSeek-V4.1-Flash-1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "vanchin/deepseek-v4.1-flash-1214",
+      "displayName": "DeepSeek-V4.1-Flash-1214 · Vanchin",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "deepseek-v4-1-flash-261214",
+      "displayName": "DeepSeek V4.1 Flash (261214)",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "deepseek-v4-1-flash-economy-261214",
+      "displayName": "DeepSeek V4.1 Flash Economy (261214)",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "doubao-seed-2-2-turbo-261215",
+      "displayName": "Doubao Seed 2.2 Turbo (261215)",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "deepseek-v4.1-flash-1214",
+      "displayName": "DeepSeek-V4.1-Flash-1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "minimax-m4-highspeed",
+      "displayName": "MiniMax-M4-Highspeed",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "deepseek-v4.1-flash-1214",
+      "displayName": "DeepSeek-V4.1-flash-1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopdeepseek41flash1214",
+      "displayName": "DeepSeek-V4.1-Flash-1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopglm53flash",
+      "displayName": "GLM-5.3-Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "deepseek-v4.1-flash-1214",
+      "displayName": "DeepSeek V4.1 Flash 1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "displayName": "DeepSeek V4.1 Flash 1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+      "displayName": "DeepSeek V4.1 Flash 1214 Fast",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+      "displayName": "DeepSeek V4.1 Flash 1214 Spot",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      "displayName": "DeepSeek V4.1 Flash 1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/minimax-m4",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/minimax-m4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/qwen4-max",
+      "displayName": "Qwen4 Max",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/qwen4-max"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/hy4-flash",
+      "displayName": "Hy4 flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/hy4-flash"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/inkling-2-small",
+      "displayName": "Inkling 2 Small",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/inkling-2-small"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/inkling-2-mini",
+      "displayName": "Inkling 2 Mini",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/inkling-2-mini"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "google:gemini@helium",
+      "displayName": "Gemini Helium",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/google-gemini-helium"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "zai:glm@5.4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/zai-glm-5-4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "deepseek:v4.1@flash-1214",
+      "displayName": "DeepSeek-V4.1-Flash-1214",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/deepseek-v4-1-flash-1214"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "meta:muse@image-2",
+      "displayName": "Muse Image 2",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/meta-muse-image-2"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "prunaai:p-image@2",
+      "displayName": "P-Image-2",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/prunaai-p-image-2"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "meta/muse-image-2",
+      "displayName": "Muse Image 2",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://fal.ai/models/meta/muse-image-2/api"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "replicate",
+      "apiModelId": "prunaai/p-image-2",
+      "displayName": "P-Image-2",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://replicate.com/prunaai/p-image-2"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "hy-image-v3.5",
+      "displayName": "Hy-Image-3.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ideogram",
+      "apiModelId": "gpt-image-2-6-flare",
+      "displayName": "GPT Image 2.6 Flare",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ideogram",
+      "apiModelId": "gpt-image-2-6-sunburst",
+      "displayName": "GPT Image 2.6 Sunburst",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "minimax",
+      "apiModelId": "MiniMax-H3-Image",
+      "displayName": "MiniMax-H3-Image",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/image-generation"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "minimax",
+      "apiModelId": "MiniMax-H3-Image-Highspeed",
+      "displayName": "MiniMax-H3-Image-Highspeed",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-21",
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/image-generation"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

@@ -47,7 +47,7 @@ export default function WorkspaceDrawingSettings({ draft, path, editing, journal
   const managed = plus ? managedImageSettings(kit, { catalog: plusContext?.catalog, settings: vector ? {...settings,plusMainModel:undefined,plusImageModel:undefined} : settings, path, editing, registry: models.registry, membership: plusContext?.membership }) : null;
   const model = plus ? managed.refineModel : entry ? modelOption(entry, models.library, models.registry, 'image', path, editing, models.summary?.tokenDance).model : models.registry?.providers?.[image?.accessProvider]?.models.find(m => m.id === image?.modelId);
   const resolutions = plus ? managed.resolutions : editing ? model?.capabilities?.refineResolutions : model?.capabilities?.resolutions;
-  const ratioOptions=path==='svg'?['auto',...CANONICAL_ASPECT_RATIOS]:plus?managed.ratios:model?buildAspectRatioOptions({capabilities:model.capabilities,capabilityField:editing?'refineAspectRatios':'aspectRatios',resolution:workspaceImageResolution(model.capabilities,settings.imageSize,editing)}).map(o=>o.value):['auto','16:9','4:3','1:1','3:4'];
+  const ratioOptions=path==='svg'?['auto',...CANONICAL_ASPECT_RATIOS]:plus?managed.ratios:model?buildAspectRatioOptions({capabilities:model.capabilities,capabilityField:editing?'refineAspectRatios':'aspectRatios',resolution:workspaceImageResolution(model.capabilities,settings.imageSize,editing,image)}).map(o=>o.value):['auto','16:9','4:3','1:1','3:4'];
   const selection = journal ? journal.selection : settings.journalSelection;
   const origin = target?.id || draft.attachments?.find(a => a.purpose === 'source')?.id;
   const refineContext = journal?.refineContext || (editing ? { hasSource: true, sourceId: origin,

@@ -1,0 +1,30 @@
+[
+  {
+    "channel": "gemini",
+    "apiModelId": "gemini-4-argon",
+    "displayName": "Gemini 4 Argon",
+    "kind": "unconfirmed",
+    "versionId": "",
+    "checkedAt": "2026-10-19",
+    "sourceUrls": [
+      "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
+      "https://ai.google.dev/gemini-api/docs/generate-content/thinking",
+      "https://ai.google.dev/gemini-api/docs/pricing"
+    ],
+    "idEvidence": "exact-id",
+    "notes": "渠道资料确认此调用标识；未确认固定快照或滚动目标。"
+  },
+  {
+    "channel": "together",
+    "apiModelId": "reflection/Beam-1.0-501B-A23B",
+    "displayName": "Reflection Beam 1.0 501B A23B",
+    "kind": "unconfirmed",
+    "versionId": "",
+    "checkedAt": "2026-10-19",
+    "sourceUrls": [
+      "https://docs.together.ai/docs/serverless/models"
+    ],
+    "idEvidence": "exact-id",
+    "notes": "渠道资料确认此调用标识；未确认固定快照或滚动目标。"
+  }
+]

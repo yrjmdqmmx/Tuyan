@@ -3355,6 +3355,37 @@
         "checkedAt": "2026-12-07",
         "sourceUrl": "https://tokendance.space/gateway/v1/models"
       }
+    },
+    {
+      "id": "deepseek-v4.1-flash-1214",
+      "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "created": 1797249451,
+      "description": "【指定服务商调用限时五折至 2026 年 12 月 20 日 23:59】DeepSeek-V4.1-Flash-1214 是 DeepSeek V4.1 Flash 的最新版本，模型通过并行调用工具大幅缩短任务耗时，并重点强化了自动电脑操作能力，可在后台操作电脑完成长时间的复杂任务，支持 Claude Code、Codex 等主流框架。它从零搭建完整项目的能力也进一步提升。",
+      "context_length": 1000000,
+      "supported_protocols": [
+        "openai:chat-completions",
+        "openai:responses",
+        "anthropic:messages"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "vision",
+        "optimize"
+      ],
+      "excludedReason": "",
+      "conflicts": [],
+      "sourceUrl": "https://tokendance.space/gateway/v1/models",
+      "reviewedAt": "2026-12-21",
+      "verification": "catalog",
+      "selectedProtocol": "openai:chat-completions",
+      "vendorId": "deepseek"
     }
   ],
   "directoryCheckedAt": "2026-10-26"

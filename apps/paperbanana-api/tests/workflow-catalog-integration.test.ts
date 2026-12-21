@@ -1,5 +1,7 @@
+import {replayReplicateContracts} from './helpers/october-transport-replay.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test.before(replayReplicateContracts)
 import { createRefineRuntime } from './helpers/native-asset-fixture.js'
 import { auditedChannelContract } from '../../../packages/api/src/audited-channel-contracts.js'
 import { pngFixtureDecision, pngFixtureHash, pngFixtureObservation } from './helpers/png-review-fixture.js'
@@ -17,7 +19,7 @@ const payload = (assist: boolean) => ({
 })
 
 for (const assist of [false,true]) test(`catalog merge: Replicate ${assist?'observer and main':'main reads images'} and fal redraw preserve the 4.0 review contract`,async()=>{
-  const r:any=await createRefineRuntime({tokenDance:true})
+  const r:any=await createRefineRuntime({tokenDance:true,octoberTransportReplay:true})
   const calls:any[]=[]
   const asset='https://fixture-assets.example.org/catalog-result.png'
   try {
@@ -74,7 +76,7 @@ for (const assist of [false,true]) test(`catalog merge: Replicate ${assist?'obse
 })
 
 test('catalog merge: new text-only Replicate route is blocked before any model call when visual review has no observer',async()=>{
-  const r:any=await createRefineRuntime({tokenDance:true});let calls=0
+  const r:any=await createRefineRuntime({tokenDance:true,octoberTransportReplay:true});let calls=0
   try {
     r.legacy.configureRuntimeFetch(async(input:any,init:any={})=>{
       if((init.method||'GET')==='GET'&&String(input).startsWith('https://api.fal.ai/v1/models'))return new Response('',{status:503})

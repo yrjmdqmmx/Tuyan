@@ -146,28 +146,6 @@
       "replacementDisplayName": "Mistral Large 4"
     },
     {
-      "channel": "gemini",
-      "apiModelId": "gemini-4-argon",
-      "stopDate": "2026-12-15",
-      "replacement": "gemini-4-carbon",
-      "sourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Gemini 4 Argon",
-      "replacementDisplayName": "Gemini 4 Carbon"
-    },
-    {
-      "channel": "together",
-      "apiModelId": "reflection/Beam-1.0-501B-A23B",
-      "stopDate": "2026-12-18",
-      "replacement": "thinkingmachines/Inkling-2-Small",
-      "sourceUrl": "https://docs.together.ai/docs/deprecations.md",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Reflection Beam 1.0 501B A23B",
-      "replacementDisplayName": "thinkingmachines/Inkling-2-Small"
-    },
-    {
       "channel": "qianfan",
       "apiModelId": "glm-5.2",
       "stopDate": "2026-12-31",

@@ -1,3 +1,4 @@
+import {replayCatalog} from './helpers/october-transport-replay.js'
 import { assertCatalogDelta, assertSurvivingDefaults } from './helpers/catalog-retirements.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,7 +9,8 @@ import { callExtendedImageChannel, buildAuditedRunwareImage } from '../../../pac
 import { channelSchemaAccepts } from '../../../packages/api/src/audited-channel-contracts.js'
 import { IMAGE_CHANNEL_ROUTES } from '../../../packages/api/src/image-channel-routes.js'
 // @ts-ignore independent generated consumer
-import { STATIC_MODEL_REGISTRY as catalog, STATIC_MODEL_REGISTRY_VERSION } from '../../web/src/lib/staticModelCatalog.js'
+import { STATIC_MODEL_REGISTRY as liveCatalog, STATIC_MODEL_REGISTRY_VERSION } from '../../web/src/lib/staticModelCatalog.js'
+const catalog = replayCatalog(liveCatalog)
 const fixture=(name:string)=>JSON.parse(fs.readFileSync(new URL('./fixtures/catalog-20261016/'+name,import.meta.url),'utf8'))
 const added=fixture('added.json'), live=fixture('openrouter.json')
 
@@ -77,7 +79,7 @@ test('Argon thinking uses exact GenerateContent fields, rejects off and clears d
 test('new text and vision selections reach exact channel URLs and preserve output ceilings (mock transport)',async t=>{
   let now=Date.parse('2026-10-16T12:00:00+08:00')
   t.mock.method(Date,'now',()=>now)
-  const r:any=await createRefineRuntime();let calls:any[]=[],pending:any
+  const r:any=await createRefineRuntime({octoberTransportReplay:true});let calls:any[]=[],pending:any
   try {
     r.legacy.configureProviderWorkflow({...r.workflow,active:()=>true,call:async(_d:any,fn:any)=>fn(),pending:async()=>pending,checkpoint:async(v:any)=>{pending=v},record:async()=>{}})
     r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
@@ -165,7 +167,7 @@ test('all new image routes build generation and source-edit requests and recover
 })
 
 test('Qwen 2.1 uses synchronous DashScope, one result and channel-specific pixel sizes',async()=>{
-  const r:any=await createRefineRuntime();let calls:any[]=[]
+  const r:any=await createRefineRuntime({octoberTransportReplay:true});let calls:any[]=[]
   try {
     r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
       if(init.method==='POST'){calls.push({url:String(url),body:JSON.parse(init.body)});return Response.json({output:{choices:[{message:{content:[{image:'https://assets.example.org/fixture.png'}]}}]}})}

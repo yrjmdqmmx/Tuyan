@@ -2508,378 +2508,6 @@
       }
     }
   },
-  "together/google/flash-image-2.5": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "google/flash-image-2.5",
-        "n": 1,
-        "response_format": "base64"
-      }
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "google/flash-image-2.5",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sourceField": "reference_images",
-      "sourceArray": true,
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/google/gemini-3-pro-image": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "google/gemini-3-pro-image",
-        "n": 1,
-        "response_format": "base64"
-      }
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "google/gemini-3-pro-image",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sourceField": "reference_images",
-      "sourceArray": true,
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/black-forest-labs/FLUX.1.1-pro": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "black-forest-labs/FLUX.1.1-pro",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/black-forest-labs/FLUX.1-kontext-pro": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "ratio",
-      "constants": {
-        "model": "black-forest-labs/FLUX.1-kontext-pro",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sizeField": "aspect_ratio"
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "ratio",
-      "constants": {
-        "model": "black-forest-labs/FLUX.1-kontext-pro",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sizeField": "aspect_ratio",
-      "sourceField": "image_url",
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/black-forest-labs/FLUX.1-kontext-max": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "ratio",
-      "constants": {
-        "model": "black-forest-labs/FLUX.1-kontext-max",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sizeField": "aspect_ratio"
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "ratio",
-      "constants": {
-        "model": "black-forest-labs/FLUX.1-kontext-max",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sizeField": "aspect_ratio",
-      "sourceField": "image_url",
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/black-forest-labs/FLUX.2-pro": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "dimensions",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-pro",
-        "n": 1,
-        "response_format": "base64"
-      }
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "dimensions",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-pro",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sourceField": "reference_images",
-      "sourceArray": true,
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/black-forest-labs/FLUX.2-dev": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-dev",
-        "n": 1,
-        "response_format": "base64"
-      }
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-dev",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sourceField": "reference_images",
-      "sourceArray": true,
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/black-forest-labs/FLUX.2-flex": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "dimensions",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-flex",
-        "n": 1,
-        "response_format": "base64"
-      }
-    },
-    "editing": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "dimensions",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-flex",
-        "n": 1,
-        "response_format": "base64"
-      },
-      "sourceField": "reference_images",
-      "sourceArray": true,
-      "sourceEncoding": "public-url"
-    }
-  },
-  "together/ByteDance-Seed/Seedream-3.0": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "ByteDance-Seed/Seedream-3.0",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/ByteDance-Seed/Seedream-4.0": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "ByteDance-Seed/Seedream-4.0",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/ByteDance/Seedream-5.0-lite": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "ByteDance/Seedream-5.0-lite",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/Qwen/Qwen-Image": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "Qwen/Qwen-Image",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/RunDiffusion/Juggernaut-pro-flux": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "RunDiffusion/Juggernaut-pro-flux",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/Rundiffusion/Juggernaut-Lightning-Flux": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "Rundiffusion/Juggernaut-Lightning-Flux",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/ideogram/ideogram-3.0": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "ideogram/ideogram-3.0",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/stabilityai/stable-diffusion-xl-base-1.0": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "stabilityai/stable-diffusion-xl-base-1.0",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/black-forest-labs/FLUX.2-max": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "black-forest-labs/FLUX.2-max",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/google/flash-image-3.1": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "google/flash-image-3.1",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/openai/gpt-image-1.5": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "openai/gpt-image-1.5",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/Qwen/Qwen-Image-2.0": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "Qwen/Qwen-Image-2.0",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/Qwen/Qwen-Image-2.0-Pro": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "Qwen/Qwen-Image-2.0-Pro",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/Wan-AI/Wan2.6-image": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "Wan-AI/Wan2.6-image",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/ideogram/ideogram-4.0": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "ideogram/ideogram-4.0",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/openai/gpt-image-2": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "openai/gpt-image-2",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/google/flash-image-3.1-lite": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "google/flash-image-3.1-lite",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
-  "together/prunaai/p-image-ideogram": {
-    "generation": {
-      "endpoint": "/v1/images/generations",
-      "sizeMode": "none",
-      "constants": {
-        "model": "prunaai/p-image-ideogram",
-        "n": 1,
-        "response_format": "base64"
-      }
-    }
-  },
   "fal/fal-ai/ideogram/v3": {
     "generation": {
       "endpoint": "fal-ai/ideogram/v3",
@@ -4882,6 +4510,208 @@
         "8K": "8K"
       },
       "sourceField": "image_input",
+      "sourceArray": true
+    }
+  },
+  "runware/meta:muse@image-2": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 200000
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 200000
+    }
+  },
+  "runware/prunaai:p-image@2": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 3000
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 3000
+    }
+  },
+  "fal/meta/muse-image-2": {
+    "generation": {
+      "endpoint": "meta/muse-image-2",
+      "sizeMode": "object",
+      "sizeField": "image_size",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      }
+    },
+    "editing": {
+      "endpoint": "meta/muse-image-2/edit",
+      "sizeMode": "object",
+      "sizeField": "image_size",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      },
+      "sourceField": "image_urls",
+      "sourceArray": true
+    }
+  },
+  "replicate/prunaai/p-image-2": {
+    "generation": {
+      "endpoint": "prunaai/p-image-2",
+      "sizeMode": "ratio",
+      "constants": {
+        "output_format": "png",
+        "aspect_ratio": "match_input_image"
+      },
+      "sizeField": "aspect_ratio",
+      "resolutionField": "megapixels",
+      "resolutionValues": {
+        "0.25MP": 0.25,
+        "0.5MP": 0.5,
+        "1MP": 1,
+        "2MP": 2,
+        "4MP": 4,
+        "8MP": 8
+      }
+    },
+    "editing": {
+      "endpoint": "prunaai/p-image-2",
+      "sizeMode": "ratio",
+      "constants": {
+        "output_format": "png",
+        "aspect_ratio": "match_input_image"
+      },
+      "sizeField": "aspect_ratio",
+      "resolutionField": "megapixels",
+      "resolutionValues": {
+        "0.25MP": 0.25,
+        "0.5MP": 0.5,
+        "1MP": 1,
+        "2MP": 2,
+        "4MP": 4,
+        "8MP": 8
+      },
+      "sourceField": "images",
+      "sourceArray": true
+    }
+  },
+  "tokenhub/hy-image-v3.5": {
+    "generation": {
+      "endpoint": "/v1/wand/",
+      "sizeMode": "none",
+      "maxPromptLength": 8192
+    },
+    "editing": {
+      "endpoint": "/v1/wand/",
+      "sizeMode": "none",
+      "maxPromptLength": 8192
+    }
+  },
+  "ideogram/gpt-image-2-6-flare": {
+    "generation": {
+      "endpoint": "/v2/image/generate/gpt-image-2-6-flare",
+      "sizeMode": "string",
+      "sizeField": "resolution",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      }
+    },
+    "editing": {
+      "endpoint": "/v2/image/generate/gpt-image-2-6-flare",
+      "sizeMode": "string",
+      "sizeField": "resolution",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      },
+      "sourceField": "images",
+      "maxSourceBytes": 25000000
+    }
+  },
+  "ideogram/gpt-image-2-6-sunburst": {
+    "generation": {
+      "endpoint": "/v2/image/generate/gpt-image-2-6-sunburst",
+      "sizeMode": "string",
+      "sizeField": "resolution",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      }
+    },
+    "editing": {
+      "endpoint": "/v2/image/generate/gpt-image-2-6-sunburst",
+      "sizeMode": "string",
+      "sizeField": "resolution",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      },
+      "sourceField": "images",
+      "maxSourceBytes": 25000000
+    }
+  },
+  "minimax/MiniMax-H3-Image": {
+    "generation": {
+      "endpoint": "/v1/images/generations",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "area",
+      "maxPromptLength": 32000,
+      "constants": {
+        "model": "MiniMax-H3-Image",
+        "response_format": "url",
+        "output_format": "png",
+        "n": 1
+      }
+    },
+    "editing": {
+      "endpoint": "/v1/images/edits",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "area",
+      "maxPromptLength": 32000,
+      "constants": {
+        "model": "MiniMax-H3-Image",
+        "response_format": "url",
+        "output_format": "png",
+        "n": 1
+      },
+      "sourceField": "images",
+      "sourceArray": true
+    }
+  },
+  "minimax/MiniMax-H3-Image-Highspeed": {
+    "generation": {
+      "endpoint": "/v1/images/generations",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "area",
+      "maxPromptLength": 32000,
+      "constants": {
+        "model": "MiniMax-H3-Image-Highspeed",
+        "response_format": "url",
+        "output_format": "png",
+        "n": 1
+      }
+    },
+    "editing": {
+      "endpoint": "/v1/images/edits",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "area",
+      "maxPromptLength": 32000,
+      "constants": {
+        "model": "MiniMax-H3-Image-Highspeed",
+        "response_format": "url",
+        "output_format": "png",
+        "n": 1
+      },
+      "sourceField": "images",
       "sourceArray": true
     }
   }

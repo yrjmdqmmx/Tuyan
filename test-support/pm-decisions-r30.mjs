@@ -1,4 +1,4 @@
-import {beforeRetirements, batchPrimary} from './retirement-projections.mjs'
+import {beforeDecember21,beforeRetirements, batchPrimary} from './retirement-projections.mjs'
 import {restoreI13,restoreI13Sources,currentI13Sources,restoreI13Review,primaryI13} from './primary-links-r31.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -18,7 +18,18 @@ export function restoreI12Sources(rows,key,client){rows=restoreI13Sources(rows,k
 export function currentI12Sources(rows,key,client){const patch=pmReview.rows[key]?.find(p=>p.path===(client==='web'?'web/sources':'mini/card/specSources'));if(patch){assert.deepEqual(rows,patch.before,key+' '+client+' baseline');rows=structuredClone(patch.after)}return currentI13Sources(rows,key,client)}
 export function restoreI12Review(review){return Object.fromEntries(Object.entries(restoreI13Review(review)).map(([client,rows])=>[client,rows.map(row=>reverse(row,pmReview.sources[client+'/'+row.card]))]))}
 export function assertPMDecisions(rows, historical = false){
- assert.equal(Object.keys(rows).length,historical ? 1064 : 993)
+ assert.equal(Object.keys(rows).length,historical ? 1064 : 996)
+ const live=rows
+ if(!historical) {
+  // The archived client stopped at the December 14 registry. Verify the full
+  // current Web delta before comparing the original 993 pairs.
+  rows=beforeDecember21('cards',live)
+  assert.equal(Object.keys(rows).length,993)
+  const limits=Object.values(live).flatMap(({web})=>[web.data.context,web.data.maxOutput])
+  assert.equal(limits.filter(value=>value==='未公布').length,454)
+  assert.equal(limits.filter(value=>value==='不适用').length,790)
+  for(const {web} of Object.values(live))for(const source of web.sources)assert.doesNotMatch(source.label,forbiddenBody)
+ }
  const counts={web:0,mini:0,unsupported:0,notApplicable:0},conditional=[]
  for(const [key,row]of Object.entries(rows)){
   const {data}=row.web,limits=[data.context,data.maxOutput],mini=row.mini.card
@@ -38,7 +49,7 @@ export function assertPMDecisions(rows, historical = false){
  }
  assert.deepEqual(counts,{web:historical ? 584 : 453,mini:historical ? 584 : 453,unsupported:0,notApplicable:historical ? 816 : 814})
  assert.deepEqual(conditional,[{key:'together/Prism-ML/Ternary-Bonsai-27B',sentence:'支持图像输入（需启用视觉组件）'}])
- restoreI12(historical ? rows : beforeRetirements('cards',rows))
+ restoreI12(historical ? rows : beforeRetirements('cards',live))
  return counts
 }
 export function currentPrimary(key,fallback){return primaryI13(key)?.url || pmReview.rows[key]?.find(p=>p.path==='web/sources')?.after?.[0]?.url || fallback}

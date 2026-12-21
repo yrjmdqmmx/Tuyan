@@ -1,5 +1,21 @@
 // Generated from packages/types/src/aspect-ratios.ts
 export const CANONICAL_ASPECT_RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '21:9', '1:4', '4:1', '1:2', '2:1', '4:5', '5:4', '1:8', '8:1', '5:2', '2:5', '9:21', '6:10', '14:10', '10:14', '19.5:9', '9:19.5', '20:9', '9:20', '1:3', '3:1', '5:8', '8:5', '9:22', '22:9', '9:23', '23:9', '3:8', '8:3', '5:12', '12:5', '10:16', '16:10', '2.35:1', '7:5', '5:7', '3:5', '5:3'];
+// Omission and an explicit native 'auto' tier have different semantics.
+// Keep the server and the Web picker on the same channel-specific defaults.
+export function channelImageDefault(provider, model) {
+    if (provider === 'replicate' && model === 'prunaai/p-image-2')
+        return '1MP';
+    if (provider === 'runware' && model === 'prunaai:p-image@2')
+        return '1K';
+    if (provider === 'minimax' && ['MiniMax-H3-Image', 'MiniMax-H3-Image-Highspeed'].includes(model))
+        return '4K';
+    if (provider === 'tokenhub' && model === 'hy-image-v3.5')
+        return 'auto';
+    if (provider === 'fal' && model === 'meta/muse-image-2')
+        return 'auto';
+    if (provider === 'ideogram' && ['gpt-image-2-6-flare', 'gpt-image-2-6-sunburst'].includes(model))
+        return 'auto';
+}
 export function buildAspectRatioOptions(input) {
     const capabilities = input.capabilities || {};
     const byResolution = capabilities[`${input.capabilityField}ByResolution`];
@@ -31,8 +47,8 @@ export function resolutionLabel(value) {
 export function buildResolutionOptions(capabilities, capabilityField) {
     const declared = Array.isArray(capabilities[capabilityField]) ? capabilities[capabilityField] : [];
     const supported = new Set(declared.map(String));
-    const labels = { '512': '512（预览）', 'auto': resolutionLabel('auto'), '1K': '1K（标准）', '1.5K': '1.5K', '3K': '3K', '2K': '2K（高清）', '4K': '4K（超清）', '8K': '8K' };
-    return ['512', '1K', '1.5K', '2K', '3K', '4K', '8K', 'auto']
+    const labels = { '0.5K': '0.5K', '0.75K': '0.75K', '2.5K': '2.5K', '0.25MP': '0.25MP', '0.5MP': '0.5MP', '1MP': '1MP', '2MP': '2MP', '4MP': '4MP', '8MP': '8MP', '512': '512（预览）', 'auto': resolutionLabel('auto'), '1K': '1K（标准）', '1.5K': '1.5K', '3K': '3K', '2K': '2K（高清）', '4K': '4K（超清）', '8K': '8K' };
+    return ['512', '0.5K', '0.75K', '1K', '1.5K', '2K', '2.5K', '3K', '4K', '8K', '0.25MP', '0.5MP', '1MP', '2MP', '4MP', '8MP', 'auto']
         .filter((value) => supported.has(value))
         .map((value) => ({ value, label: labels[value] }));
 }

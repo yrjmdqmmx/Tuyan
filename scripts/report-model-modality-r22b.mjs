@@ -26,10 +26,11 @@ const full=Object.entries(registry.providers).flatMap(([channel,p])=>p.models.ma
 const additions = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/new-models-20261130.json', import.meta.url)))
 const december = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261207.json', import.meta.url)))
 const december8 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261208.json', import.meta.url)))
+const december21 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261221.json', import.meta.url)))
 const december14 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261214.json', import.meta.url)))
-const removedKeys = new Set([...december.removed,...december8.removed,...december14.removed].map(row => row.key))
+const removedKeys = new Set([...december.removed,...december8.removed,...december21.removed,...december14.removed].map(row => row.key))
 const removedCount = removedKeys.size
-const additionKeys = new Set([...additions, ...december.models, ...december8.models,...december14.models].map(row => row.provider + '/' + row.id))
+const additionKeys = new Set([...additions, ...december.models, ...december8.models,...december21.models,...december14.models].map(row => row.provider + '/' + row.id))
 for (const key of ['ark/doubao-seed-2-1-lite-260915','ark/doubao-seedream-5-5-261028']) additionKeys.add(key)
 const retiredAdditions = [...additionKeys].filter(key => removedKeys.has(key))
 for (const key of retiredAdditions) additionKeys.delete(key)

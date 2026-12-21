@@ -15,12 +15,23 @@ const additions = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/cata
 const december7 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261207.json.gz', import.meta.url))))
 const december8 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261208.json.gz', import.meta.url))))
 const december9 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261209.json.gz', import.meta.url))))
+const december21 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261221.json.gz', import.meta.url))))
 const december14 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261214.json.gz', import.meta.url))))
+export const december21Projection = (scope, key) => december21[scope].find(row => row.key === key)
 export const december14Projection = (scope, key) => december14[scope].find(row => row.key === key)
 export const december9Projection = (scope, key) => december9[scope].find(row => row.key === key)
-export const recentCatalogProjection = (scope, key) => december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key)
+export const recentCatalogProjection = (scope, key) => december21Projection(scope,key) || december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key)
 export const december8Projection = (scope, key) => december8[scope].find(row => row.key === key)
-export const beforeDecember8 = (scope, rows) => restoreBatch(restoreBatch(restoreBatch({...rows}, december14[scope]), december9[scope]), december8[scope])
+export const beforeDecember21 = (scope, rows) => restoreBatch({...rows}, december21[scope])
+export function december14Registry(registry) {
+  const current = Object.fromEntries(Object.entries(registry).flatMap(([p,v]) => v.models.map(m => [p+'/'+m.id, m])))
+  const rows = Object.entries(beforeDecember21('catalog', current))
+  return Object.fromEntries(Object.entries(registry).map(([p,v]) => [p, {...v,
+    models:rows.filter(([key]) => key.startsWith(p+'/')).map(([,m]) => m),
+    ...(p === 'together' ? {defaults:{...v.defaults,image:'black-forest-labs/FLUX.2-pro'}} : {}),
+  }]))
+}
+export const beforeDecember8 = (scope, rows) => restoreBatch(restoreBatch(restoreBatch(beforeDecember21(scope, rows), december14[scope]), december9[scope]), december8[scope])
 export const december7Projection = (scope, key) => december7[scope].find(row => row.key === key)
 export const additionProjection = (scope, key) => additions[scope].find(row => row.key === key)
 export const november30Projection = (scope, key) => november30[scope].find(row => row.key === key)
@@ -56,7 +67,8 @@ export function catalogBeforeNovember24(catalog) {
   assert.equal(catalog.tokenhub.defaults.image, '')
   assert.equal(catalog.qianfan.defaults.vision, '')
   assert.equal(catalog.tokendance.defaults.image, 'seedream-5.0-pro')
-  catalog = {...catalog, tokendance:{...catalog.tokendance, defaults:{...catalog.tokendance.defaults,image:'seedream-5.0-lite'}}, qianfan:{...catalog.qianfan, defaults:{...catalog.qianfan.defaults,vision:'ernie-5.0'}}, tokenhub:{...catalog.tokenhub, defaults:{...catalog.tokenhub.defaults,image:'hy-image-v3'}}}
+  assert.equal(catalog.together.defaults.image, '')
+  catalog = {...catalog, together:{...catalog.together, defaults:{...catalog.together.defaults,image:'black-forest-labs/FLUX.2-pro'}}, tokendance:{...catalog.tokendance, defaults:{...catalog.tokendance.defaults,image:'seedream-5.0-lite'}}, qianfan:{...catalog.qianfan, defaults:{...catalog.qianfan.defaults,vision:'ernie-5.0'}}, tokenhub:{...catalog.tokenhub, defaults:{...catalog.tokenhub.defaults,image:'hy-image-v3'}}}
   const before = Object.entries(beforeNovember24('catalog',models))
   return Object.fromEntries(Object.entries(catalog).map(([provider,entry]) =>
     [provider, {...entry, models:before.filter(([key]) => key.startsWith(provider+'/')).map(([,model]) => model)}]))

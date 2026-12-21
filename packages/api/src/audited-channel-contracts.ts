@@ -17,6 +17,10 @@ export function channelSchemaAccepts(schema:any, value:any):boolean {
   }
   if(typeof value==='string') {
     const length=[...value].length
+    if (schema['x-max-length-non-ascii'] && schema.maxLength) {
+      const nonAscii = [...value].filter(char => char.codePointAt(0)! > 127).length
+      if ((length - nonAscii) * schema['x-max-length-non-ascii'] + nonAscii * schema.maxLength > schema.maxLength * schema['x-max-length-non-ascii']) return false
+    }
     if(length<(schema.minLength??0)||length>(schema.maxLength??Infinity))return false
     if(schema.pattern&&!new RegExp(schema.pattern).test(value))return false
     if(schema.format==='uuid'&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))return false
@@ -43,7 +47,10 @@ export function channelSchemaAccepts(schema:any, value:any):boolean {
   for(const c of schema['x-constraints']||[]) {
     if (c.when?.in && !Object.entries(c.when.in).every(([path, options]) => (options as unknown[]).includes(path.split('.').reduce((v, key) => v?.[key], value)))) continue
     if(JSON.stringify(c.parameters)!=='["width","height"]'||!value?.width||!value?.height)continue
-    const n=c.operation==='area'?value.width*value.height:c.operation==='ratio'?value.width/value.height:NaN
+    // Muse validates the aligned bounding box but returns the exact requested size.
+    const align = value.model === 'meta:muse@image-2' ? 16 : 1
+    const w = Math.ceil(value.width / align) * align, h = Math.ceil(value.height / align) * align
+    const n=c.operation==='area'?w*h:c.operation==='ratio'?w/h:NaN
     if(Number.isNaN(n)||n<(c.minimum??-Infinity)||n>(c.maximum??Infinity))return false
   }
   return true

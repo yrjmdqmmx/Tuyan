@@ -1,5 +1,7 @@
+import {replayCatalog, replayReplicateContracts} from './helpers/october-transport-replay.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test.before(replayReplicateContracts)
 import fs from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {buildReplicateTextBody,callReplicateTextChannel} from '../../../packages/api/src/replicate-text-channel.js'
@@ -10,7 +12,8 @@ import {resolveImageSize,imageAspectRatiosByResolution} from '../../../packages/
 import {CANONICAL_ASPECT_RATIOS} from '../../../packages/types/src/aspect-ratios.js'
 import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
 // @ts-ignore generated independent client catalog
-import {STATIC_MODEL_REGISTRY as catalog} from '../../web/src/lib/staticModelCatalog.js'
+import {STATIC_MODEL_REGISTRY as liveCatalog} from '../../web/src/lib/staticModelCatalog.js'
+const catalog = replayCatalog(liveCatalog)
 const read=(p:string)=>JSON.parse(fs.readFileSync(new URL('../../../'+p,import.meta.url),'utf8'))
 const evidence=read('docs/model-catalog/2026-10-09-research-evidence.json'),sizes=read('config/image-size-contracts.json'),routes=read('config/image-channel-routes.json')
 const png=(w=1024,h=1024)=>{const b=Buffer.alloc(24);b.writeUInt32BE(0x89504e47,0);b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);return {base64:b.toString('base64'),dataUrl:'data:image/png;base64,'+b.toString('base64'),mimeType:'image/png'}}
@@ -92,7 +95,7 @@ test('Replicate lost submission, persistence failures, poll interruption, malfor
 })
 
 test('Gateway/Core executes Replicate main and vision through the durable workflow with separate text results',async()=>{
- const r:any=await createRefineRuntime({tokenDance:true});const calls:any[]=[]
+ const r:any=await createRefineRuntime({tokenDance:true,octoberTransportReplay:true});const calls:any[]=[]
  try {
   r.legacy.configureRuntimeFetch(async(url:unknown,init:RequestInit={})=>{
    const href=String(url)

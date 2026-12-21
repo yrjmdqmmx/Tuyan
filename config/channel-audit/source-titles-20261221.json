@@ -1,0 +1,224 @@
+{
+  "captures": [
+    {
+      "url": "https://aistudio.google.com/docs/models/gemini-helium.md",
+      "checkedAt": "2026-12-21T09:38:36+08:00",
+      "httpStatus": 200,
+      "sha256": "c06109707b5ccd3b556a6a8fb660c8afd6259cb9e96c37b5df78c4cdc91393b1",
+      "aliases": [
+        "https://aistudio.google.com/docs/models/gemini-helium"
+      ],
+      "displayTitle": "Gemini Helium"
+    },
+    {
+      "url": "https://docs.mistral.ai/models/mistral-5-flash",
+      "checkedAt": "2026-12-21T09:38:36+08:00",
+      "httpStatus": 200,
+      "sha256": "3a2249762a0dab119db40bd5774ac4f32b8467704b6394c6b44050b08e9be4b0",
+      "aliases": [
+        "https://docs.mistral.ai/models/mistral-5-flash"
+      ],
+      "displayTitle": "Mistral 5 Flash"
+    },
+    {
+      "url": "https://docs.mistral.ai/models/mistral-5-nano",
+      "checkedAt": "2026-12-21T09:38:36+08:00",
+      "httpStatus": 200,
+      "sha256": "bc00cf0986ac455b446214e78ba630a98a4388551ea7109391b2ce898e514a9c",
+      "aliases": [
+        "https://docs.mistral.ai/models/mistral-5-nano"
+      ],
+      "displayTitle": "Mistral 5 Nano"
+    },
+    {
+      "url": "https://platform.minimax.io/docs/guides/text-models-matrix.md",
+      "checkedAt": "2026-12-21T09:38:36+08:00",
+      "httpStatus": 200,
+      "sha256": "1fed960626cb79edd522a9d77998fb8d7206253dbd9846d0059c0f2e46ad4b00",
+      "aliases": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
+      ],
+      "displayTitle": "文本模型对比"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash.md",
+      "checkedAt": "2026-12-21T09:38:37+08:00",
+      "httpStatus": 200,
+      "sha256": "4ddb4d2200ffab9db727463fb2101b06e8de98bf3ea975671aa5902744ed75d0",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash"
+      ],
+      "displayTitle": "DeepSeek-V4.1-Flash"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin.md",
+      "checkedAt": "2026-12-21T09:41:43+08:00",
+      "httpStatus": 200,
+      "sha256": "fd970e163bb21ee7c6275669b51fd74d4ea0043f47313b7b5f42319187c1824e",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin"
+      ],
+      "displayTitle": "DeepSeek V4.1 Flash（万擎）"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214",
+      "checkedAt": "2026-12-21T09:40:57+08:00",
+      "httpStatus": 200,
+      "sha256": "1fc8f1e7ee68945ec17fdec08b27a960e7f13c879a35b7a517ff24fced5f3dd6",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214"
+      ],
+      "displayTitle": "DeepSeek V4.1 Flash 1214"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/minimax-m4",
+      "checkedAt": "2026-12-21T09:40:57+08:00",
+      "httpStatus": 200,
+      "sha256": "aeeb480cde97b9f74e0e2ef238922f09eee2bb3c40d27fa275f8b2c2105e601a",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/minimax-m4"
+      ],
+      "displayTitle": "MiniMax M4"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/qwen4-max",
+      "checkedAt": "2026-12-21T09:40:57+08:00",
+      "httpStatus": 200,
+      "sha256": "135e386f01d19c9c492e7351a791898e95b7ad1847dd8025d93b9de1524ae32f",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/qwen4-max"
+      ],
+      "displayTitle": "Qwen4 Max"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/hy4-flash",
+      "checkedAt": "2026-12-21T09:40:57+08:00",
+      "httpStatus": 200,
+      "sha256": "ba64a61b150acaa16978bbd96096cb334c570b504740edd973ee2db5e5152a42",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/hy4-flash"
+      ],
+      "displayTitle": "Hy4 flash"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/inkling-2-small",
+      "checkedAt": "2026-12-21T09:40:57+08:00",
+      "httpStatus": 200,
+      "sha256": "18aa66666c7295c7ada7cef6d9ce4bba723d4a4b3d5e0c9437513c20b8aedf79",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/inkling-2-small"
+      ],
+      "displayTitle": "Inkling 2 Small"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/inkling-2-mini",
+      "checkedAt": "2026-12-21T09:40:57+08:00",
+      "httpStatus": 200,
+      "sha256": "f7c81894151cc9ddcdffc1aebfb9174d84190290ef49e7fa0d1136d5f6f6eb09",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/inkling-2-mini"
+      ],
+      "displayTitle": "Inkling 2 Mini"
+    },
+    {
+      "url": "https://runware.ai/docs/models/google-gemini-helium.md",
+      "checkedAt": "2026-12-21T09:38:37+08:00",
+      "httpStatus": 200,
+      "sha256": "21b949a8c7640abf6b084484db78af394dac0a7fdf07be8346b04179d4a07f09",
+      "aliases": [
+        "https://runware.ai/docs/models/google-gemini-helium"
+      ],
+      "displayTitle": "Gemini Helium"
+    },
+    {
+      "url": "https://runware.ai/docs/models/zai-glm-5-4.md",
+      "checkedAt": "2026-12-21T09:38:38+08:00",
+      "httpStatus": 200,
+      "sha256": "5249330aa9598d303b9b3273ba89908ee66d1c4fe63364a98e7943ad4da830cf",
+      "aliases": [
+        "https://runware.ai/docs/models/zai-glm-5-4"
+      ],
+      "displayTitle": "GLM-5.4"
+    },
+    {
+      "url": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214.md",
+      "checkedAt": "2026-12-21T09:38:38+08:00",
+      "httpStatus": 200,
+      "sha256": "5aaf15777f1ab2859660fee25f37917cdf4f6c93c455a939653468620af07943",
+      "aliases": [
+        "https://runware.ai/docs/models/deepseek-v4-1-flash-1214"
+      ],
+      "displayTitle": "DeepSeek-V4.1-Flash-1214"
+    },
+    {
+      "url": "https://runware.ai/docs/models/meta-muse-image-2.md",
+      "checkedAt": "2026-12-21T09:38:38+08:00",
+      "httpStatus": 200,
+      "sha256": "e4bd7b111824a37eb5629fa77b9ac9e1c3306cd98d2ad3b14432ccafd49be0cd",
+      "aliases": [
+        "https://runware.ai/docs/models/meta-muse-image-2"
+      ],
+      "displayTitle": "Muse Image 2"
+    },
+    {
+      "url": "https://runware.ai/docs/models/prunaai-p-image-2.md",
+      "checkedAt": "2026-12-21T09:38:38+08:00",
+      "httpStatus": 200,
+      "sha256": "49929694b7fbba121b56a835e093654b496aa473b1597b62a9e1a4b7810de452",
+      "aliases": [
+        "https://runware.ai/docs/models/prunaai-p-image-2"
+      ],
+      "displayTitle": "P-Image-2"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=meta/muse-image-2&expand=openapi-3.0",
+      "checkedAt": "2026-12-21T09:38:38+08:00",
+      "httpStatus": 200,
+      "sha256": "443c8e2c3e85aa0fb880a81299d590bda59e80afc6abcf920e015b9e30bdc587",
+      "aliases": [
+        "https://fal.ai/models/meta/muse-image-2/api"
+      ],
+      "displayTitle": "Muse Image 2 API 文档"
+    },
+    {
+      "url": "https://replicate.com/prunaai/p-image-2",
+      "checkedAt": "2026-12-21T09:38:38+08:00",
+      "httpStatus": 200,
+      "sha256": "f08c60118ad8c16ca5668530055a4b4f8a29bbe915a57fa64727d3264356bb74",
+      "aliases": [
+        "https://replicate.com/prunaai/p-image-2"
+      ],
+      "displayTitle": "P-Image-2"
+    },
+    {
+      "url": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare.md",
+      "checkedAt": "2026-12-21T09:38:39+08:00",
+      "httpStatus": 200,
+      "sha256": "041c6b65f7ea2ddca61c28fb040dbc3a8ef0705f5025daaab761e51c621b558e",
+      "aliases": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare"
+      ],
+      "displayTitle": "GPT Image 2.6 Flare"
+    },
+    {
+      "url": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst.md",
+      "checkedAt": "2026-12-21T09:38:39+08:00",
+      "httpStatus": 200,
+      "sha256": "40c71653d19e9d2f09138da9144b539cc70d78df706aaff8f2aaafb18e812b1d",
+      "aliases": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst"
+      ],
+      "displayTitle": "GPT Image 2.6 Sunburst"
+    },
+    {
+      "url": "https://platform.minimax.io/docs/guides/image-generation.md",
+      "checkedAt": "2026-12-21T09:38:36+08:00",
+      "httpStatus": 200,
+      "sha256": "2145b7b41f3a3dd7e5043f6baec07445067fccdd8100b82308feeeb5b6553f56",
+      "aliases": [
+        "https://platform.minimax.io/docs/guides/image-generation"
+      ],
+      "displayTitle": "图像生成指南"
+    }
+  ]
+}

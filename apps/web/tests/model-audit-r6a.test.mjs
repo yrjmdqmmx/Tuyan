@@ -37,10 +37,11 @@ test('the pre-phase-2 static baseline still retains every previously supported m
   assert.equal(count,1064)
 })
 
+import december21 from '../../../test-support/fixtures/catalog-20261221.json' with {type:'json'}
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 test('every static card retains main supported modalities and all product image-input requirements', () => {
   assert.equal(baseline.commit, 'c7b6a2fc')
-  assert.equal(rows.length, 993)
+  assert.equal(rows.length, 996)
   for (const { provider, model } of rows) {
     const key = provider + '/' + model.id, before = structuredClone(model)
     const card = modelCardSpecifications(provider, model), caps = model.capabilities || {}
@@ -48,7 +49,7 @@ test('every static card retains main supported modalities and all product image-
       || caps.referenceImages || caps.requiresSourceImage || caps.imageEditing || caps.imageEditMode === 'direct-edit'
       || model.operations?.some(op => op.requiresSourceImage || op.requiresImageInput)
     if (provider === 'tokendance') {
-      const added = additions.find(row => row.provider === provider && row.id === model.id)
+      const added = [...additions,...december21.models].find(row => row.provider === provider && row.id === model.id)
       const architecture = channelSnapshot.portal[model.id]?.architecture
       for (const [field, wire] of [['inputModalities', 'input_modalities'], ['outputModalities', 'output_modalities']]) {
         const expected = added ? added[field === 'inputModalities' ? 'input' : 'output'] : architecture?.[wire] || null
@@ -131,7 +132,7 @@ test('image-role cards expose known token limits and only pure image models with
     if (card.fields.totalContextTokens.state === 'known' || card.fields.maxOutputTokens.state === 'known') showing++
     else if (card.context === '不适用' && card.maxOutput === '不适用') notApplicable++
   }
-  assert.equal(showing, 24)
+  assert.equal(showing, 20)
   assert.ok(notApplicable > 0)
   const gemini = modelCardSpecifications('gemini', STATIC_MODEL_REGISTRY.gemini.models.find(m => m.id === 'gemini-nano-banana-2.1'))
   assert.equal(gemini.context, '未公布', 'an input limit is not a total context window')

@@ -1,0 +1,2651 @@
+{
+  "models": {
+    "gemini/gemini-4-argon": {
+      "id": "gemini-4-argon",
+      "label": "Gemini 4 Argon",
+      "vendor": "谷歌",
+      "lifecycle": "legacy",
+      "releaseKind": "",
+      "lifecycleSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
+      "recommended": false,
+      "requiresEntitlement": false,
+      "inputModalities": [
+        "text",
+        "image",
+        "audio",
+        "video",
+        "document"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "verified": false,
+      "verificationState": "catalog",
+      "selectable": true,
+      "releasedAt": "2026-10-13",
+      "expirationDate": "2026-12-15",
+      "earliestRetirementDate": null,
+      "roleProtocols": {
+        "main": "gemini-generate-content",
+        "vision": "gemini-generate-content"
+      },
+      "officialSourceUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "roleReasons": {
+        "main": "Gemini 4 Argon is registered for main",
+        "vision": "Gemini 4 Argon is registered for vision"
+      },
+      "protocol": "gemini-generate-content",
+      "availabilityNotes": "12 月 15 日后端点自动路由到 Carbon，AI Studio 不再提供原型号。",
+      "capabilities": {
+        "maxReferenceImages": 3,
+        "referenceImages": true,
+        "imageGeneration": false,
+        "imageEditing": false,
+        "imageEditMode": "none",
+        "refineResolutions": [],
+        "aspectRatios": [],
+        "refineAspectRatios": []
+      },
+      "replacementModelId": "gemini-4-carbon",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-10-19",
+        "sourceUrls": [
+          "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
+          "https://ai.google.dev/gemini-api/docs/generate-content/thinking",
+          "https://ai.google.dev/gemini-api/docs/pricing"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": "supported",
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video",
+          "document"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "notes": [
+          "同步默认输出上限 65,536；1,048,576 为共享上下文，不作为独立输入额度。后台 long decode 尚未接入。",
+          "思考支持 low/medium/high，不支持关闭或混用 thinkingBudget；省略时使用官方 medium 默认。",
+          "2026-10-19 官方 latest-model 与定价页明确不提供 Free tier；未据此确认账户权益。"
+        ]
+      },
+      "version": {
+        "kind": "unconfirmed",
+        "id": "",
+        "checkedAt": "2026-10-19",
+        "sourceUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon"
+      },
+      "vendorId": "google",
+      "serviceTier": "",
+      "releaseSourceUrl": "",
+      "releaseFamily": "gemini",
+      "releaseOrder": 10,
+      "releaseOrderSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog",
+      "auditChannel": "gemini"
+    },
+    "together/reflection/Beam-1.0-501B-A23B": {
+      "id": "reflection/Beam-1.0-501B-A23B",
+      "label": "Reflection Beam 1.0 501B A23B",
+      "vendor": "Reflection",
+      "lifecycle": "legacy",
+      "releaseKind": "",
+      "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations.md",
+      "recommended": false,
+      "requiresEntitlement": false,
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "verified": false,
+      "verificationState": "catalog",
+      "selectable": true,
+      "releasedAt": null,
+      "expirationDate": "2026-12-18",
+      "earliestRetirementDate": null,
+      "roleProtocols": {
+        "main": "openai-chat-completions"
+      },
+      "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
+      "roles": [
+        "main"
+      ],
+      "roleReasons": {
+        "main": "Reflection Beam 1.0 501B A23B is registered for main"
+      },
+      "protocol": "openai-chat-completions",
+      "availabilityNotes": "2026-10-19 官方目录与现有 Chat Completions 请求协议核对；账户、真实调用及模型质量未验证。仅文本角色；不从其他渠道继承视觉或思考控件。",
+      "capabilities": {
+        "maxReferenceImages": 0,
+        "referenceImages": false,
+        "imageGeneration": false,
+        "imageEditing": false,
+        "imageEditMode": "none",
+        "refineResolutions": [],
+        "aspectRatios": [],
+        "refineAspectRatios": []
+      },
+      "replacementModelId": "thinkingmachines/Inkling-2-Small",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-10-19",
+        "sourceScope": "service",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "notes": [
+          "最大输出与渠道特定思考控制尚未确认；保留 API 默认参数。",
+          "公开标准价每百万 tokens：输入 USD 0.40、缓存输入 0.04、输出 1.20；非账户账单。"
+        ]
+      },
+      "version": {
+        "kind": "unconfirmed",
+        "id": "",
+        "checkedAt": "2026-10-19",
+        "sourceUrl": "https://docs.together.ai/docs/serverless/models"
+      },
+      "vendorId": "reflection",
+      "serviceTier": "",
+      "releaseSourceUrl": "",
+      "releaseFamily": "",
+      "releaseOrder": 0,
+      "releaseOrderSourceUrl": "",
+      "auditChannel": "together"
+    },
+    "replicate/google/gemini-3-flash": {
+      "id": "google/gemini-3-flash",
+      "label": "gemini-3-flash",
+      "vendor": "谷歌",
+      "lifecycle": "unknown",
+      "releaseKind": "",
+      "lifecycleSourceUrl": "",
+      "recommended": false,
+      "requiresEntitlement": false,
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "verified": false,
+      "verificationState": "catalog",
+      "selectable": true,
+      "releasedAt": null,
+      "expirationDate": null,
+      "earliestRetirementDate": null,
+      "roleProtocols": {
+        "main": "replicate-predictions",
+        "vision": "replicate-predictions"
+      },
+      "officialSourceUrl": "https://replicate.com/google/gemini-3-flash/api/schema",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "roleReasons": {
+        "main": "gemini-3-flash is registered for main",
+        "vision": "gemini-3-flash is registered for vision"
+      },
+      "protocol": "replicate-predictions",
+      "availabilityNotes": "固定已审核Replicate版本；仅文本输出，不开放音视频。真实账户未验证。",
+      "capabilities": {
+        "maxReferenceImages": 3,
+        "referenceImages": true,
+        "imageGeneration": false,
+        "imageEditing": false,
+        "imageEditMode": "none",
+        "outputFormats": [],
+        "refineResolutions": [],
+        "aspectRatios": [],
+        "refineAspectRatios": []
+      },
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-10-09",
+        "sourceUrls": [
+          "https://replicate.com/google/gemini-3-flash/api/schema"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "reasoning": "supported",
+        "notes": [
+          "图研仅单轮文本/已登记视觉角色；音视频未接入。上下文未在本渠道schema确认。",
+          "最大输出默认值不冒充上限；固定已审核版本。"
+        ],
+        "maxOutputTokens": 65535,
+        "manufacturer": {
+          "checkedAt": "2026-10-09",
+          "sourceUrls": [
+            "https://ai.google.dev/gemini-api/docs/models/gemini-3-flash-preview",
+            "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
+            "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
+          ],
+          "maxInputTokens": 1048576,
+          "maxOutputTokens": 65536,
+          "reasoning": "supported",
+          "officialInputModalities": [
+            "text",
+            "image",
+            "audio",
+            "video"
+          ],
+          "officialOutputModalities": [
+            "text"
+          ],
+          "inputFormats": [
+            "PNG",
+            "JPEG",
+            "WebP",
+            "HEIC",
+            "HEIF",
+            "PDF"
+          ],
+          "modelId": "gemini-3-flash-preview",
+          "identity": "reference-only",
+          "notes": [
+            "原厂最大输入不证明 Replicate 的上下文上限；原厂模态不自动开放图研音频或视频功能。",
+            "Replicate 名称未带 preview；本轮未确认其底层修订与 Google preview 的精确映射，不将参考参数用于摘要或调用。",
+            "Google 最大输出 65,536 tokens；Replicate schema 最大输出 65,535 tokens。渠道原值保留，图研请求额度仍为 8,192。",
+            "Google 与 Replicate 的思考枚举不同；当前渠道控件仍只按已审核的 Replicate schema 提供。"
+          ]
+        }
+      },
+      "version": {
+        "kind": "fixed",
+        "id": "c0a19130fe0c39f825c7321779080836edad7a82792ab144fb58adcadfc03145",
+        "checkedAt": "2026-10-09",
+        "sourceUrl": "https://replicate.com/google/gemini-3-flash/api/schema"
+      },
+      "apiIdentifier": "google/gemini-3-flash",
+      "vendorId": "google",
+      "serviceTier": "",
+      "releaseSourceUrl": "",
+      "releaseFamily": "gemini",
+      "releaseOrder": 4,
+      "releaseOrderSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog",
+      "auditChannel": "replicate",
+      "specificModelSpecifications": {
+        "version": 1,
+        "checkedAt": "2026-10-16",
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "sourceScope": "service",
+        "sourceUrls": [
+          "https://replicate.com/google/gemini-3-flash/api/schema"
+        ],
+        "notes": [
+          "精确渠道型号的版本 Input/Output schema；没有将包装接口规格传播到同名原厂或其他渠道。"
+        ]
+      }
+    },
+    "replicate/google/gemini-3.5-flash": {
+      "id": "google/gemini-3.5-flash",
+      "label": "gemini-3.5-flash",
+      "vendor": "谷歌",
+      "lifecycle": "unknown",
+      "releaseKind": "",
+      "lifecycleSourceUrl": "",
+      "recommended": false,
+      "requiresEntitlement": false,
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "verified": false,
+      "verificationState": "catalog",
+      "selectable": true,
+      "releasedAt": "2026-05-19",
+      "expirationDate": null,
+      "earliestRetirementDate": null,
+      "roleProtocols": {
+        "main": "replicate-predictions",
+        "vision": "replicate-predictions"
+      },
+      "officialSourceUrl": "https://replicate.com/google/gemini-3.5-flash/api/schema",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "roleReasons": {
+        "main": "gemini-3.5-flash is registered for main",
+        "vision": "gemini-3.5-flash is registered for vision"
+      },
+      "protocol": "replicate-predictions",
+      "availabilityNotes": "固定已审核Replicate版本；仅文本输出，不开放音视频。真实账户未验证。",
+      "capabilities": {
+        "maxReferenceImages": 3,
+        "referenceImages": true,
+        "imageGeneration": false,
+        "imageEditing": false,
+        "imageEditMode": "none",
+        "outputFormats": [],
+        "refineResolutions": [],
+        "aspectRatios": [],
+        "refineAspectRatios": []
+      },
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-10-09",
+        "sourceUrls": [
+          "https://replicate.com/google/gemini-3.5-flash/api/schema"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "reasoning": "supported",
+        "notes": [
+          "图研仅单轮文本/已登记视觉角色；音视频未接入。上下文未在本渠道schema确认。",
+          "最大输出默认值不冒充上限；固定已审核版本。"
+        ],
+        "maxOutputTokens": 65535,
+        "manufacturer": {
+          "checkedAt": "2026-10-09",
+          "sourceUrls": [
+            "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash",
+            "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
+            "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
+          ],
+          "maxInputTokens": 1048576,
+          "maxOutputTokens": 65536,
+          "reasoning": "supported",
+          "officialInputModalities": [
+            "text",
+            "image",
+            "audio",
+            "video"
+          ],
+          "officialOutputModalities": [
+            "text"
+          ],
+          "inputFormats": [
+            "PNG",
+            "JPEG",
+            "WebP",
+            "HEIC",
+            "HEIF",
+            "PDF"
+          ],
+          "modelId": "gemini-3.5-flash",
+          "identity": "matched",
+          "notes": [
+            "原厂最大输入不证明 Replicate 的上下文上限；原厂模态不自动开放图研音频或视频功能。",
+            "Google 最大输出 65,536 tokens；Replicate schema 最大输出 65,535 tokens。渠道原值保留，图研请求额度仍为 8,192。",
+            "Google 与 Replicate 的思考枚举不同；当前渠道控件仍只按已审核的 Replicate schema 提供。"
+          ]
+        }
+      },
+      "version": {
+        "kind": "fixed",
+        "id": "570150b6a75f4814dca9dee143419cfe94f6df555acb7c10dd69fd14a5792523",
+        "checkedAt": "2026-10-09",
+        "sourceUrl": "https://replicate.com/google/gemini-3.5-flash/api/schema"
+      },
+      "apiIdentifier": "google/gemini-3.5-flash",
+      "vendorId": "google",
+      "serviceTier": "",
+      "releaseSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog",
+      "releaseFamily": "gemini",
+      "releaseOrder": 6,
+      "releaseOrderSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog",
+      "auditChannel": "replicate"
+    },
+    "together/black-forest-labs/FLUX.2-pro": {
+      "id": "black-forest-labs/FLUX.2-pro",
+      "label": "FLUX.2 \\[pro]",
+      "vendor": "Black Forest Labs",
+      "lifecycle": "stable",
+      "releaseKind": "",
+      "lifecycleSourceUrl": "",
+      "recommended": false,
+      "requiresEntitlement": false,
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "verified": false,
+      "verificationState": "catalog",
+      "selectable": true,
+      "releasedAt": null,
+      "expirationDate": null,
+      "earliestRetirementDate": null,
+      "roleProtocols": {
+        "image": "provider-images"
+      },
+      "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
+      "roles": [
+        "image"
+      ],
+      "roleReasons": {
+        "image": "FLUX.2 \\[pro] is registered for image"
+      },
+      "protocol": "provider-images",
+      "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
+      "capabilities": {
+        "maxReferenceImages": 1,
+        "referenceImages": true,
+        "imageGeneration": true,
+        "imageEditing": true,
+        "imageEditMode": "direct-edit",
+        "outputFormats": [
+          "png"
+        ],
+        "refineResolutions": [
+          "1K",
+          "2K"
+        ],
+        "aspectRatios": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9",
+          "1:4",
+          "4:1",
+          "1:2",
+          "2:1",
+          "4:5",
+          "5:4",
+          "5:2",
+          "2:5",
+          "9:21",
+          "6:10",
+          "14:10",
+          "10:14",
+          "19.5:9",
+          "9:19.5",
+          "20:9",
+          "9:20",
+          "1:3",
+          "3:1",
+          "5:8",
+          "8:5",
+          "9:22",
+          "22:9",
+          "9:23",
+          "23:9",
+          "3:8",
+          "8:3",
+          "5:12",
+          "12:5",
+          "10:16",
+          "16:10",
+          "2.35:1",
+          "7:5",
+          "5:7",
+          "3:5",
+          "5:3"
+        ],
+        "refineAspectRatios": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9",
+          "1:4",
+          "4:1",
+          "1:2",
+          "2:1",
+          "4:5",
+          "5:4",
+          "5:2",
+          "2:5",
+          "9:21",
+          "6:10",
+          "14:10",
+          "10:14",
+          "19.5:9",
+          "9:19.5",
+          "20:9",
+          "9:20",
+          "1:3",
+          "3:1",
+          "5:8",
+          "8:5",
+          "9:22",
+          "22:9",
+          "9:23",
+          "23:9",
+          "3:8",
+          "8:3",
+          "5:12",
+          "12:5",
+          "10:16",
+          "16:10",
+          "2.35:1",
+          "7:5",
+          "5:7",
+          "3:5",
+          "5:3"
+        ],
+        "requiresSourceImage": false,
+        "sizeReviewedAt": "2026-09-07",
+        "sizeSourceUrls": [
+          "https://docs.together.ai/docs/serverless/models"
+        ],
+        "resolutions": [
+          "1K",
+          "2K"
+        ],
+        "aspectRatiosByResolution": {
+          "1K": [
+            "1:1",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "16:9",
+            "9:16",
+            "21:9",
+            "1:4",
+            "4:1",
+            "1:2",
+            "2:1",
+            "4:5",
+            "5:4",
+            "5:2",
+            "2:5",
+            "9:21",
+            "6:10",
+            "14:10",
+            "10:14",
+            "19.5:9",
+            "9:19.5",
+            "20:9",
+            "9:20",
+            "1:3",
+            "3:1",
+            "5:8",
+            "8:5",
+            "9:22",
+            "22:9",
+            "9:23",
+            "23:9",
+            "3:8",
+            "8:3",
+            "5:12",
+            "12:5",
+            "10:16",
+            "16:10",
+            "2.35:1",
+            "7:5",
+            "5:7",
+            "3:5",
+            "5:3"
+          ],
+          "2K": [
+            "1:1",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "16:9",
+            "9:16",
+            "21:9",
+            "1:4",
+            "4:1",
+            "1:2",
+            "2:1",
+            "4:5",
+            "5:4",
+            "5:2",
+            "2:5",
+            "9:21",
+            "6:10",
+            "14:10",
+            "10:14",
+            "19.5:9",
+            "9:19.5",
+            "20:9",
+            "9:20",
+            "1:3",
+            "3:1",
+            "5:8",
+            "8:5",
+            "9:22",
+            "22:9",
+            "9:23",
+            "23:9",
+            "3:8",
+            "8:3",
+            "5:12",
+            "12:5",
+            "10:16",
+            "16:10",
+            "2.35:1",
+            "7:5",
+            "5:7",
+            "3:5",
+            "5:3"
+          ]
+        },
+        "refineAspectRatiosByResolution": {
+          "1K": [
+            "1:1",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "16:9",
+            "9:16",
+            "21:9",
+            "1:4",
+            "4:1",
+            "1:2",
+            "2:1",
+            "4:5",
+            "5:4",
+            "5:2",
+            "2:5",
+            "9:21",
+            "6:10",
+            "14:10",
+            "10:14",
+            "19.5:9",
+            "9:19.5",
+            "20:9",
+            "9:20",
+            "1:3",
+            "3:1",
+            "5:8",
+            "8:5",
+            "9:22",
+            "22:9",
+            "9:23",
+            "23:9",
+            "3:8",
+            "8:3",
+            "5:12",
+            "12:5",
+            "10:16",
+            "16:10",
+            "2.35:1",
+            "7:5",
+            "5:7",
+            "3:5",
+            "5:3"
+          ],
+          "2K": [
+            "1:1",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "16:9",
+            "9:16",
+            "21:9",
+            "1:4",
+            "4:1",
+            "1:2",
+            "2:1",
+            "4:5",
+            "5:4",
+            "5:2",
+            "2:5",
+            "9:21",
+            "6:10",
+            "14:10",
+            "10:14",
+            "19.5:9",
+            "9:19.5",
+            "20:9",
+            "9:20",
+            "1:3",
+            "3:1",
+            "5:8",
+            "8:5",
+            "9:22",
+            "22:9",
+            "9:23",
+            "23:9",
+            "3:8",
+            "8:3",
+            "5:12",
+            "12:5",
+            "10:16",
+            "16:10",
+            "2.35:1",
+            "7:5",
+            "5:7",
+            "3:5",
+            "5:3"
+          ]
+        }
+      },
+      "version": {
+        "kind": "unconfirmed",
+        "id": "black-forest-labs/FLUX.2-pro",
+        "checkedAt": "2026-09-21",
+        "sourceUrl": "https://docs.together.ai/docs/serverless/models"
+      },
+      "vendorId": "bfl",
+      "serviceTier": "",
+      "releaseSourceUrl": "",
+      "releaseFamily": "flux",
+      "releaseOrder": 4,
+      "releaseOrderSourceUrl": "https://docs.bfl.ai/quick_start/introduction",
+      "auditChannel": "together",
+      "specificModelSpecifications": {
+        "version": 1,
+        "checkedAt": "2026-10-16",
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "contextWindowStatus": "not-published",
+        "sourceScope": "service",
+        "sourceUrls": [
+          "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-[pro]",
+          "https://docs.together.ai/docs/inference/images/overview",
+          "https://docs.together.ai/docs/inference/images/reference-images",
+          "https://docs.together.ai/docs/inference/images/parameters"
+        ],
+        "notes": [
+          "型号专页与 Together 精确 API string/图像输入参数交叉核对；没有单列 token 上下文或硬提示词长度，未沿用其他渠道上限。"
+        ]
+      }
+    }
+  },
+  "AUDITED_CHANNEL_CONTRACTS": {
+    "replicate/google/gemini-3.5-flash": {
+      "provider": "replicate",
+      "model": "google/gemini-3.5-flash",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "source": "https://replicate.com/google/gemini-3.5-flash/api/schema",
+      "checkedAt": "2026-10-09",
+      "maxImages": 3,
+      "productImageCap": 3,
+      "version": "570150b6a75f4814dca9dee143419cfe94f6df555acb7c10dd69fd14a5792523",
+      "taskType": "text-prediction",
+      "textProtocol": "replicate-predictions",
+      "schema": {
+        "type": "object",
+        "title": "Input",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "audio": {
+            "type": "string",
+            "title": "Audio",
+            "format": "uri",
+            "x-order": 4,
+            "nullable": true,
+            "description": "Input audio to send with the prompt (max 1 audio file, up to 8.4 hours)"
+          },
+          "top_p": {
+            "type": "number",
+            "title": "Top P",
+            "default": 0.95,
+            "maximum": 1,
+            "minimum": 0,
+            "x-order": 8,
+            "description": "Nucleus sampling parameter - the model considers the results of the tokens with top_p probability mass"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Images",
+            "default": [],
+            "x-order": 1,
+            "description": "Input images to send with the prompt (max 10 images, each up to 7MB)"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt",
+            "x-order": 0,
+            "description": "The text prompt to send to the model"
+          },
+          "videos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Videos",
+            "default": [],
+            "x-order": 2,
+            "description": "Input videos to send with the prompt (max 10 videos, each up to 45 minutes)"
+          },
+          "video_fps": {
+            "type": "number",
+            "title": "Video Fps",
+            "maximum": 60,
+            "minimum": 0.1,
+            "x-order": 3,
+            "nullable": true,
+            "description": "Frame rate (frames per second) at which to sample input videos. Higher values give the model more frames to reason over (useful for fast-moving footage) but consume more tokens. Omit to use the default sampling rate (1 fps)."
+          },
+          "temperature": {
+            "type": "number",
+            "title": "Temperature",
+            "default": 1,
+            "maximum": 2,
+            "minimum": 0,
+            "x-order": 7,
+            "description": "Sampling temperature between 0 and 2"
+          },
+          "thinking_level": {
+            "enum": [
+              "none",
+              "low",
+              "high"
+            ],
+            "type": "string",
+            "title": "thinking_level",
+            "description": "Thinking level for reasoning (low or high). Replaces thinking_budget for Gemini 3 models.",
+            "default": "none",
+            "x-order": 6,
+            "nullable": true
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "title": "Max Output Tokens",
+            "default": 65535,
+            "maximum": 65535,
+            "minimum": 1,
+            "x-order": 9,
+            "description": "Maximum number of tokens to generate"
+          },
+          "system_instruction": {
+            "type": "string",
+            "title": "System Instruction",
+            "x-order": 5,
+            "nullable": true,
+            "description": "System instruction to guide the model's behavior"
+          }
+        },
+        "additionalProperties": false
+      },
+      "realInference": false
+    },
+    "replicate/google/gemini-3-flash": {
+      "provider": "replicate",
+      "model": "google/gemini-3-flash",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "source": "https://replicate.com/google/gemini-3-flash/api/schema",
+      "checkedAt": "2026-10-09",
+      "maxImages": 3,
+      "productImageCap": 3,
+      "version": "c0a19130fe0c39f825c7321779080836edad7a82792ab144fb58adcadfc03145",
+      "taskType": "text-prediction",
+      "textProtocol": "replicate-predictions",
+      "schema": {
+        "type": "object",
+        "title": "Input",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "audio": {
+            "type": "string",
+            "title": "Audio",
+            "format": "uri",
+            "x-order": 4,
+            "nullable": true,
+            "description": "Input audio to send with the prompt (max 1 audio file, up to 8.4 hours)"
+          },
+          "top_p": {
+            "type": "number",
+            "title": "Top P",
+            "default": 0.95,
+            "maximum": 1,
+            "minimum": 0,
+            "x-order": 8,
+            "description": "Nucleus sampling parameter - the model considers the results of the tokens with top_p probability mass"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Images",
+            "default": [],
+            "x-order": 1,
+            "description": "Input images to send with the prompt (max 10 images, each up to 7MB)"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt",
+            "x-order": 0,
+            "description": "The text prompt to send to the model"
+          },
+          "videos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Videos",
+            "default": [],
+            "x-order": 2,
+            "description": "Input videos to send with the prompt (max 10 videos, each up to 45 minutes)"
+          },
+          "video_fps": {
+            "type": "number",
+            "title": "Video Fps",
+            "maximum": 60,
+            "minimum": 0.1,
+            "x-order": 3,
+            "nullable": true,
+            "description": "Frame rate (frames per second) at which to sample input videos. Higher values give the model more frames to reason over (useful for fast-moving footage) but consume more tokens. Omit to use the default sampling rate (1 fps)."
+          },
+          "temperature": {
+            "type": "number",
+            "title": "Temperature",
+            "default": 1,
+            "maximum": 2,
+            "minimum": 0,
+            "x-order": 7,
+            "description": "Sampling temperature between 0 and 2"
+          },
+          "thinking_level": {
+            "enum": [
+              "none",
+              "low",
+              "high"
+            ],
+            "type": "string",
+            "title": "thinking_level",
+            "description": "Thinking level for reasoning (low or high). Replaces thinking_budget for Gemini 3 models.",
+            "default": "none",
+            "x-order": 6,
+            "nullable": true
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "title": "Max Output Tokens",
+            "default": 65535,
+            "maximum": 65535,
+            "minimum": 1,
+            "x-order": 9,
+            "description": "Maximum number of tokens to generate"
+          },
+          "system_instruction": {
+            "type": "string",
+            "title": "System Instruction",
+            "x-order": 5,
+            "nullable": true,
+            "description": "System instruction to guide the model's behavior"
+          }
+        },
+        "additionalProperties": false
+      },
+      "realInference": false
+    }
+  },
+  "profiles": [
+    {
+      "id": "global:together:ByteDance/Seedream-5.0-lite",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "ByteDance/Seedream-5.0-lite"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen-Image-2.0",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen-Image-2.0"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen-Image-2.0-Pro",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen-Image-2.0-Pro"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen-Image",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen-Image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen3.8-Flash",
+      "sourceUrls": [
+        "https://www.together.ai/models/qwen3-8-flash",
+        "https://docs.together.ai/reference/chat-completions.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen3.8-Flash"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "field": "reasoning_effort",
+          "default": null,
+          "values": [
+            "low",
+            "medium",
+            "xhigh"
+          ]
+        }
+      ],
+      "clearFields": [
+        "reasoning_effort"
+      ],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "text"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen3.7-Max",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/inference/chat/reasoning.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen3.7-Max"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-09-22",
+      "operations": [
+        "text"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen3.7-Plus",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/inference/chat/reasoning.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen3.7-Plus"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-09-22",
+      "operations": [
+        "text"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Qwen/Qwen3.6-Plus",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/inference/chat/reasoning.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Qwen/Qwen3.6-Plus"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考开关",
+          "type": "enum",
+          "values": [
+            false,
+            true
+          ],
+          "default": true,
+          "field": "reasoning.enabled"
+        }
+      ],
+      "clearFields": [
+        "reasoning.enabled"
+      ],
+      "checkedAt": "2026-09-22",
+      "operations": [
+        "text"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Wan-AI/Wan2.6-image",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Wan-AI/Wan2.6-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.2-dev-official-contract-followup",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/inference/images/overview.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.2-dev"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.2-flex-official-contract-followup",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/inference/images/overview.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.2-flex"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.2-max-official-contract-followup",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/inference/images/overview.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.2-max"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.2-pro-official-contract-followup",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/inference/images/overview.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.2-pro"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:google/gemini-3-pro-image",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "google/gemini-3-pro-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:openai/gpt-image-2",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "openai/gpt-image-2"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:openai/gpt-image-1.5",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "openai/gpt-image-1.5"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:stabilityai/stable-diffusion-xl-base-1.0",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "stabilityai/stable-diffusion-xl-base-1.0"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:ByteDance-Seed/Seedream-3.0",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "ByteDance-Seed/Seedream-3.0"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:ByteDance-Seed/Seedream-4.0",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "ByteDance-Seed/Seedream-4.0"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:RunDiffusion/Juggernaut-pro-flux",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "RunDiffusion/Juggernaut-pro-flux"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:Rundiffusion/Juggernaut-Lightning-Flux",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "Rundiffusion/Juggernaut-Lightning-Flux"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.1-kontext-max-official-contract-followup",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/inference/images/overview.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.1-kontext-max"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.1-kontext-pro-official-contract-followup",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/inference/images/overview.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.1-kontext-pro"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:black-forest-labs/FLUX.1.1-pro",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "black-forest-labs/FLUX.1.1-pro"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:google/flash-image-2.5",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "google/flash-image-2.5"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation",
+        "editing"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:google/flash-image-3.1",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "google/flash-image-3.1"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:google/flash-image-3.1-lite",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "google/flash-image-3.1-lite"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:ideogram/ideogram-3.0",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "ideogram/ideogram-3.0"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:ideogram/ideogram-4.0",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "ideogram/ideogram-4.0"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:together:prunaai/p-image-ideogram",
+      "sourceUrls": [
+        "https://docs.together.ai/reference/post-images-generations.md",
+        "https://docs.together.ai/docs/inference/images/parameters.md",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "prunaai/p-image-ideogram"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unsupported",
+      "statusReason": "image-parameters",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": true,
+      "requiresNonSequentialGeneration": true,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "catalog-impl-20261009:replicate:google/gemini-3.5-flash",
+      "sourceUrls": [
+        "https://replicate.com/google/gemini-3.5-flash/api/schema"
+      ],
+      "provider": "replicate",
+      "modelIds": [
+        "google/gemini-3.5-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "replicate-predictions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "field": "input.thinking_level",
+          "default": "none",
+          "type": "enum",
+          "values": [
+            "none",
+            "low",
+            "high"
+          ]
+        }
+      ],
+      "clearFields": [
+        "input.thinking_level"
+      ],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "text"
+      ],
+      "transport": {
+        "pinnedSchemaVersion": "570150b6a75f4814dca9dee143419cfe94f6df555acb7c10dd69fd14a5792523"
+      },
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "catalog-impl-20261009:replicate:google/gemini-3-flash",
+      "sourceUrls": [
+        "https://replicate.com/google/gemini-3-flash/api/schema"
+      ],
+      "provider": "replicate",
+      "modelIds": [
+        "google/gemini-3-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "replicate-predictions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "field": "input.thinking_level",
+          "default": "none",
+          "type": "enum",
+          "values": [
+            "none",
+            "low",
+            "high"
+          ]
+        }
+      ],
+      "clearFields": [
+        "input.thinking_level"
+      ],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "text"
+      ],
+      "transport": {
+        "pinnedSchemaVersion": "c0a19130fe0c39f825c7321779080836edad7a82792ab144fb58adcadfc03145"
+      },
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "global:gemini:gemini-4-argon",
+      "sourceUrls": [
+        "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
+        "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
+      ],
+      "provider": "gemini",
+      "modelIds": [
+        "gemini-4-argon"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "gemini-generate-content"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "field": "generationConfig.thinkingConfig.thinkingLevel"
+        }
+      ],
+      "clearFields": [
+        "generationConfig.thinkingConfig.thinkingLevel",
+        "generationConfig.thinkingConfig.thinkingBudget"
+      ],
+      "checkedAt": "2026-10-16",
+      "operations": [
+        "text"
+      ],
+      "transport": {},
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": true,
+      "samplingFields": [
+        "generationConfig.temperature",
+        "generationConfig.topP",
+        "generationConfig.topK",
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": true,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false
+    },
+    {
+      "id": "catalog-v35:together:reflection/Beam-1.0-501B-A23B",
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models"
+      ],
+      "provider": "together",
+      "modelIds": [
+        "reflection/Beam-1.0-501B-A23B"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "channel-contract-missing",
+      "controls": [],
+      "clearFields": [],
+      "checkedAt": "2026-10-19",
+      "dropSamplingWhenThinking": false,
+      "dropSamplingAlways": false,
+      "samplingFields": [
+        "temperature",
+        "top_p",
+        "top_k"
+      ],
+      "thinkingCannotDisable": false,
+      "effortRequiresThinking": false,
+      "budgetRequiresThinking": false,
+      "disabledEffortValues": [
+        "none",
+        "off"
+      ],
+      "requiresNoInputImages": false,
+      "requiresNonSequentialGeneration": false,
+      "exclusiveEffortBudget": false,
+      "operations": [
+        "text"
+      ],
+      "transport": {}
+    }
+  ],
+  "IMAGE_CHANNEL_ROUTES": {
+    "together/black-forest-labs/FLUX.2-pro": {
+      "generation": {
+        "endpoint": "/v1/images/generations",
+        "sizeMode": "dimensions",
+        "constants": {
+          "model": "black-forest-labs/FLUX.2-pro",
+          "n": 1,
+          "response_format": "base64"
+        }
+      },
+      "editing": {
+        "endpoint": "/v1/images/generations",
+        "sizeMode": "dimensions",
+        "constants": {
+          "model": "black-forest-labs/FLUX.2-pro",
+          "n": 1,
+          "response_format": "base64"
+        },
+        "sourceField": "reference_images",
+        "sourceArray": true,
+        "sourceEncoding": "public-url"
+      }
+    }
+  },
+  "MODEL_AUDIT_DATA": {
+    "gemini/gemini-4-argon": {
+      "stopDate": "2026-12-15",
+      "scope": "full",
+      "replacement": "gemini-4-carbon",
+      "sourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
+      "displayName": "Gemini 4 Argon",
+      "replacementDisplayName": "Gemini 4 Carbon"
+    },
+    "together/reflection/Beam-1.0-501B-A23B": {
+      "stopDate": "2026-12-18",
+      "scope": "full",
+      "replacement": "thinkingmachines/Inkling-2-Small",
+      "sourceUrl": "https://docs.together.ai/docs/deprecations.md",
+      "displayName": "Reflection Beam 1.0 501B A23B",
+      "replacementDisplayName": "thinkingmachines/Inkling-2-Small"
+    }
+  }
+}

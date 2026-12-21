@@ -1,3 +1,4 @@
+import {replayCatalog} from './helpers/october-transport-replay.js'
 import { assertCatalogDelta, assertSurvivingDefaults } from './helpers/catalog-retirements.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,7 +8,8 @@ import { exactModelDetails } from '../../../packages/api/src/provider-catalog.js
 import { thinkingProfile } from '../../../packages/api/src/thinking.js'
 import { IMAGE_CHANNEL_ROUTES } from '../../../packages/api/src/image-channel-routes.js'
 // @ts-ignore independent generated Web consumer
-import { STATIC_MODEL_REGISTRY as catalog, STATIC_MODEL_REGISTRY_VERSION } from '../../web/src/lib/staticModelCatalog.js'
+import { STATIC_MODEL_REGISTRY as liveCatalog, STATIC_MODEL_REGISTRY_VERSION } from '../../web/src/lib/staticModelCatalog.js'
+const catalog = replayCatalog(liveCatalog)
 const current=JSON.parse(fs.readFileSync(new URL('../../../config/model-catalog-updates.json',import.meta.url),'utf8'))
 const added=[
  ['together','reflection/Beam-1.0-501B-A23B','https://api.together.ai/v1/chat/completions',false],
@@ -30,7 +32,7 @@ test('weekly additions preserve all prior defaults, remain unverified and keep u
 
 test('new channel identities use existing exact endpoints, roles, response parser and one submission',async t=>{
  const clock=t.mock.method(Date,'now',()=>Date.parse('2026-10-19T12:00:00Z'))
- const r:any=await createRefineRuntime();let calls:any[]=[],pending:any
+ const r:any=await createRefineRuntime({octoberTransportReplay:true});let calls:any[]=[],pending:any
  try{
   r.legacy.configureProviderWorkflow({...r.workflow,active:()=>true,key:async()=> 'fixture-key',call:async(_d:any,fn:any)=>fn(),pending:async()=>pending,checkpoint:async(v:any)=>{pending=v},record:async()=>{}})
   r.legacy.configureRuntimeFetch(async(input:any,init:any={})=>{

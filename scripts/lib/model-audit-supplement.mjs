@@ -90,6 +90,17 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
   for (const [key, row] of Object.entries(data.rows)) {
     if (!key.startsWith('tokendance/')) continue
     const id = key.slice('tokendance/'.length), capture = novemberPortal[id] || tokenDance.portal[id]
+    // Later exact-pair directory evidence is independent of the November portal crawl.
+    const later = supplement.models[key]
+    if (!capture && later?.verifiedAt > data.verifiedAt && later.inputModalities && later.outputModalities) {
+      const entry = tokenDanceCatalog.models.find(model => model.id === id)
+      if (!entry?.roles.length || entry.reviewedAt !== later.verifiedAt ||
+          !entry.supported_protocols?.includes(entry.selectedProtocol) ||
+          ['inputModalities', 'outputModalities'].some(field => JSON.stringify(entry[field]) !== JSON.stringify(later[field]))) {
+        throw new Error('Missing reviewed TokenDance channel evidence for ' + key)
+      }
+      continue
+    }
     const sourceUrl = 'https://tokendance.space/models/' + id
     const detail = data.details[key] ||= {}
     for (const [field, portalField] of [['inputModalities', 'input_modalities'], ['outputModalities', 'output_modalities']]) {

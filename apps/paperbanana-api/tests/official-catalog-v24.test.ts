@@ -31,8 +31,8 @@ const image = { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB' }
 const roleSet = (roles: string[]) => [...new Set(roles.map(role => role.startsWith('image-') ? 'image' : role))].sort()
 const laterIndependentlyAudited = new Set(['LongCat-2.5', 'LongCat-2.5-Preview', 'deepseek-v4.1-flash-1017', 'spark-x2.6', 'spark-x2.6-4b', 'step-5']) // Later identities have independent oracles in channels-v381, official-text-channels and the weekly catalog suites.
 const removedV24 = removedKeys
-const decemberQianfan = new Set(['glm-5.4', 'minimax-m4'])
-const decemberIflytek = new Set(['xopdeepseek41flash1017','xopglm54','xopminimaxm4','xopkimik31pro'])
+const decemberQianfan = new Set(['glm-5.4', 'minimax-m4','deepseek-v4.1-flash-1214'])
+const decemberIflytek = new Set(['xopdeepseek41flash1017','xopglm54','xopminimaxm4','xopkimik31pro','xopdeepseek41flash1214','xopglm53flash'])
 const isV24 = (provider: Provider, id: string) => !(provider === 'iflytek' && decemberIflytek.has(id)) && !laterIndependentlyAudited.has(id) && !(provider === 'qianfan' && decemberQianfan.has(id))
 const ids = (provider: Provider, rows: any[]) => rows.filter(row => isV24(provider, row.id)).map(row => row.id).sort()
 const notSent = (error: any) => error.localInputFailure === true && error.requestState === 'not_sent'

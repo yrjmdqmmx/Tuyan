@@ -1,8 +1,9 @@
+import priorVersions from './fixtures/catalog-version-e13f73f5.json' with {type:'json'}
 import assert from 'node:assert/strict'
 import before from './fixtures/catalog-version-before-57bc2ad0.json' with {type:'json'}
 import versions from '../config/model-version-audit.json' with {type:'json'}
 const correctedKeys = new Set(Object.values(before).flat())
-export const correctedVersions = new Map(versions.models.filter(row => correctedKeys.has(row.channel+'/'+row.apiModelId))
+export const correctedVersions = new Map([...versions.models,...priorVersions].filter(row => correctedKeys.has(row.channel+'/'+row.apiModelId))
   .map(row => [row.channel+'/'+row.apiModelId, {kind:row.kind, id:row.versionId, checkedAt:row.checkedAt, sourceUrl:row.sourceUrls[0]}]))
 
 // Reconstruct only the pre-review version fields for the immutable November 17 hashes.

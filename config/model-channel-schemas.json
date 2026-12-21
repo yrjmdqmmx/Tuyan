@@ -21980,238 +21980,6 @@
     "sourceUrl": "https://fal.ai/models/bytedance/seedream/v5/flash/edit/api",
     "checkedAt": "2026-10-09"
   },
-  "replicate/google/gemini-3.5-flash": {
-    "input": {
-      "type": "object",
-      "title": "Input",
-      "required": [
-        "prompt"
-      ],
-      "properties": {
-        "audio": {
-          "type": "string",
-          "title": "Audio",
-          "format": "uri",
-          "x-order": 4,
-          "nullable": true,
-          "description": "Input audio to send with the prompt (max 1 audio file, up to 8.4 hours)"
-        },
-        "top_p": {
-          "type": "number",
-          "title": "Top P",
-          "default": 0.95,
-          "maximum": 1,
-          "minimum": 0,
-          "x-order": 8,
-          "description": "Nucleus sampling parameter - the model considers the results of the tokens with top_p probability mass"
-        },
-        "images": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uri"
-          },
-          "title": "Images",
-          "default": [],
-          "x-order": 1,
-          "description": "Input images to send with the prompt (max 10 images, each up to 7MB)"
-        },
-        "prompt": {
-          "type": "string",
-          "title": "Prompt",
-          "x-order": 0,
-          "description": "The text prompt to send to the model"
-        },
-        "videos": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uri"
-          },
-          "title": "Videos",
-          "default": [],
-          "x-order": 2,
-          "description": "Input videos to send with the prompt (max 10 videos, each up to 45 minutes)"
-        },
-        "video_fps": {
-          "type": "number",
-          "title": "Video Fps",
-          "maximum": 60,
-          "minimum": 0.1,
-          "x-order": 3,
-          "nullable": true,
-          "description": "Frame rate (frames per second) at which to sample input videos. Higher values give the model more frames to reason over (useful for fast-moving footage) but consume more tokens. Omit to use the default sampling rate (1 fps)."
-        },
-        "temperature": {
-          "type": "number",
-          "title": "Temperature",
-          "default": 1,
-          "maximum": 2,
-          "minimum": 0,
-          "x-order": 7,
-          "description": "Sampling temperature between 0 and 2"
-        },
-        "thinking_level": {
-          "enum": [
-            "none",
-            "low",
-            "high"
-          ],
-          "type": "string",
-          "title": "thinking_level",
-          "description": "Thinking level for reasoning (low or high). Replaces thinking_budget for Gemini 3 models.",
-          "default": "none",
-          "x-order": 6,
-          "nullable": true
-        },
-        "max_output_tokens": {
-          "type": "integer",
-          "title": "Max Output Tokens",
-          "default": 65535,
-          "maximum": 65535,
-          "minimum": 1,
-          "x-order": 9,
-          "description": "Maximum number of tokens to generate"
-        },
-        "system_instruction": {
-          "type": "string",
-          "title": "System Instruction",
-          "x-order": 5,
-          "nullable": true,
-          "description": "System instruction to guide the model's behavior"
-        }
-      },
-      "additionalProperties": false
-    },
-    "output": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "title": "Output",
-      "x-cog-array-type": "iterator",
-      "x-cog-array-display": "concatenate"
-    },
-    "version": "570150b6a75f4814dca9dee143419cfe94f6df555acb7c10dd69fd14a5792523",
-    "sourceUrl": "https://replicate.com/google/gemini-3.5-flash/api/schema",
-    "checkedAt": "2026-10-09"
-  },
-  "replicate/google/gemini-3-flash": {
-    "input": {
-      "type": "object",
-      "title": "Input",
-      "required": [
-        "prompt"
-      ],
-      "properties": {
-        "audio": {
-          "type": "string",
-          "title": "Audio",
-          "format": "uri",
-          "x-order": 4,
-          "nullable": true,
-          "description": "Input audio to send with the prompt (max 1 audio file, up to 8.4 hours)"
-        },
-        "top_p": {
-          "type": "number",
-          "title": "Top P",
-          "default": 0.95,
-          "maximum": 1,
-          "minimum": 0,
-          "x-order": 8,
-          "description": "Nucleus sampling parameter - the model considers the results of the tokens with top_p probability mass"
-        },
-        "images": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uri"
-          },
-          "title": "Images",
-          "default": [],
-          "x-order": 1,
-          "description": "Input images to send with the prompt (max 10 images, each up to 7MB)"
-        },
-        "prompt": {
-          "type": "string",
-          "title": "Prompt",
-          "x-order": 0,
-          "description": "The text prompt to send to the model"
-        },
-        "videos": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uri"
-          },
-          "title": "Videos",
-          "default": [],
-          "x-order": 2,
-          "description": "Input videos to send with the prompt (max 10 videos, each up to 45 minutes)"
-        },
-        "video_fps": {
-          "type": "number",
-          "title": "Video Fps",
-          "maximum": 60,
-          "minimum": 0.1,
-          "x-order": 3,
-          "nullable": true,
-          "description": "Frame rate (frames per second) at which to sample input videos. Higher values give the model more frames to reason over (useful for fast-moving footage) but consume more tokens. Omit to use the default sampling rate (1 fps)."
-        },
-        "temperature": {
-          "type": "number",
-          "title": "Temperature",
-          "default": 1,
-          "maximum": 2,
-          "minimum": 0,
-          "x-order": 7,
-          "description": "Sampling temperature between 0 and 2"
-        },
-        "thinking_level": {
-          "enum": [
-            "none",
-            "low",
-            "high"
-          ],
-          "type": "string",
-          "title": "thinking_level",
-          "description": "Thinking level for reasoning (low or high). Replaces thinking_budget for Gemini 3 models.",
-          "default": "none",
-          "x-order": 6,
-          "nullable": true
-        },
-        "max_output_tokens": {
-          "type": "integer",
-          "title": "Max Output Tokens",
-          "default": 65535,
-          "maximum": 65535,
-          "minimum": 1,
-          "x-order": 9,
-          "description": "Maximum number of tokens to generate"
-        },
-        "system_instruction": {
-          "type": "string",
-          "title": "System Instruction",
-          "x-order": 5,
-          "nullable": true,
-          "description": "System instruction to guide the model's behavior"
-        }
-      },
-      "additionalProperties": false
-    },
-    "output": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "title": "Output",
-      "x-cog-array-type": "iterator",
-      "x-cog-array-display": "concatenate"
-    },
-    "version": "c0a19130fe0c39f825c7321779080836edad7a82792ab144fb58adcadfc03145",
-    "sourceUrl": "https://replicate.com/google/gemini-3-flash/api/schema",
-    "checkedAt": "2026-10-09"
-  },
   "replicate/google/gemini-2.5-flash": {
     "input": {
       "type": "object",
@@ -25625,5 +25393,337 @@
     "official": true,
     "sourceUrl": "https://replicate.com/google/nano-banana-3",
     "checkedAt": "2026-12-14"
+  },
+  "fal/meta/muse-image-2": {
+    "checkedAt": "2026-12-21",
+    "input": {
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "num_images": {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer",
+          "default": 1
+        },
+        "image_size": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImageSize"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aspect_ratio": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,4}:[1-9][0-9]{0,4}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "output_format": {
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ],
+          "type": "string",
+          "default": "webp"
+        },
+        "sync_mode": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "type": "object"
+    },
+    "schemas": {
+      "ImageSize": {
+        "properties": {
+          "width": {
+            "maximum": 14142,
+            "exclusiveMinimum": 0,
+            "type": "integer",
+            "default": 512
+          },
+          "height": {
+            "maximum": 14142,
+            "exclusiveMinimum": 0,
+            "type": "integer",
+            "default": 512
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/meta/muse-image-2/api"
+  },
+  "fal/meta/muse-image-2/edit": {
+    "checkedAt": "2026-12-21",
+    "input": {
+      "required": [
+        "prompt",
+        "image_urls"
+      ],
+      "properties": {
+        "num_images": {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer",
+          "default": 1
+        },
+        "image_size": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImageSize"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aspect_ratio": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,4}:[1-9][0-9]{0,4}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "output_format": {
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ],
+          "type": "string",
+          "default": "webp"
+        },
+        "sync_mode": {
+          "type": "boolean",
+          "default": false
+        },
+        "image_urls": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": "array",
+          "minItems": 1
+        }
+      },
+      "type": "object"
+    },
+    "schemas": {
+      "ImageSize": {
+        "properties": {
+          "width": {
+            "maximum": 14142,
+            "exclusiveMinimum": 0,
+            "type": "integer",
+            "default": 512
+          },
+          "height": {
+            "maximum": 14142,
+            "exclusiveMinimum": 0,
+            "type": "integer",
+            "default": 512
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/meta/muse-image-2/edit/api"
+  },
+  "replicate/prunaai/p-image-2": {
+    "input": {
+      "type": "object",
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "quality",
+            "speed",
+            "cost",
+            "max"
+          ],
+          "type": "string",
+          "default": "quality"
+        },
+        "seed": {
+          "type": "integer",
+          "nullable": true
+        },
+        "width": {
+          "type": "integer",
+          "maximum": 3584,
+          "minimum": 256,
+          "nullable": true
+        },
+        "height": {
+          "type": "integer",
+          "maximum": 3584,
+          "minimum": 256,
+          "nullable": true
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "default": []
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "precision": {
+          "enum": [
+            "balanced",
+            "high"
+          ],
+          "type": "string",
+          "default": "balanced"
+        },
+        "background": {
+          "enum": [
+            "auto",
+            "transparent"
+          ],
+          "type": "string",
+          "default": "auto"
+        },
+        "creativity": {
+          "type": "number",
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0
+        },
+        "mask_image": {
+          "type": "string",
+          "format": "uri",
+          "nullable": true
+        },
+        "megapixels": {
+          "type": "number",
+          "default": 1,
+          "maximum": 8,
+          "minimum": 0.25,
+          "enum": [
+            0.25,
+            0.5,
+            1,
+            2,
+            4,
+            8
+          ]
+        },
+        "style_image": {
+          "type": "string",
+          "format": "uri",
+          "nullable": true
+        },
+        "aspect_ratio": {
+          "enum": [
+            "match_input_image",
+            "1:1",
+            "16:9",
+            "9:16",
+            "4:3",
+            "3:4",
+            "3:2",
+            "2:3",
+            "custom"
+          ],
+          "type": "string",
+          "default": "match_input_image"
+        },
+        "output_format": {
+          "enum": [
+            "png",
+            "jpg",
+            "webp",
+            "svg"
+          ],
+          "type": "string",
+          "default": "jpg"
+        },
+        "output_quality": {
+          "type": "integer",
+          "default": 95,
+          "maximum": 100,
+          "minimum": 1
+        },
+        "enable_watermark": {
+          "type": "boolean",
+          "default": true
+        },
+        "prompt_upsampling": {
+          "type": "boolean",
+          "default": true
+        },
+        "enable_safety_filter": {
+          "type": "boolean",
+          "default": true
+        },
+        "enable_copyright_filter": {
+          "type": "boolean",
+          "default": false
+        },
+        "enable_output_moderation": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "output": {
+      "type": "string"
+    },
+    "schemas": {},
+    "official": true,
+    "sourceUrl": "https://replicate.com/prunaai/p-image-2",
+    "checkedAt": "2026-12-21"
   }
 }
