@@ -98,7 +98,7 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
     if(references.some(a=>!a.referencePurpose))throw Error('请明确每张辅助参考图用于内容、布局、配色还是风格。');
     const controls=entries.image?.capabilities?.refineControls||refineControlsFor(routes.image.accessProvider,routes.image.modelId);
     if(s.refineMask&&s.refineMask.sourceId!==(target?.id||source?.id))throw Error('遮罩属于另一张原图，请清除或重新绘制。');
-    const issue=refineInputIssue(controls,{version:1,...(s.refineMask?{mask:{objectKey:'pending-mask'}}:{}),...(s.refineStructured?{structured:s.refineStructured}:{}),references:references.map(a=>({objectKey:a.id,purpose:a.referencePurpose}))},settings.aspectRatio,workspaceImageResolution(entries.image?.capabilities,settings.imageSize,true));
+    const issue=refineInputIssue(controls,{version:1,...(s.refineMask?{mask:{objectKey:'pending-mask'}}:{}),...(s.refineStructured?{structured:s.refineStructured}:{}),references:references.map(a=>({objectKey:a.id,purpose:a.referencePurpose}))},settings.aspectRatio,workspaceImageResolution(entries.image?.capabilities,settings.imageSize,true,routes.image));
     if(issue)throw Error(issue);
   }
   const visionIssue=workflowVisionError(roleBody,workflowModelVisionStatus(entries.main),workflowModelVisionStatus(entries.vision));if(visionIssue)throw Error(visionIssue);

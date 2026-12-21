@@ -1,3 +1,4 @@
+import { channelImageDefault } from '../../../packages/types/src/aspect-ratios.js'
 import {optimizeInputLimits as inputOptimizationLimits} from '../../../packages/api/src/plus-request.mjs'
 import { OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, runwareDimensionsFor } from '../../../packages/api/src/overseas-channels.mjs'
 import { resolvePlusPlan } from '../src/plus-plan.js'
@@ -8871,15 +8872,6 @@ function arkImageSize(model: string, aspectRatio: AspectRatio, imageSize: string
 const kling8kMaxPixels = 8192 ** 2
 // 8:1 Nano Banana 3 at 8K is 22528 x 2816, within the existing square pixel budget.
 const banana8kMaxDimension = 22528
-function channelImageDefault(provider: string, model: string): ImageResolution | undefined {
-  if (provider === 'replicate' && model === 'prunaai/p-image-2') return '1MP'
-  if (provider === 'runware' && model === 'prunaai:p-image@2') return '1K'
-  if (provider === 'minimax' && ['MiniMax-H3-Image', 'MiniMax-H3-Image-Highspeed'].includes(model)) return '4K'
-  if (provider === 'tokenhub' && model === 'hy-image-v3.5') return 'auto'
-  if (provider === 'fal' && model === 'meta/muse-image-2') return 'auto'
-  if (provider === 'ideogram' && ['gpt-image-2-6-flare','gpt-image-2-6-sunburst'].includes(model)) return 'auto'
-}
-
 function isNanoBanana3(provider: string, model: string) {
   return (provider === 'gemini' && model === 'gemini-nano-banana-3')
     || (provider === 'runware' && model === 'google:gemini-nano-banana@3')

@@ -17,13 +17,27 @@ function checkRatio(value: unknown, max: number) {
   if (!Number.isFinite(w+h) || Math.min(w,h) <= 0 || Math.max(w,h) > max*Math.min(w,h)) invalid()
 }
 
+// fal accepts positive integer components only. Preserve the exact ratio
+// for every decimal entry in CANONICAL_ASPECT_RATIOS.
+export function museWireRatio(ratio: string): string {
+  switch (ratio) {
+    case '19.5:9': return '13:6'
+    case '9:19.5': return '6:13'
+    case '2.35:1': return '47:20'
+    default: return ratio
+  }
+}
+
 export const musePresets = ['square_hd','square','portrait_4_3','portrait_16_9','landscape_4_3','landscape_16_9'] as const
 
 export function assertImageWireSize(provider: string, model: string, body: Record<string,any>) {
   const ratio = body.aspect_ratio
   if (provider === 'fal' && model === 'meta/muse-image-2') {
     if (body.image_size === undefined) {
-      if (ratio !== undefined) checkRatio(ratio,4)
+      if (ratio !== undefined) {
+        if (typeof ratio !== 'string' || !/^[1-9][0-9]{0,4}:[1-9][0-9]{0,4}$/.test(ratio)) invalid()
+        checkRatio(ratio,4)
+      }
       return
     }
     if (ratio !== undefined) invalid()

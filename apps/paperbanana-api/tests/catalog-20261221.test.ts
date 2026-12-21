@@ -166,6 +166,17 @@ test('December 21 generation and source editing dispatch all nine image models w
     }
   }
   assert.equal(tested,9)
+  for (const original of ['', source]) {
+    for (const [ratio, expected] of [['19.5:9','13:6'],['9:19.5','6:13'],['2.35:1','47:20']]) {
+      const before = posts.length
+      await r.legacy.callImageModel('fal','meta/muse-image-2','fixture','draw',ratio,original,undefined,true)
+      assert.equal(posts.length, before+1)
+      const {endpoint,body} = posts[before]
+      assert.equal(endpoint,'https://queue.fal.run/meta/muse-image-2'+(original?'/edit':''))
+      assert.equal(body.aspect_ratio,expected)
+      assert.equal(body.image_size,undefined)
+    }
+  }
 })
 
 test('Runware validates exact requests, aligned Muse bounds and disjoint P-Image sizing modes',()=>{
@@ -203,7 +214,7 @@ test('fal, Replicate, Ideogram, MiniMax and TokenHub enforce final wire-size bou
   for (const size of musePresets) assert.equal((await wire('fal','meta/muse-image-2',{size})).image_size,size)
   const dimensions=(width:number,height:number)=>({image_size:{width,height}})
   check('fal','meta/muse-image-2',[{aspect_ratio:'1:4'},dimensions(241,1024),dimensions(4288,1072)],
-    [dimensions(256,1025),dimensions(4288,1073),dimensions(496,512),{aspect_ratio:'5:1'},{image_size:'invalid'},{image_size:'square',aspect_ratio:'1:1'}])
+    [dimensions(256,1025),dimensions(4288,1073),dimensions(496,512),{aspect_ratio:'5:1'},{aspect_ratio:'2.35:1'},{aspect_ratio:'100000:50000'},{image_size:'invalid'},{image_size:'square',aspect_ratio:'1:1'}])
   const custom={aspect_ratio:'custom',width:3584,height:256}
   const pruna=await wire('replicate','prunaai/p-image-2',{width:3584,height:256})
   assert.deepEqual(pruna,{...custom,prompt:'draw',output_format:'png'})

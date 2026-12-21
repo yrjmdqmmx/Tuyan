@@ -1,4 +1,4 @@
-import { assertImageWireSize, musePresets } from './image-wire-sizes.js'
+import { assertImageWireSize, musePresets, museWireRatio } from './image-wire-sizes.js'
 import { callNovitaImageChannel } from './novita-image-channel.js'
 import { callOfficialImageChannel } from './official-image-channels.js'
 import { callQianfanImageChannel } from './qianfan-image-channel.js'
@@ -68,7 +68,8 @@ export async function buildImageChannelBody(input: ImageChannelInput, wire: Imag
   } else if (input.provider === 'fal' && input.model === 'meta/muse-image-2' && musePresets.some(preset=>preset===size.size)) {
     body.image_size = size.size
   } else if (input.resolution === 'auto' && (input.provider === 'fal' && input.model === 'meta/muse-image-2' || isIdeogramGpt(input))) {
-    if (input.aspectRatio !== 'auto' || input.provider === 'ideogram') body.aspect_ratio = input.aspectRatio
+    if (input.provider === 'ideogram') body.aspect_ratio = input.aspectRatio
+    else if (input.aspectRatio !== 'auto') body.aspect_ratio = museWireRatio(input.aspectRatio)
   } else if (wire.sizeMode === 'dimensions' || wire.sizeMode === 'object') {
     if (!size.width || !size.height) throw new Error('Missing resolved image dimensions')
     if (wire.sizeMode === 'object') body[wire.sizeField!] = {width: size.width, height: size.height}

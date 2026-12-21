@@ -9,6 +9,9 @@ import {auditedModelLifecycle, removedModel} from '../src/lib/modelAudit.js'
 import {catalogRows} from '../src/workspace/WorkspaceModelCatalog.jsx'
 import {WorkspaceModelConfig, WorkspaceModelManager} from '../src/workspace/WorkspaceModelPanels.jsx'
 import {modelOption} from '../src/workspace/workspaceModels.js'
+import {workspaceImageResolution} from '../src/workspace/workspaceImageSize.js'
+import WorkspaceDrawingSettings from '../src/workspace/WorkspaceDrawingSettings.jsx'
+import {menuOptions} from './menu-helpers.mjs'
 import {newDraft} from '../src/workspace/workspaceState.js'
 
 afterEach(cleanup)
@@ -87,5 +90,37 @@ test('December 21 displays verified channel limits, sources and accessible actio
     assert.equal(article.getByText('最大输出').nextElementSibling.textContent,card.maxOutput,key)
     assert.doesNotMatch(view.container.textContent,/开发方待确认/,key)
     view.unmount()
+  }
+})
+
+test('omitted resolution keeps native generation and edit ratios available in both Web modes', () => {
+  const defaults = {
+    'replicate/prunaai/p-image-2': '1MP',
+    'runware/prunaai:p-image@2': '1K',
+    'tokenhub/hy-image-v3.5': 'auto',
+    'minimax/MiniMax-H3-Image': '4K',
+    'minimax/MiniMax-H3-Image-Highspeed': '4K',
+    'fal/meta/muse-image-2': 'auto',
+    'ideogram/gpt-image-2-6-flare': 'auto',
+    'ideogram/gpt-image-2-6-sunburst': 'auto',
+  }
+  for (const {provider, id, output} of fixture.models) {
+    if (!output.includes('image')) continue
+    const route = {accessProvider: provider, modelId: id}
+    const caps = find(provider, id).capabilities
+    for (const editing of [false,true]) {
+      const expected = defaults[provider+'/'+id] ?? (editing ? '2K' : '1K')
+      assert.equal(workspaceImageResolution(caps, '', editing, route), expected, id)
+      const ratios = (editing ? caps.refineAspectRatiosByResolution : caps.aspectRatiosByResolution)[expected]
+      for (const mode of [newDraft().mode,'advanced']) {
+        const draft = newDraft()
+        draft.mode = mode
+        draft.settings[mode].models = {image:route}
+        const page = render(h(WorkspaceDrawingSettings, {draft, path:'png', editing, models:{registry}, onChange:()=>{}}))
+        const options = menuOptions(screen.getByRole('combobox',{name:/比例/}))
+        assert.deepEqual(options.filter(o=>!o.disabled).map(o=>o.value), ['auto',...ratios], id)
+        page.unmount()
+      }
+    }
   }
 })

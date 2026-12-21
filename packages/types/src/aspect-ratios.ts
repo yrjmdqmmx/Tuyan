@@ -3,6 +3,17 @@ export type CanonicalAspectRatio = typeof CANONICAL_ASPECT_RATIOS[number]
 export type AspectRatioValue = CanonicalAspectRatio | 'auto' | ''
 export type ResolutionValue = '512' | '0.5K' | '0.75K' | '1K' | '1.5K' | '2K' | '2.5K' | '3K' | '4K' | '8K' | '0.25MP' | '0.5MP' | '1MP' | '2MP' | '4MP' | '8MP' | 'auto'
 
+// Omission and an explicit native 'auto' tier have different semantics.
+// Keep the server and the Web picker on the same channel-specific defaults.
+export function channelImageDefault(provider: string, model: string): ResolutionValue | undefined {
+  if (provider === 'replicate' && model === 'prunaai/p-image-2') return '1MP'
+  if (provider === 'runware' && model === 'prunaai:p-image@2') return '1K'
+  if (provider === 'minimax' && ['MiniMax-H3-Image', 'MiniMax-H3-Image-Highspeed'].includes(model)) return '4K'
+  if (provider === 'tokenhub' && model === 'hy-image-v3.5') return 'auto'
+  if (provider === 'fal' && model === 'meta/muse-image-2') return 'auto'
+  if (provider === 'ideogram' && ['gpt-image-2-6-flare','gpt-image-2-6-sunburst'].includes(model)) return 'auto'
+}
+
 export interface AspectRatioOption {
   value: AspectRatioValue
   label: string
