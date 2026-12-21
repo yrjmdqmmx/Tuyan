@@ -1,3 +1,4 @@
+import './helpers/october-transport-replay.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyThinkingSnapshot, applyThinkingTransport, compileThinkingSelection, thinkingProfile } from '../../../packages/api/src/thinking.js'

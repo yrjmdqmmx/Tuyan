@@ -1,4 +1,4 @@
-import {recentCatalogProjection,december7Projection,november24Projection,additionProjection} from '../../../test-support/retirement-projections.mjs'
+import {december14Registry, december14Projection, recentCatalogProjection,december7Projection,november24Projection,additionProjection} from '../../../test-support/retirement-projections.mjs'
 import {retiredKeys} from '../../../test-support/retirement-evidence.mjs'
 import test, { afterEach } from 'node:test'
 import assert from 'node:assert/strict'
@@ -18,12 +18,13 @@ test('R21 static picker titles preserve all 1,033 display names from 8c456709', 
   const container = document.createElement('div')
   // December 14 retired DeepSeek-V4-Pro-0813, Together's other dated model, so newest-first ordering lifts
   // Gemini 3 Pro Image to the top. That reviewed move is checked on its own; every other identity keeps its order.
-  const moved = key => recentCatalogProjection('catalog', key)?.moved === true
-  assert.deepEqual(Object.entries(STATIC_MODEL_REGISTRY).flatMap(([provider, channel]) => channel.models.map(model => provider+'/'+model.id)).filter(moved), ['together/google/gemini-3-pro-image'])
-  assert.equal(STATIC_MODEL_REGISTRY.together.models[0].id, 'google/gemini-3-pro-image')
+  const prior = december14Registry(STATIC_MODEL_REGISTRY)
+  const moved = key => december14Projection('catalog', key)?.moved === true
+  assert.deepEqual(Object.entries(prior).flatMap(([provider, channel]) => channel.models.map(model => provider+'/'+model.id)).filter(moved), ['together/google/gemini-3-pro-image'])
+  assert.equal(prior.together.models[0].id, 'google/gemini-3-pro-image')
   let count = 0
   for (const [provider, channel] of Object.entries(STATIC_MODEL_REGISTRY)) {
-    assert.deepEqual(channel.models.filter(model => !moved(provider+'/'+model.id) && (additionProjection('catalog',provider+'/'+model.id) || november24Projection('catalog',provider+'/'+model.id) || december7Projection('catalog',provider+'/'+model.id) || recentCatalogProjection('catalog',provider+'/'+model.id))?.before !== null).map(model => model.id), Object.keys(baseline.names[provider]).filter(id => !retiredKeys.has(provider+'/'+id) && !moved(provider+'/'+id)), provider)
+    assert.deepEqual(channel.models.filter(model => !moved(provider+'/'+model.id) && december14Projection('catalog',provider+'/'+model.id)?.before !== null && (additionProjection('catalog',provider+'/'+model.id) || november24Projection('catalog',provider+'/'+model.id) || december7Projection('catalog',provider+'/'+model.id) || recentCatalogProjection('catalog',provider+'/'+model.id))?.before !== null).map(model => model.id), Object.keys(baseline.names[provider]).filter(id => !retiredKeys.has(provider+'/'+id) && !moved(provider+'/'+id)), provider)
     for (const model of channel.models) {
       container.innerHTML = renderToStaticMarkup(React.createElement(ModelPicker, {
         label: '主模型', provider, role: model.roles[0] || 'main', value: model.id,
@@ -34,7 +35,7 @@ test('R21 static picker titles preserve all 1,033 display names from 8c456709', 
       count++
     }
   }
-  assert.equal(count, 993)
+  assert.equal(count, 996)
 })
 
 test('R21 picker options preserve static names and submit exact IDs across DeepSeek, Bailian and TokenDance', t => {

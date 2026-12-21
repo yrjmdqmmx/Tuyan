@@ -15,9 +15,9 @@ const absentIds = ['deepseek-chat-v3-0324', 'deepseek-v3.2', 'deepseek-v4-flash-
 const visible = (registry: any) => registry.providers.tokendance.models.filter((m: any) => !modelMissingFromCatalog(registry, 'tokendance', m) && !modelRetiredFromCatalog(m))
 const deepseek = (registry: any) => visible(registry).filter((m: any) => m.id.startsWith('deepseek-')).map((m: any) => m.id).sort()
 
-test('R17 audited fallback shows five DeepSeek models, preserves historical IDs/defaults and does not relist absences on failure', () => {
+test('R17 audited fallback shows six DeepSeek models, preserves historical IDs/defaults and does not relist absences on failure', () => {
   const registry = { providers: STATIC_MODEL_REGISTRY, unavailableProviders: { tokendance: '目录读取失败' } }
-  assert.deepEqual(deepseek(registry), deepseekIds)
+  assert.deepEqual(deepseek(registry), [...deepseekIds,'deepseek-v4.1-flash-1214'].sort())
   const flash = registry.providers.tokendance.models.find((m: any) => m.id === 'deepseek-v4-flash')
   assert.equal(flash, undefined)
   for (const id of absentIds) {

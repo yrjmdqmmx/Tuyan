@@ -1,0 +1,983 @@
+{
+  "removed": [
+    {
+      "key": "gemini/gemini-4-argon",
+      "date": "2026-12-15",
+      "source": "https://ai.google.dev/gemini-api/docs/deprecations",
+      "replacement": "gemini-4-carbon",
+      "image": false
+    },
+    {
+      "key": "together/reflection/Beam-1.0-501B-A23B",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": "thinkingmachines/Inkling-2-Small",
+      "image": false
+    },
+    {
+      "key": "together/Qwen/Qwen3.6-Plus",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "together/Qwen/Qwen3.7-Max",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "together/Qwen/Qwen3.7-Plus",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "together/Qwen/Qwen3.8-Flash",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "together/ByteDance-Seed/Seedream-3.0",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/ByteDance-Seed/Seedream-4.0",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/ByteDance/Seedream-5.0-lite",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/Qwen/Qwen-Image",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/Qwen/Qwen-Image-2.0",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/Qwen/Qwen-Image-2.0-Pro",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/RunDiffusion/Juggernaut-pro-flux",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/Rundiffusion/Juggernaut-Lightning-Flux",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/Wan-AI/Wan2.6-image",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.1-kontext-max",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.1-kontext-pro",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.1.1-pro",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.2-dev",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.2-flex",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.2-max",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/black-forest-labs/FLUX.2-pro",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/google/flash-image-2.5",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/google/flash-image-3.1",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/google/flash-image-3.1-lite",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/google/gemini-3-pro-image",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/ideogram/ideogram-3.0",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/ideogram/ideogram-4.0",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/openai/gpt-image-1.5",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/openai/gpt-image-2",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/prunaai/p-image-ideogram",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "together/stabilityai/stable-diffusion-xl-base-1.0",
+      "date": "2026-12-18",
+      "source": "https://docs.together.ai/docs/deprecations",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "replicate/google/gemini-3.5-flash",
+      "date": "2026-12-21",
+      "source": "https://replicate.com/google/gemini-3.5-flash",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "replicate/google/gemini-3-flash",
+      "date": "2026-12-21",
+      "source": "https://replicate.com/google/gemini-3-flash",
+      "replacement": null,
+      "image": false
+    }
+  ],
+  "models": [
+    {
+      "provider": "gemini",
+      "id": "gemini-helium",
+      "label": "Gemini Helium",
+      "input": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 65536,
+      "source": "https://aistudio.google.com/docs/models/gemini-helium",
+      "vendor": "google",
+      "protocol": "gemini-generate-content"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-5-flash",
+      "label": "Mistral 5 Flash",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://docs.mistral.ai/models/mistral-5-flash",
+      "vendor": "mistral",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-5-nano",
+      "label": "Mistral 5 Nano",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://docs.mistral.ai/models/mistral-5-nano",
+      "vendor": "mistral",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-M4-Highspeed",
+      "label": "MiniMax-M4-Highspeed",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://platform.minimax.io/docs/guides/text-models-matrix",
+      "vendor": "minimax",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "minimax",
+      "id": "DeepSeek-Flash",
+      "label": "DeepSeek-Flash",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 393216,
+      "source": "https://platform.minimax.io/docs/guides/text-models-matrix",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "bailian",
+      "id": "deepseek-v4.1-flash-1214",
+      "label": "DeepSeek-V4.1-Flash-1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 393216,
+      "source": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash",
+      "vendor": "deepseek",
+      "protocol": "bailian-openai-chat"
+    },
+    {
+      "provider": "bailian",
+      "id": "vanchin/deepseek-v4.1-flash-1214",
+      "label": "DeepSeek-V4.1-Flash-1214 · Vanchin",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 393216,
+      "source": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin",
+      "vendor": "deepseek",
+      "protocol": "bailian-openai-chat"
+    },
+    {
+      "provider": "ark",
+      "id": "deepseek-v4-1-flash-261214",
+      "label": "DeepSeek V4.1 Flash (261214)",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 393216,
+      "source": "https://www.volcengine.com/docs/82379/1330310",
+      "vendor": "deepseek",
+      "protocol": "ark-openai-chat"
+    },
+    {
+      "provider": "ark",
+      "id": "deepseek-v4-1-flash-economy-261214",
+      "label": "DeepSeek V4.1 Flash Economy (261214)",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 393216,
+      "source": "https://www.volcengine.com/docs/82379/1330310",
+      "vendor": "deepseek",
+      "protocol": "ark-openai-chat"
+    },
+    {
+      "provider": "ark",
+      "id": "doubao-seed-2-2-turbo-261215",
+      "label": "Doubao Seed 2.2 Turbo (261215)",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 262144,
+      "source": "https://www.volcengine.com/docs/82379/1330310",
+      "vendor": "bytedance",
+      "protocol": "ark-openai-chat"
+    },
+    {
+      "provider": "tokenhub",
+      "id": "deepseek-v4.1-flash-1214",
+      "label": "DeepSeek-V4.1-Flash-1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": "1M",
+      "maxOutput": 393216,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "tokenhub",
+      "id": "minimax-m4-highspeed",
+      "label": "MiniMax-M4-Highspeed",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": "1M",
+      "maxOutput": 262144,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "vendor": "minimax",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "qianfan",
+      "id": "deepseek-v4.1-flash-1214",
+      "label": "DeepSeek-V4.1-flash-1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": "1M",
+      "maxOutput": 393216,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "iflytek",
+      "id": "xopdeepseek41flash1214",
+      "label": "DeepSeek-V4.1-Flash-1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": "1M",
+      "maxOutput": null,
+      "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "iflytek",
+      "id": "xopglm53flash",
+      "label": "GLM-5.3-Flash",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": "1M",
+      "maxOutput": null,
+      "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+      "vendor": "zhipu",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "tokendance",
+      "id": "deepseek-v4.1-flash-1214",
+      "label": "DeepSeek V4.1 Flash 1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/gateway/v1/models",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "together",
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "label": "DeepSeek V4.1 Flash 1214",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://docs.together.ai/docs/serverless/models.md",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "together",
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+      "label": "DeepSeek V4.1 Flash 1214 Fast",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://docs.together.ai/docs/serverless/models.md",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "together",
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+      "label": "DeepSeek V4.1 Flash 1214 Spot",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://docs.together.ai/docs/serverless/models.md",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      "label": "DeepSeek V4.1 Flash 1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/minimax-m4",
+      "label": "MiniMax M4",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/minimax-m4",
+      "vendor": "minimax",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/qwen4-max",
+      "label": "Qwen4 Max",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 262144,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/qwen4-max",
+      "vendor": "alibaba",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/hy4-flash",
+      "label": "Hy4 flash",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 524288,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/hy4-flash",
+      "vendor": "tencent",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/inkling-2-small",
+      "label": "Inkling 2 Small",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/inkling-2-small",
+      "vendor": "thinkingmachines",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/inkling-2-mini",
+      "label": "Inkling 2 Mini",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/inkling-2-mini",
+      "vendor": "thinkingmachines",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "google:gemini@helium",
+      "label": "Gemini Helium",
+      "input": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/google-gemini-helium",
+      "vendor": "google",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "zai:glm@5.4",
+      "label": "GLM-5.4",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 131072,
+      "source": "https://runware.ai/docs/models/zai-glm-5-4",
+      "vendor": "zhipu",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "deepseek:v4.1@flash-1214",
+      "label": "DeepSeek-V4.1-Flash-1214",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 393216,
+      "source": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214",
+      "vendor": "deepseek",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "meta:muse@image-2",
+      "label": "Muse Image 2",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/meta-muse-image-2",
+      "vendor": "meta",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "runware",
+      "id": "prunaai:p-image@2",
+      "label": "P-Image-2",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/prunaai-p-image-2",
+      "vendor": "pruna",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "fal",
+      "id": "meta/muse-image-2",
+      "label": "Muse Image 2",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://fal.ai/models/meta/muse-image-2/api",
+      "vendor": "meta",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "replicate",
+      "id": "prunaai/p-image-2",
+      "label": "P-Image-2",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://replicate.com/prunaai/p-image-2",
+      "vendor": "pruna",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "tokenhub",
+      "id": "hy-image-v3.5",
+      "label": "Hy-Image-3.5",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "vendor": "tencent",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "ideogram",
+      "id": "gpt-image-2-6-flare",
+      "label": "GPT Image 2.6 Flare",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare",
+      "vendor": "openai",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "ideogram",
+      "id": "gpt-image-2-6-sunburst",
+      "label": "GPT Image 2.6 Sunburst",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst",
+      "vendor": "openai",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-H3-Image",
+      "label": "MiniMax-H3-Image",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://platform.minimax.io/docs/guides/image-generation",
+      "vendor": "minimax",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-H3-Image-Highspeed",
+      "label": "MiniMax-H3-Image-Highspeed",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://platform.minimax.io/docs/guides/image-generation",
+      "vendor": "minimax",
+      "protocol": "provider-images"
+    }
+  ],
+  "updated": [
+    {
+      "provider": "ark",
+      "id": "doubao-seed-evolving",
+      "label": "Doubao Seed Evolving",
+      "input": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 262144,
+      "source": "https://www.volcengine.com/docs/82379/1330310"
+    },
+    {
+      "provider": "tokenhub",
+      "id": "minimax-m3.1-flash",
+      "label": "MiniMax M3.1 Flash",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 524288,
+      "source": "https://cloud.tencent.com/document/product/1823/130051"
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-M4",
+      "label": "MiniMax M4",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://platform.minimax.io/docs/guides/text-models-matrix"
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-M3",
+      "label": "MiniMax M3",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 524288,
+      "source": "https://platform.minimax.io/docs/guides/text-models-matrix"
+    },
+    {
+      "provider": "deepseek",
+      "id": "deepseek-flash",
+      "label": "DeepSeek-V4.1-Flash",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": "1M",
+      "maxOutput": "384K",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/"
+    }
+  ],
+  "previousNotices": [
+    {
+      "channel": "gemini",
+      "apiModelId": "gemini-4-argon",
+      "stopDate": "2026-12-15",
+      "replacement": "gemini-4-carbon",
+      "sourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Gemini 4 Argon",
+      "replacementDisplayName": "Gemini 4 Carbon"
+    },
+    {
+      "channel": "together",
+      "apiModelId": "reflection/Beam-1.0-501B-A23B",
+      "stopDate": "2026-12-18",
+      "replacement": "thinkingmachines/Inkling-2-Small",
+      "sourceUrl": "https://docs.together.ai/docs/deprecations.md",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Reflection Beam 1.0 501B A23B",
+      "replacementDisplayName": "thinkingmachines/Inkling-2-Small"
+    }
+  ]
+}

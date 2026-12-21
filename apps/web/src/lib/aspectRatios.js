@@ -31,8 +31,8 @@ export function resolutionLabel(value) {
 export function buildResolutionOptions(capabilities, capabilityField) {
     const declared = Array.isArray(capabilities[capabilityField]) ? capabilities[capabilityField] : [];
     const supported = new Set(declared.map(String));
-    const labels = { '512': '512（预览）', 'auto': resolutionLabel('auto'), '1K': '1K（标准）', '1.5K': '1.5K', '3K': '3K', '2K': '2K（高清）', '4K': '4K（超清）', '8K': '8K' };
-    return ['512', '1K', '1.5K', '2K', '3K', '4K', '8K', 'auto']
+    const labels = { '0.5K': '0.5K', '0.75K': '0.75K', '2.5K': '2.5K', '0.25MP': '0.25MP', '0.5MP': '0.5MP', '1MP': '1MP', '2MP': '2MP', '4MP': '4MP', '8MP': '8MP', '512': '512（预览）', 'auto': resolutionLabel('auto'), '1K': '1K（标准）', '1.5K': '1.5K', '3K': '3K', '2K': '2K（高清）', '4K': '4K（超清）', '8K': '8K' };
+    return ['512', '0.5K', '0.75K', '1K', '1.5K', '2K', '2.5K', '3K', '4K', '8K', '0.25MP', '0.5MP', '1MP', '2MP', '4MP', '8MP', 'auto']
         .filter((value) => supported.has(value))
         .map((value) => ({ value, label: labels[value] }));
 }

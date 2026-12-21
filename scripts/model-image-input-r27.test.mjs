@@ -11,7 +11,8 @@ test('R27 all 1064 Web and compiled Mini presentations change only the 15 review
   unexpected['fal/fal-ai/flux-2-pro'].mini.card.specRows[1].value = 'changed output'
   assert.throws(() => assertPresentationChanges(unexpected), /unexpected change/)
   unexpected['fal/fal-ai/flux-2-pro'] = now['fal/fal-ai/flux-2-pro']
-  const other = Object.keys(now).find(key => !review.reviews[key])
+  const other = 'openai/gpt-5.6-sol'
+  assert.ok(now[other] && !review.reviews[other])
   unexpected[other].web.name = 'changed picker name'
   assert.throws(() => assertPresentationChanges(unexpected), /unexpected changed card/)
 })

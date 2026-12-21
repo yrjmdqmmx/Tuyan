@@ -2348,6 +2348,12 @@
     },
     {
       "id": "C0290",
+      "providerOverrides": {
+        "ark": {
+          "input": "文本、图像、视频、音频",
+          "checkedAt": "2026-12-21"
+        }
+      },
       "model": "Seed Evolving",
       "lookupIds": [
         "doubao-seed-evolving",

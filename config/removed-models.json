@@ -1590,5 +1590,244 @@
     "replacementApiId": "seedream-5.0-pro",
     "replacementDisplayName": "Seedream 5.0 Pro",
     "developer": "bytedance"
+  },
+  "gemini/gemini-4-argon": {
+    "stopDate": "2026-12-15",
+    "sourceUrl": "https://ai.google.dev/gemini-api/docs/deprecations",
+    "displayName": "Gemini 4 Argon",
+    "replacementApiId": "gemini-4-carbon",
+    "replacementDisplayName": "Gemini 4 Carbon",
+    "developer": "google"
+  },
+  "together/reflection/Beam-1.0-501B-A23B": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Reflection Beam 1.0 501B A23B",
+    "replacementApiId": "thinkingmachines/Inkling-2-Small",
+    "replacementDisplayName": "Inkling 2 Small"
+  },
+  "together/Qwen/Qwen3.6-Plus": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen3.6 Plus",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Qwen/Qwen3.7-Max": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen3.7 Max",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Qwen/Qwen3.7-Plus": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen3.7 Plus",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Qwen/Qwen3.8-Flash": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen3.8 Flash",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/ByteDance-Seed/Seedream-3.0": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Seedream 3.0",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/ByteDance-Seed/Seedream-4.0": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Seedream 4.0",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/ByteDance/Seedream-5.0-lite": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Seedream 5.0 Lite",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Qwen/Qwen-Image": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen Image",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Qwen/Qwen-Image-2.0": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen Image 2.0",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Qwen/Qwen-Image-2.0-Pro": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Qwen Image 2.0 Pro",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/RunDiffusion/Juggernaut-pro-flux": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Juggernaut Pro Flux",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Rundiffusion/Juggernaut-Lightning-Flux": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Juggernaut Lightning Flux",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/Wan-AI/Wan2.6-image": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Wan 2.6 Image",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.1-kontext-max": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Flux.1 Kontext [max]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.1-kontext-pro": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Flux.1 Kontext [pro]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.1.1-pro": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Flux1.1 [pro]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.2-dev": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "FLUX.2 [dev]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.2-flex": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "FLUX.2 [flex]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.2-max": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "FLUX.2 [max]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/black-forest-labs/FLUX.2-pro": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "FLUX.2 [pro]",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/google/flash-image-2.5": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Flash Image 2.5 (Nano Banana)",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/google/flash-image-3.1": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Gemini 3.1 Flash Image (Nano Banana 2)",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/google/flash-image-3.1-lite": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/google/gemini-3-pro-image": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Gemini 3 Pro Image (Nano Banana Pro)",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/ideogram/ideogram-3.0": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Ideogram 3.0",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/ideogram/ideogram-4.0": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Ideogram 4.0",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/openai/gpt-image-1.5": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "GPT Image 1.5",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/openai/gpt-image-2": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "GPT Image 2",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/prunaai/p-image-ideogram": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "P-Image-Ideogram",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "together/stabilityai/stable-diffusion-xl-base-1.0": {
+    "stopDate": "2026-12-18",
+    "sourceUrl": "https://docs.together.ai/docs/deprecations",
+    "displayName": "Stable Diffusion XL Base 1.0",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "replicate/google/gemini-3.5-flash": {
+    "stopDate": "2026-12-21",
+    "sourceUrl": "https://replicate.com/google/gemini-3.5-flash",
+    "displayName": "gemini-3.5-flash",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "replicate/google/gemini-3-flash": {
+    "stopDate": "2026-12-21",
+    "sourceUrl": "https://replicate.com/google/gemini-3-flash",
+    "displayName": "gemini-3-flash",
+    "replacementApiId": null,
+    "replacementDisplayName": null
   }
 }

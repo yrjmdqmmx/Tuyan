@@ -14,8 +14,17 @@ const additions = [
   ['qianfan', 'deepseek-v4.1-flash-1017'],
   ['tokendance', 'deepseek-v4.1-flash-1017'],
 ];
-const registry = { providers: STATIC_MODEL_REGISTRY };
+import {december14Registry} from '../../../test-support/retirement-projections.mjs'
+const registry = { providers: december14Registry(STATIC_MODEL_REGISTRY) };
 // Replay the v35 picker before Together retired Beam on 2026-12-18.
+import {MODEL_AUDIT_DATA} from '../src/lib/modelAudit.js'
+import history from '../../../test-support/fixtures/october-transports-e13f73f5.json' with {type:'json'}
+const beam = additions[0].join('/')
+test.before(() => {
+  assert.ok(MODEL_AUDIT_DATA.removed[beam])
+  delete MODEL_AUDIT_DATA.removed[beam]
+  MODEL_AUDIT_DATA.notices[beam] = history.MODEL_AUDIT_DATA[beam]
+})
 const v35Time = () => Date.parse('2026-10-19T12:00:00Z');
 const savedModels = (provider, modelId) => ({
   registry, registryStatus: 'ready', ready: true, busy: false,

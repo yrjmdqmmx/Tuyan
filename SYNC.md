@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-21 · 模型目录周更
+
+- [x] Core / Shared。新增 28 个文本或多模态转文本型号和 9 个图像型号，更新 Ark、TokenHub、MiniMax、DeepSeek 的 5 张能力卡。同步输入输出、思考档位、图像尺寸和参考图请求。Gemini Helium 支持五档思考，Runware GLM 5.4 始终开启推理。
+- [x] Gateway / Shared。34 个停用型号移入移除记录，静态目录 993 → 996，可选 985 → 988，移除记录 211 → 245。默认值和 Plus 托管池均不引用本批停用型号。TokenDance 的 seed-2.2-turbo 尚无协议声明，继续排除。
+- [x] Web。同步目录、开发方和尺寸选项。历史预设保留原 ID 并提示「原型号已不可用，请重新选择」。仅 Gemini 4 Argon 提示同渠道的 Gemini 4 Carbon，Together Beam 1.0 提示同渠道的 Inkling 2 Small，均由用户自行改选。
+
 ## 2026-12-17 · Web 成为唯一维护的用户客户端
 
 - [x] Web。移除微信小程序源码、扫码入口、导航、搜索和路由。网站微信登录保持独立。

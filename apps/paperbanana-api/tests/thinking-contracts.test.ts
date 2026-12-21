@@ -107,6 +107,12 @@ test('every full static catalog provider/model/role/protocol has exactly one aud
         assert.deepEqual(matching[0].sourceUrls, ['https://help.aliyun.com/zh/model-studio/qwen4-max'])
         assert.deepEqual(compileThinkingSelection({provider, modelId: model.id, protocol, options: {mode: true, budget: 4096}}, role).wire,
           {enable_thinking: true, thinking_budget: 4096})
+      } else if (key === 'minimax/MiniMax-M4') {
+        assert.equal(matching[0].checkedAt, '2026-12-21')
+        assert.equal(matching[0].status, 'supported')
+        assert.deepEqual(matching[0].controls[0].values,['low','medium','high','xhigh','max'])
+        assert.deepEqual(compileThinkingSelection({provider,modelId:model.id,protocol,options:{}},role).wire,{})
+        localRejection(() => compileThinkingSelection({provider,modelId:model.id,protocol,options:{effort:'none'}},role))
       } else if (addedKeys.includes(key) || newKeys.has(key)) {
         const profile = thinkingProfile(provider, model.id, role, protocol)
         assert.equal(profile.status, 'unconfirmed', 'new identities cannot inherit unaudited controls')

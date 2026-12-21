@@ -1,3 +1,4 @@
+import december21 from '../../../test-support/fixtures/catalog-20261221.json' with {type:'json'}
 import assert from 'node:assert/strict'
 import test, {afterEach} from 'node:test'
 import React, {useState} from 'react'
@@ -128,7 +129,7 @@ test('December 14 cards show each channel’s exact facts, public source, develo
   assert.equal(textModels.length, 10)
   assert.equal(imageModels.length, 4)
   assert.equal(fixture.updated.length, 4)
-  const rows = [...fixture.models, ...fixture.updated]
+  const rows = [...fixture.models, ...fixture.updated.map(row => december21.updated.find(next => next.provider===row.provider && next.id===row.id) || row)]
   assert.deepEqual(rows.map(row => row.provider + '/' + row.id).sort(), Object.keys(sourceLinks).sort())
   for (const row of rows) {
     const key = row.provider + '/' + row.id, entry = find(row.provider, row.id), image = row.output.includes('image')

@@ -85,7 +85,7 @@ test('known dates and version relations produce a stable newest-first order with
   const glm = catalog.siliconflow.models.filter((model: any) => /GLM-5/.test(model.id))
   assert.deepEqual(glm.map((model: any) => model.id), ['zai-org/GLM-5.3','zai-org/GLM-5.3-Flash','zai-org/GLM-5.2'])
   assert.equal(catalog.anthropic.models[0].id, 'claude-haiku-5-5')
-  assert.equal(catalog.gemini.models[0].id, 'gemini-4-argon')
+  assert.equal(catalog.gemini.models[0].id, 'gemini-helium')
 })
 
 test('all catalogs keep deterministic chronology after refresh, without changing routes or IDs', async () => {

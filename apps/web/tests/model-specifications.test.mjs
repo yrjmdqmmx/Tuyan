@@ -134,10 +134,12 @@ test('channel-only windows keep native modality provenance and do not cross prov
   assert.equal(modelCardSpecifications('bailian',{id:'qwen3-omni-flash-2025-09-15'}).context,'未公布')
 })
 
+import {december21Projection} from '../../../test-support/retirement-projections.mjs'
 test('existing channel and manufacturer runtime limit semantics are preserved',()=>{
   const kimi=STATIC_MODEL_REGISTRY.tokendance.models.find(m=>m.id==='kimi-k3')
   assert.equal(modelSpecificationSummary(kimi).tokenSummary.value,1048576)
-  const model=STATIC_MODEL_REGISTRY.replicate.models.find(m=>m.id==='google/gemini-3.5-flash')
+  assert.equal(STATIC_MODEL_REGISTRY.replicate.models.find(m=>m.id==='google/gemini-3.5-flash'),undefined)
+  const model=december21Projection('catalog','replicate/google/gemini-3.5-flash').before
   const summary=modelSpecificationSummary(model)
   assert.equal(summary.contextWindowTokens,undefined);assert.equal(summary.maxInputTokens,undefined)
   assert.equal(summary.input.audio,'unsupported');assert.equal(summary.input.video,'unsupported')

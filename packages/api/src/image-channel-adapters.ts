@@ -1,3 +1,4 @@
+import { assertImageWireSize, musePresets } from './image-wire-sizes.js'
 import { callNovitaImageChannel } from './novita-image-channel.js'
 import { callOfficialImageChannel } from './official-image-channels.js'
 import { callQianfanImageChannel } from './qianfan-image-channel.js'
@@ -40,7 +41,7 @@ export type ImageChannelWire = {
   ratioSeparator?: string
   ratioPrefix?: string
   resolutionField?: string
-  resolutionValues?: Record<string, string>
+  resolutionValues?: Record<string, string | number>
   sourceField?: string
   sourceArray?: boolean
   sourceEncoding?: 'base64' | 'public-url'
@@ -57,7 +58,18 @@ export async function buildImageChannelBody(input: ImageChannelInput, wire: Imag
   if (wire.maxPromptLength && [...input.prompt].length > wire.maxPromptLength) throw new Error(`${input.provider} image prompt exceeds ${wire.maxPromptLength} characters`)
   const body: Record<string, unknown> = { ...wire.constants, [wire.promptField || 'prompt']: input.prompt }
   const { size } = input
-  if (wire.sizeMode === 'dimensions' || wire.sizeMode === 'object') {
+  const custom = size.width !== undefined || size.height !== undefined
+  const customPruna = input.provider === 'replicate' && input.model === 'prunaai/p-image-2' && custom
+  const customH3 = input.provider === 'minimax' && usesSynchronousV2(input) && custom
+  if (customPruna) {
+    Object.assign(body, {aspect_ratio:'custom', width:size.width, height:size.height})
+  } else if (customH3) {
+    body.size = String(size.width) + 'x' + String(size.height)
+  } else if (input.provider === 'fal' && input.model === 'meta/muse-image-2' && musePresets.some(preset=>preset===size.size)) {
+    body.image_size = size.size
+  } else if (input.resolution === 'auto' && (input.provider === 'fal' && input.model === 'meta/muse-image-2' || isIdeogramGpt(input))) {
+    if (input.aspectRatio !== 'auto' || input.provider === 'ideogram') body.aspect_ratio = input.aspectRatio
+  } else if (wire.sizeMode === 'dimensions' || wire.sizeMode === 'object') {
     if (!size.width || !size.height) throw new Error('Missing resolved image dimensions')
     if (wire.sizeMode === 'object') body[wire.sizeField!] = {width: size.width, height: size.height}
     else { body[wire.widthField || 'width'] = size.width; body[wire.heightField || 'height'] = size.height }
@@ -72,11 +84,12 @@ export async function buildImageChannelBody(input: ImageChannelInput, wire: Imag
       body[wire.sizeField!] = value
     }
   }
-  if (wire.resolutionField && input.resolution !== 'auto') {
+  if (!customPruna && !customH3 && wire.resolutionField && input.resolution !== 'auto') {
     const value = wire.resolutionValues ? wire.resolutionValues[input.resolution] : input.resolution
     if (!value) throw new Error('No wire value for selected resolution')
     body[wire.resolutionField] = value
   }
+  assertImageWireSize(input.provider,input.model,body)
   if (input.source) {
     if (!wire.sourceField) throw new Error(`${input.provider} operation does not accept a source image`)
     if (wire.maxSourceBytes && Buffer.from(input.source.base64, 'base64').length > wire.maxSourceBytes) throw new Error(`${input.provider} source image exceeds the channel limit`)
@@ -107,8 +120,15 @@ export function buildAuditedRunwareImage(input:ImageChannelInput,taskUUID:string
   if(!c||!(input.source?c.editing:c.generation))throw Object.assign(new Error('该型号不支持所选图像操作。'),{localInputFailure:true,requestState:'not_sent'})
   const body:any={taskType:'imageInference',taskUUID,model:input.model,positivePrompt:input.prompt,outputType:'URL',outputFormat:'PNG',deliveryMethod:'async',includeCost:true,numberResults:1}
   if(c.schema?.properties?.includeUsage) body.includeUsage = true
-  if(input.size.width&&input.size.height){body.width=input.size.width;body.height=input.size.height}
+  if (input.size.width !== undefined || input.size.height !== undefined) {
+    if (!input.size.width || !input.size.height) throw Object.assign(new Error('必须同时指定宽和高。'),{localInputFailure:true,requestState:'not_sent'})
+    body.width=input.size.width
+    body.height=input.size.height
+  }
   else if (input.model === 'google:gemini-nano-banana@3' && input.aspectRatio === 'auto' && !input.size.width && !input.size.height) {
+    body.resolution = input.resolution
+  }
+  if (input.model === 'prunaai:p-image@2' && input.source && !input.size.width && !input.size.height) {
     body.resolution = input.resolution
   }
   if(input.model==='alibaba:qwen-image-edit@2511'||input.model==='alibaba:qwen-image@2512')body.steps=30
@@ -136,6 +156,7 @@ export async function buildAuditedTokenHubImage(input:ImageChannelInput,io:Pick<
   if(images.length>Math.min(9,c.maxImages))throw Object.assign(new Error('图片超出型号或产品上限，未发送。'),{localInputFailure:true,requestState:'not_sent'})
   assertChannelSourceConstraints(c,images)
   const model=input.model,prompt=input.prompt,size=input.size.size
+  if (c.taskType === 'hy35') assertImageWireSize('tokenhub',model,{size})
   if(c.taskType==='hy35')return {endpoint:'/v1/wand/hunyuan-image/v35-generation',body:{model,messages:[{role:'user',content:[{type:'text',text:prompt},...images.map(i=>({type:'image_url',image_url:{url:i.dataUrl}}))]}],...(size?{size}:{})}}
   if(c.taskType==='seedream')return {endpoint:'/v1/wand/si-image/generation',body:{model,prompt,...(size?{size}:{}),...(images.length?{images:images.map(i=>i.dataUrl)}:{}),output_format:'png',response_format:'url',...(model.endsWith('lite')?{sequential_image_generation:'disabled'}:{})}}
   if(c.taskType==='vidu')return {endpoint:'/v1/wand/vidu-image/generation',pollPrefix:'/v1/wand/vidu-image/tasks/',body:{model,prompt,aspect_ratio:size||'1:1',resolution:input.resolution==='1K'?'1080p':input.resolution,...(images.length?{images:images.map(i=>i.dataUrl)}:{})}}
@@ -154,10 +175,19 @@ async function readImageEventStream(response:Response) {
   if(buffer.trim()&&buffer.trim()!=='data: [DONE]')throw new Error('图片响应流未完整结束。')
   return latest
 }
+function isIdeogramGpt({provider, model}: ImageChannelInput) {
+  return provider === 'ideogram' && ['gpt-image-2-6-flare', 'gpt-image-2-6-sunburst'].includes(model)
+}
+
+function usesSynchronousV2(input: ImageChannelInput) {
+  return isIdeogramGpt(input) || input.provider === 'ideogram' && ['ideogram-4-5', 'ideogram-4-6'].includes(input.model)
+    || input.provider === 'minimax' && ['MiniMax-H3-Image', 'MiniMax-H3-Image-Highspeed'].includes(input.model)
+}
+
 /** Submission is never retried: a lost response may already represent a paid task. */
 export async function callExtendedImageChannel(input: ImageChannelInput, io: ImageChannelTransport): Promise<string> {
   if (auditedChannelContract(input.provider,input.model)?.schema === false) throw Object.assign(new Error('该型号未适配图研图像任务；历史配置已保留，未发送请求。'),{requestState:'not_sent',localInputFailure:true})
-  const requiresCheckpoint = ['runware','tokenhub','fal','replicate','bfl'].includes(input.provider) || input.provider === 'ideogram' && ['ideogram-4-5','ideogram-4-6'].includes(input.model)
+  const requiresCheckpoint = ['runware','tokenhub','fal','replicate','bfl'].includes(input.provider) || usesSynchronousV2(input)
   if (requiresCheckpoint && (!io.pending || !io.checkpoint)) throw Object.assign(new Error('当前后端缺少持久任务恢复能力，未发起渠道请求。'), {requestState:'not_sent', localInputFailure:true})
   const issue = refineInputIssue(refineControlsFor(input.provider, input.model), input.edit?.inputs ?? (input.source ? {version:1} : undefined), input.aspectRatio, input.resolution)
   if (issue) throw Object.assign(new Error(issue), {requestState:'not_sent', localInputFailure:true})
@@ -173,7 +203,7 @@ export async function callExtendedImageChannel(input: ImageChannelInput, io: Ima
   catch (error: any) {
     if (error?.name === 'ThinkingConfigValidationError' && error?.requestState === 'not_sent') throw error
     const pending = await io.pending?.()
-    if(pending && (['fal','replicate','bfl'].includes(input.provider) || input.provider==='ideogram' && ['ideogram-4-5','ideogram-4-6'].includes(input.model)) && !pending.polling && !pending.result && !pending.failed) throw Object.assign(new Error('提交结果未知，尚未取得可查询的原任务地址；请核对渠道记录，不会重新提交。'),{name:'ImageChannelError',requestState:'unknown',uncertain:true,recoveryAction:'reconcile_provider',terminal:true})
+    if(pending && (['fal','replicate','bfl'].includes(input.provider) || usesSynchronousV2(input)) && !pending.polling && !pending.result && !pending.failed) throw Object.assign(new Error('提交结果未知，尚未取得可查询的原任务地址；请核对渠道记录，不会重新提交。'),{name:'ImageChannelError',requestState:'unknown',uncertain:true,recoveryAction:'reconcile_provider',terminal:true})
     if (pending && !pending.failed && !error.terminal) {
       throw Object.assign(new Error('已保存原渠道任务；可恢复查询或下载，不会重新生成。'), {name:'ImageChannelError', recoveryAction:'resume', pollOnly:true, uncertain:false, requestState:'unknown'})
     }
@@ -309,7 +339,7 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
     const contract = wire || (model === 'ideogram-v4' ? {endpoint:`/v1/ideogram-v4/${source?'remix':'generate'}`,sizeMode:'string',sizeField:'resolution',promptField:'text_prompt',constants:{rendering_speed:'DEFAULT'},...(source?{sourceField:'image'}:{})} as ImageChannelWire : undefined)
     if (!contract) throw new Error('Unsupported Ideogram image operation')
     const body = await buildImageChannelBody(input, contract, io)
-    const v2 = ['ideogram-4-5','ideogram-4-6'].includes(model)
+    const v2 = usesSynchronousV2(input)
     if (v2) {
       if (source) assertChannelSourceConstraints(auditedChannelContract(provider, model), [source])
       // Synchronous v2 calls have no safe resubmit path after a lost response.
@@ -347,6 +377,25 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
     const data=await read(response)
     if (data.finish_reason && data.finish_reason !== 'SUCCESS') throw new Error(`Stability generation ${data.finish_reason}`)
     return io.validate(data.image || '')
+  }
+  if (provider === 'minimax' && usesSynchronousV2(input)) {
+    if (!wire || input.region === 'cn') throw new Error('MiniMax H3 requires the international images endpoint')
+    if (previous) throw Object.assign(new Error('MiniMax 原提交结果未确认，请核对渠道记录，不会重新提交。'),
+      {terminal:true, requestState:'unknown', uncertain:true, recoveryAction:'reconcile_provider'})
+    const body = await buildImageChannelBody(input, wire, io)
+    if (source) {
+      const images = [source, ...(input.edit?.references || [])]
+      assertChannelSourceConstraints(auditedChannelContract(provider, model), images)
+      body.images = images.map(image => ({image_url:image.dataUrl}))
+    }
+    if (Buffer.byteLength(JSON.stringify(body)) > 64 * 1024 * 1024) {
+      throw Object.assign(new Error('MiniMax 图像请求超过 64 MiB，未发送。'), {localInputFailure:true, requestState:'not_sent'})
+    }
+    await save({state:{phase:'submitting'}})
+    const data = await submit('https://api.minimax.io' + wire.endpoint, body)
+    if (data.error || data.data?.[0]?.error) return terminal('MiniMax 图片请求失败，请核对渠道记录。')
+    if (!data.data?.[0]?.url) throw new Error('MiniMax 未返回图片，请核对渠道记录。')
+    return completed(data.data[0].url, {requestId:data.id || null, publicPrice:{source:auditedChannelContract(provider,model).source, checkedAt:'2026-12-21', amount:null}})
   }
   if (provider === 'minimax') {
     if (source) throw new Error('MiniMax character reference is not a general image editor')

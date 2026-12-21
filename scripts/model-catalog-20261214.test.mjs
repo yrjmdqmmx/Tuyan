@@ -1,3 +1,4 @@
+import december21 from '../test-support/fixtures/catalog-20261221.json' with {type:'json'}
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +22,7 @@ test('December 14 published card facts, channel evidence and developer names mat
   assert.equal(batch.models.length,14)
   assert.equal(batch.updated.length,4)
   const developers = ['openai','openai','ant','deepseek','deepseek','zhipu','minimax','moonshot','thinkingmachines','deepseek','google','google','google','google']
-  for(const [i,row] of [...batch.models,...batch.updated].entries()){
+  for(const [i,row] of [...batch.models,...batch.updated.map(row => december21.updated.find(next => next.provider===row.provider && next.id===row.id) || row)].entries()){
     const {provider,id,label,input,output,context,maxOutput,source} = row
     const model = find(provider,id)
     assert.equal(model.label,label,id)

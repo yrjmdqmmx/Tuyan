@@ -1,4 +1,6 @@
+import {replayTogetherRoute} from './helpers/october-transport-replay.js'
 import assert from 'node:assert/strict'
+test.before(replayTogetherRoute)
 import { readFileSync } from 'node:fs'
 import {resolveImageSize} from '../../../packages/types/src/image-size-contract.js'
 import test from 'node:test'
