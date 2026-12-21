@@ -6,12 +6,16 @@ import { STATIC_MODEL_REGISTRY } from '../apps/web/src/lib/staticModelCatalog.js
 import { auditedModelSpecs } from '../apps/web/src/lib/modelAudit.js'
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 
-test('R22C shared presentation preserves captured quotes across all 993 identities', () => {
+test('R22C shared presentation preserves captured quotes across all 996 identities', () => {
   const snapshot = JSON.parse(read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json'))
   for (const row of JSON.parse(read('config/channel-audit/tokendance-rendered-pages-20261130.json')).pages) {
     assert.equal(row.verified, true)
     snapshot.portal[row.id] = JSON.parse(row.portal.body)
   }
+  const flash = JSON.parse(read('config/tokendance/catalog.json')).models.find(row => row.id === 'deepseek-v4.1-flash-1214')
+  assert.deepEqual(flash.inputModalities, ['text','image'])
+  assert.deepEqual(flash.outputModalities, ['text'])
+  assert.deepEqual(flash.supported_protocols, ['openai:chat-completions','openai:responses','anthropic:messages'])
   const tables = JSON.parse(read('config/channel-audit/model-modality-phase2-20261109.json')).tables
   let count = 0
   for (const [channel, provider] of Object.entries(STATIC_MODEL_REGISTRY)) for (const model of provider.models) {
@@ -25,16 +29,15 @@ test('R22C shared presentation preserves captured quotes across all 993 identiti
         if (icon.state === 'unsupported' && fields[field].provenance === 'channel') assert.match(icon.tooltip, /^此渠道不支持(文本|图像|视频|音频)输入$/, channel + '/' + model.id)
         if (table) assert.equal(icon.tooltip, (icon.state === 'unsupported' ? '此渠道不支持' : '支持') + icon.label + '输入')
         if (channel === 'tokendance') {
-          const portal = snapshot.portal[model.id]
-          assert.ok(portal)
-          const quote = portal.architecture.modality.replace(/text|image|audio|video/g, value => ({text:'文本', image:'图像', audio:'音频', video:'视频'})[value]).replaceAll(',', '、')
+          if (model.id === flash.id) assert.deepEqual(fields[field].value, flash[field])
+          else assert.ok(snapshot.portal[model.id].architecture.modality)
           assert.equal(icon.tooltip, (icon.state === 'unsupported' ? '此渠道不支持' : '支持') + icon.label + '输入')
         }
       }
     }
     count++
   }
-  assert.equal(count, 993)
+  assert.equal(count, 996)
 })
 
 test('R22C solid grey glyphs exceed 3:1 on active card/dialog backgrounds', () => {

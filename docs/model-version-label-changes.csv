@@ -54,7 +54,6 @@
 "Mistral AI","mistral-medium-3","Mistral Medium 3.5","mistral-medium-3","https://docs.mistral.ai/models/mistral-medium-3-5-26-04 ; https://docs.mistral.ai/inference/model-lifecycle"
 "Mistral AI","mistral-medium-latest","Mistral Medium 3.5","mistral-medium-latest","https://docs.mistral.ai/models/mistral-medium-3-5-26-04 ; https://docs.mistral.ai/inference/model-lifecycle"
 "Mistral AI","Mistral Small 4","Mistral Small 4 · mistral-small-2603","mistral-small-2603","https://docs.mistral.ai/models/mistral-small-4-0-26-03 ; https://docs.mistral.ai/inference/model-lifecycle"
-"Together AI","SD XL","Stable Diffusion XL Base 1.0","stabilityai/stable-diffusion-xl-base-1.0","https://docs.together.ai/docs/serverless/models"
 "Fireworks AI","DeepSeek-v4p1-flash","DeepSeek-V4.1-Flash","accounts/fireworks/models/deepseek-v4p1-flash","https://fireworks.ai/models/deepseek-ai/deepseek-v4p1-flash"
 "Fireworks AI","NVIDIA Nemotron 3 Ultra (Preview)","NVIDIA Nemotron 3 Ultra (Preview) · NVFP4","accounts/fireworks/models/nemotron-3-ultra-nvfp4","https://app.fireworks.ai/models/fireworks/nemotron-3-ultra-nvfp4"
 "Fireworks AI","Step 3.7 Flash","Step 3.7 Flash · NVFP4","accounts/fireworks/models/step-3p7-flash-nvfp4","https://app.fireworks.ai/models/fireworks/step-3p7-flash-nvfp4"

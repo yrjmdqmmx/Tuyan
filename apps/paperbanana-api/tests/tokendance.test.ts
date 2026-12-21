@@ -17,12 +17,12 @@ const { STATIC_MODEL_REGISTRY: web } = createRequire(import.meta.url)('../../web
 const sizes = JSON.parse(readFileSync(new URL('../../../config/image-size-contracts.json', import.meta.url), 'utf8'))
 const secret = Buffer.alloc(32, 37).toString('base64')
 
-test('all 111 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {
-  assert.equal(catalog.models.length, 111)
-  assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 111)
+test('all 112 retained reviewed IDs are accounted for, all eligible roles agree across Web and Core, and discovery reports changes', () => {
+  assert.equal(catalog.models.length, 112)
+  assert.equal(new Set(catalog.models.map((m: any) => m.id)).size, 112)
   const included = catalog.models.filter((m: any) => m.roles.length)
-  assert.equal(included.length, 80)
-  for (const [role, count] of Object.entries({ main: 76, vision: 32, image: 4, optimize: 76, refine: 2 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
+  assert.equal(included.length, 81)
+  for (const [role, count] of Object.entries({ main: 77, vision: 33, image: 4, optimize: 77, refine: 2 })) assert.equal(included.filter((m: any) => m.roles.includes(role)).length, count)
   // Mini Program synchronization and verification are explicitly deferred this round.
   assert.deepEqual(TOKENDANCE_MODELS.filter(m => m.roles.length).map(m => m.id).sort(), included.map((m: any) => m.id).sort())
   for (const model of catalog.models) {
@@ -413,7 +413,7 @@ test('real legacy adapters dispatch every eligible text and vision ID and every 
       }
     }
     assertRemoved('tokendance', 'deepseek-v4-flash')
-    assert.equal(requests.length, 114, '76 text, 32 vision, 4 Seedream generation/edit and 2 Kling generation submissions')
+    assert.equal(requests.length, 116, '77 text, 33 vision, 4 Seedream generation/edit and 2 Kling generation submissions')
     for (const { url, init } of requests) { assert.equal(init.headers['X-App-URL'], TOKENDANCE_APP_URL); assert.ok(url.startsWith('https://tokendance.space/gateway/')); assert.equal('models' in JSON.parse(init.body), false) }
   } finally { await runtime.close() }
 })

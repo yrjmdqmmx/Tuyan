@@ -217,30 +217,29 @@
       "verifiedAt": "2026-12-07"
     },
     "minimax/MiniMax-M4": {
-      "inputModalities": null,
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
       "outputModalities": [
         "text"
       ],
       "totalContextTokens": 1000000,
-      "maxOutputTokens": null,
+      "maxOutputTokens": 262144,
       "fieldSources": {
-        "inputModalities": "https://platform.minimax.io/docs/guides/text-generation.md",
-        "outputModalities": "https://platform.minimax.io/docs/guides/text-generation.md",
-        "totalContextTokens": "https://platform.minimax.io/docs/guides/text-generation.md",
-        "maxOutputTokens": "https://platform.minimax.io/docs/guides/text-generation.md"
+        "inputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "outputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/text-models-matrix"
       },
       "sourceUrls": [
-        "https://platform.minimax.io/docs/guides/text-generation.md",
-        "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md",
-        "https://platform.minimaxi.com/docs/faq/models"
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
       ],
       "unknownInputModalities": [],
-      "note": "始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。",
-      "suppressFallback": [
-        "inputModalities",
-        "maxOutputTokens"
-      ],
-      "verifiedAt": "2026-12-07"
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
     },
     "stepfun/step-5": {
       "inputModalities": [
@@ -1237,7 +1236,8 @@
       "inputModalities": [
         "text",
         "image",
-        "video"
+        "video",
+        "audio"
       ],
       "outputModalities": [
         "text"
@@ -1256,7 +1256,7 @@
       "unknownInputModalities": [],
       "note": "",
       "suppressFallback": [],
-      "verifiedAt": "2026-12-14"
+      "verifiedAt": "2026-12-21"
     },
     "ark/deepseek-v4-1-flash-261017": {
       "inputModalities": [
@@ -1329,6 +1329,979 @@
       "note": "",
       "suppressFallback": [],
       "verifiedAt": "2026-12-14"
+    },
+    "gemini/gemini-helium": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "fieldSources": {
+        "inputModalities": "https://aistudio.google.com/docs/models/gemini-helium",
+        "outputModalities": "https://aistudio.google.com/docs/models/gemini-helium",
+        "totalContextTokens": "https://aistudio.google.com/docs/models/gemini-helium",
+        "maxOutputTokens": "https://aistudio.google.com/docs/models/gemini-helium"
+      },
+      "sourceUrls": [
+        "https://aistudio.google.com/docs/models/gemini-helium"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "mistral/mistral-5-flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://docs.mistral.ai/models/mistral-5-flash",
+        "outputModalities": "https://docs.mistral.ai/models/mistral-5-flash",
+        "totalContextTokens": "https://docs.mistral.ai/models/mistral-5-flash",
+        "maxOutputTokens": "https://docs.mistral.ai/models/mistral-5-flash"
+      },
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/mistral-5-flash"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "mistral/mistral-5-nano": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://docs.mistral.ai/models/mistral-5-nano",
+        "outputModalities": "https://docs.mistral.ai/models/mistral-5-nano",
+        "totalContextTokens": "https://docs.mistral.ai/models/mistral-5-nano",
+        "maxOutputTokens": "https://docs.mistral.ai/models/mistral-5-nano"
+      },
+      "sourceUrls": [
+        "https://docs.mistral.ai/models/mistral-5-nano"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "minimax/MiniMax-M4-Highspeed": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "outputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/text-models-matrix"
+      },
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "minimax/DeepSeek-Flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "outputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/text-models-matrix"
+      },
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "bailian/deepseek-v4.1-flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "bailian/vanchin/deepseek-v4.1-flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "ark/deepseek-v4-1-flash-261214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "ark/deepseek-v4-1-flash-economy-261214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "ark/doubao-seed-2-2-turbo-261215": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "tokenhub/deepseek-v4.1-flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "tokenhub/minimax-m4-highspeed": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "qianfan/deepseek-v4.1-flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "outputModalities": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "totalContextTokens": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+        "maxOutputTokens": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      },
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "iflytek/xopdeepseek41flash1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "iflytek/xopglm53flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "1M",
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "tokendance/deepseek-v4.1-flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/gateway/v1/models",
+        "outputModalities": "https://tokendance.space/gateway/v1/models",
+        "totalContextTokens": "https://tokendance.space/gateway/v1/models",
+        "maxOutputTokens": "https://tokendance.space/gateway/v1/models"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "together/deepseek-ai/DeepSeek-V4.1-Flash-1214": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "outputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "totalContextTokens": "https://docs.together.ai/docs/serverless/models.md",
+        "maxOutputTokens": "https://docs.together.ai/docs/serverless/models.md"
+      },
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "together/deepseek-ai/DeepSeek-V4.1-Flash-1214-fast": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "outputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "totalContextTokens": "https://docs.together.ai/docs/serverless/models.md",
+        "maxOutputTokens": "https://docs.together.ai/docs/serverless/models.md"
+      },
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "together/deepseek-ai/DeepSeek-V4.1-Flash-1214-spot": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "outputModalities": "https://docs.together.ai/docs/serverless/models.md",
+        "totalContextTokens": "https://docs.together.ai/docs/serverless/models.md",
+        "maxOutputTokens": "https://docs.together.ai/docs/serverless/models.md"
+      },
+      "sourceUrls": [
+        "https://docs.together.ai/docs/serverless/models",
+        "https://docs.together.ai/docs/serverless/models.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "fireworks/accounts/fireworks/models/minimax-m4": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/minimax-m4",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/minimax-m4",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/minimax-m4",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/minimax-m4"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/minimax-m4"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "fireworks/accounts/fireworks/models/qwen4-max": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 262144,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/qwen4-max",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/qwen4-max",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/qwen4-max",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/qwen4-max"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/qwen4-max"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "fireworks/accounts/fireworks/models/hy4-flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 524288,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/hy4-flash",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/hy4-flash",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/hy4-flash",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/hy4-flash"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/hy4-flash"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "fireworks/accounts/fireworks/models/inkling-2-small": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/inkling-2-small",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/inkling-2-small",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/inkling-2-small",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/inkling-2-small"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/inkling-2-small"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "fireworks/accounts/fireworks/models/inkling-2-mini": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/inkling-2-mini",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/inkling-2-mini",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/inkling-2-mini",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/inkling-2-mini"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/inkling-2-mini"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "runware/google:gemini@helium": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/google-gemini-helium",
+        "outputModalities": "https://runware.ai/docs/models/google-gemini-helium",
+        "totalContextTokens": "https://runware.ai/docs/models/google-gemini-helium",
+        "maxOutputTokens": "https://runware.ai/docs/models/google-gemini-helium"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/google-gemini-helium"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-21"
+    },
+    "runware/zai:glm@5.4": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 131072,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/zai-glm-5-4",
+        "outputModalities": "https://runware.ai/docs/models/zai-glm-5-4",
+        "totalContextTokens": "https://runware.ai/docs/models/zai-glm-5-4",
+        "maxOutputTokens": "https://runware.ai/docs/models/zai-glm-5-4"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/zai-glm-5-4"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "runware/deepseek:v4.1@flash-1214": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214",
+        "outputModalities": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214",
+        "totalContextTokens": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214",
+        "maxOutputTokens": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/deepseek-v4-1-flash-1214"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "tokenhub/minimax-m3.1-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 524288,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "minimax/MiniMax-M3": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 524288,
+      "fieldSources": {
+        "inputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "outputModalities": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/text-models-matrix"
+      },
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "runware/meta:muse@image-2": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/meta-muse-image-2",
+        "outputModalities": "https://runware.ai/docs/models/meta-muse-image-2",
+        "totalContextTokens": "https://runware.ai/docs/models/meta-muse-image-2",
+        "maxOutputTokens": "https://runware.ai/docs/models/meta-muse-image-2"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/meta-muse-image-2"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "runware/prunaai:p-image@2": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/prunaai-p-image-2",
+        "outputModalities": "https://runware.ai/docs/models/prunaai-p-image-2",
+        "totalContextTokens": "https://runware.ai/docs/models/prunaai-p-image-2",
+        "maxOutputTokens": "https://runware.ai/docs/models/prunaai-p-image-2"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/prunaai-p-image-2"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "fal/meta/muse-image-2": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/meta/muse-image-2/api",
+        "outputModalities": "https://fal.ai/models/meta/muse-image-2/api",
+        "totalContextTokens": "https://fal.ai/models/meta/muse-image-2/api",
+        "maxOutputTokens": "https://fal.ai/models/meta/muse-image-2/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/meta/muse-image-2/api"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "replicate/prunaai/p-image-2": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://replicate.com/prunaai/p-image-2",
+        "outputModalities": "https://replicate.com/prunaai/p-image-2",
+        "totalContextTokens": "https://replicate.com/prunaai/p-image-2",
+        "maxOutputTokens": "https://replicate.com/prunaai/p-image-2"
+      },
+      "sourceUrls": [
+        "https://replicate.com/prunaai/p-image-2"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "tokenhub/hy-image-v3.5": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "ideogram/gpt-image-2-6-flare": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare",
+        "outputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare",
+        "totalContextTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare",
+        "maxOutputTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare"
+      },
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "ideogram/gpt-image-2-6-sunburst": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst",
+        "outputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst",
+        "totalContextTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst",
+        "maxOutputTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst"
+      },
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "minimax/MiniMax-H3-Image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://platform.minimax.io/docs/guides/image-generation",
+        "outputModalities": "https://platform.minimax.io/docs/guides/image-generation",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/image-generation",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/image-generation"
+      },
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/image-generation"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
+    },
+    "minimax/MiniMax-H3-Image-Highspeed": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://platform.minimax.io/docs/guides/image-generation",
+        "outputModalities": "https://platform.minimax.io/docs/guides/image-generation",
+        "totalContextTokens": "https://platform.minimax.io/docs/guides/image-generation",
+        "maxOutputTokens": "https://platform.minimax.io/docs/guides/image-generation"
+      },
+      "sourceUrls": [
+        "https://platform.minimax.io/docs/guides/image-generation"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-21"
     }
   },
   "fireworksServerless": {
@@ -2380,6 +3353,14 @@
         "checkedAt": "2026-12-08",
         "url": "https://help.aliyun.com/zh/model-studio/kling-long-image-generation-api-reference"
       }
+    ],
+    "tokendance/deepseek-v4.1-flash-1214": [
+      {
+        "scope": "channel",
+        "kind": "documentation",
+        "checkedAt": "2026-12-21",
+        "url": "https://tokendance.space/docs/changelog"
+      }
     ]
   },
   "sourceChecks": {
@@ -2495,8 +3476,6 @@
     }
   },
   "lifecycleSourceUrls": {
-    "gemini/gemini-4-argon": "https://aistudio.google.com/docs/models/gemini-4-argon",
-    "together/reflection/Beam-1.0-501B-A23B": "https://docs.together.ai/docs/deprecations",
     "qianfan/glm-5.2": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
     "qianfan/glm-5.1": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
     "qianfan/qwen3.5-397b-a17b": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",

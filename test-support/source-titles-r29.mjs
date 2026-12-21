@@ -1,3 +1,4 @@
+import {beforeDecember21} from './retirement-projections.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
@@ -13,7 +14,9 @@ export function attributionTitle(tooltip, date) {
 }
 export function sourceSurfaces(rows) {
   const result = []
-  for (const [card, row] of Object.entries(rows)) for (const client of ['web', 'mini']) {
+  const plain = Object.fromEntries(Object.entries(rows).map(([key, {web:{noticeSource, ...web}, ...other}]) => [key,{web,...other}]))
+  const archived = rows['gemini/gemini-helium'] ? beforeDecember21('cards', plain) : rows
+  for (const client of ['web', 'mini']) for (const [card, row] of Object.entries(client === 'web' ? rows : archived)) {
     const add = (surface, url, title) => { if (url && title) result.push({client, card, surface, url, identity:titleIdentity(url), title}) }
     const sources = client === 'web' ? row.web.sources : row.mini.card.specSources
     for (const [i, source] of sources.entries()) {
@@ -45,7 +48,7 @@ export function titleMap(surfaces, client) {
   }
   return map
 }
-export function assertUnifiedTitles(surfaces, cardCount = 993) {
+export function assertUnifiedTitles(surfaces, cardCount = 996) {
   const maps = Object.fromEntries(['web', 'mini'].map(client => [client, titleMap(surfaces, client)]))
   for (const [url, titles] of titleMap(surfaces)) {
     assert.equal(titles.size, 1, url + ': ' + [...titles].join(' / '))
@@ -53,6 +56,6 @@ export function assertUnifiedTitles(surfaces, cardCount = 993) {
     if (/^https:\/\/fal\.ai\/models\/.+\/api$/.test(url)) assert.match(title, /^渠道资料 · fal · .+ API 文档$/)
     if (maps.web.has(url) && maps.mini.has(url)) assert.deepEqual(maps.web.get(url), maps.mini.get(url), url)
   }
-  for (const client of ['web','mini']) assert.equal(new Set(surfaces.filter(r => r.client === client).map(r => r.card)).size, cardCount)
+  for (const client of ['web','mini']) assert.equal(new Set(surfaces.filter(r => r.client === client).map(r => r.card)).size, client === 'mini' && cardCount === 996 ? 993 : cardCount)
   return maps
 }

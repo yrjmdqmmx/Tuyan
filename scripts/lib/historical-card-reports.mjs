@@ -19,6 +19,8 @@ export function historicalCardRows(scope, rows) {
   const batchPolicy = []
   if (scope === 'r12Policy') {
     const added = new Map([
+      ['https://platform.minimax.io/docs/guides/text-models-matrix', 2],
+      ['https://replicate.com/google/gemini-3.5-flash', 2],
       ['https://cloud.baidu.com/doc/qianfan/s/zmh4stou3', 2],
       ['https://docs.mistral.ai/getting-started/models/', 1],
       ['https://docs.siliconflow.cn/cn/release-notes/overview', 1],

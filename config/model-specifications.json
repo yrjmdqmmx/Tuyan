@@ -237,10 +237,10 @@
       "protocol": "openai-chat-completions",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-10-19",
+        "checkedAt": "2026-12-21",
         "sourceUrls": [
-          "https://api-docs.deepseek.com/quick_start/pricing",
-          "https://api-docs.deepseek.com/news/news261017/"
+          "https://api-docs.deepseek.com/quick_start/pricing/",
+          "https://api-docs.deepseek.com/updates/"
         ],
         "reasoning": "supported",
         "officialInputModalities": [
@@ -259,12 +259,13 @@
         "contextWindowApproximate": true,
         "maxOutputApproximate": true,
         "resolvedModel": {
-          "modelId": "deepseek-v4.1-flash-1017",
-          "displayName": "DeepSeek V4.1 Flash 1017",
+          "modelId": "deepseek-v4.1-flash-1214",
+          "displayName": "DeepSeek-V4.1-Flash-1214",
           "sourceUrls": [
-            "https://api-docs.deepseek.com/quick_start/pricing",
-            "https://api-docs.deepseek.com/news/news261017/"
-          ]
+            "https://api-docs.deepseek.com/quick_start/pricing/",
+            "https://api-docs.deepseek.com/updates/"
+          ],
+          "effectiveDate": "2026-12-14"
         }
       }
     },
@@ -1682,131 +1683,6 @@
     },
     {
       "provider": "replicate",
-      "modelId": "google/gemini-3.5-flash",
-      "protocol": "replicate-predictions",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-09",
-        "sourceUrls": [
-          "https://replicate.com/google/gemini-3.5-flash/api/schema"
-        ],
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "reasoning": "supported",
-        "notes": [
-          "图研仅单轮文本/已登记视觉角色；音视频未接入。上下文未在本渠道schema确认。",
-          "最大输出默认值不冒充上限；固定已审核版本。"
-        ],
-        "maxOutputTokens": 65535,
-        "manufacturer": {
-          "checkedAt": "2026-10-09",
-          "sourceUrls": [
-            "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash",
-            "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
-            "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
-          ],
-          "maxInputTokens": 1048576,
-          "maxOutputTokens": 65536,
-          "reasoning": "supported",
-          "officialInputModalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "officialOutputModalities": [
-            "text"
-          ],
-          "inputFormats": [
-            "PNG",
-            "JPEG",
-            "WebP",
-            "HEIC",
-            "HEIF",
-            "PDF"
-          ],
-          "modelId": "gemini-3.5-flash",
-          "identity": "matched",
-          "notes": [
-            "原厂最大输入不证明 Replicate 的上下文上限；原厂模态不自动开放图研音频或视频功能。",
-            "Google 最大输出 65,536 tokens；Replicate schema 最大输出 65,535 tokens。渠道原值保留，图研请求额度仍为 8,192。",
-            "Google 与 Replicate 的思考枚举不同；当前渠道控件仍只按已审核的 Replicate schema 提供。"
-          ]
-        }
-      }
-    },
-    {
-      "provider": "replicate",
-      "modelId": "google/gemini-3-flash",
-      "protocol": "replicate-predictions",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-09",
-        "sourceUrls": [
-          "https://replicate.com/google/gemini-3-flash/api/schema"
-        ],
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "reasoning": "supported",
-        "notes": [
-          "图研仅单轮文本/已登记视觉角色；音视频未接入。上下文未在本渠道schema确认。",
-          "最大输出默认值不冒充上限；固定已审核版本。"
-        ],
-        "maxOutputTokens": 65535,
-        "manufacturer": {
-          "checkedAt": "2026-10-09",
-          "sourceUrls": [
-            "https://ai.google.dev/gemini-api/docs/models/gemini-3-flash-preview",
-            "https://ai.google.dev/gemini-api/docs/generate-content/image-understanding",
-            "https://ai.google.dev/gemini-api/docs/generate-content/thinking"
-          ],
-          "maxInputTokens": 1048576,
-          "maxOutputTokens": 65536,
-          "reasoning": "supported",
-          "officialInputModalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "officialOutputModalities": [
-            "text"
-          ],
-          "inputFormats": [
-            "PNG",
-            "JPEG",
-            "WebP",
-            "HEIC",
-            "HEIF",
-            "PDF"
-          ],
-          "modelId": "gemini-3-flash-preview",
-          "identity": "reference-only",
-          "notes": [
-            "原厂最大输入不证明 Replicate 的上下文上限；原厂模态不自动开放图研音频或视频功能。",
-            "Replicate 名称未带 preview；本轮未确认其底层修订与 Google preview 的精确映射，不将参考参数用于摘要或调用。",
-            "Google 最大输出 65,536 tokens；Replicate schema 最大输出 65,535 tokens。渠道原值保留，图研请求额度仍为 8,192。",
-            "Google 与 Replicate 的思考枚举不同；当前渠道控件仍只按已审核的 Replicate schema 提供。"
-          ]
-        }
-      }
-    },
-    {
-      "provider": "replicate",
       "modelId": "google/gemini-2.5-flash",
       "protocol": "replicate-predictions",
       "specifications": {
@@ -2604,38 +2480,6 @@
       }
     },
     {
-      "provider": "gemini",
-      "modelId": "gemini-4-argon",
-      "protocol": "gemini-generate-content",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-19",
-        "sourceUrls": [
-          "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
-          "https://ai.google.dev/gemini-api/docs/generate-content/thinking",
-          "https://ai.google.dev/gemini-api/docs/pricing"
-        ],
-        "contextWindowTokens": 1048576,
-        "maxOutputTokens": 65536,
-        "reasoning": "supported",
-        "officialInputModalities": [
-          "text",
-          "image",
-          "audio",
-          "video",
-          "document"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "notes": [
-          "同步默认输出上限 65,536；1,048,576 为共享上下文，不作为独立输入额度。后台 long decode 尚未接入。",
-          "思考支持 low/medium/high，不支持关闭或混用 thinkingBudget；省略时使用官方 medium 默认。",
-          "2026-10-19 官方 latest-model 与定价页明确不提供 Free tier；未据此确认账户权益。"
-        ]
-      }
-    },
-    {
       "provider": "together",
       "modelId": "meta-models/Muse-Spark-Open-816B-A42B",
       "protocol": "openai-chat-completions",
@@ -3093,30 +2937,6 @@
       }
     },
     {
-      "provider": "together",
-      "modelId": "reflection/Beam-1.0-501B-A23B",
-      "protocol": "openai-chat-completions",
-      "specifications": {
-        "version": 1,
-        "checkedAt": "2026-10-19",
-        "sourceScope": "service",
-        "sourceUrls": [
-          "https://docs.together.ai/docs/serverless/models"
-        ],
-        "officialInputModalities": [
-          "text"
-        ],
-        "officialOutputModalities": [
-          "text"
-        ],
-        "contextWindowTokens": 1048576,
-        "notes": [
-          "最大输出与渠道特定思考控制尚未确认；保留 API 默认参数。",
-          "公开标准价每百万 tokens：输入 USD 0.40、缓存输入 0.04、输出 1.20；非账户账单。"
-        ]
-      }
-    },
-    {
       "provider": "fireworks",
       "modelId": "accounts/fireworks/models/deepseek-v4p1-flash-1017",
       "protocol": "openai-chat-completions",
@@ -3554,12 +3374,10 @@
       "protocol": "openai-chat-completions",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-10-26",
+        "checkedAt": "2026-12-21",
         "sourceScope": "service",
         "sourceUrls": [
-          "https://cloud.tencent.com/document/product/1823/130051",
-          "https://cloud.tencent.com/document/product/1823/132246",
-          "https://cloud.tencent.com/document/product/1823/130055"
+          "https://cloud.tencent.com/document/product/1823/130051"
         ],
         "officialInputModalities": [
           "text",
@@ -3569,12 +3387,9 @@
         "officialOutputModalities": [
           "text"
         ],
-        "notes": [
-          "官方输出写作 512k；不套用原厂精确值。渠道默认 adaptive，保留 reasoning_split=true，未传禁用思考。广州 CNY/百万 token 输入1、输出4、缓存0.1。",
-          "仅文本/图片，未扩展视频/工具流程；公开 1M 为渠道表述。"
-        ],
         "contextWindowTokens": 1000000,
-        "contextWindowApproximate": true
+        "contextWindowApproximate": true,
+        "maxOutputTokens": 524288
       }
     },
     {
@@ -4772,20 +4587,23 @@
       "protocol": "openai-chat-completions",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-12-07",
+        "checkedAt": "2026-12-21",
         "sourceUrls": [
-          "https://platform.minimax.io/docs/guides/text-generation",
-          "https://platform.minimax.io/docs/guides/text-generation.md",
-          "https://platform.minimax.io/docs/api-reference/text-anthropic-api.md",
-          "https://platform.minimaxi.com/docs/faq/models"
+          "https://platform.minimax.io/docs/guides/text-models-matrix"
         ],
         "officialOutputModalities": [
           "text"
         ],
         "contextWindowTokens": 1000000,
         "notes": [
-          "始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。"
-        ]
+          "始终思考，默认强度 max。"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "maxOutputTokens": 262144
       }
     },
     {
@@ -5603,14 +5421,15 @@
       "protocol": "ark-openai-chat",
       "specifications": {
         "version": 1,
-        "checkedAt": "2026-12-14",
+        "checkedAt": "2026-12-21",
         "sourceUrls": [
           "https://www.volcengine.com/docs/82379/1330310"
         ],
         "officialInputModalities": [
           "text",
           "image",
-          "video"
+          "video",
+          "audio"
         ],
         "officialOutputModalities": [
           "text"
@@ -5638,6 +5457,783 @@
         ],
         "contextWindowTokens": 1048576,
         "maxOutputTokens": 393216
+      }
+    },
+    {
+      "provider": "gemini",
+      "modelId": "gemini-helium",
+      "protocol": "gemini-generate-content",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://aistudio.google.com/docs/models/gemini-helium"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "file"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "mistral",
+      "modelId": "mistral-5-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://docs.mistral.ai/models/mistral-5-flash"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 262144,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "mistral",
+      "modelId": "mistral-5-nano",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://docs.mistral.ai/models/mistral-5-nano"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 262144,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "minimax",
+      "modelId": "MiniMax-M4-Highspeed",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://platform.minimax.io/docs/guides/text-models-matrix"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 262144,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "minimax",
+      "modelId": "DeepSeek-Flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://platform.minimax.io/docs/guides/text-models-matrix"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 393216,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 393216
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "vanchin/deepseek-v4.1-flash-1214",
+      "protocol": "bailian-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "deepseek-v4-1-flash-261214",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "deepseek-v4-1-flash-economy-261214",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "doubao-seed-2-2-turbo-261215",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 262144,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "maxOutputTokens": 393216
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "minimax-m4-highspeed",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "qianfan",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "maxOutputTokens": 393216
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopdeepseek41flash1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopglm53flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ]
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "together",
+      "modelId": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models.md"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "together",
+      "modelId": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models.md"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "together",
+      "modelId": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://docs.together.ai/docs/serverless/models.md"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/minimax-m4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/minimax-m4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/qwen4-max",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/qwen4-max"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 262144
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/hy4-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/hy4-flash"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 524288
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/inkling-2-small",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/inkling-2-small"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/inkling-2-mini",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/inkling-2-mini"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "google:gemini@helium",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/google-gemini-helium"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video",
+          "audio"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "zai:glm@5.4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/zai-glm-5-4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 131072,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "deepseek:v4.1@flash-1214",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/deepseek-v4-1-flash-1214"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 393216
+      }
+    },
+    {
+      "provider": "minimax",
+      "modelId": "MiniMax-M3",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://platform.minimax.io/docs/guides/text-models-matrix"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 524288
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "meta:muse@image-2",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/meta-muse-image-2"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ],
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "prunaai:p-image@2",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/prunaai-p-image-2"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "meta/muse-image-2",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://fal.ai/models/meta/muse-image-2/api"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "replicate",
+      "modelId": "prunaai/p-image-2",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://replicate.com/prunaai/p-image-2"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "hy-image-v3.5",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "ideogram",
+      "modelId": "gpt-image-2-6-flare",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "ideogram",
+      "modelId": "gpt-image-2-6-sunburst",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "minimax",
+      "modelId": "MiniMax-H3-Image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://platform.minimax.io/docs/guides/image-generation"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "minimax",
+      "modelId": "MiniMax-H3-Image-Highspeed",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-21",
+        "sourceUrls": [
+          "https://platform.minimax.io/docs/guides/image-generation"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
       }
     }
   ]

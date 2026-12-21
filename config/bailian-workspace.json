@@ -249,6 +249,36 @@
         "image"
       ],
       "notes": "使用业务空间的 OpenAI 兼容接口。"
+    },
+    "deepseek-v4.1-flash-1214": {
+      "regions": [
+        "cn-beijing",
+        "ap-southeast-1",
+        "us-east-1",
+        "eu-central-1",
+        "ap-northeast-1"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "图研开放文本和图片输入，未验证账户权限。"
+    },
+    "vanchin/deepseek-v4.1-flash-1214": {
+      "regions": [
+        "cn-beijing"
+      ],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin"
+      ],
+      "productInputModalities": [
+        "text",
+        "image"
+      ],
+      "notes": "图研开放文本和图片输入，未验证账户权限。"
     }
   }
 }

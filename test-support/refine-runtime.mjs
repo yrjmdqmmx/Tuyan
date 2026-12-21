@@ -37,7 +37,7 @@ function workflowTextResponse(body) {
   return 'Create a clear scientific workflow diagram with readable labels and directional arrows. Preserve all reference labels, values, colors and connections.';
 }
 
-export async function createRefineRuntime({ port = 0, startServer = true, providerDelay = 0, tokenDance = false, tokenDanceCatalogMode = process.env.TUYAN_PREVIEW_TOKENDANCE_CATALOG || 'snapshot', retrievalResponse = null, frontendOrigin = 'http://127.0.0.1:5173', database, authStores = {}, secondFrontendOrigin, secondaryAuthStores = {} } = {}) {
+export async function createRefineRuntime({ octoberTransportReplay = false, port = 0, startServer = true, providerDelay = 0, tokenDance = false, tokenDanceCatalogMode = process.env.TUYAN_PREVIEW_TOKENDANCE_CATALOG || 'snapshot', retrievalResponse = null, frontendOrigin = 'http://127.0.0.1:5173', database, authStores = {}, secondFrontendOrigin, secondaryAuthStores = {} } = {}) {
   if (!['snapshot', 'empty', 'timeout'].includes(tokenDanceCatalogMode)) throw new Error('Invalid TUYAN_PREVIEW_TOKENDANCE_CATALOG mode');
   if (!startServer && (tokenDance || secondFrontendOrigin)) throw new Error('HTTP fixture features require startServer');
   const db = database || memoryDb();
@@ -67,6 +67,22 @@ export async function createRefineRuntime({ port = 0, startServer = true, provid
     define: { 'import.meta.url': JSON.stringify('data:text/javascript,isolated-test-runtime') },
     nodePaths: [fileURLToPath(new URL('../apps/paperbanana-api/node_modules', import.meta.url))],
     plugins: [{ name: 'local-infrastructure', setup(builder) {
+      // Opt-in October transport regressions use the exact pre-retirement inputs.
+      // The server and all normal runtime fixtures continue to reject these IDs.
+      if (octoberTransportReplay) {
+        const history = JSON.parse(readFileSync(new URL('./fixtures/october-transports-e13f73f5.json', import.meta.url)))
+        builder.onLoad({filter: /runtime\/handler\.ts$/}, args => ({
+          loader:'ts', contents:readFileSync(args.path,'utf8') + `
+            const history = ${JSON.stringify(history)}
+            for (const [key, model] of Object.entries(history.models)) {
+              delete MODEL_AUDIT_DATA.removed[key]
+              staticModelRegistry[key.split('/')[0]].models.push(model)
+            }
+            Object.assign(MODEL_AUDIT_DATA.notices, history.MODEL_AUDIT_DATA)
+            Object.assign(AUDITED_CHANNEL_CONTRACTS, history.AUDITED_CHANNEL_CONTRACTS)
+          `,
+        }))
+      }
       // Diagnostics stay inside the isolated fixture bundle, never production logging.
       if (process.env.TUYAN_QA_DIAGNOSTICS === '1') builder.onLoad({ filter: /execution-errors\.ts$/ }, args => ({
         loader: 'ts', contents: readFileSync(args.path, 'utf8').replace(

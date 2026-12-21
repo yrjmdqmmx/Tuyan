@@ -1274,7 +1274,7 @@ test('refinement rejects noncanonical image sizes before persistence or provider
         assert.equal(result.code, 400)
         assert.equal(result.businessCode, 'IMAGE_SIZE_UNSUPPORTED')
       } else {
-        assert.deepEqual(result, { code: 400, error: 'Invalid imageSize. Must be 512, 1K, 1.5K, 2K, 3K, 4K, 8K, or auto.' }, String(imageSize))
+        assert.deepEqual(result, { code: 400, error: 'Invalid imageSize. Supported tiers: 512, 0.5K, 0.75K, 1K, 1.5K, 2K, 2.5K, 3K, 4K, 8K, 0.25MP, 0.5MP, 1MP, 2MP, 4MP, 8MP, auto.' }, String(imageSize))
       }
     }
     assert.equal(state.inserts.length, 0)
@@ -1675,6 +1675,7 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
   assert.deepEqual(new Set(arkModels.keys()), new Set([
     'doubao-seed-2-1-lite-260915', 'doubao-seedream-5-5-261028',
     'glm-5-4-261123',
+    'deepseek-v4-1-flash-261214', 'deepseek-v4-1-flash-economy-261214', 'doubao-seed-2-2-turbo-261215',
     'deepseek-v4-1-flash-261017', 'deepseek-v4-1-flash-economy-261017', 'kimi-k3-1-pro-261024',
     'doubao-seedream-5-0-flash-260915',
     'doubao-seed-2-1-pro-260915', 'deepseek-v4-1-flash-260910', 'glm-5-3-flash-260828',
@@ -6443,6 +6444,7 @@ test('channel extensions: runtime dispatches every new selectable image option u
     if(url.startsWith('https://api.replicate.com/'))return Response.json(init?.method==='POST'?{status:'starting',urls:{get:'https://api.replicate.com/v1/predictions/fixture'}}:{status:'succeeded',output:'https://asset.invalid/output.png'})
     if(url.startsWith('https://api.stability.ai/'))return Response.json({finish_reason:'SUCCESS',image:raster})
     if(/^https:\/\/api\.minimax\.(io|cn)\/v1\/image_generation/.test(url))return Response.json({base_resp:{status_code:0},data:{image_base64:[raster]}})
+    if(['https://api.minimax.io/v1/images/generations','https://api.minimax.io/v1/images/edits'].includes(url))return Response.json({data:[{url:'https://asset.invalid/output.png'}]})
     if(url.startsWith('https://api.ideogram.ai/'))return Response.json({data:[{url:'https://asset.invalid/output.png',is_image_safe:true}]})
     if(url.startsWith('https://api.together.ai/v1/images'))return Response.json({data:[{b64_json:raster}]})
     throw new Error(`Unexpected extension endpoint: ${url}`)
@@ -6486,7 +6488,12 @@ test('channel extensions: runtime dispatches every new selectable image option u
             // Independent schema and size-boundary tests cover each wire field. This
             // integration loop checks that every advertised selection reaches an adapted
             // endpoint through the actual backend (including region and source plumbing).
-            if (provider==='minimax') {
+            if (provider==='minimax' && model.id.startsWith('MiniMax-H3-Image')) {
+              assert.equal(api.url, 'https://api.minimax.io/v1/images/' + (editing ? 'edits' : 'generations'))
+              assert.equal(api.body.model,model.id)
+              assert.equal(api.body.area,resolution)
+              assert.equal(api.body.size,undefined)
+            } else if (provider==='minimax') {
               assert.equal(api.url, `https://api.minimax.${region==='cn'?'cn':'io'}/v1/image_generation`)
               if(model.id==='image-01-live') { assert.equal(api.body.width,undefined); assert.ok(api.body.aspect_ratio) }
               else { assert.ok(api.body.width>=512 && api.body.width<=2048); assert.equal(api.body.width%8,0) }

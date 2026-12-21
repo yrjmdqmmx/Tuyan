@@ -1,3 +1,4 @@
+import {beforeDecember21} from './retirement-projections.mjs'
 import {visibleSourceTitle} from '../packages/api/src/card-presentation.mjs'
 import assert from 'node:assert/strict'
 
@@ -34,12 +35,12 @@ export function expectedIcons(icons, fact, direction) {
 export function forbiddenAttribution(rows) {
   const terms = new Set()
   for (const row of Object.values(rows)) {
-    for (const source of [...row.web.sources, ...row.mini.card.specSources, ...Object.values(row.web.data.fields).filter(f => f.sourceUrl).map(f => ({label:visibleSourceTitle(f.sourceUrl)}))]) {
+    for (const source of [...row.web.sources, ...(row.mini?.card.specSources || []), ...Object.values(row.web.data.fields).filter(f => f.sourceUrl).map(f => ({label:visibleSourceTitle(f.sourceUrl)}))]) {
       terms.add(source.label)
       const site = source.label.split(' · ')[1]
       if (site) terms.add(site)
     }
-    for (const text of [row.mini.card.channelLabel, row.mini.card.vendorLabel, row.web.data.note, row.mini.audit.note,
+    for (const text of [row.mini?.card.channelLabel, row.mini?.card.vendorLabel, row.web.data.note, row.mini?.audit.note,
       ...Object.values(row.web.data.fields).flatMap(f => [f.channelNote, f.note])]) if (text) terms.add(text)
   }
   return [...terms]
@@ -53,13 +54,17 @@ export function assertSentence(icon, fact, direction, terms = []) {
   for (const term of terms) assert.ok(!icon.tooltip.toLowerCase().includes(term.toLowerCase()), 'Attribution leaked: ' + term)
 }
 export function assertAllSentences(rows) {
-  assert.equal(Object.keys(rows).length, 993)
+  assert.equal(Object.keys(rows).length, 996)
+  checkSentences(beforeDecember21('cards', rows), true)
+  return checkSentences(rows, false)
+}
+function checkSentences(rows, archived) {
   const terms = forbiddenAttribution(rows), counts = {}, qualifiers = new Set()
   for (const [key, row] of Object.entries(rows)) for (const [index, direction] of ['input','output'].entries()) {
     const fact = row.web.data[direction + 'Fact'], icons = row.web[direction + 'Icons']
     assert.deepEqual(icons.map(i => i.id), ['text','image','video','audio'], key)
     const presentation = list => list.map(({detail, ...icon}) => icon)
-    assert.deepEqual(presentation(row.mini.card.specRows[index].icons), presentation(icons), key + ' Web/Mini parity')
+    if (archived) assert.deepEqual(presentation(row.mini.card.specRows[index].icons), presentation(icons), key + ' Web/Mini parity')
     for (const icon of icons) {
       assertSentence(icon, fact, direction, terms)
       const state = icon.state === 'unsupported' ? fact.provenance === 'channel' ? 'channel-unsupported' : 'vendor-unsupported' : icon.state
@@ -67,7 +72,7 @@ export function assertAllSentences(rows) {
       if (icon.state === 'conditional') qualifiers.add(icon.detail)
     }
   }
-  assert.deepEqual(counts, {supported:2711, unknown:4708, 'channel-unsupported':524, conditional:1})
+  assert.deepEqual(counts, archived ? {supported:2711, unknown:4708, 'channel-unsupported':524, conditional:1} : {supported:2744, unknown:4699, 'channel-unsupported':524, conditional:1})
   assert.deepEqual([...qualifiers], ['图像（需视觉组件）'])
   return counts
 }

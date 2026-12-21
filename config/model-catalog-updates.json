@@ -10,7 +10,7 @@
           "vision"
         ],
         "protocol": "openai-chat-completions",
-        "availabilityNotes": "2026-10-19 核对：DeepSeek 直连当前由 DeepSeek-V4.1-Flash-1017 服务；请求 ID、默认选择、原停用状态和额度保持。真实调用未验证。",
+        "availabilityNotes": "2026-12-14 起，直连 deepseek-flash 由 DeepSeek-V4.1-Flash-1214 提供服务。",
         "capabilities": {
           "referenceImages": true,
           "maxReferenceImages": 3
@@ -3464,38 +3464,6 @@
         }
       },
       {
-        "id": "gemini-4-argon",
-        "label": "Gemini 4 Argon",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "gemini-generate-content",
-        "availabilityNotes": "2026-10-16 官方目录/接口核对；账户权限、真实调用及输出质量未验证。同步文本/识图；1M 是输入、思考与输出共享窗口；未开启后台长输出。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3
-        },
-        "metadata": {
-          "vendor": "google",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon",
-          "inputModalities": [
-            "text",
-            "image",
-            "audio",
-            "video",
-            "document"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "releasedAt": "2026-10-13"
-        }
-      },
-      {
         "id": "gemini-4-carbon",
         "label": "Gemini 4 Carbon",
         "roles": [
@@ -3605,6 +3573,37 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "gemini-helium",
+        "label": "Gemini Helium",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "gemini-generate-content",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "google",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://aistudio.google.com/docs/models/gemini-helium",
+          "inputModalities": [
+            "text",
+            "image",
+            "video",
+            "audio",
+            "file"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "releasedAt": "2026-12-18"
+        }
       }
     ],
     "bailian": [
@@ -7242,6 +7241,68 @@
           "releasedAt": "2026-12-10"
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "deepseek-v4.1-flash-1214",
+        "label": "DeepSeek-V4.1-Flash-1214",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "releasedAt": "2026-12-15"
+        }
+      },
+      {
+        "id": "vanchin/deepseek-v4.1-flash-1214",
+        "label": "DeepSeek-V4.1-Flash-1214 · Vanchin",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "bailian-openai-chat",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash-by-vanchin",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "releasedAt": "2026-12-16"
+        }
       }
     ],
     "openai": [
@@ -8526,6 +8587,102 @@
           "entitlement": "ark-account-access"
         },
         "availabilityNotes": "方舟北京渠道公开目录已收录，账号权限与实际调用待验证。"
+      },
+      {
+        "id": "deepseek-v4-1-flash-261214",
+        "label": "DeepSeek V4.1 Flash (261214)",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "ark-openai-chat",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "需要在火山方舟控制台开通对应模型服务；以当前账号权限为准"
+        }
+      },
+      {
+        "id": "deepseek-v4-1-flash-economy-261214",
+        "label": "DeepSeek V4.1 Flash Economy (261214)",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "ark-openai-chat",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "需要在火山方舟控制台开通对应模型服务；以当前账号权限为准"
+        }
+      },
+      {
+        "id": "doubao-seed-2-2-turbo-261215",
+        "label": "Doubao Seed 2.2 Turbo (261215)",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "ark-openai-chat",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "bytedance",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "需要在火山方舟控制台开通对应模型服务；以当前账号权限为准"
+        }
       }
     ],
     "bfl": [
@@ -9745,6 +9902,72 @@
           ]
         },
         "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。生成宽高均为 32 的倍数、256–8192 px、总面积最多 4096²，比例 1:6–6:1；仅开放合法方图。Precise Edit 沿用源图，不传 size。"
+      },
+      {
+        "id": "gpt-image-2-6-flare",
+        "label": "GPT Image 2.6 Flare",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 16
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-flare",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "gpt-image-2-6-sunburst",
+        "label": "GPT Image 2.6 Sunburst",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 16
+        },
+        "metadata": {
+          "vendor": "openai",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developer.ideogram.ai/v2/api-reference/images/generate/gpt-image-2-6-sunburst",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
       }
     ],
     "minimax": [
@@ -9766,14 +9989,15 @@
           "lifecycle": "stable",
           "verified": false,
           "verificationState": "catalog",
-          "officialSourceUrl": "https://platform.minimax.io/docs/api-reference/text-openai-api",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-models-matrix",
           "regions": [
             "global",
             "cn"
           ],
           "inputModalities": [
             "text",
-            "image"
+            "image",
+            "video"
           ],
           "outputModalities": [
             "text"
@@ -9895,21 +10119,24 @@
         "id": "MiniMax-M4",
         "label": "MiniMax M4",
         "roles": [
-          "main"
+          "main",
+          "vision"
         ],
         "protocol": "openai-chat-completions",
         "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
+          "referenceImages": true,
+          "maxReferenceImages": 3
         },
         "metadata": {
           "vendor": "minimax",
           "verified": false,
           "verificationState": "catalog",
           "lifecycle": "unknown",
-          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-generation.md",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-models-matrix",
           "inputModalities": [
-            "text"
+            "text",
+            "image",
+            "video"
           ],
           "outputModalities": [
             "text"
@@ -9920,6 +10147,141 @@
           ]
         },
         "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。始终思考，不发送 disabled；官方 Anthropic 接口支持 output_config.effort：low/medium/high/xhigh/max，默认 max。"
+      },
+      {
+        "id": "MiniMax-M4-Highspeed",
+        "label": "MiniMax-M4-Highspeed",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-models-matrix",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global",
+            "cn"
+          ]
+        }
+      },
+      {
+        "id": "DeepSeek-Flash",
+        "label": "DeepSeek-Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/text-models-matrix",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global",
+            "cn"
+          ]
+        }
+      },
+      {
+        "id": "MiniMax-H3-Image",
+        "label": "MiniMax-H3-Image",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 16
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/image-generation",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "global"
+          ]
+        }
+      },
+      {
+        "id": "MiniMax-H3-Image-Highspeed",
+        "label": "MiniMax-H3-Image-Highspeed",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 16
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.minimax.io/docs/guides/image-generation",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "global"
+          ]
+        }
       }
     ],
     "mistral": [
@@ -10392,55 +10754,67 @@
           ]
         },
         "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "mistral-5-flash",
+        "label": "Mistral 5 Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "mistral",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.mistral.ai/models/mistral-5-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "lifecycle": "preview",
+          "releasedAt": "2026-12-17"
+        }
+      },
+      {
+        "id": "mistral-5-nano",
+        "label": "Mistral 5 Nano",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "mistral",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.mistral.ai/models/mistral-5-nano",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "lifecycle": "preview",
+          "releasedAt": "2026-12-17"
+        }
       }
     ],
     "together": [
-      {
-        "id": "Qwen/Qwen3.7-Max",
-        "label": "Qwen3.7 Max",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {},
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "Qwen"
-        }
-      },
-      {
-        "id": "Qwen/Qwen3.6-Plus",
-        "label": "Qwen3.6 Plus",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {},
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "Qwen"
-        }
-      },
       {
         "id": "Qwen/Qwen3.5-9B",
         "label": "Qwen3.5 9B",
@@ -10567,29 +10941,6 @@
         }
       },
       {
-        "id": "Qwen/Qwen3.7-Plus",
-        "label": "Qwen3.7 Plus",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {},
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "Qwen"
-        }
-      },
-      {
         "id": "Prism-ML/Ternary-Bonsai-27B",
         "label": "Ternary Bonsai 27B",
         "roles": [
@@ -10633,29 +10984,6 @@
             "text"
           ],
           "vendor": "meta-models"
-        }
-      },
-      {
-        "id": "Qwen/Qwen3.8-Flash",
-        "label": "Qwen3.8 Flash",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录核对日期 2026-09-07；账户权限与真实推理未验证。",
-        "capabilities": {},
-        "metadata": {
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "vendor": "Qwen"
         }
       },
       {
@@ -10755,845 +11083,6 @@
         }
       },
       {
-        "id": "google/flash-image-2.5",
-        "label": "Flash Image 2.5 (Nano Banana)",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "google"
-        }
-      },
-      {
-        "id": "google/gemini-3-pro-image",
-        "label": "Gemini 3 Pro Image (Nano Banana Pro)",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "google"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.1.1-pro",
-        "label": "Flux1.1 \\[pro]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.1-kontext-pro",
-        "label": "Flux.1 Kontext \\[pro]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.1-kontext-max",
-        "label": "Flux.1 Kontext \\[max]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.2-pro",
-        "label": "FLUX.2 \\[pro]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.2-dev",
-        "label": "FLUX.2 \\[dev]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.2-flex",
-        "label": "FLUX.2 \\[flex]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": true,
-          "referenceImages": true,
-          "maxReferenceImages": 1,
-          "imageEditMode": "direct-edit",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "ByteDance-Seed/Seedream-3.0",
-        "label": "Seedream 3.0",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "ByteDance-Seed"
-        }
-      },
-      {
-        "id": "ByteDance-Seed/Seedream-4.0",
-        "label": "Seedream 4.0",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "ByteDance-Seed"
-        }
-      },
-      {
-        "id": "ByteDance/Seedream-5.0-lite",
-        "label": "Seedream 5.0 Lite",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "ByteDance"
-        }
-      },
-      {
-        "id": "Qwen/Qwen-Image",
-        "label": "Qwen Image",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "Qwen"
-        }
-      },
-      {
-        "id": "RunDiffusion/Juggernaut-pro-flux",
-        "label": "Juggernaut Pro Flux",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "RunDiffusion"
-        }
-      },
-      {
-        "id": "Rundiffusion/Juggernaut-Lightning-Flux",
-        "label": "Juggernaut Lightning Flux",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "Rundiffusion"
-        }
-      },
-      {
-        "id": "ideogram/ideogram-3.0",
-        "label": "Ideogram 3.0",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "ideogram"
-        }
-      },
-      {
-        "id": "stabilityai/stable-diffusion-xl-base-1.0",
-        "label": "SD XL",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "stabilityai"
-        }
-      },
-      {
-        "id": "black-forest-labs/FLUX.2-max",
-        "label": "FLUX.2 \\[max]",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "black-forest-labs"
-        }
-      },
-      {
-        "id": "google/flash-image-3.1",
-        "label": "Gemini 3.1 Flash Image (Nano Banana 2)",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "google"
-        }
-      },
-      {
-        "id": "openai/gpt-image-1.5",
-        "label": "GPT Image 1.5",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "openai"
-        }
-      },
-      {
-        "id": "Qwen/Qwen-Image-2.0",
-        "label": "Qwen Image 2.0",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "Qwen"
-        }
-      },
-      {
-        "id": "Qwen/Qwen-Image-2.0-Pro",
-        "label": "Qwen Image 2.0 Pro",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "Qwen"
-        }
-      },
-      {
-        "id": "Wan-AI/Wan2.6-image",
-        "label": "Wan 2.6 Image",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "Wan-AI"
-        }
-      },
-      {
-        "id": "ideogram/ideogram-4.0",
-        "label": "Ideogram 4.0",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "ideogram"
-        }
-      },
-      {
-        "id": "openai/gpt-image-2",
-        "label": "GPT Image 2",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "openai"
-        }
-      },
-      {
-        "id": "google/flash-image-3.1-lite",
-        "label": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "google"
-        }
-      },
-      {
-        "id": "prunaai/p-image-ideogram",
-        "label": "P-Image-Ideogram",
-        "roles": [
-          "image"
-        ],
-        "protocol": "provider-images",
-        "availabilityNotes": "按 Together 当前 Images API 调用；未公布该型号精确尺寸契约时，只开放平台默认尺寸，不套用厂商直连上限。",
-        "capabilities": {
-          "imageGeneration": true,
-          "imageEditing": false,
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
-        },
-        "metadata": {
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "image"
-          ],
-          "vendor": "prunaai"
-        }
-      },
-      {
         "id": "deepseek-ai/DeepSeek-V4.1-Flash",
         "label": "deepseek-ai/DeepSeek-V4.1-Flash",
         "roles": [
@@ -11664,32 +11153,6 @@
           "inputModalities": [
             "text",
             "image"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
-        "id": "reflection/Beam-1.0-501B-A23B",
-        "label": "Reflection Beam 1.0 501B A23B",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "2026-10-19 官方目录与现有 Chat Completions 请求协议核对；账户、真实调用及模型质量未验证。仅文本角色；不从其他渠道继承视觉或思考控件。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "reflection",
-          "lifecycle": "stable",
-          "verified": false,
-          "verificationState": "catalog",
-          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models",
-          "inputModalities": [
-            "text"
           ],
           "outputModalities": [
             "text"
@@ -11825,6 +11288,81 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "label": "DeepSeek V4.1 Flash 1214",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models.md",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+        "label": "DeepSeek V4.1 Flash 1214 Fast",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models.md",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+        "label": "DeepSeek V4.1 Flash 1214 Spot",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.together.ai/docs/serverless/models.md",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "fireworks": [
@@ -12367,6 +11905,168 @@
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://fireworks.ai/models/fireworks/minimax-m3p1-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+        "label": "DeepSeek V4.1 Flash 1214",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/deepseek-v4p1-flash-1214",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/minimax-m4",
+        "label": "MiniMax M4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/minimax-m4",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/qwen4-max",
+        "label": "Qwen4 Max",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "alibaba",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/qwen4-max",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/hy4-flash",
+        "label": "Hy4 flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "tencent",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/hy4-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/inkling-2-small",
+        "label": "Inkling 2 Small",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "thinkingmachines",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/inkling-2-small",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/inkling-2-mini",
+        "label": "Inkling 2 Mini",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "thinkingmachines",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/inkling-2-mini",
           "inputModalities": [
             "text",
             "image"
@@ -14068,6 +13768,39 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "meta/muse-image-2",
+        "label": "Muse Image 2",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "meta",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://fal.ai/models/meta/muse-image-2/api",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
       }
     ],
     "replicate": [
@@ -17358,70 +17091,6 @@
         }
       },
       {
-        "id": "google/gemini-3.5-flash",
-        "label": "gemini-3.5-flash",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "replicate-predictions",
-        "availabilityNotes": "固定已审核Replicate版本；仅文本输出，不开放音视频。真实账户未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "google",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "unknown",
-          "officialSourceUrl": "https://replicate.com/google/gemini-3.5-flash/api/schema",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
-        "id": "google/gemini-3-flash",
-        "label": "gemini-3-flash",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "replicate-predictions",
-        "availabilityNotes": "固定已审核Replicate版本；仅文本输出，不开放音视频。真实账户未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "google",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "unknown",
-          "officialSourceUrl": "https://replicate.com/google/gemini-3-flash/api/schema",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ]
-        }
-      },
-      {
         "id": "google/gemini-2.5-flash",
         "label": "gemini-2.5-flash",
         "roles": [
@@ -17630,6 +17299,39 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "prunaai/p-image-2",
+        "label": "P-Image-2",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "pruna",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://replicate.com/prunaai/p-image-2",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
       }
     ],
     "runware": [
@@ -22723,6 +22425,171 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "google:gemini@helium",
+        "label": "Gemini Helium",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "google",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/google-gemini-helium",
+          "inputModalities": [
+            "text",
+            "image",
+            "video",
+            "audio"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "zai:glm@5.4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/zai-glm-5-4",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "deepseek:v4.1@flash-1214",
+        "label": "DeepSeek-V4.1-Flash-1214",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/deepseek-v4-1-flash-1214",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "meta:muse@image-2",
+        "label": "Muse Image 2",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 10,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "meta",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/meta-muse-image-2",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "prunaai:p-image@2",
+        "label": "P-Image-2",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 10,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "pruna",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/prunaai-p-image-2",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
       }
     ],
     "tokenhub": [
@@ -24081,7 +23948,8 @@
           "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
           "inputModalities": [
             "text",
-            "image"
+            "image",
+            "video"
           ],
           "outputModalities": [
             "text"
@@ -24228,6 +24096,101 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "deepseek-v4.1-flash-1214",
+        "label": "DeepSeek-V4.1-Flash-1214",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "minimax-m4-highspeed",
+        "label": "MiniMax-M4-Highspeed",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "hy-image-v3.5",
+        "label": "Hy-Image-3.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ]
+        },
+        "metadata": {
+          "vendor": "tencent",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "cn-endpoint"
+          ]
+        }
       }
     ],
     "xiaomi": [
@@ -25408,6 +25371,33 @@
           ]
         },
         "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "deepseek-v4.1-flash-1214",
+        "label": "DeepSeek-V4.1-flash-1214",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "iflytek": [
@@ -26687,6 +26677,66 @@
           ]
         },
         "availabilityNotes": "2026-12-14 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "xopdeepseek41flash1214",
+        "label": "DeepSeek-V4.1-Flash-1214",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-huabei-1"
+          ]
+        }
+      },
+      {
+        "id": "xopglm53flash",
+        "label": "GLM-5.3-Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-21 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-huabei-1"
+          ]
+        }
       }
     ],
     "longcat": [
@@ -27337,13 +27387,6 @@
         "expirationDate": null,
         "replacementModelId": "gemini-nano-banana-2.1",
         "lifecycleSourceUrl": "https://ai.google.dev/gemini-api/docs/changelog"
-      },
-      "gemini-4-argon": {
-        "expirationDate": "2026-12-15",
-        "lifecycleSourceUrl": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
-        "lifecycle": "legacy",
-        "replacementModelId": "gemini-4-carbon",
-        "availabilityNotes": "12 月 15 日后端点自动路由到 Carbon，AI Studio 不再提供原型号。"
       }
     },
     "deepseek": {
@@ -27367,14 +27410,7 @@
       }
     },
     "siliconflow": {},
-    "together": {
-      "reflection/Beam-1.0-501B-A23B": {
-        "replacementModelId": "thinkingmachines/Inkling-2-Small",
-        "expirationDate": "2026-12-18",
-        "lifecycleSourceUrl": "https://docs.together.ai/docs/deprecations.md",
-        "lifecycle": "legacy"
-      }
-    },
+    "together": {},
     "tokenhub": {
       "glm-5.1": {
         "expirationDate": "2026-10-08",
@@ -27710,7 +27746,7 @@
       "reviewedAt": "2026-09-07",
       "defaults": {
         "main": "moonshotai/Kimi-K3",
-        "image": "black-forest-labs/FLUX.2-pro",
+        "image": "",
         "vision": "moonshotai/Kimi-K3"
       },
       "keyPlaceholder": "API Key",

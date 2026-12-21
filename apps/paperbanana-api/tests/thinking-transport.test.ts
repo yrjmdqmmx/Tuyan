@@ -118,7 +118,7 @@ test('actual image builders preserve quality/size while injecting documented nat
     }
     assert.deepEqual(excluded,['fal/imagineart/imagineart-2.0-preview/text-to-image'])
     assertRemoved('runware', 'imagineart:2.0@0')
-    assert.equal(identities,34,'all 30 prior identities and the four Nano Banana 3 routes')
+    assert.equal(identities,35,'all 30 prior identities, the four Nano Banana 3 routes and Runware Muse Image 2')
     t.diagnostic(`${identities} image generation and ${edits} eligible editing identities`)
   }finally{await r.close()}
 })

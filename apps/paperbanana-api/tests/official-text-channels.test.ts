@@ -51,7 +51,7 @@ test('official text selection contains every ordinary MaaS HTTP SKU and only cur
     const actual = Object.keys(AUDITED_CHANNEL_CONTRACTS).filter(key => key.startsWith(provider + '/') && !['longcat/LongCat-2.5', 'longcat/LongCat-2.5-Preview', 'iflytek/spark-x2.6', 'iflytek/spark-x2.6-4b'].includes(key)).sort()
     const expected = selected.filter((m:any) => m.provider === provider).map((m:any) => provider + '/' + m.id).sort()
     if (provider === 'iflytek') {
-      for (const id of ['xopdeepseek41flash1017','xopglm54','xopminimaxm4','xopkimik31pro']) {
+      for (const id of ['xopdeepseek41flash1017','xopglm54','xopminimaxm4','xopkimik31pro','xopdeepseek41flash1214','xopglm53flash']) {
         const contract = auditedChannelContract(provider,id)
         assert.equal(contract?.textProtocol,'openai-chat')
         assert.deepEqual(contract?.roles,['main','vision'])
