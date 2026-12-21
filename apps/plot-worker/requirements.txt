@@ -2,7 +2,7 @@ fastapi>=0.110,<1.0
 uvicorn[standard]>=0.27,<1.0
 matplotlib>=3.8,<4.0
 numpy>=1.26,<3.0
-pandas>=2.1,<3.0
+pandas>=3.1.2,<4.0
 seaborn>=0.13,<0.14
 # SciPy is BSD-3-Clause. Its official Linux wheel bundles libgfortran under
 # GPL-3.0-or-later WITH GCC-exception-3.1, the accepted runtime exception.
