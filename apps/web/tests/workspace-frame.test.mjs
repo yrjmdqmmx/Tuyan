@@ -14,10 +14,10 @@ test('Tuyan shows the company alongside the ICP filing and adjacent public secur
   const footer = within(screen.getByRole('contentinfo'));
   assert.ok(footer.getByText(attribution));
   const icp = footer.getByRole('link', { name: '浙ICP备2026071869号-3' });
-  const psb = footer.getByRole('link', { name: '浙公网安备33021202004615号' });
+  const psb = footer.getByRole('link', { name: '浙公网安备33020302002351号' });
   assert.equal(icp.nextElementSibling, psb);
   assert.equal(icp.href, 'https://beian.miit.gov.cn/');
-  assert.equal(psb.href, 'https://beian.mps.gov.cn/#/query/webSearch?code=33021202004615');
+  assert.equal(psb.href, 'https://beian.mps.gov.cn/#/query/webSearch?code=33020302002351');
   for (const link of [icp, psb]) {
     assert.equal(link.target, '_blank');
     assert.equal(link.rel, 'noopener noreferrer');
