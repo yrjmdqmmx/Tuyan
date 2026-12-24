@@ -36,7 +36,7 @@ const localize = references => localizeReferences(references).map((item) => {
   })
 
 export default function ReferenceLibraryPanel({ references, selectedIds, pageInfo, isLoading, error, onToggle, onClear, onRequest, backdropClassName,
-  tab = 'papers', readOnly, onTab, templates, favorites = [], onFavorite, onClose, returnFocusRef, restored, lookupError, onRetry }) {
+  tab = 'papers', readOnly, onTab, templates, infographics, favorites = [], onFavorite, onClose, returnFocusRef, restored, lookupError, onRetry }) {
   const [showGallery, setShowGallery] = useState(Boolean(templates))
   const close = onClose || (() => setShowGallery(false))
   const papers = tab === 'papers'
@@ -107,7 +107,7 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
         <header className="reference-gallery-dialog-head">
           <h2 id={galleryTitleId} title="图研 Tuyan · 论文插图参考">参考图库</h2>
           {templates && <div role="tablist" aria-label="图库分类" className="reference-tabs">
-            {Object.entries({templates:'结构模板',papers:'论文参考',favorites:'我的收藏'}).map(([key,label],index,entries) =>
+            {Object.entries({templates:'结构模板',...(infographics?{infographics:'信息图模板'}:{}),papers:'论文参考',favorites:'我的收藏'}).map(([key,label],index,entries) =>
               <button type="button" key={key} role="tab" aria-selected={tab===key} tabIndex={tab===key?0:-1}
                 onClick={() => onTab(key)} onKeyDown={event => {
                   if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return
@@ -119,7 +119,7 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
           </div>}
           <button type="button" className="reference-gallery-close" aria-label="关闭参考图库" onClick={close}><X size={20} /></button>
         </header>
-        {tab === 'templates' ? templates : <>
+        {tab === 'templates' ? templates : tab === 'infographics' ? infographics : <>
         {papers && <>
         <div className="reference-gallery-toolbar">
           <ControlField className="reference-gallery-search" label={<><Search size={17} /><span className="sr-only">搜索参考案例</span></>}><input data-autofocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索中英文标题、说明或关键词" /></ControlField>

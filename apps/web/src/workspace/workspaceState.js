@@ -59,7 +59,7 @@ const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontF
 const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
 export function groupLabel(task, group) {
   const first=group.candidates[0]?.versions[0];
-  if(first?.derivedFromVersionId||['生态画布','论文拼版','表格绘图'].includes(first?.origin))return first.origin+' · '+group.number;
+  if(first?.derivedFromVersionId||['生态画布','论文拼版','表格绘图','信息图'].includes(first?.origin))return first.origin+' · '+group.number;
   const initialRun = task.runs.find(run => run.id === group.runId);
   return initialRun?.kind === 'edit' && !initialRun.parentId ? '手工绘图' : `第 ${group.number} 次生成`;
 }

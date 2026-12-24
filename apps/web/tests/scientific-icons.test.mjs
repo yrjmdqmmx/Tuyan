@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {parseSvg,changeSvg} from '../src/lib/svgDocument.js';
 import {ICON_ATTR,SCIENTIFIC_ICONS,SCIENTIFIC_ICON_CATEGORIES,searchScientificIcons,scientificIconMarkup,insertScientificIcon} from '../src/lib/scientificIcons.js';
 
-test('the library has at least 48 icons across five searchable categories',()=>{
-  assert.ok(SCIENTIFIC_ICONS.length>=48,`only ${SCIENTIFIC_ICONS.length} icons`);
-  assert.deepEqual(SCIENTIFIC_ICON_CATEGORIES.map(c=>c.id),['life','chemistry','ai','medical','annotation']);
+test('the library has at least 120 icons across six searchable categories',()=>{
+  assert.ok(SCIENTIFIC_ICONS.length>=120,`only ${SCIENTIFIC_ICONS.length} icons`);
+  assert.deepEqual(SCIENTIFIC_ICON_CATEGORIES.map(c=>c.id),['life','chemistry','ai','data','flow','academic']);
   for(const category of SCIENTIFIC_ICON_CATEGORIES)assert.ok(SCIENTIFIC_ICONS.filter(i=>i.category===category.id).length>=8,category.id);
   assert.equal(new Set(SCIENTIFIC_ICONS.map(i=>i.id)).size,SCIENTIFIC_ICONS.length,'ids are unique');
   assert.ok(SCIENTIFIC_ICONS.every(i=>i.name&&i.keywords&&SCIENTIFIC_ICON_CATEGORIES.some(c=>c.id===i.category)));
