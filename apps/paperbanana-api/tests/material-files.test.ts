@@ -125,3 +125,25 @@ test('P2 worksheet isolation preserves absolute sparse cell coordinates and refu
   await assert.rejects(read('<c r="A2"><v>1</v></c><c r="A2"><v>2</v></c>'),/重复/)
   await assert.rejects(read('<c r="A10002"><v>1</v></c>'),/过大/)
 })
+
+test('sweep rotates active jobs, retries failed object deletion and reaches later expired materials',async()=>{
+ const db=memoryDb(),files=db.collection('paperbanana_material_files'),jobs=db.collection('paperbanana_jobs')
+ const old=new Date(1),deleted:string[]=[]
+ for(let i=0;i<26;i++){
+  const jobId='active-'+i
+  await jobs.insertOne({_id:jobId,status:'running'})
+  await files.insertOne({_id:jobId,status:'uploaded',jobId,objectKey:jobId,expiresAt:old,expiryCheckedAt:old})
+ }
+ for(const id of ['z-failed','z-ok'])await files.insertOne({_id:id,status:'uploaded',objectKey:id,expiresAt:old,expiryCheckedAt:old})
+ const service=createMaterialFiles({db,ownerPrefix:o=>o.userId,assertOwner:async()=>{},bucket:()=>({deleteFile:async(key:string)=>{
+  if(key==='z-failed')throw Error('simulated storage failure')
+  deleted.push(key)
+ }})})
+ await service.sweep()
+ await service.sweep()
+ assert.deepEqual(deleted,['z-ok'])
+ assert.ok(await files.findOne({_id:'z-failed'}))
+ assert.equal(await files.countDocuments({status:'uploaded'}),26)
+ assert.ok(files.indexes.some((i:any)=>i.key.jobId===1))
+ assert.ok(files.indexes.some((i:any)=>i.key.status===1&&i.key.cleanupCheckedAt===1))
+})

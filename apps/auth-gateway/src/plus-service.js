@@ -1,3 +1,4 @@
+import {TERMS_VERSION} from './payments/common.js';
 import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
@@ -13,14 +14,16 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     const planId=requestedPlan===undefined?(current.planId && current.planId!=='free'?current.planId:'plus'):requestedPlan;
     if(typeof planId!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,planId)||!SUBSCRIPTION_PLANS[planId].managedExecution)throw fail('PLUS_INVALID_TIER',400);
     const differentCyclePlan=current.cycleId && current.planId!==planId;
-    let access;try{access=await payment.access(user,{planId});}catch(error){if(!differentCyclePlan&&error.code==='PLUS_PAYMENT_PERIOD_REVIEW'&&error.observedPeriod)await store.flagPeriodReview(user,error.observedPeriod);throw error;}
+    if(config.enabledProviders?.length)return {membership:current,checkedAt:now(),purchasePaused:!config.newPurchasesEnabled};
+    const eventAt=now();
+    let access;try{access={eventAt,...await payment.access(user,{planId}),...(config.adminPilotPlan?{grantSource:'admin_pilot',paidFen:0}:{})};}catch(error){if(!differentCyclePlan&&error.code==='PLUS_PAYMENT_PERIOD_REVIEW'&&error.observedPeriod)await store.flagPeriodReview(user,error.observedPeriod);throw error;}
     // A negative SKU-specific response cannot revoke a different cycle.
     const membership=differentCyclePlan&&access.access==='purchase_required'?current:await store.reconcile(user,access);
     // Never offer another payment while the previous local cycle is unresolved.
     // Refunded overlapping cycles need provider semantics before accepting money.
     const purchaseBlocked=access.access==='purchase_required'&&Boolean(membership.cycleId)&&!(membership.status==='expired'||membership.status==='refunded'&&membership.expiresAt*1000<=now());
-    const showPurchase=SUBSCRIPTION_PLANS[planId].sellable&&SUBSCRIPTION_PLANS[access.planId??planId]?.sellable&&exposePurchase&&access.purchaseUrl&&config.newPurchasesEnabled===true&&!purchaseBlocked;
-    if(showPurchase)await store.noteCheckout?.(user);
+    const showPurchase=planId==='plus'&&SUBSCRIPTION_PLANS[planId].sellable&&SUBSCRIPTION_PLANS[access.planId??planId]?.sellable&&exposePurchase&&access.purchaseUrl&&config.newPurchasesEnabled===true&&!purchaseBlocked;
+    if(showPurchase)await store.noteCheckout?.(user,planId);
     return {membership,...(showPurchase?{purchaseUrl:access.purchaseUrl}:{}),purchaseBlocked,purchasePaused:access.access==='purchase_required'&&config.newPurchasesEnabled!==true,checkedAt:now()};
   }
   function modelStatus(entry){
@@ -78,6 +81,10 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     // An audited terminal ledger is final; later result reads must not replace
     // its evidence or charge it again (especially after manual reconciliation).
     if(['settled','released'].includes(operation.status))return {operation,job};
+    if(job.recovery?.canResume===true){
+      if(!operation.canResume)await store.setPaused(user,key);
+      return {operation:await store.operation(user,key),job};
+    }
     if(job.status==='completed'&&['confirmed_usage','simulation_usage'].includes(job.billing)&&Number.isSafeInteger(job.actualCredits)){
       if(job.billing==='simulation_usage'&&config.executionMode!=='simulation')throw fail('PLUS_INVALID_SETTLEMENT',503);
       await store.settle(user,key,{kind:'success',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});
@@ -86,7 +93,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       await store.settle(user,key,{kind:'partial_failure',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});operation=await store.operation(user,key);
     }else if(['failed','completed'].includes(job.status)&&job.billing==='confirmed_unbilled'){
       await store.settle(user,key,{kind:'unbilled',evidenceId:operation.jobId});operation=await store.operation(user,key);
-    }else if(['failed','completed'].includes(job.status)){await store.markUnknown(user,key);operation=await store.operation(user,key);}
+    }else if(['failed','completed'].includes(job.status)&&operation.status!=='unknown'){await store.markUnknown(user,key);operation=await store.operation(user,key);}
     return {operation,job};
   }
   async function poll(user,key){
@@ -170,10 +177,24 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     return singleStepResult(user,request,settled);
   }
   return {
-    catalog(){return {plans:SUBSCRIPTION_PLANS,tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:Object.fromEntries(SUBSCRIPTION_TIER_ORDER.filter(tier=>SUBSCRIPTION_PLANS[tier].managedExecution).map(tier=>[tier,SUBSCRIPTION_PLANS[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
+    catalog({authenticated=false,admin=false}={}){
+      const permitted=authenticated&&(!config.adminOnly||admin);
+      const enabledProviders=config.enabledProviders||[];
+      const capabilities={canView:true,canManage:permitted,canInspectAdmin:admin,canPurchase:permitted&&config.newPurchasesEnabled===true&&enabledProviders.length>0,
+        canExecute:permitted&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true};
+      return {termsVersion:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans:SUBSCRIPTION_PLANS,tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:Object.fromEntries(SUBSCRIPTION_TIER_ORDER.filter(tier=>SUBSCRIPTION_PLANS[tier].managedExecution).map(tier=>[tier,SUBSCRIPTION_PLANS[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
     async status(user){const page=await store.history(user);return {membership:await store.summary(user),ledger:page.entries,ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};},
+    async recover(user,key,finalize=false){
+      if(!finalize&&!config.newTasksEnabled)throw fail('PLUS_NEW_TASKS_PAUSED',503);
+      const op=await store.execution(user,key);
+      if(!op.jobId||!['unknown','running'].includes(op.status)||!executor?.recover)throw fail('PLUS_RECOVERY_UNAVAILABLE');
+      await executor.recover({userId:String(user),operationKey:key,jobId:op.jobId,finalize});
+      await store.acceptJob(user,key,op.jobId);
+      return poll(user,key);
+    },
+    async endPilot(user){if(!config.adminPilotPlan)throw fail('PLUS_PILOT_REQUIRED',403);return store.endPilot(user);},
     history:(user,cursor)=>store.history(user,{cursor}),
     quote,
     async requestRefund(user){return {...await store.requestRefund(user),moneyRefunded:false,processing:'manual'};},

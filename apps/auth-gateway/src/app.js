@@ -5,7 +5,7 @@ import {createPlusCoreExecutor} from './plus-executor.js';
 import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
 import { createPlusRouter } from './plus-router.js';
 import { createPlusService, createPlusSimulationExecutor } from './plus-service.js';
-import { createPlusWatcha } from './plus-watcha.js';
+import {createWatchaProvider} from './payments/watcha-provider.js';
 import { createAdminPilotPayment } from './plus-admin-pilot.js';
 import { createImageLibraryRouter, createImageLibraryBridge } from './image-library.js';
 import { bailianRouteFields } from './bailian-workspace.js';
@@ -133,13 +133,13 @@ export function createApp({
   const plusConfig = config.plus;
   let plusService;
   if (plusConfig?.enabled && auth.plusStore) {
-    const payment = plusConfig.adminPilotPlan ? createAdminPilotPayment({config:plusConfig}) : createPlusWatcha({config:plusConfig});
+    const payment = plusConfig.adminPilotPlan ? createAdminPilotPayment({config:plusConfig}) : createWatchaProvider({config:plusConfig});
     const executor = plusConfig.executionMode === 'managed'
       ? createPlusCoreExecutor({backend, workspaceStore:auth.workspaceStore, config:plusConfig})
       : plusConfig.executionMode === 'simulation' ? createPlusSimulationExecutor() : undefined;
     plusService = createPlusService({config:plusConfig, store:auth.plusStore, payment, executor, secret:config.authSecret});
   }
-  if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,logger});
+  if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,orders:auth.plusOrders,logger});
   app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
   app.get('/api/jobs/:jobId/stream', asyncRoute(async (request,response) => {
@@ -203,7 +203,7 @@ export function createApp({
       return next();
     }
     if (request.body?.action==='mcpExecuteTool') return _response.sendStatus(403);
-    if(request.body?.action==='getPlusOperation')return _response.status(403).json({error:'此查询仅供套餐后端使用'});
+    if(['getPlusOperation','resumePlusJob','finalizePlusJob'].includes(request.body?.action))return _response.status(403).json({error:'此查询仅供套餐后端使用'});
     // Managed billing authority is server-only; legacy/BYOK input cannot forge it.
     if (request.body) {
       delete request.body.plusBilling;

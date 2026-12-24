@@ -20,3 +20,26 @@ test('stale unclaimed holds use atomic cancellation; possibly sent requests rema
  const calls=[];const worker=createPlusReconciler({now:()=>600000,store:{reconciliationBatch:async()=>({operations:[{userId:'u',key:'unsent',status:'reserved',createdAt:1},{userId:'u',key:'uncertain',status:'submitting',createdAt:1}],checkouts:[]}),recordReconciliationAttempt:async()=>{}},service:{cancelUnsent:async(_u,key)=>calls.push(['cancel',key]),poll:async(_u,key)=>calls.push(['query',key])}});
  await worker.tick();await worker.stop();assert.deepEqual(calls,[['cancel','unsent'],['query','uncertain']]);
 });
+
+test('stale unresolved tasks escalate, direct orders and hosted intents retain their original identity',async()=>{
+ const attempts=[],checks=[],warnings=[];
+ const worker=createPlusReconciler({
+  now:()=>2000000,
+  store:{reconciliationBatch:async()=>({
+    operations:[{userId:'u',key:'op',createdAt:1,reconciliationFailures:3}],
+    orders:[{userId:'buyer',orderId:'original-order',createdAt:1}],
+    checkouts:[{userId:'hosted',checkoutPlanId:'max'}]
+   }),recordReconciliationAttempt:async(user,row)=>attempts.push({user,...row})},
+  orders:{sync:async(...args)=>{checks.push(args);return {status:'fulfilled'}},create:()=>assert.fail('must not open another checkout')},
+  service:{poll:async()=>({operation:{status:'unknown'}}),check:async(...args)=>checks.push(args)},
+  logger:{warn:message=>warnings.push(message)}
+ });
+ await worker.tick();
+ await worker.stop();
+ assert.equal(warnings.length,1);
+ assert.equal(attempts[0].escalated,true);
+ assert.equal(attempts[0].delayMs,2400000);
+ assert.equal(attempts[1].key,'original-order');
+ assert.equal(attempts[1].kind,'order');
+ assert.deepEqual(checks,[['buyer','original-order'],['hosted',{exposePurchase:false,planId:'max'}]]);
+});

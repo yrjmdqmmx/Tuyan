@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-24 · 会员直付、积分预留与对账
+
+- [x] Shared / Core。保留 v5 四档价格、积分及并发。准入拒绝回传 `operationKey` 与 `requestState: not_sent`，已受理或结果不明时保留预留。托管任务通过网关恢复或结束。全局并发可配置至 64，默认单账号 5、已认证 IP 40。
+- [x] Gateway。开放访客读 `/api/plus/catalog`，返回 `capabilities` 和 `termsVersion`。新增订单、回调、管理员核对与退款审批。周期记录来源、实付分和发放积分。默认 `PLUS_ADMIN_ONLY=true`、`PLUS_NEW_PURCHASES_ENABLED=false`。直付开关 `PLUS_ALIPAY_ENABLED`、`PLUS_WECHATPAY_ENABLED` 及配套校验见[操作说明](docs/billing/direct-pay.md)。
+- [x] Web。按服务端权限展示套餐与任务入口，用户确认 `acceptedTermsVersion` 后创建订单。订单、预留和流水分开，零实付周期无现金退款入口。
+
 ## 2026-12-24 · 图库筛选与任务状态读取
 
 - [x] Shared / Core。论文参考按主图和子图索引中文检索词，领域与图型计数互相联动，保留零覆盖图型和原有分页字段。TokenDance 巡检仅隔离未收录且缺少协议声明的新条目。

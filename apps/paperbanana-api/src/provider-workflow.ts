@@ -43,6 +43,23 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
   const context = new AsyncLocalStorage<Context>()
   const plusBudget = createPlusBudget(db)
   const instanceId = randomUUID()
+  const queued = new Map<string, ReturnType<typeof setInterval>>()
+  function stopQueueLease(id:string) {
+    clearInterval(queued.get(id))
+    queued.delete(id)
+  }
+  function renewQueueLease(id:string) {
+    stopQueueLease(id)
+    const timer=setInterval(async()=>{
+      try {
+        const renewed=await executions.updateOne({_id:id,state:'queued',instanceId,expiresAt:{$gt:new Date(now())}},
+          {$set:{leaseUntil:new Date(now()+45_000)}})
+        if(!renewed.matchedCount && queued.get(id)===timer)stopQueueLease(id)
+      } catch { operationalMetrics.increment('workflow.queue_lease_failed') }
+    },10_000)
+    timer.unref()
+    queued.set(id,timer)
+  }
   const executions = db.collection<any>('paperbanana_provider_executions')
   const steps = db.collection<any>('paperbanana_provider_steps')
   const chunks = db.collection<any>('paperbanana_provider_step_chunks')
@@ -163,10 +180,11 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     if (!service.cipher) throw new TokenDanceError(503, '任务恢复加密服务尚未配置，未发起模型请求。', undefined, 0, false, 'not_sent')
     await service.accepting(task.body.userId)
     const secrets = { ...task.routeSecrets }; delete secrets.tokendance
-    await executions.insertOne({ _id: task.jobId, userId: task.body.userId, state: 'queued', instanceId, version,
+    await executions.insertOne({ _id: task.jobId, userId: task.body.userId, state: 'queued', instanceId, version, leaseUntil:new Date(now()+45_000),
       admissionVersion: task.admissionVersion, channel: taskChannel(task), needsTokenDance: Boolean(task.routeSecrets.tokendance),
       secret: service.cipher.seal({ task: { ...task, routeSecrets: undefined }, secrets }, task.jobId), expiresAt: expires() },
     { writeConcern: { w: 'majority', j: true, wtimeoutMS: 10_000 } })
+    renewQueueLease(task.jobId)
     await acceptingData(task.body.userId)
   }
   // New authenticated jobs must be recoverable BEFORE admission acknowledges
@@ -181,6 +199,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     if(task.body.plusBilling)await jobs.updateOne({_id:task.jobId},{$set:{plusBilling:{version:1,operationKey:task.body.plusBilling.operationKey}}})
   }
   async function cancelPrepared(task: Task) {
+    stopQueueLease(task.jobId)
     await executions.deleteOne({ _id: task.jobId, userId: task.body.userId, instanceId, admissionVersion: 1, state: 'queued' })
   }
   async function blockSourceProtocol(task: Task, claim?: Record<string, any>) {
@@ -208,12 +227,21 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       old = await executions.findOne({ _id: task.jobId })
     }
     await acceptingData(userId)
+    stopQueueLease(task.jobId)
     const claimed = await executions.findOneAndUpdate({ _id: task.jobId, userId, version, instanceId, state: 'queued', expiresAt: { $gt: new Date(now()) } },
       { $set: { state: 'running', owner, startedAt: new Date(now()), leaseUntil: new Date(now() + 45_000) } }, { returnDocument: 'after' })
     // A stale in-memory entry must neither execute nor overwrite the current
     // owner's job state after reconciliation/resume has claimed this snapshot.
     if (!claimed) throw Object.assign(new TokenDanceError(409, '原任务正在运行或不能恢复。'), { executionClaimLost: true })
-    const heartbeat = setInterval(() => { void executions.updateOne({ _id: task.jobId, owner, state: 'running' }, { $set: { leaseUntil: new Date(now() + 45_000) } }).catch(() => {}) }, 10_000)
+    const heartbeat = setInterval(async () => {
+      try {
+        const changed=await executions.updateOne({ _id: task.jobId, owner, state: 'running' }, { $set: { leaseUntil: new Date(now() + 45_000) } })
+        if(!changed.matchedCount)throw Error('lease lost')
+      } catch {
+        operationalMetrics.increment('workflow.running_lease_failed')
+        stopCalls({task,scope:'root',counts:new Map(),fatal},Object.assign(Error('任务租约续期失败，已停止新调用。'),{executionClaimLost:true}))
+      }
+    }, 10_000)
     heartbeat.unref()
     const fatal: FatalState = { onFatal }
     try {
@@ -252,7 +280,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
   async function reconcile(jobId: string, userId?: string): Promise<'missing' | 'unchanged' | 'interrupted'> {
     const row = await executions.findOne({ _id: jobId, ...(userId ? {userId} : {}) })
     if (!row) return 'missing'
-    if (!['running','queued','blocked'].includes(row.state) || row.state === 'running' && row.leaseUntil?.getTime() > now()) return 'unchanged'
+    if (!['running','queued','blocked'].includes(row.state) || ['running','queued'].includes(row.state) && row.leaseUntil?.getTime() > now()) return 'unchanged'
     const claim = { _id: jobId, state: row.state, instanceId: row.instanceId, leaseUntil: row.leaseUntil }
     if (row.version !== version) {
       // Request descriptors changed when URLs became budgeted inline images.
@@ -282,7 +310,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       }
     }
     if (row.state === 'blocked') return 'unchanged'
-    if (row.state === 'queued' && row.instanceId === instanceId) return 'unchanged'
+    if (row.state === 'queued' && row.instanceId === instanceId && queued.has(jobId)) return 'unchanged'
     const uncertain = await steps.countDocuments({ jobId, state: { $in: ['running', 'unknown'] } })
     const neverStarted = row.admissionVersion === 1 && !row.startedAt && await steps.countDocuments({ jobId }) === 0
     const recovery = { channel: row.channel || 'tokendance', canResume: uncertain === 0, action: uncertain ? 'review_request' : 'resume',
@@ -305,7 +333,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     readOptimize:(id:string,userId:string)=>readPlusOptimize(id,userId,plusBudget,readResult),
     plusManagedAvailable:()=>plusEnabled,
     transportNotSent:async()=>{const current=context.getStore();if(current)await plusBudget.notSent(current.task,current.stepId)},
-    beforeTransport:async (url:string,init:RequestInit|undefined)=>{const current=context.getStore();return current?plusBudget.claim(current.task,current.stepId,url,init):init},
+    beforeTransport:async (url:string,init:RequestInit|undefined)=>{const current=context.getStore();if(current)assertCallsAllowed(current);return current?plusBudget.claim(current.task,current.stepId,url,init):init},
     async bindBailianTask(model:string,taskId:string){
       const current=context.getStore()
       if(!current)throw new Error('百炼任务缺少活动步骤。')
@@ -350,18 +378,32 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       const entry=current.task.body.plusPreset?{...(recorded as object),workflowStepId:current.stepId,plusPhase:current.plusPhase}:recorded
       await jobs.updateOne({ _id: current.task.jobId }, { $addToSet: { providerCalls: thinking ? {...(entry as object), thinking} : entry } } as any)
     } },
-    async resume(jobId: string, userId: string, enqueue: (task: any) => Promise<any>, customKeys?: string) {
+    async finalizePlus(jobId:string,userId:string,operationKey:string){
+      if(await plusBudget.find(userId,operationKey)!==jobId)throw new TokenDanceError(403,'任务不匹配。')
+      const recovery={canResume:false,action:'finalized',message:'已结束任务，按已确认的调用结算。'}
+      const row=await executions.findOneAndUpdate({_id:jobId,userId,state:'blocked','recovery.canResume':true},
+        {$set:{state:'finalized',recovery},$unset:{secret:''}},{returnDocument:'after'})
+      if(!row&&!await executions.findOne({_id:jobId,userId,state:'finalized'}))throw new TokenDanceError(409,'任务未暂停。')
+      await jobs.updateOne({_id:jobId,userId},{$set:{status:'failed',recovery,updatedAt:new Date(now())}})
+      return {code:0,jobId}
+    },
+    async resume(jobId: string, userId: string, enqueue: (task: any) => Promise<any>, customKeys?: string, operationKey?:string) {
       if(await db.collection('paperbanana_task_deletions').findOne({userId,jobId}))throw new TokenDanceError(409,'任务已彻底删除，无法恢复。')
       await service.accepting(userId); await reconcile(jobId, userId)
       const existing = await executions.findOne({ _id: jobId, userId })
       if (existing && existing.version !== version) throw new TokenDanceError(409, '原任务使用旧执行版本，成功步骤已保留；请核对原调用记录后处理，不能自动重放。', 'review_request', 0, true)
-      if(existing?.secret&&service.cipher)await blockSourceProtocol(service.cipher.open(existing.secret,jobId).task)
+      if(existing?.secret&&service.cipher){
+        const task=service.cipher.open(existing.secret,jobId).task
+        if(task.body.plusBilling?.operationKey!==operationKey || operationKey && await plusBudget.find(userId,operationKey)!==jobId)
+          throw new TokenDanceError(403,'请从对应套餐任务恢复。')
+        await blockSourceProtocol(task)
+      }
       const pending = await executions.findOne({ _id: jobId, userId, state: 'blocked', version, 'recovery.canResume': true })
       if (!pending && existing?.needsTokenDance === false) throw new TokenDanceError(409, '原任务不可恢复，请核对原调用记录；不会重新发送请求。', 'review_request', 0, true)
       const retryAt = pending?.recovery?.retryAt?.getTime() || 0
       if (retryAt > now()) throw new TokenDanceError(429, '等待时间尚未结束，请稍后恢复原任务。', pending.recovery.action === 'retry_request' ? 'retry_request' : 'rate_limit', Math.ceil((retryAt - now()) / 1000))
       const connected = (pending?.needsTokenDance ?? (!pending?.channel || pending.channel === 'tokendance')) ? await service.credential(userId) : undefined
-      const row = await executions.findOneAndUpdate({ _id: jobId, userId, state: 'blocked', version, 'recovery.canResume': true, expiresAt: { $gt: new Date(now()) }, $or: [{ 'recovery.retryAt': { $exists: false } }, { 'recovery.retryAt': { $lte: new Date(now()) } }] }, { $set: { state: 'queued', instanceId } }, { returnDocument: 'before' })
+      const row = await executions.findOneAndUpdate({ _id: jobId, userId, state: 'blocked', version, 'recovery.canResume': true, expiresAt: { $gt: new Date(now()) }, $or: [{ 'recovery.retryAt': { $exists: false } }, { 'recovery.retryAt': { $lte: new Date(now()) } }] }, { $set: { state: 'queued', instanceId, leaseUntil:new Date(now()+45_000) } }, { returnDocument: 'before' })
       if (!row) throw new TokenDanceError(409, '原任务不可恢复、已过期或正在执行。')
       try {
         const snapshot = service.cipher!.open(row.secret, jobId)
@@ -382,8 +424,9 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
         }
         assertSourceProtocolTask(snapshot.task)
         const task = { ...snapshot.task, routeSecrets: { ...snapshot.secrets, ...(connected ? { tokendance: connected.key } : {}) } }
+        renewQueueLease(jobId)
         return await enqueue(task)
-      } catch (error) { await executions.updateOne({ _id: jobId, state: 'queued' }, { $set: { state: 'blocked' } }); throw error }
+      } catch (error) { stopQueueLease(jobId); await executions.updateOne({ _id: jobId, instanceId, state: 'queued' }, { $set: { state: 'blocked' } }); throw error }
     },
     async ensureIndexes() {
       if(plusEnabled)await plusBudget.indexes()

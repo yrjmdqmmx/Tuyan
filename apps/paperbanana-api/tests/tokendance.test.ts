@@ -276,7 +276,11 @@ test('history reconciles abandoned resumed queues after restart without interrup
   await workflow.resume(task.jobId, 'user-one', async () => {})
   await workflow.reconcileUser('user-one')
   assert.equal((await executions.findOne({ _id: task.jobId }))?.state, 'queued')
-  workflow = createProviderWorkflow({ db: f.db as any, service: f.service })
+  let time = Date.now()
+  workflow = createProviderWorkflow({ db: f.db as any, service: f.service, now: () => time })
+  await workflow.reconcileUser('user-one')
+  assert.equal((await executions.findOne({ _id: task.jobId }))?.state, 'queued', 'a live lease survives overlapping instances')
+  time += 46_000
   await workflow.reconcileUser('another-user')
   assert.equal((await executions.findOne({ _id: task.jobId }))?.state, 'queued')
   await workflow.reconcileUser('user-one')

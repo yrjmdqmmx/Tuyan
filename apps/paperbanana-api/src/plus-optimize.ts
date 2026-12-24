@@ -52,6 +52,8 @@ export async function runPlusOptimize(body:any, budget:Budget, execute:(task:Tas
     throw error
   }
   const stepId=task.jobId+(patch?':patch:0':':optimize:0')
+  const heartbeat=setInterval(()=>{void budget.renewOptimize(task).catch(()=>clearInterval(heartbeat))},30000)
+  heartbeat.unref()
   let result:Result, chunks=0
   try {
     result=await execute(task,stepId)
@@ -66,6 +68,7 @@ export async function runPlusOptimize(body:any, budget:Budget, execute:(task:Tas
       businessCode:error.status===400?'PLUS_PATCH_INVALID_INPUT':'PLUS_PATCH_FAILED'}
       : {code:503,businessCode:'PLUS_OPTIMIZE_FAILED'}
   }
+  clearInterval(heartbeat)
   try {
     if (result.code!==0) await budget.notSent(task,stepId,{beforeClaim:true})
     await budget.finishOptimize(task,result,chunks)

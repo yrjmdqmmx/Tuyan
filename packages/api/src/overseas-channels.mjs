@@ -69,7 +69,7 @@ export const OVERSEAS_TIER_PRESETS = Object.freeze({
 function tierPlan(tier, name, priceFen, credits, maxConcurrent) {
   return Object.freeze({
     id: 'tuyan-' + tier, tier, name, priceFen, currency: 'CNY', credits, creditCostMicros: 10000,
-    maxConcurrent, period: 'calendar_month', rollover: false, autoRenew: false, sellable: false,
+    maxConcurrent, period: 'calendar_month', rollover: false, autoRenew: false, sellable: true,
     presets: OVERSEAS_TIER_PRESETS[tier],
   });
 }

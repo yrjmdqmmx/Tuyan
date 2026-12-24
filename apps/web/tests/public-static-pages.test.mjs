@@ -65,7 +65,7 @@ test('legal pages identify the company and its contact details in both languages
     const page = new window.DOMParser().parseFromString(html, 'text/html')
     assert.deepEqual(Array.from(page.querySelectorAll('.meta p'), p => p.textContent.trim()), [
       '生效日期 / Effective Date: 2026-08-19',
-      '最近更新 / Last Updated: 2026-12-19',
+      '最近更新 / Last Updated: 2026-12-24',
       `运营方 / Operator: ${companyZh} / ${companyEn}`,
       `联系邮箱 / Contact Email: ${email}`,
       '官方网站 / Website: https://tuyansci.cn/',

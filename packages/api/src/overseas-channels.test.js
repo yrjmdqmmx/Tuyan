@@ -86,7 +86,7 @@ test('hidden catalogs resolve only qualified or exact native identities and are 
     const plan = OVERSEAS_TIER_PLANS[tier];
     assert.ok(Object.isFrozen(plan) && Object.isFrozen(plan.presets));
     assert.deepEqual([plan.id,plan.priceFen,plan.credits,plan.maxConcurrent,plan.creditCostMicros,plan.sellable],
-      ['tuyan-' + tier,priceFen,credits,maxConcurrent,10000,false]);
+      ['tuyan-' + tier,priceFen,credits,maxConcurrent,10000,true]);
     for (const mode of ['fast','balanced','extreme']) {
       const entry = plan.presets[mode];
       assert.ok(Object.isFrozen(entry));

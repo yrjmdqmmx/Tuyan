@@ -22,7 +22,7 @@ SERVICES = {
 }
 OSS_KEYS = {'PAPERBANANA_BUCKET', 'OSS_REGION', 'OSS_INTERNAL_ENDPOINT', 'OSS_PUBLIC_ENDPOINT', 'PAPERBANANA_OSS_SERVER_ENDPOINT_MODE',
  'PAPERBANANA_BENCH_OSS_BUCKET', 'PAPERBANANA_BENCH_OSS_REGION', 'PAPERBANANA_BENCH_OSS_INTERNAL_ENDPOINT', 'PAPERBANANA_BENCH_OSS_PUBLIC_ENDPOINT', 'PAPERBANANA_BENCH_OSS_SERVER_ENDPOINT_MODE'}
-ADMISSION_BOUNDS = {'PAPERBANANA_MAX_ACTIVE_JOBS': (1, 8), 'PAPERBANANA_MAX_JOBS_PER_OWNER': (1, 8), 'PAPERBANANA_MAX_JOBS_PER_IP': (1, 40), 'PAPERBANANA_MAX_PENDING_JOBS': (0, 32)}
+ADMISSION_BOUNDS = {'PAPERBANANA_MAX_ACTIVE_JOBS': (1, 64), 'PAPERBANANA_MAX_JOBS_PER_OWNER': (1, 8), 'PAPERBANANA_MAX_JOBS_PER_IP': (1, 40), 'PAPERBANANA_MAX_PENDING_JOBS': (0, 32)}
 ADMISSION_KEYS = set(ADMISSION_BOUNDS)
 AGENT_HOST_MOUNT = '/var/lib/tuyan-observation/agent:/run/tuyan-ops-host:ro'
 AGENT_HOST_FILE = '/run/tuyan-ops-host/hz-latest.json'
@@ -65,10 +65,42 @@ IDENTITY_PATTERNS = {
 }
 
 
-# Scoped administrator pilot only. Sandbox, simulation and public rollout cannot
-# be enabled by the production configuration patcher.
+# Public rollout must be explicit and self-contained. The gateway additionally
+# parses all PEMs, verifies key types and checks the reviewed model tariffs.
+ALIPAY_FIELDS = {'PLUS_ALIPAY_APP_ID', 'PLUS_ALIPAY_SELLER_ID', 'PLUS_ALIPAY_PRIVATE_KEY_B64', 'PLUS_ALIPAY_PUBLIC_KEY_B64'}
+WECHAT_FIELDS = {'PLUS_WECHATPAY_MCH_ID', 'PLUS_WECHATPAY_APP_ID', 'PLUS_WECHATPAY_SERIAL', 'PLUS_WECHATPAY_PRIVATE_KEY_B64', 'PLUS_WECHATPAY_API_V3_KEY'}
+
+def validate_plus_rollout(env):
+    public = env.get('PLUS_ADMIN_ONLY') == 'false'
+    direct = False
+    for provider, fields in [('ALIPAY', ALIPAY_FIELDS), ('WECHATPAY', WECHAT_FIELDS)]:
+        if env.get('PLUS_' + provider + '_ENABLED') != 'true': continue
+        if not all(env.get(key) for key in fields): raise ValueError('incomplete direct payment configuration')
+        if provider == 'ALIPAY' and env.get('PLUS_PAYMENT_RETURN_URL') != 'https://tuyansci.cn/?view=account&section=account':
+            raise ValueError('invalid Alipay return URL')
+        if provider == 'WECHATPAY' and not (env.get('PLUS_WECHATPAY_PLATFORM_CERT_B64') or
+                env.get('PLUS_WECHATPAY_PUBLIC_KEY_ID') and env.get('PLUS_WECHATPAY_PUBLIC_KEY_B64')):
+            raise ValueError('WeChat Pay verification key required')
+        direct = True
+    if direct and env.get('PLUS_NEW_PURCHASES_ENABLED') == 'true' and not (
+            env.get('PLUS_LIVE_COMMERCE_READY') == 'true' and env.get('PLUS_NEW_TASKS_ENABLED') == 'true'
+            and env.get('PLUS_EXECUTION_MODE') == 'managed' and env.get('PLUS_MODEL_EXECUTION_ENABLED') == 'true'):
+        raise ValueError('direct sales require reviewed commerce and managed tasks')
+    if direct and env.get('PLUS_ADMIN_PILOT_PLAN'): raise ValueError('pilot cannot use direct payments')
+    if public and not (direct and env.get('PLUS_ENABLED') == 'true' and env.get('PLUS_PAYMENT_ENVIRONMENT') == 'live'
+                       and env.get('PLUS_LIVE_COMMERCE_READY') == 'true' and 'PLUS_ADMIN_PILOT_PLAN' in env
+                       and env.get('PLUS_ADMIN_PILOT_PLAN') is None and env.get('PLUS_NEW_PURCHASES_ENABLED') in ('true','false')
+                       and env.get('PLUS_EXECUTION_MODE') == 'managed' and env.get('PLUS_MODEL_EXECUTION_ENABLED') == 'true'):
+        raise ValueError('public Plus requires an explicit reviewed rollout')
+
 PLUS_PATTERNS = {
- 'PLUS_ENABLED': r'true|false', 'PLUS_ADMIN_ONLY': r'true',
+ 'PLUS_ENABLED': r'true|false', 'PLUS_ADMIN_ONLY': r'true|false',
+ **{key: r'true|false' for key in ['PLUS_ALIPAY_ENABLED','PLUS_WECHATPAY_ENABLED','PLUS_WECHATPAY_JSAPI_ENABLED']},
+ **{key: r'[a-zA-Z0-9+/]{300,6000}={0,2}' for key in ['PLUS_ALIPAY_PRIVATE_KEY_B64','PLUS_ALIPAY_PUBLIC_KEY_B64','PLUS_WECHATPAY_PRIVATE_KEY_B64','PLUS_WECHATPAY_PUBLIC_KEY_B64','PLUS_WECHATPAY_PLATFORM_CERT_B64']},
+ 'PLUS_ALIPAY_APP_ID': r'[0-9]{16}', 'PLUS_ALIPAY_SELLER_ID': r'[0-9]{16}',
+ 'PLUS_WECHATPAY_MCH_ID': r'[0-9]{8,15}', 'PLUS_WECHATPAY_APP_ID': r'wx[a-zA-Z0-9]{16}',
+ 'PLUS_WECHATPAY_SERIAL': r'[A-F0-9]{16,64}', 'PLUS_WECHATPAY_API_V3_KEY': r'[a-zA-Z0-9]{32}',
+ 'PLUS_WECHATPAY_PUBLIC_KEY_ID': r'PUB_KEY_ID_[0-9]{1,64}',
  'PLUS_ADMIN_PILOT_PLAN': r'plus|pro|max|ultra',
  'PLUS_PAYMENT_ENVIRONMENT': r'live', 'PLUS_EXECUTION_MODE': r'disabled|managed',
  **{key: r'true|false' for key in ['PLUS_MODEL_EXECUTION_ENABLED', 'PLUS_NEW_PURCHASES_ENABLED', 'PLUS_NEW_TASKS_ENABLED', 'PLUS_BACKGROUND_RECONCILIATION_ENABLED', 'PLUS_LIVE_COMMERCE_READY']},
@@ -127,6 +159,7 @@ def validate(m):
         if set(change) - {'image', 'env'}: raise ValueError('unknown change')
         if 'image' in change and not re.fullmatch(r'(?:[a-z0-9./:_-]+@)?sha256:[a-f0-9]{64}', change['image']): raise ValueError('image must be immutable')
         env = change.get('env', {})
+        validate_plus_rollout(env)
         if env.get('PLUS_ADMIN_PILOT_PLAN') is not None and (
             env.get('PLUS_ENABLED') == 'false' or env.get('PLUS_NEW_PURCHASES_ENABLED') == 'true'
         ):

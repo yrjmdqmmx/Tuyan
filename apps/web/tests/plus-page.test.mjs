@@ -43,14 +43,14 @@ test('?view=plus routes to a wide, private page whose chunk is lazy and never pr
   for(const path of ['/','/?view=plus','/plus','/leaderboard/','/changelog/'])assert.notEqual(publicPageForPath(path),'plus',path);
 });
 
-test('quick search offers Plus only to admins whose host grants Plus access',()=>{
+test('quick search offers Plus only when the server grants Plus access',()=>{
   for(const query of ['订阅套餐','Plus 套餐','订阅','会员','积分','Plus']){
     assert.equal(searchDestinations(query).some(entry=>entry.id==='plus'),false,`ordinary: ${query}`);
     assert.equal(searchDestinations(query,{isAdmin:true,plus:false}).some(entry=>entry.id==='plus'),false,`preview: ${query}`);
-    assert.equal(searchDestinations(query,{isAdmin:false,plus:true}).some(entry=>entry.id==='plus'),false,`not admin: ${query}`);
-    assert.deepEqual(searchDestinations(query,{isAdmin:true}).find(entry=>entry.id==='plus')?.target,{page:'plus'},`admin: ${query}`);
+    assert.equal(searchDestinations(query,{isAdmin:false,plus:true}).some(entry=>entry.id==='plus'),true,`not admin: ${query}`);
+    assert.deepEqual(searchDestinations(query,{isAdmin:true,plus:true}).find(entry=>entry.id==='plus')?.target,{page:'plus'},`admin: ${query}`);
   }
-  assert.equal(searchDestinations('订阅',{isAdmin:true})[0].id,'plus');
+  assert.equal(searchDestinations('订阅',{isAdmin:true,plus:true})[0].id,'plus');
   assert.equal(searchDestinations('Plus',{isAdmin:true,pages:false}).some(entry=>entry.id==='plus'),false);
 });
 
@@ -108,8 +108,8 @@ test('direct ?view=plus without Plus access renders a placeholder and makes no P
   }
 });
 
-test('WorkspacePages gates Plus on admin, access and a signed-in account before loading anything',async()=>{
-  for(const props of [{isAdmin:false,plusAccess:true,account:{user}},{isAdmin:true,plusAccess:false,account:{user}},{isAdmin:true,plusAccess:true,account:{}}]){
+test('WorkspacePages gates Plus on server access and a signed-in account before loading anything',async()=>{
+  for(const props of [{isAdmin:false,plusAccess:false,account:{user}},{isAdmin:true,plusAccess:false,account:{user}},{isAdmin:true,plusAccess:true,account:{}}]){
     const {plus}=recordFetch();let closed=0;
     const {unmount}=render(React.createElement(WorkspacePages,{page:'plus',...props,models:{},onClose:()=>closed++,onNavigate:()=>assert.fail('no navigation')}));
     assert.ok(screen.getByRole('heading',{name:'页面暂不可用'}));
@@ -119,7 +119,7 @@ test('WorkspacePages gates Plus on admin, access and a signed-in account before 
     unmount();
   }
   const {plus}=recordFetch();const pages=[];const memberships=[];
-  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:true,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page),onPlusMembership:m=>memberships.push(m)}));
+  render(React.createElement(WorkspacePages,{page:'plus',isAdmin:false,plusAccess:true,account:{user},models:{},onClose(){},onNavigate:page=>pages.push(page),onPlusMembership:m=>memberships.push(m)}));
   await userEvent.click(await screen.findByRole('button',{name:'前往模型管理'}));
   assert.deepEqual(pages,['models']);
   assert.equal(plus().length,2);
@@ -127,7 +127,7 @@ test('WorkspacePages gates Plus on admin, access and a signed-in account before 
 });
 
 const accountProps={account:{user,onSignIn(){},onSignOut(){},onAccountSettings(){},refreshAccount:async()=>{}},state:newWorkspace('plus-account'),sync:{saveStatus:'已同步',retry(){}},models:{tokenDance:{connection:{connected:false},userId:null}},onExport(){},apiBase:'http://127.0.0.1:9999',section:'account'};
-test('account settings shows a compact admin-only entry instead of the Plus panel',async()=>{
+test('account settings shows a compact permission-gated entry instead of the Plus panel',async()=>{
   for(const props of [{isAdmin:false,onOpenPlus(){}},{isAdmin:true,preview:true,onOpenPlus(){}},{isAdmin:true}]){
     const {plus}=recordFetch();
     const {unmount}=render(React.createElement(WorkspaceAccountPage,{...accountProps,...props}));
@@ -138,7 +138,7 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
     unmount();
   }
   const {plus}=recordFetch();let opened=0;
-  render(React.createElement(WorkspaceAccountPage,{...accountProps,isAdmin:true,onOpenPlus:()=>opened++}));
+  render(React.createElement(WorkspaceAccountPage,{...accountProps,plusAccess:true,onOpenPlus:()=>opened++}));
   const entry=screen.getByRole('region',{name:'订阅套餐'});
   assert.ok(within(entry).getByRole('heading',{level:3,name:'订阅套餐'}));
   assert.match(entry.textContent,/¥39 \/ 月 · 2000 积分/);
@@ -154,7 +154,7 @@ test('account settings shows a compact admin-only entry instead of the Plus pane
 test('account settings shows the live plan and balance for an active cycle',async()=>{
   const {plus}=recordFetch();
   const summary={planName:'Ultra',tier:'ultra',active:true,available:31465,held:410,total:32000,status:'active'};
-  render(React.createElement(WorkspaceAccountPage,{...accountProps,isAdmin:true,plusSummary:summary,onOpenPlus(){}}));
+  render(React.createElement(WorkspaceAccountPage,{...accountProps,plusAccess:true,plusSummary:summary,onOpenPlus(){}}));
   const entry=screen.getByRole('region',{name:'Ultra 套餐'});
   assert.ok(within(entry).getByRole('heading',{level:3,name:'Ultra 套餐'}));
   assert.equal(entry.querySelector('p').textContent,'可用 31,465 / 32,000 积分 · 预留 410');
@@ -222,14 +222,14 @@ test('free plan without navigation reads as available; a disabled service explai
 });
 
 test('an active member sees the current plan, a status summary and a three-part credit meter',async()=>{
-  const request=async path=>path==='/catalog'?{...sandbox,environment:'live'}:{membership:{status:'active',available:1200,held:300,spent:500,expiresAt:2000000000,cycleId:'c1'},ledger:[]};
+  const request=async path=>path==='/catalog'?{...sandbox,environment:'live'}:{membership:{status:'active',grantSource:'direct_payment',paidFen:3900,available:1200,held:300,spent:500,expiresAt:2000000000,cycleId:'c1'},ledger:[]};
   render(React.createElement(PlusPanel,{userId:'member',enabled:true,request}));
   const meter=await screen.findByRole('img',{name:'本期 2,000 积分：可用 1,200，预留中 300，已用 500'});
   assert.deepEqual([...meter.children].map(part=>[part.dataset.part,parseFloat(part.style.width)]),[['available',60],['held',15],['spent',25]]);
   const plus=screen.getByRole('article',{name:'Plus'});
   assert.ok(within(plus).getByText('当前方案'));assert.equal(within(plus).queryByText('推荐'),null);
   assert.ok(within(plus).getByRole('button',{name:'核对会员状态'}));
-  assert.ok(screen.getByText('管理员内测'));
+  assert.equal(screen.queryByText('管理员内测'),null);
   const assets=screen.getByRole('region',{name:'我的积分与周期'});
   assert.ok(within(assets).getByText('会员生效中'));assert.ok(within(assets).getByText('Plus'));
   for(const [label,value] of [['可用积分','1,200'],['预留中','300'],['本期已用','500']])assert.equal(within(assets).getByText(label).nextElementSibling.textContent,value);
@@ -247,7 +247,7 @@ test('higher active tiers scale the meter and pro-rata refund to that tier and n
     ['ultra','Ultra','32,000',8000,'149.75','8,000 ÷ 32,000 × ¥599'],
   ]){
     const checks=[];
-    const request=async(path,body)=>{if(path==='/membership/check'){checks.push(body);return {membership:{status:'active',planId:tier,cycleId:'c-'+tier,available,held:0,spent:0}};}return path==='/catalog'?catalog:{membership:{status:'active',planId:tier,cycleId:'c-'+tier,available,held:0,spent:0,expiresAt:2000000000},ledger:[]};};
+    const request=async(path,body)=>{if(path==='/membership/check'){checks.push(body);return {membership:{status:'active',grantSource:'direct_payment',paidFen:{pro:9900,max:24900,ultra:59900}[tier],planId:tier,cycleId:'c-'+tier,available,held:0,spent:0}};}return path==='/catalog'?catalog:{membership:{status:'active',grantSource:'direct_payment',paidFen:{pro:9900,max:24900,ultra:59900}[tier],planId:tier,cycleId:'c-'+tier,available,held:0,spent:0,expiresAt:2000000000},ledger:[]};};
     const {unmount}=render(React.createElement(PlusPanel,{userId:'member-'+tier,enabled:true,request}));
     await screen.findByRole('img',{name:`本期 ${credits} 积分：可用 ${available.toLocaleString('en-US')}，预留中 0，已用 0`});
     const card=screen.getByRole('article',{name});
@@ -274,7 +274,7 @@ test('credit meter stays within its track when balances exceed the period grant'
   assert.ok(Math.abs(total-100)<0.05,String(total));
   assert.ok(screen.getByText(/待处理积分：600/));
   assert.ok(screen.getByRole('button',{name:'查看积分与周期'}),'abnormal states keep the summary');
-  fireEvent.click(screen.getByText('积分记录'));
+  fireEvent.click(screen.getByText('任务积分流水'));
   assert.ok(screen.getByText('暂无记录'));
 });
 
@@ -355,4 +355,46 @@ test('a purchase link needs open purchases, a configured checkout and a sellable
   await userEvent.click(within(plus).getByRole('button',{name:'查询会员状态'}));
   await within(plus).findByText('暂时无法购买，请稍后查询');
   assert.equal(screen.queryByRole('link'),null);
+});
+
+test('direct sales use server capabilities, explicit current terms and an owned order sync',async()=>{
+ const catalog=plusCatalogFixture({environment:'live',termsVersion:'fixture-version',capabilities:{canManage:true,canPurchase:true,enabledProviders:['alipay','wechatpay']}});
+ const calls=[];
+ let paid=false;
+ const order={orderId:'test-order',status:'paying',provider:'alipay',amountFen:9900,planId:'pro',expiresAt:Date.now()+900000,checkoutPayload:{payUrl:'https://example.invalid/checkout'}};
+ const request=async(path,body)=>{
+  calls.push([path,body]);
+  if(path==='/catalog')return catalog;
+  if(path==='/account')return {membership:paid?{planId:'pro',cycleId:'paid',grantSource:'direct_payment',paidFen:7500,available:2500,spent:2500,held:0,status:'active'}:{status:'inactive'}};
+  if(path==='/orders')return body?order:{orders:[],refunds:[]};
+  if(path==='/orders/test-order/sync'){paid=true;return {...order,status:'fulfilled'};}
+  assert.fail(path);
+ };
+ render(React.createElement(PlusPanel,{userId:'direct',enabled:true,request}));
+ await screen.findByRole('article',{name:'Plus'});
+ for(const name of ['Plus','Pro','Max','Ultra'])assert.ok(screen.getByRole('button',{name:'购买 '+name}));
+ await userEvent.click(screen.getByRole('button',{name:'购买 Pro'}));
+ const dialog=screen.getByRole('dialog');
+ const confirm=within(dialog).getByRole('button',{name:'确认订单 ¥99'});
+ assert.equal(confirm.disabled,true);
+ assert.ok(within(dialog).getByLabelText('微信支付'));
+ await userEvent.click(within(dialog).getByRole('checkbox'));
+ await userEvent.click(confirm);
+ await within(dialog).findByText('前往支付宝支付 ¥99');
+ assert.equal(calls.find(([p,b])=>p==='/orders'&&b)[1].acceptedTermsVersion,catalog.termsVersion);
+ await userEvent.click(within(dialog).getByText('我已完成支付'));
+ await screen.findByText('按剩余积分申请退款');
+ assert.match(screen.getByText(/预计可退/).textContent,/37\.50/);
+});
+
+test('pilot cycles show no cash action, and paused holds link to the task and expose recovery',async()=>{
+ const catalog=plusCatalogFixture({environment:'live',paymentConfigured:false,newPurchasesEnabled:false,adminPilot:true,capabilities:{canInspectAdmin:true}});
+ const request=async path=>path==='/catalog'?catalog:{membership:{grantSource:'admin_pilot',paidFen:0,planId:'ultra',status:'active',held:120},
+  pending:[{key:'paused',workspace:{taskId:'drawing'},credits:120,canResume:true}]};
+ let task;
+ render(React.createElement(PlusPanel,{userId:'pilot',enabled:true,request,onSelectTask:id=>task=id}));
+ assert.equal((await screen.findByText('结束试点')).disabled,true);
+ assert.equal(screen.queryByText('按剩余积分申请退款'),null);
+ await userEvent.click(screen.getByText('查看任务 drawing'));
+ assert.equal(task,'drawing');assert.ok(screen.getByText('继续任务'));assert.ok(screen.getByText('结束并结算'));
 });
