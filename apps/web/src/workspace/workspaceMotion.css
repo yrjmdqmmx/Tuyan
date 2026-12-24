@@ -120,3 +120,7 @@
   .tw-backdrop, .tw-dialog, .tw-dialog > .tw-dialog-body > :is(section,fieldset),
   .tw-generation-placeholder > h2, .tw-figure-viewport[data-image-ready] .tw-figure-stage > img { animation: none !important; }
 }
+.tw-shell .tw-paths:has(>button:nth-of-type(3)) { min-width:min(310px,100%); }
+@media(max-width:767px) {
+  .tw-shell .tw-paths:has(>button:nth-of-type(3)) { min-width:0; width: min(320px,100%); }
+}

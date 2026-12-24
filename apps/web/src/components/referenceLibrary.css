@@ -766,3 +766,6 @@
   .reference-tabs button { flex:auto;padding-inline:14px; }
   .reference-selection-tray { grid-template-columns:auto minmax(0,1fr) auto; }
 }
+@media(max-width:767px) {
+  .reference-tabs:has(:nth-child(4)) button { flex:auto; font-size:13px; white-space:nowrap; padding-inline:2px; }
+}

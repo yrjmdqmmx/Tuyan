@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, ArrowRight, Images, Plus } from 'lucide-react';
 import { referenceLibraryRequest } from '../../../../packages/api/src/jobs.js';
@@ -7,6 +7,9 @@ import { appPath } from '../appPaths.js';
 import { API_BASE_DEFAULT } from '../config.js';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+const InfographicGallery = lazyWithRetry(()=>import('../infographic/InfographicGallery.jsx'));
+
 const categories = { method_framework:'方法框架', workflow:'实验流程', mechanism:'机制通路', system_architecture:'系统架构', data_stat:'统计图表' };
 const localImage = (template, preview = true) => appPath(`/reference-library/${preview ? 'previews/' : ''}${template.sourceReferenceId.replace('journal_', '')}.${preview ? 'webp' : 'png'}`);
 const wrap = (value, length) => ((value % length) + length) % length;
@@ -14,7 +17,7 @@ const distance = (index, center, length) => { const d = wrap(index - center, len
 const filters = {
   '热门': null,
   '方法框架': ['method_framework','system_architecture'],
-  '信息图': ['mechanism','system_architecture','workflow'],
+  '信息图': [],
   '实验流程': ['workflow'],
   '统计图表': ['data_stat'],
 };
@@ -22,10 +25,11 @@ function pose(d, stride) {
   return { transform:'translate3d(' + d * stride + 'px,0px,0px)', opacity:Math.max(0, Math.min(1, 2 - Math.abs(d))) };
 }
 
-export default function HomeTemplateCarousel({ onApply, onGallery, onReference, selectedIds = [], all = false, stopped = false, paused = false, mobile = false }) {
+export default function HomeTemplateCarousel({ onApply, onGallery, onInfographic, onReference, selectedIds = [], all = false, stopped = false, paused = false, mobile = false }) {
   const [templates, setTemplates] = useState(() => attachFeaturedTemplateImages([]));
   const [category, setCategory] = useState('热门');
   const grid = all || !!filters[category];
+  const showcase = !all && category==='信息图' && onInfographic;
   const visibleTemplates = templates.filter(template => !filters[category] || filters[category].includes(template.category));
   const [active, setActive] = useState(0), [selectedId, setSelectedId] = useState('');
   const [sourceLoaded, setSourceLoaded] = useState(false), [attempt, setAttempt] = useState(0), [sourceError, setSourceError] = useState(false);
@@ -152,11 +156,13 @@ export default function HomeTemplateCarousel({ onApply, onGallery, onReference, 
       onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
       onKeyDown={event => { ignoreClick.current = false; if (!grid && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { event.preventDefault(); move(event.key === 'ArrowRight' ? 1 : -1, true); } }}>
       <div className="tw-template-nav">
-        <div role="group" aria-label="模板分类">{Object.keys(filters).map(label =>
+        <div role="group" aria-label="模板分类">{Object.keys(filters).filter(label => label!=='信息图' || (!all && onInfographic)).map(label =>
           <button key={label} type="button" aria-pressed={category === label} onClick={() => {ignoreClick.current=false;setCategory(label);}}>{all && label === '热门' ? '全部' : label}</button>)}</div>
-        {onGallery && <button type="button" onClick={onGallery} aria-haspopup="dialog">全部模板与参考 <ArrowRight size={15} aria-hidden="true"/></button>}
+        {onGallery && <button type="button" onClick={event=>onGallery(event,Boolean(showcase))} aria-haspopup="dialog">全部模板与参考 <ArrowRight size={15} aria-hidden="true"/></button>}
       </div>
-      <div ref={deckRef} className={grid ? 'tw-template-grid' : 'tw-template-deck' + (dragging ? ' is-dragging' : '')}
+      {showcase ? <Suspense fallback={<div className="tw-template-deck" aria-busy="true"/>}>
+        <InfographicGallery compact onOpen={onInfographic}/>
+      </Suspense> : <div ref={deckRef} className={grid ? 'tw-template-grid' : 'tw-template-deck' + (dragging ? ' is-dragging' : '')}
         onPointerDown={grid ? undefined : startGesture} onPointerMove={trackGesture} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture}>
         {visibleTemplates.map((template, index) => {
           const d = distance(index, active, templates.length), visible = grid || Math.abs(d) <= 1;
@@ -170,7 +176,7 @@ export default function HomeTemplateCarousel({ onApply, onGallery, onReference, 
             <span className="tw-home-template-label"><strong>{template.title}</strong><small>{categories[template.category]}</small><ArrowUpRight size={14} aria-hidden="true"/></span>
           </button>;
         })}
-      </div>
+      </div>}
     </section>
     {selected && createPortal(<WorkspaceDialog title={selected.title} wide backdropClassName={all ? "tw-nested-preview" : ""} returnFocusRef={triggerRef} onClose={() => setSelectedId('')}>
       <div className="tw-template-detail">

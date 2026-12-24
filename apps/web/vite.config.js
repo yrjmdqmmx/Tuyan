@@ -1,10 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), {
+    name: 'scientific-vector-licenses',
+    apply: 'build',
+    generateBundle() {
+      const notice = resolve(import.meta.dirname, '../../packages/figure-taxonomy/THIRD_PARTY_LICENSES.md');
+      this.emitFile({ type: 'asset', fileName: 'licenses/scientific-vectors.txt', source: readFileSync(notice, 'utf8') });
+    },
+  }, {
     // Keep full cover provenance for the source audit, never ship acquisition
     // URLs, credits, review notes or checksums to the reading/search UI.
     name: 'journal-display-fields',
@@ -28,6 +36,9 @@ export default defineConfig({
     // deletes it afterwards so it never ships with the release artifact.
     manifest: true,
     rollupOptions: {
+      // The studio imports named layout components directly. Drop the AntV
+      // registry side effects for unused templates, fonts and network loaders.
+      treeshake: { moduleSideEffects: id => !id.includes('/@antv/infographic/esm/') },
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         'not-found': resolve(import.meta.dirname, '404.html'),
