@@ -46,7 +46,7 @@ export function createPlusOps({ db, mongoClient, environment, logger = console }
         const events = await db
           .collection('plusPaymentEvents')
           .countDocuments({ namespace, status: { $ne: 'processed' } }, { session });
-        const queue = details ? await store(db, namespace).reviewQueue() : undefined;
+        const queue = details ? await store(db, namespace).reviewQueue({ session }) : undefined;
         reports.push({ namespace, ...summary, unprocessedEvents: events, queue });
       }
     } finally {
@@ -92,18 +92,16 @@ export function createPlusOps({ db, mongoClient, environment, logger = console }
       ensure(approval === token, 'PLUS_DRY_RUN_REQUIRED', 409);
       await applyPlusReconciliation(instance, plan);
       const after = await verify();
-      await scoped
-        .collection('plusOpsAudit')
-        .insertOne({
-          _id: randomUUID(),
-          namespace,
-          actor,
-          evidenceId,
-          action,
-          operationId: op._id,
-          approval,
-          createdAt: Date.now(),
-        });
+      await scoped.collection('plusOpsAudit').insertOne({
+        _id: randomUUID(),
+        namespace,
+        actor,
+        evidenceId,
+        action,
+        operationId: op._id,
+        approval,
+        createdAt: Date.now(),
+      });
       return { applied: true, before, after };
     };
     if (apply !== true) return check(db);

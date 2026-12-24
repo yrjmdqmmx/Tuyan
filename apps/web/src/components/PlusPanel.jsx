@@ -13,7 +13,7 @@ export {createPlusClient} from '../plus/plusClient.js';
 
 const date=value=>value?new Date(value*1000).toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'}):'—';
 const labels={restored:'权益恢复',pilot_ended:'结束试点',grant:'周期发放',reserve:'任务预留',settle:'任务结算',release:'预留释放',expired:'周期到期',suspended:'权益待核对',period_review:'会员周期异常',period_corrected:'平台周期修正',refund_requested:'退款申请',refund_confirmed:'退款权益收回'};
-const STATUS={active:'会员生效中',expired:'会员已到期',suspended:'权益待核对',review_required:'会员周期待核对',refund_requested:'退款处理中',refunded:'本期权益已收回'};
+const STATUS={pilot_ended:'本期试点已结束',active:'会员生效中',expired:'会员已到期',suspended:'权益待核对',review_required:'会员周期待核对',refund_requested:'退款处理中',refunded:'本期权益已收回'};
 const STATUS_TONE={active:'success',suspended:'warning',review_required:'warning',refund_requested:'warning'};
 const SUMMARY_STATES=new Set(['active','refund_requested','suspended','review_required','expired']);
 // A cycle in these states still holds the account, so another tier offers no purchase.
@@ -320,7 +320,7 @@ function PlusLedger({request,entries,nextCursor}){
   </div></details>;
 }
 
-// Pro-rata estimate for the active tier: available ÷ tier credits × tier price.
+// Use the original grant and verified amount even if catalog pricing changes.
 function PlusRefundRequest({live=false,request,member,plan,hasPending,onChange}){
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const eligible=member.available>0&&member.held===0&&!hasPending;

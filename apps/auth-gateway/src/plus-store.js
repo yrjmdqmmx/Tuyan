@@ -28,11 +28,20 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
   return {
     async reconciliationBatch(){
       const due={$or:[{nextReconcileAt:{$exists:false}},{nextReconcileAt:{$lte:now()}}]};
-      return {operations:await operations.find({namespace,status:{$in:['reserved','submitting','running','unknown']},...due},{projection:{_id:0,userId:1,key:1,status:1,createdAt:1,reconciliationFailures:1}}).sort({createdAt:1,nextReconcileAt:1}).limit(5).toArray(),checkouts:await accounts.find({namespace,checkoutPending:true,...due},{projection:{_id:0,userId:1,checkoutPlanId:1,checkoutIssuedAt:1,reconciliationFailures:1}}).sort({checkoutIssuedAt:1,nextReconcileAt:1}).limit(5).toArray()};
+      return {
+        operations:await operations.find({namespace,status:{$in:['reserved','submitting','running','unknown']},...due},
+          {projection:{_id:0,userId:1,key:1,status:1,createdAt:1,reconciliationFailures:1}}).sort({createdAt:1,nextReconcileAt:1}).limit(5).toArray(),
+        checkouts:await accounts.find({namespace,checkoutPending:true,...due},
+          {projection:{_id:0,userId:1,checkoutPlanId:1,checkoutIssuedAt:1,reconciliationFailures:1}}).sort({checkoutIssuedAt:1,nextReconcileAt:1}).limit(5).toArray(),
+        ...(namespace.startsWith('direct:')?{orders:await db.collection('plusOrders').find({namespace,pending:true,createdAt:{$lte:now()-60000},...due},
+          {projection:{_id:0,userId:1,orderId:1,createdAt:1,reconciliationFailures:1}}).sort({createdAt:1}).limit(5).toArray()}:{}),
+      };
     },
     async recordReconciliationAttempt(user,{kind,key,delayMs,failed,failures=0,escalated=false}){
-      await assertActive(user);if(!['operation','checkout'].includes(kind)||!integer(delayMs)||delayMs<30000)throw fail('PLUS_INVALID_RECONCILIATION');
-      await (kind==='operation'?operations:accounts).updateOne({_id:kind==='operation'?operationId(user,key):accountId(user)},{$set:{lastReconciledAt:now(),nextReconcileAt:now()+delayMs,reconciliationDeferred:Boolean(failed),reconciliationFailures:failures,reviewRequired:escalated}});
+      await assertActive(user);if(!['operation','checkout','order'].includes(kind)||!integer(delayMs)||delayMs<30000)throw fail('PLUS_INVALID_RECONCILIATION');
+      const changes={$set:{lastReconciledAt:now(),nextReconcileAt:now()+delayMs,reconciliationDeferred:Boolean(failed),reconciliationFailures:failures,reviewRequired:escalated}};
+      if(kind==='order')await db.collection('plusOrders').updateOne({namespace,userId:String(user),orderId:key,pending:true},changes);
+      else await (kind==='operation'?operations:accounts).updateOne({_id:kind==='operation'?operationId(user,key):accountId(user)},changes);
     },
     async confirmPeriod(user,{startsAt,expiresAt,actor,evidenceId}){
       await assertActive(user);const cycle=await current(user),days=(expiresAt-startsAt)/86400;
@@ -201,7 +210,17 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       await operations.updateOne({_id:op._id},{$set:{status:charged?'settled':'released',settlement,settledAt:now()}});
       await audit(user,cycle._id,`${op._id}:settle`,charged?'settle':'release',restore,-op.credits,{operationKey:key,charged:actualCredits,outcome:kind,...cost,expired:remaining-restore});
     },
-    async reviewQueue(){return {checkouts:await accounts.find({namespace,checkoutPending:true}).limit(100).toArray(),operations:await operations.find({namespace,status:{$in:['reserved','submitting','running','unknown']}},{projection:{pricing:0,fingerprint:0}}).sort({createdAt:1}).limit(100).toArray(),refunds:await cycles.find({namespace,status:'refund_requested'}).sort({refundRequestedAt:1}).limit(100).toArray(),periods:await cycles.find({namespace,status:{$in:['suspended','review_required']}}).sort({startsAt:1}).limit(100).toArray()};},
+    async reviewQueue({session}={}){
+      return {
+        checkouts:await accounts.find({namespace,checkoutPending:true},{session}).sort({checkoutIssuedAt:1}).limit(100).toArray(),
+        operations:await operations.find({namespace,status:{$in:['reserved','submitting','running','unknown']}},{session,projection:{pricing:0,fingerprint:0}}).sort({createdAt:1}).limit(100).toArray(),
+        refunds:await cycles.find({namespace,status:'refund_requested'},{session}).sort({refundRequestedAt:1}).limit(100).toArray(),
+        periods:await cycles.find({namespace,status:{$in:['suspended','review_required']}},{session}).sort({startsAt:1}).limit(100).toArray(),
+        orders:await db.collection('plusOrders').find({namespace,pending:true},{session,projection:{checkoutPayload:0,idempotencyKey:0}}).sort({createdAt:1}).limit(100).toArray(),
+        events:await db.collection('plusPaymentEvents').find({namespace,status:{$ne:'processed'}},{session,projection:{rawHeadersDigest:0,payloadHash:0}}).sort({receivedAt:1}).limit(100).toArray(),
+        refundRequests:await db.collection('plusRefunds').find({namespace,status:{$ne:'refunded'}},{session}).sort({createdAt:1}).limit(100).toArray(),
+      };
+    },
     async manualSettle(user,key,{kind,actualCredits,evidenceId,actor,pricingVersion}){
       await assertActive(user);const op=await requireOperation(user,key);
       if(typeof actor!=='string'||!actor||actor.length>100||pricingVersion!==op.pricingVersion)throw fail('PLUS_RECONCILIATION_EVIDENCE_REQUIRED');

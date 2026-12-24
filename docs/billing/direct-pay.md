@@ -19,7 +19,7 @@
 ## 订单与退款
 
 - 访客可读 `GET /api/plus/catalog`。登录后带账号头提交 `POST /api/plus/orders`，字段为 planId、provider、tradeType、idempotencyKey、acceptedTermsVersion。以后端快照为准。每账号一次仅保留一个待支付订单，跨档或跨渠道冲突先查原单。15 分钟后先核对渠道状态。
-- 通知地址固定为 `https://tuyansci.cn/api/plus/webhooks/alipay` 与 `https://tuyansci.cn/api/plus/webhooks/wechatpay`。验签后先写收件箱，事务内比对订单和金额，完成一次 30 天周期发放与记账。前端回跳不授予权益。用 `GET /api/plus/orders` 查看历史，`POST /api/plus/orders/:orderId/sync` 主动查单。签名、金额或交易号冲突需独立复核。
+- 通知地址固定为 `https://tuyansci.cn/api/plus/webhooks/alipay` 与 `https://tuyansci.cn/api/plus/webhooks/wechatpay`。验签后先写收件箱，事务内比对订单和金额，完成一次 30 天周期发放与记账。前端回跳不授予权益。用 `GET /api/plus/orders` 查看历史，`POST /api/plus/orders/:orderId/sync` 主动查单。开启后台核对后，超过一分钟的待付订单也会按创建时间自动查单，失败时退避并标记复核。签名、金额或交易号冲突需独立复核。
 - 用户提交 `POST /api/plus/refund/request` 后暂停相应权益。按实付分乘剩余积分占比四舍五入到分，预留须先核对。试点、赠送或无实付凭证的周期禁止现金退款。退款请求本身不会转账。
 - 另一名获授权的管理员向 `POST /api/plus/admin/refunds/approve` 提交 userId、orderId、evidenceId 预览。核实金额、渠道与授权后才可携原 approval、apply=true 及 confirmMoneyTransfer=true 发起真实退款。微信 processing 再次审批仅查原退款号。submitting 无确切回执时锁定，按原退款号人工核实，禁止重复出款。
 

@@ -72,7 +72,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   plusMembership.current=plus.setMembership;
   plusRefresh.current=plus.refreshMembership;
   const plusPlanName=plus.catalog?.plans?.[plus.membership?.planId]?.name||'Plus';
-  // The Plus page and its entries are admin-only and never shown in preview.
+  // Gate every Plus entry on the capability for the current account.
   const plusAccess=Boolean(plus.catalog?.capabilities?.canManage&&!preview&&account.user);
   const plusSummary=useMemo(()=>plusAccess?plusSummaryOf(plus.catalog,plus.membership):null,[plusAccess,plus.catalog,plus.membership]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; for (const timer of timers.current) clearTimeout(timer); }; }, []);

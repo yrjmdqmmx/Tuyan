@@ -75,6 +75,7 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
       orderId,
       provider,
       providerTradeNo,
+      amountFen,
       rawHeadersDigest: digest(JSON.stringify(headers)),
       payloadHash,
       verified: true,
@@ -270,9 +271,9 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
     const expected = digest(JSON.stringify([namespace, userId, orderId, actor, evidenceId, preview]));
     if (apply !== true) return { ...preview, dryRun: true, approval: expected };
     ensure(approval === expected && confirmMoneyTransfer === true, 'PLUS_REFUND_APPROVAL_REQUIRED', 403);
-    const cycle = await db
-      .collection('plusCycles')
-      .findOne({
+    const provider = providerFor(order.provider);
+    const claim = await write(userId, async (scoped) => {
+      const cycle = await scoped.collection('plusCycles').findOne({
         _id: row.cycleId,
         namespace,
         userId,
@@ -283,21 +284,19 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         paidFen: order.amountFen,
         refundFen: row.requestedFen,
       });
-    ensure(cycle, 'PLUS_REFUND_NOT_RECONCILED', 409);
-    // Claim the immutable request number before transport. Ambiguous outcomes
-    // stay locked for independent review, never retry with a new number.
-    ensure(['requested', 'processing'].includes(row.status), 'PLUS_REFUND_PENDING', 409);
-    const claim = await db
-      .collection('plusRefunds')
-      .findOneAndUpdate(
-        { _id: row._id, status: row.status },
-        { $set: { status: 'submitting', approvedBy: actor, evidenceId, approvedAt: now() } },
-        { returnDocument: 'before' },
-      );
-    ensure(claim, 'PLUS_REFUND_PENDING', 409);
-    await db
-      .collection('plusOpsAudit')
-      .insertOne({
+      ensure(cycle, 'PLUS_REFUND_NOT_RECONCILED', 409);
+      // Claim the immutable request number before transport. Ambiguous outcomes
+      // stay locked for independent review, never retry with a new number.
+      ensure(['requested', 'processing'].includes(row.status), 'PLUS_REFUND_PENDING', 409);
+      const claim = await scoped
+        .collection('plusRefunds')
+        .findOneAndUpdate(
+          { _id: row._id, status: row.status },
+          { $set: { status: 'submitting', approvedBy: actor, evidenceId, approvedAt: now() } },
+          { returnDocument: 'before' },
+        );
+      ensure(claim, 'PLUS_REFUND_PENDING', 409);
+      await scoped.collection('plusOpsAudit').insertOne({
         _id: randomUUID(),
         namespace,
         actor,
@@ -307,7 +306,9 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         approval,
         createdAt: now(),
       });
-    const result = await providerFor(order.provider).refundOrder(order, claim);
+      return claim;
+    });
+    const result = await provider.refundOrder(order, claim);
     await write(userId, async (scoped) => {
       if (result.completed) {
         await ledger(scoped).refundConfirmed(userId, {
@@ -320,20 +321,18 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
           .collection('plusOrders')
           .updateOne({ _id: orderId }, { $set: { status: 'refunded', refundFen: row.requestedFen, updatedAt: now() } });
       }
-      await scoped
-        .collection('plusRefunds')
-        .updateOne(
-          { _id: row._id },
-          {
-            $set: {
-              providerRefundNo: result.providerRefundNo,
-              status: result.completed ? 'refunded' : 'processing',
-              ...(result.completed ? { completedAt: now() } : {}),
-            },
+      await scoped.collection('plusRefunds').updateOne(
+        { _id: row._id },
+        {
+          $set: {
+            providerRefundNo: result.providerRefundNo,
+            status: result.completed ? 'refunded' : 'processing',
+            ...(result.completed ? { completedAt: now() } : {}),
           },
-        );
+        },
+      );
     });
-    return { ...preview, ...result };
+    return { ...preview, ...result, status: result.completed ? 'refunded' : 'processing' };
   }
   return {
     create,

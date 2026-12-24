@@ -139,7 +139,7 @@ export function createApp({
       : plusConfig.executionMode === 'simulation' ? createPlusSimulationExecutor() : undefined;
     plusService = createPlusService({config:plusConfig, store:auth.plusStore, payment, executor, secret:config.authSecret});
   }
-  if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,logger});
+  if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,orders:auth.plusOrders,logger});
   app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
   app.get('/api/jobs/:jobId/stream', asyncRoute(async (request,response) => {

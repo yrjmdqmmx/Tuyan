@@ -29,11 +29,16 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     await t.test('direct checkout and callback races grant once in a native transaction',async()=>{
       const userId='direct-buyer',namespace='direct:live:v1';
       await db.collection('user').insertOne({_id:userId});
-      let starts=0,payment;
+      let starts=0,payment,refunds=0;
       const config={environment:'live',enabledProviders:['alipay'],newPurchasesEnabled:true};
       const orders=createOrderService({db,mongoClient:client,config,providers:{alipay:{
         async createCheckout(){starts++;return {payUrl:'https://example.invalid/checkout'};},
-        async verifyWebhook(){return payment;}
+        async verifyWebhook(){return payment;},
+        async refundOrder(_order,row){
+          refunds++;
+          assert.equal(await db.collection('plusOpsAudit').countDocuments({namespace,refundId:row.refundId}),1);
+          throw Error('ambiguous transport');
+        }
       }}});
       const input={planId:'ultra',provider:'alipay',tradeType:'alipay_page',acceptedTermsVersion:TERMS_VERSION};
       const rows=await Promise.all([1,2,3].map(i=>orders.create(userId,{...input,idempotencyKey:'checkout-'+i})));
@@ -46,6 +51,21 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       assert.equal(await db.collection('plusLedger').countDocuments({namespace,userId,kind:'grant'}),1);
       assert.equal((await inspectPlusLedger(db,namespace)).balanceMismatches,0);
       assert.equal(await db.collection('plusPaymentEvents').countDocuments({namespace,status:'processed'}),1);
+      const billing=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace}),mutations:PLUS_MUTATIONS});
+      const {refundFen}=await billing.requestRefund(userId);
+      assert.equal(refundFen,59900);
+      const inputApproval={actor:'reviewer',userId,orderId,evidenceId:'case-1'};
+      const preview=await orders.refund(inputApproval);
+      const apply=()=>orders.refund({...inputApproval,confirmMoneyTransfer:true,approval:preview.approval,apply:true});
+      const results=await Promise.allSettled([apply(),apply()]);
+      assert.equal(results.filter(r=>r.status==='fulfilled').length,0);
+      assert.equal(refunds,1);
+      assert.equal((await db.collection('plusRefunds').findOne({namespace,orderId})).status,'submitting');
+      assert.equal((await orders.detail(userId,orderId)).status,'refund_pending');
+      assert.equal((await billing.summary(userId)).status,'refund_requested');
+      await assert.rejects(apply());
+      assert.equal(refunds,1);
+      assert.equal((await inspectPlusLedger(db,namespace)).balanceMismatches,0);
     });
     await t.test('live pilot inspection and approval settle only the specified old hold, with ledger invariants',async()=>{
       const namespace='admin-pilot:live:ultra',userId='pilot-review',key='pilot-paused';
@@ -55,7 +75,10 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       await pilot.reserve(userId,{...await reservation(userId,key,120,namespace),planId:'ultra'});
       await pilot.claimDispatch(userId,key);await pilot.markUnknown(userId,key);
       const actor='fixture-admin',ops=createPlusOps({db,mongoClient:client,environment:'live',logger:{info:()=>{}}});
-      assert.equal((await ops.inspect(actor)).reports.find(r=>r.namespace===namespace).unknownOperations,1);
+      const inspection=(await ops.inspect(actor,undefined,{details:true})).reports.find(r=>r.namespace===namespace);
+      assert.equal(inspection.unknownOperations,1);
+      assert.equal(inspection.pendingCredits,120);
+      assert.equal(inspection.queue.operations[0].key,key);
       const input={namespace,confirmNamespace:namespace,userId,key,action:'settle',evidenceId:'fixture-unbilled',confirmedUnbilled:true};
       const preview=await ops.reconcile(actor,input);
       assert.equal(preview.dryRun,true);

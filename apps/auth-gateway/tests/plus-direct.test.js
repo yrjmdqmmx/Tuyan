@@ -344,3 +344,56 @@ test('staged public rollout requires live readiness, a valid direct provider and
   ])
     assert.throws(() => loadPlusConfig({ ...env, ...change }));
 });
+
+test('public sales still isolate admin actions and use raw authenticated provider callbacks', async () => {
+  const { service: orders, store } = fixture();
+  const app = express(),
+    service = createPlusService({ config, store });
+  const auth = {
+    optionalSession: async (req) => (req.get('X-Test-Owner') ? { user: { id: req.get('X-Test-Owner') } } : null),
+    plusOrders: orders,
+  };
+  app.use('/api/plus', createPlusRouter({ auth, service, config, isAllowed: (user) => user.id === 'auditor' }));
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/plus/';
+    const headers = { 'X-Test-Owner': 'buyer', 'X-Workspace-Account': 'buyer', 'Content-Type': 'application/json' };
+    const request = (path, body) =>
+      fetch(url + path, { headers, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
+    const { capabilities } = await (await request('catalog')).json();
+    assert.equal(capabilities.canPurchase, true);
+    assert.equal(capabilities.canInspectAdmin, false);
+    for (const path of ['admin/reconcile', 'admin/refunds/approve', 'admin/pilot/end']) {
+      assert.equal((await request(path, { actor: 'auditor', isAdmin: true })).status, 403);
+    }
+    assert.equal((await request('admin/review-queue')).status, 403);
+    const order = await (await request('orders', input('plus', 'alipay_page'))).json();
+    assert.equal(order.status, 'paying');
+    const raw = aliNotify({
+      notify_id: 'raw-event',
+      app_id: ali.appId,
+      seller_id: ali.sellerId,
+      out_trade_no: order.orderId,
+      trade_no: 'raw-trade',
+      total_amount: '39.00',
+      trade_status: 'TRADE_SUCCESS',
+      subject: '图研 Plus · 30 天',
+    });
+    const notify = (body) =>
+      fetch(url + 'webhooks/alipay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+    assert.equal((await notify(Buffer.from('sign=invalid'))).status, 400);
+    assert.equal((await notify(raw)).status, 200);
+    assert.equal(await (await notify(raw)).text(), 'success');
+    assert.equal((await (await request('orders/' + order.orderId)).json()).status, 'fulfilled');
+    assert.equal((await (await request('account')).json()).membership.available, 2000);
+    assert.equal((await (await request('refund/request', {})).json()).refundFen, 3900);
+    assert.equal((await (await request('orders')).json()).refunds[0].status, 'requested');
+  } finally {
+    server.close();
+  }
+});

@@ -4504,7 +4504,7 @@ async function handleRequest(ctx: CoreContext) {
       await bindAccountGeneration(body as any)
     }
     if ((action === 'createJob' || action === 'refineImage') && body.clientPlatform && !normalizeClientPlatform(body.clientPlatform)) {
-      return {...fail('Invalid clientPlatform', 400),requestState:'not_sent'}
+      return (body as any).plusBilling ? {...fail('Invalid clientPlatform', 400),requestState:'not_sent'} : fail('Invalid clientPlatform', 400)
     }
 
     if (action === 'health') {
@@ -4629,11 +4629,13 @@ async function handleRequest(ctx: CoreContext) {
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
     if ((FIGURE_ACTIONS.has(action) || action==='journalFigureExport' || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{}),...(Number.isSafeInteger(error.line)?{line:error.line}:{})}
-    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR',requestState:'not_sent'}
+    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR',...((body as any)?.plusBilling?{requestState:'not_sent'}:{})}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
-    if (error instanceof ReferenceUploadValidationError) return {...fail(error.message, 400),requestState:'not_sent'}
-    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain, ...(error.requestState==='not_sent'&&!error.uncertain?{requestState:'not_sent'}:{}) }
+    if (error instanceof ReferenceUploadValidationError) return (body as any)?.plusBilling ? {...fail(error.message, 400),requestState:'not_sent'} : fail(error.message, 400)
+    if ((body as any)?.plusBilling && error?.localInputFailure && error.requestState==='not_sent')
+      return {...fail(error.message,400),requestState:'not_sent'}
+    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain, ...((body as any)?.plusBilling&&error.requestState==='not_sent'&&!error.uncertain?{requestState:'not_sent'}:{}) }
     console.error(`[paperbanana-api] request failed: ${redactSecretText(error?.message || String(error))}`)
     return fail('Internal server error', 500)
   }
@@ -5184,9 +5186,9 @@ async function optimizeInputs(body: OptimizeInputsBody) {
       { attempts: 1, signal: controller.signal, region: provider === 'minimax' ? minimaxRegion(body.providerRegions) : undefined, custom: route.custom, bailian: route.bailian },
     )
   } catch (error: any) {
-    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR',requestState:'not_sent'}
+    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
-    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain, ...(error.requestState==='not_sent'&&!error.uncertain?{requestState:'not_sent'}:{}) }
+    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain }
     if (controller.signal.aborted || isInputOptimizationAbort(error)) {
       return inputOptimizationFailure(
         504,
