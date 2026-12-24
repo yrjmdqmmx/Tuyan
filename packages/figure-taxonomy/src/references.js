@@ -3320,7 +3320,7 @@ export const JOURNAL_REFERENCES = [
         "Pia Wilsdorf",
         "Adelinde M. Uhrmacher"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0327607",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0327607"
@@ -3381,7 +3381,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Andreas Ruscheinski, Anja Wolpers, Philipp Henning, Pia Wilsdorf, Adelinde M. Uhrmacher. SIMPROV: Provenance capturing for simulation studies. PLOS One (2025), Fig 1. 10.1371/journal.pone.0327607. CC-BY-4.0."
+      "attribution": "Andreas Ruscheinski, Anja Wolpers, Philipp Henning, Pia Wilsdorf, Adelinde M. Uhrmacher. SIMPROV: Provenance capturing for simulation studies. PLOS ONE (2025), Fig 1. 10.1371/journal.pone.0327607. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -3410,7 +3410,7 @@ export const JOURNAL_REFERENCES = [
         "Pia Wilsdorf",
         "Adelinde M. Uhrmacher"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0327607",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0327607"
@@ -3471,7 +3471,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Andreas Ruscheinski, Anja Wolpers, Philipp Henning, Pia Wilsdorf, Adelinde M. Uhrmacher. SIMPROV: Provenance capturing for simulation studies. PLOS One (2025), Fig 4. 10.1371/journal.pone.0327607. CC-BY-4.0."
+      "attribution": "Andreas Ruscheinski, Anja Wolpers, Philipp Henning, Pia Wilsdorf, Adelinde M. Uhrmacher. SIMPROV: Provenance capturing for simulation studies. PLOS ONE (2025), Fig 4. 10.1371/journal.pone.0327607. CC-BY-4.0."
     },
     "quality": {
       "status": "pending",
@@ -3500,7 +3500,7 @@ export const JOURNAL_REFERENCES = [
         "Pia Wilsdorf",
         "Adelinde M. Uhrmacher"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0327607",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0327607"
@@ -3561,7 +3561,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Andreas Ruscheinski, Anja Wolpers, Philipp Henning, Pia Wilsdorf, Adelinde M. Uhrmacher. SIMPROV: Provenance capturing for simulation studies. PLOS One (2025), Fig 9. 10.1371/journal.pone.0327607. CC-BY-4.0."
+      "attribution": "Andreas Ruscheinski, Anja Wolpers, Philipp Henning, Pia Wilsdorf, Adelinde M. Uhrmacher. SIMPROV: Provenance capturing for simulation studies. PLOS ONE (2025), Fig 9. 10.1371/journal.pone.0327607. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -4401,7 +4401,7 @@ export const JOURNAL_REFERENCES = [
         "Worku Necho Asferie",
         "Demewoz Kefale"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0332415",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0332415"
@@ -4462,7 +4462,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Yeshiambaw Eshetie, Astewle Andargie Baye, Mengistu Ewunetu, Gashaw Kerebeh, Worku Necho Asferie, Demewoz Kefale. Magnitude of workplace violence and associated factors among healthcare professionals in East Africa: A systematic review and meta-analysis. PLOS One (2025), Fig 2. 10.1371/journal.pone.0332415. CC-BY-4.0."
+      "attribution": "Yeshiambaw Eshetie, Astewle Andargie Baye, Mengistu Ewunetu, Gashaw Kerebeh, Worku Necho Asferie, Demewoz Kefale. Magnitude of workplace violence and associated factors among healthcare professionals in East Africa: A systematic review and meta-analysis. PLOS ONE (2025), Fig 2. 10.1371/journal.pone.0332415. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -4492,7 +4492,7 @@ export const JOURNAL_REFERENCES = [
         "Worku Necho Asferie",
         "Demewoz Kefale"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0332415",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0332415"
@@ -4553,7 +4553,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Yeshiambaw Eshetie, Astewle Andargie Baye, Mengistu Ewunetu, Gashaw Kerebeh, Worku Necho Asferie, Demewoz Kefale. Magnitude of workplace violence and associated factors among healthcare professionals in East Africa: A systematic review and meta-analysis. PLOS One (2025), Fig 3. 10.1371/journal.pone.0332415. CC-BY-4.0."
+      "attribution": "Yeshiambaw Eshetie, Astewle Andargie Baye, Mengistu Ewunetu, Gashaw Kerebeh, Worku Necho Asferie, Demewoz Kefale. Magnitude of workplace violence and associated factors among healthcare professionals in East Africa: A systematic review and meta-analysis. PLOS ONE (2025), Fig 3. 10.1371/journal.pone.0332415. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -4957,7 +4957,7 @@ export const JOURNAL_REFERENCES = [
         "Juan G. Parada-Salado",
         "Francisco J. Perez-Pinal"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0323682",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0323682"
@@ -5018,7 +5018,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Martin Moreno, Joel A. Morales-Viscaya, M. Xavier Cuevas-Gayosso, Juan G. Parada-Salado, Francisco J. Perez-Pinal. Optimized equivalent circuit models for series-parallel configurations of piezoelectric transducers in energy harvesting. PLOS One (2025), Fig 1. 10.1371/journal.pone.0323682. CC-BY-4.0."
+      "attribution": "Martin Moreno, Joel A. Morales-Viscaya, M. Xavier Cuevas-Gayosso, Juan G. Parada-Salado, Francisco J. Perez-Pinal. Optimized equivalent circuit models for series-parallel configurations of piezoelectric transducers in energy harvesting. PLOS ONE (2025), Fig 1. 10.1371/journal.pone.0323682. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -5141,7 +5141,7 @@ export const JOURNAL_REFERENCES = [
         "Timothy G. Leighton",
         "Paul S. Kemp"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0327092",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0327092"
@@ -5202,7 +5202,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Helen A. L. Currie, Paul R. White, Timothy G. Leighton, Paul S. Kemp. Masking noise reduces the anti-predator-like response to an acoustic stimulus: Application of Signal Detection Theory to fish behaviour. PLOS One (2025), Fig 4. 10.1371/journal.pone.0327092. CC-BY-4.0."
+      "attribution": "Helen A. L. Currie, Paul R. White, Timothy G. Leighton, Paul S. Kemp. Masking noise reduces the anti-predator-like response to an acoustic stimulus: Application of Signal Detection Theory to fish behaviour. PLOS ONE (2025), Fig 4. 10.1371/journal.pone.0327092. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -5462,7 +5462,7 @@ export const JOURNAL_REFERENCES = [
         "Amar Singh",
         "Sahraoui Dhelim"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2026",
       "doi": "10.1371/journal.pone.0340807",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0340807"
@@ -5523,7 +5523,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Chatter Singh, Amar Singh, Sahraoui Dhelim. Multi-objective Big Bang Big Crunch framework for reliable rice disease and variety classification with conditional calibration. PLOS One (2026), Fig 5. 10.1371/journal.pone.0340807. CC-BY-4.0."
+      "attribution": "Chatter Singh, Amar Singh, Sahraoui Dhelim. Multi-objective Big Bang Big Crunch framework for reliable rice disease and variety classification with conditional calibration. PLOS ONE (2026), Fig 5. 10.1371/journal.pone.0340807. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -5559,7 +5559,7 @@ export const JOURNAL_REFERENCES = [
         "Amar Singh",
         "Sahraoui Dhelim"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2026",
       "doi": "10.1371/journal.pone.0340807",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0340807"
@@ -5620,7 +5620,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Chatter Singh, Amar Singh, Sahraoui Dhelim. Multi-objective Big Bang Big Crunch framework for reliable rice disease and variety classification with conditional calibration. PLOS One (2026), Fig 7. 10.1371/journal.pone.0340807. CC-BY-4.0."
+      "attribution": "Chatter Singh, Amar Singh, Sahraoui Dhelim. Multi-objective Big Bang Big Crunch framework for reliable rice disease and variety classification with conditional calibration. PLOS ONE (2026), Fig 7. 10.1371/journal.pone.0340807. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -6648,7 +6648,7 @@ export const JOURNAL_REFERENCES = [
         "Yumiko Ibi",
         "Takashi Omori"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2026",
       "doi": "10.1371/journal.pone.0344669",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0344669"
@@ -6709,7 +6709,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Yumiko Ibi, Takashi Omori. Cure rate estimation with insufficient follow-up: A median-based bootstrap correction approach. PLOS One (2026), Fig 4. 10.1371/journal.pone.0344669. CC-BY-4.0."
+      "attribution": "Yumiko Ibi, Takashi Omori. Cure rate estimation with insufficient follow-up: A median-based bootstrap correction approach. PLOS ONE (2026), Fig 4. 10.1371/journal.pone.0344669. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -8639,7 +8639,7 @@ export const JOURNAL_REFERENCES = [
         "Zhijie Yang",
         "Yusheng Yang"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2026",
       "doi": "10.1371/journal.pone.0339350",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0339350"
@@ -8700,7 +8700,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Zhiqiang Ding, Zhijie Yang, Yusheng Yang. Differences in soil carbon fractions and microbial communities and their underlying mechanisms between assisted natural regeneration and plantation forests in subtropical China. PLOS One (2026), Fig 3. 10.1371/journal.pone.0339350. CC-BY-4.0."
+      "attribution": "Zhiqiang Ding, Zhijie Yang, Yusheng Yang. Differences in soil carbon fractions and microbial communities and their underlying mechanisms between assisted natural regeneration and plantation forests in subtropical China. PLOS ONE (2026), Fig 3. 10.1371/journal.pone.0339350. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",
@@ -10060,7 +10060,7 @@ export const JOURNAL_REFERENCES = [
         "Yiming Xie",
         "Minho Kim"
       ],
-      "journal": "PLOS One",
+      "journal": "PLOS ONE",
       "year": "2025",
       "doi": "10.1371/journal.pone.0325214",
       "sourceUrl": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0325214"
@@ -10121,7 +10121,7 @@ export const JOURNAL_REFERENCES = [
         "不暗示原作者认可新作品",
         "仅基于许可的复制与改编权判断模型输入；不额外授予训练、商标、隐私等权利"
       ],
-      "attribution": "Ruize Cai, Chenyu Zhang, Yiming Xie, Minho Kim. Innovation and valuation of Chinese born-global firms. PLOS One (2025), Fig 2. 10.1371/journal.pone.0325214. CC-BY-4.0."
+      "attribution": "Ruize Cai, Chenyu Zhang, Yiming Xie, Minho Kim. Innovation and valuation of Chinese born-global firms. PLOS ONE (2025), Fig 2. 10.1371/journal.pone.0325214. CC-BY-4.0."
     },
     "quality": {
       "status": "reviewed",

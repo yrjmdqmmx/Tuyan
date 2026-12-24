@@ -1,3 +1,4 @@
+import { workspaceDatabase } from './workspaceDatabase.js';
 // Generated result images live outside the workspace snapshot. Task state keeps
 // a short content-addressed reference; the bytes stay in this browser's
 // IndexedDB and are shown through object URLs. Legacy data URLs remain readable.
@@ -58,20 +59,10 @@ export function assetRefsOf(state) {
 }
 
 export function createWorkspaceAssetStore(indexed = globalThis.indexedDB, { graceMs = DEFAULT_GRACE_MS, now = Date.now } = {}) {
-  let database;
   const memory = new Map();
   const remember = (ref, blob) => { memory.delete(ref); memory.set(ref, blob); while (memory.size > MEMORY_LIMIT) memory.delete(memory.keys().next().value); };
-  function db() {
-    if (!indexed) return Promise.reject(Error('浏览器存储不可用，结果图暂时无法保存在本机。'));
-    database ||= new Promise((resolve, reject) => {
-      const r = indexed.open(ASSET_DB, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('assets', { keyPath: 'id' });
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-      r.onblocked = () => reject(Error('浏览器结果库被旧页面占用，请关闭旧页面后重试。'));
-    }).catch(error => { database = null; throw error; });
-    return database;
-  }
+  const db = workspaceDatabase(indexed, ASSET_DB, 'assets', 'id',
+    '浏览器存储不可用，结果图暂时无法保存在本机。', '浏览器结果库被旧页面占用，请关闭旧页面后重试。');
   async function transaction(mode, fn) {
     const d = await db();
     return new Promise((resolve, reject) => {

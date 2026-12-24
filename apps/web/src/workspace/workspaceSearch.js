@@ -50,7 +50,7 @@ export const SEARCH_ENTRIES = [
   { id:'model-config', name:'模型配置', group:'工具', description:'查看当前任务的模型分工与选项', aliases:['选择模型','切换模型','主模型','绘图模型','视觉理解'], keywords:['思考','推理','模型设置'], target:{panel:'models'} },
   { id:'drawing-settings', name:'绘图设置', group:'工具', description:'查看当前任务的内容规范、画面和生成选项', aliases:['参数设置','画面设置','生成设置'], keywords:['比例','尺寸','分辨率','清晰度','候选','评审','参考图','图库检索','普通','专业'], target:{panel:'settings'} },
   { id:'journals', name:'期刊规则', group:'工具', description:'定位到绘图设置中的期刊选择入口', aliases:['期刊规范','期刊库','投稿规范','journal'], keywords:[...journalTerms,'投稿','版面','字体','线宽','DPI'], target:{panel:'settings',section:'journal'} },
-  { id:'figure-types', name:'信息图类别', group:'工具', description:'定位到绘图设置中的科研图型入口', aliases:['图型','图类','图表类型','信息图','figure type'], keywords:['流程图','机制图','示意图','统计图','科研图型'], target:{panel:'settings',section:'figure-type'} },
+  { id:'figure-types', name:'图型', group:'工具', description:'定位到绘图设置中的科研图型入口', aliases:['图型','图类','图表类型','信息图','figure type'], keywords:['流程图','机制图','示意图','统计图','科研图型'], target:{panel:'settings',section:'figure-type'} },
   { id:'optimize', name:'优化输入', group:'工具', description:'定位到输入区的优化按钮，点击按钮后才执行', aliases:['优化提示词','提示词优化','润色需求','prompt'], keywords:['改写','绘图要求','描述优化'], target:{composer:'optimize'} },
   { id:'attachments', name:'添加附件', group:'工具', description:'定位到输入区的文件添加入口', aliases:['上传文件','上传材料','附件','上传 PDF','上传 PPT'], keywords:['论文','原材料','参考图片','原图','文档','PPTX'], target:{composer:'attachments'} },
   { id:'research-ecosystem', name:'他山科研生态', group:'功能', description:'浏览他山收录的科研可视化工具', aliases:['他山','科研生态','科研工具','Tashan'], keywords:['数据可视化','图表','三维','数据探索'], target:{page:'ecosystem'} },

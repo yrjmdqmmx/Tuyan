@@ -1,12 +1,98 @@
-import {useEffect,useRef,useState} from 'react';
-import {referenceLibraryRequest} from '@paperbanana/api';
-import {API_BASE_DEFAULT} from '../config.js';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { referenceLibraryRequest } from '@paperbanana/api';
+import { API_BASE_DEFAULT } from '../config.js';
 import ReferenceLibraryPanel from '../components/ReferenceLibraryPanel.jsx';
-import {buildReferencePageRequest} from '../lib/referenceGallery.js';
-export default function WorkspaceReferences({selectedIds=[],onChange}){
- const [data,setData]=useState({references:[],pageInfo:null}),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const request=useRef(null);
- async function load(options={}){request.current?.abort();const controller=new AbortController();request.current=controller;setBusy(true);setError('');try{const result=await referenceLibraryRequest(API_BASE_DEFAULT,{runtime:'gateway'},{...buildReferencePageRequest(options),signal:controller.signal});if(!controller.signal.aborted)setData(result);}catch(e){if(!controller.signal.aborted)setError(e.message);}finally{if(!controller.signal.aborted)setBusy(false);}}
- useEffect(()=>{void load();return()=>request.current?.abort();},[]);
- return <ReferenceLibraryPanel backdropClassName="tw-nested-backdrop" {...data} selectedIds={selectedIds} isLoading={busy} error={error} onRequest={load} onClear={()=>onChange([])} onToggle={id=>onChange(selectedIds.includes(id)?selectedIds.filter(x=>x!==id):selectedIds.length<10?[...selectedIds,id]:selectedIds)}/>;
+import { buildReferencePageRequest, REFERENCE_SELECTION_LIMIT } from '../lib/referenceGallery.js';
+import HomeTemplateCarousel from './HomeTemplateCarousel.jsx';
+
+const requestPage = options => referenceLibraryRequest(API_BASE_DEFAULT, { runtime: 'gateway' }, options);
+const validId = id => typeof id === 'string' && /^journal_[a-z0-9._-]{1,110}$/i.test(id);
+function savedFavorites(key) {
+  try {
+    const ids = JSON.parse(window.localStorage.getItem(key));
+    if (Array.isArray(ids)) return [...new Set(ids.filter(validId))];
+  } catch { /* Storage can be disabled in private windows. */ }
+  return [];
+}
+
+// Exact lookup is limited to six IDs. A withdrawn case must not hide the rest.
+async function exactRows(ids, signal) {
+  try {
+    const result = await requestPage({ referenceIds: ids, signal });
+    return result.references.filter(row => ids.includes(row.id));
+  } catch (error) {
+    if (signal.aborted || (error.status !== 422 && error.details?.businessCode !== 'REFERENCE_LICENSE_UNVERIFIED')) throw error;
+    if (ids.length === 1) return [];
+    const mid = Math.ceil(ids.length / 2);
+    return [...await exactRows(ids.slice(0, mid), signal), ...await exactRows(ids.slice(mid), signal)];
+  }
+}
+
+export default function WorkspaceReferences({ selectedIds = [], onChange, initialTab, onClose, onApply, onReference, userId, returnFocusRef }) {
+  const [data, setData] = useState({ references: [], pageInfo: null });
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [tab, setTab] = useState(initialTab || 'papers');
+  const key = 'tuyan.reference-favorites.v1:' + (userId || 'guest');
+  const [favorites, setFavorites] = useState(() => initialTab ? savedFavorites(key) : []);
+  const [cache, setCache] = useState(() => new Map());
+  const [lookupError, setLookupError] = useState(''), [retry, setRetry] = useState(0);
+  const request = useRef(null);
+  const missing = [...new Set([...selectedIds, ...(tab === 'favorites' ? favorites : [])])].filter(id => !cache.has(id) && validId(id));
+  const lookupKey = missing.join('|');
+
+  useEffect(() => {
+    if (!lookupKey) { setLookupError(''); return; }
+    const controller = new AbortController();
+    const ids = lookupKey.split('|');
+    async function restore() {
+      const rows = new Map();
+      for (let i = 0; i < ids.length && !controller.signal.aborted; i += 6) {
+        for (const item of await exactRows(ids.slice(i, i + 6), controller.signal)) rows.set(item.id, item);
+      }
+      if (!controller.signal.aborted) setCache(current => new Map([...current, ...ids.map(id => [id, rows.get(id)])]));
+    }
+    restore().catch(e => { if (!controller.signal.aborted) setLookupError(e.message); });
+    return () => controller.abort();
+  }, [lookupKey, retry]);
+
+  function favorite(id) {
+    if (!validId(id) || !cache.get(id)) return;
+    const next = favorites.includes(id) ? favorites.filter(value => value !== id) : [id, ...favorites];
+    setFavorites(next);
+    try { window.localStorage.setItem(key, JSON.stringify(next)); }
+    catch { setError('浏览器存储不可用，本次收藏仅在当前窗口保留。'); }
+  }
+  async function load(options = {}) {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setError('');
+    try {
+      const { references, ...pageInfo } = await requestPage({ ...buildReferencePageRequest(options), signal: controller.signal });
+      if (!controller.signal.aborted) {
+        setData({ references, pageInfo });
+        setCache(current => new Map([...current, ...references.map(item => [item.id, item])]));
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setError(e.message);
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (tab === 'papers' && !data.pageInfo) void load();
+  }, [tab]);
+  useEffect(() => () => request.current?.abort(), []);
+  const templates = initialTab && <HomeTemplateCarousel all onApply={onApply} onReference={onReference} selectedIds={selectedIds} />;
+  const panel = <ReferenceLibraryPanel backdropClassName="tw-nested-backdrop"
+    {...data} references={tab === 'favorites' ? favorites.map(id => cache.get(id)).filter(Boolean) : data.references}
+    restored={cache} selectedIds={selectedIds} error={error} isLoading={tab === 'favorites' ? Boolean(lookupKey && !lookupError) : busy}
+    lookupError={lookupError} onRetry={() => {setLookupError('');setRetry(value => value + 1);}}
+    tab={tab} onTab={setTab} templates={templates} onClose={onClose} returnFocusRef={returnFocusRef}
+    favorites={favorites} onFavorite={initialTab ? favorite : undefined}
+    onRequest={load} readOnly={!onChange} onClear={() => onChange?.([])} onToggle={id => onChange(selectedIds.includes(id)
+      ? selectedIds.filter(x => x !== id) : selectedIds.length < REFERENCE_SELECTION_LIMIT ? [...selectedIds, id] : selectedIds)} />;
+  return initialTab ? createPortal(panel, document.body) : panel;
 }

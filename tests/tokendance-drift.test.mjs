@@ -101,7 +101,7 @@ test('malformed, empty and duplicate live catalogs cannot become a successful re
     assert.throws(() => buildTokenDanceDriftReport(approved, input))
   }
   assert.throws(() => buildTokenDanceDriftReport(approved, live({ ...model(), supported_protocols: [] })), /Invalid TokenDance catalog/)
-  assert.throws(() => buildTokenDanceDriftReport(approved, { data: [model(), { ...model('new-model'), supported_protocols: [] }] }), /Invalid TokenDance catalog/)
+  assert.throws(() => buildTokenDanceDriftReport(approved, { data: [model(), { ...model('new-model'), supported_protocols: ['invalid'] }] }), /Invalid TokenDance catalog/)
 })
 
 test('invalid active execution baselines fail instead of losing monitoring coverage', () => {
@@ -109,7 +109,7 @@ test('invalid active execution baselines fail instead of losing monitoring cover
 })
 
 test('HTTP errors fail before parsing their body; network and invalid JSON failures propagate', async () => {
-  const source = { apiSource: 'https://tokendance.space/gateway/v1/models', appUrl: 'https://www.paperbanana.asia/' }
+  const source = { apiSource: 'https://tokendance.space/gateway/v1/models', appUrl: 'https://tuyansci.cn/' }
   for (const status of [403, 429, 500]) {
     await assert.rejects(fetchTokenDanceCatalog(source, async () => ({ ok: false, status, json() { assert.fail('must not parse error body') } })), new RegExp(`HTTP ${status}`))
   }
@@ -178,4 +178,25 @@ test('CLI produces JSON, summary, warnings and nonzero failure codes with local 
     assert.equal(result.stdout.includes('secret'), false)
     assert.match(await fs.readFile(summary, 'utf8'), /No compatibility conclusion/)
   } finally { await fs.rm(temp, { recursive: true, force: true }) }
+})
+
+test('112 approved models pass; only unapproved missing or empty protocol lists are quarantined', async () => {
+  const catalog = JSON.parse(await fs.readFile(path.join(root, 'config/tokendance/catalog.json'), 'utf8'))
+  assert.equal(catalog.models.length, 112)
+  assert.equal(catalog.appUrl, 'https://tuyansci.cn/')
+  assert.equal(buildTokenDanceDriftReport(catalog, { data: catalog.models }).status, 'ok')
+  const row = { id: 'seed-2.2-turbo', description: 'private upstream text' }
+  for (const supported_protocols of [undefined, null, []]) {
+    const data = [...catalog.models, { ...row, supported_protocols }]
+    const report = buildTokenDanceDriftReport(catalog, { data })
+    assert.equal(report.status, 'review')
+    assert.equal(tokenDanceDriftExitCode(report), 0)
+    assert.deepEqual(report.newModels, [])
+    assert.deepEqual(report.quarantinedInvalidModels, [{ id: row.id, field: 'supported_protocols', reason: supported_protocols ? 'empty' : 'missing' }])
+    assert.match(formatTokenDanceDriftSummary(report), /seed-2.2-turbo .*supported_protocols/)
+    assert.doesNotMatch(JSON.stringify(report), /private upstream text/)
+    assert.throws(() => buildTokenDanceDriftReport(catalog, { data: [...data, row] }), /Duplicate/)
+    assert.throws(() => buildTokenDanceDriftReport(approved, live({ ...model(), supported_protocols })), /live.data.*supported_protocols/)
+    assert.throws(() => buildTokenDanceDriftReport({ models: [{ ...row, supported_protocols }] }, live(model())), /approved.models.*supported_protocols/)
+  }
 })

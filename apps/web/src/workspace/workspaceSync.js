@@ -1,3 +1,4 @@
+import { workspaceDatabase } from './workspaceDatabase.js';
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
 import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
 import { cleanWorkspace, withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
@@ -624,12 +625,8 @@ function scrubSnapshot(snapshot,markers=[]) {
 // Atomic CAS works even in browsers without navigator.locks. An older tab must
 // not overwrite a newer tab's local queue, including while the network is down.
 export function createWorkspaceCache(indexed = globalThis.indexedDB) {
-  let database;
-  async function db() {
-    if (!indexed) throw Error('浏览器存储不可用，请保持页面打开并导出草稿。');
-    database ||= new Promise((resolve,reject)=>{ const r=indexed.open('tuyan-account-workspaces-v1',1); r.onupgradeneeded=()=>r.result.createObjectStore('snapshots',{keyPath:'key'}); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); r.onblocked=()=>reject(Error('浏览器任务库被占用，请关闭旧页面后重试。')); });
-    return database;
-  }
+  const db = workspaceDatabase(indexed, 'tuyan-account-workspaces-v1', 'snapshots', 'key',
+    '浏览器存储不可用，请保持页面打开并导出草稿。', '浏览器任务库被占用，请关闭旧页面后重试。');
   return {
     async materialIds(key,markers){
       const d=await db();return new Promise((resolve,reject)=>{

@@ -95,7 +95,7 @@ test('mobile composer reveals tools only while expanded and preserves the draft 
   assert.equal(screen.queryByRole('dialog'), null, 'upload plus never opens a tools sheet');
   act(() => input.focus());
   act(() => input.blur());
-  fireEvent.pointerDown(screen.getByRole('heading', { name:'HI！今天想绘制什么？' }));
+  fireEvent.pointerDown(screen.getByRole('heading', {level:1}));
   assert.equal(screen.queryByRole('button', {name:'模型配置'}), null);
   assert.equal(screen.queryByRole('group', {name:'设置深度'}), null);
   assert.equal(input.style.height, '88px', 'a nonempty draft stays readable after leaving the composer');
@@ -139,7 +139,7 @@ for (const control of ['专业', '优化输入', '模型配置', '绘图设置']
   fireEvent.pointerUp(simple, {pointerType:'touch'});
   fireEvent.click(simple);
   assert.equal(currentDraft(latest).mode, 'simple');
-  fireEvent.pointerDown(screen.getByRole('heading', {name:'HI！今天想绘制什么？'}), {pointerType:'touch'});
+  fireEvent.pointerDown(screen.getByRole('heading', {level:1}), {pointerType:'touch'});
   assert.equal(screen.queryByRole('button', {name:'模型配置'}), null, 'tapping outside still collapses');
   assert.equal(input.value, '手机点击工具时保留草稿');
 });
@@ -181,7 +181,8 @@ test('mobile expansion follows the interaction boundary, including summary, keyb
   const input = screen.getByRole('textbox', {name:'绘图要求'});
   act(() => input.focus());
   const tools = screen.getByRole('group', {name:'绘图工具'});
-  const settings = screen.getByRole('button', {name:/普通 ·\s*比例 自动/});
+  const settings = screen.getByRole('button', {name:'从图库选择'});
+  assert.ok(settings.closest('.tw-composer-summary'));
   fireEvent.pointerDown(settings, {pointerType:'touch'});
   act(() => input.blur());
   fireEvent.pointerCancel(settings, {pointerType:'touch'});

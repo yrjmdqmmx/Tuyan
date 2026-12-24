@@ -160,7 +160,9 @@ export function workspaceReducer(state, action) {
   if (action.type === 'APPLY_TEMPLATE') {
     const task=newTask(action.id || uid(),currentTask(s)?.path || 'png');
     task.title=action.template.title;task.automaticTitle=false;
-    Object.assign(task.branches[task.path].draft,{text:action.template.methodContent,caption:action.template.caption,avoid:action.template.negativePrompt,revision:1});
+    const draft=task.branches[task.path].draft;
+    for (const settings of Object.values(draft.settings)) settings.figureTypeId=action.template.figureTypeId || 'method_framework';
+    Object.assign(draft,{text:action.template.methodContent,caption:action.template.caption,avoid:action.template.negativePrompt,revision:1});
     task.updatedAt=action.at || Date.now();
     s.tasks.unshift(task);s.selectedTaskId=task.id;return s;
   }

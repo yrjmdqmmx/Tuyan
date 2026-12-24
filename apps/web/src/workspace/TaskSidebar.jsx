@@ -1,7 +1,7 @@
 import TaskActionMenu from './TaskActionMenu.jsx';
 import { Suspense, memo, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PanelLeftClose, Plus, Search, Boxes, ChartNoAxesColumn, BookOpen, Check, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
+import { PanelLeftClose, Plus, Images, Search, Boxes, ChartNoAxesColumn, BookOpen, Check, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { logoUrl } from '../config.js';
 import { isFormalTask, savedTaskDrafts, taskUpdatedAt } from './workspaceState.js';
@@ -16,7 +16,14 @@ const PaperProjectDialog = lazyWithRetry(() => import('./PaperProjectDialog.jsx'
 
 // Row data that the list actually renders. Typing in a draft changes the task
 // tree but rarely these fields, so the list keeps its previous identity.
-export const rowOf = t => ({ id: t.id, title: t.title, pinned: !!t.pinned, done: !!t.done, projectId: t.projectId || null, activeRunId: t.activeRunId || null, running: t.runs.some(r => r.id === t.activeRunId), failed: !t.runs.some(r => r.id === t.activeRunId) && t.runs.at(-1)?.status === 'failed' });
+export function rowOf(t) {
+  const active = t.runs.find(run => run.id === t.activeRunId);
+  return {
+    id: t.id, title: t.title, pinned: !!t.pinned, done: !!t.done, projectId: t.projectId || null,
+    activeRunId: t.activeRunId || null, pending: !!active?.execution && !active.execution.jobId,
+    running: !!active, failed: !active && t.runs.at(-1)?.status === 'failed',
+  };
+}
 export const sameRows = (a, b) => a.length === b.length && a.every((row, i) => Object.keys(row).every(key => row[key] === b[i][key]));
 export function useTaskRows(tasks) {
   const previous = useRef({ pinned: [], recent: [], done: [], drafts: [] });
@@ -31,16 +38,21 @@ export function useTaskRows(tasks) {
     return next;
   }, [tasks]);
 }
+function TaskTitle({ title }) {
+  const chars = Array.from(title);
+  return chars.length <= 12 ? <span className="tw-task-title">{title}</span> :
+    <span className="tw-task-title tw-split-title" aria-label={title}><span>{chars.slice(0, -5).join('')}</span><span>{chars.slice(-5).join('')}</span></span>;
+}
 export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   return rows.map(t => <div data-task-id={t.id} className={`tw-task-row ${selectedId === t.id ? 'is-selected' : ''}`} key={t.id}>
     <button type="button" className="tw-task-select" onClick={() => actions.select(t.id)} aria-current={selectedId === t.id ? 'page' : undefined} title={t.title}>
-      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<span className="tw-task-title">{t.title}</span>{t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-error-dot" aria-label="执行失败">!</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label="已搞定"><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
+      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<TaskTitle title={t.title}/>{t.pending ? <span className="tw-run-tag">待核对</span> : t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-run-tag failed" aria-label="执行失败">失败</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label="已搞定"><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
     </button>
     <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} projects={actions.projects} onNewProject={actions.newProject} />
   </div>);
 });
 
-export default function TaskSidebar({ onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
+export default function TaskSidebar({ onGallery, onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
   const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null), [doneOpen, setDoneOpen] = useState(false);
   const { pinned, recent, done, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
@@ -70,6 +82,7 @@ export default function TaskSidebar({ onComposePanels, state, dispatch, onClose,
     <div className="tw-sidebar-content">
       <nav className="tw-navigation" aria-label="常用功能">
         {!mobile && <button type="button" onClick={create}><Plus size={20} />新建任务</button>}
+        <button type="button" aria-haspopup="dialog" onClick={onGallery}><Images size={19} aria-hidden="true"/>参考图库</button>
         <button type="button" aria-current={page === 'models' ? 'page' : undefined} onClick={() => { onNavigate('models'); if (mobile) onClose(); }}><Boxes size={19} />模型管理</button>
         <button type="button" aria-current={page === 'leaderboard' ? 'page' : undefined} onClick={() => onNavigate('leaderboard')}><ChartNoAxesColumn size={19} />排行榜</button>
         <button type="button" aria-current={page === 'ecosystem' ? 'page' : undefined} onClick={() => { onNavigate('ecosystem'); if (mobile) onClose(); }}><TashanLogo size={19} />他山科研生态</button>
