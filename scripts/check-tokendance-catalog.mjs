@@ -3,26 +3,43 @@ import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-function validateModels(models) {
-  if (!Array.isArray(models) || models.length > 5000 || models.some(m =>
-    !m || typeof m.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(m.id) ||
-    !Array.isArray(m.supported_protocols) || !m.supported_protocols.length || m.supported_protocols.length > 32 ||
-    m.supported_protocols.some(p => typeof p !== 'string' || p.length > 160 || !/^[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+$/.test(p))
-  )) throw new Error('Invalid TokenDance catalog')
-  const ids = new Set()
-  for (const model of models) {
+function validateModels(models, source, approvedIds) {
+  if (!Array.isArray(models) || !models.length || models.length > 5000) {
+    throw new Error('Invalid TokenDance catalog: ' + source)
+  }
+  const ids = new Set(), quarantinedInvalidModels = []
+  for (const [index, model] of models.entries()) {
+    const field = source + '[' + index + ']'
+    if (typeof model?.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(model.id)) {
+      throw new Error('Invalid TokenDance catalog: ' + field + '.id')
+    }
     if (ids.has(model.id)) throw new Error('Duplicate TokenDance model ID: ' + model.id)
     ids.add(model.id)
+    const protocols = model.supported_protocols
+    if (protocols == null || (Array.isArray(protocols) && !protocols.length)) {
+      if (approvedIds && !approvedIds.has(model.id)) {
+        quarantinedInvalidModels.push({ id: model.id, field: 'supported_protocols', reason: protocols == null ? 'missing' : 'empty' })
+        continue
+      }
+      throw new Error('Invalid TokenDance catalog: ' + field + '.supported_protocols')
+    }
+    if (!Array.isArray(protocols) || protocols.length > 32 ||
+        protocols.some(p => typeof p !== 'string' || p.length > 160 || !/^[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+$/.test(p))) {
+      throw new Error('Invalid TokenDance catalog: ' + field + '.supported_protocols')
+    }
   }
+  return quarantinedInvalidModels
 }
 
 export function compareTokenDanceCatalog(approved, live) {
-  validateModels(approved?.models)
-  validateModels(live?.data)
+  validateModels(approved?.models, 'approved.models')
+  const quarantinedInvalidModels = validateModels(live?.data, 'live.data', new Set(approved.models.map(m => m.id)))
+  const excluded = new Set(quarantinedInvalidModels.map(m => m.id))
   const old = new Map(approved.models.map(m => [m.id, m])), next = new Map(live.data.map(m => [m.id, m]))
   const protocols = m => [...new Set(m.supported_protocols)].sort().join(',')
   return {
-    newModels: live.data.filter(m => !old.has(m.id)).map(m => m.id).sort(),
+    quarantinedInvalidModels,
+    newModels: live.data.filter(m => !old.has(m.id) && !excluded.has(m.id)).map(m => m.id).sort(),
     // A missing catalog row is not an official retirement notice.
     missingModels: approved.models.filter(m => !next.has(m.id)).map(m => m.id).sort(),
     protocolChanges: live.data.filter(m => old.has(m.id) && protocols(m) !== protocols(old.get(m.id))).map(m => m.id).sort(),
@@ -33,7 +50,6 @@ export function compareTokenDanceCatalog(approved, live) {
 
 export function buildTokenDanceDriftReport(approved, live, review = { missingModels: [] }) {
   const diff = compareTokenDanceCatalog(approved, live)
-  if (!live.data.length) throw new Error('Empty TokenDance catalog')
   const active = approved.models.filter(m => m.roles?.length)
   if (active.some(m => !m.selectedProtocol || !m.supported_protocols.includes(m.selectedProtocol))) {
     throw new Error('Invalid approved TokenDance execution protocol')
@@ -99,6 +115,7 @@ export function formatTokenDanceDriftSummary(report) {
     ['Active context capacity reduced or missing (critical)', report.critical.contextReductions],
     ['Previously reviewed missing models', report.knownMissingModels],
     ['Missing models outside supported roles', report.unusedMissingModels],
+    ['Quarantined discovery rows', report.quarantinedInvalidModels.map(m => m.id + ' (' + m.field + ' ' + m.reason + ')')],
     ['New models awaiting capability review', report.newModels],
     ['Protocol set changes (including unused protocols)', report.protocolChanges],
     ['Name, description or context changes', report.metadataReview],
@@ -130,7 +147,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const safeErrors = new Set(['Invalid TokenDance catalog', 'Empty TokenDance catalog',
       'Invalid approved TokenDance execution protocol', 'Invalid TokenDance drift review', 'Invalid TokenDance reviewed absence'])
     const reason = /^TokenDance catalog HTTP \d{3}$/.test(message) ? message :
-      safeErrors.has(message) || /^Duplicate TokenDance model ID: [a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(message) ? message :
+      safeErrors.has(message) || /^Invalid TokenDance catalog: (approved\.models|live\.data)(\[\d+\]\.(id|supported_protocols))?$/.test(message) || /^Duplicate TokenDance model ID: [a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(message) ? message :
       error?.name === 'TimeoutError' ? 'TokenDance catalog request timed out' :
       error instanceof SyntaxError ? 'Invalid TokenDance JSON' :
       'TokenDance catalog check could not complete; check network availability and local report configuration.'

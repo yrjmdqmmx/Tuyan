@@ -10,10 +10,10 @@ const media = query => ({matches:false,media:query,addEventListener(){},removeEv
 window.matchMedia=media;
 afterEach(()=>{cleanup();window.matchMedia=media;});
 const active=()=>screen.getByRole('region',{name:'绘图模板轮播'}).getAttribute('data-template-index');
-test('fan advances at four seconds, exposes three cards and stops for reduced motion or typing', t=>{
+test('track advances at four seconds, exposes three cards and stops for reduced motion or typing', t=>{
  t.mock.timers.enable({apis:['setTimeout']});
  const {rerender}=render(React.createElement(HomeTemplateCarousel,{onApply(){}}));
- assert.equal(active(),'0');assert.equal(screen.getAllByRole('button').length,3);
+ assert.equal(active(),'0');assert.equal(screen.getAllByRole('button',{name:/^(预览|查看)/}).length,3);
  act(()=>t.mock.timers.tick(3999));assert.equal(active(),'0');
  act(()=>t.mock.timers.tick(1));assert.equal(active(),'1');
  act(()=>t.mock.timers.tick(4000));assert.equal(active(),'2');
@@ -29,10 +29,12 @@ test('template application preserves the original draft and does not generate; d
   return React.createElement(TaskWorkspace,{state,dispatch,onFiles(){},onSubmit(){submissions++;}});}
  const originalFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({code:0,references:[]});
  try{
-  render(React.createElement(Harness));fireEvent.click(screen.getByRole('button',{name:'预览多智能体方法框架'}));
-  await act(async()=>{});assert.equal(screen.getByRole('dialog').closest('.tw-empty-body'),null);fireEvent.click(screen.getByRole('button',{name:'使用模板新建任务'}));
+  render(React.createElement(Harness));fireEvent.click(screen.getByRole('button',{name:'参考图库'}));
+  fireEvent.click(await screen.findByRole('button',{name:'预览多智能体方法框架'},{timeout:8000}));
+  await act(async()=>{});assert.equal(screen.getByRole('dialog',{name:'多智能体方法框架'}).closest('.tw-empty-body'),null);fireEvent.click(screen.getByRole('button',{name:'使用此结构'}));
   assert.equal(latest.tasks.length,2);assert.equal(latest.tasks.find(t=>t.id==='original').branches.png.draft.text,'我的原始要求');
-  assert.match(currentTask(latest).branches.png.draft.text,/教学示意任务/);assert.equal(submissions,0);
+  assert.match(currentTask(latest).branches.png.draft.text,/【目标】/);
+  assert.equal(currentTask(latest).branches.png.draft.settings.simple.figureTypeId,'method_framework');assert.equal(submissions,0);
   fireEvent.click(screen.getByRole('button',{name:'资源与帮助'}));
   assert.equal(within(screen.getByRole('navigation',{name:'资源与帮助'})).queryByRole('button',{name:'绘图模板'}),null);
   assert.ok(![...RESOURCE_ENTRIES,...SEARCH_ENTRIES].some(e=>e.target?.page==='绘图模板'));
@@ -44,7 +46,7 @@ test('clearing typed text does not restart the fan for the same task', t=>{
  render(React.createElement(Harness));
  fireEvent.input(screen.getByRole('textbox',{name:'绘图要求'}),{target:{value:'正在输入'}});
  fireEvent.input(screen.getByRole('textbox',{name:'绘图要求'}),{target:{value:''}});
- act(()=>t.mock.timers.tick(12000));assert.equal(active(),'0');
+ act(()=>t.mock.timers.tick(12000));assert.equal(screen.queryByRole('region',{name:'绘图模板轮播'}),null);
 });
 
 test('repeated keyboard navigation keeps focus on the front card',()=>{

@@ -62,17 +62,17 @@ test('lazy loaders resolve to renderable modules', async () => {
 test('figure type trigger opens the lazily loaded picker with keyboard-accessible controls', async () => {
   const chosen = []
   render(React.createElement(FigureTypePicker, { value: 'method_framework', onChange: id => chosen.push(id) }))
-  const trigger = screen.getByLabelText('信息图类别')
+  const trigger = screen.getByLabelText('图型')
   assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog')
   fireEvent.focus(trigger)
   fireEvent.click(trigger)
   const search = await screen.findByRole('searchbox', { name: '搜索图类' })
-  const dialog = screen.getByRole('dialog', { name: '选择信息图类别' })
+  const dialog = screen.getByRole('dialog', { name: '选择科研图型' })
   assert.equal(dialog.closest('.tw-dialog'), null, 'picker is portaled outside parent dialogs')
   fireEvent.change(search, { target: { value: 'PCA' } })
   fireEvent.click(screen.getByRole('button', { name: /排序投影图 Ordination/ }))
   assert.deepEqual(chosen, ['ordination'])
-  assert.equal(screen.queryByRole('dialog', { name: '选择信息图类别' }), null)
+  assert.equal(screen.queryByRole('dialog', { name: '选择科研图型' }), null)
 })
 
 test('task shell and drawing settings keep the subscription catalog and overseas pool out of the static graph', async () => {

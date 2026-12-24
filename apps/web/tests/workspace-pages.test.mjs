@@ -21,19 +21,19 @@ test('workspace template browsing and dismissal never apply a template; explicit
   };
   render(React.createElement(HomeTemplateCarousel, { onApply: template => applied.push(template) }));
   assert.equal(requests.length, 0);
-  assert.equal(screen.getAllByRole('button', {name:/^(预览|切换到)/}).length, 3);
+  assert.equal(screen.getAllByRole('button', {name:/^(预览|查看)/}).length, 3);
   fireEvent.keyDown(screen.getByRole('region', {name:'绘图模板轮播'}), {key:'ArrowLeft'});
   fireEvent.click(screen.getByRole('button', { name: '预览统计对比面板' }));
-  assert.ok(within(screen.getByRole('dialog')).getByText(/教学示意任务/));
+  assert.ok(within(screen.getByRole('dialog')).getByText(/【分组】/));
   await screen.findByText(/Verified source/);
   assert.deepEqual(applied, []);
   fireEvent.click(screen.getByRole('button', { name: '关闭统计对比面板' }));
   assert.deepEqual(applied, []);
   fireEvent.click(screen.getByRole('button', { name: '预览统计对比面板' }));
-  fireEvent.click(screen.getByRole('button', { name: '使用模板新建任务' }));
+  fireEvent.click(screen.getByRole('button', { name: '使用此结构' }));
   assert.equal(applied.length, 1);
   assert.equal(applied[0].id, 'statistical-comparison');
-  assert.match(applied[0].methodContent, /未给出时列明缺失项/);
+  assert.match(applied[0].methodContent, /仅按给定数据/);
   assert.deepEqual(requests.map(request => request.action), ['referenceLibrary']);
 });
 

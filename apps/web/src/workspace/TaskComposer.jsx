@@ -1,7 +1,7 @@
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, Plus, SlidersHorizontal, Boxes, Sparkles, Lightbulb, X, FileText, ChevronDown } from 'lucide-react';
+import { ArrowUp, Images, Plus, SlidersHorizontal, Boxes, Sparkles, Lightbulb, X, FileText, ChevronDown } from 'lucide-react';
 import { getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
 import JournalEntry from '../components/JournalEntry.jsx';
 import { journalIssue, sourceIssue } from './workspaceJournal.js';
@@ -10,6 +10,12 @@ import { resolutionLabel } from '../lib/aspectRatios.js';
 import { MATERIAL_ACCEPT } from '../lib/materials.js';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
 import { currentTask, currentBranch, currentDraft, refinementTarget, locateVersion, activeRun, versionLabel, PATHS, submitIssue, currentJournal } from './workspaceState.js';
+
+// When the expanded toolbar exposes 绘图设置, the summary becomes plain text.
+function SettingsSummary({mobile, onSettings, children}) {
+  return mobile ? <button className="tw-composer-settings-summary" type="button" onClick={onSettings} aria-haspopup="dialog">{children}</button>
+    : <span className="tw-composer-settings-summary">{children}</span>;
+}
 
 const TEXT_FIELDS = ['text', 'caption', 'avoid'];
 const credits = value => value.toLocaleString('en-US');
@@ -118,7 +124,7 @@ function useJournalGate(context) {
   return { pending, warning: sourceIssue(context) || (key && !pending ? verdict.issue : '') };
 }
 
-export default function TaskComposer({ onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
@@ -175,11 +181,15 @@ export default function TaskComposer({ onMapTable, plusEnabled=false, plusPlanNa
   const modeControl = isPlus?<WorkspaceSegments className="tw-mode" label="托管模式" value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:'快速'},{value:'balanced',label:'均衡'},{value:'extreme',label:'极致'}]}/>:<WorkspaceSegments className="tw-mode" label="设置深度" value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: '普通' }, { value: 'advanced', label: '专业' }]} />;
   const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{sendLabel}</span></button>;
   const statusText = uploadError || (busy ? '正在准备提交，请稍候…' : issue && text.text && !t.activeRunId ? issue : saveStatus);
+  const gallery = onGallery && <button type="button" className="tw-tool tw-gallery-tool" onClick={event => {local.commit();onGallery(event);}}
+    aria-label="从图库选择" aria-haspopup="dialog" title="从图库选择" disabled={busy}><Images size={18} aria-hidden="true" />
+    {settings.retrievalSetting === 'manual' && settings.manualReferenceIds?.length > 0 && <small>{settings.manualReferenceIds.length}</small>}</button>;
   const summary = <div className="tw-composer-summary">
     <JournalEntry compact key={`${t.id}:${t.path}:${journal.refineContext?.sourceId || ''}`} value={journal.selection}
       inherited={journal.inherited} issue={warning} disabled={busy} figureTypeId={journal.figureTypeId} outputFormat={t.path}
       refineContext={journal.refineContext} onChange={selection => dispatch({ type: 'SET_JOURNAL', taskId: t.id, path: t.path, selection, sourceId: journal.refineContext?.sourceId })} />
-    <button className="tw-composer-settings-summary" type="button" onClick={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? '专业' : '普通'} · </span>}{settings.figureTypeId && `${getFigureType(settings.figureTypeId)?.label || settings.figureTypeId} · `}比例 {settings.ratio === 'auto' ? '自动' : settings.ratio} · {pngEditing ? '1 个结果 · 执行后评审' : <>{editing ? '版本修改' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ' · 不检索' : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ' · 快速生成' : ''}</span>{mobile && <ChevronDown size={12} />}</button></div>;
+    {mobile && gallery}
+    <SettingsSummary mobile={mobile && !expanded} onSettings={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? '专业' : '普通'} · </span>}{settings.figureTypeId && <span className="tw-figure-tag">{getFigureType(settings.figureTypeId)?.label || settings.figureTypeId}</span>}比例 {settings.ratio === 'auto' ? '自动' : settings.ratio} · {pngEditing ? '1 个结果 · 执行后评审' : <>{editing ? '版本修改' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ' · 不检索' : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ' · 快速生成' : ''}</span>{mobile && !expanded && <ChevronDown size={12} />}</SettingsSummary></div>;
   function submit(e) { e.preventDefault(); local.commit(); if (!issue) onSubmit(); }
   function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label="任务输入区">
@@ -197,7 +207,6 @@ export default function TaskComposer({ onMapTable, plusEnabled=false, plusPlanNa
           aria-label={`可用 ${credits(plusSummary.available)} 积分${plusSummary.held > 0 ? `，预留 ${credits(plusSummary.held)}` : ''}，查看套餐`}
           title={plusSummary.held > 0 ? `预留 ${credits(plusSummary.held)} 积分` : undefined}>{credits(plusSummary.available)} 积分</button>}
       </div>}
-      {mobile && summary}
     </div>
     <form className="tw-composer" onSubmit={submit}>
       <label className="tw-sr" htmlFor={inputId}>{target ? '修改要求' : '绘图要求'}</label>
@@ -227,6 +236,7 @@ export default function TaskComposer({ onMapTable, plusEnabled=false, plusPlanNa
         {sendButton}
       </div> : <div className="tw-composer-toolbar">
         <button type="button" className="tw-icon tw-upload" data-composer-action="attachments" aria-label="添加附件" disabled={busy} onClick={() => fileRef.current?.click()}><Plus size={22} /></button>
+        {gallery}
         {modeControl}
         <div className="tw-toolbar-spacer" />
         <div className="tw-composer-actions">
@@ -236,8 +246,8 @@ export default function TaskComposer({ onMapTable, plusEnabled=false, plusPlanNa
         {sendButton}
         </div>
       </div>}
+      {summary}
     </form>
-    {!mobile && summary}
     <div className="tw-composer-foot" id={`${inputId}-status`}><span role="status">{statusText}</span>
       {missingOriginal && <><input ref={restoreRef} className="tw-sr" type="file" tabIndex={-1} aria-label="选择补传原件" accept={MATERIAL_ACCEPT} onChange={e=>{const file=e.target.files[0];e.target.value='';onRestoreOriginal?.(file);}}/><button type="button" disabled={busy} onClick={()=>restoreRef.current?.click()}>补传 {missingOriginal.filename}</button></>}
     </div>
