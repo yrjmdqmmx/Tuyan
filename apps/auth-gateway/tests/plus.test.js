@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 test('Plus defaults off; live is admin-only, isolated and never simulated',()=>{
   assert.equal(loadPlusConfig({}).enabled,false);
-  assert.throws(()=>loadPlusConfig({PLUS_ENABLED:'true',PLUS_PAYMENT_ENVIRONMENT:'live'}),/ADMIN_ONLY/);
+  assert.equal(loadPlusConfig({PLUS_ENABLED:'true',PLUS_PAYMENT_ENVIRONMENT:'live'}).adminOnly,true);
   assert.throws(()=>loadPlusConfig({PLUS_ENABLED:'true',NODE_ENV:'production'}),/REQUIRES_LIVE/);
   const live={PLUS_ENABLED:'true',NODE_ENV:'production',PLUS_PAYMENT_ENVIRONMENT:'live',PLUS_ADMIN_ONLY:'true'};
   assert.equal(loadPlusConfig(live).adminOnly,true);

@@ -31,7 +31,8 @@ export function plusProviderUsage(row){
   if(typeof row.requestId!=='string'||!row.requestId.trim()||!u)return unknown;
   if(Object.hasOwn(PLUS_MODEL_POOL.text,modelKey)||modelKey==='bailian:qwen3.8-max-0902'){
     // The retired v1 default remains readable for outstanding operations.
-    const cached=u.prompt_tokens_details?.cached_tokens;
+    const reported=u.prompt_tokens_details?.cached_tokens;
+    const cached=reported===undefined&&row.provider==='bailian'?0:reported;
     if(!count(u.prompt_tokens)||!count(u.completion_tokens)||!count(cached)||cached>u.prompt_tokens)return unknown;
     items.push({unit:'input_non_cached',quantity:u.prompt_tokens-cached},{unit:'input_cached',quantity:cached},{unit:'output_total',quantity:u.completion_tokens});
   }else switch(PLUS_MODEL_POOL.image[modelKey]?.billingKind){

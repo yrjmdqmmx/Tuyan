@@ -3,6 +3,7 @@ import { JournalRulePicker } from '../components/JournalEntry.jsx';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { PanelLeft, ArrowLeft, ChevronLeft, X } from 'lucide-react';
 import RatioCanvas from './RatioCanvas.jsx';
+import { WorkspaceFooterSlot } from './WorkspaceFrame.jsx';
 import TaskSidebar from './TaskSidebar.jsx';
 import TaskSidebarRail from './TaskSidebarRail.jsx';
 import TaskComposer from './TaskComposer.jsx';
@@ -10,7 +11,6 @@ import useComposerViewport from './useComposerViewport.js';
 import { useWorkspaceEntrance } from './useWorkspaceMotion.js';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
-import HomeTemplateCarousel from './HomeTemplateCarousel.jsx';
 import WelcomeTypewriter from './WelcomeTypewriter.jsx';
 import { currentTask, currentBranch, currentJournal, PATHS, currentDraft, taskHasContent } from './workspaceState.js';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
@@ -20,12 +20,15 @@ import { lazyWithRetry } from '../lib/chunkRecovery.js';
 
 // Opened on demand from the composer, so it stays off the first-screen bundle.
 const ResultWorkspace = lazyWithRetry(() => import('./ResultWorkspace.jsx'));
+const HomeTemplateCarousel = lazyWithRetry(() => import('./HomeTemplateCarousel.jsx'));
+const InfographicStudio = lazyWithRetry(() => import('../infographic/InfographicStudio.jsx'));
+const WorkspaceReferences = lazyWithRetry(() => import('./WorkspaceReferences.jsx'));
 const WorkspaceSearch = lazyWithRetry(() => import('./WorkspaceSearch.jsx'));
 const WorkspacePromptGuide = lazyWithRetry(() => import('./WorkspacePromptGuide.jsx'));
 // Project category and 已搞定 controls render beside the title once they load.
 const TaskHeaderMeta = lazyWithRetry(() => import('./TaskHeaderMeta.jsx'));
 
-export default function TaskWorkspace({ onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
+export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
   const task = currentTask(state), branch = currentBranch(state);
   const nickname = user?.name?.trim();
   const [welcomeStoppedTasks, setWelcomeStoppedTasks] = useState(() => new Set());
@@ -39,6 +42,11 @@ export default function TaskWorkspace({ onComposePanels, onMapTable, plusEnabled
   const searchTriggerRef = useRef(null);
   const searchStateRef = useRef({query:'', archived:false});
   const [panel, setPanel] = useState(null), [localPage, setPageState] = useState('workspace');
+  const infographicDrafts = useRef(new Map());
+  function openInfographic(template) {
+    if (!panel) composerDialogTriggerRef.current = document.activeElement;
+    setPanel({template});
+  }
   const page = navigation?.route.page || localPage;
   const [accountSection, setAccountSection] = useState(navigation?.route.accountSection || null);
   const accountHeadingRef = useRef(null);
@@ -78,10 +86,10 @@ export default function TaskWorkspace({ onComposePanels, onMapTable, plusEnabled
     update(); media.addEventListener('change', update); return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    if (presentationOnly) return;
+    if (presentationOnly || panel?.template) return;
     const key = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.isComposing) { e.preventDefault(); openSearch(); } };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
-  }, [presentationOnly]);
+  }, [presentationOnly,panel]);
   useEffect(() => { setPanel(null); }, [state.selectedTaskId]);
   useEffect(() => {
     if (!composerFocus) return;
@@ -106,7 +114,32 @@ export default function TaskWorkspace({ onComposePanels, onMapTable, plusEnabled
     onAccountSettings: (renderAccount || onAccountSettings) && (() => { setMobileOpen(false); if (renderAccount) setPage('account'); else onAccountSettings(); }),
   };
   const hasStarted = task.runs.length > 0 || task.path === 'svg';
-  useWorkspaceEntrance(shellRef, !presentationOnly && page === 'workspace' && !hasStarted && !task.deleted);
+  const showWelcome = !hasStarted && task.automaticTitle && !task.done && !welcomeStopped;
+  useWorkspaceEntrance(shellRef, !presentationOnly && page === 'workspace' && showWelcome && !task.deleted);
+  const settings = draft.settings[draft.mode];
+  const selectedIds = settings.retrievalSetting === 'manual' ? settings.manualReferenceIds || [] : [];
+  const canReference = !task.deleted && !branch.versionId && !draft.attachments.some(file => file.purpose === 'source');
+  function openGallery(tab, event) {
+    composerDialogTriggerRef.current = mobileOpen ? shellRef.current?.querySelector('[data-sidebar-toggle="open"]') : event?.currentTarget || document.activeElement;
+    setMobileOpen(false);
+    setPanel(tab);
+  }
+  function applyTemplate(template) {
+    dispatch({type:'APPLY_TEMPLATE',template});
+    setPanel(null);
+    setPage('workspace');
+  }
+  function setReferences(ids, figureTypeId) {
+    const next = { ...settings, manualReferenceIds:ids, retrievalSetting:ids.length ? 'manual' : 'auto' };
+    if (!next.figureTypeId && figureTypeId) next.figureTypeId = figureTypeId;
+    dispatch({ type:'EDIT_DRAFT', patch:{ settings:{...draft.settings, [draft.mode]:next} } });
+    if (page !== 'workspace') setPage('workspace');
+  }
+  const attachReference = canReference ? template => {
+    const id = template.sourceReferenceId;
+    if (!selectedIds.includes(id) && selectedIds.length < 10) setReferences([...selectedIds,id], template.figureTypeId);
+    setPanel(null);
+  } : undefined;
   function openComposerPanel(next, event) {
     composerDialogTriggerRef.current = event.currentTarget;
     setSettingsTarget(null);
@@ -130,15 +163,18 @@ export default function TaskWorkspace({ onComposePanels, onMapTable, plusEnabled
     if (target.panel) composerDialogTriggerRef.current = shellRef.current?.querySelector('.tw-topbar [data-sidebar-toggle="open"], .tw-brand [data-workspace-search], .tw-rail [data-workspace-search]');
     if (workspacePageId(target.page) === 'account' && !renderAccount) onAccountSettings?.();
   }
-  const sidebar = <TaskSidebar onComposePanels={onComposePanels} page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
+  const sidebar = <TaskSidebar onGallery={event=>openGallery('templates', event)} onComposePanels={onComposePanels} page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
   // Figure tools open the model dialog over the result instead of leaving the page.
   const figureContext = { onOpenModels: renderModels ? () => { composerDialogTriggerRef.current = null; setSettingsTarget(null); setPanel('models'); } : undefined };
-  const renderComposer = (optimization = {}) => <TaskComposer onMapTable={onMapTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide'} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={event => openComposerPanel('models', event)} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
+  const renderComposer = (optimization = {}) => <TaskComposer onGallery={canReference ? event=>openGallery('papers',event) : undefined} onMapTable={onMapTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide' || panel === 'papers'} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={event => openComposerPanel('models', event)} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
   const composer = renderOptimize ? <div className="tw-optimization-host" key={`${task.id}:${task.path}`}>{renderOptimize(renderComposer)}</div> : renderComposer();
-  function navigate(path) { dispatch({ type: 'SET_PATH', path }); }
+  function navigate(path) {
+    if (path === 'infographics') return openGallery(path);
+    dispatch({ type: 'SET_PATH', path });
+  }
   return <div ref={shellRef} className={`tw-shell ${collapsed ? 'tw-collapsed' : ''} ${mobile && mobileOpen ? 'tw-mobile-nav-open' : ''}`}>
     {!mobile && (!collapsed ? sidebar : <TaskSidebarRail
-      onExpand={() => toggleSidebar(false)} onSearch={openSearch}
+      onGallery={event=>openGallery('templates',event)} onExpand={() => toggleSidebar(false)} onSearch={openSearch}
       onCreate={() => { dispatch({ type: 'CREATE_TASK' }); setPage('workspace'); }}
       onModels={() => setPage('models')} onNavigate={setPage}
       {...accountActions} accountPending={accountPending} user={user} page={page}
@@ -151,14 +187,31 @@ export default function TaskWorkspace({ onComposePanels, onMapTable, plusEnabled
       </header> : <header className={`tw-topbar ${page !== 'workspace' ? 'tw-management-topbar' : ''} ${page === 'models' ? 'tw-models-topbar' : ''}`}>{mobile && <button type="button" className="tw-icon" aria-label="打开侧边栏" data-sidebar-toggle="open" onClick={() => setMobileOpen(true)}><PanelLeft size={21} /></button>}
         {page === 'workspace' ? <div className="tw-title"><h1>{task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{workspacePageLabel(page)}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>恢复已归档任务</button>}
         {page !== 'workspace' && page !== 'models' && <button type="button" className="tw-text-button" onClick={() => setPage('workspace')}><ArrowLeft size={16} />返回任务</button>}
-        {page === 'workspace' && <WorkspaceSegments className="tw-paths" label="创作路径" value={task.path} onChange={navigate} options={Object.entries(PATHS).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label="执行中" /> : null }))} />}
+        {page === 'workspace' && <WorkspaceSegments className="tw-paths" label="创作路径" value={task.path} onChange={navigate} options={Object.entries({...PATHS,infographics:'信息图'}).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label="执行中" /> : null }))} />}
         {page === 'models' && <div className="tw-model-header-actions" ref={setModelHeaderTarget} />}
         {headerTools && <div className="tw-header-tools">{headerTools}</div>}
       </header>}
       {page !== 'workspace' ? <div key={`${page}:${modelView || ""}:${modelVisit}:${pageTool || ""}`} data-settings-view={page === 'account' ? (accountSection ? 'detail' : 'index') : undefined} className={`tw-page ${WIDE_WORKSPACE_PAGES.has(page) ? 'tw-page-wide' : ''} ${page === 'account' ? 'tw-settings-page' : ''}`}><div className="tw-page-body">{page === 'models' ? renderModels?.({ management: true, headerTarget: modelHeaderTarget, initialView: modelView, onClose: () => setPage('workspace') }) : page === 'account' && renderAccount ? renderAccount({mobile,section:accountSection,onSectionChange:changeAccountSection,onOpenPlus:plusAccess?()=>setPage('plus'):undefined,onOpenTask:id=>{if(state.tasks.some(t=>t.id===id&&!t.deleted)){dispatch({type:'SELECT_TASK',id});setPage('workspace');}}}) : renderPage?.(workspacePageLabel(page), () => setPage('workspace'), setPage, {pageId:page, initialTool:pageTool, navigation, tasks:state.tasks, onSelectTask:id=>selectSearchResult({taskId:id})})}</div></div>
-        : task.deleted ? <div className="tw-empty-body"><p role="status">此任务由旧版本移除，内容仍保留。</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>恢复任务</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>彻底删除</button></div> : !hasStarted ? <div className="tw-empty-body"><div className="tw-welcome"><WelcomeTypewriter key={task.id} nickname={nickname} stopped={presentationOnly || welcomeStopped} paused={Boolean(panel || mobileOpen)} /></div><HomeTemplateCarousel key={task.id} mobile={mobile} stopped={presentationOnly || welcomeStopped} paused={Boolean(panel || mobileOpen)} onApply={template=>dispatch({type:'APPLY_TEMPLATE',template})}/>{currentDraft(state).settings[currentDraft(state).mode].ratio !== 'auto' && <RatioCanvas ratio={currentDraft(state).settings[currentDraft(state).mode].ratio}/>}{composer}
+        : task.deleted ? <div className="tw-empty-body"><p role="status">此任务由旧版本移除，内容仍保留。</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>恢复任务</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>彻底删除</button></div> : !hasStarted ? <div className="tw-empty-body"> {showWelcome && <>
+          <div className="tw-welcome"><WelcomeTypewriter key={task.id} nickname={nickname} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} /></div>
+          <Suspense fallback={<div className="tw-template-deck" aria-busy="true" />}><HomeTemplateCarousel key={task.id} mobile={mobile} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} onApply={applyTemplate} onReference={attachReference} selectedIds={selectedIds} onInfographic={openInfographic} onGallery={(event,infographic)=>openGallery(infographic?'infographics':'templates', event)} /></Suspense>
+        </>}{currentDraft(state).settings[currentDraft(state).mode].ratio !== 'auto' && <RatioCanvas ratio={currentDraft(state).settings[currentDraft(state).mode].ratio}/>}{composer}
         </div> : <><Suspense fallback={<div className="tw-results" aria-busy="true" />}><ResultWorkspace executionProgress={executionProgress} renderRecovery={renderRecovery} userId={user?.id} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} renderSvgEditor={renderSvgEditor && (version => renderSvgEditor(version, figureContext))} renderFigureTool={renderFigureTool && ((kind, version, run, onClose, options) => renderFigureTool(kind, version, run, onClose, { ...figureContext, ...options }))} onDownload={onDownload} onCloseUnaccepted={!busy ? onCloseUnaccepted : null} /></Suspense><div className="tw-docked">{composer}</div></>}
+      {!presentationOnly && <WorkspaceFooterSlot />}
     </main>
+    {panel?.template && <Suspense fallback={null}>
+      <InfographicStudio templateId={panel.template} drafts={infographicDrafts.current} returnFocusRef={composerDialogTriggerRef}
+        onBack={()=>setPanel('infographics')} onClose={()=>setPanel(null)} userId={user?.id}
+        onSaveSvg={onSaveSvg && (async (svg,identity)=>{
+          await onSaveSvg(svg,identity);
+          if (page!=='workspace') setPage('workspace');
+        })}/>
+    </Suspense>}
+    {(panel === 'templates' || panel === 'papers' || panel === 'infographics') && <Suspense fallback={null}>
+      <WorkspaceReferences onInfographic={openInfographic} key={task.id} initialTab={panel} userId={user?.id} returnFocusRef={composerDialogTriggerRef}
+        selectedIds={selectedIds} onClose={()=>setPanel(null)} onApply={applyTemplate} onReference={attachReference}
+        onChange={canReference ? ids=>setReferences(ids) : undefined} />
+    </Suspense>}
     {mobile && mobileOpen && <div inert={panel === 'search' || deletion ? true : undefined} aria-hidden={panel === 'search' || deletion ? true : undefined}><WorkspaceDialog title="任务导航" className="tw-mobile-nav-dialog" backdropClassName="tw-mobile-nav-backdrop" onClose={() => setMobileOpen(false)}>{sidebar}</WorkspaceDialog></div>}
     {panel === 'search' && <Suspense fallback={null}><WorkspaceSearch tasks={state.tasks} searchStateRef={searchStateRef} returnFocusRef={searchTriggerRef} onClose={() => setPanel(null)} onSelect={selectSearchResult}
       capabilities={{isAdmin, plus:plusAccess, models:!!renderModels, settings:!!renderSettings && !task.deleted, account:!!(renderAccount || onAccountSettings), pages:!!renderPage, svg:!!renderSvgEditor && !task.deleted, composer:!task.deleted && !busy, optimize:!!renderOptimize && !task.activeRunId}} /></Suspense>}

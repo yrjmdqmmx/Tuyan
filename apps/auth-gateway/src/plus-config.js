@@ -1,17 +1,21 @@
+import {directConfig} from './payments/config.js';
 import {readFileSync} from 'node:fs';
 import {enabledPlusModels,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
-import {PLUS_MODEL_POOL,PLUS_PRODUCT} from '../../../packages/api/src/plus.mjs';
+import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
   const enabled=env.PLUS_ENABLED==='true';
   const environment=env.PLUS_PAYMENT_ENVIRONMENT||'sandbox';
   const executionMode=env.PLUS_EXECUTION_MODE||'disabled';
-  const production=env.NODE_ENV==='production',adminOnly=env.PLUS_ADMIN_ONLY==='true';
+  const production=env.NODE_ENV==='production',adminOnly=env.PLUS_ADMIN_ONLY!=='false';
   const adminPilotPlan=String(env.PLUS_ADMIN_PILOT_PLAN || '').trim();
   const newPurchasesEnabled=env.PLUS_NEW_PURCHASES_ENABLED==='true',newTasksEnabled=env.PLUS_NEW_TASKS_ENABLED==='true';
   if(adminPilotPlan)assertAdminPilotConfig({enabled,adminOnly,newPurchasesEnabled,adminPilotPlan});
   if(!['sandbox','live'].includes(environment))throw Error('PLUS_INVALID_ENVIRONMENT');
-  if(enabled&&environment==='live'&&!adminOnly)throw Error('PLUS_ADMIN_ONLY_REQUIRED');
+  const direct=enabled?directConfig(env,environment):{};
+  const enabledProviders=Object.keys(direct);
+  if(adminPilotPlan&&enabledProviders.length)throw Error('PLUS_ADMIN_PILOT_FORBIDS_PURCHASES');
+  if(enabled&&environment==='live'&&!adminOnly&&(!enabledProviders.length||env.PLUS_LIVE_COMMERCE_READY!=='true'))throw Error('PLUS_ADMIN_ONLY_REQUIRED');
   if(enabled&&production&&environment!=='live')throw Error('PLUS_PRODUCTION_REQUIRES_LIVE');
   if(!['disabled','simulation','managed'].includes(executionMode))throw Error('PLUS_PAID_EXECUTION_NOT_VALIDATED');
   if(enabled&&(production||environment==='live')&&executionMode==='simulation')throw Error('PLUS_SIMULATION_LOCAL_ONLY');
@@ -32,6 +36,15 @@ export function loadPlusConfig(env={}) {
       ? [PLUS_MODEL_POOL.text,PLUS_MODEL_POOL.image].every(pool=>models.some(key=>Object.hasOwn(pool,key)&&hasKey(key)))
       : models.every(hasKey);
     if(!configured)throw Error('PLUS_MODEL_NOT_CONFIGURED');
+    if(enabledProviders.length&&newPurchasesEnabled){
+      if(!newTasksEnabled)throw Error('PLUS_LIVE_NOT_READY');
+      for(const plan of Object.values(SUBSCRIPTION_PLANS).filter(plan=>plan.sellable)){
+        for(const mode of Object.keys(plan.presets)){
+          const {mainModel,imageModel}=plusTaskSpec({tier:plan.tier,mode});
+          if(!models.includes(mainModel)||!models.includes(imageModel))throw Error('PLUS_MODEL_NOT_CONFIGURED');
+        }
+      }
+    }
   }
   // Live resources never fall back to sandbox credentials or entitlements.
   const resourcePrefix=environment==='live'?'PLUS_WATCHA_LIVE_':'PLUS_WATCHA_SANDBOX_';
@@ -39,13 +52,13 @@ export function loadPlusConfig(env={}) {
   const entitlementId=enabled?String(env[resourcePrefix+'ENTITLEMENT_ID']||''):'';
   const returnUrl=String(env.PLUS_PAYMENT_RETURN_URL||'');
   if(enabled&&returnUrl){const u=new URL(returnUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.hash||(environment==='live'&&u.protocol!=='https:'))throw Error('PLUS_INVALID_RETURN_URL');}
-  const paymentConfigured=Boolean(apiKey&&entitlementId&&returnUrl);
+  const paymentConfigured=Boolean(enabledProviders.length||apiKey&&entitlementId&&returnUrl);
   if(enabled&&environment==='live'&&(newPurchasesEnabled||newTasksEnabled)){
     const pilotTasks=Boolean(adminPilotPlan)&&adminOnly&&!newPurchasesEnabled;
     const commerceReady=paymentConfigured&&env.PLUS_LIVE_COMMERCE_READY==='true';
     if(!modelExecutionEnabled||!(pilotTasks||commerceReady))throw Error('PLUS_LIVE_NOT_READY');
   }
-  return {backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
+  return {direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
     paymentConfigured};
 }

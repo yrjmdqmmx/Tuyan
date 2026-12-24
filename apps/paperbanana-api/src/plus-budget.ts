@@ -252,7 +252,7 @@ export function createPlusBudget(db:Db){
       const fields={...binding,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,committedMicros:0,contractVersion:PLUS_CONTRACT_VERSION,pricingVersion:policy.pricingVersion,createdAt:new Date()}
       if(task.kind==='optimize'){
         // Only the first invocation owns this synchronous operation, including material reads.
-        await budgets.insertOne({_id:task.jobId,...fields,optimizeStatus:'running'})
+        await budgets.insertOne({_id:task.jobId,...fields,optimizeStatus:'running',lastProgressAt:new Date(),leaseUntil:new Date(Date.now()+120000)})
       }else{
         try{
           await budgets.updateOne({_id:task.jobId,userId:task.body.userId,operationKey:policy.operationKey,maxCostMicros:policy.maxCostMicros,...vectorBudgetFilter(task.body)},{$setOnInsert:fields},{upsert:true})
@@ -262,9 +262,15 @@ export function createPlusBudget(db:Db){
         }
       }
     },
+    async renewOptimize(task:any){
+      const now=new Date()
+      const result=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,optimizeStatus:'running',leaseUntil:{$gt:now}},
+        {$set:{lastProgressAt:now,leaseUntil:new Date(+now+120000)}})
+      if(!result.matchedCount)throw Error('Plus optimization lease lost')
+    },
     async finishOptimize(task:any,result:{code:number;businessCode?:string},chunks:number){
       const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,optimizeStatus:'running'},
-        {$set:{optimizeStatus:result.code===0?'succeeded':'failed',resultCode:result.code,businessCode:result.businessCode??null,resultChunks:chunks}})
+        {$set:{lastProgressAt:new Date(),optimizeStatus:result.code===0?'succeeded':'failed',resultCode:result.code,businessCode:result.businessCode??null,resultChunks:chunks}})
       if(updated.modifiedCount!==1)throw Error('Plus optimization finalization failed')
     },
     async claim(task:any,stepId:string|undefined,url:string,init:RequestInit|undefined){
@@ -286,7 +292,7 @@ export function createPlusBudget(db:Db){
         return bounded.init
       }
       try{await calls.insertOne({_id:id,userId:task.body.userId,jobId:task.jobId,state:'claiming',provider:bounded.provider,modelId:bounded.modelId,upperMicros:bounded.upperMicros,...(bounded.taskUUID?{taskUUID:bounded.taskUUID}:{}),...(url===BAILIAN_ASYNC_IMAGE_URL?{bailianTaskId:null}:{}),requestHash:bounded.requestHash,createdAt:new Date()})}catch(error:any){if(error.code!==11000)throw error;deny('原调用已登记，不会再次发送。')}
-      const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,...filter,maxCostMicros:task.body.plusBilling.maxCostMicros,blocked:{$ne:true},committedMicros:{$lte:task.body.plusBilling.maxCostMicros-bounded.upperMicros}},{$inc:{committedMicros:bounded.upperMicros}})
+      const updated=await budgets.updateOne({_id:task.jobId,userId:task.body.userId,...filter,...(task.kind==='optimize'?{optimizeStatus:'running',leaseUntil:{$gt:new Date()}}:{}),maxCostMicros:task.body.plusBilling.maxCostMicros,blocked:{$ne:true},committedMicros:{$lte:task.body.plusBilling.maxCostMicros-bounded.upperMicros}},{$inc:{committedMicros:bounded.upperMicros}})
       if(updated.modifiedCount!==1){await calls.updateOne({_id:id},{$set:{state:'not_sent',reason:'budget_limit'}});deny('本任务已达预留上限，未追加模型调用。')}
       await calls.updateOne({_id:id,state:'claiming'},{$set:{state:'submitted'}})
       return bounded.init
@@ -345,6 +351,13 @@ export function createPlusBudget(db:Db){
     },
     async summary(jobId:string,userId:string){
       const budget=await budgets.findOne({_id:jobId,userId});if(!budget)return undefined
+      // Fencing the budget before reading calls also prevents a stalled
+      // optimizer from claiming transport after an unbilled settlement.
+      if(budget.optimizeStatus==='running' && budget.leaseUntil instanceof Date && +budget.leaseUntil<=Date.now()){
+        const stopped=await budgets.updateOne({_id:jobId,userId,optimizeStatus:'running',leaseUntil:budget.leaseUntil},
+          {$set:{optimizeStatus:'failed',resultCode:503,businessCode:'PLUS_LEASE_EXPIRED',interruptedAt:new Date()}})
+        if(stopped.modifiedCount)Object.assign(budget,{optimizeStatus:'failed',resultCode:503,businessCode:'PLUS_LEASE_EXPIRED'})
+      }
       const rows=await calls.find({jobId,userId}).toArray(),sent=rows.filter(r=>r.state!=='not_sent')
       const finalized=budget.optimizeStatus!=='running'
       const complete=finalized&&!budget.blocked&&sent.every(row=>{
@@ -352,7 +365,7 @@ export function createPlusBudget(db:Db){
         const call=plusProviderUsage(row.receipt)
         return call.state==='confirmed'&&(!(budget.optimizeStatus||'billingKind' in call)||integer(budget[settlementKey(row._id)]))
       })
-      return {version:1,contractVersion:budget.contractVersion,operationKey:budget.operationKey,pricingVersion:budget.pricingVersion,...(budget.optimizeStatus?{optimizeStatus:budget.optimizeStatus,resultCode:budget.resultCode,businessCode:budget.businessCode,resultChunks:budget.resultChunks}:{}),complete,confirmedUnbilled:complete&&sent.length===0,calls:sent.map(r=>r.state==='reported'&&r.receipt||{state:'unknown',workflowStepId:r._id})}
+      return {version:1,contractVersion:budget.contractVersion,operationKey:budget.operationKey,pricingVersion:budget.pricingVersion,...(budget.optimizeStatus?{optimizeStatus:budget.optimizeStatus,lastProgressAt:budget.lastProgressAt,leaseUntil:budget.leaseUntil,resultCode:budget.resultCode,businessCode:budget.businessCode,resultChunks:budget.resultChunks}:{}),complete,confirmedUnbilled:complete&&sent.length===0,calls:sent.map(r=>r.state==='reported'&&r.receipt||{state:'unknown',workflowStepId:r._id})}
     },
     async indexes(){await calls.createIndex({jobId:1,userId:1});await budgets.createIndex({userId:1,operationKey:1},{unique:true})},
   }

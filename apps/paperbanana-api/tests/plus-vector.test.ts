@@ -365,7 +365,7 @@ test('encrypted historical managed SVG resumes the same completed step with its 
     await flow.run(recovered, async () => {
       assert.equal(await checkpoint(recovered.body), 'paid step already completed')
     })
-  })
+  },undefined,originalBudget.operationKey)
   assert.equal(dispatched, 1)
 })
 

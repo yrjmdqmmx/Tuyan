@@ -11,6 +11,7 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
+    "@antv/infographic": "0.2.20",
     "@paperbanana/api": "workspace:*",
     "better-auth": "^1.6.11",
     "jszip": "^3.10.1",

@@ -14,13 +14,13 @@ test('a payment query timeout removes the purchase link and keeps a query action
  assert.ok(screen.queryByRole('link',{name:'模拟购买 ¥39'})===null);assert.ok(screen.getByRole('button',{name:'查询购买结果'}));
 });
 test('refund shows the unused-credit amount and never claims money was returned',async()=>{
- let requested=false;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'disabled'}:path==='/refund/request'?(requested=true,{moneyRefunded:false}):{membership:{status:requested?'refund_requested':'active',available:requested?0:1000,held:0,spent:1000,refundFen:1950}};
+ let requested=false;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'disabled'}:path==='/refund/request'?(requested=true,{moneyRefunded:false}):{membership:{grantSource:'direct_payment',paidFen:3900,status:requested?'refund_requested':'active',available:requested?0:1000,held:0,spent:1000,refundFen:1950}};
  render(React.createElement(PlusPanel,{userId:'refund-preview',enabled:true,request}));await userEvent.click(await screen.findByText('按剩余积分申请退款'));
  assert.match(screen.getByText(/预计可退/).textContent,/19.50/);await userEvent.click(screen.getByRole('button',{name:'确认提交退款申请'}));await screen.findByText(/尚未退款，本期暂停新任务/);assert.equal(requested,true);
 });
 test('refund waits for unresolved tasks from previous cycles even when current held balance is zero',async()=>{
  let refunds=0;
- const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'simulation',newTasksEnabled:true}:path==='/refund/request'?(refunds++,{}):{membership:{status:'active',available:2000,held:0,spent:0},pending:[{key:'old-cycle-task',status:'unknown'}]};
+ const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'simulation',newTasksEnabled:true}:path==='/refund/request'?(refunds++,{}):{membership:{status:'active',grantSource:'direct_payment',paidFen:3900,available:2000,held:0,spent:0},pending:[{key:'old-cycle-task',status:'unknown'}]};
  render(React.createElement(PlusPanel,{userId:'new-cycle',enabled:true,request}));await userEvent.click(await screen.findByText('按剩余积分申请退款'));
  const button=screen.getByRole('button',{name:'确认提交退款申请'});assert.equal(button.disabled,true);await userEvent.click(button);assert.equal(refunds,0);
  await userEvent.click(screen.getByText('积分流程演练'));assert.ok(screen.getByRole('button',{name:'查询原任务并结算'}));
@@ -41,7 +41,7 @@ test('account refresh after reserving keeps one task panel and allows the origin
  await userEvent.click(await screen.findByRole('button',{name:'确认并开始演练'}));
  await waitFor(()=>assert.equal(screen.getByRole('button',{name:'查询原任务并结算'}).disabled,false));
  assert.equal(screen.getAllByText('积分流程演练').length,1);
- assert.equal(screen.getAllByText('积分记录').length,1);
+ assert.equal(screen.getAllByText('任务积分流水').length,1);
  await userEvent.click(screen.getByRole('button',{name:'查询原任务并结算'}));
  await screen.findByText('任务已结算');
  assert.equal(screen.getAllByText('积分流程演练').length,1);
@@ -54,7 +54,7 @@ test('reload retains pending payment and blocked rights never show a new purchas
 });
 test('credit history loads subsequent pages and resets after switching accounts',async()=>{
  const request=async path=>path==='/catalog'?catalog:path.startsWith('/ledger?')?{entries:[{entryId:'older',kind:'settle',charged:17,at:1}],nextCursor:null}:{...inactive,ledger:[{entryId:'recent',kind:'grant',availableDelta:2000,at:2}],ledgerNextCursor:'next-page'};
- const {rerender}=render(React.createElement(PlusPanel,{userId:'history',enabled:true,request}));await userEvent.click(await screen.findByText('积分记录'));await userEvent.click(screen.getByRole('button',{name:'加载更多记录'}));await screen.findByText('消耗 17');assert.equal(screen.queryByRole('button',{name:'加载更多记录'}),null);
+ const {rerender}=render(React.createElement(PlusPanel,{userId:'history',enabled:true,request}));await userEvent.click(await screen.findByText('任务积分流水'));await userEvent.click(screen.getByRole('button',{name:'加载更多记录'}));await screen.findByText('消耗 17');assert.equal(screen.queryByRole('button',{name:'加载更多记录'}),null);
  rerender(React.createElement(PlusPanel,{userId:'other',enabled:true,request:async p=>p==='/catalog'?catalog:inactive}));await screen.findByText('暂无记录');assert.equal(screen.queryByText('消耗 17'),null);
 });
 test('Plus is invisible and makes no requests while disabled',()=>{
@@ -97,8 +97,8 @@ test('live admin purchase text distinguishes actual payment from sandbox simulat
  assert.ok(await screen.findByRole('link',{name:'支付 ¥39'}));
  assert.equal(screen.queryByText('沙箱预览'),null);assert.ok(screen.getByText(/本次支付 ¥39/));
 });
-const openCatalog={enabled:true,newTasksEnabled:true,executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false};
-test('Plus mode availability requires an admin and a current server response',async()=>{
+const openCatalog={capabilities:{canManage:true,canExecute:true},enabled:true,newTasksEnabled:true,executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false};
+test('Plus mode availability requires an eligible workspace and a current server capability',async()=>{
  const original=globalThis.fetch;const pending=[],paths=[];
  globalThis.fetch=url=>{paths.push(new URL(String(url)).pathname);return new Promise(r=>pending.push({url:String(url),resolve:r}))};
  const answer=async(path,body)=>{await waitFor(()=>assert.ok(pending.some(p=>p.url.endsWith(path))));const i=pending.findIndex(p=>p.url.endsWith(path));pending.splice(i,1)[0].resolve(Response.json(body));};

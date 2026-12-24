@@ -45,7 +45,7 @@ const digest=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex')
 export function createMaterialFiles({db,bucket,ownerPrefix,assertOwner}: {db:any;bucket:()=>any;ownerPrefix:(owner:MaterialOwner)=>string;assertOwner:(owner:MaterialOwner)=>Promise<void>}){
  const files=db.collection('paperbanana_material_files'),reads=db.collection('paperbanana_material_reads')
  let indexes:Promise<any>|undefined
- const ensureIndexes=()=>indexes||=(Promise.all([files.createIndex({userId:1,accountGeneration:1,status:1}),files.createIndex({expiresAt:1}),reads.createIndex({materialId:1,userId:1,accountGeneration:1,createdAt:-1})]).catch(error=>{indexes=undefined;throw error}))
+ const ensureIndexes=()=>indexes||=(Promise.all([files.createIndex({userId:1,accountGeneration:1,status:1}),files.createIndex({expiresAt:1}),files.createIndex({jobId:1}),files.createIndex({status:1,cleanupCheckedAt:1}),reads.createIndex({materialId:1,userId:1,accountGeneration:1,createdAt:-1})]).catch(error=>{indexes=undefined;throw error}))
  function filter(owner:MaterialOwner,id:string){if(!owner.userId||!/^[-\w]{1,80}$/.test(id))materialError('材料归属或 ID 无效。',403);return {_id:id,userId:owner.userId,accountGeneration:owner.accountGeneration||''}}
  const publicFile=(v:any):MaterialFile=>({id:v._id,filename:v.filename,format:v.format,size:v.size,sha256:v.sha256||'',status:'uploaded',expiresAt:new Date(v.expiresAt).toISOString(),...(v.clientFileId?{clientFileId:v.clientFileId}:{})})
  async function owned(owner:MaterialOwner,id:string,allowPrepared=false){await assertOwner(owner);const f=await files.findOne(filter(owner,id));if(!f||f.status==='deleted'||(!allowPrepared&&f.status!=='uploaded'))materialError('原文件不存在或无权访问，请重新上传。',404);if(new Date(f.expiresAt).getTime()<=Date.now())materialError('原文件保存期限已到，请重新上传；未使用旧摘要替代原件。',410);return f}
@@ -168,7 +168,34 @@ export function createMaterialFiles({db,bucket,ownerPrefix,assertOwner}: {db:any
   },source:(owner:MaterialOwner,id:string)=>owned(owner,id),
   async list(owner:MaterialOwner){await assertOwner(owner);return (await files.find({userId:owner.userId,accountGeneration:owner.accountGeneration||'',status:'uploaded',expiresAt:{$gt:new Date()}}).sort({createdAt:-1}).limit(50).toArray()).map(publicFile)},
   async remove(owner:MaterialOwner,id:string){const f=await owned(owner,id,true);const active=await db.collection('paperbanana_jobs').find({userId:owner.userId,status:{$in:['queued','running']}}).toArray();if(active.some((j:any)=>(j.materialFiles||j.generationContext?.materialFiles||[]).some((m:any)=>m.id===id)))materialError('任务正在读取此文件，请任务结束后再删除原件。',409);await erase(f,true)},
-  async sweep(){await ensureIndexes();const pendingJobs=await db.collection('paperbanana_jobs').find({'materialCleanup.status':'pending'}).limit(100).toArray();for(const j of pendingJobs)await finishJob(j._id,false);const claimed=await files.find({status:{$in:['uploaded','deleted']},jobId:{$exists:true},cleanupComplete:{$ne:true}}).limit(100).toArray();for(const f of claimed)await finishJob(f.jobId,false);const settling=await files.find({status:"deleted"}).sort({cleanupCheckedAt:1}).limit(100).toArray();for(const f of settling){await bucket().deleteFile(f.objectKey);if(f.uploadObjectKey)await bucket().deleteFile(f.uploadObjectKey);await files.updateOne({_id:f._id,status:"deleted"},{$set:{cleanupCheckedAt:new Date()}})}const expired=await files.find({expiresAt:{$lt:new Date()}}).limit(25).toArray();for(const f of expired){const job=f.jobId?await db.collection('paperbanana_jobs').findOne({_id:f.jobId}):null;if(job&&['queued','running'].includes(job.status))continue;await erase(f)}},
+  async sweep(){
+   await ensureIndexes()
+   const jobs=db.collection('paperbanana_jobs')
+   const attempt=async (work:()=>Promise<void>)=>{
+    try{await work()}catch{operationalMetrics.increment('material.cleanup_failed')}
+   }
+   for(const j of await jobs.find({'materialCleanup.status':'pending'}).sort({'materialCleanup.at':1}).limit(100).toArray())
+    await attempt(()=>finishJob(j._id,false))
+   // Rotate skipped and failed rows to the back of their own queues. Keep
+   // expiry independent so busy jobs cannot consume the entire deletion batch.
+   const visit=async(filter:any,limit:number,field:string,work:(f:any)=>Promise<void>)=>{
+    const rows=await files.find(filter).sort({[field]:1,_id:1}).limit(limit).toArray()
+    for(const f of rows)await attempt(async()=>{
+     await files.updateOne({_id:f._id},{$set:{[field]:new Date()}})
+     await work(f)
+    })
+   }
+   await visit({status:{$in:['uploaded','deleted']},jobId:{$exists:true},cleanupComplete:{$ne:true}},100,'jobCheckedAt',f=>finishJob(f.jobId,false))
+   await visit({status:'deleted'},100,'cleanupCheckedAt',async f=>{
+    await bucket().deleteFile(f.objectKey)
+    if(f.uploadObjectKey)await bucket().deleteFile(f.uploadObjectKey)
+   })
+   await visit({expiresAt:{$lt:new Date()}},25,'expiryCheckedAt',async f=>{
+    const job=f.jobId?await jobs.findOne({_id:f.jobId}):null
+    if(job&&['queued','running'].includes(job.status)||new Date(f.resumeLeaseUntil||0).getTime()>Date.now())return
+    await erase(f)
+   })
+  },
   async deleteOwner(userId:string){await reads.deleteMany({userId});await files.deleteMany({userId})},
  }
 }

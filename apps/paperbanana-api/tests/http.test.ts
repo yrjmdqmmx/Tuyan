@@ -503,12 +503,12 @@ test('GET forwards query fields through the protected legacy envelope', async ()
   })
 })
 
-test('OPTIONS preserves CORS behavior and returns 204 without transport authentication', async () => {
+test('OPTIONS disallows cross-origin access and returns 204 without transport authentication', async () => {
   await withServer(async () => assert.fail('handler must not run for OPTIONS'), async (baseUrl) => {
     const response = await fetch(`${baseUrl}/paperbanana-api`, { method: 'OPTIONS' })
 
     assert.equal(response.status, 204)
-    assert.equal(response.headers.get('access-control-allow-origin'), '*')
+    assert.equal(response.headers.get('access-control-allow-origin'), null)
     assert.equal(response.headers.get('access-control-allow-methods'), 'GET,POST,OPTIONS')
     assert.match(response.headers.get('access-control-allow-headers') || '', /X-Paperbanana-Gateway-Token/i)
     assert.doesNotMatch(response.headers.get('access-control-allow-headers') || '', /X-Admin-Token/i)

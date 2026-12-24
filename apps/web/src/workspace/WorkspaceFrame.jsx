@@ -1,7 +1,16 @@
+import { createContext, useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+const FooterTarget = createContext(null);
+
+export function WorkspaceFooterSlot() {
+  const target = useContext(FooterTarget);
+  return target && <div className="tw-footer-slot" ref={target} />;
+}
+
 export default function WorkspaceFrame({ children, origin = globalThis.location?.origin }) {
-  return <div className="tw-app-frame">
-    <div className="tw-app-content">{children}</div>
-    {origin === 'https://tuyansci.cn' && <footer className="icp-footer">
+  const [target, setTarget] = useState(null);
+  const footer = <footer role="contentinfo" className="icp-footer">
       <span>© 2026 宁波拓扑学科技有限公司 · Ningbo Topology Technology Co., Ltd</span>
       <div className="filing-links">
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026071869号-3</a>
@@ -10,6 +19,10 @@ export default function WorkspaceFrame({ children, origin = globalThis.location?
           浙公网安备33020302002351号
         </a>
       </div>
-    </footer>}
+    </footer>;
+  const enabled = origin === 'https://tuyansci.cn';
+  return <div className="tw-app-frame">
+    <div className="tw-app-content"><FooterTarget.Provider value={enabled ? setTarget : null}>{children}</FooterTarget.Provider></div>
+    {enabled && (target ? createPortal(footer, target) : footer)}
   </div>;
 }

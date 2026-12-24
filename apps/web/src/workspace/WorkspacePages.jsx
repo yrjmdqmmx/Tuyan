@@ -30,7 +30,7 @@ export function useWorkspaceAdmin(userId, health) {
     return ()=>{live=false;};
   },[userId,attempt]);
   // A read that failed is repeated once, when health is next confirmed.
-  useEffect(() => { if(health && failure?.userId===userId && failure.health!==health) setAttempt(value=>value+1); },[health,failure,userId]);
+  useEffect(() => { if(health && failure && failure.userId===userId && failure.health!==health) setAttempt(value=>value+1); },[health,failure,userId]);
   return !!userId && identity===userId;
 }
 // A failing page or stale page chunk stays inside the page area; the task
@@ -52,8 +52,7 @@ function WorkspacePageContent({page,initialTool,onSaveSvg,navigation,tasks=[],on
   if(page==='ecosystem')return <Suspense fallback={<p role="status">正在加载科研工具…</p>}><ResearchEcosystem onSaveSvg={onSaveSvg} account={account} initialTool={initialTool}/></Suspense>;
   if(page==='guide')return <Suspense fallback={<p role="status">正在加载使用教程…</p>}><GuidePanel workspace onStart={onClose} onContact={()=>onNavigate('contact')} registryVersion={models.registry?.registryVersion} providerLabels={Object.keys(models.registry?.providers||{})}/></Suspense>;
   if(page==='changelog')return <Suspense fallback={<p>正在加载更新日志…</p>}><Changelog embedded/></Suspense>;
-  // Plus stays admin-only: without access the page neither loads its chunk nor calls /api/plus.
-  if(page==='plus')return plusAccess && isAdmin && account?.user ? <Suspense fallback={<p role="status">正在加载订阅套餐…</p>}><PlusPage userId={account.user.id} apiBase={AUTH_BASE_DEFAULT} onOpenModels={()=>onNavigate('models')} onMembershipChange={onPlusMembership}/></Suspense> : <section className="tw-page-unavailable" aria-labelledby="tw-page-unavailable-title"><h2 id="tw-page-unavailable-title">页面暂不可用</h2><p>当前账号无法访问此页面。</p><button type="button" className="tw-secondary" onClick={onClose}>返回任务</button></section>;
+  if(page==='plus')return plusAccess && account?.user ? <Suspense fallback={<p role="status">正在加载订阅套餐…</p>}><PlusPage onSelectTask={onSelectTask} userId={account.user.id} apiBase={AUTH_BASE_DEFAULT} onOpenModels={()=>onNavigate('models')} onMembershipChange={onPlusMembership}/></Suspense> : <section className="tw-page-unavailable" aria-labelledby="tw-page-unavailable-title"><h2 id="tw-page-unavailable-title">页面暂不可用</h2><p>当前账号无法访问此页面。</p><button type="button" className="tw-secondary" onClick={onClose}>返回任务</button></section>;
   if(page==='admin'||page==='prompt-review')return isAdmin && account.user ? <Suspense fallback={<p role="status">正在加载站长后台…</p>}><div className="tw-admin-page">{LOCAL_CONSUMPTION_TEST&&<p className="tw-page-notice">本地预览读取正式后台数据；运营写入请在正式站点处理。</p>}<AdminWorkspace embedded onNavigate={navigation?.navigateHref} locationKey={navigation?.route.href} defaultSection={page==='prompt-review'?'community':'overview'} apiBase={API_BASE_DEFAULT} health={health}/><details className="tw-admin-pricing"><summary>TokenDance 产品方分润价目</summary><TokenDancePricing apiBase={API_BASE_DEFAULT}/></details></div></Suspense> : <p role="status">需要站长账号。后台接口会独立校验权限。</p>;
   return null;
 }

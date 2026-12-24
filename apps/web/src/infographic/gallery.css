@@ -1,0 +1,17 @@
+.ig-gallery { min-height:0; overflow:auto; padding:18px 26px 26px; }
+.ig-gallery .tw-template-nav>div { flex-wrap:wrap; }
+.ig-gallery .tw-template-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.ig-gallery .tw-template-grid button.tw-home-template { height:clamp(154px,calc((100dvh - 247px)/3),224px); padding:12px; }
+.ig-gallery .tw-home-template-label { padding-top:10px; }
+.ig-gallery .tw-home-template-label strong { font-size:14px; }
+.ig-gallery .tw-home-template-label small { font-size:12px; }
+.ig-gallery .tw-home-template:hover { box-shadow:0 5px 18px #1d37210b; }
+@media(max-width:1120px) {
+  .ig-gallery .tw-template-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:820px) {
+  .ig-gallery { padding:12px; }
+  .ig-gallery .tw-template-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .ig-gallery .tw-template-grid button.tw-home-template { height:146px; padding:8px; }
+  .ig-gallery .tw-home-template-label strong { font-size:13px; }
+}

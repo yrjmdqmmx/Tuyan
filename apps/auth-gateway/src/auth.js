@@ -1,6 +1,8 @@
 import { createGoogleOAuth, isGoogleEmail } from './google-oauth.js';
 import { createGithubOAuth, isGithubEmail } from './github-oauth.js';
 import { createWechatOAuth, isWechatEmail } from './wechat-oauth.js';
+import {createOrderService} from './payments/orders.js';
+import {createPlusOps} from './plus-ops.js';
 import { createPlusStore, PLUS_MUTATIONS } from './plus-store.js';
 import { plusStoreNamespace } from './plus-admin-pilot.js';
 import { ensurePlusIndexes } from './plus-indexes.js';
@@ -63,7 +65,7 @@ export async function createAuthRuntime(
   let status = { ok: true, checkedAt: null };
   try { await ensureAccountIndexes(db); } catch (error) { await mongoClient.close(); throw error; }
   if(config.plus?.enabled)try{await ensurePlusIndexes(db);}catch(error){await mongoClient.close();throw error;}
-  const deletionStore = createDeletionStore(db.collection('accountDeletionOperations'), () => new Date(), { mongoClient, users: db.collection('user'),plusCycles:db.collection('plusCycles'),plusOperations:db.collection('plusOperations'),plusAccounts:db.collection('plusAccounts') });
+  const deletionStore = createDeletionStore(db.collection('accountDeletionOperations'), () => new Date(), { mongoClient, users: db.collection('user'),plusCycles:db.collection('plusCycles'),plusOperations:db.collection('plusOperations'),plusAccounts:db.collection('plusAccounts'),plusOrders:db.collection('plusOrders') });
 
   const advanced = {
     useSecureCookies: config.production,
@@ -247,6 +249,8 @@ export async function createAuthRuntime(
     },
     accountProfile: createAccountProfile({db,mongoClient,limiter,transport,deliveryEnabled:emailConfig.deliveryEnabled,secret:config.authSecret}),
     deletionStore,
+    plusOrders:config.plus?.enabled?createOrderService({db,mongoClient,config:config.plus}):undefined,
+    plusOps:config.plus?.enabled?createPlusOps({db,mongoClient,environment:config.plus.environment}):undefined,
     plusStore: config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined,
     workspaceExecutionStore: accountWorkspaceStore({ db, mongoClient, factory:createWorkspaceExecutionStore, mutations:['claim','closeUnaccepted','update','adoptHistory'] }),
     modelLibraryStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createModelLibraryStore({...options,secret:config.authSecret}), mutations:['put'] }),

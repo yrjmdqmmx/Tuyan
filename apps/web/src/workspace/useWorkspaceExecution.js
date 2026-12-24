@@ -88,12 +88,14 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     });
   }
   async function refresh(){
-    if(polling.current||!live.current||!stateRef.current||!userId)return;
+    if(polling.current||!live.current||!stateRef.current||!userId||document.visibilityState!=='visible')return;
     polling.current=true;
     const activeIds=new Set(stateRef.current.tasks.map(t=>t.activeRunId).filter(Boolean));
     setProgressByRunId(current=>Object.fromEntries(Object.entries(current).filter(([id])=>activeIds.has(id))));
     pruneStreams();
-    try{for(const t of stateRef.current.tasks){const run=t.runs.find(r=>r.id===t.activeRunId&&r.execution);if(t.deleted||t.syncConflict||!run||submitting.current.has(run.id)||streams.current.get(run.id)?.open)continue;
+    try{for(const t of stateRef.current.tasks){
+      if(document.visibilityState!=='visible')break;
+      const run=t.runs.find(r=>r.id===t.activeRunId&&r.execution);if(t.deleted||t.syncConflict||!run||submitting.current.has(run.id)||streams.current.get(run.id)?.open)continue;
       try{
         const executor=await loadWorkspaceExecution(),{recoverWorkspaceRun,pollWorkspaceRun}=executor;if(!live.current)return;
         const plus=run.execution.billing==='plus';
@@ -108,14 +110,39 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         if(!remote?.jobId){if(remote?.status==='failed')dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:'执行未获接收，原要求已保留。'});else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:'正在核对提交状态；不会重复发送。'});continue;}
         dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,execution:{jobId:remote.jobId}});dispatch({type:'ACCEPT',taskId:t.id,runId:run.id});
         if(streamable(t,run,plus)){openStream(t,run,remote.jobId,executor);continue;}
-        if(!plus)job=await pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,remote.jobId);if(!live.current||!job)return;
+        if(!plus)job=await pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,remote.jobId);
+        if(!live.current)return;
+        if(!job)continue;
         await applyJob(t,run,job,executor);
         if(plus&&terminal.includes(job.status))void onPlusRefresh?.();
       }catch(e){if(live.current)reportFailure(t,run,e);}}
     }finally{polling.current=false;if(pollAgain.current&&live.current){pollAgain.current=false;void refreshRef.current();}}
   }
   const refreshRef=useRef(refresh);refreshRef.current=refresh;
-  useEffect(()=>{const tick=()=>void refreshRef.current();tick();const timer=setInterval(tick,5000);const visible=()=>{if(document.visibilityState==='visible')tick();};window.addEventListener('online',tick);document.addEventListener('visibilitychange',visible);window.addEventListener('pageshow',tick);return()=>{clearInterval(timer);window.removeEventListener('online',tick);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',tick);};},[userId]);
+  useEffect(()=>{
+    let timer, lastTick = -Infinity;
+    const tick = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastTick < 500) return;
+      lastTick = Date.now();
+      void refreshRef.current();
+    };
+    const visible = () => {
+      clearInterval(timer);
+      if (document.visibilityState !== 'visible') { lastTick = -Infinity; return; }
+      tick();
+      timer = setInterval(tick, 5000);
+    };
+    visible();
+    window.addEventListener('online', tick);
+    document.addEventListener('visibilitychange', visible);
+    window.addEventListener('pageshow', tick);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', tick);
+      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener('pageshow', tick);
+    };
+  }, [userId]);
   // Switching account, gateway or unmounting releases every open stream.
   useEffect(()=>()=>{for(const runId of [...streams.current.keys()])closeStream(runId);},[userId,base]);
   // Switching task releases the previous stream and lets the newly selected run stream.

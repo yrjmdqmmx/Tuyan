@@ -273,3 +273,21 @@ test('Bailian binds only an async paid step, refuses conflicts, and permits only
   await budgets.updateOne(filter,{$set:{blocked:true}})
   await assert.rejects(poll())
 })
+
+for (const claimed of [false,true]) test('expired optimizer lease fences future dispatch and retains ambiguous usage: claimed='+claimed,async()=>{
+  const db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'interrupted',kind:'optimize',body:body()}
+  await budget.prepare(task)
+  await budget.renewOptimize(task)
+  const before=await budget.summary(task.jobId,task.body.userId)
+  assert.equal(before?.optimizeStatus,'running')
+  assert.ok(before?.leaseUntil>before?.lastProgressAt)
+  if(claimed)await budget.claim(task,'prior',url,init())
+  await db.collection('paperbanana_plus_budgets').updateOne({_id:task.jobId},{$set:{leaseUntil:new Date(0)}})
+  const interrupted=await budget.summary(task.jobId,task.body.userId)
+  assert.equal(interrupted?.businessCode,'PLUS_LEASE_EXPIRED')
+  assert.equal(interrupted?.complete,!claimed)
+  assert.equal(interrupted?.confirmedUnbilled,!claimed)
+  await assert.rejects(budget.renewOptimize(task))
+  await assert.rejects(budget.claim(task,'late',url,init()))
+  await assert.rejects(budget.finishOptimize(task,{code:0},1))
+})

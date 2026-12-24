@@ -90,7 +90,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     assert.equal(failed.recovery.canResume,true,JSON.stringify(failed.recovery))
     assert.equal(failed.plusUsage.calls.filter((call:any)=>call.model==='qwen-image-3.0-pro').length,1)
     const submits=bailianTasks.size
-    await workflow.resume(response.jobId,'refine-owner',r.legacy.resumeTokenDanceJob)
+    await workflow.resume(response.jobId,'refine-owner',r.legacy.resumeTokenDanceJob,undefined,operationKey)
     await r.legacy.drainJobAdmission()
     assert.equal(bailianTasks.size,submits,'resume must only poll the bound Bailian task')
    }
@@ -99,7 +99,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     assert.equal(failed.recovery.canResume,true,JSON.stringify(failed.recovery))
     assert.equal(failed.plusUsage.complete,false)
     assert.equal(paidTasks.size,1)
-    await workflow.resume(response.jobId,'refine-owner',r.legacy.resumeTokenDanceJob)
+    await workflow.resume(response.jobId,'refine-owner',r.legacy.resumeTokenDanceJob,undefined,operationKey)
     await r.legacy.drainJobAdmission()
     assert.equal(paidTasks.size,1,'resuming must only poll the original Runware UUID')
    }
@@ -134,5 +134,29 @@ test('SSE captures one final usage receipt before rejecting truncated or filtere
    await assert.rejects(r.legacy.parseChatModelResponse(response,true,async(data:any)=>{records.push(data)}),new RegExp(reason));
    assert.equal(records.length,1);assert.equal(records[0].usage.completion_tokens,200);
   }
+ }finally{await r.close()}
+})
+
+test('pre-admission failures correlate the operation and never release an existing key',async()=>{
+ const r:any=await createRefineRuntime({tokenDance:true})
+ try{
+  const userId='refine-owner',operationKey='admission-check',workspace=fixturePlusWorkspace('svg')
+  const workflow=createProviderWorkflow({db:r.db,service:r.tokenDanceService,plusEnabled:true})
+  r.legacy.configureProviderWorkflow(workflow)
+  const request=plusModelRequest(workspace,{path:'svg',kind:'generate',tier:'plus',mode:'fast',candidates:1,reviews:1},
+   {apiKeys:{bailian:'fixture',ark:'fixture'},operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:fixturePlusPricing.tariff,limits:fixturePlusPricing.transportLimits}})
+  const input={...request,userId,retrievalSetting:'manual',manualReferenceIds:['journal_pone.0327607.g004']}
+  const invalid=await r.invoke(input)
+  assert.deepEqual([invalid.code,invalid.operationKey,invalid.requestState],[422,operationKey,'not_sent'])
+  for(const action of ['createJob','refineImage']){
+   const result=await r.invoke({...request,action,userId,clientPlatform:'invalid'})
+   assert.deepEqual([result.code,result.operationKey,result.requestState],[400,operationKey,'not_sent'])
+  }
+  r.legacy.configureJobAdmission({maxActive:1,maxPending:0,maxPerOwner:1,maxPerIp:0})
+  const rejected=await r.invoke({...request,userId,retrievalSetting:'none'})
+  assert.deepEqual([rejected.code,rejected.operationKey,rejected.requestState],[429,operationKey,'not_sent'])
+  r.legacy.configureProviderWorkflow({...workflow,plusOperation:async()=> 'already-accepted'})
+  assert.equal((await r.invoke(input)).requestState,'unknown')
+  assert.equal(r.providerCalls.length,0)
  }finally{await r.close()}
 })

@@ -1,3 +1,7 @@
+import {createPlusOps} from '../../src/plus-ops.js';
+import {ensurePlusIndexes} from '../../src/plus-indexes.js';
+import {createOrderService} from '../../src/payments/orders.js';
+import {TERMS_VERSION} from '../../src/payments/common.js';
 import {createPlusReconciler} from '../../src/plus-reconciler.js';
 import {inspectPlusLedger} from '../../src/plus-inspection.js';
 import {createDeletionStore} from '../../src/account-deletion.js';
@@ -16,11 +20,78 @@ const uri=process.env.PLUS_TEST_MONGO_URI;
 test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},async t=>{
   assert.match(uri,/^mongodb:\/\/127\.0\.0\.1:\d+\//);
   const client=new MongoClient(uri);await client.connect();const db=client.db('plus_test_'+new ObjectId().toHexString());
-  let time=1000_000;const access={access:'granted',startsAt:900,expiresAt:2000};
+  let time=1000_000;const access={access:'granted',paidFen:3900,startsAt:900,expiresAt:2000};
   const store=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace:'sandbox:test',now:()=>time}),mutations:PLUS_MUTATIONS});
   const seed=async (user,planId='plus')=>{await db.collection('user').insertOne({_id:user,email:user+'@example.test'});await store.reconcile(user,{...access,planId});};
   const reservation=async(user,key,credits=300,namespace='sandbox:test')=>({expectedCycleId:(await db.collection('plusAccounts').findOne({userId:String(user),namespace}))?.cycleId,key,credits,pricingVersion:'test-v1',fingerprint:'a'.repeat(64),spec:{path:'svg',mode:'fast'}});
   try{
+    await ensurePlusIndexes(db);
+    await t.test('direct checkout and callback races grant once in a native transaction',async()=>{
+      const userId='direct-buyer',namespace='direct:live:v1';
+      await db.collection('user').insertOne({_id:userId});
+      let starts=0,payment,refunds=0;
+      const config={environment:'live',enabledProviders:['alipay'],newPurchasesEnabled:true};
+      const orders=createOrderService({db,mongoClient:client,config,providers:{alipay:{
+        async createCheckout(){starts++;return {payUrl:'https://example.invalid/checkout'};},
+        async verifyWebhook(){return payment;},
+        async refundOrder(_order,row){
+          refunds++;
+          assert.equal(await db.collection('plusOpsAudit').countDocuments({namespace,refundId:row.refundId}),1);
+          throw Error('ambiguous transport');
+        }
+      }}});
+      const input={planId:'ultra',provider:'alipay',tradeType:'alipay_page',acceptedTermsVersion:TERMS_VERSION};
+      const rows=await Promise.all([1,2,3].map(i=>orders.create(userId,{...input,idempotencyKey:'checkout-'+i})));
+      assert.equal(starts,1);assert.equal(new Set(rows.map(o=>o.orderId)).size,1);
+      const {orderId}=rows[0];
+      payment={eventId:'test-event',orderId,amountFen:59900,providerTradeNo:'test-trade'};
+      const notify=()=>orders.webhook('alipay',Buffer.from('verified fixture'),{});
+      await Promise.all([notify(),notify(),notify()]);
+      assert.equal((await orders.detail(userId,orderId)).status,'fulfilled');
+      assert.equal(await db.collection('plusLedger').countDocuments({namespace,userId,kind:'grant'}),1);
+      assert.equal((await inspectPlusLedger(db,namespace)).balanceMismatches,0);
+      assert.equal(await db.collection('plusPaymentEvents').countDocuments({namespace,status:'processed'}),1);
+      const billing=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace}),mutations:PLUS_MUTATIONS});
+      const {refundFen}=await billing.requestRefund(userId);
+      assert.equal(refundFen,59900);
+      const inputApproval={actor:'reviewer',userId,orderId,evidenceId:'case-1'};
+      const preview=await orders.refund(inputApproval);
+      const apply=()=>orders.refund({...inputApproval,confirmMoneyTransfer:true,approval:preview.approval,apply:true});
+      const results=await Promise.allSettled([apply(),apply()]);
+      assert.equal(results.filter(r=>r.status==='fulfilled').length,0);
+      assert.equal(refunds,1);
+      assert.equal((await db.collection('plusRefunds').findOne({namespace,orderId})).status,'submitting');
+      assert.equal((await orders.detail(userId,orderId)).status,'refund_pending');
+      assert.equal((await billing.summary(userId)).status,'refund_requested');
+      await assert.rejects(apply());
+      assert.equal(refunds,1);
+      assert.equal((await inspectPlusLedger(db,namespace)).balanceMismatches,0);
+    });
+    await t.test('live pilot inspection and approval settle only the specified old hold, with ledger invariants',async()=>{
+      const namespace='admin-pilot:live:ultra',userId='pilot-review',key='pilot-paused';
+      const pilot=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace,now:()=>time}),mutations:PLUS_MUTATIONS});
+      await db.collection('user').insertOne({_id:userId});
+      const cycle=await pilot.reconcile(userId,{...access,planId:'ultra'});
+      await pilot.reserve(userId,{...await reservation(userId,key,120,namespace),planId:'ultra'});
+      await pilot.claimDispatch(userId,key);await pilot.markUnknown(userId,key);
+      const actor='fixture-admin',ops=createPlusOps({db,mongoClient:client,environment:'live',logger:{info:()=>{}}});
+      const inspection=(await ops.inspect(actor,undefined,{details:true})).reports.find(r=>r.namespace===namespace);
+      assert.equal(inspection.unknownOperations,1);
+      assert.equal(inspection.pendingCredits,120);
+      assert.equal(inspection.queue.operations[0].key,key);
+      const input={namespace,confirmNamespace:namespace,userId,key,action:'settle',evidenceId:'fixture-unbilled',confirmedUnbilled:true};
+      const preview=await ops.reconcile(actor,input);
+      assert.equal(preview.dryRun,true);
+      await assert.rejects(ops.reconcile(actor,{...input,apply:true}),/DRY_RUN/);
+      await assert.rejects(ops.reconcile(actor,{...input,confirmNamespace:'sandbox:test'}),/SCOPE/);
+      assert.equal((await pilot.summary(userId)).held,120);
+      const {after}=await ops.reconcile(actor,{...input,apply:true,approval:preview.approval});
+      assert.equal(after.holdMismatches+after.grantMismatches+after.balanceMismatches,0);
+      assert.equal(await db.collection('plusOpsAudit').countDocuments({namespace,actor}),1);
+      assert.equal((await pilot.summary(userId)).held,0);
+      assert.equal((await pilot.summary(userId)).available,cycle.available-120,'expired credits are not reintroduced by late settlement');
+      assert.equal((await db.collection('plusLedger').findOne({namespace,kind:'release'})).expired,120);
+    });
     await t.test('parallel duplicate checks grant exactly once',async()=>{
       await db.collection('user').insertOne({_id:'grant'});await Promise.all(Array.from({length:12},()=>store.reconcile('grant',access)));
       assert.equal((await store.summary('grant')).available,2000);assert.equal(await db.collection('plusLedger').countDocuments({userId:'grant',kind:'grant'}),1);
@@ -62,7 +133,7 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     });
     await t.test('expired holds do not roll into the new cycle',async()=>{
       await seed('expiry');await store.reserve('expiry',await reservation('expiry','late'));await store.claimDispatch('expiry','late');await store.acceptJob('expiry','late','late-job');
-      time=2000_000;await assert.rejects(store.reserve('expiry',await reservation('expiry','after-expiry')),/MEMBERSHIP/);await store.reconcile('expiry',{access:'granted',startsAt:2000,expiresAt:3000});
+      time=2000_000;await assert.rejects(store.reserve('expiry',await reservation('expiry','after-expiry')),/MEMBERSHIP/);await store.reconcile('expiry',{access:'granted',paidFen:3900,startsAt:2000,expiresAt:3000});
       // The new cycle has no hold, but an unresolved old-cycle task must still
       // be reconciled before accepting this account's refund request.
       await assert.rejects(store.requestRefund('expiry'),/RECONCILIATION/);
@@ -82,7 +153,7 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     await t.test('refunds and contradictory access cannot regrant; account deletion blocks mutations',async()=>{
       await seed('refund');const c=await store.summary('refund');const refund=await store.requestRefund('refund');assert.equal(refund.refundFen,3900);await store.refundConfirmed('refund',{cycleId:c.cycleId,evidenceId:'verified-refund',refundFen:3900});await store.reconcile('refund',access);
       assert.equal((await store.summary('refund')).status,'refunded');assert.equal((await store.summary('refund')).available,0);
-      await seed('suspended');await store.reconcile('suspended',{access:'purchase_required'});await store.reconcile('suspended',access);assert.equal((await store.summary('suspended')).status,'suspended');
+      await seed('suspended');await store.reconcile('suspended',{access:'purchase_required'});await store.reconcile('suspended',access);assert.equal((await store.summary('suspended')).status,'active');
       await db.collection('accountDeletionOperations').insertOne({_id:'suspended'});await assert.rejects(store.reserve('suspended',await reservation('suspended','delete-race')),/LIFECYCLE/);
     });
     await t.test('period anomaly freezes usage without deleting the grant; checks are rate limited',async()=>{
@@ -162,7 +233,7 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       await store.clearCheckout('delete-checkout',{actor:'fixture-operator',evidenceId:'all-fixture-links-invalid-and-unpaid'});assert.equal((await deletion.begin('delete-checkout')).status,'pending');
     });
     await t.test('existing suspended/refund cycles cannot receive a second purchase link',async()=>{
-      const monthly={access:'granted',startsAt:900,expiresAt:900+30*86400},user='repurchase';
+      const monthly={access:'granted',paidFen:3900,startsAt:900,expiresAt:900+30*86400},user='repurchase';
       await db.collection('user').insertOne({_id:user});await store.reconcile(user,monthly);
       const service=createPlusService({config:{newPurchasesEnabled:true},store,payment:{access:async()=>({access:'purchase_required',purchaseUrl:'https://pay.watcha.cn/fixture'})},secret:'fixture',now:()=>time});
       for(let i=0;i<2;i++){

@@ -60,3 +60,30 @@ test('SDK reports incomplete streams so callers can resume polling', async (t) =
   )
   assert.equal(errors.length, 1)
 })
+
+test('idle half-open SSE aborts the transport and signals polling fallback once', async t => {
+  let signal, cancelled = false
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    signal = init.signal
+    return new Response(new ReadableStream({
+      start(c) { c.enqueue(new TextEncoder().encode(': heartbeat\n\n')) },
+      cancel() { cancelled = true }
+    }), { headers: { 'content-type': 'text/event-stream' } })
+  })
+  const errors = []
+  await assert.rejects(readJobStream('', { idleTimeoutMs: 20, onError: e => errors.push(e) }), /idle timeout/)
+  assert.equal(signal.aborted, true)
+  assert.equal(cancelled, true)
+  assert.equal(errors.length, 1)
+})
+
+test('byte limit applies before parsing, including complete multibyte frames and unterminated lines', async t => {
+  const frame = 'event: done\ndata: {"id":"中文"}\n\n'
+  let payload = frame
+  t.mock.method(globalThis, 'fetch', async () => new Response(payload, { headers: { 'content-type': 'text/event-stream' } }))
+  for (payload of [frame, '中'.repeat(12)]) {
+    await assert.rejects(readJobStream('', { maxFrameBytes: frame.length }, () => assert.fail()), /too large/)
+  }
+  payload = ': beat\n\n'.repeat(10) + frame
+  assert.deepEqual(await readJobStream('', { maxFrameBytes: Buffer.byteLength(frame) }, x => x), { id: '中文' })
+})

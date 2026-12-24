@@ -10,7 +10,7 @@ export async function inspectPlusLedger(db,namespace,{now=Date.now(),session}={}
   const cycles=await db.collection('plusCycles').find({namespace},{...options,projection:{_id:1,status:1,available:1,held:1,spent:1,refundRequestedAt:1}}).toArray();
   const checkouts=await grouped('plusAccounts',{checkoutPending:true},{_id:null,count:{$sum:1},oldest:{$min:'$checkoutIssuedAt'}});
   const amounts=new Map(ledger.map(x=>[x._id,x])),reservations=new Map(holds.map(x=>[x._id,x]));
-  const summary={checkedAt:new Date(now).toISOString(),cycles:cycles.length,pendingOperations:0,unknownOperations:0,pendingCheckouts:checkouts[0]?.count||0,refundRequests:0,periodReviews:0,balanceMismatches:0,grantMismatches:0,holdMismatches:0,oldestOperationAgeSeconds:0,oldestCheckoutAgeSeconds:0,oldestRefundAgeSeconds:0};
+  const summary={checkedAt:new Date(now).toISOString(),cycles:cycles.length,pendingOperations:0,pendingCredits:0,unknownOperations:0,pendingCheckouts:checkouts[0]?.count||0,refundRequests:0,periodReviews:0,balanceMismatches:0,grantMismatches:0,holdMismatches:0,oldestOperationAgeSeconds:0,oldestCheckoutAgeSeconds:0,oldestRefundAgeSeconds:0};
   const age=value=>Number.isFinite(value)?Math.max(0,Math.floor((now-value)/1000)):0;
   for(const c of cycles){
     const l=amounts.get(c._id),h=reservations.get(c._id);
@@ -23,7 +23,7 @@ export async function inspectPlusLedger(db,namespace,{now=Date.now(),session}={}
   }
   // Orphan financial rows cannot disappear from a nominally healthy report.
   summary.holdMismatches+=reservations.size;summary.balanceMismatches+=amounts.size;
-  for(const h of holds){summary.pendingOperations+=h.count;summary.unknownOperations+=h.unknown;summary.oldestOperationAgeSeconds=Math.max(summary.oldestOperationAgeSeconds,age(h.oldest));}
+  for(const h of holds){summary.pendingOperations+=h.count;summary.pendingCredits+=h.credits;summary.unknownOperations+=h.unknown;summary.oldestOperationAgeSeconds=Math.max(summary.oldestOperationAgeSeconds,age(h.oldest));}
   summary.oldestCheckoutAgeSeconds=age(checkouts[0]?.oldest);
   const alerts=[];
   if(summary.balanceMismatches||summary.grantMismatches||summary.holdMismatches)alerts.push('ledger_inconsistent');

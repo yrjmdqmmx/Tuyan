@@ -20,9 +20,9 @@ const makeStore=()=>createPlusStore({db:memoryDb(),now,assertActive:async()=>{}}
 for(const [planId,slots] of [['plus',1],['pro',2],['max',3],['ultra',5]]){
   test(planId+' grants once, enforces its concurrency limit and prorates a refund',async()=>{
     const store=makeStore(), plan=SUBSCRIPTION_PLANS[planId];
-    const membership=await store.reconcile('owner',{...granted,planId});
+    const membership=await store.reconcile('owner',{...granted,planId,paidFen:plan.priceFen});
     assert.equal(membership.available,plan.credits);
-    assert.deepEqual(await store.reconcile('owner',{...granted,planId}),membership);
+    assert.deepEqual(await store.reconcile('owner',{...granted,planId,paidFen:plan.priceFen}),membership);
     const reserve=i=>store.reserve('owner',{key:'key-'+i,expectedCycleId:membership.cycleId,planId,
       fingerprint:'a'.repeat(64),credits:100,pricingVersion:'test',spec:{}});
     for(let i=0;i<slots;i++)await reserve(i);

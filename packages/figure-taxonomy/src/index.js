@@ -124,4 +124,5 @@ export function rankFigureReferences(rows,body) {
 }
 export { normalizeFigureStyle, figureStyleForRequest, resolveFigureStyle, createFigureStyleToken,
   FIGURE_STYLE_PRESETS, FIGURE_NODE_ROLES, FIGURE_ARROW_KINDS } from './figure-style.js'
-export { SCIENTIFIC_ICON_PATHS, SCIENTIFIC_ICON_IDS } from './scientific-icons.js'
+export { SCIENTIFIC_ICON_IDS } from './scientific-icon-ids.js'
+export { SCIENTIFIC_ICONS, SCIENTIFIC_ICON_PATHS } from './scientific-icons.js'

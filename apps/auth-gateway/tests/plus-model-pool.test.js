@@ -29,7 +29,7 @@ test('model defaults, aliases, dimensions and tier contracts are deterministic',
   assert.deepEqual(SUBSCRIPTION_TIER_ORDER,['free','plus','pro','max','ultra']);
   assert.deepEqual(Object.keys(PLUS_PRODUCT),['id','name','priceFen','currency','credits','creditCostMicros','period','rollover','autoRenew']);
   assert.equal(SUBSCRIPTION_PLANS.free.managedExecution,false);
-  for(const [tier,price,credits] of [['pro',9900,5000],['max',24900,13000],['ultra',59900,32000]])assert.deepEqual([SUBSCRIPTION_PLANS[tier].priceFen,SUBSCRIPTION_PLANS[tier].credits,SUBSCRIPTION_PLANS[tier].sellable],[price,credits,false]);
+  for(const [tier,price,credits] of [['pro',9900,5000],['max',24900,13000],['ultra',59900,32000]])assert.deepEqual([SUBSCRIPTION_PLANS[tier].priceFen,SUBSCRIPTION_PLANS[tier].credits,SUBSCRIPTION_PLANS[tier].sellable],[price,credits,true]);
 });
 test('managed requests carry only selected provider credentials and role options',()=>{
   const apiKeys={bailian:'fixture-b',ark:'fixture-a'};
@@ -49,13 +49,13 @@ function receipt(key,usage,meta={}){
   const [provider,model]=key.split(':');
   return plusProviderUsage({provider,model,requestId:'receipt',workflowStepId:'step',usage,...meta});
 }
-test('both text channels require explicit cache evidence and prefer qualified tariffs',()=>{
+test('Bailian defaults omitted cache counts to zero; other channels require explicit evidence and prefer qualified tariffs',()=>{
   for(const key of [max,flash]){
     const data={prompt_tokens:20,completion_tokens:10,prompt_tokens_details:{cached_tokens:10}};
     const call=receipt(key,data);
     assert.equal(call.receiptId,key.split(':')[0]+':receipt');
     assert.equal(meter(call).modelCostMicros,31);
-    assert.equal(meter(receipt(key,{...data,prompt_tokens_details:{}})).billing,'unknown');
+    assert.equal(meter(receipt(key,{...data,prompt_tokens_details:{}})).billing,key.startsWith('bailian:')?'confirmed_usage':'unknown');
     assert.equal(receipt(key,{...data,prompt_tokens:9}).state,'unknown');
   }
   const rates=structuredClone(pricing.tariff.rates);
