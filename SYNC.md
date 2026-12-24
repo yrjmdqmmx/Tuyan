@@ -29,6 +29,11 @@
 - [x] Gateway。开放访客读 `/api/plus/catalog`，返回 `capabilities` 和 `termsVersion`。新增订单、回调、管理员核对与退款审批。周期记录来源、实付分和发放积分。默认 `PLUS_ADMIN_ONLY=true`、`PLUS_NEW_PURCHASES_ENABLED=false`。直付开关 `PLUS_ALIPAY_ENABLED`、`PLUS_WECHATPAY_ENABLED` 及配套校验见[操作说明](docs/billing/direct-pay.md)。
 - [x] Web。按服务端权限展示套餐与任务入口，用户确认 `acceptedTermsVersion` 后创建订单。订单、预留和流水分开，零实付周期无现金退款入口。
 
+## 2026-12-24 · 图库筛选与任务状态读取
+
+- [x] Shared / Core。论文参考按主图和子图索引中文检索词，领域与图型计数互相联动，保留零覆盖图型和原有分页字段。TokenDance 巡检仅隔离未收录且缺少协议声明的新条目。
+- [x] SDK / Web。图库沿用扁平分页和每批最多 6 个 ID 的精确查询。任务流等待 45 秒无数据后回退查询，后台标签暂停轮询。无需网关或存储迁移。
+
 ## 2026-12-21 · 模型目录周更
 
 - [x] Core / Shared。新增 28 个文本或多模态转文本型号和 9 个图像型号，更新 Ark、TokenHub、MiniMax、DeepSeek 的 5 张能力卡。同步输入输出、思考档位、图像尺寸和参考图请求。Gemini Helium 支持五档思考，Runware GLM 5.4 始终开启推理。

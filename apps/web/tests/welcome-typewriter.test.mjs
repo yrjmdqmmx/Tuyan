@@ -104,21 +104,21 @@ test('IME start stops immediately; clearing typed text does not restart; a new t
   const clock = setup(t); render(React.createElement(Harness));
   const input = screen.getByRole('textbox', { name: '绘图要求' });
   clock.tick(220); assert.equal(phase(), 'typing');
-  fireEvent.compositionStart(input); assert.equal(phase(), 'stopped');
+  fireEvent.compositionStart(input); assert.equal(document.querySelector('.tw-welcome'), null);
   fireEvent.change(input, { target: { value: '研究内容' } }); fireEvent.compositionEnd(input);
   fireEvent.change(input, { target: { value: '' } });
-  clock.tick(20000); assert.equal(phase(), 'stopped'); assert.equal(input.value, '');
+  clock.tick(20000); assert.equal(document.querySelector('.tw-welcome'), null); assert.equal(input.value, '');
   fireEvent.change(input, { target: { value: '新建应继续这份草稿' } });
-  fireEvent.click(screen.getByRole('button', { name: '新建任务' })); assert.equal(phase(), 'stopped');
+  fireEvent.click(screen.getByRole('button', { name: '新建任务' })); assert.equal(document.querySelector('.tw-welcome'), null);
   assert.equal(input.value, '新建应继续这份草稿');
   fireEvent.click(screen.getByRole('button', { name: '生成图像' }));
   fireEvent.click(screen.getByRole('button', { name: '新建任务' })); assert.equal(phase(), 'typing');
 });
 
-test('restored drafts display a full static welcome without mutating content', t => {
+test('restored drafts keep the task header and never show the welcome hero', t => {
   const clock = setup(t);
   const initial = workspaceReducer(newWorkspace('draft-task'), { type: 'EDIT_DRAFT', patch: { text: '保留已有草稿' } });
   render(React.createElement(Harness, { initial }));
-  assert.equal(phase(), 'stopped'); assert.equal(visible(), 'HI！小研，今天想绘制什么？');
+  assert.equal(document.querySelector('.tw-welcome'), null); assert.ok(screen.getByRole('heading',{level:1}));
   clock.tick(30000); assert.equal(screen.getByRole('textbox', { name: '绘图要求' }).value, '保留已有草稿');
 });

@@ -4,9 +4,19 @@ import {createPortal} from 'react-dom'
 import {Check, ChevronDown, Search, X, Expand} from 'lucide-react'
 import AccessibleDialog from './AccessibleDialog'
 import FigurePreviewImage from './FigurePreviewImage'
-import {FIGURE_TYPE_PREVIEWS} from '../data/figure-type-previews.js'
+import {FIGURE_TYPE_PREVIEWS as snapshots} from '../data/figure-type-previews.js'
 import {FIGURE_GROUPS, FIGURE_TYPES, getFigureType, figureTypePath, searchFigureTypes} from '../../../../packages/figure-taxonomy/src/index.js'
 import {REFERENCE_COVERAGE} from '../../../../packages/figure-taxonomy/src/reference-coverage.js'
+
+// Older preview snapshots predate the canonical journal casing in the library.
+export const FIGURE_TYPE_PREVIEWS = Object.fromEntries(Object.entries(snapshots).map(([id, preview]) => {
+ const normalized = preview.paper?.journal === 'PLOS One' ? {
+  ...preview, paper:{...preview.paper,journal:'PLOS ONE'},
+  alt:preview.alt.replace('PLOS One','PLOS ONE'),
+  license:{...preview.license,attribution:preview.license.attribution.replace('PLOS One','PLOS ONE')},
+ } : preview
+ return [id,normalized]
+}))
 
 const PAGE_SIZE=12
 const GROUP_COUNTS=Object.fromEntries(FIGURE_GROUPS.map(g=>[g.id,FIGURE_TYPES.filter(t=>t.group===g.id).length]))
@@ -35,7 +45,7 @@ export default function FigureTypeDialog({value, onChange, onClose, returnFocusR
  const pageCount=Math.max(1,Math.ceil(matches.length/PAGE_SIZE))
  return createPortal(<>
   <AccessibleDialog open onClose={onClose} labelledBy={title} describedBy={description} returnFocusRef={returnFocusRef} className="figure-type-dialog" backdropClassName="figure-picker-backdrop tw-nested-backdrop">
-   <header className="figure-picker-head"><div><h2 id={title}>选择信息图类别</h2><p id={description}>点击图片认识图型，点击名称选择。预览用于说明结构，不代表生成效果。</p></div><button type="button" className="figure-dialog-close" aria-label="关闭图类选择" onClick={onClose}><X size={20}/></button></header>
+   <header className="figure-picker-head"><div><h2 id={title}>选择科研图型</h2><p id={description}>点击图片预览，点击名称选择。</p></div><button type="button" className="figure-dialog-close" aria-label="关闭图类选择" onClick={onClose}><X size={20}/></button></header>
    <ControlField className="figure-picker-search" label={<Search size={18}/>}><input data-autofocus aria-label="搜索图类" type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="搜索中文、英文或别名，例如：箱线 / box / PCA"/></ControlField>
    <div className="figure-picker-body">
     <nav ref={navRef} className="figure-group-nav" aria-label="图类大类">{FIGURE_GROUPS.map(g=><button key={g.id} type="button" aria-pressed={!query&&group===g.id} onClick={()=>{setGroup(g.id);setQuery('');setPage(1)}}><span>{g.label}</span><small>{GROUP_COUNTS[g.id]}</small></button>)}</nav>
@@ -47,7 +57,7 @@ export default function FigureTypeDialog({value, onChange, onClose, returnFocusR
       </button>
       {journal?<p className="figure-preview-source"><span title={typePreview.paper.title}>{typePreview.paper.authors[0]} 等 · {typePreview.paper.journal} · {typePreview.paper.year}</span><a href={typePreview.license.url} target="_blank" rel="noreferrer">{typePreview.license.id}</a></p>:null}
       <button type="button" className="figure-type-choice" aria-pressed={value===type.id} onClick={()=>{onChange(type.id);onClose()}}>
-       <div><strong>{type.label}</strong>{value===type.id?<Check size={17}/>:null}</div><small lang="en">{type.en}</small><span className="figure-card-status">AI 绘图 · 质量待本次成图评审</span>
+       <div><strong>{type.label}</strong>{value===type.id?<Check size={17}/>:null}</div><small lang="en">{type.en}</small>
        {query?<span className="figure-card-path">{figureTypePath(type.id)}</span>:null}<p>{typePreview?.focus||type.definition}</p><span className="figure-input-hint">需要：{type.requiredInputs.slice(0,3).join('、')}</span>
       </button>
       <details><summary>输入与规范 <ChevronDown size={13}/></summary><div className="figure-type-detail">
@@ -55,10 +65,9 @@ export default function FigureTypeDialog({value, onChange, onClose, returnFocusR
        <ul>{type.encodingRules.map(rule=><li key={rule}>{rule}</li>)}</ul>
        <p><b>容易混淆</b> {type.confusable.map(id=>getFigureType(id)?.label).filter(Boolean).join('、')}</p>
        <p><b>变体</b> {type.variants.map(v=>v.label).join('、')}</p>
-       <p><b>合格论文案例</b> {coverage[type.id]||0} 个{!coverage[type.id]?' · 暂无合格案例，不使用无关图片补位。':''}</p>
+       <p><b>合格论文案例</b> {coverage[type.id]||0} 个{!coverage[type.id]?' · 暂无合格案例':''}</p>
        {type.referenceExamples.slice(0,2).map(ref=><p key={ref.id}><a href={ref.url} target="_blank" rel="noreferrer">{ref.paperTitle} · {ref.figure}{ref.panels.length?` (${ref.panels.join(', ')})`:''}</a></p>)}
 
-       <p className="figure-support-note">PNG 由生图模型绘制，SVG 由主模型编写源码。预览和图型规范不代表已通过该图型真实模型验收；数字、坐标及结论须对照材料检查。</p>
       </div></details>
      </article>})}</div>
      {!matches.length?<p className="figure-no-match">没有匹配的图型，试试常用英文名或缩写。</p>:null}
@@ -75,7 +84,6 @@ export default function FigureTypeDialog({value, onChange, onClose, returnFocusR
      {preview.source==='journal'?<div className="figure-preview-view-toggle"><button type="button" aria-pressed={showOriginal} onClick={()=>setShowOriginal(v=>!v)}>{showOriginal?'返回图型局部预览':'查看完整论文原图'}</button></div>:<p className="figure-preview-fallback">{preview.fallbackReason}</p>}
      <p id={previewDescription} className="figure-preview-focus">{preview.focus}</p>
      <dl><dt>适合表达</dt><dd>{previewType.definition}</dd><dt>需要准备</dt><dd>{previewType.requiredInputs.join('、')}</dd></dl>
-     <p className="figure-preview-capability">预览用于认识图型，不代表生成效果保证；本次 AI 成图仍需评审。</p>
      {preview.source==='journal'?<section className="figure-preview-provenance" aria-label="论文来源与许可"><h3>论文来源与许可</h3><a href={preview.paper.sourceUrl} target="_blank" rel="noreferrer">{preview.paper.title}</a><p>{preview.paper.authors.join('、')} · {preview.paper.journal}（{preview.paper.year}）· {preview.figure}</p><p>DOI：{preview.paper.doi} · <a href={preview.license.url} target="_blank" rel="noreferrer">{preview.license.id}</a> · 逐图许可已核验</p><p>{preview.modifications.join(' ')}</p><details><summary>原始图注与使用说明</summary><p lang="en">{preview.originalCaption}</p><p>原论文的数据、显著性和结论属于原研究，不迁移为本次任务的结果。</p></details></section>:null}
      <section className="figure-preview-papers" aria-label="同类论文案例"><h3>同类论文案例</h3>{preview.references.length?<ul>{preview.references.map(ref=><li key={ref.id}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title} · {ref.figure}{ref.panels.length?`（子图 ${ref.panels.join('、')}）`:''}</a></li>)}</ul>:<p>{preview.source==='journal'?'暂无其他同类论文案例。':'暂无适合作为预览的同类论文案例。'}</p>}</section>
     </div>

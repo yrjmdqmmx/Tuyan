@@ -30,7 +30,7 @@ export function useWorkspaceAdmin(userId, health) {
     return ()=>{live=false;};
   },[userId,attempt]);
   // A read that failed is repeated once, when health is next confirmed.
-  useEffect(() => { if(health && failure?.userId===userId && failure.health!==health) setAttempt(value=>value+1); },[health,failure,userId]);
+  useEffect(() => { if(health && failure && failure.userId===userId && failure.health!==health) setAttempt(value=>value+1); },[health,failure,userId]);
   return !!userId && identity===userId;
 }
 // A failing page or stale page chunk stays inside the page area; the task

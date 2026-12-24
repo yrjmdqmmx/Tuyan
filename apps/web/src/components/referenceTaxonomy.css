@@ -18,4 +18,3 @@
 .reference-gallery-dialog .reference-pagination{flex-shrink:0}
 .reference-gallery-dialog .reference-selection-tray>div:first-child>strong{font-size:15px;font-weight:600}
 .reference-provenance{font-size:12px;line-height:1.7;overflow-wrap:anywhere;border-top:1px solid var(--hairline);margin-top:12px;padding-top:10px}.reference-provenance a{color:var(--sage)}.reference-license-tag{font-size:12px!important;color:var(--sage)!important}.reference-card-tags span{overflow-wrap:anywhere}
-@media(max-width:900px){.reference-gallery-dialog .reference-gallery-toolbar{grid-template-columns:1fr 1fr auto}.reference-gallery-dialog .reference-gallery-search{grid-column:1/-1}.reference-gallery-dialog .reference-facet:nth-of-type(4){grid-column:1/3}}
