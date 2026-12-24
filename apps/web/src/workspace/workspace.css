@@ -393,6 +393,12 @@
  .tw-template-nav button{padding-inline:7px;font-size:12px}
  .tw-shell .tw-composer-toolbar .tw-tool>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+@media(min-width:768px) and (max-height:680px){
+ .tw-empty .tw-welcome h2{font-size:24px}
+ .tw-empty .tw-welcome:has(+.tw-home-templates),.tw-home-templates{margin-bottom:12px}
+ .tw-template-deck,.tw-template-grid button.tw-home-template{height:116px}
+ .tw-empty .tw-composer>textarea{min-height:48px;height:48px}
+}
 @media(max-width:767px){
  .tw-empty .tw-welcome:has(+.tw-home-templates){flex:none;margin:0 0 16px;padding:0}
  .tw-empty .tw-empty-body{justify-content:safe center}

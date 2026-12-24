@@ -706,14 +706,13 @@
 .reference-hub { display:contents; }
 .reference-gallery-dialog { min-height:0; max-width:100vw; color:var(--tuyan-workspace-ink); }
 .reference-gallery-dialog-head { align-items:center; padding-block:14px; }
-.reference-gallery-dialog-head h2 { margin:0; font-size:20px; }
+.reference-gallery-dialog-head h2 { margin:0; }
 .reference-tabs { display:flex;gap:4px;padding:4px;background:var(--tuyan-workspace-side);border-radius:24px; }
 .reference-tabs button { min-height:34px;padding:4px 16px;border:0;border-radius:22px;background:none;color:var(--tuyan-ink-muted);font-size:14px; }
 .reference-tabs button[aria-selected=true] { background:#fff;color:var(--tuyan-workspace-accent);box-shadow:0 1px 4px #1b322218;font-weight:600; }
 .reference-gallery-dialog :focus-visible { outline:2px solid var(--tuyan-workspace-accent);outline-offset:-2px; }
 .reference-gallery-dialog .reference-gallery-toolbar { grid-template-columns:minmax(180px,1fr) repeat(3,minmax(0,.55fr)) auto; align-items:end; }
 .reference-gallery-toolbar>* { min-width:0; }
-.reference-gallery-dialog .reference-facet label { font-size:12px; }
 .reference-gallery-dialog .reference-facet .ui-select { width:100%;min-height:40px; }
 .reference-library-card { position:relative; }
 .reference-library-card .reference-favorite { position:absolute;top:8px;right:8px;display:grid;place-items:center;width:36px;height:36px;color:var(--tuyan-workspace-accent);background:#fffffff5;border:1px solid #e1e6e2;border-radius:50%;box-shadow:0 2px 6px #1219120c; }
@@ -730,18 +729,17 @@
 @media(max-width:900px) {
   .tw-all-templates .tw-template-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .reference-gallery-dialog .reference-gallery-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)) auto; }
-  .reference-gallery-search { grid-column:1/-1; }
-}
-@media(max-width:767px) {
-  .reference-gallery-dialog-head { flex-wrap:wrap;gap:4px;padding-block:6px; }
-  .reference-gallery-dialog-head h2 { font-size:17px; }
-  .reference-tabs { order:3;width:100%; }
-  .reference-tabs button { flex:1;min-height:36px;padding:3px 6px; }
-  .reference-gallery-dialog .reference-gallery-toolbar { padding:8px 12px;gap:6px; }
   .reference-gallery-dialog .reference-gallery-search { grid-column:1/4; }
   .reference-gallery-dialog .reference-refresh { grid-row:1;grid-column:4; }
   .reference-gallery-dialog .reference-facet:last-of-type { grid-column:3/5; }
-  .reference-gallery-dialog .reference-facet label { font-size:11px; }
+}
+@media(max-width:767px) {
+  .reference-gallery-dialog-head { flex-wrap:wrap;gap:4px;padding-block:max(6px,env(safe-area-inset-top)) 6px; }
+  .reference-gallery-dialog .reference-gallery-dialog-head h2 { font-size:17px; }
+  .reference-tabs { order:3;width:100%; }
+  .reference-tabs button { flex:1;min-height:36px;padding:3px 6px; }
+  .reference-gallery-dialog .reference-gallery-toolbar { padding:8px 12px;gap:6px; }
+  .reference-gallery-dialog .reference-facet > .control-field-label { font-size:11px; }
   .reference-gallery-results { padding:5px 12px; }
   .reference-pagination { padding:5px; }
   .reference-selection-tray { padding:6px 12px max(8px,env(safe-area-inset-bottom)); }
@@ -750,4 +748,21 @@
   .tw-all-templates .tw-template-grid button { height:170px; }
   .tw-all-templates .tw-template-nav button { font-size:12px;padding:4px 6px; }
   .tw-all-templates .tw-home-template-label strong { font-size:13px; }
+}
+
+/* Keep results reachable when zoom or a short viewport leaves too little room
+   for both the filters and the selection tray. */
+@media(max-height:650px) {
+  .reference-gallery-dialog { overflow-y:auto; }
+  .reference-gallery-dialog > :not(.reference-library-grid,.tw-all-templates) { flex-shrink:0; }
+  .reference-gallery-dialog .reference-library-grid { min-height:min(50dvh,240px); }
+  .reference-gallery-dialog-head { padding-block:max(6px,env(safe-area-inset-top)) 6px; }
+  .reference-gallery-dialog .reference-gallery-toolbar { padding-block:8px;gap:6px; }
+  .reference-gallery-results,.reference-pagination { padding-block:5px; }
+  .reference-selection-tray { padding-block:6px max(6px,env(safe-area-inset-bottom)); }
+}
+@media(min-width:600px) and (max-width:767px) and (max-height:650px) {
+  .reference-tabs { order:0;width:auto; }
+  .reference-tabs button { flex:auto;padding-inline:14px; }
+  .reference-selection-tray { grid-template-columns:auto minmax(0,1fr) auto; }
 }
