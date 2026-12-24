@@ -20,6 +20,7 @@
     "@modelcontextprotocol/node": "2.0.0",
     "@modelcontextprotocol/server": "2.0.0",
     "@paperbanana/tuyan-knowledge": "workspace:*",
+    "alipay-sdk": "4.14.0",
     "better-auth": "^1.6.0",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
@@ -27,6 +28,7 @@
     "jose": "6.2.3",
     "mongodb": "^6.21.0",
     "sharp": "0.35.3",
-    "undici": "7.29.0"
+    "undici": "7.29.0",
+    "wechatpay-axios-plugin": "0.9.6"
   }
 }

@@ -11,7 +11,7 @@ const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 // Production gates and a reviewed tariff are checked before obtaining a key.
 export function createPlusCoreExecutor({backend,workspaceStore,config}){
   // Core recovers jobs by (userId, operationKey). Scope that lookup just like the ledger.
-  const coreKey = key => config.adminPilotPlan ? `${plusStoreNamespace(config)}:${key}` : key;
+  const coreKey = key => config.adminPilotPlan||config.enabledProviders?.length ? `${plusStoreNamespace(config)}:${key}` : key;
   return {
     async preflight({userId,workspace,spec,pricing}){
       const optimizing=singleStep(spec);
@@ -35,9 +35,14 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       const result=await backend.call({...body,userId}, {}, {authUserId:userId,timeoutMs:40000});
       const id=result.data?.jobId||result.data?.id;
       if(result.status<200||result.status>=300||result.data?.code||!id){
-        const error=fail('PLUS_CORE_SUBMISSION_UNKNOWN',503);
-        if(result.data?.requestState==='not_sent'&&!id)error.confirmedNotSent=true;
-        throw error;
+        const data=result.data;
+        if(data?.requestState==='not_sent' && data.operationKey===coreKey(operationKey) && !id && !data.plusUsage){
+          const status=Number(data.code||result.status);
+          const code=status===429?'PLUS_ADMISSION_BUSY':data.businessCode==='MATERIAL_READ_ERROR'?'MATERIAL_READ_ERROR':
+            status===422?'PLUS_REFERENCE_REJECTED':'PLUS_ADMISSION_REJECTED';
+          throw Object.assign(fail(code,[400,403,409,422,429,503].includes(status)?status:400),{confirmedNotSent:true});
+        }
+        throw fail('PLUS_CORE_SUBMISSION_UNKNOWN',503);
       }
       return {id:String(id)};
     },
@@ -51,11 +56,15 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       const result=await backend.call(body,{},{authUserId:userId,timeoutMs:request.materialFiles?.length?120000:spec.kind==='patch'?90000:75000});
       const data=result.data;
       if(!data?.id?.startsWith(prefix(spec))){
-        if(data?.requestState==='not_sent'&&!data?.plusUsage&&!data?.id)throw Object.assign(fail(optimizeErrorCode(data,spec),400),{confirmedNotSent:true});
+        if(data?.requestState==='not_sent'&&data.operationKey===key&&!data.plusUsage&&!data.id&&!data.jobId)throw Object.assign(fail(optimizeErrorCode(data,spec),400),{confirmedNotSent:true});
         throw fail('PLUS_SUBMISSION_UNKNOWN',503);
       }
       if(data.businessCode==='PLUS_RESULT_PENDING')return {id:data.id,status:'failed',billing:'unknown',simulation:false};
       return optimizeJob({...data,status:result.status===200&&data.code===0?'succeeded':'failed'},spec,credits,pricing,key);
+    },
+    async recover({userId,operationKey,jobId,finalize}){
+      const result=await backend.call({action:finalize?'finalizePlusJob':'resumePlusJob',jobId,operationKey:coreKey(operationKey)}, {}, {authUserId:userId,timeoutMs:40000});
+      if(result.status!==200||result.data?.code!==0||result.data.jobId!==jobId)throw fail('PLUS_RECOVERY_UNAVAILABLE');
     },
     async find({userId,operationKey,spec}){
       const key=coreKey(operationKey);

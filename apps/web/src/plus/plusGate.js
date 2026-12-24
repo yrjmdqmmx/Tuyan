@@ -6,4 +6,4 @@ export const managedTasksOpen=catalog=>catalog?.enabled===true&&catalog.newTasks
   &&(catalog.executionMode==='simulation'||catalog.executionMode==='managed'&&catalog.paidExecutionEnabled===true);
 
 /** Admin pilot: tasks open without checkout; the gateway grants the calendar month on a membership check. */
-export const adminPilot=catalog=>managedTasksOpen(catalog)&&catalog.paymentConfigured!==true&&catalog.newPurchasesEnabled!==true;
+export const adminPilot=catalog=>catalog?.adminPilot??(managedTasksOpen(catalog)&&catalog.paymentConfigured!==true&&catalog.newPurchasesEnabled!==true);

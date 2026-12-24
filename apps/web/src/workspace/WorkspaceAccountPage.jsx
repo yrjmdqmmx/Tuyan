@@ -20,7 +20,7 @@ import './account-profile.css';
 
 const SECTION_ICONS = { profile: UserRound, account: ShieldCheck, storage: HardDrive };
 
-export default function WorkspaceAccountPage({ isAdmin = false, plusSummary = null, preview = false, account, sync, state, models, onExport, onOpenTask, onOpenPlus, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
+export default function WorkspaceAccountPage({ plusAccess = false, plusSummary = null, preview = false, account, sync, state, models, onExport, onOpenTask, onOpenPlus, mobile = false, section, onSectionChange, apiBase = AUTH_BASE_DEFAULT }) {
   const [localSection,setLocalSection]=useState(null);
   const selectedSection = section === undefined ? localSection : section;
   const page = selectedSection || 'profile';
@@ -53,7 +53,7 @@ export default function WorkspaceAccountPage({ isAdmin = false, plusSummary = nu
       </div>
       <section hidden={page!=='profile'} aria-label="使用情况">{account.user&&<><h3 className="tw-usage-title">使用情况</h3><DrawingActivity key={`activity:${userId}`} userId={userId} request={request}/></>}</section>
       <div hidden={page!=='account'}>
-    {isAdmin && !preview && account.user && onOpenPlus && <PlusEntry summary={plusSummary} onOpen={onOpenPlus}/>}
+    {plusAccess && !preview && account.user && onOpenPlus && <PlusEntry summary={plusSummary} onOpen={onOpenPlus}/>}
     {account.user && <section className="tw-management-section tw-login-methods" aria-labelledby="tw-login-methods-title"><h3 id="tw-login-methods-title">登录方式</h3>
       <GithubIdentityPanel controller={account.github} loggedIn/>
       <GoogleIdentityPanel controller={account.google} loggedIn/>
@@ -79,7 +79,7 @@ function PlusEntry({ summary, onOpen }) {
   return <section className="tw-management-section tw-plus-entry" aria-labelledby="tw-plus-entry-title">
     <span className="tw-plus-entry-icon" aria-hidden="true"><Sparkles size={20}/></span>
     <div className="tw-plus-entry-copy">
-      <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">{active ? `${summary.planName} 套餐` : '订阅套餐'}</h3><span className="tw-plus-entry-tag">仅管理员可见</span></div>
+      <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">{active ? `${summary.planName} 套餐` : '订阅套餐'}</h3></div>
       <p>{active ? `可用 ${credits(summary.available)} / ${credits(summary.total)} 积分${summary.held > 0 ? ` · 预留 ${credits(summary.held)}` : ''}` : `¥${PLUS_PRODUCT.priceFen / 100} / 月 · ${PLUS_PRODUCT.credits} 积分`}</p>
     </div>
     <button type="button" className="tw-secondary tw-plus-entry-action" onClick={onOpen}>管理套餐与积分<ChevronRight size={16} aria-hidden="true"/></button>

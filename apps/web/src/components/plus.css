@@ -215,3 +215,23 @@
 .tw-plus-preview-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; max-width: 1280px; margin: 0 auto 8px; padding-bottom: 14px; border-bottom: 1px solid var(--tuyan-hairline); }
 .tw-plus-preview-bar h1 { margin: 0; color: var(--tuyan-ink); font-size: var(--tuyan-text-md); font-weight: 650; }
 .tw-plus-preview-bar span { color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-xs); }
+
+.tw-bill-section, .tw-bill-dialog {
+  color: var(--tuyan-ink); background: var(--tuyan-paper);
+  border: 1px solid var(--tuyan-hairline); border-radius: 18px;
+  overflow-wrap: anywhere; padding: clamp(14px, 3vw, 24px);
+}
+.tw-bill-section { margin: 18px 0; }
+.tw-bill-row, .tw-bill-dialog header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.tw-bill-row { padding: 14px 0; border-bottom: 1px solid var(--tuyan-hairline); }
+.tw-bill-row small { display: block; color: var(--tuyan-ink-soft); }
+.tw-bill-section a, .tw-bill-dialog label a { color: var(--tuyan-sage); }
+.tw-bill-dialog { background: var(--tuyan-paper-soft, white); width: min(440px, 94vw); max-height: 90dvh; margin: auto; }
+.tw-bill-dialog::backdrop { background: rgb(12 35 29 / 46%); }
+.tw-bill-dialog[open] { display: grid; gap: 16px; }
+.tw-bill-dialog fieldset { display: flex; flex-wrap: wrap; gap: 18px; border: 0; margin: 0; padding: 0; }
+.tw-bill-dialog legend { padding: 0 0 8px; }
+.tw-bill-dialog input { margin-right: 6px; accent-color: var(--tuyan-sage); }
+.tw-bill-dialog img { max-width: 100%; height: auto; margin: auto; }
+.tw-bill-price { font-size: 2rem; font-weight: 650; }
+.tw-plus-ledger li { overflow-wrap: anywhere; }

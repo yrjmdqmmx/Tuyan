@@ -8,7 +8,7 @@ function managedPlan(planId) {
   if (typeof planId!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,planId)||!SUBSCRIPTION_PLANS[planId].managedExecution)throw fail('PLUS_INVALID_TIER',400);
   return SUBSCRIPTION_PLANS[planId];
 }
-export const PLUS_MUTATIONS=['consumeRequest','reconcile','flagPeriodReview','reserve','claimDispatch','acceptJob','markUnknown','settle','requestRefund','refundConfirmed','cancelUnclaimed','manualSettle','noteCheckout','clearCheckout','confirmPeriod','recordReconciliationAttempt'];
+export const PLUS_MUTATIONS=['endPilot','setPaused','reconcile','flagPeriodReview','reserve','claimDispatch','acceptJob','markUnknown','settle','requestRefund','refundConfirmed','cancelUnclaimed','manualSettle','noteCheckout','clearCheckout','confirmPeriod','recordReconciliationAttempt'];
 
 // Every mutation must run through accountWorkspaceStore / Mongo transactions.
 // Financial collections are intentionally excluded from task hard-deletion.
@@ -21,33 +21,34 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
   function publicCycle(c){
     if(!c)return {planId:'free',status:'inactive',available:0,held:0,spent:0};
     const status=c.status==='active'&&c.expiresAt*1000<=now()?'expired':c.status;
-    return {cycleId:c._id,planId:c.planId??'plus',status,startsAt:c.startsAt,expiresAt:c.expiresAt,available:status==='active'?c.available:0,lockedCredits:['suspended','review_required','refund_requested'].includes(status)?c.available:0,held:c.held,spent:c.spent,...(c.refundFen!==undefined?{refundFen:c.refundFen}:{})};
+    return {cycleId:c._id,grantedCredits:c.grantedCredits,grantSource:c.grantSource??(namespace.startsWith('admin-pilot:')?'admin_pilot':'legacy'),paidFen:c.paidFen??null,
+      refundable:['direct_payment','watcha'].includes(c.grantSource)&&integer(c.paidFen)&&c.paidFen>0&&status==='active',planId:c.planId??'plus',status,startsAt:c.startsAt,expiresAt:c.expiresAt,available:status==='active'?c.available:0,lockedCredits:['suspended','review_required','refund_requested'].includes(status)?c.available:0,held:c.held,spent:c.spent,...(c.refundFen!==undefined?{refundFen:c.refundFen}:{})};
   }
   async function requireOperation(user,key){const op=await operations.findOne({_id:operationId(user,key)});if(!op)throw fail('PLUS_OPERATION_NOT_FOUND',404);return op;}
   return {
     async reconciliationBatch(){
       const due={$or:[{nextReconcileAt:{$exists:false}},{nextReconcileAt:{$lte:now()}}]};
-      return {operations:await operations.find({namespace,status:{$in:['reserved','submitting','running','unknown']},...due},{projection:{_id:0,userId:1,key:1,status:1,createdAt:1}}).sort({nextReconcileAt:1,createdAt:1}).limit(5).toArray(),checkouts:await accounts.find({namespace,checkoutPending:true,...due},{projection:{_id:0,userId:1}}).sort({nextReconcileAt:1,checkoutIssuedAt:1}).limit(5).toArray()};
+      return {operations:await operations.find({namespace,status:{$in:['reserved','submitting','running','unknown']},...due},{projection:{_id:0,userId:1,key:1,status:1,createdAt:1,reconciliationFailures:1}}).sort({createdAt:1,nextReconcileAt:1}).limit(5).toArray(),checkouts:await accounts.find({namespace,checkoutPending:true,...due},{projection:{_id:0,userId:1,checkoutPlanId:1,checkoutIssuedAt:1,reconciliationFailures:1}}).sort({checkoutIssuedAt:1,nextReconcileAt:1}).limit(5).toArray()};
     },
-    async recordReconciliationAttempt(user,{kind,key,delayMs,failed}){
+    async recordReconciliationAttempt(user,{kind,key,delayMs,failed,failures=0,escalated=false}){
       await assertActive(user);if(!['operation','checkout'].includes(kind)||!integer(delayMs)||delayMs<30000)throw fail('PLUS_INVALID_RECONCILIATION');
-      await (kind==='operation'?operations:accounts).updateOne({_id:kind==='operation'?operationId(user,key):accountId(user)},{$set:{lastReconciledAt:now(),nextReconcileAt:now()+delayMs,reconciliationDeferred:Boolean(failed)}});
+      await (kind==='operation'?operations:accounts).updateOne({_id:kind==='operation'?operationId(user,key):accountId(user)},{$set:{lastReconciledAt:now(),nextReconcileAt:now()+delayMs,reconciliationDeferred:Boolean(failed),reconciliationFailures:failures,reviewRequired:escalated}});
     },
     async confirmPeriod(user,{startsAt,expiresAt,actor,evidenceId}){
       await assertActive(user);const cycle=await current(user),days=(expiresAt-startsAt)/86400;
       if(!cycle||!actor||!evidenceId||cycle.startsAt!==startsAt||!integer(expiresAt)||days<27||days>32||expiresAt*1000<=now()||!['suspended','review_required','active'].includes(cycle.status))throw fail('PLUS_RECONCILIATION_EVIDENCE_REQUIRED');
       if(cycle.status==='active'&&cycle.expiresAt===expiresAt)return;
-      await cycles.updateOne({_id:cycle._id},{$set:{status:'active',expiresAt,periodCorrectedAt:now()},$unset:{reviewReason:'',observedExpiresAt:''}});
+      await cycles.updateOne({_id:cycle._id},{$set:{status:'active',expiresAt,sourceEventAt:now(),periodCorrectedAt:now()},$unset:{reviewReason:'',observedExpiresAt:''}});
       await audit(user,cycle._id,`${cycle._id}:manual-period:${expiresAt}:${digest(evidenceId)}`,'period_corrected',0,0,{oldExpiresAt:cycle.expiresAt,newExpiresAt:expiresAt,reviewedBy:actor,evidenceId});
     },
-    async noteCheckout(user){await assertActive(user);await accounts.updateOne({_id:accountId(user)},{$set:{userId:String(user),namespace,checkoutPending:true},$setOnInsert:{checkoutIssuedAt:now()}},{upsert:true});},
+    async noteCheckout(user,planId='plus'){await assertActive(user);managedPlan(planId);await accounts.updateOne({_id:accountId(user)},{$set:{userId:String(user),namespace,checkoutPending:true,checkoutPlanId:planId,checkoutIssuedAt:now(),nextReconcileAt:now(),reconciliationFailures:0}},{upsert:true});},
     async clearCheckout(user,{actor,evidenceId}){await assertActive(user);if(!actor||!evidenceId)throw fail('PLUS_RECONCILIATION_EVIDENCE_REQUIRED');await accounts.updateOne({_id:accountId(user)},{$set:{checkoutPending:false,checkoutReviewedBy:actor,checkoutReviewEvidence:evidenceId,checkoutReviewedAt:now()}});},
     async consumeRequest(user,bucket='write'){
       await assertActive(user);if(!['write','read'].includes(bucket))throw fail('PLUS_INVALID_REQUEST',400);
       const window=Math.floor(now()/60000),collection=db.collection('plusRequestLimits'),id=digest(namespace,String(user),window,bucket);
-      const row=await collection.findOne({_id:id});
-      if((row?.count||0)>=(bucket==='read'?90:30))throw Object.assign(fail('PLUS_RATE_LIMIT',429),{retryAfterSeconds:60-Math.floor(now()/1000)%60});
-      await collection.updateOne({_id:id},{$inc:{count:1},$setOnInsert:{userId:String(user),namespace,expiresAt:new Date((window+2)*60000)}},{upsert:true});
+      const row=await collection.findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{userId:String(user),namespace,expiresAt:new Date((window+2)*60000)}},{upsert:true,returnDocument:'after'});
+      if(!row||row.count>(bucket==='read'?90:30))throw Object.assign(fail('PLUS_RATE_LIMIT',429),{retryAfterSeconds:60-Math.floor(now()/1000)%60});
+
     },
     async summary(user){await assertActive(user);return publicCycle(await current(user));},
     async checkoutPending(user){await assertActive(user);return Boolean((await accounts.findOne({_id:accountId(user)}))?.checkoutPending);},
@@ -72,14 +73,21 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
     async flagPeriodReview(user,{startsAt,expiresAt}){
       await assertActive(user);const cycle=await current(user);
       if(cycle?.startsAt!==startsAt||cycle.status!=='active')return;
-      await cycles.updateOne({_id:cycle._id},{$set:{status:'review_required',reviewReason:'payment_period_mismatch',observedExpiresAt:expiresAt}});
+      await cycles.updateOne({_id:cycle._id},{$set:{status:'review_required',sourceEventAt:now(),reviewReason:'payment_period_mismatch',observedExpiresAt:expiresAt}});
       await audit(user,cycle._id,`${cycle._id}:period-review:${randomUUID()}`,'period_review',0,0);
     },
     async reconcile(user,access){
       await assertActive(user);const previous=await current(user);
+      // Order by provider sequence (or the time the server started a lookup).
+      // A slow negative check may not revoke a later positive confirmation.
+      const eventAt=access.eventAt??now();
+      if(!integer(eventAt))throw fail('PLUS_INVALID_PAYMENT_PERIOD',502);
+      if(previous && (eventAt<previous.sourceEventAt || previous.grantSource==='direct_payment'&&access.orderId!==previous.orderId&&previous.expiresAt*1000>now()))return publicCycle(previous);
+      if(previous?.status==='suspended' && access.access==='purchase_required')
+        await cycles.updateOne({_id:previous._id},{$set:{sourceEventAt:eventAt}});
       if(access.access==='purchase_required'){
         if(previous?.status==='active'&&previous.expiresAt*1000>now()){
-          await cycles.updateOne({_id:previous._id},{$set:{status:'suspended'}});
+          await cycles.updateOne({_id:previous._id},{$set:{status:'suspended',sourceEventAt:eventAt}});
           await audit(user,previous._id,`${previous._id}:suspended:${randomUUID()}`,'suspended',0,0);
         }
         return publicCycle(await current(user));
@@ -96,11 +104,15 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
             if(['active','suspended','review_required'].includes(previous.status)){await cycles.updateOne({_id:id},{$set:{status:'review_required',reviewReason:'unexpected_period_change',observedExpiresAt:access.expiresAt}});await ledger.updateOne({_id:`${id}:unexpected-period:${access.expiresAt}`},{$setOnInsert:{userId:String(user),namespace,cycleId:id,kind:'period_review',availableDelta:0,heldDelta:0,at:now(),oldExpiresAt:previous.expiresAt,observedExpiresAt:access.expiresAt}},{upsert:true});}
             return publicCycle(await current(user));
           }
-          await cycles.updateOne({_id:id,status:'review_required'},{$set:{status:'active',expiresAt:access.expiresAt,periodCorrectedAt:now()},$unset:{reviewReason:''}});
+          await cycles.updateOne({_id:id,status:'review_required'},{$set:{status:'active',expiresAt:access.expiresAt,sourceEventAt:eventAt,periodCorrectedAt:now()},$unset:{reviewReason:''}});
           await audit(user,id,`${id}:period-corrected:${access.expiresAt}`,'period_corrected',0,0,{oldExpiresAt:previous.expiresAt,newExpiresAt:access.expiresAt});
           return publicCycle(await current(user));
         }
-        // A later stale granted response cannot undo a refund/suspension.
+        if(previous.status==='suspended'||previous.status==='active'){
+          if(previous.status==='suspended')await audit(user,id,`${id}:restored:${randomUUID()}`,'restored',0,0);
+          await cycles.updateOne({_id:id},{$set:{status:'active',sourceEventAt:eventAt}});
+          return publicCycle({...previous,status:'active'});
+        }
         return publicCycle(previous);
       }
       if(previous?.status==='refund_requested')throw fail('PLUS_REFUND_PENDING');
@@ -110,10 +122,15 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
         await cycles.updateOne({_id:previous._id},{$set:{status:'expired',available:0}});
         await audit(user,previous._id,`${previous._id}:expire`,'expired',-previous.available,0);
       }
-      const cycle={_id:id,planId:plan.tier,userId:String(user),namespace,status:'active',startsAt:access.startsAt,expiresAt:access.expiresAt,available:plan.credits,held:0,spent:0};
+      const grantSource=namespace.startsWith('admin-pilot:')?'admin_pilot':access.grantSource??'watcha';
+      if(!['direct_payment','watcha','admin_pilot','promo'].includes(grantSource))throw fail('PLUS_INVALID_GRANT');
+      const paidFen=['watcha','direct_payment'].includes(grantSource)?access.paidFen??0:0;
+      const grantedCredits=access.grantedCredits??plan.credits;
+      if(!integer(paidFen)||!integer(grantedCredits)||!grantedCredits||grantSource==='direct_payment'&&(!paidFen||!access.orderId||!access.termsVersion))throw fail('PLUS_INVALID_GRANT');
+      const cycle={_id:id,grantSource,orderId:access.orderId??null,paidFen,grantedCredits,currency:'CNY',termsVersion:access.termsVersion??'legacy',sourceEventAt:eventAt,planId:plan.tier,userId:String(user),namespace,status:'active',startsAt:access.startsAt,expiresAt:access.expiresAt,available:grantedCredits,held:0,spent:0};
       await cycles.insertOne(cycle);
       await accounts.updateOne({_id:accountId(user)},{$set:{userId:String(user),namespace,cycleId:id}},{upsert:true});
-      await audit(user,id,`${id}:grant`,'grant',plan.credits,0);
+      await audit(user,id,`${id}:grant`,'grant',grantedCredits,0);
       return publicCycle(cycle);
     },
     async reserve(user,{key,expectedCycleId,planId='plus',fingerprint,credits,pricingVersion,spec,pricing,workspace}){
@@ -155,7 +172,11 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       if(op.jobId&&op.jobId!==jobId)throw fail('PLUS_JOB_CONFLICT');
       if(['settled','released'].includes(op.status)&&op.dispatchedAt){await operations.updateOne({_id:op._id},{$set:{jobId}});return;}
       if(!['submitting','unknown','running'].includes(op.status))throw fail('PLUS_OPERATION_CLOSED');
-      await operations.updateOne({_id:op._id},{$set:{status:'running',jobId}});
+      await operations.updateOne({_id:op._id},{$set:{status:'running',jobId,canResume:false}});
+    },
+    async setPaused(user,key){
+      await assertActive(user);
+      await operations.updateOne({_id:operationId(user,key),status:{$in:['running','unknown']}},{$set:{status:'unknown',canResume:true}});
     },
     async markUnknown(user,key){
       await assertActive(user);const op=await requireOperation(user,key);
@@ -188,15 +209,33 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       await this.settle(user,key,{kind,actualCredits,evidenceId});
       await ledger.updateOne({_id:`${op._id}:settle`,reviewedBy:{$exists:false}},{$set:{reviewedBy:actor,reviewEvidence:evidenceId}});
     },
+    async endPilot(user){
+      await assertActive(user);
+      const cycle=await current(user);
+      if(!namespace.startsWith('admin-pilot:')||cycle?.status!=='active'||cycle.paidFen)throw fail('PLUS_PILOT_REQUIRED',403);
+      if(cycle.held)throw fail('PLUS_REFUND_RECONCILIATION_REQUIRED');
+      await cycles.updateOne({_id:cycle._id},{$set:{status:'pilot_ended',available:0}});
+      await audit(user,cycle._id,cycle._id+':ended','pilot_ended',-cycle.available,0);
+      return publicCycle(await current(user));
+    },
     async requestRefund(user){
       await assertActive(user);const cycle=await current(user);
+      if(cycle&&(!['watcha','direct_payment'].includes(cycle.grantSource)||!integer(cycle.paidFen)||cycle.paidFen<=0))
+        throw fail('PLUS_REFUND_NOT_ELIGIBLE_NON_PAID',403);
       if(cycle?.status==='refund_requested')return {cycleId:cycle._id,refundFen:cycle.refundFen,status:'requested'};
       if(!cycle||publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
       if(cycle.held!==0||await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>0)throw fail('PLUS_REFUND_RECONCILIATION_REQUIRED');
-      const plan=managedPlan(cycle.planId??'plus');
-      const refundFen=plusRefundFen(cycle.available,plan.credits,plan.priceFen);
+      const refundFen=plusRefundFen(cycle.available,cycle.grantedCredits,cycle.paidFen);
       if(refundFen<=0)throw fail('PLUS_NO_REFUNDABLE_CREDITS');
       await cycles.updateOne({_id:cycle._id},{$set:{status:'refund_requested',refundFen,refundRequestedAt:now()}});
+      if(cycle.grantSource==='direct_payment'){
+        const order=await db.collection('plusOrders').findOneAndUpdate({namespace,userId:String(user),orderId:cycle.orderId,fulfilledCycleId:cycle._id,status:'fulfilled',amountFen:cycle.paidFen},
+          {$set:{status:'refund_pending',updatedAt:now()}},{returnDocument:'after'});
+        if(!order)throw fail('PLUS_REFUND_NOT_RECONCILED');
+        const refundId=randomUUID().replaceAll('-','');
+        await db.collection('plusRefunds').insertOne({_id:refundId,namespace,refundId,orderId:order.orderId,cycleId:cycle._id,userId:String(user),provider:order.provider,
+          requestedFen:refundFen,paidFenCap:cycle.paidFen,status:'requested',requestedBy:String(user),reason:'unused_credits',createdAt:now()});
+      }
       await audit(user,cycle._id,`${cycle._id}:refund-request`,'refund_requested',0,0,{refundFen});
       return {cycleId:cycle._id,refundFen,status:'requested'};
     },
@@ -204,7 +243,7 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       await assertActive(user);const cycle=await cycles.findOne({_id:cycleId,userId:String(user),namespace});
       if(!cycle||!evidenceId||typeof evidenceId!=='string'||evidenceId.length>200)throw fail('PLUS_INVALID_REFUND',400);
       if(cycle.status==='refunded'){if(cycle.refundEvidence!==evidenceId||cycle.refundFen!==refundFen)throw fail('PLUS_REFUND_CONFLICT');return;}
-      if(cycle.status!=='refund_requested'||cycle.held!==0||refundFen!==cycle.refundFen)throw fail('PLUS_REFUND_NOT_RECONCILED');
+      if(!['watcha','direct_payment'].includes(cycle.grantSource)||!integer(cycle.paidFen)||refundFen>cycle.paidFen||refundFen<=0||cycle.status!=='refund_requested'||cycle.held!==0||refundFen!==cycle.refundFen)throw fail('PLUS_REFUND_NOT_RECONCILED');
       await cycles.updateOne({_id:cycle._id},{$set:{status:'refunded',available:0,refundEvidence:evidenceId}});
       await audit(user,cycle._id,`${cycle._id}:refund`,'refund_confirmed',-cycle.available,0,{refundFen,evidenceId,...(actor?{reviewedBy:actor}:{})});
       // Submitted/unknown jobs remain held until their cost is reconciled.

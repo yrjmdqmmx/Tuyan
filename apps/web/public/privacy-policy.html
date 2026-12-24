@@ -89,7 +89,7 @@
   .muted { color: var(--muted); }
   a { color: var(--accent); word-break: break-word; text-underline-offset: 3px; }
   hr { border: none; border-top: 1px solid var(--border); margin: 2.2em 0; }
-  code, .ph {
+  code {
     background: var(--code-bg);
     padding: 0.1em 0.4em;
     border-radius: 5px;
@@ -134,10 +134,10 @@
   <h1>隐私政策 / Privacy Policy</h1>
 
   <div class="meta">
-    <p><strong>生效日期 / Effective Date:</strong> <span class="ph">2026-08-19</span></p>
-    <p><strong>最近更新 / Last Updated:</strong> <span class="ph">2026-12-19</span></p>
-    <p><strong>运营方 / Operator:</strong> <span class="ph">宁波拓扑学科技有限公司 / Ningbo Topology Technology Co., Ltd</span></p>
-    <p><strong>联系邮箱 / Contact Email:</strong> <span class="ph">dingyi@tuyansci.cn</span></p>
+    <p><strong>生效日期 / Effective Date:</strong> 2026-08-19</p>
+    <p><strong>最近更新 / Last Updated:</strong> 2026-12-24</p>
+    <p><strong>运营方 / Operator:</strong> 宁波拓扑学科技有限公司 / Ningbo Topology Technology Co., Ltd</p>
+    <p><strong>联系邮箱 / Contact Email:</strong> dingyi@tuyansci.cn</p>
     <p><strong>官方网站 / Website:</strong> <a href="https://tuyansci.cn/">https://tuyansci.cn/</a></p>
   </div>
 
@@ -147,6 +147,8 @@
   <p>图研Tuyan（以下简称“本服务”或“我们”）是一款面向科研人员的 AI 学术论文配图与图表生成工具，可通过 Web 使用。本隐私政策说明我们如何处理您在 Web 客户端使用本服务时提供的信息。</p>
 
   <h2>2. 我们收集的信息</h2>
+  <p><strong>付费会员。</strong>使用托管模型无需提供个人密钥。为处理<a href="/membership-terms.html">会员订单、积分、退款及发票</a>，我们记录账号标识、订单号、套餐、金额、条款版本、渠道交易号、回调校验摘要、任务积分和退款凭证。按您的选择，支付宝或微信支付接收订单号、商品和金额，微信内支付还需对应应用的 OpenID。支付密码由支付机构处理。申请发票时按需提供抬头、税号和接收邮箱。我们不向支付机构发送论文或图片。</p>
+  <p>未结订单、预留积分或退款须先核对再注销。依法需要保留的交易、会计和争议处理记录不随任务或账号一并删除，仅在法定期限和必要范围内保留。</p>
   <p>我们仅收集为提供和改进本应用功能所必需的信息：</p>
   <h3>2.1 账号信息</h3>
   <ul>
@@ -179,7 +181,7 @@
   </ul>
   <h3>2.6 关于您的第三方平台 API Key（重要）</h3>
   <ul>
-    <li>本服务采用 <strong>BYOK（自带密钥，Bring Your Own Key）</strong> 模式。不同客户端会将 API Key 保存在其本地内存或系统安全存储中，具体能力取决于客户端平台。</li>
+    <li>您可选择 <strong>BYOK（自带密钥，Bring Your Own Key）</strong> 模式。不同客户端会将 API Key 保存在其本地内存或系统安全存储中，具体能力取决于客户端平台。</li>
     <li>在您发起生成任务时，该 API Key 会作为<strong>短生命周期</strong>请求字段经图研Tuyan 官方网关和核心服务转发给您选择的第三方模型平台。我们<strong>不会持久化、记录或回显 API Key，也不会把它写入任务数据库或应用日志</strong>。</li>
     <li>请妥善保管您的 API Key，并对其安全及在第三方平台产生的用量与费用负责。</li>
   </ul>
@@ -195,7 +197,7 @@
   <p>我们<strong>不会</strong>将您的个人信息用于广告投放，<strong>不会</strong>出售您的个人信息，<strong>不会</strong>进行跨应用或跨网站的用户追踪。本应用未集成任何第三方广告或分析 SDK。</p>
 
   <h2>4. 第三方大模型平台的数据传输与责任边界（重要）</h2>
-  <p>为完成图像生成，您的生成输入（方法描述、图题、参考图等）以及您提供的 API Key，会经我们的网关转发给<strong>您所选择</strong>的第三方大模型平台进行处理。这些平台可能包括：</p>
+  <p>为完成图像生成，您的生成输入（方法描述、图题、参考图等）以及您选择自带密钥时提供的 API Key，会经我们的网关转发给<strong>您所选择</strong>的第三方大模型平台进行处理。这些平台可能包括：</p>
   <ul>
     <li><strong>阿里云百炼（Bailian / 通义千问、通义万相）</strong> —— 阿里云提供，受其隐私政策约束。</li>
     <li><strong>OpenRouter</strong> —— 受其隐私政策约束（OpenRouter 会进一步将请求路由给其聚合的上游模型提供方）。</li>
@@ -206,7 +208,7 @@
   <ul>
     <li><strong>您选择哪个平台，您的生成输入就会被传输给哪个平台并由其处理。</strong> 这些第三方对您数据的收集、使用、留存与跨境传输，受其各自的隐私政策与服务条款约束，超出本应用的控制范围。</li>
     <li>我们建议您在使用前阅读所选平台的隐私政策，并避免在生成输入中提交敏感、保密或受合规约束的内容。</li>
-    <li>按渠道和路由策略，模型请求从杭州直连所选平台，或通过香港、新加坡的受限模型出口节点建立不解密内容的 TLS CONNECT 通道。阿里云百炼、方舟等国内入口直接访问；出口节点不保存 API Key、提示词、图片或完整 URL。</li>
+    <li>按渠道和路由策略，模型请求从杭州直连所选平台，或通过新加坡的受限模型出口节点建立不解密内容的 TLS CONNECT 通道。阿里云百炼、方舟等国内入口直接访问；出口节点不保存 API Key、提示词、图片或完整 URL。</li>
   </ul>
 
   <h2>5. 数据存储位置与留存期限</h2>
@@ -255,8 +257,8 @@
   <h2>12. 联系我们</h2>
   <p>如对本隐私政策或您的个人信息处理有任何疑问、请求或投诉，请联系：</p>
   <ul>
-    <li>运营方：<span class="ph">宁波拓扑学科技有限公司</span></li>
-    <li>邮箱：<span class="ph">dingyi@tuyansci.cn</span></li>
+    <li>运营方：宁波拓扑学科技有限公司</li>
+    <li>邮箱：dingyi@tuyansci.cn</li>
     <li>网站：<a href="https://tuyansci.cn/">https://tuyansci.cn/</a></li>
   </ul>
 
@@ -268,6 +270,7 @@
   <p>Tuyan (the “Service”, “we”, “us”, or “our”) is an AI-powered academic figure and chart generation tool available on the Web. This Privacy Policy explains how we process information when you use the Service on the Web.</p>
 
   <h2>2. Information We Collect</h2>
+  <p>Managed plans do not require a personal API key. For <a href="/membership-terms.html">billing</a>, we keep account and order IDs, amounts, plan and terms, payment references, verification digests, credits and refunds. Your selected payment provider receives the order ID, product and amount, plus the corresponding OpenID for in-app WeChat Pay. Neither manuscripts nor images are shared for payment. We use your invoice details for issuance. Resolve open orders, holds and refunds before account deletion. Financial and dispute records are retained separately as legally required.</p>
   <p>We collect only the information necessary to provide and improve the App:</p>
   <h3>2.1 Account Information</h3>
   <ul>
@@ -299,7 +302,7 @@
   </ul>
   <h3>2.6 About Your Third-Party Platform API Key (Important)</h3>
   <ul>
-    <li>The Service uses a <strong>BYOK (Bring Your Own Key)</strong> model. Each client keeps API Keys in local memory or platform secure storage according to that client's capabilities.</li>
+    <li>You may choose the <strong>BYOK (Bring Your Own Key)</strong> model. Each client keeps API Keys in local memory or platform secure storage according to that client's capabilities.</li>
     <li>When you start a generation job, the key is an <strong>ephemeral</strong> request field processed by the Tuyan official gateway and core service and forwarded to the selected model platform. We <strong>do not persist, log, or echo API Keys</strong>.</li>
     <li>Please keep your API Key secure. You are responsible for its safety and for any usage and charges it incurs on the third-party platform.</li>
   </ul>
@@ -315,7 +318,7 @@
   <p>We do <strong>not</strong> use your personal information for advertising, do <strong>not</strong> sell it, and do <strong>not</strong> track you across other apps or websites. The App contains no third-party advertising or analytics SDKs.</p>
 
   <h2>4. Data Transfer to Third-Party Large-Model Platforms and Limits of Responsibility (Important)</h2>
-  <p>To generate figures, your generation inputs (method description, caption, reference images, etc.) and the API Key you provide are forwarded through our gateway to the third-party large-model platform <strong>you select</strong> for processing. These platforms may include:</p>
+  <p>To generate figures, your generation inputs (method description, caption, reference images, etc.) and, in BYOK mode, the API Key you provide are forwarded through our gateway to the third-party large-model platform <strong>you select</strong> for processing. These platforms may include:</p>
   <ul>
     <li><strong>Alibaba Cloud Bailian (Qwen / Tongyi Wanxiang)</strong> — provided by Alibaba Cloud, governed by its privacy policy.</li>
     <li><strong>OpenRouter</strong> — governed by its privacy policy (OpenRouter further routes requests to its aggregated upstream model providers).</li>
@@ -326,7 +329,7 @@
   <ul>
     <li><strong>Whichever platform you select is the platform to which your generation inputs are transmitted and by which they are processed.</strong> Those third parties' practices are governed by their own policies and are beyond the App's control.</li>
     <li>We recommend reading the privacy policy of the platform you select and avoiding sensitive, confidential, or regulated content in your inputs.</li>
-    <li>Depending on the selected provider and routing policy, model requests connect directly from Hangzhou to the selected platform or use a TLS CONNECT tunnel through a restricted Hong Kong or Singapore egress node. Domestic endpoints such as Alibaba Cloud Bailian and Ark are accessed directly. Egress nodes do not decrypt content or retain API Keys, prompts, images, or full URLs.</li>
+    <li>Depending on the selected provider and routing policy, model requests connect directly from Hangzhou to the selected platform or use a TLS CONNECT tunnel through a restricted Singapore egress node. Domestic endpoints such as Alibaba Cloud Bailian and Ark are accessed directly. Egress nodes do not decrypt content or retain API Keys, prompts, images, or full URLs.</li>
   </ul>
 
   <h2>5. Where Data Is Stored and Retention</h2>
@@ -374,8 +377,8 @@
 
   <h2>12. Contact Us</h2>
   <ul>
-    <li>Operator: <span class="ph">Ningbo Topology Technology Co., Ltd</span></li>
-    <li>Email: <span class="ph">dingyi@tuyansci.cn</span></li>
+    <li>Operator: Ningbo Topology Technology Co., Ltd</li>
+    <li>Email: dingyi@tuyansci.cn</li>
     <li>Website: <a href="https://tuyansci.cn/">https://tuyansci.cn/</a></li>
   </ul>
 

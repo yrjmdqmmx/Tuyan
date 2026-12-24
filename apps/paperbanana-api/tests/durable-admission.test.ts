@@ -41,6 +41,8 @@ for (const kind of ['create', 'refine']) test(`${kind}: acknowledged queued snap
 
   // Discard the executor instance, keep only durable Mongo state, and boot a new one.
   const restarted = f.restart()
+  assert.equal(await restarted.reconcile(original.jobId),'unchanged','an overlapping instance respects the live queue lease')
+  f.advance(46_000)
   await restarted.reconcileUser(original.body.userId)
   const interrupted = await f.jobs.findOne({ _id: original.jobId })
   assert.equal(interrupted.status, 'failed')
@@ -77,6 +79,8 @@ test('new authenticated legacy native jobs get durable admission without changin
   await f.workflow.prepare(original)
   assert.equal((await f.executions.findOne({ _id: original.jobId })).channel, 'openai')
   const restarted = f.restart()
+  assert.equal(await restarted.reconcile(original.jobId),'unchanged','an overlapping instance respects the live queue lease')
+  f.advance(46_000)
   await restarted.reconcile(original.jobId)
   let restored: any
   await restarted.resume(original.jobId, original.body.userId, async value => { restored = value })
@@ -106,6 +110,8 @@ test('expired snapshots and missing snapshots cannot create a fresh paid executi
   await f.jobs.insertOne({ _id: original.jobId, status: 'queued', userId: original.body.userId })
   await f.workflow.prepare(original)
   const restarted = f.restart()
+  assert.equal(await restarted.reconcile(original.jobId),'unchanged','an overlapping instance respects the live queue lease')
+  f.advance(46_000)
   await restarted.reconcile(original.jobId)
   assert.equal((await f.jobs.findOne({ _id: original.jobId })).recovery.canResume, true)
   f.advance(7 * 86400_000 + 1)
@@ -125,6 +131,8 @@ test('an abandoned paid claim stays unknown even if its execution row looks queu
   await f.workflow.prepare(original)
   await f.db.collection('paperbanana_provider_steps').insertOne({ _id: 'abandoned', jobId: original.jobId, state: 'running' })
   const restarted = f.restart()
+  assert.equal(await restarted.reconcile(original.jobId),'unchanged','an overlapping instance respects the live queue lease')
+  f.advance(46_000)
   await restarted.reconcile(original.jobId)
   const job = await f.jobs.findOne({ _id: original.jobId })
   assert.equal(job.recovery.canResume, false)
@@ -143,6 +151,8 @@ test('TokenDance admission stores only a connection reference and rechecks its c
   assert.deepEqual(f.service.cipher!.open(stored.secret, original.jobId).secrets, {})
   await f.db.collection('paperbanana_tokendance_connections').insertOne({ _id: original.body.userId, version: 'fixture', secret: f.service.cipher!.seal({ key: 'private-current-connection-key' }, original.body.userId) })
   const restarted = f.restart()
+  assert.equal(await restarted.reconcile(original.jobId),'unchanged','an overlapping instance respects the live queue lease')
+  f.advance(46_000)
   await restarted.resume(original.jobId, original.body.userId, async value => { assert.equal(value.routeSecrets.tokendance, 'private-current-connection-key') })
 })
 
@@ -154,7 +164,7 @@ test('cloud/tool extensions and expiring credentials survive queued crash as exa
  await f.jobs.insertOne({_id:original.jobId,userId:original.body.userId,status:'queued'})
  await f.workflow.prepare(original)
  const saved=await f.executions.findOne({_id:original.jobId});assert.equal(JSON.stringify(saved).includes('private-cloud-token'),false)
- const restart=f.restart();await restart.reconcileUser(original.body.userId)
+ f.advance(46_000);const restart=f.restart();await restart.reconcileUser(original.body.userId)
  let restored:any;await restart.resume(original.jobId,original.body.userId,async value=>{restored=value;return {jobId:value.jobId}})
  assert.deepEqual(restored,JSON.parse(JSON.stringify(original)))
 })

@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-24 · 会员直付、积分预留与对账
+
+- [x] Shared / Core。保留 v5 四档价格、积分及并发。准入拒绝回传 `operationKey` 与 `requestState: not_sent`，已受理或结果不明时保留预留。托管任务通过网关恢复或结束。全局并发可配置至 64，默认单账号 5、已认证 IP 40。
+- [x] Gateway。开放访客读 `/api/plus/catalog`，返回 `capabilities` 和 `termsVersion`。新增订单、回调、管理员核对与退款审批。周期记录来源、实付分和发放积分。默认 `PLUS_ADMIN_ONLY=true`、`PLUS_NEW_PURCHASES_ENABLED=false`。直付开关 `PLUS_ALIPAY_ENABLED`、`PLUS_WECHATPAY_ENABLED` 及配套校验见[操作说明](docs/billing/direct-pay.md)。
+- [x] Web。按服务端权限展示套餐与任务入口，用户确认 `acceptedTermsVersion` 后创建订单。订单、预留和流水分开，零实付周期无现金退款入口。
+
 ## 2026-12-21 · 模型目录周更
 
 - [x] Core / Shared。新增 28 个文本或多模态转文本型号和 9 个图像型号，更新 Ark、TokenHub、MiniMax、DeepSeek 的 5 张能力卡。同步输入输出、思考档位、图像尺寸和参考图请求。Gemini Helium 支持五档思考，Runware GLM 5.4 始终开启推理。

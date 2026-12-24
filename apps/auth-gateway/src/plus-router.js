@@ -17,14 +17,40 @@ Object.assign(messages,{
   PLUS_EXECUTION_DISABLED:'套餐模型执行尚未启用',
   PLUS_OPERATION_CLOSED:'这次操作已关闭，请查询原操作记录',
 });
+Object.assign(messages,{
+ PLUS_ADMISSION_BUSY:'队列已满，预留积分已释放，请稍后重试',
+ PLUS_REFERENCE_REJECTED:'参考图或材料未通过校验，预留积分已释放',
+ PLUS_ADMISSION_REJECTED:'任务未受理，预留积分已释放，请检查输入',
+ PLUS_RECOVERY_UNAVAILABLE:'暂时无法恢复，请重新核对任务',
+ PLUS_TERMS_REQUIRED:'请阅读并同意最新会员与退款条款',
+ PLUS_PENDING_ORDER_CONFLICT:'请先在订单记录中核对已有订单',
+ PLUS_REFUND_NOT_ELIGIBLE_NON_PAID:'本期没有可核实的实付金额，无法申请现金退款',
+ PLUS_WECHAT_BINDING_REQUIRED:'未绑定该公众号，请使用微信扫码支付',
+});
 export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaintenance=()=>false,isAllowed=()=>false}){
   const router=express.Router();
   router.use((req,res,next)=>{res.set('Cache-Control','no-store');if(!config?.enabled||!service)return res.status(404).json({code:'PLUS_DISABLED',error:'Plus 尚未开放'});next();});
+  // Webhooks bypass cookie auth and JSON parsers, never signature verification.
+  for(const provider of ['alipay','wechatpay']){
+    router.post('/webhooks/'+provider,express.raw({type:'*/*',limit:'128kb',inflate:false}),async(req,res)=>{
+      try{
+        if(!Buffer.isBuffer(req.body))throw Error();
+        await auth.plusOrders.webhook(provider,req.body,req.headers);
+        if(provider==='alipay')return res.type('text/plain').send('success');
+        return res.status(204).end();
+      }catch(error){return res.status(error.status===400?400:503).send('failure');}
+    });
+  }
   router.use(async(req,res,next)=>{try{
     if(req.get('origin')&&!frontendOrigins.includes(req.get('origin')))return res.status(403).json({error:'请求来源不匹配'});
     const session=await auth.optionalSession(req),userId=String(session?.user?.id||'');
+    req.plusAdmin=Boolean(userId&&isAllowed(session.user));
+    if(req.method==='GET'&&req.path==='/catalog'){
+      if(userId&&req.get('X-Workspace-Account')&&req.get('X-Workspace-Account')!==userId)return res.status(409).json({error:'账号已切换，请刷新页面'});
+      return res.json(await service.catalog({authenticated:Boolean(userId),admin:req.plusAdmin}));
+    }
     if(!userId)return res.status(401).json({error:'请先登录图研'});
-    if(config.adminOnly&&!isAllowed(session.user))return res.status(403).json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'});
+    if((config.adminOnly||req.path.startsWith('/admin/'))&&!req.plusAdmin)return res.status(403).json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'});
     if(req.get('X-Workspace-Account')!==userId)return res.status(409).json({error:'账号已切换，请刷新页面'});
     if(isMaintenance())return res.status(503).json({error:'服务维护中，请稍后再试'});
     req.plusUserId=userId;next();
@@ -32,7 +58,20 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   router.post('/patch',express.json({limit:'20mb'}));
   router.use(express.json({limit:'160kb'}));
   const route=(method,path,handler)=>router[method](path,async(req,res)=>{try{await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');res.json(await handler(req));}catch(error){const candidate=error.code||error.message,code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||candidate==='MATERIAL_READ_ERROR')?candidate:'PLUS_REQUEST_FAILED';if(error.retryAfterSeconds)res.set('Retry-After',String(error.retryAfterSeconds));res.status(error.status||503).json({code,error:messages[code]||'暂时无法完成，请保留当前任务并稍后查询'});}});
-  route('get','/catalog',()=>service.catalog());
+  const admin=(req,work)=>{
+    if(!req.plusAdmin)throw Object.assign(Error('PLUS_ADMIN_ONLY'),{status:403});
+    return work();
+  };
+  route('get','/admin/review-queue',req=>admin(req,()=>auth.plusOps.inspect(req.plusUserId,req.query.namespace,{details:true})));
+  route('post','/admin/reconcile',req=>admin(req,()=>auth.plusOps.reconcile(req.plusUserId,req.body)));
+  route('post','/admin/refunds/approve',req=>admin(req,()=>auth.plusOrders.refund({...req.body,actor:req.plusUserId})));
+  route('post','/admin/pilot/end',req=>admin(req,()=>service.endPilot(req.plusUserId)));
+  route('post','/orders',req=>auth.plusOrders.create(req.plusUserId,req.body));
+  route('get','/orders',req=>auth.plusOrders.list(req.plusUserId));
+  route('get','/orders/:orderId',req=>auth.plusOrders.detail(req.plusUserId,req.params.orderId));
+  route('post','/orders/:orderId/sync',req=>auth.plusOrders.sync(req.plusUserId,req.params.orderId));
+  route('post','/jobs/:key/resume',req=>service.recover(req.plusUserId,req.params.key));
+  route('post','/jobs/:key/finalize',req=>service.recover(req.plusUserId,req.params.key,true));
   route('get','/account',req=>service.status(req.plusUserId));
   route('get','/ledger',req=>service.history(req.plusUserId,req.query.cursor));
   route('post','/membership/check',req=>service.check(req.plusUserId,{planId:req.body?.planId}));

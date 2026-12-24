@@ -66,7 +66,6 @@ type AppDependencies = {
 }
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Paperbanana-Gateway-Token',
   'Access-Control-Max-Age': '86400',
@@ -302,7 +301,8 @@ export function createApp({
       body.userId = userId
       response.setHeader('Cache-Control', 'no-store')
     }
-    const tokenDanceAction = action === 'providerResume' || (TOKENDANCE_ACTIONS as readonly string[]).includes(action) || action === 'adminTokenDancePricing'
+    const plusRecovery = action === 'resumePlusJob' || action === 'finalizePlusJob'
+    const tokenDanceAction = plusRecovery || action === 'providerResume' || (TOKENDANCE_ACTIONS as readonly string[]).includes(action) || action === 'adminTokenDancePricing'
     const usesTokenDance = !localFigure && ['createJob', 'refineImage', 'optimizeInputs','patchSvgElements','decomposeImageLayers'].includes(action) && (body.provider === 'tokendance' || (body.mainRoute as any)?.accessProvider === 'tokendance' || Object.entries((body.modelRoutes || {}) as any).some(([role, route]: [string, any]) => (role !== 'vision' || body.visionMode !== 'none') && route?.accessProvider === 'tokendance'))
     // Client-supplied TD keys and identities are never authoritative.
     if (body.apiKeys && typeof body.apiKeys === 'object') { body.apiKeys = { ...(body.apiKeys as object) }; delete (body.apiKeys as any).tokendance }
@@ -311,6 +311,12 @@ export function createApp({
       try {
         const userId = safeLegacyHeader(request.get('x-paperbanana-auth-user-id'), 200) || ''
         if (tokenDanceAction) {
+          if(plusRecovery){
+            if (!providerWorkflow || !resumeTokenDanceJob || !userId || typeof body.operationKey!=='string'||!body.operationKey || typeof body.jobId!=='string') throw new TokenDanceError(403,'无效的套餐恢复请求。')
+            return response.json(action==='resumePlusJob'
+              ? await providerWorkflow.resume(body.jobId,userId,resumeTokenDanceJob,undefined,body.operationKey)
+              : await providerWorkflow.finalizePlus(body.jobId,userId,body.operationKey))
+          }
           if (!tokenDance) throw new TokenDanceError(503, '观猹 TokenDance 连接服务尚未配置。')
           if (action === 'tokenDanceResume' || action === 'providerResume') {
             if (!providerWorkflow || !resumeTokenDanceJob) throw new TokenDanceError(503, '任务恢复服务暂不可用。')

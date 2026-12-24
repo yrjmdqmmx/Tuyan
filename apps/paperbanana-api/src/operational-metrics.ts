@@ -6,7 +6,7 @@ const events = [
   'execution.started', 'execution.returned', 'execution.threw', 'execution.claim_lost', 'execution.persistence_failed',
   'workflow.cache_hit', 'workflow.unknown_blocked', 'workflow.retry_wait', 'workflow.started',
   'workflow.completed', 'workflow.rejected', 'workflow.awaiting', 'workflow.unknown', 'workflow.journal_failed',
-  'workflow.rate_limit', 'material.busy', 'material.started', 'material.completed', 'material.failed',
+  'workflow.rate_limit', 'material.busy', 'material.started', 'material.completed', 'material.cleanup_failed','workflow.queue_lease_failed','workflow.running_lease_failed','material.failed',
   'model.rate_limit', 'model.unknown',
   'review.png_passed', 'review.png_issues_found', 'review.png_protocol_failed',
 ] as const

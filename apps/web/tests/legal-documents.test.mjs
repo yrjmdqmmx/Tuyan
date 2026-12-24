@@ -8,7 +8,7 @@ test('privacy policy describes the current Web data flow without placeholders', 
   const source = await readFile(new URL('privacy-policy.html', publicDir), 'utf8')
   assert.doesNotMatch(source, /初稿模板|DRAFT TEMPLATE|\[fill in|请补充/)
   assert.match(source, /2026-08-19/)
-  assert.match(source, /2026-12-19/)
+  assert.match(source, /2026-12-24/)
   assert.match(source, /可通过 Web 使用/)
   assert.match(source, /available on the Web/)
   assert.match(source, /阿里云杭州/)

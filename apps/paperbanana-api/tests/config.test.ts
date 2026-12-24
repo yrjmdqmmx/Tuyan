@@ -171,10 +171,10 @@ test('startup config provides bounded admission and readiness defaults', () => {
   const config = loadConfig(validEnv)
 
   assert.deepEqual(config.admission, {
-    maxActive: 1,
+    maxActive: 8,
     maxPending: 2,
-    maxPerOwner: 1,
-    maxPerIp: 1,
+    maxPerOwner: 5,
+    maxPerIp: 40,
   })
   assert.equal(config.readinessProbeTimeoutMs, 2000)
   assert.equal(config.referenceImageMaxBytes, REFERENCE_UPLOAD_PLATFORM.maxBytes)
@@ -186,7 +186,7 @@ test('startup config provides bounded admission and readiness defaults', () => {
 test('startup config rejects unsafe admission and readiness bounds', () => {
   const invalid = [
     ['PAPERBANANA_MAX_ACTIVE_JOBS', '0'],
-    ['PAPERBANANA_MAX_ACTIVE_JOBS', '9'],
+    ['PAPERBANANA_MAX_ACTIVE_JOBS', '65'],
     ['PAPERBANANA_MAX_PENDING_JOBS', '-1'],
     ['PAPERBANANA_MAX_PENDING_JOBS', '33'],
     ['PAPERBANANA_MAX_JOBS_PER_OWNER', '0'],

@@ -344,7 +344,7 @@ type JobAdmissionConfig = {
   maxPerOwner: number
   maxPerIp: number
 }
-type JobPrincipal = { ownerKey: string; ipKey: string }
+type JobPrincipal = { ownerKey: string; ipKey: string; guest?: boolean }
 type AdmittedJobTask = {
   bailianAsync?: boolean
   admissionVersion?: 1
@@ -791,7 +791,7 @@ export function createJobAdmissionController(
         operationalMetrics.increment('admission.frozen')
         return { ok: false as const, code: 409, error: 'Account deletion is in progress. New jobs and uploads are disabled.' }
       }
-      if (countFor(ipCounts, principal.ipKey) >= config.maxPerIp) {
+      if (countFor(ipCounts, principal.ipKey) >= (principal.guest ? 1 : config.maxPerIp)) {
         operationalMetrics.increment('admission.ip_limit')
         return { ok: false as const, code: 429, error: 'Job IP limit exceeded. Please wait for the current job to finish.' }
       }
@@ -4371,7 +4371,7 @@ export async function resumeTokenDanceJob(task: any) {
   const reservation = jobAdmission.reserve(jobAdmissionPrincipal(task.body, { headers: {} } as any))
   if (!reservation.ok) throw new TokenDanceError(reservation.code, reservation.error)
   try {
-    await jobs.updateOne({ _id: task.jobId, userId: task.body.userId }, { $set: { status: 'queued', error: '', errorCode: '', failure: null, updatedAt: new Date(), completedAt: null } })
+    await jobs.updateOne({ _id: task.jobId, userId: task.body.userId }, { $set: { status: 'queued', error: '', errorCode: '', failure: null, updatedAt: new Date(), completedAt: null }, $unset:{recovery:''} })
     if (!jobAdmission.commit(reservation, task)) throw new TokenDanceError(409, '账号当前不可接收任务。')
     return { code: 0, jobId: task.jobId }
   } catch (error) { jobAdmission.cancel(reservation); throw error }
@@ -4465,7 +4465,22 @@ function figureModel(input:any) {
     regions:checkedModelRegions,credential:universalCredential,call:callTextModel})
 }
 
+// Only explicit admission failures are safe to release. An existing budget
+// means another invocation may own this key, even if this invocation failed.
 export default async function (ctx: CoreContext) {
+  const result = await handleRequest(ctx)
+  const input = ctx.body as any
+  if (!result || !result.code || !input?.plusBilling || result.id || result.jobId || result.plusUsage) return result
+  const operationKey = input.plusBilling.operationKey
+  if (result.requestState !== 'not_sent' || typeof operationKey !== 'string' || !operationKey || operationKey.length > 512 ||
+      typeof input.userId !== 'string') return result
+  try {
+    const existing = await providerWorkflow.plusOperation?.(input.userId, operationKey)
+    return {...result, operationKey, requestState:existing ? 'unknown' : 'not_sent'}
+  } catch { return {...result, operationKey, requestState:'unknown'} }
+}
+
+async function handleRequest(ctx: CoreContext) {
   setCorsHeaders(ctx)
   if (ctx.request?.method === 'OPTIONS') {
     ctx.response.status(204)
@@ -4489,7 +4504,7 @@ export default async function (ctx: CoreContext) {
       await bindAccountGeneration(body as any)
     }
     if ((action === 'createJob' || action === 'refineImage') && body.clientPlatform && !normalizeClientPlatform(body.clientPlatform)) {
-      return fail('Invalid clientPlatform', 400)
+      return {...fail('Invalid clientPlatform', 400),requestState:'not_sent'}
     }
 
     if (action === 'health') {
@@ -4503,11 +4518,14 @@ export default async function (ctx: CoreContext) {
       if(id?.startsWith('opt:')||id?.startsWith('patch:'))return ok({job:await providerWorkflow.readOptimize?.(id,body.userId)??null})
       return id?getJob(id, {userId: body.userId}):ok({job:null});
     }
-    if (action === 'createJob') {
-      return await createJob(body as CreateJobBody, ctx)
-    }
-    if (action === 'refineImage') {
-      return await refineImage(body as RefineImageBody, ctx)
+    if (action === 'createJob' || action === 'refineImage') {
+      // Both admission functions return errors only before committing the
+      // queue slot. An exception (including an ambiguous DB write) is not proof.
+      const result = action === 'createJob'
+        ? await createJob(body as CreateJobBody, ctx)
+        : await refineImage(body as RefineImageBody, ctx)
+      return (body as any).plusBilling && result.code && !result.jobId
+        ? {...result,requestState:'not_sent'} : result
     }
     if (action === 'optimizeInputs') {
       if(Object.hasOwn(body,'plusBilling')||Object.hasOwn(body,'plusPreset')){
@@ -4611,18 +4629,17 @@ export default async function (ctx: CoreContext) {
   } catch (error: any) {
     if (error?.businessCode === 'MODEL_UNAVAILABLE') return {...fail(error.message,400),businessCode:error.businessCode,replacement:error.replacement,requestState:'not_sent'}
     if ((FIGURE_ACTIONS.has(action) || action==='journalFigureExport' || action==='mcpExecuteTool' || String(action).startsWith('imageLibrary')) && error?.status) return {...fail(error.message,error.status),...(error.businessCode?{businessCode:error.businessCode}:{}),...(Number.isSafeInteger(error.line)?{line:error.line}:{})}
-    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
+    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR',requestState:'not_sent'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
     if (error?.name === 'JournalRuleError') return {...fail(error.message,400),businessCode:'JOURNAL_RULE_CONFLICT',requestState:'not_sent'}
-    if (error instanceof ReferenceUploadValidationError) return fail(error.message, 400)
-    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain }
+    if (error instanceof ReferenceUploadValidationError) return {...fail(error.message, 400),requestState:'not_sent'}
+    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain, ...(error.requestState==='not_sent'&&!error.uncertain?{requestState:'not_sent'}:{}) }
     console.error(`[paperbanana-api] request failed: ${redactSecretText(error?.message || String(error))}`)
     return fail('Internal server error', 500)
   }
 }
 
 function setCorsHeaders(ctx: CoreContext) {
-  ctx.response.setHeader('Access-Control-Allow-Origin', '*')
   ctx.response.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
   ctx.response.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Admin-Token')
   ctx.response.setHeader('Access-Control-Max-Age', '86400')
@@ -5167,9 +5184,9 @@ async function optimizeInputs(body: OptimizeInputsBody) {
       { attempts: 1, signal: controller.signal, region: provider === 'minimax' ? minimaxRegion(body.providerRegions) : undefined, custom: route.custom, bailian: route.bailian },
     )
   } catch (error: any) {
-    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR'}
+    if(error?.name==='MaterialError')return {...fail(error.message,error.statusCode||400),businessCode:error.businessCode||'MATERIAL_READ_ERROR',requestState:'not_sent'}
     if (error?.name === 'UniversalApiError') return {...fail(error.message, error.status || 400), failure: publicExecutionFailure(error), requestState: error.requestState}
-    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain }
+    if (error?.name === 'TokenDanceError') return { ...fail(error.message, error.status), recoveryAction: error.recoveryAction, retryAfterSeconds: error.retryAfterSeconds, uncertain: error.uncertain, ...(error.requestState==='not_sent'&&!error.uncertain?{requestState:'not_sent'}:{}) }
     if (controller.signal.aborted || isInputOptimizationAbort(error)) {
       return inputOptimizationFailure(
         504,
@@ -12012,7 +12029,7 @@ function jobAdmissionPrincipal(
   const userId = String(body.userId || '').trim()
   const userEmail = String(body.userEmail || '').trim().toLowerCase()
   const owner = userId ? `user:${userId}` : userEmail ? `email:${userEmail}` : `anonymous:${ip}`
-  return { ownerKey: body.accountGeneration ? `${owner}@${body.accountGeneration}` : owner, ipKey: `ip:${ip}` }
+  return { ownerKey: body.accountGeneration ? `${owner}@${body.accountGeneration}` : owner, ipKey: `ip:${ip}`, guest: !userId || userId.startsWith('guest:') }
 }
 
 function toOpenRouterModel(model: string) {
