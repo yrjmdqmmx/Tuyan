@@ -35,7 +35,7 @@ export function Checkout({ catalog, plan, initial, request, onClose, refresh }) 
     let live = true;
     if (payload?.codeUrl)
       import('qrcode')
-        .then((qr) => qr.default.toDataURL(payload.codeUrl, { width: 256, margin: 4 }))
+        .then((qr) => qr.default.toDataURL(payload.codeUrl, { width: 432, margin: 4 }))
         .then((src) => {
           if (live) setImage(src);
         })
@@ -99,41 +99,49 @@ export function Checkout({ catalog, plan, initial, request, onClose, refresh }) 
   }
   return (
     <dialog ref={dialog} className="tw-bill-dialog" aria-labelledby="bill-heading" onCancel={onClose}>
-      <header>
+      <header className="tw-bill-header">
         <h3 id="bill-heading">{plan.name} · 30 天</h3>
-        <button type="button" className="tw-plus-button" onClick={onClose}>
-          关闭
+        <button type="button" className="tw-plus-button tw-bill-close" aria-label="关闭" onClick={onClose}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6 18 18M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
         </button>
       </header>
-      <p className="tw-bill-price">{money(order?.amountFen ?? plan.priceFen)}</p>
-      <p>{plan.credits.toLocaleString('zh-CN')} 积分 · 不自动续费 · 到期清零</p>
+      <div className="tw-bill-summary">
+        <p className="tw-bill-price">{money(order?.amountFen ?? plan.priceFen)}</p>
+        <p>{plan.credits.toLocaleString('zh-CN')} 积分 · 不自动续费 · 到期清零</p>
+      </div>
       {!order ? (
         <>
           <fieldset>
             <legend>支付方式</legend>
-            {catalog.capabilities.enabledProviders.map((p) => (
-              <label key={p}>
-                <input type="radio" name="payment" checked={provider === p} onChange={() => setProvider(p)} />
-                {channel[p]}
-              </label>
-            ))}
+            <div className="tw-bill-methods">
+              {catalog.capabilities.enabledProviders.map((p) => (
+                <label key={p}>
+                  <input type="radio" name="payment" checked={provider === p} onChange={() => setProvider(p)} />
+                  {channel[p]}
+                </label>
+              ))}
+            </div>
           </fieldset>
-          <label>
+          <label className="tw-bill-terms">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            我已阅读并同意
-            <a href="/membership-terms.html" target="_blank" rel="noopener noreferrer">
-              《付费会员与退款条款》
-            </a>
+            <span>
+              我已阅读并同意
+              <a href="/membership-terms.html" target="_blank" rel="noopener noreferrer">
+                《付费会员与退款条款》
+              </a>
+            </span>
           </label>
         </>
       ) : (
         <>
-          <p role="status">
+          <p className="tw-bill-status" role="status">
             {channel[provider]} · {statuses[order.status]}
           </p>
           {pending(order) && (
             <>
-              {image && <img width="228" height="228" src={image} alt="微信扫码支付" />}
+              {image && <img className="tw-bill-qr" width="216" height="216" src={image} alt="微信扫码支付" />}
               {payload?.payUrl && (
                 <a
                   className="tw-primary tw-plus-button"
@@ -153,8 +161,14 @@ export function Checkout({ catalog, plan, initial, request, onClose, refresh }) 
                   微信支付 {money(order.amountFen)}
                 </button>
               )}
-              <small>
-                订单 {order.orderId} · {new Date(order.expiresAt).toLocaleTimeString('zh-CN')} 前有效
+              <small className="tw-bill-reference">
+                <span title={order.orderId}>
+                  订单 <span className="tw-plus-sr">{order.orderId}</span>
+                  <span aria-hidden="true">
+                    {order.orderId.length > 12 ? order.orderId.slice(0, 5) + '…' + order.orderId.slice(-6) : order.orderId}
+                  </span>
+                </span>
+                <span>{new Date(order.expiresAt).toLocaleTimeString('zh-CN')} 前有效</span>
               </small>
             </>
           )}
