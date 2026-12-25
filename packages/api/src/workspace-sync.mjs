@@ -34,9 +34,95 @@ function thinking(value) {
     }))}];
   }));
 }
+// IDs alone suffice to validate saved projects. Keep LUTs, source notices
+// and recommendations out of the synchronous workspace/leaderboard graph.
+const paletteIds = {
+  categorical: ['okabe_ito','tol_bright','tol_muted','tol_high_contrast','colorbrewer_set2','colorbrewer_dark2','tuyan_academic'],
+  softFill: ['okabe_ito_soft','tol_bright_soft','tol_muted_soft','colorbrewer_set2_soft','tuyan_academic_soft'],
+  sequential: ['crameri_batlow','crameri_lipari','crameri_oslo','matplotlib_viridis','matplotlib_cividis','colorbrewer_blues','colorbrewer_ylgnbu'],
+  diverging: ['crameri_vik','crameri_roma','crameri_berlin','tol_sunset','tol_burd','colorbrewer_rdbu'],
+  periodic: ['crameri_romaO','crameri_bamO','matplotlib_twilight_shifted']
+}
+export const SEMANTIC_PALETTE_ROLES = /* @__PURE__ */ Object.freeze(Object.keys(paletteIds))
+export function legacyPaletteForProfile(profile) {
+  const id = profile?.palettes.categorical
+  return id === 'tuyan_academic' ? 'tuyan' : id === 'okabe_ito' || id === 'tol_bright' ? id : undefined
+}
+
+const presets = ['journal', 'mechanism', 'minimal', 'grayscale']
+const panels = ['bold-lower', 'bold-upper', 'lower-paren', 'upper']
+const fonts = ['Noto Sans', 'Arial', 'Helvetica', 'Times New Roman', 'Liberation Sans', 'DejaVu Sans']
+function check(condition) {
+  if (!condition) throw new TypeError('PROJECT_VISUAL_PROFILE_INVALID')
+}
+function closed(record, keys) {
+  check(record && typeof record === 'object' && !Array.isArray(record) &&
+    [Object.prototype, null].includes(Object.getPrototypeOf(record)) &&
+    Object.keys(record).every(key => keys.includes(key) && record[key] !== undefined))
+}
+function visualChoice(value, allowed) {
+  check(allowed.includes(value))
+  return value
+}
+function bounded(value, min, max) {
+  check(Number.isFinite(value) && value >= min && value <= max)
+  return value
+}
+
+// Rebuild in canonical key order for signed strategies. No caller-supplied CSS,
+// color arrays, Python fragments or free-form style names enter the result.
+export function normalizeProjectVisualProfile(input) {
+  closed(input, ['version','stylePreset','fontFamily','widthMm','minFontPt','minStrokePt','panelLabelStyle','lockMode','palettes','entityBindings'])
+  check(input.version === 1)
+  const out = { version: 1 }
+  if ('stylePreset' in input) out.stylePreset = visualChoice(input.stylePreset, presets)
+  if ('fontFamily' in input) out.fontFamily = visualChoice(input.fontFamily, fonts)
+  if ('widthMm' in input) out.widthMm = bounded(input.widthMm, 10, 1000)
+  if ('minFontPt' in input) out.minFontPt = bounded(input.minFontPt, 4, 24)
+  if ('minStrokePt' in input) out.minStrokePt = bounded(input.minStrokePt, 0.1, 4)
+  if ('panelLabelStyle' in input) out.panelLabelStyle = visualChoice(input.panelLabelStyle, panels)
+  if ('lockMode' in input) out.lockMode = visualChoice(input.lockMode, ['inherit','strict'])
+  closed(input.palettes, SEMANTIC_PALETTE_ROLES)
+  check(Object.hasOwn(input.palettes, 'categorical'))
+  out.palettes = {}
+  for (const role of SEMANTIC_PALETTE_ROLES) {
+    if (!Object.hasOwn(input.palettes, role)) continue
+    const id = input.palettes[role]
+    check(paletteIds[role].includes(id))
+    out.palettes[role] = id
+  }
+  if ('entityBindings' in input) {
+    check(Array.isArray(input.entityBindings) && input.entityBindings.length <= 24)
+    const ids = new Set(), labels = new Set()
+    out.entityBindings = Array.from(input.entityBindings, row => {
+      closed(row, ['id','label','role','color','lineStyle','marker'])
+      check(typeof row.id === 'string' && /^[\w-]{1,40}$/.test(row.id) && !ids.has(row.id))
+      check(typeof row.label === 'string' && row.label.length <= 60 && !/[\p{Cc}\p{Cs}\u2028\u2029]/u.test(row.label))
+      const label = row.label.trim(), key = label.normalize('NFKC').toLowerCase()
+      check(label && !labels.has(key))
+      ids.add(row.id)
+      labels.add(key)
+      check(typeof row.color === 'string' && /^#[\da-f]{6}$/i.test(row.color))
+      return {
+        id: row.id, label, role: visualChoice(row.role, ['categorical','softFill','emphasis','baseline','muted']),
+        color: row.color.toUpperCase(),
+        ...('lineStyle' in row && { lineStyle: visualChoice(row.lineStyle, ['solid','dashed','dotted','dashdot']) }),
+        ...('marker' in row && { marker: visualChoice(row.marker, ['circle','square','triangle','diamond','none']) })
+      }
+    })
+  }
+  return out
+}
+
+function visualProfile(value) {
+  try { return normalizeProjectVisualProfile(value); } catch { fail(); }
+}
+const projectFont = value => choice(value, fonts);
 function settings(s) {
   obj(s);
   return { ...(s.plusMode?{plusMode:choice(s.plusMode,['fast','balanced','extreme'])}:{}), ...(s.thinking?{thinking:thinking(s.thinking)}:{}), ratio: aspectRatio(s.ratio), candidates: num(s.candidates, 6) || fail(), reviews: num(s.reviews, 5),
+    ...(s.projectVisualProfile !== undefined && {projectVisualProfile:visualProfile(s.projectVisualProfile)}),
+    ...(s.projectFontFamily !== undefined && {projectFontFamily:projectFont(s.projectFontFamily)}),
     ...(s.models ? { models: Object.fromEntries(['main','image','vision'].filter(role => Object.hasOwn(s.models, role)).map(role => [role, s.models[role] == null ? null : {
       libraryModelId: id(s.models[role].libraryModelId), connectionId: id(s.models[role].connectionId), accessProvider: id(s.models[role].accessProvider), modelId: str(s.models[role].modelId, 500),
     }])) } : {}), ...(s.presetConnectionId ? { presetConnectionId: id(s.presetConnectionId) } : {}),
@@ -145,6 +231,7 @@ function task(t) {
   obj(t); obj(t.branches);
   const out = { id: id(t.id), ...(t.projectId == null ? {} : {projectId:optionalId(t.projectId)}), ...(Object.hasOwn(t,'deleted')?{deleted:bool(t.deleted)}:{}), ...(t.syncConflict?{syncConflict:{taskId:id(t.syncConflict.taskId),fields:list(t.syncConflict.fields,40,v=>str(v,1000))}}:{}), ...(t.updatedAt ? {updatedAt:num(t.updatedAt)} : {}), title: str(t.title, 160), automaticTitle: bool(t.automaticTitle), pinned: bool(t.pinned), archived: bool(t.archived), path: choice(t.path, ['png', 'svg']), activeRunId: optionalId(t.activeRunId),
     ...(t.journalSelection !== undefined ? {journalSelection:cleanWorkspaceJournalSelection(t.journalSelection)} : {}),
+    ...(t.customVisualProfile !== undefined && {customVisualProfile:bool(t.customVisualProfile)}),
     ...(Object.hasOwn(t, 'done') ? { done: bool(t.done) } : {}),
     branches: { png: branch(t.branches.png), svg: branch(t.branches.svg) },
     runs: list(t.runs, 1000, r => ({ id: id(r.id), path: choice(r.path, ['png', 'svg']), kind: choice(r.kind, ['generate', 'refine', 'edit']), status: choice(r.status, ['submitting','running','succeeded','failed']), accepted: bool(r.accepted), groupId: id(r.groupId), candidateId: optionalId(r.candidateId), parentId: optionalId(r.parentId), input: draft(r.input), draftRevision: num(r.draftRevision), navRevision: num(r.navRevision), stage: str(r.stage, 2000), createdAt: num(r.createdAt), ...(r.history ? {history:historyRun(r.history)} : {}), ...(r.execution ? {execution:{version:1,...(r.execution.taskId?{taskId:id(r.execution.taskId)}:{}),simulation:bool(r.execution.simulation),...(r.execution.billing==='plus'?{billing:'plus'}:{}),...(r.execution.jobId?{jobId:id(r.execution.jobId)}:{})}} : {}), ...(r.error !== undefined ? {error: str(r.error, 2000)} : {}) })) };
@@ -206,7 +293,8 @@ function project(p, liveIds) {
   if (p.kind !== undefined) out.kind = choice(p.kind, ['paper','grant','thesis','poster','other']);
   if (p.journalSelection != null) out.journalSelection = cleanWorkspaceJournalSelection(p.journalSelection);
   if (p.paletteId !== undefined) out.paletteId = normalizePublicationPaletteId(p.paletteId) ?? fail();
-  if (p.fontFamily !== undefined) out.fontFamily = choice(p.fontFamily, ['Noto Sans','Arial','Helvetica','Times New Roman','Liberation Sans','DejaVu Sans']);
+  if (p.fontFamily !== undefined) out.fontFamily = projectFont(p.fontFamily);
+  if (p.visualProfile !== undefined) out.visualProfile = visualProfile(p.visualProfile);
   if (p.widthMm !== undefined) {
     if (!Number.isFinite(p.widthMm) || p.widthMm < 10 || p.widthMm > 1000) fail();
     out.widthMm = p.widthMm;

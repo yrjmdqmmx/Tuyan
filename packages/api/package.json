@@ -39,6 +39,10 @@
       "types": "./src/journal-specs.d.ts",
       "default": "./src/journal-specs.js"
     },
+    "./semantic-palettes": {
+      "types": "./src/semantic-palettes.d.mts",
+      "default": "./src/semantic-palettes.mjs"
+    },
     "./publication-palettes": {
       "types": "./src/publication-palettes.d.mts",
       "default": "./src/publication-palettes.mjs"

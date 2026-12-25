@@ -1,3 +1,4 @@
+import { normalizeProjectVisualProfile, semanticPalette, legacyPaletteForProfile } from '../../api/src/semantic-palettes.mjs'
 import { getPublicationPalette, normalizePublicationPaletteId } from './publication-style.js'
 
 export const FIGURE_STYLE_PRESETS = Object.freeze(['journal', 'mechanism', 'architecture', 'grayscale'])
@@ -55,7 +56,9 @@ export function normalizeFigureStyle(input = {}) {
 /** Existing project/journal and plot width selections also govern vector layout. */
 export function figureStyleForRequest(body = {}) {
   const plot = body.figureData?.options
-  return normalizeFigureStyle({
+  const metadata = body.projectVisualProfile ?? body.visualProfile
+  const profile = metadata === undefined ? undefined : normalizeProjectVisualProfile(metadata)
+  const style = normalizeFigureStyle({
     stylePreset: body.stylePreset,
     palette: body.palette ?? plot?.palette,
     widthMm: body.widthMm ?? plot?.widthMm ?? body.journalSelection?.widthMm,
@@ -63,6 +66,16 @@ export function figureStyleForRequest(body = {}) {
     minStrokePt: body.minStrokePt,
     ...normalizeFigureStyle(body.figureStyle)
   })
+  if (profile) {
+    // Minimal uses journal geometry. Preserve the project-only name in the prompt.
+    const preset = profile.stylePreset === 'minimal' ? 'journal' : profile.stylePreset
+    const defaults = normalizeFigureStyle({
+      stylePreset: preset, palette: legacyPaletteForProfile(profile), widthMm: profile.widthMm,
+      minFontPt: profile.minFontPt, minStrokePt: profile.minStrokePt
+    })
+    return { ...defaults, ...style, ...(profile.lockMode === 'strict' && preset && { stylePreset: preset }) }
+  }
+  return style
 }
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -75,17 +88,19 @@ const gray = (color) => {
 
 /** SVG units use an 18-unit reference body. Point sizes are independent of the
  * pixel tier. Consumers fit the whole design to the requested physical width. */
-export function resolveFigureStyle(input = {}) {
+export function resolveFigureStyle(input = {}, visualProfile) {
+  const profile = visualProfile === undefined ? undefined : normalizeProjectVisualProfile(visualProfile)
   const {
     stylePreset = 'journal',
     palette = 'tuyan',
     widthMm = 85,
     minFontPt = 6,
     minStrokePt = 0.25
-  } = normalizeFigureStyle(input)
+  } = profile ? figureStyleForRequest({figureStyle:input, visualProfile:profile}) : normalizeFigureStyle(input)
   const preset = presets[stylePreset]
   const mono = stylePreset === 'grayscale' || palette === 'grayscale'
-  const colors = getPublicationPalette(palette).colors.map((c) => (mono ? gray(c) : c))
+  const series = profile ? semanticPalette(profile.palettes.categorical) : getPublicationPalette(palette)
+  const colors = series.colors.map((c) => (mono ? gray(c) : c))
   const bodyPt = Math.max(minFontPt, widthMm <= 90 ? 7.5 : widthMm <= 130 ? 8 : 9)
   const ink = mix(colors[0], 0.225, 20)
   const line = mix(colors[0], 0.47, 39)

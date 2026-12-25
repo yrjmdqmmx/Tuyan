@@ -62,7 +62,7 @@ import {imageEvidenceBatches} from '../src/image-evidence.js'
 import {refineReviewRequirements,REFINE_REVIEW_REQUIREMENTS} from '../../../packages/api/src/refine-review.js'
 import {materialReviewImages} from '../src/material-review.js'
 import { resolveJournalPlotOptions } from '../src/journal-plot-options.js'
-import { figureRequestFields, validateFigureExecution, curatedFigureBytes } from '../src/figure-contract.js'
+import { figureRequestFields, validateFigureExecution, validatedProjectVisualFields, curatedFigureBytes } from '../src/figure-contract.js'
 import { pngObservationPrompt, parsePngObservation, pngDecisionPrompt, pngGenerationPrompt, pngRefinePrompt, pngPlanningConstraint, PNG_REVISION_REQUIREMENTS, withNegativePrompt, diagramPromptFromDescription, refineEditPrompt } from '../../../packages/api/src/png-workflow.js'
 export { withNegativePrompt }
 import {composeVectorPanels,allocateVectorPanels,figureOutputViewport} from '../src/figure-composition.js'
@@ -5884,8 +5884,10 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
   delete body.taskSourceMaterial
   if((body.materialFiles?.length||0)+(body.refineInputs?.references?.length||0)>10)materialError('辅助文件最多 10 份，精修原图单独计算。')
   if (body.thinkingConfig !== undefined && (!providerWorkflow.thinking || providerWorkflow.thinkingAvailable?.() === false)) return fail('当前后端不支持思考设置和安全恢复，请升级服务。', 400)
+  let projectStyle
   try {
     validateRefineBody(body)
+    projectStyle = validatedProjectVisualFields(body)
   } catch (error: any) {
     return {
       ...fail(error?.message || 'Invalid refineImage request', 400),
@@ -5998,7 +6000,7 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
   body.journalSelection=body.journalProfile?.selection??null
   body.sourceContentType=sourceContentType||body.journalSelection?.contentType
   normalizedBodyWithSecrets.sourceContentType=body.sourceContentType
-  originalContext={...originalContext,...journalFields(body),...(body.sourceContentType?{sourceContentType:body.sourceContentType}:{})}
+  originalContext={...originalContext,...(!originalContext?.projectVisualProfile && projectStyle),...journalFields(body),...(body.sourceContentType?{sourceContentType:body.sourceContentType}:{})}
   Object.assign(normalizedBodyWithSecrets,journalFields(body))
   if(body.materialFiles!==undefined){const refs=await materialFilesService.bind(body as any,body.materialFiles);originalContext={...originalContext,generationPath:'model-v1',materialFiles:refs};body.materialFiles=refs;normalizedBodyWithSecrets.materialFiles=refs}
   else if(originalContext?.materialFiles?.length)materialError('原任务的服务器材料已清理，请从浏览器恢复原件后再精修。',409)
@@ -7650,7 +7652,7 @@ async function sourceGenerationContext(body:RefineImageBody) {
   if(!sourceJob)return undefined
   const original={...sourceJob,...sourceJob.generationContext,...journalFields(sourceJob)}
   const sourceImage=(sourceJob.resultImages || []).find((item:any)=>(item.objectKey || item.filename)===objectKey)
-  return Object.fromEntries(['sourceContentType','journalSelection','journalProfile','projectFontFamily','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','referenceImageModeUsed','retrievalSetting','manualReferenceIds','referenceImages'].map(key=>[key,original[key]]).concat([['completePlan',sourceImage?.description || original.completePlan || '']]))
+  return Object.fromEntries(['sourceContentType','journalSelection','journalProfile','projectFontFamily','projectVisualProfile','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','referenceImageModeUsed','retrievalSetting','manualReferenceIds','referenceImages'].map(key=>[key,original[key]]).concat([['completePlan',sourceImage?.description || original.completePlan || '']]))
 }
 
 async function imageForUnderstanding(url:string,route:ModelRoute, generatedResolution?: ImageResolution):Promise<VisionImageInput> {
@@ -11784,7 +11786,7 @@ async function publicJob(job: any) {
     negativePrompt: job.negativePrompt || job.negative_prompt || '',
     caption: job.caption,
     infographicCategory: job.infographicCategory || '',
-    ...(job.generationContext ? {generationContext: {referenceImages:await refreshReferenceImageUrls(job.generationContext.referenceImages||[]),...Object.fromEntries(['sourceContentType','journalSelection','journalProfile','projectFontFamily','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','retrievalSetting','manualReferenceIds'].filter(key=>job.generationContext[key]!==undefined).map(key=>[key,job.generationContext[key]]))}} : {}),
+    ...(job.generationContext ? {generationContext: {referenceImages:await refreshReferenceImageUrls(job.generationContext.referenceImages||[]),...Object.fromEntries(['sourceContentType','journalSelection','journalProfile','projectFontFamily','projectVisualProfile','generationPath','vectorEngine','figureStyle','sourceMaterials','materialFiles','figureTypeId','figureSpecVersion','figureVariantIds','figureAnalysis','figureData','figurePanels','methodContent','caption','negativePrompt','infographicCategory','taskName','aspectRatio','imageSize','outputFormat','retrievalSetting','manualReferenceIds'].filter(key=>job.generationContext[key]!==undefined).map(key=>[key,job.generationContext[key]]))}} : {}),
     ...journalFields(job),
     ...figureRequestFields(job.generationContext || {}),
     ...figureRequestFields(job),

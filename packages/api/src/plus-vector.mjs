@@ -1,5 +1,6 @@
 // Server-only admission for a single new managed SVG. A strategy is opt-in.
 // Old model-v1 requests retain their original serialized shape and ledger key.
+import { normalizeProjectVisualProfile } from './semantic-palettes.mjs'
 import { createHash } from 'node:crypto'
 import { PLUS_VECTOR_ENGINES, PLUS_VECTOR_STRATEGY_VERSION } from './plus.mjs'
 import { explicitVectorSource, smartPlot } from './smart-vector.js'
@@ -77,6 +78,18 @@ function plotOptions(data, type) {
   return options
 }
 
+export function plusProjectVisualFields(body) {
+  if (body.projectFontFamily !== undefined && !isPlotFont(body.projectFontFamily)) reject()
+  try {
+    return {
+      ...(body.projectFontFamily !== undefined && { projectFontFamily: body.projectFontFamily }),
+      ...(body.projectVisualProfile !== undefined && { projectVisualProfile: normalizeProjectVisualProfile(body.projectVisualProfile) })
+    }
+  } catch {
+    reject()
+  }
+}
+
 export function plusVectorFields(body) {
   const vectorEngine = body.vectorEngine === undefined ? 'auto' : body.vectorEngine
   if (
@@ -88,7 +101,7 @@ export function plusVectorFields(body) {
       body.plusVectorStrategyVersion !== PLUS_VECTOR_STRATEGY_VERSION)
   )
     reject()
-  if (body.projectFontFamily !== undefined && !isPlotFont(body.projectFontFamily)) reject()
+  const project = plusProjectVisualFields(body)
   const type = body.figureTypeId === undefined ? null : getFigureType(body.figureTypeId)
   if (
     (body.figureTypeId !== undefined && (!type || type.id !== body.figureTypeId)) ||
@@ -148,7 +161,7 @@ export function plusVectorFields(body) {
     plusVectorStrategyVersion: PLUS_VECTOR_STRATEGY_VERSION,
     vectorEngine,
     taskName: plot ? 'plot' : 'diagram',
-    ...(body.projectFontFamily !== undefined ? {projectFontFamily:body.projectFontFamily} : {}),
+    ...project,
     ...(Object.keys(style).length ? { figureStyle: style } : {}),
     ...(options ? { figureData: { options } } : {})
   }

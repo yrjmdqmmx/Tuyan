@@ -1,3 +1,4 @@
+import { normalizeProjectVisualProfile } from '@paperbanana/api/semantic-palettes';
 import {workspaceProgress} from './workspaceProgress.js';
 import { historyJob } from '../../../../packages/api/src/workspace-history.mjs';
 import { mergeAccountHistory } from './workspaceHistory.js';
@@ -42,7 +43,11 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
   const problem = sourceIssue(journal);
   if (problem) throw Error(problem);
   const sourceContentType = journal.refineContext?.contentType;
-  const pngEdit=run.path==='png'&&Boolean(target||source), settings={action:pngEdit?'refineImage':'createJob',generationPath:'model-v1',outputFormat:run.path,taskName:getFigureType(s.figureTypeId)?.kind==='data'?'plot':'diagram',visionMode:s.models?.vision?'assist':'none',pipelineMode:s.pipelineMode||'full',retrievalSetting:s.retrievalSetting||'auto',manualReferenceIds:s.manualReferenceIds||[],maxCriticRounds:s.reviews,numCandidates:(run.parentId||source)?1:s.candidates,figureTypeId:s.figureTypeId,aspectRatio:s.ratio,...(s.imageSize?{imageSize:s.imageSize}:{}),journalSelection:journal.selection,...(project?.fontFamily && {projectFontFamily:project.fontFamily})};
+  const visual = s.projectVisualProfile || (!task.customVisualProfile && project?.visualProfile);
+  const projectFontFamily = s.projectVisualProfile ? s.projectFontFamily || visual.fontFamily
+    : !task.customVisualProfile && (project?.fontFamily || visual?.fontFamily);
+  const pngEdit=run.path==='png'&&Boolean(target||source), settings={action:pngEdit?'refineImage':'createJob',generationPath:'model-v1',outputFormat:run.path,taskName:getFigureType(s.figureTypeId)?.kind==='data'?'plot':'diagram',visionMode:s.models?.vision?'assist':'none',pipelineMode:s.pipelineMode||'full',retrievalSetting:s.retrievalSetting||'auto',manualReferenceIds:s.manualReferenceIds||[],maxCriticRounds:s.reviews,numCandidates:(run.parentId||source)?1:s.candidates,figureTypeId:s.figureTypeId,aspectRatio:s.ratio,...(s.imageSize?{imageSize:s.imageSize}:{}),journalSelection:journal.selection,...(projectFontFamily && {projectFontFamily}),
+    ...(visual && {projectVisualProfile:normalizeProjectVisualProfile(visual)})};
   if(pngEdit)Object.assign(settings,{maxCriticRounds:0,numCandidates:1,retrievalSetting:'none'});
   if(!pngEdit&&s.retrievalSetting==='manual'&&!s.manualReferenceIds?.length)throw Error('手动参考模式至少选择一个案例。');
   if(!pngEdit&&s.reviews<1)throw Error('现有 PNG／SVG 生成流程至少需要一轮成图评审，请在绘图设置调整。');
@@ -86,7 +91,7 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
     if(vector.vectorEngine==='recraft'&&!workflowNativeVector(roleBody))throw Error('Recraft 矢量引擎需要在模型配置中选择 Recraft 矢量绘图型号。');
     settings.taskName=roleBody.taskName;
     const options=roleBody.taskName==='plot'&&publicationOptions({
-      palette: project?.paletteId, widthMm: project?.widthMm, ...s.figureStyle,
+      ...(!task.customVisualProfile && {palette:project?.paletteId, widthMm:project?.widthMm}), ...s.figureStyle,
       ...(journal.selection && { widthMm: journal.selection.widthMm }),
     },s.figureTypeId);
     if(options)settings.figureData={options};
