@@ -8,6 +8,8 @@ messages.PLUS_RATE_LIMIT='操作较频繁，请稍后再试';
 messages.PLUS_NEW_TASKS_PAUSED='已暂停新任务，原任务仍可查询和结算';
 Object.assign(messages,{PLUS_OPERATION_NOT_FOUND:'尚未查询到这次提交，可稍后查询或取消未接收提交',PLUS_EDIT_INSTRUCTION_TOO_LONG:'图片修改要求请控制在 2000 字符以内，尚未调用模型',PLUS_WORKSPACE_CHANGED:'任务已发生变化，请检查当前任务后重新确认',PLUS_CORE_NOT_PREPARED:'套餐模型服务尚未启用，未调用模型',PLUS_PRICING_CHANGED:'积分规则已更新，请重新确认',PLUS_INVALID_WORKSPACE_REQUEST:'本次输入不符合套餐接口要求，请检查材料与修改要求',PLUS_UNSUPPORTED_MODEL:'所选型号不在套餐模型池中',PLUS_MODEL_NOT_AVAILABLE:'当前套餐或积分规则尚未开放此型号',PLUS_MODEL_NOT_CONFIGURED:'所选型号的渠道尚未配置',PLUS_UNSUPPORTED_MODEL_DIMENSIONS:'所选型号不支持本次操作的清晰度，请调整清晰度',PLUS_DISPATCH_MAY_HAVE_OCCURRED:'此任务可能已发出，请查询原任务，不能直接释放积分'});
 Object.assign(messages,{
+  PROMPT_MODERATION_BLOCKED:'Please revise your prompt and try again. No credits were charged.',
+  PROMPT_MODERATION_UNAVAILABLE:'We could not check your prompt. Please try again later. No credits were charged.',
   PLUS_OPTIMIZE_INVALID_INPUT:'请检查优化字段、字数和附件编号',
   PLUS_PATCH_INVALID_INPUT:'请检查 SVG、所选对象、修改要求、邻域坐标和 PNG 预览。',
   PLUS_PATCH_FAILED:'修改未通过验证，原图已保留。可在积分记录中查看结算结果。',
@@ -64,7 +66,8 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
       await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');
       res.json(await handler(req));
     } catch(error) {
-      const candidate=error.code||error.message,code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||candidate==='MATERIAL_READ_ERROR')?candidate:'PLUS_REQUEST_FAILED';
+      const candidate=error.code||error.message;
+      const code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||Object.hasOwn(messages,candidate))?candidate:'PLUS_REQUEST_FAILED';
       if(path==='/admin/refunds/approve'&&req.plusAdmin&&code==='PLUS_REFUND_PROVIDER_REJECTED'&&error.definiteRejection===true){
         const {providerSubCode,providerSubMsg}=refundRejection(error.providerSubCode);
         return res.status(409).json({code,error:providerSubMsg,providerSubCode,providerSubMsg});
