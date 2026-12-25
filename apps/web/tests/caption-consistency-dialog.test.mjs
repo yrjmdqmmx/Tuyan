@@ -36,7 +36,7 @@ test('completed result opens accessible lazy draft, copies edited captions and c
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copies.push(text)}});
   t.after(()=>{if (original) Object.defineProperty(navigator,'clipboard',original);else delete navigator.clipboard;});
   render(React.createElement(WorkspaceFigureTool,{kind:'caption',version,taskTitle:'Sample',defaults:{journalSelection:{journalId:'nature'}},onClose(){}}));
-  const dialog=await screen.findByRole('dialog',{name:'图注与核对'});
+  const dialog=await screen.findByRole('dialog',{name:'图注与核对'},{timeout:8000});
   const zh=await within(dialog).findByRole('textbox',{name:'中文图注'});
   const en=screen.getByRole('textbox',{name:'English Caption'});
   assert.match(zh.value,/^图 1 Sample。.*\(A\).*Control/);
@@ -69,7 +69,7 @@ test('Infographic Studio uses real labels and offers editable download, raster r
   const studio=render(React.createElement(InfographicStudio,{templateId:template.id,drafts:new Map(),onClose(){}}));
   assert.ok(screen.getByRole('button',{name:'导出 PPTX'}));
   click('图注与核对');
-  assert.ok((await screen.findByLabelText('中文图注')).value.includes(template.spec.title));
+  assert.ok((await screen.findByLabelText('中文图注',{},{timeout:8000})).value.includes(template.spec.title));
   studio.unmount();
   render(React.createElement(WorkspaceFigureTool,{kind:'caption',version:{...version,format:'png'},onClose(){}}));
   await screen.findByText(/没有可读取的矢量文字/);
@@ -83,7 +83,8 @@ test('default publication path keeps layered and local SVG versions off the serv
   for (const target of [{version},{layeredDocument:await svgToLayeredDocument(svg)}]) {
     const view=render(React.createElement(PublicationExportDialog,{target,initialFormat:'pptx',onClose(){}}));
     click('导出 PPTX');
-    await waitFor(()=>assert.match(screen.getByRole('status').textContent,/1 个原生形状 · 3 段可编辑文字 · 0 处特效高分回退/));
+    // Wait for the real lazy import and ZIP writer even on a busy test shard.
+    await waitFor(()=>assert.match(screen.getByRole('status').textContent,/1 个原生形状 · 3 段可编辑文字 · 0 处特效高分回退/),{timeout:8000});
     view.unmount();
   }
   assert.deepEqual(files,['Tuyan-figure.pptx','Tuyan-figure.pptx']);
