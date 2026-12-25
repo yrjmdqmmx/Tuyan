@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Suspense } from 'react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 
@@ -7,7 +8,7 @@ export const loadAuthPanel = () => import('./AuthPanel.jsx');
 const AuthPanel = lazyWithRetry(loadAuthPanel);
 
 export function AuthPanelLoading() {
-  return <div className="app-auth-loading" role="status" aria-live="polite"><span className="app-route-spinner" aria-hidden="true" /><span>正在载入登录方式…</span></div>;
+  return <div className="app-auth-loading" role="status" aria-live="polite"><span className="app-route-spinner" aria-hidden="true" /><span>{ui('正在载入登录方式…')}</span></div>;
 }
 
 export default function LazyAuthPanel(props) {

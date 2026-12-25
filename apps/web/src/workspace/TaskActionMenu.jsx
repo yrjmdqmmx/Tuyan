@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Trash2, MoreHorizontal, Pencil, Pin, CircleCheck } from 'lucide-react';
@@ -70,13 +71,13 @@ export default function TaskActionMenu({ task, onRename, dispatch, onDelete, onN
   const menu = useMenuTrigger(), { act } = menu;
   const list = menu.open ? projects() : [];
   return <>
-    <button className="tw-task-menu-trigger" type="button" aria-label={`${task.title} 的操作`} {...menu.props}><MoreHorizontal size={16} aria-hidden="true" /></button>
-    {menu.open && <MenuPopover id={menu.id} label={`${task.title} 的操作`} triggerRef={menu.trigger} firstIndex={menu.firstIndex.current} onClose={menu.close}>
-      <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => onRename(task))}><Pencil size={15} aria-hidden="true"/>重命名</button>
-      <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => dispatch({ type: 'PIN', taskId: task.id }))}><Pin size={15} aria-hidden="true"/>{task.pinned ? '取消置顶' : '置顶'}</button>
-      <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => dispatch({ type: 'TOGGLE_DONE', taskId: task.id }))}><CircleCheck size={15} aria-hidden="true"/>{task.done ? '取消已搞定' : '标记已搞定'}</button>
+    <button className="tw-task-menu-trigger" type="button" aria-label={`${task.title} ${ui('的操作')}`} {...menu.props}><MoreHorizontal size={16} aria-hidden="true" /></button>
+    {menu.open && <MenuPopover id={menu.id} label={`${task.title} ${ui('的操作')}`} triggerRef={menu.trigger} firstIndex={menu.firstIndex.current} onClose={menu.close}>
+      <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => onRename(task))}><Pencil size={15} aria-hidden="true"/>{ui('重命名')}</button>
+      <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => dispatch({ type: 'PIN', taskId: task.id }))}><Pin size={15} aria-hidden="true"/>{task.pinned ? ui('取消置顶') : ui('置顶')}</button>
+      <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => dispatch({ type: 'TOGGLE_DONE', taskId: task.id }))}><CircleCheck size={15} aria-hidden="true"/>{task.done ? ui('取消已搞定') : ui('标记已搞定')}</button>
       {(list.length > 0 || onNewProject) && <Suspense fallback={null}><ProjectMenuItems task={task} projects={list} dispatch={dispatch} act={act} onNewProject={onNewProject} /></Suspense>}
-      <button type="button" role="menuitem" tabIndex={-1} disabled={!!task.activeRunId || !onDelete} onClick={() => act(() => onDelete(task, menu.trigger.current))}><Trash2 size={15} aria-hidden="true"/>删除</button>
+      <button type="button" role="menuitem" tabIndex={-1} disabled={!!task.activeRunId || !onDelete} onClick={() => act(() => onDelete(task, menu.trigger.current))}><Trash2 size={15} aria-hidden="true"/>{ui('删除')}</button>
     </MenuPopover>}
   </>;
 }

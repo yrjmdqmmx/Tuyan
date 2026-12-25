@@ -1,7 +1,9 @@
 import { createPrivateKey, createPublicKey, X509Certificate } from 'node:crypto';
-import { requirePayment, RETURN_URL, notifyUrl } from './common.js';
+import { siteConfig } from '../../../../packages/api/src/site.mjs';
+import { requirePayment, returnUrl, notifyUrl } from './common.js';
 
 export function directConfig(env, environment) {
+  const { publicSiteOrigin } = siteConfig(env);
   const providers = {};
   const must = (value) => requirePayment(value, 'PLUS_INVALID_PAYMENT_CONFIG');
   const key = (base64, secret = false) => {
@@ -19,13 +21,14 @@ export function directConfig(env, environment) {
         environment === 'live' &&
           /^\d{16}$/.test(appId) &&
           /^\d{16}$/.test(sellerId) &&
-          env.PLUS_PAYMENT_RETURN_URL === RETURN_URL,
+          env.PLUS_PAYMENT_RETURN_URL === returnUrl(publicSiteOrigin),
       );
       providers.alipay = {
         appId,
         sellerId,
-        returnUrl: RETURN_URL,
-        notifyUrl: notifyUrl('alipay'),
+        publicSiteOrigin,
+        returnUrl: returnUrl(publicSiteOrigin),
+        notifyUrl: notifyUrl('alipay', publicSiteOrigin),
         privateKey: key(env.PLUS_ALIPAY_PRIVATE_KEY_B64, true),
         publicKey: key(env.PLUS_ALIPAY_PUBLIC_KEY_B64),
       };
@@ -61,7 +64,8 @@ export function directConfig(env, environment) {
         apiV3Key,
         certs,
         privateKey: key(env.PLUS_WECHATPAY_PRIVATE_KEY_B64, true),
-        notifyUrl: notifyUrl('wechatpay'),
+        publicSiteOrigin,
+        notifyUrl: notifyUrl('wechatpay', publicSiteOrigin),
         jsapi: env.PLUS_WECHATPAY_JSAPI_ENABLED === 'true',
       };
     }

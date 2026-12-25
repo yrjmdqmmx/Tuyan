@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
@@ -122,7 +123,7 @@ export default function MenuSelect({ children, value, defaultValue, onChange, di
       className={`ui-select ${className}`.trim()} value={current} aria-haspopup="listbox" aria-expanded={open}
       aria-controls={open ? listId : undefined} aria-activedescendant={open && available ? `${uid}-${active}` : undefined}
       onKeyDown={keyDown} onClick={event => { onClick?.(event); if (!event.defaultPrevented) open ? setOpen(false) : expand(); }}>
-      <span className="ui-select-value">{options[selected]?.label || current || '请选择'}</span><ChevronDown className="ui-select-arrow" size={14} aria-hidden="true"/>
+      <span className="ui-select-value">{options[selected]?.label || current || ui('请选择')}</span><ChevronDown className="ui-select-arrow" size={14} aria-hidden="true"/>
     </button>
     {name && <input type="hidden" name={name} value={current} disabled={disabled}/>}
     {open && createPortal(<div id={listId} ref={panel} className="ui-select-menu" role="listbox" popover={typeof window !== 'undefined' && typeof window.HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined}

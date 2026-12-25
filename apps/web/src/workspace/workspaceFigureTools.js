@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 // Figure tools behind the export, layering and AI patch dialogs. Loaded with
 // those dialogs only; nothing here is on the workspace first screen.
 import { modelOption, workspaceModelRoute, browserCredentialKey } from './workspaceModels.js';
@@ -9,8 +10,8 @@ import { insertRasterLayer, readRasterFile } from '../lib/rasterLayer.js';
 import { matrixAttribute, multiply, parseTransform, scale, translate } from '../lib/svgMatrix.js';
 import { DOCUMENT_BACKGROUND, LAYER_ATTR, LAYER_KIND, LAYER_NAME, isSemanticLayer } from '../lib/svgSemanticLayers.js';
 
-export const FAL_GUIDANCE = 'AI 透明分层使用你自己的 fal 密钥。请在「模型配置」添加并启用 fal 连接。';
-export const CONFLICT_HINT = '未自动重新提交。刷新模型配置并确认后，可再次提交。';
+export const FAL_GUIDANCE = ui('AI 透明分层使用你自己的 fal 密钥。请在「模型配置」添加并启用 fal 连接。');
+export const CONFLICT_HINT = ui('未自动重新提交。刷新模型配置并确认后，可再次提交。');
 export const MAX_PATCH_TARGETS = 32;
 const HEX64 = /^[a-f0-9]{64}$/;
 
@@ -24,19 +25,19 @@ const HEX64 = /^[a-f0-9]{64}$/;
 export function figureMainAccess({ models, settings, base, userId }) {
   const ref = settings?.models?.main, library = models?.library;
   const entry = library?.models.find(m => m.id === ref?.libraryModelId);
-  if (!entry) throw Error('请先在「模型配置」选择主模型。');
+  if (!entry) throw Error(ui('请先在「模型配置」选择主模型。'));
   const option = modelOption(entry, library, models.registry, 'main', 'svg', false, models.summary?.tokenDance);
-  if (option.reason) throw Error(`主模型暂不可用：${option.reason}`);
-  if (ref.connectionId !== entry.connectionId || ref.modelId !== entry.modelId) throw Error('已选主模型发生变化，请在「模型配置」重新选择。');
+  if (option.reason) throw Error(`${ui('主模型暂不可用：')}${option.reason}`);
+  if (ref.connectionId !== entry.connectionId || ref.modelId !== entry.modelId) throw Error(ui('已选主模型发生变化，请在「模型配置」重新选择。'));
   const c = option.connection, route = workspaceModelRoute(c, entry), access = { mainRoute: route };
   // TokenDance sends the route only; Core resolves it from the authenticated account.
   if (c.provider !== 'tokendance') {
     if (c.scope === 'account') access.credentialSource = { libraryRevision: library.revision, main: { libraryModelId: entry.id, connectionId: c.id, accessProvider: c.provider, modelId: entry.modelId } };
     else if (c.scope === 'browser') {
       const key = globalThis.localStorage?.getItem(browserCredentialKey(base, userId, c)) || '';
-      if (!key) throw Error('当前浏览器缺少主模型连接的密钥。');
+      if (!key) throw Error(ui('当前浏览器缺少主模型连接的密钥。'));
       access.apiKeys = { [route.accessProvider]: key };
-    } else throw Error('主模型连接的保存位置无效，请在「模型配置」重新保存。');
+    } else throw Error(ui('主模型连接的保存位置无效，请在「模型配置」重新保存。'));
   }
   if (c.provider === 'minimax' && c.region) access.providerRegions = { minimax: c.region };
   return access;
@@ -64,7 +65,7 @@ export function falAccess({ models, base, userId }) {
  */
 export function figureConflictMessage(error) {
   if (error?.status !== 409) return '';
-  return error.message === 'ACCOUNT_CHANGED' ? '登录账号已变化，请刷新账号状态后再提交。' : error.message || '模型配置已变化。';
+  return error.message === 'ACCOUNT_CHANGED' ? ui('登录账号已变化，请刷新账号状态后再提交。') : error.message || ui('模型配置已变化。');
 }
 export const falCredentialMissing = error => error?.details?.businessCode === 'FAL_CREDENTIAL_REQUIRED' || error?.businessCode === 'FAL_CREDENTIAL_REQUIRED';
 
@@ -125,7 +126,7 @@ export function exportSource(reference) {
 
 const blankCanvas = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900"></svg>';
 /** A PNG result as the background bitmap layer of a fresh canvas (no API call). */
-export async function rasterCanvas(blob, name = '原图', { shrink } = {}) {
+export async function rasterCanvas(blob, name = ui('原图'), { shrink } = {}) {
   const file = new File([await blob.arrayBuffer()], `${name}.png`, { type: blob.type || 'image/png' });
   const raster = await readRasterFile(file, shrink ? { shrink } : undefined);
   return changeSvg(blankCanvas, root => { insertRasterLayer(root, { ...raster, name, role: 'background', position: 'back' }); });
@@ -136,7 +137,7 @@ export async function shrinkPng(base64, ratio) {
   const image = new Image(); image.src = `data:image/png;base64,${base64}`; await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio)); canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
-  const context = canvas.getContext('2d'); if (!context) throw Error('浏览器无法压缩图层。');
+  const context = canvas.getContext('2d'); if (!context) throw Error(ui('浏览器无法压缩图层。'));
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/png').split(',')[1];
 }
@@ -153,7 +154,7 @@ export async function compactLayeredDocument(doc, budget, { shrink = shrinkPng }
     const ratio = Math.min(.95, Math.sqrt((budget - vector) / raster) * .92);
     current = { ...current, layers: await Promise.all(current.layers.map(async layer => layer.kind === 'raster' ? { ...layer, imageBase64: await shrink(layer.imageBase64, ratio) } : layer)) };
   }
-  if (docBytes(current) > budget) throw Error('拆层结果超出 Web 编辑器 2 MiB 容量（含标识与图层结构），服务端出版上限为 5 MiB。请减少图层数量。');
+  if (docBytes(current) > budget) throw Error(ui('拆层结果超出 Web 编辑器 2 MiB 容量（含标识与图层结构），服务端出版上限为 5 MiB。请减少图层数量。'));
   return current;
 }
 const svgBytes = svg => new TextEncoder().encode(svg).length;
@@ -171,7 +172,7 @@ export function rasterLayerPng(svg, layerId) {
   assertSvgEditable(root,[layerId]);
   const image = layer?.localName === 'image' ? layer : layer?.querySelector('image');
   const href = image && (image.getAttribute('href') || image.getAttributeNS('http://www.w3.org/1999/xlink', 'href'));
-  if (!href?.startsWith('data:image/')) throw Error('所选图层不是内嵌位图。');
+  if (!href?.startsWith('data:image/')) throw Error(ui('所选图层不是内嵌位图。'));
   return rasterToPng(href);
 }
 
@@ -202,7 +203,7 @@ function prefixIds(nodes, prefix) {
  */
 export async function replaceRasterLayer(svg, layerId, decomposed, options) {
   const { root } = parseSvg(svg), group = findSvgNode(root, layerId), image = group?.querySelector('image');
-  if (!isSemanticLayer(group) || group.getAttribute(LAYER_KIND) !== 'raster' || !image) throw Error('所选图层已不是位图层，画布保持不变。');
+  if (!isSemanticLayer(group) || group.getAttribute(LAYER_KIND) !== 'raster' || !image) throw Error(ui('所选图层已不是位图层，画布保持不变。'));
   assertSvgEditable(root,[layerId]);
   const others = svgBytes(svg) - hrefOf(image).length;
   const parts = await compactLayeredDocument(assertLayeredDocument(decomposed), Math.max(0, CANVAS_BUDGET - others), options);
@@ -223,7 +224,7 @@ export async function replaceRasterLayer(svg, layerId, decomposed, options) {
       node.removeAttribute(DOCUMENT_BACKGROUND);
       layer = doc.createElementNS(SVG_NS, 'g');
       layer.setAttribute(LAYER_ATTR, background ? 'background' : 'custom');
-      layer.setAttribute(LAYER_NAME, background ? '底色' : '拆分对象');
+      layer.setAttribute(LAYER_NAME, background ? ui('底色') : ui('拆分对象'));
       layer.append(node);
     }
     const own = layer.getAttribute('transform');
@@ -245,12 +246,12 @@ export function patchTargets(svg, ids) {
   const { root } = parseSvg(svg);
   assertSvgEditable(root,ids);
   const targets = topSelection(root, [...new Set(ids)]).map(node => node.getAttribute('data-tuyan-id')).filter(Boolean);
-  if (!targets.length) throw Error('请先在画布中选择要修改的对象。');
-  if (targets.length > MAX_PATCH_TARGETS) throw Error(`一次最多修改 ${MAX_PATCH_TARGETS} 个对象，请缩小选择。`);
+  if (!targets.length) throw Error(ui('请先在画布中选择要修改的对象。'));
+  if (targets.length > MAX_PATCH_TARGETS) throw Error(`${ui('一次最多修改')} ${MAX_PATCH_TARGETS} ${ui('个对象，请缩小选择。')}`);
   return targets;
 }
 /** The patched document after the editor's own safety parse; throws instead of applying a bad result. */
 export function acceptPatchedSvg(result) {
-  if (typeof result?.svg !== 'string' || !result.svg) throw Error('修改结果为空，画布保持不变。');
+  if (typeof result?.svg !== 'string' || !result.svg) throw Error(ui('修改结果为空，画布保持不变。'));
   return parseSvg(result.svg).svg;
 }

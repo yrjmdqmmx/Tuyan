@@ -1,6 +1,7 @@
+import { ui } from '../lib/siteText.js';
 // UI state only. The execution adapter must enforce admission and idempotency on
 // the server; this reducer cannot be used as an account-wide concurrency lock.
-export const PATHS = { png: '图像创作', svg: '矢量绘图' };
+export const PATHS = { png: ui('图像创作'), svg: ui('矢量绘图') };
 export const uid = () => globalThis.crypto.randomUUID();
 const copy = value => structuredClone(value);
 export { newDraft, newTask, newWorkspace } from '../../../../packages/api/src/workspace-defaults.mjs';
@@ -120,16 +121,16 @@ export function taskMatches(t, query) {
 }
 export function submitIssue(s) {
   const t = currentTask(s), b = currentBranch(s), d = currentDraft(s);
-  if(t.deleted)return '任务已删除，可恢复后继续编辑';
-  if (t.activeRunId) return '任务正在进行';
-  if (b.versionId && !refinementTarget(s)) return '修改目标已不可用，请重新选择版本';
+  if(t.deleted)return ui('任务已删除，可恢复后继续编辑');
+  if (t.activeRunId) return ui('任务正在进行');
+  if (b.versionId && !refinementTarget(s)) return ui('修改目标已不可用，请重新选择版本');
   if (refinementTarget(s)?.loadError) return refinementTarget(s).loadError;
   const journalProblem = sourceIssue(currentJournal(s));
   if (journalProblem) return journalProblem;
-  if (!d.text.trim()) return b.versionId ? '请填写修改要求' : '请描述绘图目标';
-  if (d.attachments.some(a => a.status !== 'local')) return '请先完成原件的浏览器保存';
-  if (d.attachments.some(a => !a.purpose)) return '请确认每份附件的用途';
-  if (d.attachments.filter(a=>a.purpose==='source').length>1 || b.versionId && d.attachments.some(a=>a.purpose==='source')) return '请明确选择一个修改对象';
+  if (!d.text.trim()) return b.versionId ? ui('请填写修改要求') : ui('请描述绘图目标');
+  if (d.attachments.some(a => a.status !== 'local')) return ui('请先完成原件的浏览器保存');
+  if (d.attachments.some(a => !a.purpose)) return ui('请确认每份附件的用途');
+  if (d.attachments.filter(a=>a.purpose==='source').length>1 || b.versionId && d.attachments.some(a=>a.purpose==='source')) return ui('请明确选择一个修改对象');
   return '';
 }
 function bindComposer(branch, versionId, previous = draftOf(branch)) {
@@ -353,7 +354,7 @@ export function workspaceReducer(state, action) {
       const run = { id: action.runId, path: t.path, kind: target ? 'refine' : 'generate', status: 'submitting', accepted: false,
         groupId, candidateId: target?.candidateId || null, parentId: target?.id || null,
         ...(action.execution ? {execution: {...copy(action.execution), taskId:t.id}} : {}),
-        input: copy(d), draftRevision: d.revision, navRevision: b.navRevision, stage: '正在确认提交', createdAt: action.at || Date.now() };
+        input: copy(d), draftRevision: d.revision, navRevision: b.navRevision, stage: ui('正在确认提交'), createdAt: action.at || Date.now() };
       const { selection } = journalContext(s, t, d, target);
       // Missing is reserved for legacy inputs. A new generic figure remains
       // generic when a journal is first selected later in this task.
@@ -398,7 +399,7 @@ export function workspaceReducer(state, action) {
       // never a different SVG candidate's in-progress composer.
       const input=copy(mapped?draftOf(t.branches[t.path]):original?.input || rb.draft);
       if(action.figureSettings)Object.assign(input.settings[input.mode],action.figureSettings);
-      const run={id:action.runId,kind:'edit',path:'svg',status:'succeeded',accepted:true,groupId,candidateId,parentId:parent?.id || null,input:{...input,settings:copy(input.settings),text:action.description||'SVG '+origin,attachments:[]},draftRevision:input.revision,navRevision:rb.navRevision,stage:origin+'已保存为新版本',createdAt:at};
+      const run={id:action.runId,kind:'edit',path:'svg',status:'succeeded',accepted:true,groupId,candidateId,parentId:parent?.id || null,input:{...input,settings:copy(input.settings),text:action.description||'SVG '+origin,attachments:[]},draftRevision:input.revision,navRevision:rb.navRevision,stage:origin+ui('已保存为新版本'),createdAt:at};
       if (!parent) {
         // A new group freezes the task journal, including an explicit generic choice.
         const selection = taskJournal(s, t).value;
@@ -426,7 +427,7 @@ export function workspaceReducer(state, action) {
     case 'ACCEPT': {
       const r = t.runs.find(r => r.id === action.runId);
       if (!r || r.accepted || t.activeRunId !== r.id) return state;
-      r.accepted = true; r.status = 'running'; r.stage = r.kind === 'refine' ? `正在修改${versionLabel(locateVersion(t, r.parentId))}` : '正在生成候选'; b = t.branches[r.path];
+      r.accepted = true; r.status = 'running'; r.stage = r.kind === 'refine' ? `${ui('正在修改')}${versionLabel(locateVersion(t, r.parentId))}` : ui('正在生成候选'); b = t.branches[r.path];
       if (r.kind === 'generate') b.groups.push({ id: r.groupId, number: b.groups.length + 1, runId: r.id, expected: r.input.attachments.some(a=>a.purpose==='source') ? 1 : r.input.settings[r.input.mode].candidates, candidates: [] });
       const submitted = r.parentId ? b.refinements[r.parentId] : b.draft;
       if (submitted?.revision === r.draftRevision) {
@@ -467,7 +468,7 @@ export function workspaceReducer(state, action) {
       const canFollow = b.navRevision === r.navRevision && (b.versionId || null) === r.parentId;
       if (canFollow && (!b.versionId || r.kind === 'refine')) view(t, b, v.id, false);
       else b.unreadVersionId = v.id;
-      r.stage = r.kind === 'refine' ? '修改结果已返回' : `${group.candidates.length} 个候选已返回`;
+      r.stage = r.kind === 'refine' ? ui('修改结果已返回') : `${group.candidates.length} ${ui('个候选已返回')}`;
       break;
     }
     case 'FINISH': {

@@ -219,3 +219,25 @@ test('new gateway can use exact Hangzhou account origin while old gateway stays 
   }
   assert.equal(loadGatewayConfig(validEnv()).authEmail.resetPasswordUrl, 'https://tuyansci.cn/account/reset-password.html');
 });
+
+test('site configuration defaults to CN and scopes account and payment callbacks to the configured site', async () => {
+  const { returnUrl, notifyUrl } = await import('../src/payments/common.js');
+  const { renderAccountEmail } = await import('../src/email.js');
+  const cn = loadGatewayConfig(validEnv());
+  assert.equal(cn.siteEdition, 'cn');
+  assert.equal(cn.publicSiteOrigin, 'https://tuyansci.cn');
+  assert.equal(returnUrl(), 'https://tuyansci.cn/?view=account&section=account');
+  const origin = 'https://preview.example.org';
+  const globalEnv = validEnv({ SITE_EDITION: 'global', PUBLIC_SITE_ORIGIN: origin + '/', SMS_LOGIN_ENABLED: 'true', WECHAT_OAUTH_ENABLED: 'true' });
+  const site = loadGatewayConfig(globalEnv);
+  assert.equal(site.sms.enabled || site.wechat.enabled, false);
+  assert.equal(site.authEmail.resetPasswordUrl, origin + '/account/reset-password.html');
+  assert.equal(notifyUrl('example', site.publicSiteOrigin), origin + '/api/plus/webhooks/example');
+  assert.doesNotMatch(JSON.stringify(renderAccountEmail('verification', site.authEmail.verificationCallbackUrl, 'global')), /\p{Script=Han}/u);
+  assert.throws(() => loadGatewayConfig({ ...globalEnv, AUTH_PASSWORD_RESET_URL: 'https://tuyansci.cn/' }));
+  assert.throws(() => loadGatewayConfig({ ...globalEnv, PLUS_ENABLED: 'true', PLUS_ALIPAY_ENABLED: 'true' }), /GLOBAL_ADMIN_PILOT/);
+  assert.throws(() => loadGatewayConfig(validEnv({ SITE_EDITION: 'abroad' })), /SITE_EDITION/);
+  for (const PUBLIC_SITE_ORIGIN of ['http://example.org', 'https://example.org/x', 'https://example.org/?a=1', 'https://user@example.org']) {
+    assert.throws(() => loadGatewayConfig(validEnv({ PUBLIC_SITE_ORIGIN })), /PUBLIC_SITE_ORIGIN/);
+  }
+});

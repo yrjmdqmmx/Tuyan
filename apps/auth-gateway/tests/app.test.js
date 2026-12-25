@@ -1638,3 +1638,24 @@ test('P2 HTTP Gateway and Core render mapped data with the real plot worker and 
     assert.equal(r.providerCalls.length,0);
   });
 });
+
+test('global metadata lists only enabled methods and never returns provider credentials', async () => {
+  const origin = 'https://tuyanlab.com';
+  const appConfig = productionConfig({
+    SITE_EDITION: 'global', AUTH_BASE_URL: origin, FRONTEND_ORIGINS: '',
+    GOOGLE_OAUTH_ENABLED: 'true', GOOGLE_CLIENT_ID: '123-test.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'x'.repeat(32),
+    GITHUB_OAUTH_ENABLED: 'true', GITHUB_CLIENT_ID: 'example-client', GITHUB_CLIENT_SECRET: 'y'.repeat(32),
+    SMS_LOGIN_ENABLED: 'false', WECHAT_OAUTH_ENABLED: 'false', PLUS_ADMIN_ONLY: 'true',
+  });
+  assert.deepEqual(appConfig.frontendOrigins, [origin]);
+  assert.equal(appConfig.plus.adminOnly, true);
+  assert.equal(appConfig.authEmail.resetPasswordUrl, origin + '/account/reset-password.html');
+  assert.equal(appConfig.authEmail.verificationCallbackUrl, origin + '/account/email-verified.html');
+  await withApp({ appConfig }, async ({ baseUrl }) => {
+    const response = await fetch(baseUrl + '/api/site', { headers: { origin } });
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.deepEqual(await response.json(), { siteEdition: 'global', publicSiteOrigin: origin,
+      authMethods: { email: true, google: true, github: true, sms: false, wechat: false, watcha: false } });
+    assert.equal((await fetch(baseUrl + '/api/site', { headers: { origin: 'https://tuyansci.cn' } })).status, 403);
+  });
+});

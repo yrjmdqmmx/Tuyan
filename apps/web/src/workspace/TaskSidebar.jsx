@@ -1,3 +1,5 @@
+import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
 import TaskActionMenu from './TaskActionMenu.jsx';
 import { Suspense, memo, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -46,7 +48,7 @@ function TaskTitle({ title }) {
 export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   return rows.map(t => <div data-task-id={t.id} className={`tw-task-row ${selectedId === t.id ? 'is-selected' : ''}`} key={t.id}>
     <button type="button" className="tw-task-select" onClick={() => actions.select(t.id)} aria-current={selectedId === t.id ? 'page' : undefined} title={t.title}>
-      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<TaskTitle title={t.title}/>{t.pending ? <span className="tw-run-tag">待核对</span> : t.running ? <LoaderCircle size={14} className="tw-spin" aria-label="执行中" /> : t.failed ? <span className="tw-run-tag failed" aria-label="执行失败">失败</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label="已搞定"><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
+      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<TaskTitle title={t.title}/>{t.pending ? <span className="tw-run-tag">{ui('待核对')}</span> : t.running ? <LoaderCircle size={14} className="tw-spin" aria-label={ui("执行中")} /> : t.failed ? <span className="tw-run-tag failed" aria-label={ui("执行失败")}>{ui('失败')}</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label={ui("已搞定")}><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
     </button>
     <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} projects={actions.projects} onNewProject={actions.newProject} />
   </div>);
@@ -73,37 +75,37 @@ export default function TaskSidebar({ onGallery, onComposePanels, state, dispatc
   }), [canDelete]);
   const selectedId = page === 'workspace' ? state.selectedTaskId : null;
   const rows = list => <TaskRows rows={list} selectedId={selectedId} actions={actions} />;
-  return <aside className="tw-sidebar" aria-label="任务侧边栏">
+  return <aside className="tw-sidebar" aria-label={ui("任务侧边栏")}>
     <div className="tw-brand">
-      <img src={logoUrl} alt="图研" /><span>图研 <small>Tuyan</small></span>
-      <SidebarTooltip label="搜索" shortcut={searchShortcut()} side="bottom"><button type="button" className="tw-icon" onClick={onSearch} aria-label="搜索" data-workspace-search><Search size={20} aria-hidden="true" /></button></SidebarTooltip>
-      {!mobile && <SidebarTooltip label="收起侧边栏" side="bottom"><button type="button" className="tw-icon" onClick={onClose} aria-label="收起侧边栏" data-sidebar-toggle="collapse"><PanelLeftClose size={20} aria-hidden="true" /></button></SidebarTooltip>}
+      {globalSite ? <><img src={logoUrl} alt="" /><span>Tuyan</span></> : <><img src={logoUrl} alt="图研" /><span>图研 <small>Tuyan</small></span></>}
+      <SidebarTooltip label={ui("搜索")} shortcut={searchShortcut()} side="bottom"><button type="button" className="tw-icon" onClick={onSearch} aria-label={ui("搜索")} data-workspace-search><Search size={20} aria-hidden="true" /></button></SidebarTooltip>
+      {!mobile && <SidebarTooltip label={ui("收起侧边栏")} side="bottom"><button type="button" className="tw-icon" onClick={onClose} aria-label={ui("收起侧边栏")} data-sidebar-toggle="collapse"><PanelLeftClose size={20} aria-hidden="true" /></button></SidebarTooltip>}
     </div>
     <div className="tw-sidebar-content">
-      <nav className="tw-navigation" aria-label="常用功能">
-        {!mobile && <button type="button" onClick={create}><Plus size={20} />新建任务</button>}
-        <button type="button" aria-haspopup="dialog" onClick={onGallery}><Images size={19} aria-hidden="true"/>参考图库</button>
-        <button type="button" aria-current={page === 'models' ? 'page' : undefined} onClick={() => { onNavigate('models'); if (mobile) onClose(); }}><Boxes size={19} />模型管理</button>
-        <button type="button" aria-current={page === 'leaderboard' ? 'page' : undefined} onClick={() => onNavigate('leaderboard')}><ChartNoAxesColumn size={19} />排行榜</button>
-        <button type="button" aria-current={page === 'ecosystem' ? 'page' : undefined} onClick={() => { onNavigate('ecosystem'); if (mobile) onClose(); }}><TashanLogo size={19} />他山科研生态</button>
+      <nav className="tw-navigation" aria-label={ui("常用功能")}>
+        {!mobile && <button type="button" onClick={create}><Plus size={20} />{ui('新建任务')}</button>}
+        <button type="button" aria-haspopup="dialog" onClick={onGallery}><Images size={19} aria-hidden="true"/>{ui('参考图库')}</button>
+        <button type="button" aria-current={page === 'models' ? 'page' : undefined} onClick={() => { onNavigate('models'); if (mobile) onClose(); }}><Boxes size={19} />{ui('模型管理')}</button>
+        <button type="button" aria-current={page === 'leaderboard' ? 'page' : undefined} onClick={() => onNavigate('leaderboard')}><ChartNoAxesColumn size={19} />{ui('排行榜')}</button>
+        <button type="button" aria-current={page === 'ecosystem' ? 'page' : undefined} onClick={() => { onNavigate('ecosystem'); if (mobile) onClose(); }}><TashanLogo size={19} />{ui('他山科研生态')}</button>
       </nav>
-      <div className="tw-resources"><button type="button" onClick={() => setResources(!resources)} aria-expanded={resources}><BookOpen size={19} aria-hidden="true" /><span>资源与帮助</span><ChevronDown size={15} className="tw-resources-chevron" aria-hidden="true" /></button>
+      <div className="tw-resources"><button type="button" onClick={() => setResources(!resources)} aria-expanded={resources}><BookOpen size={19} aria-hidden="true" /><span>{ui('资源与帮助')}</span><ChevronDown size={15} className="tw-resources-chevron" aria-hidden="true" /></button>
         {resources && <ResourceLinks onNavigate={onNavigate} page={page} />}
       </div>
-      <nav className="tw-tasks" aria-label="创作任务">
-        <section className="tw-projects"><div className="tw-section-head"><h2>论文项目</h2><button type="button" className="tw-icon" aria-label="新建论文项目" onClick={() => setProjectEditor({})}><Plus size={15} aria-hidden="true" /></button></div>
+      <nav className="tw-tasks" aria-label={ui("创作任务")}>
+        <section className="tw-projects"><div className="tw-section-head"><h2>{ui('论文项目')}</h2><button type="button" className="tw-icon" aria-label={ui("新建论文项目")} onClick={() => setProjectEditor({})}><Plus size={15} aria-hidden="true" /></button></div>
           {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders onCompose={onComposePanels && (id=>{onNavigate('workspace');onComposePanels(id);})} projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
         </section>
-        {pinned.length > 0 && <section><h2>置顶</h2>{rows(pinned)}</section>}
-        <section><h2>最近任务</h2>{rows(recent)}{!pinned.length && !recent.length && !done.length && !state.projects?.length && <p className="tw-tasks-empty">还没有任务</p>}</section>
-        {done.length > 0 && <section className="tw-done-section"><h2><button type="button" className="tw-done-toggle" aria-label={`已搞定，${done.length} 个任务`} aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}><span>已搞定</span><small>{done.length}</small><ChevronDown size={14} aria-hidden="true" /></button></h2>{doneOpen && rows(done)}</section>}
+        {pinned.length > 0 && <section><h2>{ui('置顶')}</h2>{rows(pinned)}</section>}
+        <section><h2>{ui('最近任务')}</h2>{rows(recent)}{!pinned.length && !recent.length && !done.length && !state.projects?.length && <p className="tw-tasks-empty">{ui('还没有任务')}</p>}</section>
+        {done.length > 0 && <section className="tw-done-section"><h2><button type="button" className="tw-done-toggle" aria-label={`${ui('已搞定，')}${done.length} ${ui('个任务')}`} aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}><span>{ui('已搞定')}</span><small>{done.length}</small><ChevronDown size={14} aria-hidden="true" /></button></h2>{doneOpen && rows(done)}</section>}
       </nav>
-      {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label="草稿">
-        <section><h2>草稿</h2>{rows(drafts)}</section>
+      {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label={ui("草稿")}>
+        <section><h2>{ui('草稿')}</h2>{rows(drafts)}</section>
       </nav>}
     </div>
     <div className={mobile ? "tw-mobile-nav-footer" : "tw-sidebar-account-slot"}>
-      {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />新建任务</button>}
+      {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />{ui('新建任务')}</button>}
       <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />
     </div>
     {projectEditor && createPortal(<Suspense fallback={null}><PaperProjectDialog project={projectEditor.project} assignTaskId={projectEditor.assignTaskId} tasks={state.tasks} dispatch={dispatch} onClose={() => setProjectEditor(null)} /></Suspense>, document.body)}

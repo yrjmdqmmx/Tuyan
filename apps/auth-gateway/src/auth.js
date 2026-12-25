@@ -1,3 +1,4 @@
+import { CN_ORIGIN } from '../../../packages/api/src/site.mjs';
 import { createGoogleOAuth, isGoogleEmail } from './google-oauth.js';
 import { createGithubOAuth, isGithubEmail } from './github-oauth.js';
 import { createWechatOAuth, isWechatEmail } from './wechat-oauth.js';
@@ -82,10 +83,11 @@ export async function createAuthRuntime(
   }
 
   const emailConfig = {
+    siteEdition: config.siteEdition,
     deliveryEnabled: false,
     requireVerification: false,
-    verificationCallbackUrl: 'https://tuyansci.cn/account/email-verified.html',
-    resetPasswordUrl: 'https://tuyansci.cn/account/reset-password.html',
+    verificationCallbackUrl: (config.publicSiteOrigin || CN_ORIGIN) + '/account/email-verified.html',
+    resetPasswordUrl: (config.publicSiteOrigin || CN_ORIGIN) + '/account/reset-password.html',
     windowSeconds: 900,
     windowMax: 3,
     dailyMax: 10,

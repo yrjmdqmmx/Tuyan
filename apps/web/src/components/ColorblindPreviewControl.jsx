@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { useEffect, useId } from 'react';
 import { Eye, X } from 'lucide-react';
 import MenuSelect from './MenuSelect.jsx';
@@ -5,11 +6,11 @@ import { COLORBLIND_MODES, COLORBLIND_MATRICES } from '@paperbanana/api/colorbli
 import './colorblindPreview.css';
 
 export const COLORBLIND_LABELS = Object.freeze({
-  normal: '正常色觉',
-  protanopia: '红色盲',
-  deuteranopia: '绿色盲',
-  tritanopia: '蓝黄色盲',
-  achromatopsia: '全色盲',
+  normal: ui('正常色觉'),
+  protanopia: ui('红色盲'),
+  deuteranopia: ui('绿色盲'),
+  tritanopia: ui('蓝黄色盲'),
+  achromatopsia: ui('全色盲'),
 });
 
 /**
@@ -33,7 +34,7 @@ export default function ColorblindPreviewControl({ vision, onChange, disabled = 
       <defs><filter id={filterId} colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={COLORBLIND_MATRICES[mode].join(' ')} /></filter></defs>
     </svg>
     <Eye size={15} aria-hidden="true" />
-    <MenuSelect aria-label="色觉模拟" className="tw-cvd-select" value={mode} disabled={disabled}
+    <MenuSelect aria-label={ui("色觉模拟")} className="tw-cvd-select" value={mode} disabled={disabled}
       onChange={e => onChange(e.target.value === 'normal' ? null : { mode: e.target.value, label: COLORBLIND_LABELS[e.target.value], filter: `url(#${filterId})` })}>
       {COLORBLIND_MODES.map(id => <option key={id} value={id}>{COLORBLIND_LABELS[id]}</option>)}
     </MenuSelect>
@@ -43,6 +44,6 @@ export default function ColorblindPreviewControl({ vision, onChange, disabled = 
 /** Shown over a simulated preview; a click returns to normal vision. */
 export function ColorblindPill({ vision, onReset }) {
   if (!vision) return null;
-  return <button type="button" className="tw-cvd-pill" aria-label={`退出${vision.label}模拟`} title="退出色觉模拟"
-    onPointerDown={e => e.stopPropagation()} onClick={onReset}>{vision.label}模拟<X size={12} aria-hidden="true" /></button>;
+  return <button type="button" className="tw-cvd-pill" aria-label={`${ui('退出')}${vision.label}${ui('模拟')}`} title={ui("退出色觉模拟")}
+    onPointerDown={e => e.stopPropagation()} onClick={onReset}>{vision.label}{ui('模拟')}<X size={12} aria-hidden="true" /></button>;
 }

@@ -1,3 +1,5 @@
+import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {usePlusManaged} from '../plus/usePlusAvailability.js';
 import {prepareWorkspaceInput} from './workspaceSubmission.js';
@@ -77,7 +79,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const plusSummary=useMemo(()=>plusAccess?plusSummaryOf(plus.catalog,plus.membership):null,[plusAccess,plus.catalog,plus.membership]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; for (const timer of timers.current) clearTimeout(timer); }; }, []);
   useEffect(() => preloadWorkspaceExecutionWhenIdle(), []);
-  useEffect(() => { beforeExit.current = async () => { if(lock.current || execution.busy)throw Error('正在保存原件，请稍后退出。');await svgFlush.current?.();await sync.flush(); }; return () => { beforeExit.current = null; }; }, [beforeExit, sync.flush, execution.busy]);
+  useEffect(() => { beforeExit.current = async () => { if(lock.current || execution.busy)throw Error(ui('正在保存原件，请稍后退出。'));await svgFlush.current?.();await sync.flush(); }; return () => { beforeExit.current = null; }; }, [beforeExit, sync.flush, execution.busy]);
   useEffect(()=>{setMissingOriginal(null);setUploadError('');},[state?.selectedTaskId,state && currentTask(state)?.path,state && currentBranch(state)?.versionId]);
   async function submit() {
     if (submitIssue(stateRef.current) || lock.current) return;
@@ -100,7 +102,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     lock.current = true; setBusy(true); setUploadError('');
     try {
       selected.forEach(checkOriginalMaterial);
-      if (d.attachments.length + selected.length > 10 || [...d.attachments, ...selected].reduce((n, f) => n + f.size, 0) > 100_000_000) throw Error('每次最多 10 份文件，合计不超过 100 MB。');
+      if (d.attachments.length + selected.length > 10 || [...d.attachments, ...selected].reduce((n, f) => n + f.size, 0) > 100_000_000) throw Error(ui('每次最多 10 份文件，合计不超过 100 MB。'));
       // Save and attach individually; a later failure does not orphan earlier successes.
       for (const file of selected) {
         const descriptor = await saveBrowserMaterial(ORIGINAL_SCOPE, file);
@@ -112,7 +114,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   async function restoreOriginal(file) {
     if(!file||!missingOriginal||lock.current)return;
     lock.current=true;setBusy(true);
-    try {await restoreWorkspaceOriginal(missingOriginal,file);if(alive.current){setMissingOriginal(null);setUploadError('原件已补传到当前浏览器，可再次提交。');}}
+    try {await restoreWorkspaceOriginal(missingOriginal,file);if(alive.current){setMissingOriginal(null);setUploadError(ui('原件已补传到当前浏览器，可再次提交。'));}}
     catch(error){if(alive.current)setUploadError(error.message);}
     finally{lock.current=false;if(alive.current)setBusy(false);}
   }
@@ -137,7 +139,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'tuyan-workspace-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  if (!state) return <RouteLoading variant="workspace" label={sync.error || '正在恢复本机草稿…'} />;
+  if (!state) return <RouteLoading variant="workspace" label={sync.error || ui('正在恢复本机草稿…')} />;
   const saveSvg=async(svg,identity)=>{
     const {saveWorkspaceSvg}=await importWithRetry(()=>import('./saveWorkspaceSvg.js'));
     await saveWorkspaceSvg({alive,stateRef,dispatch,sync},svg,identity);
@@ -164,7 +166,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     <TaskWorkspace onSaveSvg={async (svg,identity)=>{
       await svgFlush.current?.();
       await saveSvg(svg,identity);
-    }} onComposePanels={openPanels} onMapTable={openTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusSummary} plusAccess={plusAccess} navigation={navigation} onDeleteTask={async taskId=>{if(lock.current)throw Error('正在保存，请稍后删除。');lock.current=true;setBusy(true);try{await sync.deleteTask(taskId);}finally{lock.current=false;if(alive.current)setBusy(false);}}} executionProgress={execution.progressByRunId[currentTask(state).activeRunId]} renderRecovery={(job,run,taskId)=>slot(<TokenDanceRecovery job={job} controller={{...models.tokenDance,request:async()=>{if(lock.current)throw Error('正在保存材料，请稍后继续。');lock.current=true;setBusy(true);try{const task=stateRef.current.tasks.find(t=>t.id===taskId);const {resumeWorkspaceRun}=await loadWorkspaceExecution();return await resumeWorkspaceRun({base:API_BASE_DEFAULT,userId:account.user.id,task,run,models,simulation:execution.health?.simulation===true,onAdopted:execution=>dispatch({type:'EXECUTION',taskId,runId:run.id,execution}),isCurrent:()=>alive.current,onMissingOriginal:ref=>{if(alive.current&&currentTask(stateRef.current).id===taskId)setMissingOriginal(ref);}});}finally{lock.current=false;if(alive.current)setBusy(false);}}}} onOpenAccount={account.onAccountSettings} onResumed={execution.refresh}/>)} isAdmin={isAdmin} onDownload={downloadVersion} onCloseUnaccepted={execution.closeUnaccepted} {...account} state={displayState} dispatch={dispatch} onSubmit={submit} onFiles={files} busy={busy || execution.busy} uploadError={uploadError || (statusIssues.includes(execution.error) ? '' : execution.error)} missingOriginal={missingOriginal} onRestoreOriginal={restoreOriginal}
+    }} onComposePanels={openPanels} onMapTable={openTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusSummary} plusAccess={plusAccess} navigation={navigation} onDeleteTask={async taskId=>{if(lock.current)throw Error(ui('正在保存，请稍后删除。'));lock.current=true;setBusy(true);try{await sync.deleteTask(taskId);}finally{lock.current=false;if(alive.current)setBusy(false);}}} executionProgress={execution.progressByRunId[currentTask(state).activeRunId]} renderRecovery={(job,run,taskId)=>globalSite ? null : slot(<TokenDanceRecovery job={job} controller={{...models.tokenDance,request:async()=>{if(lock.current)throw Error(ui('正在保存材料，请稍后继续。'));lock.current=true;setBusy(true);try{const task=stateRef.current.tasks.find(t=>t.id===taskId);const {resumeWorkspaceRun}=await loadWorkspaceExecution();return await resumeWorkspaceRun({base:API_BASE_DEFAULT,userId:account.user.id,task,run,models,simulation:execution.health?.simulation===true,onAdopted:execution=>dispatch({type:'EXECUTION',taskId,runId:run.id,execution}),isCurrent:()=>alive.current,onMissingOriginal:ref=>{if(alive.current&&currentTask(stateRef.current).id===taskId)setMissingOriginal(ref);}});}finally{lock.current=false;if(alive.current)setBusy(false);}}}} onOpenAccount={account.onAccountSettings} onResumed={execution.refresh}/>)} isAdmin={isAdmin} onDownload={downloadVersion} onCloseUnaccepted={execution.closeUnaccepted} {...account} state={displayState} dispatch={dispatch} onSubmit={submit} onFiles={files} busy={busy || execution.busy} uploadError={uploadError || (statusIssues.includes(execution.error) ? '' : execution.error)} missingOriginal={missingOriginal} onRestoreOriginal={restoreOriginal}
       headerTools={<WorkspaceStatus preview={preview} sync={sync} execution={execution} signedIn={!!account.user} run={run} stepping={stepping} onExamples={examples} onExport={exportDraft} issues={statusIssues} open={statusOpen} onOpen={() => setStatusOpen(true)} onClose={() => setStatusOpen(false)} />}
       renderSvgEditor={(version,{onOpenModels}={})=>{const task=currentTask(state),input=task.runs.find(r=>r.id===version?.runId)?.input;return slot(<WorkspaceSvgEditor key={`${account.user?.id}:${task.id}`} onComposePanels={()=>openPanels(task.projectId)} figureTools={{models,settings:d.settings[d.mode],sourceSettings:input?.settings[input.mode],plusEnabled,plusSimulation:plus.catalog?.executionMode==='simulation',plusSummary,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership,base:API_BASE_DEFAULT,userId:account.user?.id,onOpenModels,defaults:figureDefaults(state,task,input?.settings[input.mode]||{figureStyle:d.settings[d.mode].figureStyle})}} version={version} versionIds={task.branches.svg.groups.flatMap(g=>g.candidates.filter(c=>!version||c.id===version.candidateId).flatMap(c=>c.versions.map(v=>v.id)))} registerFlush={registerSvgFlush} syncStatus={sync.status} syncError={sync.error} onRetrySync={sync.retry} taskId={task.id} userId={account.user?.id} base={API_BASE_DEFAULT} ratio={d.settings[d.mode].ratio} readOnly={!!task.activeRunId} dataProtected={!!version&&(version.vectorEngineUsed==='plot'||protectsData(input))} onInteract={()=>dispatch({type:'INTERACT',taskId:task.id,path:'svg'})} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:task.id})}/>);}}
       renderFigureTool={(kind,version,run,onClose,{onOpenModels,...options}={})=><Suspense fallback={null}><WorkspaceFigureTool {...options} key={version.id} taskId={currentTask(state).id} dataProtected={protectsData(run?.input)} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:currentTask(state).id,derivedFromVersionId:version.id})} kind={kind} version={version} run={run} models={models} settings={d.settings[d.mode]} defaults={figureDefaults(state,currentTask(state),run?.input.settings[run.input.mode]||d.settings[d.mode])} base={API_BASE_DEFAULT} userId={account.user?.id} onOpenModels={onOpenModels} onClose={onClose}/></Suspense>}

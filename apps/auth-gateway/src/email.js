@@ -11,7 +11,7 @@ export function emailFingerprint(value, secret) {
     .digest('hex');
 }
 
-export function renderAccountEmail(type, actionUrl) {
+export function renderAccountEmail(type, actionUrl, siteEdition = 'cn') {
   const verification = type === 'verification';
   const title = verification ? '验证图研邮箱 / Verify your Tuyan email' : '重置图研密码 / Reset your Tuyan password';
   const action = verification ? '验证邮箱' : '重置密码';
@@ -19,6 +19,12 @@ export function renderAccountEmail(type, actionUrl) {
   const escapedUrl = escapeHtml(actionUrl);
   const confirmationZh = verification ? '打开链接后，请在页面点击“确认验证邮箱”。' : '';
   const confirmationEn = verification ? 'After opening the link, click the confirmation button on the page. ' : '';
+  if (siteEdition === 'global') {
+    const subject = verification ? 'Verify your Tuyan email' : 'Reset your Tuyan password';
+    const message = `Use this link within one hour. ${confirmationEn}If you did not request this, ignore this email.`;
+    return { subject, textBody: `${subject}\n\n${message}\n${actionUrl}`,
+      htmlBody: `<!doctype html><html lang="en"><body><h1>${subject}</h1><p>${message}</p><a href="${escapedUrl}">${englishAction}</a></body></html>` };
+  }
   return {
     subject: `图研 Tuyan｜${title}`,
     htmlBody: `<!doctype html><html lang="zh-CN"><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#172033;line-height:1.6"><main style="max-width:560px;margin:32px auto;padding:28px;border:1px solid #e6e9ef;border-radius:18px"><h1 style="font-size:22px">${title}</h1><h2 style="font-size:16px">简体中文</h2><p>请在 1 小时内完成${action}。${confirmationZh}如果不是你发起的操作，请忽略本邮件。</p><p><a href="${escapedUrl}" style="display:inline-block;padding:12px 18px;background:#5b5bd6;color:white;text-decoration:none;border-radius:10px">${action}</a></p><h2 style="font-size:16px">English</h2><p>Please ${englishAction.toLowerCase()} within one hour. ${confirmationEn}If you did not request this, ignore this email.</p><p><a href="${escapedUrl}">${englishAction}</a></p><p style="color:#6b7280;font-size:13px">This is an account-security message from Tuyan. No marketing or tracking is used.</p></main></body></html>`,
@@ -81,7 +87,7 @@ export function createAccountEmailService({ config, fingerprintSecret, limiter, 
     await limiter.consume({ kind: 'email', value: normalizedEmail, template });
     if (ip) await limiter.consume({ kind: 'ip', value: ip, template });
     const actionUrl = fixedActionUrl(config, template, { url, token });
-    const message = renderAccountEmail(template, actionUrl);
+    const message = renderAccountEmail(template, actionUrl, config.siteEdition);
     try {
       const result = await transport.send({ toAddress: normalizedEmail, ...message });
       logger.info?.('account email sent', { template, fingerprint, requestId: result.requestId, result: 'sent' });

@@ -100,7 +100,7 @@ export function createApp({
   app.use('/api/agent-ops', createOpsRouter({ config: config.opsAgent, accounts: auth.adminAccounts,
     coreUrl: config.backend?.url, logger, nowMs: () => nowSeconds() * 1000 }));
   app.use('/mcp/tools',createTuyanMcpToolsRouter({backend,verifyMcpCredential,logger,nowMs:()=>nowSeconds()*1000}));
-  app.use('/mcp', createTuyanMcpRouter({ logger, nowMs: () => nowSeconds() * 1000 }));
+  app.use('/mcp', createTuyanMcpRouter({ host: config.publicSiteOrigin ? new URL(config.publicSiteOrigin).host : undefined, logger, nowMs: () => nowSeconds() * 1000 }));
 
   const origins = new Set(config.frontendOrigins);
   app.use(
@@ -118,6 +118,14 @@ export function createApp({
       exposedHeaders: ['ETag'],
     }),
   );
+
+  app.get('/api/site', (_request, response) => {
+    const { siteEdition, publicSiteOrigin, google, github, sms, wechat, watcha } = config;
+    response.json({ siteEdition, publicSiteOrigin, authMethods: {
+      email: true, google: !!google?.enabled, github: !!github?.enabled,
+      sms: !!sms?.enabled, wechat: !!wechat?.enabled, watcha: !!watcha?.enabled,
+    } });
+  });
 
   app.all('/api/auth/*', (request, response, next) => {
     const path = request.path.replace(/\/+$/, '');

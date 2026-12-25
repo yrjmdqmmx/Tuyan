@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { isApiSource } from '../../../../packages/api/src/model-card-sources.mjs'
 import { auditedModelSpecs } from '../lib/modelAudit.js'
 import { cardLifecycle, visibleSourceTitle, evidenceStatusLines, readableEventDates } from '../../../../packages/api/src/card-presentation.mjs'
@@ -45,8 +46,8 @@ export function ModelSpecifications({ provider, model, compactSources = false, f
   </div>
   return <div className="model-card-specifications">
     <dl className="model-specs" aria-label={t('模型规格')}>
-      <div><dt><ArrowDownToLine size={14} aria-hidden="true" />{t('输入')}</dt><dd>{modalityButton(inputs, '输入模态')}{vendorOrigin(data.inputScope)}</dd></div>
-      <div><dt><ArrowUpFromLine size={14} aria-hidden="true" />{t('输出')}</dt><dd>{modalityButton(outputs, '输出模态')}{vendorOrigin(data.outputScope)}</dd></div>
+      <div><dt><ArrowDownToLine size={14} aria-hidden="true" />{t('输入')}</dt><dd>{modalityButton(inputs, ui('输入模态'))}{vendorOrigin(data.inputScope)}</dd></div>
+      <div><dt><ArrowUpFromLine size={14} aria-hidden="true" />{t('输出')}</dt><dd>{modalityButton(outputs, ui('输出模态'))}{vendorOrigin(data.outputScope)}</dd></div>
       <div><dt><ScanText size={14} aria-hidden="true" />{t('上下文窗口')}</dt><dd title={data.contextExact || undefined} className={data.context === '未公布' ? 'model-spec-unknown' : undefined}>{t(data.context)}{vendorOrigin(data.contextScope)}</dd></div>
       <div><dt><TextCursorInput size={14} aria-hidden="true" />{t('最大输出')}</dt><dd title={data.maxOutputExact || undefined} className={data.maxOutput === '未公布' ? 'model-spec-unknown' : undefined}>{t(data.maxOutput)}{vendorOrigin(data.maxOutputScope)}</dd></div>
     </dl>
@@ -57,7 +58,7 @@ export function ModelSpecifications({ provider, model, compactSources = false, f
       <p>{t('资料来源')}</p>
       {!sourceRows.length && !Object.values(data.fields).some(f => f.sourceUrl) && <p>{t('暂无官方资料')}</p>}
       {[...new Set(Object.values(data.fields).filter(f => f.sourceUrl && isApiSource(f.sourceUrl)).map(f => visibleSourceTitle(f.sourceUrl)))].map(title => <p key={title}>{title}</p>)}
-      {sourceRows.map(source => <p key={source.url}><a className="model-evidence-source" title={`${source.label}${data.checkedAt ? `（核实日期：${data.checkedAt}）` : ''}`} href={source.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden="true" /><span>{source.label}</span></a></p>)}
+      {sourceRows.map(source => <p key={source.url}><a className="model-evidence-source" title={`${source.label}${data.checkedAt ? `${ui('（核实日期：')}${data.checkedAt}）` : ''}`} href={source.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden="true" /><span>{source.label}</span></a></p>)}
     </WorkspaceDialog>}
   </div>
 }
@@ -69,9 +70,9 @@ export function ModelLifecycleBadge({ lifecycle, provider, modelId }) {
   const message = readableEventDates(modelLifecycleMessage(provider, lifecycle))
   const sourceUrl = lifecycle.sourceUrl
   return <>
-    <span className="tw-catalog-tags"><span className="is-unavailable" role="button" tabIndex={0} title={message} aria-label={`将下线：${message}`} onClick={() => setOpen(true)} onKeyDown={event => {
+    <span className="tw-catalog-tags"><span className="is-unavailable" role="button" tabIndex={0} title={message} aria-label={`${ui('将下线：')}${message}`} onClick={() => setOpen(true)} onKeyDown={event => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpen(true) }
-    }}>将下线 {lifecycle.stopDate.slice(0, 10)}</span></span>
-    {open && <div onClick={event => event.stopPropagation()}><WorkspaceDialog className="model-evidence-dialog" title="下线公告" onClose={() => setOpen(false)}><p>{message}</p>{sourceUrl && <a className="model-evidence-source" href={sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden="true" /><span>{visibleSourceTitle(sourceUrl)}</span></a>}</WorkspaceDialog></div>}
+    }}>{ui('将下线')} {lifecycle.stopDate.slice(0, 10)}</span></span>
+    {open && <div onClick={event => event.stopPropagation()}><WorkspaceDialog className="model-evidence-dialog" title={ui("下线公告")} onClose={() => setOpen(false)}><p>{message}</p>{sourceUrl && <a className="model-evidence-source" href={sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden="true" /><span>{visibleSourceTitle(sourceUrl)}</span></a>}</WorkspaceDialog></div>}
   </>
 }
