@@ -1,5 +1,6 @@
 // Design recommendations, separate from the versioned journal admission rules.
-// Sample provenance, transformations and notices are in THIRD_PARTY_LICENSES.md.
+import { semanticPalette } from '../../api/src/semantic-palettes.mjs'
+
 function freeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.values(value).forEach(freeze)
@@ -17,56 +18,24 @@ export const JOURNAL_STYLE_DISCIPLINES = freeze([
   { id: 'engineering-ai', label: '工程与 AI' },
 ])
 
-const license = (family, licenseId, sourceUrl, citation) => ({ family, licenseId, sourceUrl, citation })
-const okabe = license('Okabe–Ito', 'CC0-1.0', 'https://github.com/ntwoods1/Natarajan_HBC8/blob/dd4cd5a9bcff1d09b62872864229a95cc01d0f7d/utils/color_palettes.py', 'M. Okabe & K. Ito · Color Universal Design')
-const tol = license('Paul Tol', 'BSD-3-Clause', 'https://pypi.org/project/tol-colors/1.2.1/', 'P. Tol · Colour schemes, SRON/EPS/TN/09-002')
-const crameri = license('Crameri', 'MIT', 'https://doi.org/10.5281/zenodo.1243862', 'F. Crameri · Scientific colour maps')
-const brewer = license('ColorBrewer', 'Apache-2.0', 'https://github.com/axismaps/colorbrewer', 'C. A. Brewer, M. Harrower & Penn State · ColorBrewer 2.0')
-const viridis = license('Viridis', 'CC0-1.0', 'https://github.com/BIDS/colormap/blob/master/colormaps.py', 'N. J. Smith, S. van der Walt & E. Firing · Viridis')
-const cividis = license('Cividis', 'CC0-1.0', 'https://github.com/yuki-koyama/tinycolormap#matplotlib', 'J. R. Nuñez, C. R. Anderton & R. S. Renslow · Cividis')
-const twilight = license('Twilight', 'BSD-3-Clause', 'https://github.com/bastibe/twilight/blob/master/twilight.m', 'B. Bechtold · Twilight, shifted')
-const tuyan = license('Tuyan', 'Apache-2.0', 'https://github.com/yrjmdqmmx/Tuyan/blob/main/LICENSE', 'Tuyan · Academic')
-
-const scheme = (source, hex) => ({ source, colors: hex.split(' ').map(code => '#' + code) })
-const schemes = {
-  okabe_ito: scheme(okabe, '0072B2 D55E00 009E73 CC79A7 56B4E9 E69F00 F0E442 000000'),
-  tol_bright: scheme(tol, '4477AA EE6677 228833 CCBB44 66CCEE AA3377 BBBBBB'),
-  tol_muted: scheme(tol, '332288 CC6677 117733 DDCC77 88CCEE 882255 44AA99 999933 AA4499 DDDDDD'),
-  tol_high_contrast: scheme(tol, '004488 DDAA33 BB5566'),
-  colorbrewer_set2: scheme(brewer, '66C2A5 FC8D62 8DA0CB E78AC3 A6D854 FFD92F E5C494 B3B3B3'),
-  colorbrewer_dark2: scheme(brewer, '1B9E77 D95F02 7570B3 E7298A 66A61E E6AB02 A6761D 666666'),
-  tuyan_academic: scheme(tuyan, '226A82 B64D36 548351 73529D C3872B 397B77'),
-  crameri_batlow: scheme(crameri, '011959 114360 226061 4D734D 828231 C09036 F29D6D FDB4B6 FACCFA'),
-  crameri_lipari: scheme(crameri, '031326 183E61 525B7A 785F72 A56267 DA6F5E E99B74 E7C49A FDF5DA'),
-  crameri_oslo: scheme(crameri, '010101 0E1E2E 15395B 26578C 507BBC 7D99CA A3B1CA CFD2D8 FFFFFF'),
-  matplotlib_viridis: scheme(viridis, '440154 472D7B 3B528B 2C728E 21918C 28AE80 5EC962 ADDC30 FDE725'),
-  matplotlib_cividis: scheme(cividis, '00224E 1A386F 434E6C 61656F 7D7C78 9B9476 BCAE6C DEC958 FEE838'),
-  colorbrewer_blues: scheme(brewer, 'F7FBFF DEEBF7 C6DBEF 9ECAE1 6BAED6 4292C6 2171B5 08519C 08306B'),
-  colorbrewer_ylgnbu: scheme(brewer, 'FFFFD9 EDF8B1 C7E9B4 7FCDBB 41B6C4 1D91C0 225EA8 253494 081D58'),
-  crameri_vik: scheme(crameri, '001261 034481 307DA6 94BED2 ECE5E0 DBAA8D C27041 912D06 590008'),
-  crameri_roma: scheme(crameri, '7E1700 9D5818 B68C32 D0CA72 C0EAC3 76D1D7 389CC6 2269B0 033198'),
-  tol_sunset: scheme(tol, '364B9A 4A7BB7 6EA6CD 98CAE1 C2E4EF EAECCC FEDA8B FDB366 F67E4B DD3D2D A50026'),
-  tol_burd: scheme(tol, '2166AC 4393C3 92C5DE D1E5F0 F7F7F7 FDDBC7 F4A582 D6604D B2182B'),
-  colorbrewer_rdbu: scheme(brewer, 'B2182B D6604D F4A582 FDDBC7 F7F7F7 D1E5F0 92C5DE 4393C3 2166AC'),
-  crameri_romaO: scheme(crameri, '733957 8B4433 AA752F CFBC66 CBE1B3 8BCBCF 5393BF 595891 733957'),
-  crameri_bamO: scheme(crameri, '4F3043 8F4F80 C285B2 DAC0CC CECDBB 94A376 676E4D 4D453C 4F3043'),
-  matplotlib_twilight_shifted: scheme(twilight, '220629 5A2A8F 6276BB 95B5C7 F4EBF4 CCA68C B35852 761F4F 220629'),
-}
-
-function palette(categoricalId, sequentialId, divergingId, periodicId) {
-  const categoricalColors = schemes[categoricalId].colors
-  const divergingColors = schemes[divergingId].colors
-  const softFillColors = categoricalColors.map(hex => hex.replace(/\w\w/g,
-    component => Math.round(204 + parseInt(component, 16) / 5).toString(16).toUpperCase()))
-  const sources = [categoricalId, sequentialId, divergingId, periodicId].map(id => schemes[id].source)
-  return {
-    categoricalId, categoricalColors, softFillColors,
-    sequentialId, sequentialColors: schemes[sequentialId].colors,
-    divergingId, divergingColors, divergingMidpointHex: divergingColors[(divergingColors.length - 1) / 2],
-    periodicId, periodicColors: schemes[periodicId].colors,
-    licenses: [...new Set(sources)],
-    roleSources: { categorical: sources[0], softFill: sources[0], sequential: sources[1], diverging: sources[2], periodic: sources[3] },
+function palette(categorical, sequential, diverging, periodic) {
+  const ids = { categorical, softFill: categorical + '_soft', sequential, diverging, periodic }
+  const result = { roleSources: {}, licenses: [] }
+  for (const [role, id] of Object.entries(ids)) {
+    const entry = semanticPalette(id)
+    if (entry?.role !== role) throw new Error('Invalid journal palette: ' + id)
+    result[role + 'Id'] = id
+    result[role + 'Colors'] = entry.colors
+    if (entry.zeroAnchor) result.divergingMidpointHex = entry.midpointHex
+    if (role === 'softFill') {
+      result.roleSources[role] = result.roleSources.categorical
+      continue
+    }
+    const source = { family: entry.label, licenseId: entry.licenseId, sourceUrl: entry.sourceUrl, citation: entry.attribution }
+    result.roleSources[role] = source
+    result.licenses.push(source)
   }
+  return result
 }
 
 const paper = (doi, citation, designTakeawayZh) => ({ doi, url: 'https://doi.org/' + doi, citation, designTakeawayZh })
@@ -132,7 +101,7 @@ export const JOURNAL_STYLE_CARDS = freeze([
     summaryZh: '衰减振荡主图与相空间内嵌图。', summaryEn: 'Damped oscillation with an inset phase portrait.',
     sources: ['prl', 'apsStyle'], widths: [86, 178], fonts: ['Times New Roman', 'Helvetica'], size: [8, 10],
     labels: 'lower-paren', axes: 'closed-inward-ticks', axesNoteZh: '四边封闭，主次刻度朝内', colorNoteZh: '实线标识振荡，虚线给出包络。',
-    palette: palette('tol_high_contrast', 'crameri_lipari', 'crameri_vik', 'matplotlib_twilight_shifted'),
+    palette: palette('tol_bright', 'crameri_lipari', 'crameri_vik', 'matplotlib_twilight_shifted'),
     specimen: sample('physics-inset', '阻尼振荡与相轨迹', 'Damped oscillation and phase portrait'),
     referenceDois: [paper('10.1103/PhysRevLett.116.061102', 'LIGO & Virgo Collaborations (2016) · PRL', '多台探测器波形对齐时间轴，残差另列，便于比较信号与拟合。')],
   }),
@@ -153,7 +122,7 @@ export const JOURNAL_STYLE_CARDS = freeze([
     summaryZh: '用峰位与能垒描述两个不同量纲。', summaryEn: 'Spectral peaks and reaction energy barriers.',
     sources: ['jacsArt'], widths: [82.5, 178], labels: 'upper',
     axesNoteZh: '光谱保留基线，能量图标注稳态平台', colorNoteZh: '光谱与能量曲线分别着色。',
-    palette: palette('colorbrewer_dark2', 'crameri_batlow', 'crameri_roma', 'crameri_romaO'),
+    palette: palette('colorbrewer_set2', 'crameri_batlow', 'crameri_roma', 'crameri_romaO'),
     specimen: sample('spectra-energy', '吸收光谱与反应能量剖面', 'Absorption spectrum and energy profile'),
     referenceDois: [paper('10.1021/ja809598r', 'Kojima et al. (2009) · JACS', '对比材料吸收与光电响应时，对齐波长刻度和材料标记。')],
   }),

@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-25 · 科研图示 Skill v2 与只读知识 1.3.0
+
+- [x] 共享知识新增 `tuyan://palettes/semantic/v1` 和 `tuyan://journals/style-cards/v1`，纳入资源哈希和离线快照。12 张风格卡按角色引用同一色板目录和许可来源。归档期刊规则不变。
+- [x] 网关保留 `knowledgeMajor: 1`。`tuyan.get_workflow_bundle` 仍只接受 `operation`、`visualCategory`、`outputFormat`、`locale`、`knowledgeMajor`，拒绝附加字段。项目锁定、图注与正文核对仅在本地执行。
+- [x] Web 发布清单包含 15 个文件和各自的 SHA-256。接入弹窗提供五种客户端命令，信息图新草稿可继承论文项目的分类色板。独立 Skill 和 MCP 导出由主仓库同步脚本生成。
+
 ## 2026-12-25 · 论文项目视觉配置与对象配色锁定
 
 - [x] 共享契约沿用工作区版本 1。项目可选 `visualProfile`，图件可用 `customVisualProfile` 退出继承。按用途校验五类色板 ID、字号、线宽及最多 24 个名称唯一的对象绑定。保留旧色板与未传配置时的策略摘要。

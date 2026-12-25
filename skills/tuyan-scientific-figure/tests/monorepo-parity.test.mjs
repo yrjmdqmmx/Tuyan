@@ -28,3 +28,17 @@ test('standalone exports, journal archives and workflow hashes match the public 
     }
   }
 });
+
+test('standalone registry, profile and caption helpers follow the same canonical engines', () => {
+  for (const { id } of canonical.JOURNAL_INDEX.journals) {
+    const profile = canonical.resolveProjectVisualProfile(id);
+    assert.deepEqual(standalone.resolveProjectVisualProfile(id), profile);
+    assert.deepEqual(standalone.formatVisualProfilePrompt(profile), canonical.formatVisualProfilePrompt(profile));
+  }
+  const text = '(a) β 20 μm';
+  const figureEvidence = { text, ...standalone.extractTokensFromText(text) };
+  assert.deepEqual(figureEvidence, { text, ...canonical.extractTokensFromText(text) });
+  const input = { journalId:'prl', figureEvidence, captionEn:'(a) β 20 nm' };
+  assert.deepEqual(standalone.buildBilingualCaptionDraft(input), canonical.buildBilingualCaptionDraft(input));
+  assert.deepEqual(standalone.checkFigureCaptionConsistency(input), canonical.checkFigureCaptionConsistency(input));
+});

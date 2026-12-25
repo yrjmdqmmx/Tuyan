@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { semanticPalette } from '../../api/src/semantic-palettes.mjs'
 import { JOURNALS, JOURNAL_SOURCES } from '../../api/src/journal-catalog-v14.js'
 import { normalizeFigureStyle } from '../src/figure-style.js'
 import { JOURNAL_STYLE_CARDS as cards, JOURNAL_STYLE_DISCIPLINES, getJournalStyleCard, filterJournalStyleCards } from '../src/journal-style-cards.js'
@@ -53,7 +54,7 @@ test('twelve immutable cards bind official v14 sources, exact DOI records and va
 })
 
 test('every role cites an allowed source, with exact zero and cyclic endpoints', () => {
-  const allowed = new Set(['MIT', 'Apache-2.0', 'BSD-3-Clause', 'CC0-1.0'])
+  const allowed = new Set(['MIT', 'Apache-2.0', 'BSD-3-Clause', 'CC0-1.0', 'LicenseRef-Matplotlib'])
   for (const { palette } of cards) {
     assert.doesNotMatch(JSON.stringify(palette), /ggsci|prl-style|GPL|unlicensed/i)
     assert.ok(Object.isFrozen(palette.categoricalColors))
@@ -63,6 +64,12 @@ test('every role cites an allowed source, with exact zero and cyclic endpoints',
       assert.ok(allowed.has(source.licenseId) && source.family && source.citation)
       assert.equal(new URL(source.sourceUrl).protocol, 'https:')
       const colors = palette[role + 'Colors']
+      const entry = semanticPalette(palette[role + 'Id'])
+      assert.equal(entry.role, role)
+      assert.equal(colors, entry.colors)
+      assert.equal(source.licenseId, entry.licenseId)
+      assert.equal(source.sourceUrl, entry.sourceUrl)
+      assert.equal(source.citation, entry.attribution)
       assert.ok(colors.length >= 3 && colors.every(hex => /^#[A-F0-9]{6}$/.test(hex)))
     }
     assert.equal(palette.softFillColors.length, palette.categoricalColors.length)

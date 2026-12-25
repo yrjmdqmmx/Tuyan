@@ -26,9 +26,17 @@ Back up the existing Skill directory first. Copy the complete published file set
 
 Offline helpers require Node.js 24 or later and are self-contained; no npm install, dataset download or model call is needed. Verify the generated runtime can import, compare its manifest to `references/offline-snapshot.v1.json`, and read a workflow or journal resource. Native discovery and actual local renderer availability are separate checks.
 
+## One-line setup
+
+Run the command for your client from the intended project. The [Skills CLI](https://github.com/vercel-labs/skills) uses project scope by default. Review the destination and back up existing files first. The `-y` flag accepts defaults. For clients without automatic discovery, copy the whole Skill directory into a supported location.
+
 ## Codex
 
-Clone the Skill repository, then copy the complete installable directory while keeping all referenced files:
+```bash
+npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y && codex mcp add tuyan --url https://tuyansci.cn/mcp
+```
+
+For a manual install, use an existing offline checkout or clone once while connected. Skip the [MCP registration](https://developers.openai.com/codex/cli/reference/) below if already configured.
 
 ```bash
 git clone --depth 1 https://github.com/yrjmdqmmx/Tuyan-Skill.git
@@ -45,16 +53,48 @@ codex mcp list
 
 For a workspace-scoped install, copy the directory to `.agents/skills/tuyan-scientific-figure` instead. Start a new task if a newly copied skill does not appear. Invoke it explicitly as `$tuyan-scientific-figure` for acceptance.
 
+## Claude Code
+
+```bash
+npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y && claude mcp add --transport http tuyan https://tuyansci.cn/mcp
+```
+
+For manual discovery copy the folder to `~/.claude/skills/tuyan-scientific-figure`. Verify the [HTTP server](https://code.claude.com/docs/en/mcp) in the intended project.
+
+## OpenCode
+
+```bash
+npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y
+```
+
+Merge this [remote server entry](https://opencode.ai/docs/mcp-servers/) into `~/.config/opencode/opencode.json`. Preserve any other servers.
+
+```json
+{"mcp":{"tuyan":{"type":"remote","url":"https://tuyansci.cn/mcp","enabled":true}}}
+```
+
+## Antigravity
+
+```bash
+npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y
+```
+
+Check workspace Skill discovery. For a user-wide setup, copy the directory to `~/.agents/skills/tuyan-scientific-figure` if your version reads that location. Add `https://tuyansci.cn/mcp` separately where remote Streamable HTTP is supported.
+
+## DeepSeek Harness / generic Agent Skills
+
+```bash
+npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y
+```
+
+Use this command with an Agent Skills-compatible host. Alternatively, install the complete directory from `https://tuyansci.cn/.well-known/skills/index.json` and configure `https://tuyansci.cn/mcp` in a Streamable HTTP client. Verify discovery in your specific harness.
+
 ## OpenClaw
 
 From a checkout of the standalone Skill repository:
 
 ```bash
-openclaw skills install ./tuyan-scientific-figure --as tuyan-scientific-figure
-openclaw mcp add tuyan \
-  --url https://tuyansci.cn/mcp \
-  --transport streamable-http \
-  --include 'tuyan.get_workflow_bundle'
+openclaw skills install ./tuyan-scientific-figure --as tuyan-scientific-figure && openclaw mcp add tuyan --url https://tuyansci.cn/mcp --transport streamable-http --include 'tuyan.get_workflow_bundle'
 openclaw mcp probe tuyan --json
 ```
 
@@ -66,8 +106,7 @@ After the public well-known files are deployed:
 
 ```bash
 hermes skills search https://tuyansci.cn --source well-known
-hermes skills install well-known:https://tuyansci.cn/.well-known/skills/tuyan-scientific-figure
-hermes mcp add tuyan --url https://tuyansci.cn/mcp
+hermes skills install well-known:https://tuyansci.cn/.well-known/skills/tuyan-scientific-figure && hermes mcp add tuyan --url https://tuyansci.cn/mcp
 hermes mcp test tuyan
 ```
 
@@ -75,4 +114,4 @@ Alternatively, Hermes accepts a direct public `SKILL.md` URL and downloads expli
 
 ## Acceptance boundary
 
-Codex is the first release's end-to-end acceptance client. The OpenClaw and Hermes commands above follow their standard Skill and MCP interfaces, but those clients are not end-to-end validated in this release. Do not claim otherwise.
+Codex was the first release's end-to-end acceptance client. Skill v2 checks cover the offline Node.js helpers, snapshot parity and the local MCP transport. The new installation commands have not been end-to-end validated in native clients. Claude Code, OpenCode, Antigravity, DeepSeek Harness, OpenClaw and Hermes are setup examples for compatible versions. Confirm both native discovery and a read-only resource read before reporting success.

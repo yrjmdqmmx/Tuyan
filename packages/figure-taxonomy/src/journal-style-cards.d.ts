@@ -1,6 +1,6 @@
 export interface PaletteSource {
   family: string;
-  licenseId: 'MIT' | 'Apache-2.0' | 'BSD-3-Clause' | 'CC0-1.0';
+  licenseId: import('../../api/src/semantic-palettes.mjs').SemanticPaletteEntry['licenseId'];
   sourceUrl: string;
   citation: string;
 }
@@ -29,6 +29,7 @@ export interface JournalStyleCard {
   palette: {
     categoricalId: string;
     categoricalColors: readonly string[];
+    softFillId: string;
     softFillColors: readonly string[];
     sequentialId: string;
     sequentialColors: readonly string[];

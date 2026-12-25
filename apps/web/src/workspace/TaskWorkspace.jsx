@@ -13,6 +13,7 @@ import WorkspaceDialog from './WorkspaceDialog.jsx';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
 import WelcomeTypewriter from './WelcomeTypewriter.jsx';
 import { currentTask, currentBranch, currentJournal, PATHS, currentDraft, hasRequirements, taskHasContent } from './workspaceState.js';
+import { taskProject } from './workspaceJournal.js';
 import { ACCOUNT_SETTINGS_SECTIONS } from './accountSettingsSections.js';
 import { WIDE_WORKSPACE_PAGES, workspacePageId, workspacePageLabel } from './workspacePageIds.js';
 import { media as layout } from '../../../../packages/design-tokens/src/index.ts';
@@ -206,6 +207,7 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
     </main>
     {panel?.template && <Suspense fallback={null}>
       <InfographicStudio templateId={panel.template} drafts={infographicDrafts.current} returnFocusRef={composerDialogTriggerRef}
+        projectId={task.projectId} projectVisualProfile={task.customVisualProfile ? undefined : taskProject(state,task)?.visualProfile}
         onBack={()=>setPanel('infographics')} onClose={()=>setPanel(null)} userId={user?.id}
         onSaveSvg={onSaveSvg && (async (svg,identity)=>{
           await onSaveSvg(svg,identity);
