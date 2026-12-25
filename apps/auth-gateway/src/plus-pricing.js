@@ -101,7 +101,7 @@ export function plusPreparedQuote(input, pricing) {
   const spec = plusTaskSpec(input, pricing?.version);
   // Validate the managed route before selecting the existing SVG tariff.
   // Vector compilers are local and do not introduce a chargeable model role.
-  if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec))
+  if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec,pricing?.version))
     throw Object.assign(Error('PLUS_WORKSPACE_REQUIRED'),{code:'PLUS_WORKSPACE_REQUIRED',status:400});
   validatePlusPricing(pricing);
   const selected = spec.imageModel ? [spec.mainModel, spec.imageModel] : [spec.mainModel];

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixturePlusWorkspace } from '../../../test-support/plus-fixture.mjs'
-import { plusTaskSpec, resolvePlusTextModel, SUBSCRIPTION_PLANS, PLUS_VECTOR_ENGINES } from './plus.mjs'
-import { plusWorkspaceRequest } from './plus-request.mjs'
+import { CN_PRICING_VERSION, CN_PLANS, plusTaskSpec, resolvePlusTextModel, SUBSCRIPTION_PLANS, PLUS_VECTOR_ENGINES } from './plus.mjs'
+import { plusWorkspaceRequest, plusModelRequest } from './plus-request.mjs'
 import { plusVectorStrategyHash } from './plus-vector.mjs'
 
 const spec = { kind: 'generate', path: 'svg', mode: 'fast', imageSize: '1K' }
@@ -159,5 +159,18 @@ test('managed model-v1 keeps the old allowlist unless a valid project profile is
     assert.deepEqual(read(),{...old,projectFontFamily:'Helvetica',projectVisualProfile:w.request.projectVisualProfile})
     w.request.projectVisualProfile = null
     assert.throws(read)
+  }
+})
+
+test('only the domestic tariff selects a domestic smart vector preset for all CN tiers', () => {
+  for(const tier of ['plus','pro','max']) for(const mode of ['fast','balanced','extreme']){
+    const w=workspace()
+    const issued=plusTaskSpec({...spec, tier,mode,workspace:w},CN_PRICING_VERSION)
+    assert.equal(issued.mainModel,resolvePlusTextModel(CN_PLANS[tier].presets[mode].mainModel).key)
+    const body=plusModelRequest(w,issued,{apiKey:'fixture',budget:{pricingVersion:CN_PRICING_VERSION}})
+    assert.equal(body.modelRoutes.main.accessProvider,'bailian')
+    assert.equal(body.plusPreset.mainModel,issued.mainModel)
+    const alt=issued.mainModel==='bailian:qwen4-max'?'bailian:qwen3.8-flash':'bailian:qwen4-max'
+    assert.throws(()=>plusTaskSpec({...issued, mainModel:alt},CN_PRICING_VERSION),/PLUS_INVALID_VECTOR_STRATEGY/)
   }
 })

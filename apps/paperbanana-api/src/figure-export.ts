@@ -1,4 +1,4 @@
-import { markRaster, marks } from './figure-export/aigc.cjs'
+import { markRaster } from './figure-export/aigc.cjs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { figureJournalSnapshot } from './figure-journal.js'
@@ -120,11 +120,11 @@ export async function domesticExport(body:any, principal:JobReadPrincipal, stora
   const asset = await resolveFigureAsset(body, {userId:principal.userId}, storage, original)
   const source:Record<string,unknown> = asset.source
   const raster = typeof source.pngBase64==='string' ? Buffer.from(source.pngBase64,'base64') : null
-  const assetId = body.resultId || createHash('sha256').update(raster ?? JSON.stringify(source)).digest('hex')
+  const assetId = body.savedAsset?.id || body.resultId || createHash('sha256').update(raster ?? JSON.stringify(source)).digest('hex')
   const suffix = body.stageIndex === undefined ? '' : '/stage-'+body.stageIndex
-  const id = body.jobId ? body.jobId+'/'+body.candidateId+suffix : assetId
-  const produceId = raster && body.savedAsset ? markedIdentity(raster) ?? id : id
-  const jobId = body.jobId || (body.savedAsset && produceId.includes('/') ? produceId.split('/')[0] : assetId)
+  const origin = body.savedAsset?.origin
+  const jobId = body.jobId || origin?.jobId || assetId
+  const produceId = body.jobId || origin?.jobId ? jobId+'/'+(body.candidateId ?? origin.candidateId)+suffix : assetId
   const identity = {jobId,assetId,produceId}
   if (original) {
     if (!raster) throw new FigureExportError('Expected a raster image')
@@ -134,16 +134,6 @@ export async function domesticExport(body:any, principal:JobReadPrincipal, stora
   }
   const options = body.format==='jpg' ? {...body,format:'jpeg'} : body
   return {...await runExport(()=>asset,options,produceId),identity}
-}
-
-function markedIdentity(bytes:Buffer) {
-  const chunk=marks(bytes).find(b=>b.toString('ascii',4,8)==='tEXt')
-  if (!chunk) return
-  try {
-    const {ContentProducer,ProduceID:id}=JSON.parse(chunk.toString('utf8',13,chunk.length-4))
-    if (ContentProducer !== 'Ningbo Topology Technology Co., Ltd.') return
-    if (typeof id==='string' && /^[\w/-]{1,160}$/.test(id)) return id
-  } catch { /* Preserve other producers' marks without trusting them as IDs. */ }
 }
 
 // This entry point has no storage or account principal.

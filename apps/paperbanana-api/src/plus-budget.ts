@@ -30,7 +30,7 @@ export function assertPlusVectorBudget(body:any) {
   let hash:string
   try{
     const {version,tier,mode,mainModel}=body.plusPreset
-    const preset=plusTaskSpec({path:'svg',tier,mode,mainModel,plusVectorStrategyVersion:body.plusVectorStrategyVersion})
+    const preset=plusTaskSpec({path:'svg',tier,mode,mainModel,plusVectorStrategyVersion:body.plusVectorStrategyVersion},policy.pricingVersion)
     if(version!==PLUS_PRESET_VERSION||tier!==preset.tier||mode!==preset.mode||mainModel!==preset.mainModel||
       !matchesPlusModelPricing(mainModel,policy.pricingVersion)||
       (mainModel.startsWith('zenmux:')&&!policy.tariff?.rates?.[mainModel]))

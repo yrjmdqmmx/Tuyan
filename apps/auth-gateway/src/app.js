@@ -563,10 +563,10 @@ export function createApp({
           if (!principal.userId) return forbidden(response);
           if (['source','svg','pngBase64','layeredDocument','jobId','candidateId'].some(key => Object.hasOwn(body,key)) ||
               typeof body.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(body.resultId)) return response.sendStatus(400);
-          const image = await auth.workspaceStore.result(principal.userId, body.resultId);
+          const image = await auth.workspaceStore.result(principal.userId, body.resultId, audited ? 'audit' : undefined);
           if (action==='decomposeImageLayers' && image.format!=='png') return response.sendStatus(422);
           if (!['svg', 'png'].includes(image.format) || !image.base64) return response.sendStatus(422);
-          if (audited) body.savedAsset = true;
+          if (audited) body.savedAsset = {id:body.resultId,origin:image.origin};
           body.source = image.format === 'svg' ? {kind:'svg', svg:Buffer.from(image.base64, 'base64').toString('utf8')} : {kind:'png', pngBase64:image.base64};
           delete body.resultId;
         }

@@ -27,12 +27,9 @@ export async function recordDownload(auth, request, principal, result) {
   const { identity, file } = result.data || {};
   if (!file?.base64 || !identity?.jobId || !identity.produceId || !identity.assetId || !auth.downloadAudit)
     throw fail(503,'DOWNLOAD_AUDIT_UNAVAILABLE');
-  const {action,resultId} = request.body;
-  const assetId = action === 'exportFigure' && typeof resultId === 'string' && /^[a-f0-9]{64}$/.test(resultId)
-    ? resultId : identity.assetId;
   try {
     await auth.downloadAudit({
-      userId:String(principal.userId), jobId:identity.jobId, produceId:identity.produceId, assetId,
+      userId:String(principal.userId), jobId:identity.jobId, produceId:identity.produceId, assetId:identity.assetId,
       watermarkMode:'none', confirmedNoWatermark:true, ip:request.ip,
     });
   } catch {

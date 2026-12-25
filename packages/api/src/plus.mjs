@@ -147,7 +147,8 @@ export function plusTaskSpec(input={}, pricingVersion) {
       input.workspace&&!smart)throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
     // Only a tier preset or its explicitly supported Astra option can be
     // bound by the Gateway. The workspace itself never supplies a route.
-    const allowed = [resolvePlusTextModel(PLUS_PRESETS[mode].mainModel).key, resolvePlusTextModel(SUBSCRIPTION_PLANS[tier].presets[mode].mainModel).key,
+    const allowed = pricingVersion === CN_PRICING_VERSION ? [resolvePlusTextModel(preset.mainModel).key] : [
+      resolvePlusTextModel(SUBSCRIPTION_PLANS[tier].presets[mode].mainModel).key,
       resolvePlusTextModel(previousPlans[tier].presets[mode].mainModel).key, currentAstra, previousAstra];
     if(!allowed.includes(text.key) || input.imageModel!==undefined)
       throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
