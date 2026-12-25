@@ -1,4 +1,5 @@
 import { siteConfig } from '../../../../packages/api/src/site.mjs';
+export const CN_TERMS_VERSION = 'membership-20261225-v2';
 export const TERMS_VERSION = 'membership-20261224-v1';
 export const returnUrl = (origin = siteConfig(process.env).publicSiteOrigin) => origin + '/?view=account&section=account';
 export const RETURN_URL = returnUrl();

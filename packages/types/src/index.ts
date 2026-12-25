@@ -117,7 +117,8 @@ export type FigureSourceRequest = (
   | {jobId: string; candidateId: number} | {resultId: string}
 )
 export type ExportFigureRequest = FigureSourceRequest & {
-  format: FigureExportFormat
+  format: FigureExportFormat | 'jpeg' | 'jpg'
+  confirmedNoWatermark?: boolean
   widthMm?: number
   heightMm?: number
   dpi?: 300 | 600

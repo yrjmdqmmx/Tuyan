@@ -23,6 +23,14 @@
 
 ## 条目（最新在上）
 
+## 2026-12-25 · 中国大陆站订阅、渠道与原图下载
+
+- [x] API / Gateway：国内版仅售 Plus、Pro、Max，单次 30 个自然日，按订单快照授予积分与并发。新托管任务限定百炼与方舟五个模型，显式指定的 `PLUS_PRICING_FILE` 须匹配 `plus-cn-20261225-v7`。历史订单和旧费率仍按原快照回放。
+- [x] Gateway / Web：国内 BYOK 仅开放百炼中国内地与方舟，国内登录渠道为手机、邮箱、微信和 GitHub。保留国际版原有登录和模型配置，切换版本不清除已保存的连接。
+- [x] Core / Gateway：国内生成 PNG、JPEG 和导出文件保留 AIGC 标识。`exportFigure` 支持已登录用户下载 `original`。位图导出及 `journalFigureExport` 下载要求 `confirmedNoWatermark: true`。网关核对身份，成功写入独立 `downloadAuditLogs` 后才返回文件。按创建时间保留 186 天，账号注销不清除。
+- [x] Web：同步国内三份条款与订阅版本，原图、期刊和批量下载接入确认及审计。国际版继续独立构建英文条款。
+
+
 ## 2026-12-25 · Global 站点与认证来源
 
 - [x] Shared / Core。新增 `SITE_EDITION=cn|global` 与可选 HTTPS 来源 `PUBLIC_SITE_ORIGIN`，默认国内。Core 使用部署来源校验回调。模型供应商、密钥范围和计费契约不变。

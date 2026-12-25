@@ -82,7 +82,7 @@ test('guests default to this browser and see that the key is stored as plaintext
 });
 
 test('moving a browser key to the account requires re-entry and leaves no plaintext in localStorage', async () => {
-  const connection = { id: 'browser-conn', provider: 'openai', label: '浏览器连接', scope: 'browser', region: 'global', disabled: false };
+  const connection = { id: 'browser-conn', provider: 'bailian', label: '浏览器连接', scope: 'browser', region: 'global', disabled: false };
   stored = { revision: 3, connections: [connection], models: [] };
   const browserKey = browserCredentialKey(BASE, 'owner', connection);
   window.localStorage.setItem(browserKey, 'sk-old-browser-fixture');

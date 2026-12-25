@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import './workspaceResults.css';
 import { journalLabel } from '../lib/journalNames.js';
@@ -90,6 +91,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     <div className="tw-result-toolbar">
       {!!b.groups.length && <ControlField label={<span className="tw-sr">{ui('生成组')}</span>}><MenuSelect aria-label={ui("生成组")} value={b.groupId || ''} onChange={e => dispatch({ type: 'VIEW_GROUP', id: e.target.value })}>{b.groups.map(g => <option value={g.id} key={g.id}>{groupLabel(t, g)}</option>)}</MenuSelect></ControlField>}
       {v && <span className="tw-version-label">{versionLabel(v)}<small>{v.format.toUpperCase()}</small></span>}
+      {!globalSite && v && v.format!=='svg' && <span className="tw-version-journal">AI 生成</span>}
       {journal && <span className="tw-version-journal" title={journal}>{journal}</span>}
       {v && (v.vectorEngineUsed || v.vectorInputSyntax || v.sourceCode) && <Suspense fallback={null}><VectorSourceActions engine={v.vectorEngineUsed} syntax={v.vectorInputSyntax} source={v.sourceCode} omitted={v.sourceSyncOmitted} stem={`Tuyan-${v.candidateLabel}-v${v.number}`} /></Suspense>}
       <div className="tw-toolbar-spacer" />
@@ -101,7 +103,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
         {figureExport && <button type="button" aria-label={ui("投稿预检")} onClick={() => open('preflight')}><ClipboardCheck size={16} aria-hidden="true" /><span>{ui('投稿预检')}</span></button>}
         {figureExport && <button type="button" aria-label={ui("出版级导出")} onClick={() => open('publication')}><FileOutput size={16} aria-hidden="true" /><span>{ui('出版级导出')}</span></button>}
         {figureExport && <button type="button" aria-label={ui("图注与核对")} onClick={() => open('caption')}><Captions size={16} aria-hidden="true"/><span>{ui('图注与核对')}</span></button>}
-        {onDownload ? <button type="button" disabled={downloading} onClick={download}><Download size={16} /><span>{downloading?ui('准备下载…'):`${ui('下载')} ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>{ui('下载')} {v.format.toUpperCase()}</span></a>}
+        {onDownload || !globalSite && v.format!=='svg' ? <button type="button" disabled={downloading || !onDownload} onClick={download}><Download size={16} /><span>{downloading?ui('准备下载…'):`${ui('下载')} ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>{ui('下载')} {v.format.toUpperCase()}</span></a>}
       </div>}
     </div>
     {!latest && b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{ui('有新版本可查看')}<ArrowRight size={14} /></button>}

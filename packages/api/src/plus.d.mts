@@ -6,6 +6,9 @@ export type SubscriptionTier='free'|'plus'|'pro'|'max'|'ultra';
 export type ManagedTier=Exclude<SubscriptionTier,'free'>;
 export type PlusProvider='ark'|'bailian'|'zenmux'|'runware';
 export const DOMESTIC_PLUS_MODEL_KEYS:readonly string[];
+export const CN_PRICING_VERSION:'plus-cn-20261225-v7';
+export const CN_TIER_ORDER:readonly Exclude<SubscriptionTier,'ultra'>[];
+export const CN_PLANS:Readonly<{free:typeof SUBSCRIPTION_PLANS.free} & Record<'plus'|'pro'|'max', typeof PLUS_PRODUCT & {tier:ManagedTier;status:'active';periodDays:30;sellable:true;maxConcurrent:number;managedExecution:true;presets:typeof PLUS_PRESETS}>>;
 export const SUBSCRIPTION_TIER_ORDER:readonly SubscriptionTier[];
 export const SUBSCRIPTION_PLANS:Readonly<{
   free: Omit<typeof PLUS_PRODUCT,'period'> & {tier:'free';status:'active';period:null;sellable:false;maxConcurrent:0;managedExecution:false};

@@ -14,7 +14,8 @@ test('workspace policy is optional, validated at load, scoped to managed Bailian
   for(const change of [{PLUS_BAILIAN_REGION:'unsupported'},{PLUS_BAILIAN_WORKSPACE_ID:'ws.invalid'},
     {PLUS_BAILIAN_WORKSPACE_ID:'ws-'},{PLUS_BAILIAN_WORKSPACE_ID:'a'.repeat(64)}])
     assert.throws(()=>loadPlusConfig({...settings,...change}),{businessCode:'BAILIAN_WORKSPACE_INVALID'});
-  const config={...loadPlusConfig({...settings,PLUS_BAILIAN_REGION:'ap-southeast-1'}),
+  assert.throws(()=>loadPlusConfig({...settings,PLUS_BAILIAN_REGION:'ap-southeast-1'}),/DOMESTIC_REGION_REQUIRED/);
+  const config={...loadPlusConfig({...settings,SITE_EDITION:'global',PLUS_BAILIAN_REGION:'ap-southeast-1'}),
     modelExecutionEnabled:true,providerApiKeys:{bailian:'fixture'}};
   const workspaceStore={get:async()=>({state:{tasks:[{id:workspace.taskId,activeRunId:workspace.runId,
     runs:[{id:workspace.runId,status:'submitting'}]}]}})};

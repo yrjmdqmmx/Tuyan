@@ -651,7 +651,7 @@ test('explicit maxCriticRounds zero adds no vision key, call, or critic stage', 
       return Response.json({ choices: [{ message: { content: 'A clear academic diagram description.' } }] })
     }
     if (url.includes('generativelanguage.googleapis.com/v1beta/interactions')) {
-      return Response.json({ output_image: { data: Buffer.alloc(120, 4).toString('base64'), mime_type: 'image/png' } })
+      return Response.json({ output_image: { data: onePixelPngBase64, mime_type: 'image/png' } })
     }
     throw new Error(`unexpected zero-critic dispatch ${url}`)
   })
@@ -1401,7 +1401,7 @@ test('refine persistence and public DTO preserve normalized configuration mode w
   state.inserts = []
   process.env.PAPERBANANA_GATEWAY_TOKEN = 'refine-mode-gateway'
   legacy.configureRuntimeFetch(async () => Response.json({
-    output_image: { data: Buffer.alloc(120, 4).toString('base64'), mime_type: 'image/png' },
+    output_image: { data: onePixelPngBase64, mime_type: 'image/png' },
   }))
   const invoke = (configurationMode: unknown, sourceImageObjectKey: string) => invokeTrusted(legacy, {
     request: { method: 'POST' },
@@ -4649,7 +4649,7 @@ test('result and stage writes delete objects when account deletion starts during
   testState.deletedObjects = []
   try {
     await assert.rejects(
-      legacy.saveResult('job-1', 0, 'cG5n', 'image/png', 'base64'),
+      legacy.saveResult('job-1', 0, onePixelPngBase64, 'image/png', 'base64'),
       /Account deletion is in progress/,
     )
     testState.deletedOwnerKeys = []
@@ -5050,7 +5050,7 @@ test('strict object storage rejects result and stage writes instead of creating 
   const previous = process.env.PAPERBANANA_STRICT_OBJECT_STORAGE
   process.env.PAPERBANANA_STRICT_OBJECT_STORAGE = 'true'
   try {
-    await assert.rejects(legacy.saveResult('job-1', 0, 'cG5n', 'image/png', 'base64'), /OSS write failed/)
+    await assert.rejects(legacy.saveResult('job-1', 0, onePixelPngBase64, 'image/png', 'base64'), /OSS write failed/)
     await assert.rejects(legacy.saveStageImage('job-1', 0, 'render', 'cG5n', 'image/png', 'base64'), /OSS write failed/)
   } finally {
     if (previous === undefined) delete process.env.PAPERBANANA_STRICT_OBJECT_STORAGE
@@ -5065,7 +5065,7 @@ test('an unset or false retired storage flag cannot enable database image writes
     for (const value of [undefined, 'false']) {
       if (value === undefined) delete process.env.PAPERBANANA_STRICT_OBJECT_STORAGE
       else process.env.PAPERBANANA_STRICT_OBJECT_STORAGE = value
-      await assert.rejects(core.saveResult('job-1', 0, 'cG5n', 'image/png', 'base64'), /OSS write failed/)
+      await assert.rejects(core.saveResult('job-1', 0, onePixelPngBase64, 'image/png', 'base64'), /OSS write failed/)
     }
   } finally {
     if (previous === undefined) delete process.env.PAPERBANANA_STRICT_OBJECT_STORAGE
@@ -5118,7 +5118,7 @@ test('new and historical result DTOs expose the authoritative bucket object key'
   }]
   process.env.PAPERBANANA_GATEWAY_TOKEN = 'test-gateway'
   try {
-    const saved = await legacy.saveResult('job-1', 0, 'cG5n', 'image/png', 'base64')
+    const saved = await legacy.saveResult('job-1', 0, onePixelPngBase64, 'image/png', 'base64')
     assert.equal(saved.objectKey, 'job-1/candidate-0.png')
 
     const detail = await invokeTrusted(legacy, {

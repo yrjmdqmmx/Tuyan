@@ -7,10 +7,8 @@ import PhoneBindingPanel from '../components/PhoneBindingPanel.jsx';
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, HardDrive, LogOut, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react';
-import { PLUS_PRODUCT } from '../../../../packages/api/src/plus.mjs';
+import { CN_PLANS } from '../../../../packages/api/src/plus.mjs';
 import { defaultAvatarUrl, AUTH_BASE_DEFAULT } from '../config.js';
-import TokenDancePanel from '../components/TokenDancePanel.jsx';
-import WatchaIdentityPanel from '../components/WatchaIdentityPanel.jsx';
 import '../components/watcha.css';
 import '../components/tokendance.css';
 import AccountProfileEditor from './AccountProfileEditor.jsx';
@@ -58,12 +56,10 @@ export default function WorkspaceAccountPage({ plusAccess = false, plusSummary =
     {plusAccess && !preview && account.user && onOpenPlus && <PlusEntry summary={plusSummary} onOpen={onOpenPlus}/>}
     {account.user && <section className="tw-management-section tw-login-methods" aria-labelledby="tw-login-methods-title"><h3 id="tw-login-methods-title">{ui('登录方式')}</h3>
       <GithubIdentityPanel controller={account.github} loggedIn/>
-      <GoogleIdentityPanel controller={account.google} loggedIn/>
+      {globalSite && <GoogleIdentityPanel controller={account.google} loggedIn/>}
       {!globalSite && <WechatIdentityPanel controller={account.wechat} loggedIn/>}
       {!globalSite && <PhoneBindingPanel key={userId} apiBase={apiBase} userId={userId}/>}
     </section>}
-    {!globalSite && account.watcha && <section className="tw-management-section"><h3>{ui('观猹账号')}</h3><WatchaIdentityPanel controller={account.watcha} user={account.user} onSignIn={account.onSignIn}/></section>}
-    {!globalSite && <section className="tw-management-section"><h3>{ui('TokenDance 模型授权')}</h3><TokenDancePanel controller={models.tokenDance}/></section>}
     <section className="tw-management-section"><h3>{ui('隐私')}</h3><div className="tw-action-row tw-account-links"><a href="/privacy-policy.html" target="_blank" rel="noreferrer">{ui('隐私政策')}</a><a href="/terms-of-service.html" target="_blank" rel="noreferrer">{ui('服务条款')}</a></div></section>
       </div>
       <div hidden={page!=='storage'}><WorkspaceStoragePage key={userId||'guest'} userId={userId} apiBase={apiBase} active={page==='storage'} onOpenTask={onOpenTask}/>
@@ -82,7 +78,7 @@ function PlusEntry({ summary, onOpen }) {
     <span className="tw-plus-entry-icon" aria-hidden="true"><Sparkles size={20}/></span>
     <div className="tw-plus-entry-copy">
       <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">{active ? `${summary.planName} ${ui('套餐')}` : ui('订阅套餐')}</h3></div>
-      <p>{active ? `${ui('可用')} ${credits(summary.available)} / ${credits(summary.total)} ${ui('积分')}${summary.held > 0 ? ` ${ui('· 预留')} ${credits(summary.held)}` : ''}` : globalSite ? 'Global subscriptions coming soon' : `¥${PLUS_PRODUCT.priceFen / 100} ${ui('/ 月 ·')} ${PLUS_PRODUCT.credits} ${ui('积分')}`}</p>
+      <p>{active ? `${ui('可用')} ${credits(summary.available)} / ${credits(summary.total)} ${ui('积分')}${summary.held > 0 ? ` ${ui('· 预留')} ${credits(summary.held)}` : ''}` : globalSite ? 'Global subscriptions coming soon' : `¥${CN_PLANS.plus.priceFen / 100} ${'/ 30 个自然日 ·'} ${CN_PLANS.plus.credits} ${ui('积分')}`}</p>
     </div>
     <button type="button" className="tw-secondary tw-plus-entry-action" onClick={onOpen}>{ui('管理套餐与积分')}<ChevronRight size={16} aria-hidden="true"/></button>
   </section>;

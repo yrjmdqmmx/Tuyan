@@ -46,8 +46,8 @@ test('current repository docs describe the Web client', () => {
 
 test('public legal copy names only the current user clients', () => {
   const privacy = read('apps/web/public/privacy-policy.html')
-  assert.match(privacy, /可通过 Web 使用/u)
-  assert.match(privacy, /available on the Web/u)
+  assert.match(privacy, /访问和使用图研 Tuyan 中国大陆站/u)
+  assert.ok(privacy.includes('https://tuyansci.cn'))
   assert.doesNotMatch(privacy, /微信小程序|WeChat Mini Program/u)
 })
 

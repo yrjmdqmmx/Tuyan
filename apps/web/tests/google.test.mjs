@@ -17,7 +17,7 @@ afterEach(() => {
   window.open = originalOpen;
 });
 const mount = (component) => render(React.createElement(AppLocaleProvider, null, component));
-test("phone stays default and Google/Watcha remain visible alongside email login", async () => {
+test("phone stays default and Google stays hidden alongside email login", async () => {
   globalThis.fetch = async () => Response.json({ available: true });
   const starts = [];
   mount(/* @__PURE__ */ React.createElement(AuthPanel, { apiBase: "http://fixture.invalid", onAuthenticated: async () => {
@@ -25,25 +25,21 @@ test("phone stays default and Google/Watcha remain visible alongside email login
   } } }));
   const user = userEvent.setup();
   await screen.findByLabelText("手机号");
-  await user.click(screen.getByRole("button", { name: "使用 Google 登录" }));
-  assert.deepEqual(starts, ["login"]);
-  assert.ok(screen.getByRole("button", { name: "观猹登录" }));
+  assert.equal(screen.queryByRole("button", { name: "使用 Google 登录" }), null);
+  assert.deepEqual(starts, []);
+  assert.equal(screen.queryByRole("button", { name: "观猹登录" }), null);
   assert.ok(screen.getByRole("button", { name: "GitHub 登录" }));
   await user.click(screen.getByRole("button", { name: "邮箱密码" }));
   assert.ok(screen.getByLabelText("邮箱"));
-  assert.ok(screen.getByRole("button", { name: "使用 Google 登录" }));
+  assert.equal(screen.queryByRole("button", { name: "使用 Google 登录" }), null);
 });
-test("unknown Google identity requires explicit registration and gives old-account route", async () => {
+test("domestic login ignores stale pending Google registration", async () => {
   globalThis.fetch = async () => Response.json({ available: true });
   const actions = [];
   mount(/* @__PURE__ */ React.createElement(AuthPanel, { apiBase: "http://fixture.invalid", google: { status: { available: true, pending: { newAccount: true } }, complete: (value) => actions.push(value), cancel: () => actions.push("cancel") } }));
-  const user = userEvent.setup();
-  assert.equal(screen.queryByLabelText("手机号"), null);
-  assert.match(screen.getByText(/此 Google 账号尚未关联/).textContent, /原账号/);
-  await user.click(screen.getByRole("button", { name: "创建新账号" }));
-  assert.deepEqual(actions, [true]);
-  await user.click(screen.getByRole("button", { name: "使用原账号登录" }));
-  assert.deepEqual(actions, [true, "cancel"]);
+  await screen.findByLabelText("手机号");
+  assert.equal(screen.queryByText(/此 Google 账号尚未关联/),null);
+  assert.deepEqual(actions,[]);
 });
 test("Google settings binds the current account and never offers implicit overwrite", async () => {
   const starts = [];

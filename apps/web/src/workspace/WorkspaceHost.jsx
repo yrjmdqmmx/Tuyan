@@ -130,7 +130,12 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     } catch (e) { setUploadError(e.message); } finally { if (alive.current) setStepping(false); }
   }
   async function downloadVersion(v) {
-    try { const url=await workspaceVersionDataUrl(v,API_BASE_DEFAULT,account.user?.id);const a=document.createElement('a');a.href=url;a.download=`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`;a.click();setUploadError(''); }
+    try {
+      const audit = !globalSite && v.format!=='svg' ? await import('../components/DownloadConfirmation.jsx') : null;
+      if (audit && !await audit.confirmDownload()) return;
+      const url = audit ? await audit.versionDownload(v,currentTask(state),API_BASE_DEFAULT,account.user?.id)
+        : await workspaceVersionDataUrl(v,API_BASE_DEFAULT,account.user?.id);
+      const a=document.createElement('a');a.href=url;a.download=`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`;a.click();setUploadError(''); }
     catch(error){setUploadError(error.message);}
   }
   async function exportDraft() {

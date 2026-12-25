@@ -5,7 +5,7 @@ import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Check,Sparkles} from 'lucide-react';
-import {plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
+import {CN_PRICING_VERSION,plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
 import {MANAGED_MODES,MODE_LABELS,catalogPlan,catalogTierOrder,formatCredits,formatYuan,imageSizesFor,managedModelGroups,managedTaskIssue,memberTier,resolveManagedModels,tierModelHighlights} from '../plus/plusCatalog.js';
 import {managedModelOptions} from '../plus/managedModelOptions.jsx';
 import {createPlusClient} from '../plus/plusClient.js';
@@ -22,9 +22,9 @@ const SUMMARY_STATES=new Set(['active','refund_requested','suspended','review_re
 const HOLDING_STATES=new Set(['active','refund_requested','suspended','review_required']);
 const PAYMENT_TEXT={pending:'等待支付确认。完成购买后，请点击查询。',checking:'正在向支付平台核对',confirmed:'已由后端确认会员权益',unknown:'支付结果待确认，不重复购买。',left:'已退出购买；是否支付成功仍需查询确认。',blocked:'上期权益仍需核对，暂不提供再次购买入口。',paused:'新购买已暂停，已有会员仍可核对状态。',unavailable:'暂时无法购买，请稍后查询'};
 const PAYMENT_TONE={pending:'info',checking:'info',left:'info',confirmed:'success',unknown:'warning',blocked:'warning',paused:'warning',unavailable:'warning'};
-const FREE_FEATURES=['完整 PNG / SVG 科研绘图、精修与矢量编辑','自由接入多渠道 API 密钥或观猹 TokenDance 授权','渠道直连计费，图研不收加价','完整使用期刊规范、科研图型与参考图检索'];
+const FREE_FEATURES=['完整 PNG / SVG 科研绘图、精修与矢量编辑','接入阿里云百炼或火山方舟 API 密钥','渠道直连计费，图研不收加价','完整使用期刊规范、科研图型与参考图检索'];
 // One line per tier; credits, concurrency and preset models come from the catalog.
-const TIER_LEDE={free:'接入自有密钥或观猹授权',plus:'国内优选模型直连',pro:'国际旗舰池 · GPT Image 2.6 默认出图',max:'解锁 Claude Fable 5.2 / GPT-6.3 Astra 超旗舰',ultra:'完整超旗舰池 · 最高积分与并发'};
+const TIER_LEDE={free:'使用自有 API 密钥',plus:'单项绘图与精修',pro:'多图并行与反复精修',max:'批量制图与高频迭代'};
 const MODES=MANAGED_MODES.map(mode=>MODE_LABELS[mode]).join(' / ');
 const tierTitle=plan=>plan.tier==='free'?'免费版':plan.name;
 const planPrice=plan=>formatYuan(plan.priceFen);
@@ -60,7 +60,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
       const m=a?.membership||{};
       setCatalog(c);setAccount(a);setPaymentState(a?.checkoutPending?'pending':'idle');
       if(a?.membership)onMembershipRef.current?.(a.membership);
-      if(m.cycleId||m.status==='active')setActivePlan(memberTier(m,c));
+      if((m.cycleId||m.status==='active')&&catalogTierOrder(c).includes(memberTier(m,c)))setActivePlan(memberTier(m,c));
     }}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(e.message);}});
     return()=>{++generation.current;controller.abort();};
   },[enabled,userId,request]);
@@ -180,7 +180,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
           {!active&&<a className="tw-plus-pay" href={purchase} target="_blank" rel="noopener noreferrer" onClick={()=>setPaymentState('pending')}>{live?`支付 ¥${price}`:`模拟购买 ¥${price}`}<ArrowUpRight size={16} aria-hidden="true"/></a>}
           <button type="button" className="tw-plus-button is-quiet" onClick={()=>{setPurchase(null);setPaymentState('left');}}>返回套餐</button>
         </div>
-        {live&&<p className="tw-plus-paybar-terms">{`本次支付 ¥${price}，购买一个日历月 ${plan.name} 会员；不自动续费，周期结束未用积分失效。`}</p>}
+        {live&&<p className="tw-plus-paybar-terms">{`本次支付 ¥${price}，有效期 30 个自然日，购买 ${plan.name} 会员；不自动续费，周期结束未用积分失效。`}</p>}
       </div>}
       {mine&&<p role="status" className="tw-plus-payment-status" data-tone={PAYMENT_TONE[paymentState]||'neutral'}>{paymentText}</p>}
       {mine&&error&&<p role="alert">{error}</p>}
@@ -196,7 +196,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     </header> : <>
     <header className="tw-plus-hero">
       {(!live||pilot)&&<span className="tw-plus-env" data-env={live?'live':'sandbox'}>{live?'管理员内测':'沙箱预览'}</span>}
-      <h2 className="tw-plus-title">选择你的图研方案</h2>
+      <h2 className="tw-plus-title">选择你的图研方案 <InfoTip label="已备案国内基座模型公示" title="已备案国内基座模型公示">图研中国大陆站托管推理全量采用已完成国家网信办备案的国内基座大模型，当前由阿里云百炼（通义千问 / 通义万相系列）与火山方舟（豆包系列）提供境内合规算力支持，所有生成内容均带有人工智能生成合成标识。</InfoTip></h2>
       {SUMMARY_STATES.has(status)&&<p className="tw-plus-summary" data-tone={tone}>
         <span className="tw-plus-summary-dot" aria-hidden="true"/>
         <span>{`${cyclePlan.name} · ${statusLabel}${member.expiresAt?` · ${status==='review_required'?'平台返回到期':'有效期至'} ${date(member.expiresAt)}`:''}`}</span>
@@ -218,7 +218,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
             {tier==='free'&&<span className="tw-plus-tag">自有 API</span>}
             {badge&&<span className="tw-plus-plan-badge" data-current={current?'true':undefined}>{badge}</span>}
           </div>
-          <p className="tw-plus-plan-price"><strong>{`¥${planPrice(plan)}`}</strong><span>/ 月</span></p>
+          <p className="tw-plus-plan-price"><strong>{`¥${planPrice(plan)}`}</strong>{tier!=='free'&&<span>/ 30 个自然日</span>}</p>
           {tier==='free'?<div className="tw-plus-plan-meta" aria-hidden="true"/>:<div className="tw-plus-plan-meta">
             <span className="tw-plus-credits">{`${formatCredits(plan.credits)} 积分`}</span>
             <span className="tw-plus-concurrency">{`并发 ${plan.maxConcurrent}`}</span>
@@ -233,7 +233,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
           <div className="tw-plus-plan-action tw-plus-cta">{planAction(plan)}</div>
           <PlusFeatures items={planFeatures(catalog,tier)}/>
           {plan.sellable&&(direct||tier==='plus')&&<div className="tw-plus-plan-foot">
-            <p className="tw-plus-plan-rules">{direct?'30 天有效':'日历月有效'} · 不自动续费 · 到期清零不结转</p>
+            <p className="tw-plus-plan-rules">不自动续费 · 到期清零不结转</p>
             <details className="tw-plus-rules"><summary>积分与退款规则</summary>
               <p>{`正式使用按模型计费成本换算：每 ¥${creditYuan(plan)} 对应 1 积分，整项任务向上取整一次。失败任务只结算已确认的用量；费用未知时保留预留，等待核对。`}</p>
               <p>{`有效期内可按未用积分 ÷ ${formatCredits(plan.credits)} × 订单实付金额申请退款。提交申请后暂停新任务，退款成功后结束本期会员、收回余分。`}</p>
@@ -253,7 +253,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
         <span className="tw-plus-status" data-tone={tone}>{statusLabel}</span>
         {member.expiresAt&&<span className="tw-plus-expiry">{status==='review_required'?ui('平台返回到期时间'):ui('会员到期时间')} {date(member.expiresAt)}</span>}
       </div>
-      <PlusCreditMeter member={member} credits={cyclePlan.credits}/>
+      <PlusCreditMeter member={member} credits={member.grantedCredits??cyclePlan.credits}/>
       <dl className="tw-plus-balances">
         <div data-part="available"><dt>{ui('可用积分')}</dt><dd>{formatCredits(member.available)}</dd></div>
         <div data-part="held"><dt>{ui('预留中')}</dt><dd>{formatCredits(member.held)}</dd></div>
@@ -362,7 +362,7 @@ export function PlusSimulationTasks({request,member,pending,onChange,allowStart=
     const issue=managedTaskIssue({catalog,tier,path:spec.path,imageSize:spec.imageSize,aspectRatio:spec.aspectRatio,resolved});
     if(issue){setError(issue);return;}
     let body;
-    try{body=plusTaskSpec({...spec,tier,mainModel:spec.mainModel||undefined,imageModel:spec.path==='png'&&spec.imageModel||undefined});}
+    try{body=plusTaskSpec({...spec,tier,mainModel:spec.mainModel||undefined,imageModel:spec.path==='png'&&spec.imageModel||undefined},globalSite?undefined:CN_PRICING_VERSION);}
     catch(e){setError(SPEC_ERRORS[e.code||e.message]||e.message);return;}
     setBusy(true);setError('');
     try{const q=await request('/quote',body);if(live.current)setQuote({...q,spec:q.spec||body});}catch(e){if(live.current)setError(e.message);}finally{if(live.current)setBusy(false);}

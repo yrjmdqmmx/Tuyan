@@ -130,7 +130,7 @@ test('v6 matches the December 25 ZenMux catalog and preserves every v5 route cap
 });
 
 test('managed startup follows the loaded tariff and simulation excludes retired models', () => {
-  const env = {PLUS_ENABLED:'true', PLUS_NEW_TASKS_ENABLED:'true', PLUS_EXECUTION_MODE:'managed', PLUS_MODEL_EXECUTION_ENABLED:'true',
+  const env = {SITE_EDITION:'global', PLUS_ENABLED:'true', PLUS_NEW_TASKS_ENABLED:'true', PLUS_EXECUTION_MODE:'managed', PLUS_MODEL_EXECUTION_ENABLED:'true',
     PLUS_BAILIAN_API_KEY:'fixture', PLUS_ARK_API_KEY:'fixture', PLUS_ZENMUX_API_KEY:'fixture', PLUS_RUNWARE_API_KEY:'fixture'};
   for (const pricing of [v3, v4, v5, v6]) {
     const config = loadPlusConfig({...env, PLUS_PRICING_FILE:pricingFile(pricing.version)});

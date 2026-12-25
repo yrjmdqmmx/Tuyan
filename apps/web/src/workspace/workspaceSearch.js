@@ -1,4 +1,5 @@
 /// <reference path="../data/journal-aliases.d.ts" />
+import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import { ECOSYSTEM_TOOLS } from '../ecosystem/catalog.js';
 import { JOURNAL_NAMES } from '@paperbanana/api/journal-constants';
@@ -67,7 +68,7 @@ const indexes = SEARCH_ENTRIES.map(entry => ({entry, name:normalize(entry.name),
 
 export function searchDestinations(query, {isAdmin = false, plus = false, models = true, settings = true, account = true, pages = true, svg = true, composer = true, optimize = true} = {}) {
   const words = terms(query), exact = normalize(query), journalId = exactJournal.get(exact);
-  return indexes.filter(({entry,text}) => (!entry.admin || isAdmin)
+  return indexes.filter(({entry,text}) => (globalSite || entry.id!=='custom-api') && (!entry.admin || isAdmin)
     && (entry.target.page === 'plus' ? plus : true)
     && (entry.target.page === 'models' || entry.target.panel === 'models' ? models : true)
     && (entry.target.panel === 'settings' ? settings : true)

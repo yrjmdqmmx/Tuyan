@@ -193,14 +193,12 @@ test('email delivery defaults to the Hangzhou DirectMail API and remains bounded
   });
 });
 
-test('Watcha defaults disabled and enabling requires credentials, mail and approved scope subset', () => {
-  assert.deepEqual(loadGatewayConfig(validEnv()).watcha, { enabled: false, clientId: '', clientSecret: '', scopes: 'read email' });
-  assert.throws(() => loadGatewayConfig(validEnv({ WATCHA_OAUTH_ENABLED: 'true' })), /AUTH_EMAIL_DELIVERY_ENABLED/);
-  const enabled = { WATCHA_OAUTH_ENABLED: 'true', AUTH_EMAIL_DELIVERY_ENABLED: 'true', ALIBABA_DIRECTMAIL_ACCESS_KEY_ID: 'fixture', ALIBABA_DIRECTMAIL_ACCESS_KEY_SECRET: 'fixture', WATCHA_CLIENT_ID: 'fixture-id', WATCHA_CLIENT_SECRET: 'fixture-secret' };
-  assert.equal(loadGatewayConfig(validEnv(enabled)).watcha.enabled, true);
-  assert.throws(() => loadGatewayConfig(validEnv({ ...enabled, WATCHA_CLIENT_SECRET: '' })), /WATCHA_CLIENT_SECRET/);
-  for (const scope of ['email', 'read profile', 'read admin']) assert.throws(() => loadGatewayConfig(validEnv({ ...enabled, WATCHA_OAUTH_SCOPES: scope })), /WATCHA_OAUTH_SCOPES/);
-  assert.equal(loadGatewayConfig(validEnv({ ...enabled, WATCHA_OAUTH_SCOPES: 'read' })).watcha.scopes, 'read');
+test('domestic login ignores stale Watcha and Google OAuth configuration', () => {
+  for(const env of [{}, {SITE_EDITION:'cn', WATCHA_OAUTH_ENABLED:'true', GOOGLE_OAUTH_ENABLED:'true'}]) {
+    const config=loadGatewayConfig(validEnv(env));
+    assert.deepEqual(config.watcha,{enabled:false,clientId:'',clientSecret:'',scopes:'read email'});
+    assert.deepEqual(config.google,{enabled:false});
+  }
 });
 
 

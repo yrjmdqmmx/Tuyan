@@ -22,6 +22,7 @@ const RESET_URL = accountPageUrl('reset-password.html');
 export default function AuthPanel({ onAuthenticated, onCancel, client = authClient, watcha, apiBase, phoneController, wechat, github, google }) {
   const { t } = useAppLocale()
   if (globalSite) { watcha = undefined; wechat = undefined; }
+  else { google = undefined; watcha = undefined; }
   const defaultPhone = usePhoneAuth(apiBase, undefined, !globalSite && !phoneController);
   const phone = phoneController || defaultPhone;
   const phoneAvailable = !globalSite && phone.status.available;

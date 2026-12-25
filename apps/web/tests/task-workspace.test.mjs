@@ -52,7 +52,7 @@ test('an unread generated result offers selection instead of claiming the path i
  assert.equal(screen.queryByText('此路径尚无结果'),null);
  fireEvent.click(screen.getByRole('button',{name:'查看已生成版本'}));
  assert.equal(screen.getByRole('button',{name:'查看候选 A · v1'}).getAttribute('aria-pressed'),'true');
- assert.ok(screen.getByRole('link',{name:'下载 PNG'}));
+ assert.ok(screen.getByRole('button',{name:'下载 PNG'}));
 });
 test('empty task has one unified input, independent paths and mode, accepts no hidden caption', async () => {
   const user = userEvent.setup(); let submitted;
@@ -181,8 +181,9 @@ test('sidebar hover uses a dismissible tooltip and a separate shortcut badge', a
 });
 test('versions and comparison are view-only; download uses actual saved format', async () => {
   const user = userEvent.setup(); render(React.createElement(Harness, { initial: completed() }));
-  const link = screen.getByRole('link', { name: '下载 PNG' });
-  assert.ok(link.getAttribute('download').endsWith('.png'));
+  const button = screen.getByRole('button', { name: '下载 PNG' });
+  assert.equal(button.disabled, true); // This fixture has no audited download handler.
+  assert.equal(screen.queryByRole('link', { name: '下载 PNG' }),null);
   await user.type(screen.getByLabelText('修改要求'), '不要改数值');
   await user.click(screen.getByRole('button', { name: '比较' }));
   assert.ok(screen.getByRole('dialog', { name: '版本比较' }));

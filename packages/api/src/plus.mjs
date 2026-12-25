@@ -55,6 +55,7 @@ const previousFlagships = new Map(Object.values(OVERSEAS_TEXT_MODELS)
   .filter(model => model.retired && model.key !== previousAstra)
   .map(model => [model.replacedBy, model.key]));
 export function matchesPlusModelPricing(key, version) {
+  if (version === CN_PRICING_VERSION) return DOMESTIC_PLUS_MODEL_KEYS.includes(key);
   if (key === previousAstra) return version === 'plus-20261211-v3' || version === 'plus-20261211-v4';
   if (key === currentAstra) return version === 'plus-20261214-v5' || version === v6;
   if (previousFlagships.has(key)) return version === v6;
@@ -87,6 +88,22 @@ export const SUBSCRIPTION_PLANS = Object.freeze({
   ...Object.fromEntries(Object.entries(OVERSEAS_TIER_PLANS).map(([tier, plan]) =>
     [tier, Object.freeze({...plan, status:'active', managedExecution:true})])),
 });
+// Historical tariffs and paid cycles retain their original terms. An Ultra
+// cycle can still use domestic presets, but cannot be purchased again.
+export const CN_PRICING_VERSION = 'plus-cn-20261225-v7';
+export const CN_TIER_ORDER = Object.freeze(['free','plus','pro','max']);
+function domesticPlan(tier, priceFen, credits, maxConcurrent) {
+  return Object.freeze({...SUBSCRIPTION_PLANS[tier], priceFen, credits, maxConcurrent,
+    period:'30_days', periodDays:30, autoRenew:false, rollover:false, presets:PLUS_PRESETS});
+}
+export const CN_PLANS = Object.freeze({
+  free: SUBSCRIPTION_PLANS.free,
+  plus: domesticPlan('plus', 2900, 2000, 1),
+  pro: domesticPlan('pro', 7900, 6000, 2),
+  max: domesticPlan('max', 19900, 16000, 4),
+});
+const domesticReplay = Object.freeze({...CN_PLANS,
+  ultra:Object.freeze({...SUBSCRIPTION_PLANS.ultra, sellable:false, presets:PLUS_PRESETS})});
 // Only omitted choices follow the loaded tariff. Never translate an explicit model
 // key on a signed quote, a stored operation or an idempotent retry.
 const previousPlans = Object.freeze(Object.fromEntries(Object.entries(SUBSCRIPTION_PLANS).map(([tier, plan]) => {
@@ -96,7 +113,7 @@ const previousPlans = Object.freeze(Object.fromEntries(Object.entries(SUBSCRIPTI
   ]));
   return [tier, Object.freeze({...plan, presets:Object.freeze(presets)})];
 })));
-export const plusPlansForPricing = version => preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
+export const plusPlansForPricing = version => version === CN_PRICING_VERSION ? domesticReplay : preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
 export function plusOptimizeSpec(input = {}, pricingVersion) {
   const {tier = 'plus', mode = 'fast'} = input;
   if (typeof tier !== 'string' || !Object.hasOwn(SUBSCRIPTION_PLANS, tier) || !SUBSCRIPTION_PLANS[tier].managedExecution)
@@ -130,7 +147,7 @@ export function plusTaskSpec(input={}, pricingVersion) {
       input.workspace&&!smart)throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
     // Only a tier preset or its explicitly supported Astra option can be
     // bound by the Gateway. The workspace itself never supplies a route.
-    const allowed = [resolvePlusTextModel(SUBSCRIPTION_PLANS[tier].presets[mode].mainModel).key,
+    const allowed = [resolvePlusTextModel(PLUS_PRESETS[mode].mainModel).key, resolvePlusTextModel(SUBSCRIPTION_PLANS[tier].presets[mode].mainModel).key,
       resolvePlusTextModel(previousPlans[tier].presets[mode].mainModel).key, currentAstra, previousAstra];
     if(!allowed.includes(text.key) || input.imageModel!==undefined)
       throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
@@ -142,7 +159,7 @@ export function plusTaskSpec(input={}, pricingVersion) {
 }
 // Fixture-only values exercise reservation/settlement. Never publish these as
 // actual charges, infer provider cost, or enable paid dispatch from this table.
-export function plusSimulationQuote(input) {
-  const spec=plusTaskSpec(input), base={png:{fast:80,balanced:150,extreme:210},svg:{fast:60,balanced:120,extreme:180}};
+export function plusSimulationQuote(input, pricingVersion) {
+  const spec=plusTaskSpec(input, pricingVersion), base={png:{fast:80,balanced:150,extreme:210},svg:{fast:60,balanced:120,extreme:180}};
   return {...spec,credits:base[spec.path][spec.mode]*spec.candidates*spec.reviews,pricingVersion:'simulation-only-v1',simulation:true};
 }

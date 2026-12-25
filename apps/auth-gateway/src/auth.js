@@ -6,6 +6,7 @@ import {createOrderService} from './payments/orders.js';
 import {createPlusOps} from './plus-ops.js';
 import { createPlusStore, PLUS_MUTATIONS } from './plus-store.js';
 import { plusStoreNamespace } from './plus-admin-pilot.js';
+import { createDownloadAudit } from './download-audit.js';
 import { ensurePlusIndexes } from './plus-indexes.js';
 import { createPhoneAuth, isPhoneEmail } from './phone-auth.js';
 import { createSmsTransport } from './sms.js';
@@ -65,7 +66,11 @@ export async function createAuthRuntime(
   let imageLibrary, legacyImageCleanup;
   let status = { ok: true, checkedAt: null };
   try { await ensureAccountIndexes(db); } catch (error) { await mongoClient.close(); throw error; }
-  if(config.plus?.enabled)try{await ensurePlusIndexes(db);}catch(error){await mongoClient.close();throw error;}
+  let downloadAudit;
+  try {
+    if (config.siteEdition === 'cn') downloadAudit = await createDownloadAudit(db);
+    if (config.plus?.enabled) await ensurePlusIndexes(db);
+  }catch(error){await mongoClient.close();throw error;}
   const deletionStore = createDeletionStore(db.collection('accountDeletionOperations'), () => new Date(), { mongoClient, users: db.collection('user'),plusCycles:db.collection('plusCycles'),plusOperations:db.collection('plusOperations'),plusAccounts:db.collection('plusAccounts'),plusOrders:db.collection('plusOrders') });
 
   const advanced = {
@@ -245,6 +250,7 @@ export async function createAuthRuntime(
   // Server-side revocation must take effect on the next HTTP request.
   const requestSessions = new WeakMap();
   return {
+    downloadAudit,
     configureImageLibrary(service) {
       imageLibrary=service;
       if(!legacyImageCleanup){legacyImageCleanup=createLegacyImageCleanup({db,imageLibrary:service});legacyImageCleanup.start();}
@@ -253,7 +259,7 @@ export async function createAuthRuntime(
     deletionStore,
     plusOrders:config.plus?.enabled?createOrderService({db,mongoClient,config:config.plus}):undefined,
     plusOps:config.plus?.enabled?createPlusOps({db,mongoClient,environment:config.plus.environment}):undefined,
-    plusStore: config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined,
+    plusStore: config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined,
     workspaceExecutionStore: accountWorkspaceStore({ db, mongoClient, factory:createWorkspaceExecutionStore, mutations:['claim','closeUnaccepted','update','adoptHistory'] }),
     modelLibraryStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createModelLibraryStore({...options,secret:config.authSecret}), mutations:['put'] }),
     workspaceStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createWorkspaceStore({...options,imageLibrary:config.imageLibraryEnabled?{save:(...args)=>imageLibrary.save(...args),read:(...args)=>imageLibrary.read(...args),status:(...args)=>imageLibrary.status(...args)}:undefined}), mutations:['put','saveResult','importHistory','beginDelete','finishDelete'] }),

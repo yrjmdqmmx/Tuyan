@@ -3,8 +3,10 @@ import {normalizeBailianWorkspace} from './bailian-workspace.js';
 import {readFileSync} from 'node:fs';
 import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
-import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {CN_PLANS,CN_PRICING_VERSION,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
+  const siteEdition=env.SITE_EDITION?.trim() || 'cn';
+  const domestic=siteEdition==='cn';
   const enabled=env.PLUS_ENABLED==='true';
   // No international checkout in phase one. Preserve the existing admin pilot.
   if (enabled && env.SITE_EDITION?.trim() === 'global' && (
@@ -26,18 +28,25 @@ export function loadPlusConfig(env={}) {
   if(!['disabled','simulation','managed'].includes(executionMode))throw Error('PLUS_PAID_EXECUTION_NOT_VALIDATED');
   if(enabled&&(production||environment==='live')&&executionMode==='simulation')throw Error('PLUS_SIMULATION_LOCAL_ONLY');
   const modelExecutionEnabled=enabled&&executionMode==='managed'&&env.PLUS_MODEL_EXECUTION_ENABLED==='true';
-  const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(env.PLUS_PRICING_FILE||'', 'utf8'))):undefined;
+  const pricingFile=env.PLUS_PRICING_FILE || (domestic ? new URL('../billing/'+CN_PRICING_VERSION+'.json',import.meta.url) : '');
+  const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(pricingFile, 'utf8'))):undefined;
+  // Never silently replace a configured tariff. Require an edition-matched
+  // snapshot before enabling new managed work.
+  if (pricing && (domestic !== (pricing.version===CN_PRICING_VERSION) ||
+      domestic && (enabledPlusModels(pricing).length!==DOMESTIC_PLUS_MODEL_KEYS.length ||
+      !DOMESTIC_PLUS_MODEL_KEYS.every(key=>isPlusModelEnabled(pricing,key))))) throw Error('PLUS_PRICING_EDITION_MISMATCH');
   if(pricing&&pricing.creditCostMicros!==PLUS_PRODUCT.creditCostMicros)throw Error('PLUS_CREDIT_CONVERSION_MISMATCH');
   const bailianApiKey=modelExecutionEnabled?String(env.PLUS_BAILIAN_API_KEY||''):'';
   const workspaceId=String(env.PLUS_BAILIAN_WORKSPACE_ID||'').trim();
   const bailianWorkspace=workspaceId?normalizeBailianWorkspace({
     workspaceId,region:String(env.PLUS_BAILIAN_REGION||'').trim()||'cn-beijing',
   }):undefined;
+  if(domestic && bailianWorkspace && bailianWorkspace.region!=='cn-beijing')throw Error('PLUS_DOMESTIC_REGION_REQUIRED');
   const providerApiKeys={
     bailian:bailianApiKey,
     ark:modelExecutionEnabled ? String(env.PLUS_ARK_API_KEY || '') : '',
-    zenmux:modelExecutionEnabled ? String(env.PLUS_ZENMUX_API_KEY || '') : '',
-    runware:modelExecutionEnabled ? String(env.PLUS_RUNWARE_API_KEY || '') : '',
+    zenmux:!domestic && modelExecutionEnabled ? String(env.PLUS_ZENMUX_API_KEY || '') : '',
+    runware:!domestic && modelExecutionEnabled ? String(env.PLUS_RUNWARE_API_KEY || '') : '',
   };
   if(modelExecutionEnabled){
     const models=enabledPlusModels(pricing);
@@ -48,7 +57,7 @@ export function loadPlusConfig(env={}) {
     if(!configured)throw Error('PLUS_MODEL_NOT_CONFIGURED');
     if(enabledProviders.length&&newPurchasesEnabled){
       if(!newTasksEnabled)throw Error('PLUS_LIVE_NOT_READY');
-      for(const plan of Object.values(SUBSCRIPTION_PLANS).filter(plan=>plan.sellable)){
+      for(const plan of Object.values(domestic?CN_PLANS:SUBSCRIPTION_PLANS).filter(plan=>plan.sellable)){
         for(const mode of Object.keys(plan.presets)){
           const {mainModel,imageModel}=plusTaskSpec({tier:plan.tier,mode},pricing.version);
           if(!isPlusModelEnabled(pricing,mainModel)||!isPlusModelEnabled(pricing,imageModel))throw Error('PLUS_MODEL_NOT_CONFIGURED');
@@ -68,7 +77,7 @@ export function loadPlusConfig(env={}) {
     const commerceReady=paymentConfigured&&env.PLUS_LIVE_COMMERCE_READY==='true';
     if(!modelExecutionEnabled||!(pilotTasks||commerceReady))throw Error('PLUS_LIVE_NOT_READY');
   }
-  return {direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
+  return {siteEdition,direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
     ...(bailianWorkspace?{bailianWorkspace}:{}),paymentConfigured};
 }

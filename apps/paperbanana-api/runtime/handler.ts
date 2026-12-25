@@ -1,3 +1,4 @@
+import { markRaster } from '../src/figure-export/aigc.cjs'
 import { channelImageDefault } from '../../../packages/types/src/aspect-ratios.js'
 import {optimizeInputLimits as inputOptimizationLimits} from '../../../packages/api/src/plus-request.mjs'
 import { OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, runwareDimensionsFor } from '../../../packages/api/src/overseas-channels.mjs'
@@ -6761,8 +6762,9 @@ async function runJob(
     await persist()
     try {
       const result = await atJobStage('planning', () => providerWorkflow.scope(`candidate-${i}`, () => runCandidate(jobId, i, body, routeSecrets, maxCriticRounds, referenceAnalysis, retrievalContext, referenceVisionInputs, message => appendLog(jobId, `Candidate ${i+1}: ${message}`), actualReferenceInputs)))
-      const saved = await saveResult(jobId, i, result.content, result.mimeType, result.encoding)
-      const journalCheck=await checkGeneratedJournalFile(body.journalProfile,Buffer.from(result.content,result.encoding==='base64'?'base64':'utf8'),'generate')
+      const bytes = resultBytes(jobId, i, result.content, result.mimeType, result.encoding)
+      const saved = await saveResultBytes(jobId, i, bytes, result.mimeType)
+      const journalCheck=await checkGeneratedJournalFile(body.journalProfile,bytes,'generate')
       results[i] = {...vectorResultMeta(result),journalCheck,candidateId:i,...saved,objectKey:saved.objectKey || saved.filename,mimeType:result.mimeType,description:result.description,review:result.review}
       progress[i] = {candidateId:i,status:'succeeded',review:result.review}
       await persist()
@@ -7761,8 +7763,9 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
     }
   }
 
-  const saved=await saveResult(jobId,0,base64,'image/png','base64')
-  const journalCheck=await checkGeneratedJournalFile(body.journalProfile,Buffer.from(base64,'base64'),'generative-refine')
+  const outputBytes=resultBytes(jobId,0,base64,'image/png','base64')
+  const saved=await saveResultBytes(jobId,0,outputBytes,'image/png')
+  const journalCheck=await checkGeneratedJournalFile(body.journalProfile,outputBytes,'generative-refine')
   await jobs.updateOne({_id:jobId},{$set:{status:'succeeded',resultImages:[{journalCheck,candidateId:0,...saved,objectKey:saved.objectKey || saved.filename,mimeType:'image/png',description,review}],candidateProgress:[{candidateId:0,status:'succeeded',review}],completedAt:new Date(),updatedAt:new Date()}})
 }
 
@@ -9957,9 +9960,19 @@ export async function saveResult(
   mimeType: string,
   encoding: 'base64' | 'utf8',
 ) {
+  return saveResultBytes(jobId,candidateId,resultBytes(jobId,candidateId,content,mimeType,encoding),mimeType)
+}
+
+// Inspection must hash precisely the bytes persisted in the library or bucket.
+function resultBytes(jobId:string,candidateId:number,content:string,mimeType:string,encoding:'base64'|'utf8') {
+  const original = Buffer.from(content,encoding)
+  return process.env.SITE_EDITION?.trim() !== 'global' && ['image/png','image/jpeg'].includes(mimeType)
+    ? markRaster(original, jobId + '/' + candidateId) : original
+}
+
+async function saveResultBytes(jobId:string,candidateId:number,buffer:Buffer,mimeType:string) {
   await assertJobOwnerAcceptingWork(jobId)
   const filename = `${jobId}/candidate-${candidateId}.${resultExtension(mimeType)}`
-  const buffer = encoding === 'base64' ? Buffer.from(content, 'base64') : Buffer.from(content, 'utf8')
   if (imageLibraryEnabled && imageLibrary && ['image/png','image/svg+xml'].includes(mimeType)) {
     const job = await jobs.findOne({_id:jobId})
     const userId = String(job?.userId || job?.user_id || '')

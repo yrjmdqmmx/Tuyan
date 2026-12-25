@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { useState } from 'react';
 import { Archive } from 'lucide-react';
 import { journalFigureExportRequest } from '../../../../packages/api/src/jobs.js';
@@ -14,7 +15,7 @@ export async function prepareJournalArchive(job, apiBase, onProgress, request = 
     const candidateId = image.candidate_id ?? index;
     let result;
     try {
-      result = await request(apiBase, { jobId: job.id, candidateId, format: 'original', download: true });
+      result = await request(apiBase, { jobId: job.id, candidateId, format: 'original', download: true, ...(!globalSite && {confirmedNoWatermark:true}) });
       if (!result?.file?.base64 || !result.report) throw Error('Incomplete inspection');
     } catch {
       // Never mix unchecked files or a partial result into a checked archive.
@@ -41,13 +42,24 @@ export default function DownloadJobZipButton({ job, apiBase }) {
     if (!count || isPreparing) return;
     setIsPreparing(true); progress(0, count);
     try {
+      const audit = !globalSite ? await import('./DownloadConfirmation.jsx') : null;
+      if (audit && !await audit.confirmDownload()) { setStatusMessage(''); return; }
       if (job.journalProfile) {
         const result = await prepareJournalArchive(job, apiBase, progress);
         triggerDownload(URL.createObjectURL(result.blob), `tuyan-${job.id}-journal-checked.zip`);
         setStatusMessage(`已打包 ${count} 张与检查报告${result.hasIssues ? '，请核对报告中的问题。' : '。'}`);
         return;
       }
-      const result = await prepareJobArchive(job, { resolveUrl: url => resolveImageUrl(apiBase, url), onProgress: progress });
+      const fetchResult = async (url,filename) => {
+        const stage = filename.startsWith('stages/');
+        const rows = stage ? job.stages : job.result_images;
+        const index = rows.findIndex(row => resolveImageUrl(apiBase,stage ? row.image?.url : row.url)===url);
+        if (index < 0) throw Error('原图不存在');
+        const candidateId = rows[index].candidate_id ?? (stage ? 0 : index);
+        const file = await audit.originalFile(apiBase,{jobId:job.id,candidateId,...(stage && {stageIndex:index})});
+        return new Blob([Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0))],{type:file.mimeType});
+      };
+      const result = await prepareJobArchive(job, { ...(audit && {fetchResult}), resolveUrl: url => resolveImageUrl(apiBase, url), onProgress: progress });
       triggerDownload(URL.createObjectURL(result.blob), `paperbanana-${job.id || 'job'}.zip`);
       const { failures, includedCount } = result;
       setStatusMessage(failures.length ?

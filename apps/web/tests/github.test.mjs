@@ -17,7 +17,7 @@ afterEach(() => {
   window.open = originalOpen;
 });
 const mount = (component) => render(React.createElement(AppLocaleProvider, null, component));
-test("phone stays default and GitHub/Watcha remain visible alongside email login", async () => {
+test("phone stays default and GitHub remains visible alongside email login", async () => {
   globalThis.fetch = async () => Response.json({ available: true });
   const starts = [];
   mount(/* @__PURE__ */ React.createElement(AuthPanel, { apiBase: "http://fixture.invalid", onAuthenticated: async () => {
@@ -27,7 +27,7 @@ test("phone stays default and GitHub/Watcha remain visible alongside email login
   await screen.findByLabelText("手机号");
   await user.click(screen.getByRole("button", { name: "GitHub 登录" }));
   assert.deepEqual(starts, ["login"]);
-  assert.ok(screen.getByRole("button", { name: "观猹登录" }));
+  assert.equal(screen.queryByRole("button", { name: "观猹登录" }), null);
   await user.click(screen.getByRole("button", { name: "邮箱密码" }));
   assert.ok(screen.getByLabelText("邮箱"));
   assert.ok(screen.getByRole("button", { name: "GitHub 登录" }));
