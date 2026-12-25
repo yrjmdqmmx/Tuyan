@@ -168,6 +168,15 @@ test('account settings shows the live plan and balance for an active cycle',asyn
 // Older gateways answered without plans / tierOrder; the shared contract fills them in.
 const sandbox={enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'};
 const TIERS=[['免费版','¥0',null,null],['Plus','¥39','2,000 积分','并发 1'],['Pro','¥99','5,000 积分','并发 2'],['Max','¥249','13,000 积分','并发 3'],['Ultra','¥599','32,000 积分','并发 5']];
+function assertFeaturedPlan(name,badge){
+  const card=screen.getByRole('article',{name});
+  assert.deepEqual([...document.querySelectorAll('.tw-plus-plan.is-featured')].map(plan=>plan.dataset.tier),[card.dataset.tier]);
+  assert.ok(card.contains(screen.getByText(badge)));
+  assert.equal(screen.queryByText(badge==='推荐'?'当前方案':'推荐'),null);
+  const group=screen.getByRole('group',{name:'切换方案'});
+  assert.equal(within(group).getByRole('button',{pressed:true}).textContent,name);
+}
+
 test('five data-driven tiers show price, credits and concurrency; only sellable Plus offers checkout',async()=>{
   for(const catalog of [plusCatalogFixture(),sandbox]){
     let opened=0;const checks=[];
@@ -183,7 +192,8 @@ test('five data-driven tiers show price, credits and concurrency; only sellable 
     const free=screen.getByRole('article',{name:'免费版'}),plus=screen.getByRole('article',{name:'Plus'});
     assert.ok(within(free).getByText('自有 API'));assert.equal(within(free).getAllByRole('listitem').length,4);
     await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
-    assert.ok(within(plus).getByText('推荐'));assert.ok(within(plus).getByText('国内优选模型直连'));
+    assertFeaturedPlan('Pro','推荐');
+    assert.ok(within(plus).getByText('国内优选模型直连'));
     assert.ok(within(plus).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));assert.ok(within(plus).getByText('绘图 Seedream 5.5'));
     assert.ok(within(plus).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 5 款模型'));
     assert.ok(within(plus).getByText('日历月有效 · 不自动续费 · 到期清零不结转'));assert.ok(within(plus).getByText('积分与退款规则'));
@@ -227,7 +237,7 @@ test('an active member sees the current plan, a status summary and a three-part 
   const meter=await screen.findByRole('img',{name:'本期 2,000 积分：可用 1,200，预留中 300，已用 500'});
   assert.deepEqual([...meter.children].map(part=>[part.dataset.part,parseFloat(part.style.width)]),[['available',60],['held',15],['spent',25]]);
   const plus=screen.getByRole('article',{name:'Plus'});
-  assert.ok(within(plus).getByText('当前方案'));assert.equal(within(plus).queryByText('推荐'),null);
+  assertFeaturedPlan('Plus','当前方案');
   assert.ok(within(plus).getByRole('button',{name:'核对会员状态'}));
   assert.equal(screen.queryByText('管理员内测'),null);
   const assets=screen.getByRole('region',{name:'我的积分与周期'});
@@ -251,12 +261,11 @@ test('higher active tiers scale the meter and pro-rata refund to that tier and n
     const {unmount}=render(React.createElement(PlusPanel,{userId:'member-'+tier,enabled:true,request}));
     await screen.findByRole('img',{name:`本期 ${credits} 积分：可用 ${available.toLocaleString('en-US')}，预留中 0，已用 0`});
     const card=screen.getByRole('article',{name});
-    assert.ok(within(card).getByText('当前方案'));assert.ok(within(card).getByText('会员生效中'));assert.equal(within(card).queryByText('即将开放'),null);
+    assertFeaturedPlan(name,'当前方案');
+    assert.ok(within(card).getByText('会员生效中'));assert.equal(within(card).queryByText('即将开放'),null);
     assert.equal(within(card).queryByRole('button',{name:/购买|核对/}),null,'an unsold tier offers no purchase or check button');
     const plus=screen.getByRole('article',{name:'Plus'});
     assert.ok(within(plus).getByText(`已开通 ${name}`));assert.equal(within(plus).queryByRole('button',{name:/购买|核对|查看/}),null);
-    assert.equal(within(plus).queryByText('推荐'),null);
-    assert.equal(screen.getByRole('group',{name:'切换方案'}).querySelector('[aria-pressed="true"]').textContent,name);
     const assets=screen.getByRole('region',{name:'我的积分与周期'});assert.ok(within(assets).getByText(name));
     await userEvent.click(screen.getByText('按剩余积分申请退款'));
     const amount=screen.getByText(/预计可退/);
@@ -278,14 +287,15 @@ test('credit meter stays within its track when balances exceed the period grant'
   assert.ok(screen.getByText('暂无记录'));
 });
 
-test('compact tier switcher defaults to Plus, scrolls between five plans and tracks horizontal swipe',async()=>{
+test('compact tier switcher defaults to Pro, scrolls between five plans and tracks horizontal swipe',async()=>{
   const request=async path=>path==='/catalog'?plusCatalogFixture():{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
   const {container}=render(React.createElement(PlusPanel,{userId:'swipe',enabled:true,request}));
   await screen.findByRole('article',{name:'免费版'});
   const group=screen.getByRole('group',{name:'切换方案'});
   assert.deepEqual(within(group).getAllByRole('button').map(tab=>tab.textContent),['免费版','Plus','Pro','Max','Ultra']);
   const tab=name=>within(group).getByRole('button',{name});
-  assert.equal(tab('Plus').getAttribute('aria-pressed'),'true');
+  assert.equal(tab('Pro').getAttribute('aria-pressed'),'true');
+  assert.equal(tab('Plus').getAttribute('aria-pressed'),'false');
   assert.equal(tab('免费版').getAttribute('aria-pressed'),'false');
 
   // A 390px carousel: 330px cards with a 12px gap, starting at 16px.
@@ -372,6 +382,7 @@ test('direct sales use server capabilities, explicit current terms and an owned 
  };
  render(React.createElement(PlusPanel,{userId:'direct',enabled:true,request}));
  await screen.findByRole('article',{name:'Plus'});
+ assertFeaturedPlan('Pro','推荐');
  for(const name of ['Plus','Pro','Max','Ultra'])assert.ok(screen.getByRole('button',{name:'购买 '+name}));
  await userEvent.click(screen.getByRole('button',{name:'购买 Pro'}));
  const dialog=screen.getByRole('dialog');

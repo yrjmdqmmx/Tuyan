@@ -57,6 +57,16 @@ test('credit history loads subsequent pages and resets after switching accounts'
  const {rerender}=render(React.createElement(PlusPanel,{userId:'history',enabled:true,request}));await userEvent.click(await screen.findByText('任务积分流水'));await userEvent.click(screen.getByRole('button',{name:'加载更多记录'}));await screen.findByText('消耗 17');assert.equal(screen.queryByRole('button',{name:'加载更多记录'}),null);
  rerender(React.createElement(PlusPanel,{userId:'other',enabled:true,request:async p=>p==='/catalog'?catalog:inactive}));await screen.findByText('暂无记录');assert.equal(screen.queryByText('消耗 17'),null);
 });
+test('switching to an expired account resets focus to Pro even with a past cycle',async()=>{
+ const request=async path=>path==='/catalog'?catalog:{membership:{status:'active',cycleId:'active',planId:'max'}};
+ const {rerender}=render(React.createElement(PlusPanel,{userId:'active',enabled:true,request}));
+ await screen.findByRole('button',{name:'Max',pressed:true});
+ const expired=async path=>path==='/catalog'?catalog:{membership:{status:'expired',cycleId:'past',planId:'plus'}};
+ rerender(React.createElement(PlusPanel,{userId:'expired',enabled:true,request:expired}));
+ await screen.findByText(/Plus · 会员已到期/);
+ assert.ok(screen.getByRole('button',{name:'Pro',pressed:true}));
+ assert.ok(screen.getByRole('article',{name:'Pro'}).contains(screen.getByText('推荐')));
+});
 test('Plus is invisible and makes no requests while disabled',()=>{
  let calls=0;render(React.createElement(PlusPanel,{userId:'u',enabled:false,request:async()=>{calls++;}}));assert.equal(calls,0);assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
 });

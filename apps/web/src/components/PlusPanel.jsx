@@ -46,19 +46,19 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
   const [catalog,setCatalog]=useState(null),[account,setAccount]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [purchase,setPurchase]=useState(null),[paymentState,setPaymentState]=useState('idle'),[closed,setClosed]=useState(false);
   const [checkout,setCheckout]=useState(null);
-  const [activePlan,setActivePlan]=useState('plus'),[checkoutTier,setCheckoutTier]=useState(null);
+  const [activePlan,setActivePlan]=useState('pro'),[checkoutTier,setCheckoutTier]=useState(null);
   const generation=useRef(0),assets=useRef(null),plansTrack=useRef(null);
-  const snapFrame=useRef(0),wasScrollable=useRef(false),scrollTarget=useRef(null),activePlanRef=useRef('plus'),ids=useId();
+  const snapFrame=useRef(0),wasScrollable=useRef(false),scrollTarget=useRef(null),activePlanRef=useRef('pro'),ids=useId();
   activePlanRef.current=activePlan;
   useEffect(()=>{
     const id=++generation.current,controller=new AbortController();setCatalog(null);setAccount(null);setPurchase(null);setPaymentState('idle');setError('');setBusy(false);setClosed(false);setCheckoutTier(null);
-    setCheckout(null);wasScrollable.current=false;scrollTarget.current=null;setActivePlan('plus');
+    setCheckout(null);wasScrollable.current=false;scrollTarget.current=null;setActivePlan('pro');
     if(!enabled||!userId)return()=>controller.abort();
     Promise.all([request('/catalog',undefined,controller.signal),request('/account',undefined,controller.signal)]).then(([c,a])=>{if(generation.current===id){
       const m=a?.membership||{};
       setCatalog(c);setAccount(a);setPaymentState(a?.checkoutPending?'pending':'idle');
       if(a?.membership)onMembershipRef.current?.(a.membership);
-      if(m.cycleId||m.status==='active')setActivePlan(memberTier(m,c));
+      if(m.status==='active')setActivePlan(memberTier(m,c));
     }}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(e.message);}});
     return()=>{++generation.current;controller.abort();};
   },[enabled,userId,request]);
@@ -202,7 +202,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
 
     <div className="tw-plus-plans" ref={plansTrack} onScroll={syncActivePlan} onPointerDown={()=>{scrollTarget.current=null;}} onTouchStart={()=>{scrollTarget.current=null;}}>
       {plans.map(plan=>{
-        const tier=plan.tier,headingId=`${ids}-${tier}`,current=active&&cycleTier===tier,featured=current||!active&&tier==='plus';
+        const tier=plan.tier,headingId=`${ids}-${tier}`,current=active&&cycleTier===tier,featured=current||(!active&&tier==='pro');
         const badge=current?'当前方案':featured?'推荐':'';
         return <article key={tier} className={`tw-plus-plan${featured?' is-featured':''}`} data-tier={tier} aria-labelledby={headingId} onClick={e=>handlePlanCardClick(tier,e)}>
           <div className="tw-plus-plan-head">
