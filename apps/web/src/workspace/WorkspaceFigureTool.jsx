@@ -5,6 +5,7 @@ import { lazyWithRetry } from '../lib/chunkRecovery.js';
 const PublicationExportDialog = lazyWithRetry(() => import('../components/PublicationExportDialog.jsx'));
 const ImageLayeringDialog = lazyWithRetry(() => import('../components/ImageLayeringDialog.jsx'));
 const FigurePreflightDialog = lazyWithRetry(() => import('../components/FigurePreflightDialog.jsx'));
+const CaptionConsistencyDialog = lazyWithRetry(() => import('../components/CaptionConsistencyDialog.jsx'));
 
 /**
  * Result-level figure tools (submission preflight, publication export, PNG
@@ -14,6 +15,9 @@ const FigurePreflightDialog = lazyWithRetry(() => import('../components/FigurePr
  */
 export default function WorkspaceFigureTool({ kind, version, run, base, userId, onClose, defaults, exportPreset, onExport, onVision, onBack, onApplySvg, ...layering }) {
   const subject = `候选 ${version.candidateLabel} · v${version.number} · ${version.format.toUpperCase()}`;
+  if (kind === 'caption') return <Suspense fallback={null}><CaptionConsistencyDialog version={version}
+    title={layering.taskTitle} methodContent={run?.input?.text} existingCaption={run?.input?.caption}
+    widthMm={defaults?.widthMm} journalId={defaults?.journalSelection?.journalId} onClose={onClose}/></Suspense>;
   if (kind === 'preflight') return <Suspense fallback={null}><FigurePreflightDialog target={{ version, run }} subject={subject} preset={exportPreset} defaults={defaults} onVision={onVision} onApplySvg={onApplySvg} base={base} userId={userId} onExport={onExport} onClose={onClose} /></Suspense>;
   if (kind === 'publication') return <Suspense fallback={null}><PublicationExportDialog target={{ version, run }} subject={subject} base={base} userId={userId} defaults={defaults}
     initialFormat={exportPreset?.format} initialWidthMm={exportPreset?.widthMm} initialDpi={exportPreset?.dpi}

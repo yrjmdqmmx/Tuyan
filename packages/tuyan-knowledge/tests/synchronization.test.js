@@ -27,6 +27,8 @@ test('complete offline content is verifiably hashed, including all type and jour
     assert.deepEqual(type.variants, variants);
   }
   assert.deepEqual(content.journals.archives, JSON.parse(JSON.stringify(JOURNAL_ARCHIVES)));
+  assert.deepEqual(content.semanticPalettes, readResource('tuyan://palettes/semantic/v1'));
+  assert.deepEqual(content.journalStyleCards, readResource('tuyan://journals/style-cards/v1'));
   const altered = structuredClone(content);
   altered.journals.archives[JOURNAL_VERSION].journals[0].rules[0].text += 'changed';
   assert.notEqual(sha256Canonical(altered), manifest.knowledgeHash);

@@ -1,4 +1,5 @@
-// Bundled into the standalone Skill. There are no network or model calls here.
+// Includes the local visual profile and caption helpers from the public package.
+// Only the five-enum workflow is registered as an MCP tool.
 export * from './index.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';

@@ -9,12 +9,16 @@ export const TUYAN_SKILL_FILES = Object.freeze([
   'references/offline-snapshot.v1.json',
   'references/paperbanana-bench.md',
   'references/journal-rules.md',
+  'references/semantic-palettes.md',
+  'references/pptx-and-captions.md',
   'references/runtime-licenses.txt',
   'scripts/finalize-output-bundle.mjs',
   'scripts/retrieve-paperbanana-bench.mjs',
   'scripts/verify-paperbanana-bench.mjs',
   'scripts/knowledge-runtime.mjs',
   'scripts/prepare-knowledge.mjs',
+  'scripts/resolve-project-palette.mjs',
+  'scripts/check-caption-consistency.mjs',
 ]);
 
 function descriptionFromSkill(text) {

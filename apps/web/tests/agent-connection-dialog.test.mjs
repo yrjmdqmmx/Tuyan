@@ -61,3 +61,30 @@ test('a late clipboard result cannot report success after closing and reopening 
   assert.equal(screen.getByRole('status').textContent, '');
   assert.ok(screen.getByRole('button', { name: '复制接入口令' }));
 });
+
+test('client buttons copy exactly the documented one-line setup and reset stale feedback', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const guide = await readFile(new URL('../../../skills/tuyan-scientific-figure/references/client-installation.md', import.meta.url), 'utf8');
+  const install = 'npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y';
+  let copied;
+  clipboard(async text => { copied = text; });
+  render(React.createElement(AgentConnectionDialog, { open:true, onClose() {} }));
+  for (const [name, suffix] of Object.entries({
+    Codex: ' && codex mcp add tuyan --url https://tuyansci.cn/mcp',
+    'Claude Code': ' && claude mcp add --transport http tuyan https://tuyansci.cn/mcp',
+    OpenCode: '', Antigravity: '', 'DeepSeek Harness': '',
+  })) {
+    const button = screen.getByRole('button', { name });
+    fireEvent.click(button);
+    assert.equal(button.getAttribute('aria-pressed'), 'true');
+    assert.equal(screen.getByRole('status').textContent, '');
+    const command = screen.getByRole('textbox', { name:/终端命令/ }).value;
+    assert.equal(command, install + suffix);
+    assert.ok(guide.split('\n').includes(command));
+    fireEvent.click(screen.getByRole('button', { name:'复制命令' }));
+    await waitFor(() => assert.match(screen.getByRole('status').textContent, /终端运行/));
+    assert.equal(copied, command);
+  }
+  fireEvent.click(screen.getByRole('button', { name:'交给 Agent' }));
+  assert.equal(screen.getByRole('textbox', { name:'接入口令' }).value, AGENT_CONNECTION_PROMPT);
+});

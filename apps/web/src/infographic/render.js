@@ -5,6 +5,7 @@ import {
 import { SCIENTIFIC_ICONS, scientificIconMarkup } from '../lib/scientificIcons.js';
 import { serializeSvg, SVG_NS } from '../lib/svgDocument.js';
 import { palettes, templates } from './templates.js';
+import { semanticPalette } from '@paperbanana/api/semantic-palettes';
 import { sanitizeInfographic } from './safeSvg.js';
 
 export const FONT = 'Noto Sans CJK SC, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif';
@@ -118,9 +119,14 @@ function layoutCards(spec, template, palette) {
   return jsx(Group,{children:[...paths,jsx(Item,{datum:blocks[0],x:(rowWidth-width)/2}),jsx(Group,{y:height+68,children:structure})]});
 }
 
+export function categoricalPalette(id) {
+  const entry = semanticPalette(id);
+  return entry?.role === 'categorical' ? entry : undefined;
+}
+
 export function renderInfographic(spec) {
   const template = templates.find(t=>t.id===spec.template);
-  const palette = palettes.find(p=>p.id===spec.theme)?.colors;
+  const palette = (palettes.find(p=>p.id===spec.theme) ?? categoricalPalette(spec.theme))?.colors;
   if (!template || !palette || spec.version!==1 || spec.items.length<2 || spec.items.length>8) throw Error('模板设置无效');
   const raw = renderSVG(layoutCards(spec,template,palette));
   const doc = new window.DOMParser().parseFromString(raw,'image/svg+xml');

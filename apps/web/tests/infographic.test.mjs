@@ -185,3 +185,29 @@ test('the signed-out workbench can mount before the template gallery loads',asyn
   const html=renderToString(React.createElement(WorkspaceHost,{account:{user:null},beforeExit:{current:null},preview:false}));
   assert.match(html,/role="status"/);
 });
+
+test('project infographics use the active categorical palette without storing bindings or replacing saved choices', async () => {
+  const state=newWorkspace('original');
+  const visualProfile={version:1,palettes:{categorical:'tol_muted'},entityBindings:[
+    {id:'ref',label:'Local-only label',role:'categorical',color:'#112233'},
+  ]};
+  state.projects=[{id:'paper',title:'Paper',kind:'paper',visualProfile,figureOrder:['original']}];
+  state.tasks[0].projectId='paper';
+  render(React.createElement(TaskWorkspace,{state,dispatch(){},onFiles(){}}));
+  const open=async()=>{
+    fireEvent.click(within(screen.getByRole('group',{name:'创作路径'})).getByRole('button',{name:'信息图'}));
+    fireEvent.click(await screen.findByRole('button',{name:'编辑四步实验流程'},{timeout:8000}));
+    await screen.findByAltText('信息图预览',{},{timeout:8000});
+  };
+  await open();
+  assert.equal(metadata(canvas()).theme,'tol_muted');
+  assert.match(canvas().outerHTML,/#332288/);
+  assert.doesNotMatch(JSON.stringify(metadata(canvas())),/Local-only label|entityBindings/);
+  assert.equal(screen.getByRole('button',{name:'Tol Muted'}).getAttribute('aria-pressed'),'true');
+  click('Cell');
+  click('关闭信息图工作室');
+  await open();
+  assert.equal(metadata(canvas()).theme,'cell');
+  assert.equal(draft('protocol').theme,'nature');
+  assert.throws(()=>renderInfographic({...draft('protocol'),theme:'crameri_vik'}),/无效/);
+});

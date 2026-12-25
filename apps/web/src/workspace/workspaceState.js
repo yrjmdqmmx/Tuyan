@@ -25,7 +25,16 @@ export const currentBranch = s => currentTask(s).branches[currentTask(s).path];
 // The visible version is the next operation's source. Existing per-version
 // drafts remain intact when switching candidates or reopening older tasks.
 export const draftOf = b => b.versionId ? b.refinements[b.versionId] || b.refinements[b.targetId] || b.draft : b.draft;
-export const currentDraft = s => draftOf(currentBranch(s));
+// The settings dialog receives a view of project metadata. Avoid duplicating
+// up to 24 bindings into every draft, path, mode and refinement in sync v1.
+export function currentDraft(s) {
+  const task = currentTask(s), draft = draftOf(currentBranch(s));
+  const visualProfile = taskProject(s, task)?.visualProfile;
+  if (!visualProfile || task.path !== 'svg') return draft;
+  const mode = draft.mode;
+  const settings = { ...draft.settings[mode], visualProfile, customVisualProfile: !!task.customVisualProfile };
+  return { ...draft, settings: { ...draft.settings, [mode]: settings } };
+}
 export const activeRun = s => currentTask(s).runs.find(r => r.id === currentTask(s).activeRunId) || null;
 // Paper projects (workspace-sync `projects`). figureOrder lists exactly the
 // live (not deleted) member tasks; members missing from it follow in task order.
@@ -45,18 +54,23 @@ export function normalizeProjects(s) {
 // blank canvas or a legacy run, fall back to the current task and its project.
 export function figureDefaults(s, task, settings) {
   const project = taskProject(s, task), style = settings?.figureStyle || {};
+  const visualProfile = settings?.projectVisualProfile || (!task.customVisualProfile && project?.visualProfile) || null;
+  const projectFontFamily = settings?.projectVisualProfile ? settings.projectFontFamily || visualProfile.fontFamily || null
+    : (!task.customVisualProfile && project?.fontFamily) || visualProfile?.fontFamily || null;
   const journalSelection = settings?.journalSelection !== undefined ? settings.journalSelection : taskJournal(s, task).value;
   return {
     journalSelection,
-    widthMm: journalSelection?.widthMm ?? style.widthMm ?? project?.widthMm,
-    paletteId: normalizePublicationPaletteId(style.palette) || normalizePublicationPaletteId(project?.paletteId),
+    // Preserve the original enumerable fields for consumers of legacy defaults.
+    ...((visualProfile || projectFontFamily || task.customVisualProfile) && { visualProfile, projectFontFamily }),
+    widthMm: journalSelection?.widthMm ?? style.widthMm ?? visualProfile?.widthMm ?? (task.customVisualProfile ? undefined : project?.widthMm),
+    paletteId: normalizePublicationPaletteId(style.palette) || normalizePublicationPaletteId(task.customVisualProfile ? undefined : project?.paletteId),
   };
 }
 export function currentJournal(s) {
   return journalContext(s, currentTask(s), currentDraft(s), refinementTarget(s));
 }
-const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontFamily', 'widthMm'];
-const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
+const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontFamily', 'widthMm', 'visualProfile'];
+const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'SYNC_PROJECT_STYLE', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
 export function groupLabel(task, group) {
   const first=group.candidates[0]?.versions[0];
   if(first?.derivedFromVersionId||['生态画布','论文拼版','表格绘图','信息图'].includes(first?.origin))return first.origin+' · '+group.number;
@@ -81,6 +95,8 @@ function restorableInput(run, draft) {
   for (const [mode, frozen] of Object.entries(run.input.settings)) {
     const editable = draft.settings[mode]?.journalSelection;
     settings[mode] = { ...frozen, journalSelection: editable };
+    delete settings[mode].projectVisualProfile;
+    delete settings[mode].projectFontFamily;
     if (editable === undefined) delete settings[mode].journalSelection;
   }
   return { ...run.input, settings };
@@ -206,13 +222,21 @@ export function workspaceReducer(state, action) {
   const d = Object.hasOwn(action, 'draftTargetId') ? (action.draftTargetId ? b.refinements[action.draftTargetId] : b.draft) : draftOf(b);
   const at = action.at || Date.now();
   switch (action.type) {
-    case 'CREATE_PROJECT': case 'UPDATE_PROJECT': {
+    case 'CREATE_PROJECT': case 'UPDATE_PROJECT': case 'SYNC_PROJECT_STYLE': {
       let p = s.projects?.find(p => p.id === action.id);
       if (action.type === 'CREATE_PROJECT') { if (p || (s.projects ||= []).length >= 100) return state; p = { id: action.id || uid(), createdAt: at }; s.projects.push(p); }
       else if (!p) return state;
-      for (const k of PROJECT_FIELDS) if (Object.hasOwn(action.patch, k)) { const v = k === 'paletteId' ? normalizePublicationPaletteId(action.patch[k]) : action.patch[k]; if (v == null || v === '') delete p[k]; else p[k] = copy(v); }
+      const previous = action.previous || { ...p };
+      for (const k of PROJECT_FIELDS) if (Object.hasOwn(action.patch || {}, k)) { const v = k === 'paletteId' ? normalizePublicationPaletteId(action.patch[k]) : action.patch[k]; if (v == null || v === '') delete p[k]; else p[k] = copy(v); }
       p.title = p.title?.trim().slice(0, 120);
       if (!p.title) return state;
+      if (action.type === 'SYNC_PROJECT_STYLE') {
+        for (const task of projectFigures(s, p)) {
+          if (task.customVisualProfile) continue;
+          seedFromProject(task, p, previous, true);
+          task.updatedAt = at;
+        }
+      }
       p.updatedAt = at; break;
     }
     // Member tasks stay in the workspace, ungrouped.
@@ -281,6 +305,16 @@ export function workspaceReducer(state, action) {
       const previous = d.settings[action.patch.mode || d.mode]?.journalSelection;
       for (const field of changed) d[field] = copy(action.patch[field]);
       if (changed.includes('settings')) {
+        const active = d.settings[d.mode];
+        if (active?.visualProfile) {
+          const restore = t.customVisualProfile && !active.customVisualProfile;
+          if (active.customVisualProfile) t.customVisualProfile = true;
+          else delete t.customVisualProfile;
+          delete active.visualProfile;
+          delete active.customVisualProfile;
+          const project = taskProject(s, t);
+          if (restore && project) seedFromProject(t, project, project, true);
+        }
         const selected = d.settings[d.mode]?.journalSelection;
         if (selected !== undefined && JSON.stringify(selected) !== JSON.stringify(previous)) {
           setTaskJournal(t, selected, { draft: d, sourceId: b.versionId || d.attachments.find(a => a.purpose === 'source')?.id });
@@ -324,6 +358,11 @@ export function workspaceReducer(state, action) {
       // Missing is reserved for legacy inputs. A new generic figure remains
       // generic when a journal is first selected later in this task.
       run.input.settings[d.mode].journalSelection = copy(selection ?? null);
+      const project = taskProject(s, t);
+      if (project?.visualProfile && !t.customVisualProfile) {
+        run.input.settings[d.mode].projectVisualProfile = copy(project.visualProfile);
+        if (project.fontFamily) run.input.settings[d.mode].projectFontFamily = project.fontFamily;
+      }
       t.runs.push(run); t.activeRunId = run.id; break;
     }
     case 'EXECUTION': {
@@ -374,6 +413,8 @@ export function workspaceReducer(state, action) {
         draft.settings=copy(input.settings);
         for(const settings of Object.values(draft.settings)){
           delete settings.refineMask;
+          delete settings.projectVisualProfile;
+          delete settings.projectFontFamily;
           // Draft mirrors follow the task journal, never a run's frozen copy.
           if(t.journalSelection!==undefined)settings.journalSelection=copy(t.journalSelection);else delete settings.journalSelection;
         }

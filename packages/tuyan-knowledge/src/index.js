@@ -19,13 +19,36 @@ import {
   FIGURE_SPEC_V2_SCHEMA, CRITIQUE_RECORD_V2_SCHEMA, OUTPUT_BUNDLE_V2_SCHEMA,
 } from './schemas.js';
 import { getWorkflowBundle, validateWorkflowInput, WORKFLOW_CONTRACT, WORKFLOW_TEXT } from './workflows.js';
-import { KNOWLEDGE_CONTENT, KNOWLEDGE_HASH } from './content.js';
+import { KNOWLEDGE_CONTENT, KNOWLEDGE_HASH, SEMANTIC_PALETTE_REGISTRY, JOURNAL_STYLE_REGISTRY } from './content.js';
+import { normalizeProjectVisualProfile, recommendedVisualProfileForJournal } from '../../api/src/semantic-palettes.mjs';
+export { normalizeProjectVisualProfile, recommendedVisualProfileForJournal, formatVisualProfilePrompt } from '../../api/src/semantic-palettes.mjs';
+export { extractTokensFromText, buildBilingualCaptionDraft, checkFigureCaptionConsistency } from '../../api/src/caption-consistency.mjs';
 import { JOURNAL_INDEX, JOURNAL_KNOWLEDGE } from './journals.js';
 export { getJournalProfile, JOURNAL_INDEX, JOURNAL_KNOWLEDGE } from './journals.js';
 export { FIGURE_TAXONOMY } from './taxonomy.js';
 export { FIGURE_SPEC_V2_SCHEMA, CRITIQUE_RECORD_V2_SCHEMA, OUTPUT_BUNDLE_V2_SCHEMA } from './schemas.js';
 
 const knowledgeHash = KNOWLEDGE_HASH;
+const visualResources = [
+  { uri: 'tuyan://palettes/semantic/v1', name: 'Semantic palettes and journal presets', value: SEMANTIC_PALETTE_REGISTRY },
+  { uri: 'tuyan://journals/style-cards/v1', name: 'Journal design references and DOI index', value: JOURNAL_STYLE_REGISTRY },
+];
+
+// Local only. A gallery card refines the generic preset without changing the
+// archived journal rules. Do not silently substitute another venue for a typo.
+export function resolveProjectVisualProfile(journalId) {
+  if (typeof journalId !== 'string' || !Object.hasOwn(SEMANTIC_PALETTE_REGISTRY.journalVisualPresets, journalId)) throw new RangeError('UNKNOWN_JOURNAL');
+  const preset = recommendedVisualProfileForJournal(journalId);
+  const card = JOURNAL_STYLE_REGISTRY.cards.find(entry => entry.journalId === journalId);
+  if (!card) return normalizeProjectVisualProfile({ ...preset, lockMode: 'strict' });
+  const { applyPreset, visualAnatomy, palettes } = card;
+  return normalizeProjectVisualProfile({
+    ...preset, lockMode: 'strict', palettes,
+    widthMm: applyPreset.widthMm, fontFamily: applyPreset.fontFamily, stylePreset: applyPreset.stylePreset,
+    minFontPt: visualAnatomy.fontRangePt.min, minStrokePt: visualAnatomy.minStrokePt,
+    panelLabelStyle: visualAnatomy.panelLabelStyle,
+  });
+}
 
 export const TUYAN_MANIFEST = Object.freeze({
   id: 'tuyan-scientific-figure-knowledge',
@@ -38,6 +61,7 @@ export const TUYAN_MANIFEST = Object.freeze({
   resourceHashes: {
     'tuyan://figures/taxonomy/v1': sha256Canonical(KNOWLEDGE_CONTENT.taxonomy),
     'tuyan://journals/index/v1': sha256Canonical(JOURNAL_INDEX),
+    ...Object.fromEntries(visualResources.map(({ uri, value }) => [uri, sha256Canonical(value)])),
     ...Object.fromEntries(Object.entries(JOURNAL_KNOWLEDGE.archives).map(([version, value]) => [`tuyan://journals/${version}`, sha256Canonical(value)])),
   },
   transport: 'anonymous-stateless-streamable-http',
@@ -63,6 +87,7 @@ const resourceEntries = Object.freeze([
   { uri: 'tuyan://figures/taxonomy/v1', name: 'Complete figure taxonomy and contracts', value: KNOWLEDGE_CONTENT.taxonomy },
   { uri: 'tuyan://journals/index/v1', name: 'Journal catalog and immutable rule versions', value: JOURNAL_INDEX },
   ...Object.entries(JOURNAL_KNOWLEDGE.archives).map(([version, value]) => ({ uri: `tuyan://journals/${version}`, name: `Journal rules ${version}`, value })),
+  ...visualResources,
 ]);
 
 export function listResources() {

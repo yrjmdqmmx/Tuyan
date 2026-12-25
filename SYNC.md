@@ -22,6 +22,18 @@
 ---
 
 ## 条目（最新在上）
+
+## 2026-12-25 · 科研图示 Skill v2 与只读知识 1.3.0
+
+- [x] 共享知识新增 `tuyan://palettes/semantic/v1` 和 `tuyan://journals/style-cards/v1`，纳入资源哈希和离线快照。12 张风格卡按角色引用同一色板目录和许可来源。归档期刊规则不变。
+- [x] 网关保留 `knowledgeMajor: 1`。`tuyan.get_workflow_bundle` 仍只接受 `operation`、`visualCategory`、`outputFormat`、`locale`、`knowledgeMajor`，拒绝附加字段。项目锁定、图注与正文核对仅在本地执行。
+- [x] Web 发布清单包含 15 个文件和各自的 SHA-256。接入弹窗提供五种客户端命令，信息图新草稿可继承论文项目的分类色板。独立 Skill 和 MCP 导出由主仓库同步脚本生成。
+
+## 2026-12-25 · 论文项目视觉配置与对象配色锁定
+
+- [x] 共享契约沿用工作区版本 1。项目可选 `visualProfile`，图件可用 `customVisualProfile` 退出继承。按用途校验五类色板 ID、字号、线宽及最多 24 个名称唯一的对象绑定。保留旧色板与未传配置时的策略摘要。
+- [x] Web 支持按期刊填充和可选批量同步。已删除及自定义图件跳过同步，已开始的任务保留输入快照。PNG、SVG 创建与精修请求可携带 `projectVisualProfile` 和 `projectFontFamily`。
+- [x] 网关与 Core 校验可选配置，生成和精修上下文保留视觉锁定。绘图参数依次采用显式选项、项目设置和期刊默认值，绘图脚本可读取语义色板和对象绑定。
 ## 2026-12-25 · 托管订阅预设与 v6 价目表（未发布）
 
 - [x] Shared / Web。Pro 的快速、均衡、极致依次使用 Gemini Helium、Claude Sonnet 5.6、Claude Opus 5.6。Max 和 Ultra 使用 Sonnet 5.6、Opus 5.6、Fable 5.2。Plus、图片模型、四档价格和积分不变。Web 沿用网关目录，离线选择器排除退役型号。

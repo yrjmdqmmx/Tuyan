@@ -4,10 +4,31 @@ import { referenceLibraryRequest } from '@paperbanana/api';
 import { API_BASE_DEFAULT } from '../config.js';
 import ReferenceLibraryPanel from '../components/ReferenceLibraryPanel.jsx';
 import { buildReferencePageRequest, REFERENCE_SELECTION_LIMIT } from '../lib/referenceGallery.js';
+import { currentDraft, currentJournal } from './workspaceState.js';
 import HomeTemplateCarousel from './HomeTemplateCarousel.jsx';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 
 const InfographicGallery = lazyWithRetry(()=>import('../infographic/InfographicGallery.jsx'));
+const JournalStyleGallery = lazyWithRetry(() => import('../components/JournalStyleGallery.jsx'));
+
+function applyStyle({ applyPreset: { widthMm, stylePreset, legacyPaletteId } }, selection) {
+  return (state, dispatch) => {
+    const { refineContext } = currentJournal(state);
+    const draft = currentDraft(state);
+    const journalSelection = refineContext?.contentType ? { ...selection, contentType: refineContext.contentType } : selection;
+    // SET_JOURNAL also writes source declarations. Restore the original
+    // declarations in both modes: choosing a style cannot classify an upload.
+    dispatch({ type: 'SET_JOURNAL', selection: journalSelection });
+    const settings = {};
+    for (const [mode, value] of Object.entries(draft.settings)) {
+      settings[mode] = { ...value, journalSelection };
+      if (value.figureStyle?.widthMm) settings[mode].figureStyle = { ...value.figureStyle, widthMm };
+    }
+    const active = settings[draft.mode];
+    active.figureStyle = { ...active.figureStyle, stylePreset, palette: legacyPaletteId, widthMm };
+    dispatch({ type: 'EDIT_DRAFT', patch: { settings } });
+  };
+}
 
 const requestPage = options => referenceLibraryRequest(API_BASE_DEFAULT, { runtime: 'gateway' }, options);
 const validId = id => typeof id === 'string' && /^journal_[a-z0-9._-]{1,110}$/i.test(id);
@@ -32,7 +53,7 @@ async function exactRows(ids, signal) {
   }
 }
 
-export default function WorkspaceReferences({ selectedIds = [], onChange, initialTab, onClose, onApply, onReference, onInfographic, userId, returnFocusRef }) {
+export default function WorkspaceReferences({ selectedIds = [], onChange, initialTab, onClose, onApply, onReference, onInfographic, onApplyJournalStyle, userId, returnFocusRef }) {
   const [data, setData] = useState({ references: [], pageInfo: null });
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [tab, setTab] = useState(initialTab || 'papers');
@@ -94,6 +115,9 @@ export default function WorkspaceReferences({ selectedIds = [], onChange, initia
     restored={cache} selectedIds={selectedIds} error={error} isLoading={tab === 'favorites' ? Boolean(lookupKey && !lookupError) : busy}
     lookupError={lookupError} onRetry={() => {setLookupError('');setRetry(value => value + 1);}}
     infographics={onInfographic && <Suspense fallback={<span role="status">正在打开信息图模板…</span>}><InfographicGallery onOpen={onInfographic}/></Suspense>}
+    journalStyles={initialTab && <Suspense fallback={<span role="status">正在打开顶刊风格…</span>}>
+      <JournalStyleGallery onApplyJournalStyle={onApplyJournalStyle && ((card, selection) => onApplyJournalStyle(applyStyle(card, selection)))} />
+    </Suspense>}
     tab={tab} onTab={setTab} templates={templates} onClose={onClose} returnFocusRef={returnFocusRef}
     favorites={favorites} onFavorite={initialTab ? favorite : undefined}
     onRequest={load} readOnly={!onChange} onClear={() => onChange?.([])} onToggle={id => onChange(selectedIds.includes(id)

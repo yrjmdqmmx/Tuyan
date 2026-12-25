@@ -133,3 +133,31 @@ test('a managed plot preserves validated project and chart typography in the sig
     {figureData:{options:{minLineWidthPt:0}}}])
     assert.throws(() => plusWorkspaceRequest(workspace({ ...plot, ...changes }), spec))
 })
+
+test('the pre-profile strategy remains byte-identical and binds canonical profiles only on opt-in', () => {
+  const input = {action:'createJob',outputFormat:'svg',generationPath:'smart-v2',taskName:'diagram',
+    requirements:'Draw a graph',figureTypeId:'workflow',vectorEngine:'elk',projectFontFamily:'Arial'}
+  const legacy = 'fcc72ad8f1d5de2af0a713212ff5ce1f5f24ee0e7d84fe42907b7d63a9e77b39'
+  assert.equal(plusVectorStrategyHash(input), legacy)
+  const profile = {version:1, palettes:{categorical:'okabe_ito',diverging:'tol_burd'}}
+  const hash = projectVisualProfile => plusVectorStrategyHash({...input,projectVisualProfile})
+  assert.equal(hash(undefined),legacy)
+  assert.notEqual(hash(profile),legacy)
+  assert.equal(hash(profile),hash({palettes:{diverging:'tol_burd',categorical:'okabe_ito'},version:1}))
+  assert.notEqual(hash(profile),hash({...profile,minFontPt:8}))
+  assert.throws(()=>hash({...profile,css:'x'}), {code:'PLUS_INVALID_VECTOR_STRATEGY'})
+  assert.deepEqual(plusWorkspaceRequest(workspace({projectVisualProfile:profile}),spec).request.projectVisualProfile,profile)
+})
+test('managed model-v1 keeps the old allowlist unless a valid project profile is attached', () => {
+  for (const [path,kind] of [['png','generate'],['png','edit'],['svg','edit']]) {
+    const w = fixturePlusWorkspace(path,kind)
+    const read = () => plusWorkspaceRequest(w,{...spec,path,kind}).request
+    const old = read()
+    w.request.projectFontFamily = 'Helvetica'
+    assert.deepEqual(read(),old)
+    w.request.projectVisualProfile = {version:1,palettes:{categorical:'tol_bright'}}
+    assert.deepEqual(read(),{...old,projectFontFamily:'Helvetica',projectVisualProfile:w.request.projectVisualProfile})
+    w.request.projectVisualProfile = null
+    assert.throws(read)
+  }
+})

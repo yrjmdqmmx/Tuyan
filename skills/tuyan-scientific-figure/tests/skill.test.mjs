@@ -124,3 +124,19 @@ test('client guide provides standard Codex, OpenClaw, and Hermes setup without a
   assert.match(text, /hermes mcp add.*--url https:\/\/tuyansci\.cn\/mcp/s);
   assert.match(text, /not.*end-to-end.*validated/is);
 });
+
+test('Skill v2 links the local-only workflows and describes the client acceptance boundary', async () => {
+  const skill = await readFile(join(skillRoot, 'SKILL.md'), 'utf8');
+  const guide = await readFile(join(skillRoot, 'references/client-installation.md'), 'utf8');
+  for (const file of ['references/semantic-palettes.md','references/pptx-and-captions.md',
+    'scripts/resolve-project-palette.mjs','scripts/check-caption-consistency.mjs']) {
+    assert.ok(skill.includes('](' + file + ')'));
+    assert.ok((await readFile(join(skillRoot, file), 'utf8')).trim());
+  }
+  for (const step of ['2b', '5b', '6b']) assert.ok(skill.includes('## ' + step + '.'));
+  assert.match(skill, /native PowerPoint shapes and editable text.*300 DPI/i);
+  for (const client of ['Codex','Claude Code','OpenCode','Antigravity','DeepSeek Harness','Hermes','OpenClaw','Acceptance boundary']) {
+    assert.ok(guide.includes('## ' + client));
+  }
+  assert.equal(guide.match(/^npx skills add yrjmdqmmx\/Tuyan-Skill --skill tuyan-scientific-figure -y/gm)?.length, 5);
+});

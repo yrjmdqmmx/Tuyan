@@ -1,9 +1,9 @@
 import { Suspense, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, CircleCheck, Folder } from 'lucide-react';
+import { ChevronDown, CircleCheck, Folder, LockKeyhole } from 'lucide-react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { MenuPopover, useMenuTrigger } from './TaskActionMenu.jsx';
-import { ProjectMenuItems } from './TaskProjectFolders.jsx';
+import { ProjectMenuItems, projectLockLabel } from './TaskProjectFolders.jsx';
 import './taskHeaderMeta.css';
 
 const PaperProjectDialog = lazyWithRetry(() => import('./PaperProjectDialog.jsx'));
@@ -17,8 +17,8 @@ export default function TaskHeaderMeta({ onComposePanels, taskId, projectId = nu
   const menu = useMenuTrigger(), [creating, setCreating] = useState(false);
   const project = projectId ? projects.find(p => p.id === projectId) : null, task = { id: taskId, projectId };
   return <div className="tw-task-meta">
-    <button type="button" className="tw-task-project" data-assigned={project ? 'true' : undefined} aria-label={project ? `论文项目：${project.title}` : '归类项目'} title={project?.title} {...menu.props}>
-      <Folder size={14} aria-hidden="true" /><span>{project ? project.title : '归类项目'}</span><ChevronDown size={13} aria-hidden="true" />
+    <button type="button" className="tw-task-project" data-assigned={project ? 'true' : undefined} aria-label={project ? `论文项目：${project.title}` : '归类项目'} title={project?.visualProfile ? projectLockLabel(project.visualProfile) : project?.title} {...menu.props}>
+      {project?.visualProfile ? <LockKeyhole size={14} aria-hidden="true"/> : <Folder size={14} aria-hidden="true" />}<span>{project ? project.title : '归类项目'}</span><ChevronDown size={13} aria-hidden="true" />
     </button>
     {menu.open && <MenuPopover id={menu.id} label="论文项目" triggerRef={menu.trigger} firstIndex={menu.firstIndex.current} align="start" onClose={menu.close}>
       {onComposePanels && <button type="button" role="menuitem" tabIndex={-1} onClick={() => menu.act(() => onComposePanels(projectId))}>论文拼版</button>}

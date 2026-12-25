@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import test from 'node:test';
 
 import { createApp } from '../src/app.js';
-import { sha256Canonical } from '@paperbanana/tuyan-knowledge';
+import { sha256Canonical, readResource } from '@paperbanana/tuyan-knowledge';
 
 function fakeAuth() {
   const calls = [];
@@ -126,6 +126,7 @@ test('tools/list exposes one read-only closed-schema tool', async () => {
     assert.equal(tool.name, 'tuyan.get_workflow_bundle');
     assert.equal(tool.inputSchema.additionalProperties, false);
     assert.deepEqual(tool.inputSchema.required, ['operation', 'visualCategory', 'outputFormat', 'locale', 'knowledgeMajor']);
+    assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(), [...tool.inputSchema.required].sort());
     assert.deepEqual(tool.annotations, {
       readOnlyHint: true,
       destructiveHint: false,
@@ -169,6 +170,8 @@ test('tool calls reject free text, extra fields, invalid versions, and invalid e
     for (const args of [
       { ...valid, prompt: 'do not accept me' },
       { ...valid, paper: 'do not accept me' },
+      ...['caption', 'manuscript', 'image', 'projectVisualProfile', 'entityBindings', 'journalId', 'unknown'].map(
+        key => ({ ...valid, [key]: 'do not accept me' })),
       { ...valid, knowledgeMajor: 2 },
       { ...valid, visualCategory: 'poster' },
     ]) {
@@ -222,6 +225,14 @@ test('anonymous journal and taxonomy resources retain their wire hashes without 
   await withApp(async ({ baseUrl, auth, backend }) => {
     const read = async uri => JSON.parse((await resultOf(await mcp(baseUrl, 'resources/read', { uri }))).result.contents[0].text);
     const manifest = await read('tuyan://manifest');
+    const listed = (await resultOf(await mcp(baseUrl, 'resources/list'))).result.resources;
+    assert.equal(manifest.knowledgeVersion, '1.3.0');
+    for (const uri of ['tuyan://palettes/semantic/v1', 'tuyan://journals/style-cards/v1']) {
+      assert.equal(listed.filter(resource => resource.uri === uri).length, 1);
+      const value = await read(uri);
+      assert.deepEqual(value, readResource(uri));
+      assert.equal(sha256Canonical(value), manifest.resourceHashes[uri]);
+    }
     const index = await read('tuyan://journals/index/v1');
     assert.equal(sha256Canonical(index), manifest.resourceHashes['tuyan://journals/index/v1']);
     const uri = index.versions.at(-1).uri;

@@ -6,13 +6,15 @@ import { smartPlot, TIKZ_UNAVAILABLE } from '../../../../packages/api/src/smart-
 import { PUBLICATION_PALETTES, VECTOR_ENGINES, ADVANCED_VECTOR_ENGINES } from './workspaceVector.js';
 import { STYLE_LABELS, vectorStyle } from './vectorStyle.js';
 import PublicationWidthField, { usePublicationSpecs } from '../components/PublicationWidthField.jsx';
+import { semanticPalette } from '@paperbanana/api/semantic-palettes';
+import { ProjectLockBadge } from './TaskProjectFolders.jsx';
 import './vectorSettings.css';
 
 const GENERIC_SPECS = { widthPresets: [{ label: '单栏', widthMm: 85 }, { label: '1.5 栏', widthMm: 120 }, { label: '双栏', widthMm: 175 }] };
 const TOGGLES = [['showGrid', '网格'], ['showValues', '数值标签'], ['transparent', '透明背景']];
 
-function StyleSample({ preset, palette }) {
-  const { colors: [a,b,c], roles, strokes } = resolveFigureStyle({stylePreset:preset,palette});
+function StyleSample({ preset, palette, profile }) {
+  const { colors: [a,b,c], roles, strokes } = resolveFigureStyle({stylePreset:preset,palette}, profile && { ...profile, lockMode: 'inherit' });
   return <svg viewBox="0 0 88 40" fill="none" stroke={strokes.color} strokeWidth="1.5" aria-hidden="true">
     {preset === 'mechanism' ? <>
       <path d="M20 24 38 14m11 0 19 10m-6-7 6 7-9 1"/>
@@ -35,6 +37,9 @@ function StyleSample({ preset, palette }) {
 }
 
 export default function WorkspaceVectorSettings({ settings, journalSelection = settings.journalSelection, attachments = [], text, onChange, managed = !!settings.plusMode }) {
+  const profile = settings.visualProfile;
+  const active = profile && !settings.customVisualProfile;
+  const projectPalette = active && semanticPalette(profile.palettes.categorical);
   const engine = settings.vectorEngine==='mermaid'?'elk':settings.vectorEngine || 'auto';
   const style = settings.figureStyle || {}, common = vectorStyle({ ...settings, journalSelection });
   const { specs } = usePublicationSpecs(journalSelection, 'svg');
@@ -49,6 +54,7 @@ export default function WorkspaceVectorSettings({ settings, journalSelection = s
     if (value === '' || value == null) delete next[key]; else next[key] = value;
     // The width is one task-level layout decision shared with the journal rule.
     onChange({ ...settings, figureStyle: next,
+      ...(active && ['palette','stylePreset'].includes(key) && {customVisualProfile:true}),
       ...(journalSelection && key === 'widthMm' && { journalSelection: { ...journalSelection, widthMm: value } }) });
   };
   return <section className="tw-settings-section tw-vector-settings">
@@ -67,13 +73,19 @@ export default function WorkspaceVectorSettings({ settings, journalSelection = s
         {advancedEngines.map(([id,label])=><button type="button" key={id} aria-pressed={id===engine} onClick={()=>choose(id)}>{label}</button>)}
       </div>
     </details>
+    {profile && <div className="tw-vector-head">
+      <button type="button" className="tw-text-button" aria-pressed={!!active}
+        onClick={() => onChange({...settings, customVisualProfile: !!active})}>{active ? '沿用项目配色' : '自定义配色'}</button>
+      {active && <ProjectLockBadge profile={profile}/>}
+    </div>}
     <div className="tw-style-cards" role="group" aria-label="视觉风格">
       {FIGURE_STYLE_PRESETS.map(id=><button key={id} type="button" aria-pressed={common.stylePreset===id} onClick={()=>setStyle('stylePreset',id)}>
-        <StyleSample preset={id} palette={common.palette}/>{STYLE_LABELS[id]}
+        <StyleSample preset={id} palette={common.palette} profile={active ? profile : undefined}/>{STYLE_LABELS[id]}
       </button>)}
     </div>
     <ControlField className="tw-setting-row" label={<>出版色板</>}>
-      <MenuSelect value={common.palette} onChange={e => setStyle('palette', e.target.value)}>
+      <MenuSelect value={active ? 'project' : common.palette} onChange={e => setStyle('palette', e.target.value)}>
+        {active && <option value="project">项目 · {projectPalette.labelZh}</option>}
         {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </MenuSelect>
     </ControlField>

@@ -1,5 +1,5 @@
 import {Suspense,useEffect,useRef,useState} from 'react';
-import {ArrowLeft,Check,ClipboardCheck,Download,FileOutput,LoaderCircle} from 'lucide-react';
+import {ArrowLeft,Captions,Check,ClipboardCheck,Download,FileOutput,LoaderCircle} from 'lucide-react';
 import {useSvgTransaction} from '../lib/svgTransaction.js';
 import SvgEditorCanvas from '../components/SvgEditorCanvas.jsx';
 import InfoTip from '../components/InfoTip.jsx';
@@ -48,8 +48,13 @@ function LayeredAction({svg,action,icon:Icon,label,onError}){
   return <button type="button" disabled={!svg||busy} onClick={run}>{busy?<LoaderCircle size={15} className="tw-spin"/>:<Icon size={15}/>}{label}</button>;
 }
 function FigureActions({svg,slots,onError}){
-  return <><LayeredAction svg={svg} action={slots.onPreflight} icon={ClipboardCheck} label="投稿预检" onError={onError}/><LayeredAction svg={svg} action={slots.onExportPublication} icon={FileOutput} label="出版级导出" onError={onError}/></>;
+  return <>
+    <LayeredAction svg={svg} action={slots.onPreflight} icon={ClipboardCheck} label="投稿预检" onError={onError}/>
+    <LayeredAction svg={svg} action={slots.onExportPublication} icon={FileOutput} label="出版级导出" onError={onError}/>
+    <button type="button" disabled={!svg} aria-haspopup="dialog" onClick={()=>slots.onCaption(svg)}><Captions size={15}/>图注与核对</button>
+  </>;
 }
+const CaptionConsistencyDialog=lazyWithRetry(()=>import('../components/CaptionConsistencyDialog.jsx'));
 const PublicationExportDialog=lazyWithRetry(()=>import('../components/PublicationExportDialog.jsx'));
 const FigurePreflightDialog=lazyWithRetry(()=>import('../components/FigurePreflightDialog.jsx'));
 const ImageLayeringDialog=lazyWithRetry(()=>import('../components/ImageLayeringDialog.jsx'));
@@ -61,7 +66,7 @@ const SvgAiPatchDialog=lazyWithRetry(()=>import('../components/SvgAiPatchDialog.
  * computed for an older canvas is dropped instead of overwriting newer edits.
  * A preflight fix is applied only from its confirmation, as one undo step.
  */
-function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed,overrides}){
+function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed,overrides,captionContext}){
   const patchRetry=useRef(null);
   const [dialog,setDialog]=useState(null),[notice,setNotice]=useState('');
   const [palette,setPalette]=useState(null),[vision,setVision]=useState(null);
@@ -73,7 +78,8 @@ function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometry
   const scope={base:dialog?.base||(dialog?.svg===revision.svg?revision:{svg:dialog?.svg}),ids:dialog?.ids||[]};
   const commit=(next,message)=>{const svg=transaction.commit(next,{...scope,external:true,geometry:dialog.kind==='layer'});setNotice(message);return svg;};
   const slots={
-    onExportPublication:overrides.onExportPublication||(figureTools?layeredDocument=>setDialog({kind:'export',layeredDocument}):undefined),
+    onCaption:svg=>setDialog({kind:'caption',svg,captionContext}),
+    onExportPublication:overrides.onExportPublication||(figureTools?(layeredDocument,svg)=>setDialog({kind:'export',layeredDocument,svg}):undefined),
     onPreflight:overrides.onPreflight||(figureTools?(layeredDocument,svg)=>{setNotice('');setDialog({kind:'preflight',layeredDocument,svg,base:revision});}:undefined),
     onAiPatchSelection:overrides.onAiPatchSelection||((ai||tools.plusEnabled&&!readOnly)?(ids,canvas)=>{setNotice('');setDialog({kind:'patch',ids,canvas,svg:revision.svg,base:revision});}:undefined),
     onDecomposeRasterLayer:overrides.onDecomposeRasterLayer||(ai?layerId=>{setNotice('');setDialog({kind:'layer',layerId,ids:[layerId],svg:revision.svg,base:revision});}:undefined),
@@ -86,7 +92,9 @@ function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometry
   const node=<>
     {notice&&<p className="tw-editor-notice" role="status">{notice}</p>}
     {dialog&&<Suspense fallback={null}>
-      {dialog.kind==='export'&&<PublicationExportDialog target={{layeredDocument:dialog.layeredDocument}} subject="当前画布" base={tools.base} userId={tools.userId} defaults={defaults}
+      {dialog.kind==='caption'&&<CaptionConsistencyDialog {...dialog.captionContext} svg={dialog.svg} journalId={defaults?.journalSelection?.journalId}
+        widthMm={defaults?.widthMm} onClose={close}/>}
+      {dialog.kind==='export'&&<PublicationExportDialog target={{layeredDocument:dialog.layeredDocument,svg:dialog.svg}} subject="当前画布" base={tools.base} userId={tools.userId} defaults={defaults}
         initialFormat={dialog.preset?.format} initialWidthMm={dialog.preset?.widthMm} initialDpi={dialog.preset?.dpi}
         journalSelection={dialog.preset?.journalSelection} preserveNativePixels={dialog.preset?.preserveNativePixels} checkMode={dialog.preset?.checkMode} onClose={close}
         onBack={dialog.preset ? patch=>setDialog({...dialog,kind:'preflight',preset:{...dialog.preset,...patch}}) : undefined}/>}
@@ -228,7 +236,7 @@ function TaskSvgEditor({onComposePanels,version,versionIds=[],taskId,userId,base
     session.current.hasUnrestoredBackup=false;session.current.geometry=!!recoverable.geometryAcknowledged;session.current.change(recoverable.svg);setRecoverable(null);
   }
   const transaction=useSvgTransaction({svg:history.present,version:key,readOnly,dataProtected,geometryAllowed:geometry,onAllowGeometry:setGeometry,onChange:change});
-  const tools=useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed:geometry,overrides:{onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer}});
+  const tools=useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed:geometry,captionContext:version?.captionContext,overrides:{onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer}});
   function step(direction){if(readOnly)return;const next=historyStep(history,direction);if(next.present===history.present)return;onInteract?.();current.current=next.present;setHistory(next);session.current?.change(next.present);}
   const s=session.current,saving=!!s?.inFlight,dirty=!!s?.dirty,saveError=s?.error;
   const localDraft=dirty&&!saving&&s.draftSaved;

@@ -54,7 +54,7 @@ function PixelFacts({ facts }) {
 export default function PublicationExportDialog({
   target, subject, base, userId, defaults, journalSelection = defaults?.journalSelection, onClose, onBack,
   initialFormat, initialWidthMm, initialDpi, preserveNativePixels, checkMode = 'stage',
-  request = exportFigureRequest, download = downloadBase64File,
+  request, download = downloadBase64File,
 }) {
   const png = target.version?.format === 'png' && !target.layeredDocument;
   // A canvas already measured in mm is its own layout width when no default applies.
@@ -87,10 +87,25 @@ export default function PublicationExportDialog({
     const abort = controller.current = new AbortController();
     setBusy(true); setError(''); setResult(null);
     try {
+      const payload = exportPayload({ format, width, dpi, background, slideLayout, journalSelection, preserveNativePixels: native });
+      // An explicitly provided export transport owns all six formats. The
+      // built-in route keeps editable local content on this device.
+      if (format === 'pptx' && !png && !request) {
+        const { localPptxSource, exportSvgToPptx, downloadPptxResult, fidelitySummary } = await import('../lib/svgToPptx.js');
+        const svg = await localPptxSource(target);
+        if (abort.signal.aborted) return;
+        if (svg) {
+          const file = await exportSvgToPptx(svg, payload);
+          if (abort.signal.aborted) return;
+          downloadPptxResult(file);
+          setResult({ filename: file.filename, widthMm: file.widthMm, heightMm: file.heightMm,
+            fidelity: fidelitySummary(file.stats), degradations: file.warnings });
+          return;
+        }
+      }
       const source = await publicationSource(target, { base, userId, signal: abort.signal });
       if (abort.signal.aborted) return;
-      const payload = exportPayload({ format, width, dpi, background, slideLayout, journalSelection, preserveNativePixels: native });
-      const response = await request(base, { ...source, ...payload }, { signal: abort.signal, accountId: userId });
+      const response = await (request || exportFigureRequest)(base, { ...source, ...payload }, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       download(response.file);
       const { widthMm, heightMm, pixelFacts, journalReport, degradations = [] } = response;
@@ -145,6 +160,7 @@ export default function PublicationExportDialog({
     {result && <>
       <div className="tw-figure-result" role="status">
         <p>已下载 {result.filename}{Number.isFinite(result.widthMm) && Number.isFinite(result.heightMm) ? ` · ${result.widthMm.toFixed(1)} × ${result.heightMm.toFixed(1)} mm` : ''}</p>
+        {result.fidelity && <p>{result.fidelity}</p>}
         {result.pixelFacts && <PixelFacts facts={result.pixelFacts}/>}
         {result.degradations.length > 0 && <><h3>转换说明</h3><ul aria-label="导出变化">{result.degradations.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
       </div>

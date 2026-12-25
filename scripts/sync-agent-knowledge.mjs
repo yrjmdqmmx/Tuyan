@@ -7,6 +7,14 @@ import { createHash } from 'node:crypto';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
 const engineFiles = [
+  'packages/api/src/semantic-palettes.mjs',
+  'packages/api/src/workspace-sync.mjs',
+  'packages/api/src/caption-consistency.mjs',
+  'packages/figure-taxonomy/src/journal-style-cards.js',
+  'packages/tuyan-knowledge/src/index.js',
+  'packages/tuyan-knowledge/src/offline-catalogs.js',
+  'skills/tuyan-scientific-figure/scripts/resolve-project-palette.mjs',
+  'skills/tuyan-scientific-figure/scripts/check-caption-consistency.mjs',
   'packages/api/src/journal-constants.js',
   'packages/api/src/journal-specs.js',
   'packages/api/src/journal-legacy-metadata.js',
@@ -81,10 +89,12 @@ for (const directory of [...dependencyRoots].sort()) {
   if (!license) throw new Error(`Missing bundled dependency license: ${pkg.name}`);
   licenses.push(`${pkg.name}@${pkg.version} (${pkg.license})\n${license.trim()}`);
 }
+const notices = await readFile(resolve(root, 'licenses/SCIENTIFIC_PALETTES_LICENSES.md'), 'utf8');
+licenses.push(notices.trim().replaceAll('](../', '](https://github.com/yrjmdqmmx/Tuyan/blob/main/'));
 const outputs = new Map([
   ['skills/tuyan-scientific-figure/scripts/knowledge-runtime.mjs', result.outputFiles[0].text],
   ['skills/tuyan-scientific-figure/references/offline-snapshot.v1.json', snapshotText],
-  ['skills/tuyan-scientific-figure/references/runtime-licenses.txt', `Third-party licenses for bundled local validation code.\n\n${licenses.join('\n\n-----\n\n')}\n`],
+  ['skills/tuyan-scientific-figure/references/runtime-licenses.txt', `Third-party licenses for bundled local validation code and scientific palettes.\n\n${licenses.join('\n\n-----\n\n')}\n`],
 ]);
 for (const [path, content] of outputs) {
   if (check) {
