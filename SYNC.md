@@ -22,6 +22,11 @@
 ---
 
 ## 条目（最新在上）
+## 2026-12-25 · 托管订阅预设与 v6 价目表（未发布）
+
+- [x] Shared / Web。Pro 的快速、均衡、极致依次使用 Gemini Helium、Claude Sonnet 5.6、Claude Opus 5.6。Max 和 Ultra 使用 Sonnet 5.6、Opus 5.6、Fable 5.2。Plus、图片模型、四档价格和积分不变。Web 沿用网关目录，离线选择器排除退役型号。
+- [x] Gateway / Core。`plus-20261225-v6` 启用 29 个型号，保留原任务上限。旧报价与操作按绑定版本核对型号，v3–v5 保留原预设，Patch 支持 v4–v6。ZenMux 仅发送标准 Chat 字段，Helium 的输出下限为 2048，Claude 5.6 为 4096，沿用自适应思考默认值。
+- [ ] 发布时将网关 `PLUS_PRICING_FILE` 切换到 `/app/apps/auth-gateway/billing/plus-20261225-v6.json`。切换前核实上游留存要求，实际回执及长推理输出仍待单独授权验证。
 
 ## 2026-12-25 · 直付退款、重新购买与托管模型结算
 

@@ -9,9 +9,14 @@ function catalog(provider, protocol, entries) {
 }
 
 const thinkingFloor = {defaultReasoningAware:true, minMaxTokens:2048};
+// Claude 5.6 always reasons. Reserve the full optimize/patch allowance even for short prompts.
+// The normal generation path still requests 8192 tokens. Leave adaptive effort at its default.
+const adaptiveFloor = {...thinkingFloor, minMaxTokens:4096};
 export const OVERSEAS_TEXT_MODELS = catalog('zenmux', 'zenmux-openai-chat', [
-  {modelId:'anthropic/claude-opus-5.5', label:'Claude Opus 5.5'},
-  {modelId:'anthropic/claude-sonnet-5.5', label:'Claude Sonnet 5.5'},
+  {modelId:'anthropic/claude-opus-5.6', label:'Claude Opus 5.6', ...adaptiveFloor},
+  {modelId:'anthropic/claude-sonnet-5.6', label:'Claude Sonnet 5.6', ...adaptiveFloor},
+  {modelId:'anthropic/claude-opus-5.5', label:'Claude Opus 5.5', retired:true, replacedBy:'zenmux:anthropic/claude-opus-5.6'},
+  {modelId:'anthropic/claude-sonnet-5.5', label:'Claude Sonnet 5.5', retired:true, replacedBy:'zenmux:anthropic/claude-sonnet-5.6'},
   {modelId:'anthropic/claude-haiku-5.5', label:'Claude Haiku 5.5'},
   {modelId:'anthropic/claude-fable-5.2', label:'Claude Fable 5.2', minTier:'max'},
   {modelId:'openai/gpt-6.2-sol', label:'GPT-6.2 Sol'},
@@ -22,7 +27,8 @@ export const OVERSEAS_TEXT_MODELS = catalog('zenmux', 'zenmux-openai-chat', [
   {modelId:'openai/gpt-6-luna', label:'GPT-6 Luna'},
   {modelId:'google/gemini-4-carbon', label:'Gemini 4 Carbon', ...thinkingFloor},
   {modelId:'google/gemini-4-neon', label:'Gemini 4 Neon', ...thinkingFloor},
-  {modelId:'google/gemini-4-hydrogen', label:'Gemini 4 Hydrogen', ...thinkingFloor},
+  {modelId:'google/gemini-helium', label:'Gemini Helium', ...thinkingFloor},
+  {modelId:'google/gemini-4-hydrogen', label:'Gemini 4 Hydrogen', ...thinkingFloor, retired:true, replacedBy:'zenmux:google/gemini-helium'},
   {modelId:'x-ai/grok-4.7', label:'Grok 4.7'},
 ].map(entry => ({vision:true, reasoning:true, ...entry})));
 
@@ -53,15 +59,15 @@ export const OVERSEAS_EXTREME_IMAGE_MODEL = 'runware:openai:gpt-image@2.6-sunbur
 
 const preset = (mainModel, imageModel) => Object.freeze({mainModel, imageModel});
 const maxPresets = Object.freeze({
-  fast: preset('zenmux:anthropic/claude-sonnet-5.5', OVERSEAS_DEFAULT_IMAGE_MODEL),
-  balanced: preset('zenmux:anthropic/claude-opus-5.5', OVERSEAS_EXTREME_IMAGE_MODEL),
+  fast: preset('zenmux:anthropic/claude-sonnet-5.6', OVERSEAS_DEFAULT_IMAGE_MODEL),
+  balanced: preset('zenmux:anthropic/claude-opus-5.6', OVERSEAS_EXTREME_IMAGE_MODEL),
   extreme: preset('zenmux:anthropic/claude-fable-5.2', OVERSEAS_EXTREME_IMAGE_MODEL),
 });
 export const OVERSEAS_TIER_PRESETS = Object.freeze({
   pro: Object.freeze({
-    fast: preset('zenmux:google/gemini-4-hydrogen', OVERSEAS_DEFAULT_IMAGE_MODEL),
-    balanced: preset('zenmux:anthropic/claude-sonnet-5.5', OVERSEAS_DEFAULT_IMAGE_MODEL),
-    extreme: preset('zenmux:anthropic/claude-opus-5.5', OVERSEAS_EXTREME_IMAGE_MODEL),
+    fast: preset('zenmux:google/gemini-helium', OVERSEAS_DEFAULT_IMAGE_MODEL),
+    balanced: preset('zenmux:anthropic/claude-sonnet-5.6', OVERSEAS_DEFAULT_IMAGE_MODEL),
+    extreme: preset('zenmux:anthropic/claude-opus-5.6', OVERSEAS_EXTREME_IMAGE_MODEL),
   }),
   max: maxPresets,
   ultra: maxPresets,

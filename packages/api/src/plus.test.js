@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
+import {DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,matchesPlusModelPricing,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
 import {OVERSEAS_TIER_PRESETS,parseRunwareImageReceipt,parseZenMuxChatReceipt} from './overseas-channels.mjs';
 import {plusModelRequest} from './plus-request.mjs';
 import {plusProviderUsage} from './plus-usage.mjs';
@@ -72,4 +72,37 @@ test('USD receipts round up per call in integer micro-CNY and overflow remains u
   assert.equal(measure([normalize(image),normalize({...image,requestId:'second'})],1).modelCostMicros,2);
   for(const change of [{requestId:''},{reportedCost:null},{reportedCost:{costNanoUsd:0.5}},{state:'unknown'}])
     assert.equal(measure([normalize({...image,...change})],1).billing,'unknown');
+});
+
+test('v6 tier defaults, grants and exact historical ZenMux identities',()=>{
+  const helium='zenmux:google/gemini-helium', sonnet='zenmux:anthropic/claude-sonnet-5.6';
+  const opus='zenmux:anthropic/claude-opus-5.6', fable='zenmux:anthropic/claude-fable-5.2';
+  for(const [tier,price,credits,models] of [
+    ['plus',3900,2000,['bailian:qwen3.8-flash','bailian:qwen4-max','bailian:qwen4-max']],
+    ['pro',9900,5000,[helium,sonnet,opus]],
+    ['max',24900,13000,[sonnet,opus,fable]],
+    ['ultra',59900,32000,[sonnet,opus,fable]],
+  ]){
+    const plan=SUBSCRIPTION_PLANS[tier];
+    assert.deepEqual([plan.priceFen,plan.credits,plan.creditCostMicros],[price,credits,10000]);
+    for(const spec of [plusTaskSpec,plusOptimizeSpec])
+      assert.deepEqual(['fast','balanced','extreme'].map(mode=>spec({tier,mode}).mainModel),models);
+  }
+  for(const [current,old,label,floor] of [
+    [helium,'zenmux:google/gemini-4-hydrogen','Gemini Helium',2048],
+    [sonnet,'zenmux:anthropic/claude-sonnet-5.5','Claude Sonnet 5.6',4096],
+    [opus,'zenmux:anthropic/claude-opus-5.5','Claude Opus 5.6',4096],
+  ]){
+    const active=resolvePlusTextModel(current),retired=resolvePlusTextModel(old);
+    assert.deepEqual([active.label,active.defaultReasoningAware,active.minMaxTokens,active.retired],[label,true,floor,undefined]);
+    assert.deepEqual([retired.retired,retired.replacedBy],[true,current]);
+    for(const version of ['plus-20261211-v3','plus-20261211-v4','plus-20261214-v5','plus-20261225-v6','unknown']){
+      assert.equal(matchesPlusModelPricing(current,version),version==='plus-20261225-v6');
+      assert.equal(matchesPlusModelPricing(old,version),version!=='plus-20261225-v6'&&version!=='unknown');
+    }
+    for(const model of [active,retired]){
+      const receipt=parseZenMuxChatReceipt(model.modelId,{id:'chat',usage:{cost:'0.001'}});
+      assert.equal(plusProviderUsage({...receipt,workflowStepId:'step'}).modelKey,model.key);
+    }
+  }
 });

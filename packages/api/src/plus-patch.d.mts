@@ -1,6 +1,6 @@
 export const PATCH_INPUT_FIELDS: readonly string[]
-export const PATCH_PRICING_VERSION: 'plus-20261214-v5'
-export const PATCH_PRICING_VERSIONS: readonly ['plus-20261211-v4', typeof PATCH_PRICING_VERSION]
+export const PATCH_PRICING_VERSION: 'plus-20261225-v6'
+export const PATCH_PRICING_VERSIONS: readonly ['plus-20261211-v4', 'plus-20261214-v5', typeof PATCH_PRICING_VERSION]
 export function isPatchPricingVersion(version: unknown): version is typeof PATCH_PRICING_VERSIONS[number]
 export function patchOutput(value: unknown): null | {
   svg:string; mode:'operations'|'replacements'; patchedIds:string[]; appliedOps?:number; summary:string; warnings?:string[]

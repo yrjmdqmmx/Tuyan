@@ -165,7 +165,7 @@ test('drill model overrides follow the tier pool: locked models are disabled and
  const {unmount}=render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog,tier:'plus',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
  const option=(label,value)=>[...screen.getByLabelText(label).options].find(o=>o.value===value);
  assert.equal(screen.getByLabelText('文本模型').value,'');assert.match(option('文本模型','').textContent,/按模式自动 · Qwen3.8 Flash/);
- assert.equal(option('文本模型','zenmux:anthropic/claude-opus-5.5').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-opus-5.5').textContent,/需 Pro/);
+ assert.equal(option('文本模型','zenmux:anthropic/claude-opus-5.6').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-opus-5.6').textContent,/需 Pro/);
  assert.equal(option('文本模型','zenmux:anthropic/claude-fable-5.2').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-fable-5.2').textContent,/需 Max/);
  assert.deepEqual([...screen.getByLabelText('文本模型').querySelectorAll('optgroup')].map(g=>g.label),['阿里云百炼','Anthropic','OpenAI','Google','xAI']);
  fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'bailian:wan2.7-image-pro'}});
@@ -182,14 +182,14 @@ test('drill model overrides follow the tier pool: locked models are disabled and
  assert.equal(option('绘图模型','runware:ideogram:4.6@0').disabled,true);assert.match(option('绘图模型','runware:ideogram:4.6@0').textContent,/暂不可用/);
  fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'runware:klingai:kling-image@4.0'}});
  assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['2K','4K']);
- fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'zenmux:anthropic/claude-opus-5.5'}});
+ fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'zenmux:anthropic/claude-opus-5.6'}});
  await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 300 积分（模拟）');
- assert.deepEqual(calls.at(-1).body,{tier:'pro',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'zenmux:anthropic/claude-opus-5.5',imageModel:'runware:klingai:kling-image@4.0'});
+ assert.deepEqual(calls.at(-1).body,{tier:'pro',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'zenmux:anthropic/claude-opus-5.6',imageModel:'runware:klingai:kling-image@4.0'});
 });
 
 test('drill blocks a preset model the service has not enabled before any quote',async()=>{
  const calls=[];
  render(React.createElement(PlusSimulationTasks,{request:async path=>{calls.push(path);return {token:'x',credits:1};},member:{status:'active'},catalog:plusCatalogFixture({available:domesticOnly}),tier:'pro',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
  await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));
- assert.match((await screen.findByRole('alert')).textContent,/Gemini 4 Hydrogen 暂不可用/);assert.deepEqual(calls,[]);
+ assert.match((await screen.findByRole('alert')).textContent,/Gemini Helium 暂不可用/);assert.deepEqual(calls,[]);
 });

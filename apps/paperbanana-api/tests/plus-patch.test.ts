@@ -74,7 +74,7 @@ test('managed patch validates v4 limits before claiming, streams once and replay
   } finally {await runtime.close()}
 })
 
-test('Patch binds the Astra identity to v4 or v5 before dispatch and keeps original receipts',async()=>{
+test('Patch binds ZenMux identities to v4, v5 or v6 before dispatch and keeps original receipts',async()=>{
   const runtime:any=await createRefineRuntime({tokenDance:true})
   try {
     const workflow=createProviderWorkflow({db:runtime.db,service:runtime.tokenDanceService,plusEnabled:true})
@@ -85,16 +85,23 @@ test('Patch binds the Astra identity to v4 or v5 before dispatch and keeps origi
     runtime.legacy.configureRuntimeFetch(async(url:string,init:any)=>{
       assert.equal(url,'https://zenmux.ai/api/v1/chat/completions')
       const wire=JSON.parse(init.body)
+      assert.deepEqual(Object.keys(wire).sort(),['max_tokens','messages','model','stream'])
+      assert.equal(wire.max_tokens,4096)
       models.push(wire.model)
       const content=JSON.stringify({operations:[{op:'setFill',targetId:'box',value:'#104481'}],summary:'Colored'})
       return Response.json({id:'patch-'+models.length,usage:{cost:'0.003'},choices:[{message:{content},finish_reason:'stop'}]})
     })
     const current=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261214-v5.json',import.meta.url),'utf8'))
+    const v6=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261225-v6.json',import.meta.url),'utf8'))
     for(const [price,modelId,wrong] of [
+      [v6,'google/gemini-helium','google/gemini-4-hydrogen'],
+      [v6,'anthropic/claude-sonnet-5.6','anthropic/claude-sonnet-5.5'],
+      [v6,'anthropic/claude-opus-5.6','anthropic/claude-opus-5.5'],
+      [v6,'openai/gpt-6.3-astra','openai/gpt-6.2-astra'],
       [pricing,'openai/gpt-6.2-astra','openai/gpt-6.3-astra'],
       [current,'openai/gpt-6.3-astra','openai/gpt-6.2-astra']
     ] as const){
-      const input=request('astra-'+price.version)
+      const input=request('patch-'+price.version+'-'+models.length)
       const body=(id:string)=>({...input,mainRoute:{accessProvider:'zenmux',modelId:id},apiKeys:{zenmux:'fixture'},
         plusPreset:{...input.plusPreset,tier:'max',mainModel:'zenmux:'+id},
         plusBilling:{...input.plusBilling,pricingVersion:price.version,tariff:price.tariff}})
