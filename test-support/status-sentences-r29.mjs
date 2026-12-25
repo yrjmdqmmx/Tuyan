@@ -72,7 +72,7 @@ function checkSentences(rows, archived) {
       if (icon.state === 'conditional') qualifiers.add(icon.detail)
     }
   }
-  assert.deepEqual(counts, archived ? {supported:2711, unknown:4708, 'channel-unsupported':524, conditional:1} : {supported:2744, unknown:4699, 'channel-unsupported':524, conditional:1})
+  assert.deepEqual(counts, archived ? {supported:2711, unknown:4708, 'channel-unsupported':524, conditional:1} : {supported:2784, unknown:4763, 'channel-unsupported':524, conditional:1})
   assert.deepEqual([...qualifiers], ['图像（需视觉组件）'])
   return counts
 }

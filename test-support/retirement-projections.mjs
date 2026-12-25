@@ -22,7 +22,7 @@ const december14 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/cat
 export const december21Projection = (scope, key) => december21[scope].find(row => row.key === key)
 export const december14Projection = (scope, key) => december14[scope].find(row => row.key === key)
 export const december9Projection = (scope, key) => december9[scope].find(row => row.key === key)
-export const recentCatalogProjection = (scope, key) => december21Projection(scope,key) || december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key) || december25Projection(scope,key)
+export const recentCatalogProjection = (scope, key) => december25Projection(scope,key) || december21Projection(scope,key) || december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key)
 export const december8Projection = (scope, key) => december8[scope].find(row => row.key === key)
 export const beforeDecember21 = (scope, rows) => restoreBatch(restoreBatch({...rows}, december25[scope]), december21[scope])
 export function december14Registry(registry) {

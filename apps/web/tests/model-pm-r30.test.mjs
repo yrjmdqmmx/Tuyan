@@ -1,4 +1,4 @@
-import {december21Projection} from '../../../test-support/retirement-projections.mjs'
+import {december25Projection,december21Projection} from '../../../test-support/retirement-projections.mjs'
 import {frozenTime} from '../../../test-support/execution-capability.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -27,7 +27,7 @@ test('R30 all 1009 rendered dialogs omit verification/provenance rows, preserve 
    assert.doesNotMatch(dialog.textContent,forbiddenBody,key)
    assert.equal(ui.getByRole('dialog',{name:'模型规格'}),dialog,key+' R31 shared channel/direct dialog title')
    assert.doesNotMatch(dialog.querySelector('.tw-preserve-text').textContent,/源自原厂/,key)
-   assert.equal(dialog.querySelector('.tw-preserve-text').textContent,december21Projection('web',key)?.after?.text ?? row.mini.card.auditMessage,key+' historical dialog parity')
+   assert.equal(dialog.querySelector('.tw-preserve-text').textContent,december25Projection('web',key)?.after?.text ?? december21Projection('web',key)?.after?.text ?? row.mini.card.auditMessage,key+' historical dialog parity')
    for(const link of dialog.querySelectorAll('a.model-evidence-source'))if(row.web.data.checkedAt)assert.ok(link.title.endsWith('（核实日期：'+row.web.data.checkedAt+'）'),key)
   }finally{cleanup()}
  }

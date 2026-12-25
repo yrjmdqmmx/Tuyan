@@ -12,4 +12,4 @@ export function changedTestHash(before, after) {
 
 // Changes to the reviewed files through the December 25 Web-only catalog update. Stored apart
 // from the reporting script because the ledger covers that script itself.
-export const postReviewDigest = '363099602ec6e78ab181d137bcdcf247fb149a64b3edb6c9794fc2cb9874dc9a'
+export const postReviewDigest = 'cd33321a401be8187d83bef4f007d8eb4a95154440f84e9a70464faee88cb144'
