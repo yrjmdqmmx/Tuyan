@@ -36,7 +36,7 @@ test('every supported static text/vision identity reaches its actual adapter wit
       const body=JSON.parse(init.body);captured.push({url:String(url),body});const task=Array.isArray(body)?body[0]:body
       if(String(url).includes('api.replicate.com'))return Response.json({id:'fixture',version:body.version,status:'succeeded',output:['Visible answer']})
       if(String(url).endsWith('/v1/chat/completions') && task.stream)return new Response('data: {"choices":[{"delta":{"content":"Visible answer"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}})
-      if(String(url).includes('runware.ai'))return Response.json({data:[{taskUUID:task.taskUUID,text:'Visible answer',finishReason:'stop'}]})
+      if(String(url).includes('runware.ai') && !String(url).endsWith('/v1/messages'))return Response.json({data:[{taskUUID:task.taskUUID,text:'Visible answer',finishReason:'stop'}]})
       if(String(url).endsWith('/messages'))return Response.json({content:[{type:'thinking',thinking:'hidden'},{type:'text',text:'Visible answer'}],stop_reason:'end_turn'})
       if(String(url).includes(':generateContent'))return Response.json({candidates:[{content:{parts:[{thought:true,text:'hidden'},{text:'Visible answer'}]}}]})
       if(String(url).endsWith('/responses'))return Response.json({status:'completed',output_text:'Visible answer'})

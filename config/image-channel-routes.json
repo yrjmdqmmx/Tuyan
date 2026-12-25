@@ -4714,5 +4714,143 @@
       "sourceField": "images",
       "sourceArray": true
     }
+  },
+  "ideogram/seedream-5-5": {
+    "generation": {
+      "endpoint": "/v2/image/generate/seedream-5-5",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      },
+      "sizeMode": "string",
+      "sizeField": "resolution"
+    },
+    "editing": {
+      "endpoint": "/v2/image/generate/seedream-5-5",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      },
+      "sizeMode": "string",
+      "sizeField": "resolution",
+      "sourceField": "images",
+      "sourceArray": true,
+      "maxSourceBytes": 25000000
+    }
+  },
+  "ideogram/nano-banana-3": {
+    "generation": {
+      "endpoint": "/v2/image/generate/nano-banana-3",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      },
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution_tier"
+    },
+    "editing": {
+      "endpoint": "/v2/image/generate/nano-banana-3",
+      "constants": {
+        "num_images": 1,
+        "async": false
+      },
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution_tier",
+      "sourceField": "images",
+      "sourceArray": true,
+      "maxSourceBytes": 25000000
+    }
+  },
+  "fal/blackforestlabs/flux-3.1/text-to-image": {
+    "generation": {
+      "endpoint": "blackforestlabs/flux-3.1/text-to-image",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1k",
+        "2K": "2k",
+        "4K": "4k"
+      },
+      "constants": {
+        "output_format": "png",
+        "enable_prompt_expansion": false
+      }
+    },
+    "editing": {
+      "endpoint": "blackforestlabs/flux-3.1/edit-image",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1k",
+        "2K": "2k",
+        "4K": "4k"
+      },
+      "constants": {
+        "output_format": "png",
+        "enable_prompt_expansion": false
+      },
+      "sourceField": "image_urls",
+      "sourceArray": true
+    }
+  },
+  "fal/blackforestlabs/flux-3.1/fast/text-to-image": {
+    "generation": {
+      "endpoint": "blackforestlabs/flux-3.1/fast/text-to-image",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1k",
+        "2K": "2k",
+        "4K": "4k"
+      },
+      "constants": {
+        "output_format": "png",
+        "enable_prompt_expansion": false
+      }
+    },
+    "editing": {
+      "endpoint": "blackforestlabs/flux-3.1/fast/edit-image",
+      "sizeMode": "ratio",
+      "sizeField": "aspect_ratio",
+      "resolutionField": "resolution",
+      "resolutionValues": {
+        "1K": "1k",
+        "2K": "2k",
+        "4K": "4k"
+      },
+      "constants": {
+        "output_format": "png",
+        "enable_prompt_expansion": false
+      },
+      "sourceField": "image_urls",
+      "sourceArray": true
+    }
+  },
+  "fal/bytedance/seedream/v5.5/text-to-image": {
+    "generation": {
+      "endpoint": "bytedance/seedream/v5.5/text-to-image",
+      "sizeMode": "object",
+      "sizeField": "image_size",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      }
+    },
+    "editing": {
+      "endpoint": "bytedance/seedream/v5.5/edit",
+      "sizeMode": "object",
+      "sizeField": "image_size",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      },
+      "sourceField": "image_urls",
+      "sourceArray": true
+    }
   }
 }

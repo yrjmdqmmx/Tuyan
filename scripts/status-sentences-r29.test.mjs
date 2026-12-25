@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {imageInputPresentations} from '../test-support/image-input-r27.mjs'
 import {assertAllSentences, assertSentence, conditions} from '../test-support/status-sentences-r29.mjs'
 import {modalityIconStates} from '../packages/api/src/modality-presentation.mjs'
-test('R29 I11 all 996 cards: exactly eight sentences, state patterns, no attribution or dates, historical parity', async () => {
+test('R29 I11 all 1009 cards: exactly eight sentences, state patterns, no attribution or dates, historical parity', async () => {
   assertAllSentences(await imageInputPresentations())
 })
 test('R29 I11 every reviewed qualifier, direction and non-catalog state is safe', () => {

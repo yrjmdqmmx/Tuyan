@@ -32,6 +32,27 @@ export const musePresets = ['square_hd','square','portrait_4_3','portrait_16_9',
 
 export function assertImageWireSize(provider: string, model: string, body: Record<string,any>) {
   const ratio = body.aspect_ratio
+  if (provider === 'ideogram' && model === 'seedream-5-5') {
+    if (body.resolution !== undefined) {
+      if (ratio !== undefined || body.resolution_tier !== undefined) invalid()
+      const [w,h] = dimensions(body.resolution)
+      if (Math.min(w,h)<256 || Math.max(w,h)>16383 || w*h<920000 || w*h>4620000 || Math.max(w,h)>16*Math.min(w,h)) invalid()
+    } else {
+      if (ratio !== undefined && ratio !== 'auto') checkRatio(ratio,16)
+      if (body.resolution_tier !== undefined && !['1K','1.5K','2K'].includes(body.resolution_tier)) invalid()
+    }
+  }
+  if (provider === 'ideogram' && model === 'nano-banana-3') {
+    if (body.resolution !== undefined || !['1K','2K','4K','8K'].includes(body.resolution_tier)) invalid()
+    if (!['auto','1:1','3:2','2:3','4:3','3:4','5:4','4:5','16:9','9:16','21:9','4:1','1:4','8:1','1:8'].includes(ratio)) invalid()
+  }
+  if (provider === 'fal' && model === 'bytedance/seedream/v5.5/text-to-image') {
+    if (ratio !== undefined || body.resolution !== undefined) invalid()
+    if ([...musePresets,'auto_1K','auto_1.5K','auto_2K'].includes(body.image_size)) return
+    const {width:w,height:h} = body.image_size || {}
+    if (![w,h].every(v=>Number.isInteger(v) && v>0 && v<=14142)) invalid()
+    if (w*h<921600 || w*h>8294400 || Math.max(w,h)>16*Math.min(w,h)) invalid()
+  }
   if (provider === 'fal' && model === 'meta/muse-image-2') {
     if (body.image_size === undefined) {
       if (ratio !== undefined) {

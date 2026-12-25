@@ -309,41 +309,6 @@
       ]
     }
   },
-  "tokenhub/deepseek-v4-flash-0731": {
-    "taskType": "chat",
-    "roles": [
-      "main"
-    ],
-    "maxImages": 0,
-    "minImages": 0,
-    "source": "https://cloud.tencent.com/document/product/1823/132248",
-    "request": {
-      "max_tokens": 8192
-    },
-    "price": {
-      "source": "https://cloud.tencent.com/document/product/1823/130055",
-      "checkedAt": "2026-09-22",
-      "amount": null,
-      "currency": "CNY",
-      "unit": "million tokens",
-      "market": "Guangzhou online postpaid",
-      "accountTariffConfirmed": false,
-      "tiers": [
-        {
-          "condition": "北京时间每日9–12/14–18",
-          "input": 3.0,
-          "output": 9.0,
-          "cachedInput": 0.1
-        },
-        {
-          "condition": "其余时段",
-          "input": 1.5,
-          "output": 4.5,
-          "cachedInput": 0.05
-        }
-      ]
-    }
-  },
   "tokenhub/deepseek-v4-pro-0813": {
     "taskType": "chat",
     "roles": [

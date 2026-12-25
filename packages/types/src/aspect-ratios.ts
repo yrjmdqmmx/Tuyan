@@ -6,6 +6,9 @@ export type ResolutionValue = '512' | '0.5K' | '0.75K' | '1K' | '1.5K' | '2K' | 
 // Omission and an explicit native 'auto' tier have different semantics.
 // Keep the server and the Web picker on the same channel-specific defaults.
 export function channelImageDefault(provider: string, model: string): ResolutionValue | undefined {
+  if (provider === 'ideogram' && model === 'nano-banana-3') return '1K'
+  if (provider === 'fal' && ['blackforestlabs/flux-3.1/text-to-image', 'blackforestlabs/flux-3.1/fast/text-to-image'].includes(model)) return '1K'
+  if (provider === 'siliconflow' && model === 'OpenMOSS-Team/MOSS-Image') return '1K'
   if (provider === 'replicate' && model === 'prunaai/p-image-2') return '1MP'
   if (provider === 'runware' && model === 'prunaai:p-image@2') return '1K'
   if (provider === 'minimax' && ['MiniMax-H3-Image', 'MiniMax-H3-Image-Highspeed'].includes(model)) return '4K'

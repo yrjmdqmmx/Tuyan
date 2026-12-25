@@ -1,3 +1,5 @@
+// @ts-ignore Independent historical catalog fixture.
+import { december25Projection } from '../../../test-support/retirement-projections.mjs'
 import {replayCatalog} from './helpers/october-transport-replay.js'
 import { assertCatalogDelta, assertSurvivingDefaults } from './helpers/catalog-retirements.js'
 import test from 'node:test'
@@ -61,7 +63,8 @@ test('v32 preserves all channel defaults and exposes 20 exact unverified identit
     assert.ok(m,provider+'/'+modelId);assert.equal(m.verified,false);assert.equal(m.verificationState,'catalog')
     assert.equal(m.specifications.checkedAt,provider==='siliconflow'&&modelId==='deepseek-ai/DeepSeek-V4.1-Flash'?'2026-10-26':['gemini-4-argon','krea/v3/text-to-image'].includes(modelId)?'2026-10-19':'2026-10-16')
   }
-  assert.equal(catalog.tokenhub.models.find((m:any)=>m.id==='deepseek-v4-flash-0731').expirationAt,'2026-10-31T00:00:00+08:00')
+  assert.equal(catalog.tokenhub.models.some((m:any)=>m.id==='deepseek-v4-flash-0731'),false)
+  assert.equal(december25Projection('catalog','tokenhub/deepseek-v4-flash-0731').before.expirationAt,'2026-10-31T00:00:00+08:00')
   assert.equal(catalog.tokenhub.models.find((m:any)=>m.id==='deepseek/deepseek-v4-flash-0731').expirationAt,undefined,'hosted retirement must not retire the manufacturer-direct ID')
 })
 

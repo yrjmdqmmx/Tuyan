@@ -35,6 +35,11 @@
 - [x] Gateway / Core。可选 `PLUS_BAILIAN_WORKSPACE_ID`、`PLUS_BAILIAN_REGION` 仅用于托管百炼。网关核对 `plusBailianWorkspacePrepared` 后传入内部 `plusBilling.bailianWorkspace`，文本、绘图和原任务查询保持同一工作空间。详见[直付与对账](docs/billing/direct-pay.md)。
 - [x] Web。沿用现有已退款状态和购买入口，无需修改客户端或用户自备密钥路由。
 
+## 2026-12-25 · 模型目录专项更新
+
+- [x] Shared / Core。新增 7 个文本与视觉理解型号、7 个绘图型号。Claude 5.6 直连及 Runware Messages 仅开放思考强度，默认 medium。阶跃 DeepSeek V4.1 Flash 接入文本与图片。硅基流动 SenseNova 使用 images 数组，MOSS-Image 仅文生图。Ideogram 和 fal 按各自尺寸、参考图及编辑端点提交。
+- [x] Web / Gateway。同步型号卡片、尺寸、思考选项与开发方。TokenHub deepseek-v4-flash-0731 保留历史预设并提示重新选择，hy4-flash 更名为 Hy4.1 Flash。新增硅基流动 6 条、蚂蚁百灵 2 条停服预告，更新 Claude Opus 4.5 替代建议。TokenDance seed-2.0-code 缺席期间暂停调用，保留历史记录。会员池与计费不变。
+
 ## 2026-12-24 · 可编辑科研信息图与离线图标
 
 - [x] Shared / Core。24 × 24 科研图标由 16 个扩至 126 个，保留原 ID、占位符语法和单图 128 次展开上限。工作流只引用 ID，图形与许可来源单独存放。

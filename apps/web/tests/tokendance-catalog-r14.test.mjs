@@ -18,9 +18,10 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Web Co
     if(mode==='missing'||mode==='all_invalid')runtime.legacy.configureRuntimeFetch(async()=>Response.json({data:mode==='missing'?[{id:'other',supported_protocols:['openai:chat-completions']}]:[null]}))
     const registry=await runtime.invoke({action:'modelRegistry',provider:'tokendance'})
     const prior = priorTokenDanceModels(catalogRows(registry).map(row => row.model))
-    assert.equal(prior.length,mode==='missing'?0:64, 'two expired MiMo cards, six audited absences and the retired Seedream 5.0 Lite remain hidden on failure')
+    assert.equal(prior.length,mode==='missing'?0:63, 'two expired MiMo cards, seven audited absences and the retired Seedream 5.0 Lite remain hidden on failure')
     const visibleIds=catalogRows(registry).map(row=>row.model.id)
     assert.equal(visibleIds.includes('seedream-5.0-lite'),false)
+    assert.equal(visibleIds.includes('seed-2.0-code'), false)
     for(const absentId of absentIds) assert.equal(visibleIds.includes(absentId),false,absentId)
     if(mode!=='missing') for(const model of prior) {
       assert.equal(model.selectable,false)

@@ -59,10 +59,10 @@ test('December 21 removals and replacements are scoped to one channel',async()=>
     } else assert.equal(row.replacementDisplayName,null,key)
   }
   const all = Object.values(registry).flatMap(entry=>entry.models)
-  assert.equal(all.length,996)
-  assert.equal(all.filter(model=>model.selectable).length,988)
-  assert.equal(Object.keys(removed).length,245)
-  assert.equal(Object.keys(MODEL_AUDIT_DATA.notices).length,62)
+  assert.equal(all.length,1009)
+  assert.equal(all.filter(model=>model.selectable).length,1001)
+  assert.equal(Object.keys(removed).length,246)
+  assert.equal(Object.keys(MODEL_AUDIT_DATA.notices).length,70)
   const gone = new Set(batch.removed.map(row=>row.key))
   assert.equal(gone.size,34)
   for(const [channel,entry] of Object.entries(registry)) for(const id of Object.values(entry.defaults)){

@@ -33,7 +33,7 @@ const laterIndependentlyAudited = new Set(['LongCat-2.5', 'LongCat-2.5-Preview',
 const removedV24 = removedKeys
 const decemberQianfan = new Set(['glm-5.4', 'minimax-m4','deepseek-v4.1-flash-1214'])
 const decemberIflytek = new Set(['xopdeepseek41flash1017','xopglm54','xopminimaxm4','xopkimik31pro','xopdeepseek41flash1214','xopglm53flash'])
-const isV24 = (provider: Provider, id: string) => !(provider === 'iflytek' && decemberIflytek.has(id)) && !laterIndependentlyAudited.has(id) && !(provider === 'qianfan' && decemberQianfan.has(id))
+const isV24 = (provider: Provider, id: string) => !(provider === 'stepfun' && id === 'deepseek-v4.1-flash') && !(provider === 'iflytek' && decemberIflytek.has(id)) && !laterIndependentlyAudited.has(id) && !(provider === 'qianfan' && decemberQianfan.has(id))
 const ids = (provider: Provider, rows: any[]) => rows.filter(row => isV24(provider, row.id)).map(row => row.id).sort()
 const notSent = (error: any) => error.localInputFailure === true && error.requestState === 'not_sent'
 const textInput = (provider: Provider, model: any, withImage = model.roles.includes('vision')): NewTextInput => ({ provider, model: model.id, apiKey: 'fixture-only-secret', system: '保留科研事实', user: '说明节点之间的关系', images: withImage ? [image] : [] })

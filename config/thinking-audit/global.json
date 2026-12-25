@@ -63913,6 +63913,461 @@
       ],
       "checkedAt": "2026-12-21",
       "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:anthropic:claude-opus-5-6",
+      "provider": "anthropic",
+      "modelIds": [
+        "claude-opus-5-6"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "anthropic-messages"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "medium",
+          "field": "output_config.effort"
+        }
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "thinkingCannotDisable": true,
+        "dropSamplingWhenThinking": [
+          "temperature",
+          "top_p",
+          "top_k",
+          "logprobs",
+          "top_logprobs"
+        ]
+      },
+      "conflicts": [
+        "Adaptive thinking is always on. disabled, enabled, between_tools and budget_tokens are invalid.",
+        "Forced tool_choice any/tool is unsupported."
+      ],
+      "notes": [
+        "Default means omission; never insert the provider default.",
+        "Adaptive thinking is always on; only effort is exposed. max_tokens=16384 remains the existing combined output ceiling."
+      ],
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6"
+      ],
+      "checkedAt": "2026-12-25",
+      "clearFields": [
+        "thinking.type",
+        "thinking.budget_tokens",
+        "output_config.effort"
+      ],
+      "dropSamplingWhenThinking": true,
+      "operations": [
+        "text"
+      ],
+      "allowEffortWithoutThinking": true
+    },
+    {
+      "id": "global:20261225:anthropic:claude-sonnet-5-6",
+      "provider": "anthropic",
+      "modelIds": [
+        "claude-sonnet-5-6"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "anthropic-messages"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "medium",
+          "field": "output_config.effort"
+        }
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "thinkingCannotDisable": true,
+        "dropSamplingWhenThinking": [
+          "temperature",
+          "top_p",
+          "top_k",
+          "logprobs",
+          "top_logprobs"
+        ]
+      },
+      "conflicts": [
+        "Adaptive thinking is always on. disabled, enabled, between_tools and budget_tokens are invalid.",
+        "Forced tool_choice any/tool is unsupported."
+      ],
+      "notes": [
+        "Default means omission; never insert the provider default.",
+        "Adaptive thinking is always on; only effort is exposed. max_tokens=16384 remains the existing combined output ceiling."
+      ],
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6"
+      ],
+      "checkedAt": "2026-12-25",
+      "clearFields": [
+        "thinking.type",
+        "thinking.budget_tokens",
+        "output_config.effort"
+      ],
+      "dropSamplingWhenThinking": true,
+      "operations": [
+        "text"
+      ],
+      "allowEffortWithoutThinking": true
+    },
+    {
+      "id": "global:20261225:fireworks:accounts/fireworks/models/glm-5p4",
+      "provider": "fireworks",
+      "modelIds": [
+        "accounts/fireworks/models/glm-5p4"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/glm-5p4"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:fireworks:accounts/fireworks/models/qwen3p8-27b",
+      "provider": "fireworks",
+      "modelIds": [
+        "accounts/fireworks/models/qwen3p8-27b"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/qwen3p8-27b"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:runware:anthropic:claude@opus-5.6",
+      "provider": "runware",
+      "modelIds": [
+        "anthropic:claude@opus-5.6"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "anthropic-messages"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "medium",
+          "field": "output_config.effort"
+        }
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "thinkingCannotDisable": true,
+        "dropSamplingWhenThinking": [
+          "temperature",
+          "top_p",
+          "top_k",
+          "logprobs",
+          "top_logprobs"
+        ]
+      },
+      "conflicts": [
+        "Adaptive thinking is always on. disabled, enabled, between_tools and budget_tokens are invalid.",
+        "Forced tool_choice any/tool is unsupported."
+      ],
+      "notes": [
+        "Default means omission; never insert the provider default.",
+        "Adaptive thinking is always on; only effort is exposed. max_tokens=16384 remains the existing combined output ceiling."
+      ],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6"
+      ],
+      "checkedAt": "2026-12-25",
+      "clearFields": [
+        "thinking.type",
+        "thinking.budget_tokens",
+        "output_config.effort"
+      ],
+      "dropSamplingWhenThinking": true,
+      "operations": [
+        "text"
+      ],
+      "allowEffortWithoutThinking": true
+    },
+    {
+      "id": "global:20261225:runware:anthropic:claude@sonnet-5.6",
+      "provider": "runware",
+      "modelIds": [
+        "anthropic:claude@sonnet-5.6"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "anthropic-messages"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "medium",
+          "field": "output_config.effort"
+        }
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "thinkingCannotDisable": true,
+        "dropSamplingWhenThinking": [
+          "temperature",
+          "top_p",
+          "top_k",
+          "logprobs",
+          "top_logprobs"
+        ]
+      },
+      "conflicts": [
+        "Adaptive thinking is always on. disabled, enabled, between_tools and budget_tokens are invalid.",
+        "Forced tool_choice any/tool is unsupported."
+      ],
+      "notes": [
+        "Default means omission; never insert the provider default.",
+        "Adaptive thinking is always on; only effort is exposed. max_tokens=16384 remains the existing combined output ceiling."
+      ],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6"
+      ],
+      "checkedAt": "2026-12-25",
+      "clearFields": [
+        "thinking.type",
+        "thinking.budget_tokens",
+        "output_config.effort"
+      ],
+      "dropSamplingWhenThinking": true,
+      "operations": [
+        "text"
+      ],
+      "allowEffortWithoutThinking": true
+    },
+    {
+      "id": "global:20261225:ideogram:seedream-5-5",
+      "provider": "ideogram",
+      "modelIds": [
+        "seedream-5-5"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:ideogram:nano-banana-3",
+      "provider": "ideogram",
+      "modelIds": [
+        "nano-banana-3"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:fal:blackforestlabs/flux-3.1/text-to-image",
+      "provider": "fal",
+      "modelIds": [
+        "blackforestlabs/flux-3.1/text-to-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:fal:blackforestlabs/flux-3.1/fast/text-to-image",
+      "provider": "fal",
+      "modelIds": [
+        "blackforestlabs/flux-3.1/fast/text-to-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261225:fal:bytedance/seedream/v5.5/text-to-image",
+      "provider": "fal",
+      "modelIds": [
+        "bytedance/seedream/v5.5/text-to-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
     }
   ],
   "excluded": [

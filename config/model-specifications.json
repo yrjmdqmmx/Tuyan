@@ -6235,6 +6235,297 @@
           "image"
         ]
       }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-5-6",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/models/opus-5-6/overview"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "reasoning": "supported",
+        "notes": [
+          "最早退役日为 2027-12-21，尚无确定停服日期。",
+          "图研 Messages 总输出额度为 16,384 tokens。"
+        ]
+      }
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-5-6",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://platform.claude.com/docs/en/models/sonnet-5-6/overview"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "reasoning": "supported",
+        "notes": [
+          "最早退役日为 2027-12-21，尚无确定停服日期。",
+          "图研 Messages 总输出额度为 16,384 tokens。"
+        ]
+      }
+    },
+    {
+      "provider": "stepfun",
+      "modelId": "deepseek-v4.1-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 393216,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/glm-5p4",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/glm-5p4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/qwen3p8-27b",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/qwen3p8-27b"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 262144
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "anthropic:claude@opus-5.6",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/anthropic-claude-opus-5-6"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "anthropic:claude@sonnet-5.6",
+      "protocol": "anthropic-messages",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "reasoning": "supported"
+      }
+    },
+    {
+      "provider": "ideogram",
+      "modelId": "seedream-5-5",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "ideogram",
+      "modelId": "nano-banana-3",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "siliconflow",
+      "modelId": "sensenova/SenseNova-U1.6-8B-MoT",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://docs.siliconflow.cn/docs/api/images-generations-post"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "siliconflow",
+      "modelId": "OpenMOSS-Team/MOSS-Image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://docs.siliconflow.cn/docs/api/images-generations-post"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "blackforestlabs/flux-3.1/text-to-image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "blackforestlabs/flux-3.1/fast/text-to-image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "bytedance/seedream/v5.5/text-to-image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-25",
+        "sourceUrls": [
+          "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
     }
   ]
 }
