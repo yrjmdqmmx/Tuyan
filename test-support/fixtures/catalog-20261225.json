@@ -1,0 +1,322 @@
+{
+  "removed": [
+    {
+      "key": "tokenhub/deepseek-v4-flash-0731",
+      "date": "2026-10-31",
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "replacement": null,
+      "image": false
+    }
+  ],
+  "models": [
+    {
+      "provider": "anthropic",
+      "id": "claude-opus-5-6",
+      "label": "Claude Opus 5.6",
+      "vendor": "anthropic",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 128000,
+      "source": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+      "protocol": "anthropic-messages"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-6",
+      "label": "Claude Sonnet 5.6",
+      "vendor": "anthropic",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 128000,
+      "source": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+      "protocol": "anthropic-messages"
+    },
+    {
+      "provider": "stepfun",
+      "id": "deepseek-v4.1-flash",
+      "label": "DeepSeek V4.1 Flash",
+      "vendor": "deepseek",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 393216,
+      "source": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/glm-5p4",
+      "label": "GLM-5.4",
+      "vendor": "zhipu",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/glm-5p4",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/qwen3p8-27b",
+      "label": "Qwen3.8 27B",
+      "vendor": "alibaba",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 262144,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "anthropic:claude@opus-5.6",
+      "label": "Claude Opus 5.6",
+      "vendor": "anthropic",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 128000,
+      "source": "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+      "protocol": "anthropic-messages"
+    },
+    {
+      "provider": "runware",
+      "id": "anthropic:claude@sonnet-5.6",
+      "label": "Claude Sonnet 5.6",
+      "vendor": "anthropic",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 128000,
+      "source": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+      "protocol": "anthropic-messages"
+    },
+    {
+      "provider": "ideogram",
+      "id": "seedream-5-5",
+      "label": "Seedream 5.5",
+      "vendor": "bytedance",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "ideogram",
+      "id": "nano-banana-3",
+      "label": "Nano Banana 3",
+      "vendor": "google",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "siliconflow",
+      "id": "sensenova/SenseNova-U1.6-8B-MoT",
+      "label": "SenseNova U1.6 8B MoT",
+      "vendor": "sensetime",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "siliconflow",
+      "id": "OpenMOSS-Team/MOSS-Image",
+      "label": "MOSS-Image",
+      "vendor": "openmoss",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "fal",
+      "id": "blackforestlabs/flux-3.1/text-to-image",
+      "label": "Flux 3.1 Image",
+      "vendor": "bfl",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "fal",
+      "id": "blackforestlabs/flux-3.1/fast/text-to-image",
+      "label": "Flux 3.1 Image Fast",
+      "vendor": "bfl",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "fal",
+      "id": "bytedance/seedream/v5.5/text-to-image",
+      "label": "Seedream 5.5",
+      "vendor": "bytedance",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+      "protocol": "provider-images"
+    }
+  ],
+  "lifecycle": [
+    {
+      "key": "siliconflow/deepseek-ai/DeepSeek-R1",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "siliconflow/Pro/deepseek-ai/DeepSeek-R1",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "siliconflow/deepseek-ai/DeepSeek-V3",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "siliconflow/Pro/deepseek-ai/DeepSeek-V3",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "siliconflow/deepseek-ai/DeepSeek-V3.1-Terminus",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "siliconflow/Pro/deepseek-ai/DeepSeek-V3.1-Terminus",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "antling/Ling-3.0-flash",
+      "date": "2026-12-31T00:00:00+08:00",
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "displaySource": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "replacement": "Ling-3.2-flash"
+    },
+    {
+      "key": "antling/Ling-3.0-flash-VL",
+      "date": "2026-12-31T00:00:00+08:00",
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "displaySource": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "replacement": "Ling-3.2-flash"
+    }
+  ],
+  "previousNotices": [
+    {
+      "channel": "anthropic",
+      "apiModelId": "claude-opus-4-5-20251101",
+      "stopDate": "2027-01-22",
+      "replacement": "claude-opus-5-5",
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Claude-opus-4-5-20251101",
+      "replacementDisplayName": "Claude Opus 5.5"
+    }
+  ]
+}

@@ -22125,19 +22125,6 @@
     },
     {
       "channel": "tokenhub",
-      "apiModelId": "deepseek-v4-flash-0731",
-      "displayName": "DeepSeek-V4-Flash 0731 正式版",
-      "kind": "unconfirmed",
-      "versionId": "deepseek-v4-flash-0731",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.tencent.com/document/product/1823/132248"
-      ],
-      "idEvidence": "official-doc",
-      "notes": "准确渠道调用ID已核对；不可变权重快照待确认。真实权限/调用未验证。"
-    },
-    {
-      "channel": "tokenhub",
       "apiModelId": "deepseek-v4-pro-0813",
       "displayName": "DeepSeek-V4-Pro 0813 正式版",
       "kind": "unconfirmed",
@@ -25390,15 +25377,16 @@
     {
       "channel": "tokenhub",
       "apiModelId": "hy4-flash",
-      "displayName": "Hy4-Flash",
+      "displayName": "Hy4.1 Flash",
       "kind": "unconfirmed",
       "versionId": "",
-      "checkedAt": "2026-11-30",
+      "checkedAt": "2026-12-25",
       "sourceUrls": [
         "https://cloud.tencent.com/document/product/1823/130051"
       ],
       "idEvidence": "exact-id",
-      "notes": "官方目录列出精确型号，未确认固定权重版本。"
+      "notes": "官方目录列出精确型号，未确认固定权重版本。",
+      "previousDisplayName": "Hy4-Flash"
     },
     {
       "channel": "zhipu",
@@ -26454,6 +26442,188 @@
       "checkedAt": "2026-12-21",
       "sourceUrls": [
         "https://platform.minimax.io/docs/guides/image-generation"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "anthropic",
+      "apiModelId": "claude-opus-5-6",
+      "displayName": "Claude Opus 5.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/models/opus-5-6/overview"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "anthropic",
+      "apiModelId": "claude-sonnet-5-6",
+      "displayName": "Claude Sonnet 5.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/models/sonnet-5-6/overview"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "stepfun",
+      "apiModelId": "deepseek-v4.1-flash",
+      "displayName": "DeepSeek V4.1 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/glm-5p4",
+      "displayName": "GLM-5.4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/glm-5p4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/qwen3p8-27b",
+      "displayName": "Qwen3.8 27B",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/qwen3p8-27b"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "anthropic:claude@opus-5.6",
+      "displayName": "Claude Opus 5.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/anthropic-claude-opus-5-6"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "anthropic:claude@sonnet-5.6",
+      "displayName": "Claude Sonnet 5.6",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ideogram",
+      "apiModelId": "seedream-5-5",
+      "displayName": "Seedream 5.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ideogram",
+      "apiModelId": "nano-banana-3",
+      "displayName": "Nano Banana 3",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "sensenova/SenseNova-U1.6-8B-MoT",
+      "displayName": "SenseNova U1.6 8B MoT",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "OpenMOSS-Team/MOSS-Image",
+      "displayName": "MOSS-Image",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "blackforestlabs/flux-3.1/text-to-image",
+      "displayName": "Flux 3.1 Image",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "blackforestlabs/flux-3.1/fast/text-to-image",
+      "displayName": "Flux 3.1 Image Fast",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "bytedance/seedream/v5.5/text-to-image",
+      "displayName": "Seedream 5.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-25",
+      "sourceUrls": [
+        "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份，未确认权重快照。"

@@ -65,6 +65,11 @@ export async function buildImageChannelBody(input: ImageChannelInput, wire: Imag
     Object.assign(body, {aspect_ratio:'custom', width:size.width, height:size.height})
   } else if (customH3) {
     body.size = String(size.width) + 'x' + String(size.height)
+  } else if (input.provider === 'ideogram' && input.model === 'seedream-5-5' && !custom && (!size.size || size.size === 'auto')) {
+    body.aspect_ratio = input.aspectRatio
+    body.resolution_tier = input.resolution
+  } else if (input.provider === 'fal' && input.model === 'bytedance/seedream/v5.5/text-to-image' && !custom) {
+    body.image_size = size.size === 'auto' ? 'auto_' + input.resolution : size.size
   } else if (input.provider === 'fal' && input.model === 'meta/muse-image-2' && musePresets.some(preset=>preset===size.size)) {
     body.image_size = size.size
   } else if (input.resolution === 'auto' && (input.provider === 'fal' && input.model === 'meta/muse-image-2' || isIdeogramGpt(input))) {
@@ -76,6 +81,7 @@ export async function buildImageChannelBody(input: ImageChannelInput, wire: Imag
     else { body[wire.widthField || 'width'] = size.width; body[wire.heightField || 'height'] = size.height }
   } else if (wire.sizeMode === 'string') {
     if (size.size) body[wire.sizeField!] = size.size
+    else if (input.provider === 'ideogram' && input.model === 'seedream-5-5') body.resolution = `${size.width}x${size.height}`
   } else if (wire.sizeMode === 'ratio' || wire.sizeMode === 'preset') {
     // A resolved auto may deliberately omit the ratio or explicitly choose square.
     if (size.size) {
@@ -181,16 +187,21 @@ function isIdeogramGpt({provider, model}: ImageChannelInput) {
 }
 
 function usesSynchronousV2(input: ImageChannelInput) {
-  return isIdeogramGpt(input) || input.provider === 'ideogram' && ['ideogram-4-5', 'ideogram-4-6'].includes(input.model)
+  return isIdeogramGpt(input) || input.provider === 'ideogram' && ['ideogram-4-5', 'ideogram-4-6', 'seedream-5-5', 'nano-banana-3'].includes(input.model)
     || input.provider === 'minimax' && ['MiniMax-H3-Image', 'MiniMax-H3-Image-Highspeed'].includes(input.model)
 }
 
 /** Submission is never retried: a lost response may already represent a paid task. */
 export async function callExtendedImageChannel(input: ImageChannelInput, io: ImageChannelTransport): Promise<string> {
-  if (auditedChannelContract(input.provider,input.model)?.schema === false) throw Object.assign(new Error('该型号未适配图研图像任务；历史配置已保留，未发送请求。'),{requestState:'not_sent',localInputFailure:true})
+  const contract = auditedChannelContract(input.provider, input.model)
+  if (contract?.schema === false) throw Object.assign(new Error('该型号未适配图研图像任务；历史配置已保留，未发送请求。'),{requestState:'not_sent',localInputFailure:true})
   const requiresCheckpoint = ['runware','tokenhub','fal','replicate','bfl'].includes(input.provider) || usesSynchronousV2(input)
   if (requiresCheckpoint && (!io.pending || !io.checkpoint)) throw Object.assign(new Error('当前后端缺少持久任务恢复能力，未发起渠道请求。'), {requestState:'not_sent', localInputFailure:true})
-  const issue = refineInputIssue(refineControlsFor(input.provider, input.model), input.edit?.inputs ?? (input.source ? {version:1} : undefined), input.aspectRatio, input.resolution)
+  // Job admission keeps the shared product limit. Array transports also validate
+  // the exact per-channel cap, including the source as the first image.
+  const route = IMAGE_CHANNEL_ROUTES[input.provider + '/' + input.model]?.editing
+  const maxReferences = route?.sourceArray && contract?.productImageCap ? contract.productImageCap - 1 : undefined
+  const issue = refineInputIssue(refineControlsFor(input.provider, input.model), input.edit?.inputs ?? (input.source ? {version:1} : undefined), input.aspectRatio, input.resolution, maxReferences)
   if (issue) throw Object.assign(new Error(issue), {requestState:'not_sent', localInputFailure:true})
   if (input.edit && !input.source) throw new Error('精修控制需要原图。')
   if ((input.edit?.references?.length || 0) !== (input.edit?.inputs.references?.length || 0)) throw new Error('参考图传输数量与输入不一致。')
@@ -342,7 +353,13 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
     const body = await buildImageChannelBody(input, contract, io)
     const v2 = usesSynchronousV2(input)
     if (v2) {
-      if (source) assertChannelSourceConstraints(auditedChannelContract(provider, model), [source])
+      if (source) {
+        const images = [source, ...(input.edit?.references || [])]
+        if (images.some(image => !['image/png','image/jpeg','image/webp'].includes(image.mimeType))) {
+          throw Object.assign(new Error('Ideogram 仅支持 PNG、JPEG 和 WebP 图片。'), {localInputFailure:true,requestState:'not_sent'})
+        }
+        assertChannelSourceConstraints(auditedChannelContract(provider, model), images)
+      }
       // Synchronous v2 calls have no safe resubmit path after a lost response.
       // Store the result before downloading so a failed download only reuses it.
       if (previous) throw Object.assign(new Error('Ideogram 原提交结果未确认；请核对渠道记录，不会重新提交。'), {terminal:true, requestState:'unknown', uncertain:true, recoveryAction:'reconcile_provider'})
@@ -355,6 +372,11 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
       const form = new FormData()
       for (const [key,value] of Object.entries(body)) if (key !== contract.sourceField) form.append(key, String(value))
       attach(form, contract.sourceField)
+      if (contract.sourceArray && contract.sourceField) {
+        for (const [i, image] of (input.edit?.references || []).entries()) {
+          form.append(contract.sourceField, new Blob([new Uint8Array(Buffer.from(image.base64,'base64'))], {type:image.mimeType}), `reference-${i+1}.${image.mimeType.split('/')[1]}`)
+        }
+      }
       data = await submit('https://api.ideogram.ai' + contract.endpoint, form, true)
     }
     if (data.data?.[0]?.is_image_safe === false) return terminal('Ideogram image was moderated')

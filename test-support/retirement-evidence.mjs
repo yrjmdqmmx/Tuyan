@@ -6,6 +6,7 @@ import additions from './fixtures/catalog-additions-20261124.json' with {type:'j
 import november24 from '../config/channel-audit/retirements-20261124.json' with {type:'json'}
 import november30 from '../config/channel-audit/retirements-20261130.json' with {type:'json'}
 import december from './fixtures/catalog-20261207.json' with {type:'json'}
+import december25 from './fixtures/catalog-20261225.json' with {type:'json'}
 import december21 from './fixtures/catalog-20261221.json' with {type:'json'}
 import december14 from './fixtures/catalog-20261214.json' with {type:'json'}
 import december8 from './fixtures/catalog-20261208.json' with {type:'json'}
@@ -16,9 +17,9 @@ import {modelRows, readExecutionFixture} from './execution-capability.mjs'
 import {correctedVersions} from './catalog-version-review.mjs'
 const keyOf = row => row.provider+'/'+row.id
 const priorRetired = new Set([...batch.remove.map(keyOf), ...november24.remove.map(keyOf), ...november30.remove.map(keyOf)])
-export const retiredKeys = new Set([...priorRetired, ...december.removed.map(row => row.key), ...december8.removed.map(row => row.key), ...december21.removed.map(row => row.key), ...december14.removed.map(row => row.key)])
+export const retiredKeys = new Set([...priorRetired, ...december.removed.map(row => row.key), ...december8.removed.map(row => row.key), ...december25.removed.map(row => row.key), ...december21.removed.map(row => row.key), ...december14.removed.map(row => row.key)])
 export function verifiedRetirement(key, source, stopDate) {
-  const current = [...december14.lifecycle, ...december.lifecycle].find(row => row.key === key)
+  const current = [...december25.lifecycle, ...december14.lifecycle, ...december.lifecycle].find(row => row.key === key)
   if (current) {
     assert.equal(source, current.displaySource, key)
     assert.equal(stopDate, current.date, key)
@@ -35,8 +36,8 @@ export function verifiedRetirement(key, source, stopDate) {
 // the delistings and exact notice records approved on main.
 export function batchExecutionFixture(includeDecember = true) {
   const fixture = readExecutionFixture()
-  const priorNotices = addendum.scheduledDeprecations.filter(row => !december14.lifecycle.some(entry => entry.key === row.channel + '/' + row.apiModelId))
-  const notices = new Map([...priorNotices, ...december21.previousNotices, ...december14.previousNotices].map(({channel,apiModelId,stopDate,replacement,sourceUrl,displayName,replacementDisplayName}) => {
+  const priorNotices = addendum.scheduledDeprecations.filter(row => ![...december14.lifecycle, ...december25.lifecycle].some(entry => entry.key === row.channel + '/' + row.apiModelId))
+  const notices = new Map([...priorNotices, ...december25.previousNotices, ...december21.previousNotices, ...december14.previousNotices].map(({channel,apiModelId,stopDate,replacement,sourceUrl,displayName,replacementDisplayName}) => {
     // Build the previous batch's input before applying its reviewed December changes.
     if (channel === 'qianfan' && ['glm-5.1','glm-5.2'].includes(apiModelId)) {
       replacement = null
@@ -81,7 +82,7 @@ export function batchExecutionFixture(includeDecember = true) {
       for (const {provider,index,model} of rows) fixture[name][provider].models.splice(index,0,structuredClone(model))
     } else Object.assign(fixture[name], structuredClone(rows))
   }
-  for (const date of includeDecember ? ['20261207','20261208','20261209','20261214','20261221'] : []) {
+  for (const date of includeDecember ? ['20261207','20261208','20261209','20261214','20261221','20261225'] : []) {
     if (date === '20261221') for (const name of ['core', 'web']) {
       assert.equal(fixture[name].together.defaults.image, 'black-forest-labs/FLUX.2-pro')
       fixture[name].together.defaults.image = ''

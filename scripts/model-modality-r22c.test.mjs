@@ -6,7 +6,7 @@ import { STATIC_MODEL_REGISTRY } from '../apps/web/src/lib/staticModelCatalog.js
 import { auditedModelSpecs } from '../apps/web/src/lib/modelAudit.js'
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 
-test('R22C shared presentation preserves captured quotes across all 996 identities', () => {
+test('R22C shared presentation preserves captured quotes across all 1009 identities', () => {
   const snapshot = JSON.parse(read('config/channel-audit/tokendance-catalog-snapshot-20261109b.json'))
   for (const row of JSON.parse(read('config/channel-audit/tokendance-rendered-pages-20261130.json')).pages) {
     assert.equal(row.verified, true)
@@ -37,7 +37,7 @@ test('R22C shared presentation preserves captured quotes across all 996 identiti
     }
     count++
   }
-  assert.equal(count, 996)
+  assert.equal(count, 1009)
 })
 
 test('R22C solid grey glyphs exceed 3:1 on active card/dialog backgrounds', () => {

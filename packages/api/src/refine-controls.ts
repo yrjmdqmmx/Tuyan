@@ -12,12 +12,12 @@ export function refineControlsFor(provider: string, model: string): RefineContro
   if (provider === 'tokenhub' && model === 'hy-image-v3') return {...common, maxImages: 3, autoAspectRatio:'1:1', source: 'https://cloud.tencent.com/document/product/1823/135745'}
   return null
 }
-export function refineInputIssue(caps: RefineControls | null | undefined, input: any, ratio = 'auto', resolution = 'auto'): string {
+export function refineInputIssue(caps: RefineControls | null | undefined, input: any, ratio = 'auto', resolution = 'auto', maxReferences = REFINE_PRODUCT_MAX_REFERENCES): string {
   if (input === undefined) return ''
   if (!input || typeof input !== 'object' || Array.isArray(input) || input.version !== 1 || Object.keys(input).some(k => !['version','references','mask','structured'].includes(k))) return '精修输入契约无效，请刷新页面后重试。'
   const refs = input.references ?? []
   if (!Array.isArray(refs)) return '辅助参考图必须为列表。'
-  if (refs.length > Math.min(REFINE_PRODUCT_MAX_REFERENCES, Math.max(0, (caps?.maxImages || 1) - 1))) return `当前型号最多接收 ${Math.max(0, (caps?.maxImages || 1) - 1)} 张辅助参考图；原图占用 1 个名额。图片已保留，请移除部分参考图或切换模型。`
+  if (refs.length > Math.min(maxReferences, Math.max(0, (caps?.maxImages || 1) - 1))) return `当前型号最多接收 ${Math.max(0, (caps?.maxImages || 1) - 1)} 张辅助参考图；原图占用 1 个名额。图片已保留，请移除部分参考图或切换模型。`
   if (1 + refs.length < (caps?.minImages || 1)) return `当前型号至少需要 ${caps!.minImages} 张图片（含原图），请补充辅助参考图。`
   if (caps?.maskRequired && !input.mask) return '当前型号必须提供遮罩；请标记修改区域后再提交。'
   for (const ref of refs) {

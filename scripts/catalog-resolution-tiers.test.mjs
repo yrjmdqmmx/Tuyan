@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import test from 'node:test'
 import {STATIC_MODEL_REGISTRY as web} from '../apps/web/src/lib/staticModelCatalog.js'
 
-test('only the three approved Kling and four Nano Banana 3 identities add 8K to the 982-model d531111b baseline', () => {
+test('only the three approved Kling and five Nano Banana 3 identities add 8K to the 982-model d531111b baseline', () => {
   // Hash of sorted [channel, exact model, generation tiers, refine tiers] at the reviewed HEAD.
   const baseline = '01544219114a703c5fbb0633835a4982ef6551388f5ed754d63cc43369afa9d6'
   const current = {}
@@ -17,7 +17,7 @@ test('only the three approved Kling and four Nano Banana 3 identities add 8K to 
       const tokenDance = channel === 'tokendance' && id === 'kling-image-4.0'
       const bailian = channel === 'bailian' && id === 'kling/kling-v4-image-generation'
       const key = channel + '/' + id
-      if (['gemini/gemini-nano-banana-3', 'runware/google:gemini-nano-banana@3', 'fal/google/nano-banana-3', 'replicate/google/nano-banana-3'].includes(key)) {
+      if (['gemini/gemini-nano-banana-3', 'runware/google:gemini-nano-banana@3', 'fal/google/nano-banana-3', 'replicate/google/nano-banana-3', 'ideogram/nano-banana-3'].includes(key)) {
         assert.deepEqual(resolutions, ['1K', '2K', '4K', '8K'])
         assert.deepEqual(refineResolutions, resolutions)
       } else if (runware || tokenDance || bailian) {

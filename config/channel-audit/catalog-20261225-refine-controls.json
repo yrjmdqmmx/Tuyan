@@ -1,0 +1,62 @@
+{
+  "ideogram/seedream-5-5": {
+    "version": 1,
+    "maxImages": 10,
+    "sourceCounts": true,
+    "mask": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "checkedAt": "2026-12-25",
+    "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+  },
+  "ideogram/nano-banana-3": {
+    "version": 1,
+    "maxImages": 14,
+    "sourceCounts": true,
+    "mask": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "checkedAt": "2026-12-25",
+    "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+  },
+  "siliconflow/sensenova/SenseNova-U1.6-8B-MoT": {
+    "version": 1,
+    "maxImages": 4,
+    "sourceCounts": true,
+    "mask": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "checkedAt": "2026-12-25",
+    "source": "https://docs.siliconflow.cn/docs/api/images-generations-post"
+  },
+  "fal/blackforestlabs/flux-3.1/text-to-image": {
+    "version": 1,
+    "maxImages": 10,
+    "sourceCounts": true,
+    "mask": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "checkedAt": "2026-12-25",
+    "source": "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image/api"
+  },
+  "fal/blackforestlabs/flux-3.1/fast/text-to-image": {
+    "version": 1,
+    "maxImages": 10,
+    "sourceCounts": true,
+    "mask": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "checkedAt": "2026-12-25",
+    "source": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/edit-image/api"
+  },
+  "fal/bytedance/seedream/v5.5/text-to-image": {
+    "version": 1,
+    "maxImages": 10,
+    "sourceCounts": true,
+    "mask": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "checkedAt": "2026-12-25",
+    "source": "https://fal.ai/models/bytedance/seedream/v5.5/edit/api"
+  }
+}

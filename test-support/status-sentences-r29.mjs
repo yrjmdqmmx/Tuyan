@@ -54,7 +54,7 @@ export function assertSentence(icon, fact, direction, terms = []) {
   for (const term of terms) assert.ok(!icon.tooltip.toLowerCase().includes(term.toLowerCase()), 'Attribution leaked: ' + term)
 }
 export function assertAllSentences(rows) {
-  assert.equal(Object.keys(rows).length, 996)
+  assert.equal(Object.keys(rows).length, 1009)
   checkSentences(beforeDecember21('cards', rows), true)
   return checkSentences(rows, false)
 }

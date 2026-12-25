@@ -14,12 +14,14 @@
     "catalog-20261207-contracts.json",
     "catalog-20261208-contracts.json",
     "catalog-20261214-contracts.json",
-    "catalog-20261221-contracts.json"
+    "catalog-20261221-contracts.json",
+    "catalog-20261225-contracts.json"
   ],
   "refineControls": [
     "runware-refine-controls.json",
     "cn-refine-controls.json",
     "official-refine-controls.json",
-    "catalog-20261016-refine-controls.json"
+    "catalog-20261016-refine-controls.json",
+    "catalog-20261225-refine-controls.json"
   ]
 }

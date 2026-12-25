@@ -9005,6 +9005,156 @@
         "4K": {}
       },
       "auto": "literal"
+    },
+    "ideogram:seedream-5-5": {
+      "mode": "pixels",
+      "tiers": {
+        "1K": {
+          "targetPixels": 1048576
+        },
+        "1.5K": {
+          "targetPixels": 2359296
+        },
+        "2K": {
+          "targetPixels": 4194304
+        }
+      },
+      "auto": "literal",
+      "minPixels": 920000,
+      "maxPixels": 4620000,
+      "maxRatio": 16,
+      "minSide": 256,
+      "maxSide": 16383
+    },
+    "ideogram:nano-banana-3": {
+      "mode": "ratio",
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {},
+        "8K": {}
+      },
+      "auto": "literal",
+      "ratios": [
+        "1:1",
+        "3:2",
+        "2:3",
+        "4:3",
+        "3:4",
+        "5:4",
+        "4:5",
+        "16:9",
+        "9:16",
+        "21:9",
+        "4:1",
+        "1:4",
+        "8:1",
+        "1:8"
+      ]
+    },
+    "siliconflow:sensenova/SenseNova-U1.6-8B-MoT": {
+      "mode": "table",
+      "auto": "square",
+      "tiers": {
+        "2K": {
+          "sizes": {
+            "1:1": "2048x2048",
+            "16:9": "2720x1536",
+            "9:16": "1536x2720",
+            "3:2": "2496x1664",
+            "2:3": "1664x2496",
+            "4:3": "2336x1760",
+            "3:4": "1760x2336"
+          }
+        }
+      }
+    },
+    "siliconflow:OpenMOSS-Team/MOSS-Image": {
+      "mode": "table",
+      "auto": "square",
+      "tiers": {
+        "1K": {
+          "sizes": {
+            "1:1": "1024x1024",
+            "2:3": "832x1216",
+            "3:2": "1216x832",
+            "3:4": "896x1152",
+            "4:3": "1152x896",
+            "9:16": "768x1344",
+            "16:9": "1344x768",
+            "21:9": "1568x672"
+          }
+        }
+      }
+    },
+    "fal:blackforestlabs/flux-3.1/text-to-image": {
+      "mode": "ratio",
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {}
+      },
+      "auto": "literal",
+      "ratios": [
+        "21:9",
+        "2:1",
+        "16:9",
+        "3:2",
+        "7:5",
+        "4:3",
+        "5:4",
+        "1:1",
+        "4:5",
+        "3:4",
+        "5:7",
+        "2:3",
+        "9:16",
+        "1:2"
+      ]
+    },
+    "fal:blackforestlabs/flux-3.1/fast/text-to-image": {
+      "mode": "ratio",
+      "tiers": {
+        "1K": {},
+        "2K": {},
+        "4K": {}
+      },
+      "auto": "literal",
+      "ratios": [
+        "21:9",
+        "2:1",
+        "16:9",
+        "3:2",
+        "7:5",
+        "4:3",
+        "5:4",
+        "1:1",
+        "4:5",
+        "3:4",
+        "5:7",
+        "2:3",
+        "9:16",
+        "1:2"
+      ]
+    },
+    "fal:bytedance/seedream/v5.5/text-to-image": {
+      "mode": "pixels",
+      "tiers": {
+        "1K": {
+          "targetPixels": 1048576
+        },
+        "1.5K": {
+          "targetPixels": 2359296
+        },
+        "2K": {
+          "targetPixels": 4194304
+        }
+      },
+      "auto": "literal",
+      "minPixels": 921600,
+      "maxPixels": 8294400,
+      "maxRatio": 16,
+      "maxSide": 14142
     }
   },
   "routes": {
@@ -12943,6 +13093,65 @@
         "https://platform.minimax.io/docs/guides/image-generation"
       ],
       "notes": "area 配合 aspect_ratio，不能混发 size。自定义尺寸面积为 655360–20000000 像素，长短边比最多 3:1。"
+    },
+    "ideogram/seedream-5-5": {
+      "generation": "ideogram:seedream-5-5",
+      "editing": "ideogram:seedream-5-5",
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+      ]
+    },
+    "ideogram/nano-banana-3": {
+      "generation": "ideogram:nano-banana-3",
+      "editing": "ideogram:nano-banana-3",
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+      ]
+    },
+    "siliconflow/sensenova/SenseNova-U1.6-8B-MoT": {
+      "generation": "siliconflow:sensenova/SenseNova-U1.6-8B-MoT",
+      "editing": "siliconflow:sensenova/SenseNova-U1.6-8B-MoT",
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ]
+    },
+    "siliconflow/OpenMOSS-Team/MOSS-Image": {
+      "generation": "siliconflow:OpenMOSS-Team/MOSS-Image",
+      "editing": null,
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ]
+    },
+    "fal/blackforestlabs/flux-3.1/text-to-image": {
+      "generation": "fal:blackforestlabs/flux-3.1/text-to-image",
+      "editing": "fal:blackforestlabs/flux-3.1/text-to-image",
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+        "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image/api"
+      ]
+    },
+    "fal/blackforestlabs/flux-3.1/fast/text-to-image": {
+      "generation": "fal:blackforestlabs/flux-3.1/fast/text-to-image",
+      "editing": "fal:blackforestlabs/flux-3.1/fast/text-to-image",
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/edit-image/api"
+      ]
+    },
+    "fal/bytedance/seedream/v5.5/text-to-image": {
+      "generation": "fal:bytedance/seedream/v5.5/text-to-image",
+      "editing": "fal:bytedance/seedream/v5.5/text-to-image",
+      "reviewedAt": "2026-12-25",
+      "sources": [
+        "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+        "https://fal.ai/models/bytedance/seedream/v5.5/edit/api"
+      ]
     }
   }
 }

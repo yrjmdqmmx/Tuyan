@@ -1848,6 +1848,71 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "sensenova/SenseNova-U1.6-8B-MoT",
+        "label": "SenseNova U1.6 8B MoT",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 4,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 4
+        },
+        "metadata": {
+          "vendor": "sensenova",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "OpenMOSS-Team/MOSS-Image",
+        "label": "MOSS-Image",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0,
+          "imageGeneration": true,
+          "imageEditing": false,
+          "imageEditMode": "none",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "openmoss",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
       }
     ],
     "anthropic": [
@@ -2068,6 +2133,64 @@
           "outputModalities": [
             "text"
           ]
+        }
+      },
+      {
+        "id": "claude-opus-5-6",
+        "label": "Claude Opus 5.6",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "anthropic-messages",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。非 ZDR 豁免组织须满足 30 天数据留存要求。思考摘要在推理结束后返回。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 8
+        },
+        "metadata": {
+          "vendor": "anthropic",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "releasedAt": "2026-12-21",
+          "lifecycle": "stable"
+        }
+      },
+      {
+        "id": "claude-sonnet-5-6",
+        "label": "Claude Sonnet 5.6",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "anthropic-messages",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。非 ZDR 豁免组织须满足 30 天数据留存要求。思考摘要在推理结束后返回。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 8
+        },
+        "metadata": {
+          "vendor": "anthropic",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "releasedAt": "2026-12-21",
+          "lifecycle": "stable"
         }
       }
     ],
@@ -9968,6 +10091,72 @@
             "image"
           ]
         }
+      },
+      {
+        "id": "seedream-5-5",
+        "label": "Seedream 5.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 10,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "bytedance",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "nano-banana-3",
+        "label": "Nano Banana 3",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 14,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 14
+        },
+        "metadata": {
+          "vendor": "google",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
       }
     ],
     "minimax": [
@@ -12075,6 +12264,60 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "accounts/fireworks/models/glm-5p4",
+        "label": "GLM-5.4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "zhipu",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/glm-5p4",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/qwen3p8-27b",
+        "label": "Qwen3.8 27B",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "qwen",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "fal": [
@@ -13793,6 +14036,105 @@
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://fal.ai/models/meta/muse-image-2/api",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "blackforestlabs/flux-3.1/text-to-image",
+        "label": "Flux 3.1 Image",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 10,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "bfl",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "blackforestlabs/flux-3.1/fast/text-to-image",
+        "label": "Flux 3.1 Image Fast",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 10,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "bfl",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "bytedance/seedream/v5.5/text-to-image",
+        "label": "Seedream 5.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 10,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "bytedance",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
           "inputModalities": [
             "text",
             "image"
@@ -22590,6 +22932,68 @@
             "global-endpoint"
           ]
         }
+      },
+      {
+        "id": "anthropic:claude@opus-5.6",
+        "label": "Claude Opus 5.6",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "anthropic-messages",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "anthropic",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ],
+          "releasedAt": "2026-12-22"
+        }
+      },
+      {
+        "id": "anthropic:claude@sonnet-5.6",
+        "label": "Claude Sonnet 5.6",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "anthropic-messages",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "anthropic",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ],
+          "releasedAt": "2026-12-22"
+        }
       }
     ],
     "tokenhub": [
@@ -22907,35 +23311,6 @@
           "inputModalities": [
             "text",
             "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "deepseek-v4-flash-0731",
-        "label": "DeepSeek-V4-Flash 0731 正式版",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "逐型号字段适配；广州端点，真实调用与权限未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0
-        },
-        "metadata": {
-          "vendor": "deepseek",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/132248",
-          "inputModalities": [
-            "text"
           ],
           "outputModalities": [
             "text"
@@ -23958,7 +24333,7 @@
       },
       {
         "id": "hy4-flash",
-        "label": "Hy4-Flash",
+        "label": "Hy4.1 Flash",
         "roles": [
           "main"
         ],
@@ -24767,6 +25142,34 @@
           ]
         },
         "availabilityNotes": "2026-12-07 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "label": "DeepSeek V4.1 Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-25 官方目录核对，账户权限与真实调用未验证。视频仅适用于 Responses，图研接入文本和图片。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "deepseek",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "qianfan": [
@@ -27409,7 +27812,38 @@
         "availabilityNotes": "原模型已退役；该历史 API ID 仍被接受，现由 V4.1 Flash 服务。保存的型号不自动改写。"
       }
     },
-    "siliconflow": {},
+    "siliconflow": {
+      "deepseek-ai/DeepSeek-R1": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "Pro/deepseek-ai/DeepSeek-R1": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "deepseek-ai/DeepSeek-V3": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "Pro/deepseek-ai/DeepSeek-V3": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "deepseek-ai/DeepSeek-V3.1-Terminus": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "Pro/deepseek-ai/DeepSeek-V3.1-Terminus": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      }
+    },
     "together": {},
     "tokenhub": {
       "glm-5.1": {
@@ -27426,12 +27860,6 @@
         "expirationDate": "2026-10-08",
         "expirationAt": "2026-10-08T00:00:00+08:00",
         "lifecycle": "legacy"
-      },
-      "deepseek-v4-flash-0731": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-10-31",
-        "expirationAt": "2026-10-31T00:00:00+08:00",
-        "lifecycleSourceUrl": "https://intl.cloud.tencent.com/zh/announce/detail/101537"
       }
     },
     "xiaomi": {},
@@ -27496,7 +27924,7 @@
         "lifecycle": "legacy",
         "expirationDate": "2027-01-22",
         "lifecycleSourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-        "replacementModelId": "claude-opus-5-5"
+        "replacementModelId": "claude-opus-5-6"
       }
     },
     "tokendance": {},
@@ -27598,6 +28026,22 @@
         "expirationDate": "2026-12-31",
         "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
         "lifecycle": "legacy"
+      }
+    },
+    "antling": {
+      "Ling-3.0-flash": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+        "expirationAt": "2026-12-31T00:00:00+08:00",
+        "replacementModelId": "Ling-3.2-flash"
+      },
+      "Ling-3.0-flash-VL": {
+        "lifecycle": "legacy",
+        "expirationDate": "2026-12-31",
+        "lifecycleSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+        "expirationAt": "2026-12-31T00:00:00+08:00",
+        "replacementModelId": "Ling-3.2-flash"
       }
     }
   },

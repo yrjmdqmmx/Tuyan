@@ -1,0 +1,164 @@
+{
+  "captures": [
+    {
+      "url": "https://platform.claude.com/docs/en/models/opus-5-6/overview.md",
+      "checkedAt": "2026-12-25T12:14:31+08:00",
+      "httpStatus": 200,
+      "sha256": "76acdbbd91bc87ec704cdba392267d2806073eed8c437a8fade1d7b2d773bfec",
+      "aliases": [
+        "https://platform.claude.com/docs/en/models/opus-5-6/overview"
+      ],
+      "displayTitle": "Claude Opus 5.6"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview.md",
+      "checkedAt": "2026-12-25T12:14:31+08:00",
+      "httpStatus": 200,
+      "sha256": "5a1f37fe6344862cdd1f6f95e363fe399aa0cacedbfcdcad0fd9164c56841995",
+      "aliases": [
+        "https://platform.claude.com/docs/en/models/sonnet-5-6/overview"
+      ],
+      "displayTitle": "Claude Sonnet 5.6"
+    },
+    {
+      "url": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash",
+      "checkedAt": "2026-12-25T12:14:31+08:00",
+      "httpStatus": 200,
+      "sha256": "60506ec045182af6c6dfc73f89f5f7fece303c8c4d0bd3c9ed9c15819d66fe94",
+      "aliases": [
+        "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+      ],
+      "displayTitle": "DeepSeek V4.1 Flash"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/glm-5p4",
+      "checkedAt": "2026-12-25T12:14:32+08:00",
+      "httpStatus": 200,
+      "sha256": "447163175864a121918338c58ab756a52c19e0bd13d79a6d5e57ec10601b6af5",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/glm-5p4"
+      ],
+      "displayTitle": "GLM-5.4"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b",
+      "checkedAt": "2026-12-25T12:14:32+08:00",
+      "httpStatus": 200,
+      "sha256": "16df5b817878238a2eb24ed5112ed970793d0a846229aa761a85832d99901234",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/qwen3p8-27b"
+      ],
+      "displayTitle": "Qwen3.8 27B"
+    },
+    {
+      "url": "https://runware.ai/docs/models/anthropic-claude-opus-5-6.md",
+      "checkedAt": "2026-12-25T12:14:31+08:00",
+      "httpStatus": 200,
+      "sha256": "e0c1868d2b401a417b1256c1d6c755546a6ab875c9f968a5b6065e0790819bfc",
+      "aliases": [
+        "https://runware.ai/docs/models/anthropic-claude-opus-5-6"
+      ],
+      "displayTitle": "Claude Opus 5.6"
+    },
+    {
+      "url": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6.md",
+      "checkedAt": "2026-12-25T12:14:31+08:00",
+      "httpStatus": 200,
+      "sha256": "7f66c22670fd741f93e224dd702675c66864bcc2a82ddf4312ecd4ea79222942",
+      "aliases": [
+        "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6"
+      ],
+      "displayTitle": "Claude Sonnet 5.6"
+    },
+    {
+      "url": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5.md",
+      "checkedAt": "2026-12-25T12:14:32+08:00",
+      "httpStatus": 200,
+      "sha256": "7fc3ebe518ff97ff29db27fdd0fd4f5f0e3cedd76707ab74301bfab85bb49f56",
+      "aliases": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+      ],
+      "displayTitle": "Seedream 5.5"
+    },
+    {
+      "url": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3.md",
+      "checkedAt": "2026-12-25T12:14:32+08:00",
+      "httpStatus": 200,
+      "sha256": "c78b5cb121478c644d2a8ee4635f3c661243c1f53938efa99f63ee98d330b6ac",
+      "aliases": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+      ],
+      "displayTitle": "Nano Banana 3"
+    },
+    {
+      "url": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "9f5f9e25240f4f2d447fae2c7a4d6c0afcf0c5c14bf30b4062cd57ddf0266542",
+      "aliases": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "displayTitle": "Images Generations Post"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image&expand=openapi-3.0",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "96f9d5bacbb38c86d576226c35b83ddcd08c7acbdc7d7debc4b445053f0d234c",
+      "aliases": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+      ],
+      "displayTitle": "Flux 3.1 Image API 文档"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/edit-image&expand=openapi-3.0",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "e5920f2c4249b80fd8ed72ea857fe46dba8becde9a5d3da07c6e9f01f9b5d784",
+      "aliases": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image/api"
+      ],
+      "displayTitle": "Flux 3.1 Image Edit API 文档"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/fast/text-to-image&expand=openapi-3.0",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "6bf570151b3a1b183a5f4fa1493f39215e69a3e0dfc6f7315f4d4b3df4b495b9",
+      "aliases": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+      ],
+      "displayTitle": "Flux 3.1 Image Fast API 文档"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/fast/edit-image&expand=openapi-3.0",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "08a708a46ef977489cda9f6075addcaa51f50de0f8bb6bab2e5bf9175497767a",
+      "aliases": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/edit-image/api"
+      ],
+      "displayTitle": "Flux 3.1 Image Fast Edit API 文档"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=bytedance/seedream/v5.5/text-to-image&expand=openapi-3.0",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "4c71e9115c0c189bdd3507148f13945deecdd462e64904e131e95447a4f26c72",
+      "aliases": [
+        "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
+      ],
+      "displayTitle": "Seedream 5.5 API 文档"
+    },
+    {
+      "url": "https://api.fal.ai/v1/models?endpoint_id=bytedance/seedream/v5.5/edit&expand=openapi-3.0",
+      "checkedAt": "2026-12-25T12:16:55+08:00",
+      "httpStatus": 200,
+      "sha256": "58b81e3806054a0383ae3ad96df2b43873b464d17a0ae14c4ed7f2eaee1a7498",
+      "aliases": [
+        "https://fal.ai/models/bytedance/seedream/v5.5/edit/api"
+      ],
+      "displayTitle": "Seedream 5.5 Edit API 文档"
+    }
+  ]
+}

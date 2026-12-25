@@ -3,6 +3,12 @@ export const CANONICAL_ASPECT_RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9
 // Omission and an explicit native 'auto' tier have different semantics.
 // Keep the server and the Web picker on the same channel-specific defaults.
 export function channelImageDefault(provider, model) {
+    if (provider === 'ideogram' && model === 'nano-banana-3')
+        return '1K';
+    if (provider === 'fal' && ['blackforestlabs/flux-3.1/text-to-image', 'blackforestlabs/flux-3.1/fast/text-to-image'].includes(model))
+        return '1K';
+    if (provider === 'siliconflow' && model === 'OpenMOSS-Team/MOSS-Image')
+        return '1K';
     if (provider === 'replicate' && model === 'prunaai/p-image-2')
         return '1MP';
     if (provider === 'runware' && model === 'prunaai:p-image@2')

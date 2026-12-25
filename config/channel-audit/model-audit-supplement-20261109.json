@@ -2302,6 +2302,346 @@
       "note": "",
       "suppressFallback": [],
       "verifiedAt": "2026-12-21"
+    },
+    "anthropic/claude-opus-5-6": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+        "outputModalities": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+        "totalContextTokens": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+        "maxOutputTokens": "https://platform.claude.com/docs/en/models/opus-5-6/overview"
+      },
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/models/opus-5-6/overview"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "anthropic/claude-sonnet-5-6": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+        "outputModalities": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+        "totalContextTokens": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+        "maxOutputTokens": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview"
+      },
+      "sourceUrls": [
+        "https://platform.claude.com/docs/en/models/sonnet-5-6/overview"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "stepfun/deepseek-v4.1-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 393216,
+      "fieldSources": {
+        "inputModalities": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash",
+        "outputModalities": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash",
+        "totalContextTokens": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash",
+        "maxOutputTokens": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+      },
+      "sourceUrls": [
+        "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "fireworks/accounts/fireworks/models/glm-5p4": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/glm-5p4",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/glm-5p4",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/glm-5p4",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/glm-5p4"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/glm-5p4"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-25"
+    },
+    "fireworks/accounts/fireworks/models/qwen3p8-27b": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 262144,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/qwen3p8-27b"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/qwen3p8-27b"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-25"
+    },
+    "runware/anthropic:claude@opus-5.6": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+        "outputModalities": "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+        "totalContextTokens": "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+        "maxOutputTokens": "https://runware.ai/docs/models/anthropic-claude-opus-5-6"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/anthropic-claude-opus-5-6"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "runware/anthropic:claude@sonnet-5.6": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+        "outputModalities": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+        "totalContextTokens": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+        "maxOutputTokens": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "ideogram/seedream-5-5": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5",
+        "outputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5",
+        "totalContextTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5",
+        "maxOutputTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+      },
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "ideogram/nano-banana-3": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3",
+        "outputModalities": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3",
+        "totalContextTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3",
+        "maxOutputTokens": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+      },
+      "sourceUrls": [
+        "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "siliconflow/sensenova/SenseNova-U1.6-8B-MoT": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+        "outputModalities": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+        "totalContextTokens": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+        "maxOutputTokens": "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      },
+      "sourceUrls": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "siliconflow/OpenMOSS-Team/MOSS-Image": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+        "outputModalities": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+        "totalContextTokens": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+        "maxOutputTokens": "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      },
+      "sourceUrls": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "fal/blackforestlabs/flux-3.1/text-to-image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+        "outputModalities": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+        "totalContextTokens": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+        "maxOutputTokens": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "fal/blackforestlabs/flux-3.1/fast/text-to-image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+        "outputModalities": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+        "totalContextTokens": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+        "maxOutputTokens": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
+    },
+    "fal/bytedance/seedream/v5.5/text-to-image": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+        "outputModalities": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+        "totalContextTokens": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+        "maxOutputTokens": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-25"
     }
   },
   "fireworksServerless": {

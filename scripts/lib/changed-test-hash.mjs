@@ -10,6 +10,6 @@ export function changedTestHash(before, after) {
   return hash.digest('hex')
 }
 
-// Changes to the reviewed files through the December 21 Web-only catalog update. Stored apart
+// Changes to the reviewed files through the December 25 Web-only catalog update. Stored apart
 // from the reporting script because the ledger covers that script itself.
-export const postReviewDigest = 'bc9a44a2511906dba2cc073d461e0f5f85f315396fb1bc031f106d3c69c66515'
+export const postReviewDigest = '363099602ec6e78ab181d137bcdcf247fb149a64b3edb6c9794fc2cb9874dc9a'

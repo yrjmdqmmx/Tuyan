@@ -18,7 +18,9 @@ test('November 30 catalog renders each exact channel identity, numeric limit and
   for (const row of cases) {
     const {provider,id,selectable} = row
     const model = catalog[provider].models.find(item=>item.id === id)
-    assert.equal(model?.label,row.label,provider+'/'+id)
+    const refreshed = provider==='tokenhub' && id==='hy4-flash'
+    if (refreshed) assert.equal(row.label,'Hy4-Flash')
+    assert.equal(model?.label,refreshed ? 'Hy4.1 Flash' : row.label,provider+'/'+id)
     assert.equal(model.selectable,selectable,id)
     const generationOnly = provider === 'tokendance' && id.startsWith('kling-image')
     const hasImages = row.input.includes('image') && provider !== 'tokenhub' && !generationOnly

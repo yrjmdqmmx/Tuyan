@@ -655,6 +655,13 @@
         "reflection"
       ],
       "source": "https://huggingface.co/reflection/Beam-1.0-501B-A23B"
+    },
+    "openmoss": {
+      "label": "OpenMOSS",
+      "aliases": [
+        "OpenMOSS-Team"
+      ],
+      "source": "https://www.siliconflow.cn/models?search=MOSS-Image"
     }
   },
   "routes": [
