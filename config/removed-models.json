@@ -1829,5 +1829,13 @@
     "displayName": "gemini-3-flash",
     "replacementApiId": null,
     "replacementDisplayName": null
+  },
+  "tokenhub/deepseek-v4-flash-0731": {
+    "stopDate": "2026-10-31",
+    "sourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+    "displayName": "DeepSeek-V4-Flash 0731 正式版",
+    "replacementApiId": null,
+    "replacementDisplayName": null,
+    "developer": "deepseek"
   }
 }

@@ -4940,7 +4940,6 @@
       "modelIds": [
         "deepseek-v4-pro-0813",
         "deepseek/deepseek-v4-pro-0813",
-        "deepseek-v4-flash-0731",
         "deepseek/deepseek-v4-flash-0731",
         "deepseek-v4-flash-202605",
         "deepseek-v4-pro-202606",
@@ -15686,6 +15685,103 @@
         "https://platform.minimax.io/docs/guides/image-generation"
       ],
       "checkedAt": "2026-12-21",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "domestic:20261225:stepfun:deepseek-v4.1-flash",
+      "provider": "stepfun",
+      "modelIds": [
+        "deepseek-v4.1-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "effort",
+          "label": "思考强度",
+          "type": "enum",
+          "values": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "default": "high",
+          "field": "reasoning_effort"
+        }
+      ],
+      "clearFields": [
+        "reasoning_effort"
+      ],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+      ],
+      "checkedAt": "2026-12-25"
+    },
+    {
+      "id": "domestic:20261225:siliconflow:sensenova/SenseNova-U1.6-8B-MoT",
+      "provider": "siliconflow",
+      "modelIds": [
+        "sensenova/SenseNova-U1.6-8B-MoT"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "checkedAt": "2026-12-25",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "domestic:20261225:siliconflow:OpenMOSS-Team/MOSS-Image",
+      "provider": "siliconflow",
+      "modelIds": [
+        "OpenMOSS-Team/MOSS-Image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://docs.siliconflow.cn/docs/api/images-generations-post"
+      ],
+      "checkedAt": "2026-12-25",
       "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
     }
   ],

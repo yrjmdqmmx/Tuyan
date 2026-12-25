@@ -403,11 +403,13 @@ test('a managed workflow consumes one extraction and never buys an implicit stru
   }
 })
 
-test('managed smart SVG binds each Astra route to its priced budget, including v4 replay', async () => {
+test('managed smart SVG binds Sonnet and Astra routes to their priced budgets, including v4/v5 replay', async () => {
   const {readFileSync} = await import('node:fs')
   const {boundedPlusTransport} = await import('../src/plus-budget.js')
   const budget = createPlusBudget(memoryDb() as any)
   for (const [version, modelId, wrong] of [
+    ['plus-20261225-v6','anthropic/claude-sonnet-5.6','anthropic/claude-sonnet-5.5'],
+    ['plus-20261214-v5','anthropic/claude-sonnet-5.5','anthropic/claude-sonnet-5.6'],
     ['plus-20261214-v5','openai/gpt-6.3-astra','openai/gpt-6.2-astra'],
     ['plus-20261211-v4','openai/gpt-6.2-astra','openai/gpt-6.3-astra']
   ]) {
@@ -416,12 +418,12 @@ test('managed smart SVG binds each Astra route to its priced budget, including v
     Object.assign(workspace.request,{generationPath:'smart-v2',vectorEngine:'elk',requirements:graph})
     const mainModel = 'zenmux:'+modelId
     const body:any = {...plusModelRequest(workspace,{tier:'max',path:'svg',mainModel}, {
-      apiKeys:{zenmux:'fixture'},operationKey:version,budget:{
+      apiKeys:{zenmux:'fixture'},operationKey:version+'-'+modelId,budget:{
         pricingVersion:version,tariff:price.tariff,limits:price.transportLimits,
         maxCostMicros:price.modelTaskCaps[mainModel].fast.generate * price.creditCostMicros
       }
     }), userId}
-    const task = {kind:'create',jobId:'vector-'+version,body}
+    const task = {kind:'create',jobId:'vector-'+version+'-'+modelId,body}
     await budget.prepare(task)
     await budget.prepare(structuredClone(task))
     const bounded=boundedPlusTransport('https://zenmux.ai/api/v1/chat/completions',{

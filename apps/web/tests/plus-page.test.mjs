@@ -194,9 +194,9 @@ test('five data-driven tiers show price, credits and concurrency; only sellable 
       assert.equal(within(card).queryByRole('link'),null,name);assert.ok(within(card).getByText('即将开放'),name);
       assert.equal(within(card).queryByText('积分与退款规则'),null,name);
     }
-    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('文本 Gemini 4 Hydrogen / Claude Sonnet 5.5 / Claude Opus 5.5'));
+    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('文本 Gemini Helium / Claude Sonnet 5.6 / Claude Opus 5.6'));
     assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('绘图 GPT Image 2.6 Flare / GPT Image 2.6 Sunburst'));
-    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('文本 Claude Sonnet 5.5 / Claude Opus 5.5 / Claude Fable 5.2'));
+    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('文本 Claude Sonnet 5.6 / Claude Opus 5.6 / Claude Fable 5.2'));
     assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('解锁 Claude Fable 5.2 / GPT-6.3 Astra 超旗舰'));
     // The retired GPT-6.2 Astra is not counted, from the gateway pool or the offline fallback.
     assert.ok(within(screen.getByRole('article',{name:'Ultra'})).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 29 款模型'));

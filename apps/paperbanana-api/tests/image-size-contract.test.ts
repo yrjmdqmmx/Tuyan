@@ -38,7 +38,7 @@ test('every advertised model/channel/operation/resolution/ratio resolves to a le
           }
         }
       }
-      if (['gemini/gemini-nano-banana-3', 'runware/google:gemini-nano-banana@3', 'fal/google/nano-banana-3', 'replicate/google/nano-banana-3'].includes(key)
+      if (['gemini/gemini-nano-banana-3', 'runware/google:gemini-nano-banana@3', 'fal/google/nano-banana-3', 'replicate/google/nano-banana-3', 'ideogram/nano-banana-3'].includes(key)
         || key === 'bailian/kling/kling-v4-image-generation' || key === 'runware/klingai:kling-image@4.0' || (key === 'tokendance/kling-image-4.0' && operation === 'generation')) {
         assert.equal(resolveImageSize(contract, '1:1', '8K').resolution, '8K')
       } else {

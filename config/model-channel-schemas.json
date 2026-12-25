@@ -25725,5 +25725,870 @@
     "official": true,
     "sourceUrl": "https://replicate.com/prunaai/p-image-2",
     "checkedAt": "2026-12-21"
+  },
+  "fal/blackforestlabs/flux-3.1/text-to-image": {
+    "checkedAt": "2026-12-25",
+    "input": {
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "default": "1k",
+          "type": "string"
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "aspect_ratio": {
+          "enum": [
+            "auto",
+            "21:9",
+            "2:1",
+            "16:9",
+            "3:2",
+            "7:5",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "5:7",
+            "2:3",
+            "9:16",
+            "1:2"
+          ],
+          "default": "auto",
+          "type": "string"
+        },
+        "enable_prompt_expansion": {
+          "default": false,
+          "type": "boolean"
+        },
+        "bounding_boxes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/BoundingBox"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "safety_tolerance": {
+          "maximum": 4,
+          "minimum": 0,
+          "default": 2,
+          "type": "integer"
+        },
+        "version": {
+          "const": "latest",
+          "default": "latest",
+          "type": "string"
+        },
+        "output_format": {
+          "enum": [
+            "jpeg",
+            "png"
+          ],
+          "default": "jpeg",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "schemas": {
+      "BoundingBox": {
+        "required": [
+          "description",
+          "box"
+        ],
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Box": {
+        "required": [
+          "x_min",
+          "y_min",
+          "x_max",
+          "y_max"
+        ],
+        "properties": {
+          "x_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "x_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api"
+  },
+  "fal/blackforestlabs/flux-3.1/edit-image": {
+    "checkedAt": "2026-12-25",
+    "input": {
+      "required": [
+        "prompt",
+        "image_urls"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "default": "1k",
+          "type": "string"
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "aspect_ratio": {
+          "enum": [
+            "auto",
+            "21:9",
+            "2:1",
+            "16:9",
+            "3:2",
+            "7:5",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "5:7",
+            "2:3",
+            "9:16",
+            "1:2"
+          ],
+          "default": "auto",
+          "type": "string"
+        },
+        "image_urls": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array"
+        },
+        "bounding_boxes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/EditBoundingBox"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enable_prompt_expansion": {
+          "default": false,
+          "type": "boolean"
+        },
+        "safety_tolerance": {
+          "maximum": 4,
+          "minimum": 0,
+          "default": 2,
+          "type": "integer"
+        },
+        "version": {
+          "const": "latest",
+          "default": "latest",
+          "type": "string"
+        },
+        "output_format": {
+          "enum": [
+            "jpeg",
+            "png"
+          ],
+          "default": "jpeg",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "schemas": {
+      "EditBoundingBox": {
+        "required": [
+          "description"
+        ],
+        "properties": {
+          "source_box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_image_index": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Box": {
+        "required": [
+          "x_min",
+          "y_min",
+          "x_max",
+          "y_max"
+        ],
+        "properties": {
+          "x_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "x_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image/api"
+  },
+  "fal/blackforestlabs/flux-3.1/fast/text-to-image": {
+    "checkedAt": "2026-12-25",
+    "input": {
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "default": "1k",
+          "type": "string"
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "aspect_ratio": {
+          "enum": [
+            "auto",
+            "21:9",
+            "2:1",
+            "16:9",
+            "3:2",
+            "7:5",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "5:7",
+            "2:3",
+            "9:16",
+            "1:2"
+          ],
+          "default": "auto",
+          "type": "string"
+        },
+        "enable_prompt_expansion": {
+          "default": false,
+          "type": "boolean"
+        },
+        "bounding_boxes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/BoundingBox"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "safety_tolerance": {
+          "maximum": 4,
+          "minimum": 0,
+          "default": 2,
+          "type": "integer"
+        },
+        "version": {
+          "const": "latest",
+          "default": "latest",
+          "type": "string"
+        },
+        "output_format": {
+          "enum": [
+            "jpeg",
+            "png"
+          ],
+          "default": "jpeg",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "schemas": {
+      "BoundingBox": {
+        "required": [
+          "description",
+          "box"
+        ],
+        "properties": {
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Box": {
+        "required": [
+          "x_min",
+          "y_min",
+          "x_max",
+          "y_max"
+        ],
+        "properties": {
+          "x_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "x_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api"
+  },
+  "fal/blackforestlabs/flux-3.1/fast/edit-image": {
+    "checkedAt": "2026-12-25",
+    "input": {
+      "required": [
+        "prompt",
+        "image_urls"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "default": "1k",
+          "type": "string"
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "aspect_ratio": {
+          "enum": [
+            "auto",
+            "21:9",
+            "2:1",
+            "16:9",
+            "3:2",
+            "7:5",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "5:7",
+            "2:3",
+            "9:16",
+            "1:2"
+          ],
+          "default": "auto",
+          "type": "string"
+        },
+        "image_urls": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array"
+        },
+        "bounding_boxes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/EditBoundingBox"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enable_prompt_expansion": {
+          "default": false,
+          "type": "boolean"
+        },
+        "safety_tolerance": {
+          "maximum": 4,
+          "minimum": 0,
+          "default": 2,
+          "type": "integer"
+        },
+        "version": {
+          "const": "latest",
+          "default": "latest",
+          "type": "string"
+        },
+        "output_format": {
+          "enum": [
+            "jpeg",
+            "png"
+          ],
+          "default": "jpeg",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "schemas": {
+      "EditBoundingBox": {
+        "required": [
+          "description"
+        ],
+        "properties": {
+          "source_box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_image_index": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Box": {
+        "required": [
+          "x_min",
+          "y_min",
+          "x_max",
+          "y_max"
+        ],
+        "properties": {
+          "x_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_max": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "x_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "y_min": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/edit-image/api"
+  },
+  "fal/bytedance/seedream/v5.5/text-to-image": {
+    "checkedAt": "2026-12-25",
+    "input": {
+      "required": [
+        "prompt"
+      ],
+      "type": "object",
+      "properties": {
+        "image_size": {
+          "default": "auto_2K",
+          "x-fal": {
+            "max_area": 8294400,
+            "min_area": 921600,
+            "min_aspect_ratio": 0.0625,
+            "max_aspect_ratio": 16
+          },
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImageSize"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9",
+                "auto_1K",
+                "auto_1.5K",
+                "auto_2K"
+              ]
+            }
+          ]
+        },
+        "enable_safety_checker": {
+          "default": true,
+          "type": "boolean"
+        },
+        "output_format": {
+          "default": "png",
+          "type": "string",
+          "enum": [
+            "jpeg",
+            "png"
+          ]
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "watermark": {
+          "default": false,
+          "type": "boolean"
+        },
+        "num_images": {
+          "minimum": 1,
+          "default": 1,
+          "type": "integer",
+          "maximum": 6
+        },
+        "background": {
+          "default": "auto",
+          "type": "string",
+          "enum": [
+            "auto",
+            "opaque",
+            "transparent"
+          ]
+        },
+        "prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "ImageSize": {
+        "properties": {
+          "width": {
+            "exclusiveMinimum": 0,
+            "default": 512,
+            "type": "integer",
+            "maximum": 14142
+          },
+          "height": {
+            "exclusiveMinimum": 0,
+            "default": 512,
+            "type": "integer",
+            "maximum": 14142
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api"
+  },
+  "fal/bytedance/seedream/v5.5/edit": {
+    "checkedAt": "2026-12-25",
+    "input": {
+      "required": [
+        "prompt",
+        "image_urls"
+      ],
+      "type": "object",
+      "properties": {
+        "image_size": {
+          "default": "auto_2K",
+          "x-fal": {
+            "max_area": 8294400,
+            "min_area": 921600,
+            "min_aspect_ratio": 0.0625,
+            "max_aspect_ratio": 16
+          },
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImageSize"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9",
+                "auto_1K",
+                "auto_1.5K",
+                "auto_2K"
+              ]
+            }
+          ]
+        },
+        "enable_safety_checker": {
+          "default": true,
+          "type": "boolean"
+        },
+        "output_format": {
+          "default": "png",
+          "type": "string",
+          "enum": [
+            "jpeg",
+            "png"
+          ]
+        },
+        "sync_mode": {
+          "default": false,
+          "type": "boolean"
+        },
+        "watermark": {
+          "default": false,
+          "type": "boolean"
+        },
+        "num_images": {
+          "minimum": 1,
+          "default": 1,
+          "type": "integer",
+          "maximum": 6
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "image_urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "background": {
+          "default": "auto",
+          "type": "string",
+          "enum": [
+            "auto",
+            "opaque",
+            "transparent"
+          ]
+        }
+      }
+    },
+    "schemas": {
+      "ImageSize": {
+        "properties": {
+          "width": {
+            "exclusiveMinimum": 0,
+            "default": 512,
+            "type": "integer",
+            "maximum": 14142
+          },
+          "height": {
+            "exclusiveMinimum": 0,
+            "default": 512,
+            "type": "integer",
+            "maximum": 14142
+          }
+        },
+        "type": "object"
+      }
+    },
+    "sourceUrl": "https://fal.ai/models/bytedance/seedream/v5.5/edit/api"
   }
 }

@@ -546,5 +546,11 @@
     "license": "Official website favicon; brand identification only; no open license asserted",
     "sha256": "8bbbb273abcf3a30dd4438f2b3434f629534d9cf2aa6d18bf7c4729010514c19",
     "checkedAt": "2026-10-19"
+  },
+  "openmoss": {
+    "src": "/brand/catalog/openmoss.svg",
+    "source": "https://sf-maas-uat-prod.oss-cn-shanghai.aliyuncs.com/Model_LOGO/openmoss.svg",
+    "license": "Brand asset; respective owner retains rights",
+    "sha256": "d4918845e06b1dd990d839e542f1304dcd216e650d8add70b48dee2feaf4cec4"
   }
 }

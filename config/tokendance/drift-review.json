@@ -55,6 +55,18 @@
       "reviewedAt": "2026-10-26",
       "sourceUrl": "https://tokendance.space/gateway/v1/models",
       "reason": "Current complete public directory and official website reconciled by exact ID. Hide from current choices, preserve history and defaults, and keep invocation blocked while absent. Absence alone is not retirement. See docs/model-catalog/2026-10-26-tokendance-reconciliation.md."
+    },
+    {
+      "id": "seed-2.0-code",
+      "selectedProtocol": "openai:chat-completions",
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "reviewedAt": "2026-12-25",
+      "sourceUrl": "https://tokendance.space/gateway/v1/models",
+      "reason": "Absent from live public TokenDance gateway model list on 2026-12-25 with no official retirement announcement in changelog.md. Preserve history and presets while blocking runtime invocation until recovered or officially retired."
     }
   ]
 }

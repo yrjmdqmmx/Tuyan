@@ -8,10 +8,12 @@ import { expectedTokenDanceSources } from '../../../test-support/card-review-r22
 import { sourceTitle } from '../../../packages/api/src/card-presentation.mjs'
 import batch1 from '../../../config/channel-audit/retirements-20261117.json' with { type: 'json' }
 import november30 from '../../../config/channel-audit/retirements-20261130.json' with {type:'json'}
+import december25 from '../../../test-support/fixtures/catalog-20261225.json' with {type:'json'}
 import december14 from '../../../test-support/fixtures/catalog-20261214.json' with {type:'json'}
 // December 14 tombstones cite OpenAI's Markdown notice; its reviewed human page is the card link.
 const december14Display = new Map(december14.lifecycle.map(row => [row.source, row.displaySource]))
-const batchNotice = (channel, id) => [...november30.remove, ...november30.upcoming, ...batch1.remove, ...batch1.upcoming].find(row => row.provider === channel && row.id === id)
+const december25Notice = (channel, id) => december25.lifecycle.find(row => row.key === channel + '/' + id)
+const batchNotice = (channel, id) => december25Notice(channel, id) || [...november30.remove, ...november30.upcoming, ...batch1.remove, ...batch1.upcoming].find(row => row.provider === channel && row.id === id)
 import test, { afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -59,12 +61,13 @@ beforeEach(t => t.mock.method(Date, 'now', () => Date.parse('2026-11-09')))
 afterEach(cleanup)
 function assertLink(channel, entry, url, label) {
   const card = modelCardSpecifications(channel, entry)
-  assert.equal(card.sources[0], currentPrimary(channel + '/' + entry.id,url))
+  const primary = december25Notice(channel, entry.id)?.source || currentPrimary(channel + '/' + entry.id,url)
+  assert.equal(card.sources[0], primary)
   assert.equal(modelSourceName(card, url), label)
   for (const compactSources of [false, true]) {
     const view = render(React.createElement(ModelSpecifications, { provider: channel, model: entry, compactSources }))
     const link = view.getByRole('link')
-    assert.equal(link.getAttribute('href'), currentPrimary(channel + '/' + entry.id,url))
+    assert.equal(link.getAttribute('href'), primary)
     assert.equal(link.textContent, modelSourceRows(card)[0].label)
     view.unmount()
   }
@@ -221,7 +224,7 @@ test('R12C an endpoint replacement prefers same-host model documentation, then v
   }
 })
 test('R12 final changed fixture exactly covers R8 differences using full objects and static-only identities', () => {
-  assert.equal(models.size, 1173); assert.equal(before.rows.length, 1064)
+  assert.equal(models.size, 1187); assert.equal(before.rows.length, 1064)
   assert.deepEqual(expectedR21Changes, changedLinksFromR8())
   assert.ok(final.every(row => !Object.hasOwn(row, 'status')), 'HTTP evidence lives in the separate R12D fixture')
 })
@@ -284,7 +287,7 @@ test('R12D links retain current DOM coverage with the explicit R21 TokenDance pa
       assert.ok(!STATIC_MODEL_REGISTRY[row.channel].models.some(model => model.id === row.modelId))
       continue
     }
-    const expected = november30.upcoming.find(m => m.provider === row.channel && m.id === row.modelId)?.source || r21Url(row)
+    const expected = december25Notice(row.channel,row.modelId)?.source || november30.upcoming.find(m => m.provider === row.channel && m.id === row.modelId)?.source || r21Url(row)
     assertLink(row.channel, entry, expected, modelSourceName(card, expected))
   }
 })

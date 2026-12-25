@@ -16,6 +16,12 @@ import {createPlusService} from '../src/plus-service.js';
 const pricingFile = version => fileURLToPath(new URL('../billing/' + version + '.json', import.meta.url));
 const load = version => JSON.parse(readFileSync(pricingFile(version)));
 const v3 = load('plus-20261211-v3'), v4 = load('plus-20261211-v4'), v5 = load('plus-20261214-v5');
+const v6 = load('plus-20261225-v6');
+const replacements = new Map([
+  ['zenmux:anthropic/claude-opus-5.5','zenmux:anthropic/claude-opus-5.6'],
+  ['zenmux:anthropic/claude-sonnet-5.5','zenmux:anthropic/claude-sonnet-5.6'],
+  ['zenmux:google/gemini-4-hydrogen','zenmux:google/gemini-helium'],
+]);
 const previousAstra = 'zenmux:openai/gpt-6.2-astra', currentAstra = 'zenmux:openai/gpt-6.3-astra';
 const activeTextKeys = Object.values(OVERSEAS_TEXT_MODELS).filter(model => !model.retired).map(model => model.key);
 const pricedTextModels = pricing => Object.values(PLUS_MODEL_POOL.text).filter(model => pricing.enabledModels.includes(model.key));
@@ -26,10 +32,10 @@ const domestic = new Set(DOMESTIC_PLUS_MODEL_KEYS);
 const modes = Object.keys(PLUS_PRESETS);
 const kinds = ['generate', 'edit'];
 
-for (const [version, pricing] of [['v3', v3], ['v4', v4], ['v5', v5]]) {
+for (const [version, pricing] of [['v3', v3], ['v4', v4], ['v5', v5], ['v6', v6]]) {
   test(version + ' loads all 29 models and covers each generated image size at its own rate', () => {
     assert.deepEqual(validatePlusPricing(pricing), pricing);
-    const date = version === 'v5' ? '2026-12-14' : '2026-12-11';
+    const date = version === 'v6' ? '2026-12-25' : version === 'v5' ? '2026-12-14' : '2026-12-11';
     const suffix = date.replaceAll('-', '') + '-' + version;
     assert.equal(pricing.version, 'plus-' + suffix);
     // v3 recorded review dates on individual rates only.
@@ -39,11 +45,15 @@ for (const [version, pricing] of [['v3', v3], ['v4', v4], ['v5', v5]]) {
     assert.equal(pricing.creditCostMicros, 10000);
     assert.equal(pricing.creditCostMicros, PLUS_PRODUCT.creditCostMicros);
     assert.equal(pricing.enabledModels.length, 29);
-    const textKeys = version === 'v5' ? activeTextKeys : activeTextKeys.map(key => key === currentAstra ? previousAstra : key);
+    const textKeys = activeTextKeys.map(key => {
+      if (pricing === v6) return key;
+      if (pricing !== v5 && key === currentAstra) return previousAstra;
+      return [...replacements].find(([,current]) => current === key)?.[0] ?? key;
+    });
     assert.deepEqual(pricing.enabledModels, [...domestic, ...textKeys, ...Object.keys(OVERSEAS_IMAGE_MODELS)]);
     assert.deepEqual(new Set(Object.keys(pricing.tariff.rates)), new Set(pricing.enabledModels));
     for (const [key, rates] of Object.entries(pricing.tariff.rates)) {
-      for (const rate of Object.values(rates)) assert.equal(rate.checkedAt, key === currentAstra ? '2026-12-14' : '2026-12-11');
+      for (const rate of Object.values(rates)) assert.equal(rate.checkedAt, [...replacements.values()].includes(key) ? '2026-12-25' : key === currentAstra ? '2026-12-14' : '2026-12-11');
     }
     for (const {key, generateSizes} of Object.values(OVERSEAS_IMAGE_MODELS)) {
       assert.deepEqual(Object.keys(pricing.tariff.rates[key]), generateSizes.map(size => 'runware_image_' + size.toLowerCase()));
@@ -82,19 +92,69 @@ test('v5 replaces only Astra and retains all v4 limits, exchange rates and route
   assert.equal(Object.keys(v5.modelTaskCaps).filter(key => key.startsWith(currentAstra)).length, 16);
 });
 
+test('v6 matches the December 25 ZenMux catalog and preserves every v5 route cap', () => {
+  // USD per million tokens. Tiered entries use the highest published price for reservations.
+  const usd = {
+    'anthropic/claude-opus-5.6':[4,20,0.20], 'anthropic/claude-sonnet-5.6':[2,10,0.10],
+    'anthropic/claude-haiku-5.5':[0.5,2.5], 'anthropic/claude-fable-5.2':[8,40],
+    'openai/gpt-6.2-sol':[4,15], 'openai/gpt-6.3-astra':[16,60],
+    'openai/gpt-6.1-terra':[2,7.5], 'openai/gpt-6-luna':[0.2,0.75],
+    'google/gemini-4-carbon':[4,20], 'google/gemini-4-neon':[3,15],
+    'google/gemini-helium':[1.5,7.5,0.075], 'x-ai/grok-4.7':[4,12],
+  };
+  assert.equal(v6.tariff.usdExchangeRates.zenmux.microsPerUsd, 7000000);
+  for (const [id, prices] of Object.entries(usd)) {
+    const rates = v6.tariff.rates['zenmux:' + id];
+    for (const [index, price] of prices.entries()) {
+      const rate = rates[['input_non_cached','output_total','input_cached'][index]];
+      assert.equal(rate.priceMicros, price * 7000000);
+      assert.equal(rate.perUnits, 1000000);
+      assert.equal(rate.source, 'https://zenmux.ai/api/v1/models');
+    }
+  }
+  assert.deepEqual(v6.enabledModels, v5.enabledModels.map(key => replacements.get(key) ?? key));
+  for (const key of v5.enabledModels) {
+    if (!replacements.has(key)) assert.deepEqual(v6.tariff.rates[key], v5.tariff.rates[key]);
+  }
+  assert.deepEqual(v6.tariff.usdExchangeRates, v5.tariff.usdExchangeRates);
+  assert.deepEqual(v6.transportLimits, v5.transportLimits);
+  assert.deepEqual(v6.taskCaps, v5.taskCaps);
+  assert.deepEqual(v6.modelTaskCaps, Object.fromEntries(Object.entries(v5.modelTaskCaps)
+    .map(([route, caps]) => [route.split('|').map(key => replacements.get(key) ?? key).join('|'), caps])));
+  for (const key of replacements.values()) {
+    assert.equal(Object.keys(v6.modelTaskCaps).filter(route=>route.startsWith(key)).length, 16);
+    const invalid = structuredClone(v6);
+    invalid.tariff.rates[key].input_cached.priceMicros = invalid.tariff.rates[key].input_non_cached.priceMicros + 1;
+    assert.throws(() => validatePlusPricing(invalid), /PLUS_PRICING_NOT_VALIDATED/);
+  }
+});
+
 test('managed startup follows the loaded tariff and simulation excludes retired models', () => {
   const env = {PLUS_ENABLED:'true', PLUS_NEW_TASKS_ENABLED:'true', PLUS_EXECUTION_MODE:'managed', PLUS_MODEL_EXECUTION_ENABLED:'true',
     PLUS_BAILIAN_API_KEY:'fixture', PLUS_ARK_API_KEY:'fixture', PLUS_ZENMUX_API_KEY:'fixture', PLUS_RUNWARE_API_KEY:'fixture'};
-  for (const pricing of [v3, v4, v5]) {
+  for (const pricing of [v3, v4, v5, v6]) {
     const config = loadPlusConfig({...env, PLUS_PRICING_FILE:pricingFile(pricing.version)});
     const service = createPlusService({config});
-    const {text, image} = service.catalog().modelPool;
+    const {plans, presets, modelPool:{text, image}} = service.catalog();
+    for (const tier of ['pro','max','ultra']) for (const mode of modes) {
+      const {mainModel} = plusPreparedQuote({tier, mode}, pricing);
+      assert.equal(presets[tier][mode].mainModel, mainModel);
+      assert.equal(plans[tier].presets[mode].mainModel, mainModel);
+      assert.equal(text[mainModel].available, true);
+    }
+    for (const [previous,current] of replacements) {
+      assert.equal(text[current].available, pricing === v6);
+      if (pricing === v6) assert.equal(Object.hasOwn(text,previous),false);
+      else assert.equal(text[previous].available,true);
+      const mainModel = pricing === v6 ? previous : current;
+      assert.throws(() => plusPreparedQuote({tier:'pro',mainModel},pricing), /PLUS_MODEL_NOT_AVAILABLE/);
+    }
     const available = [...Object.values(text), ...Object.values(image)].filter(model => model.available);
     assert.deepEqual(new Set(available.map(model => model.key)), new Set(pricing.enabledModels));
-    assert.equal(text[currentAstra].available, pricing === v5);
-    if (pricing === v5) assert.equal(Object.hasOwn(text, previousAstra), false);
+    assert.equal(text[currentAstra].available, pricing === v5 || pricing === v6);
+    if (pricing === v5 || pricing === v6) assert.equal(Object.hasOwn(text, previousAstra), false);
     else assert.equal(text[previousAstra].available, true);
-    const disabled = pricing === v5 ? previousAstra : currentAstra;
+    const disabled = pricing === v5 || pricing === v6 ? previousAstra : currentAstra;
     assert.throws(() => plusPreparedQuote({tier:'max', mainModel:disabled}, pricing), /PLUS_MODEL_NOT_AVAILABLE/);
     config.providerApiKeys.zenmux = '';
     const missingKey = service.catalog().modelPool.text;
@@ -105,7 +165,7 @@ test('managed startup follows the loaded tariff and simulation excludes retired 
   const {text, image} = createPlusService({config}).catalog().modelPool;
   assert.equal(text[currentAstra].available, true);
   assert.equal(Object.hasOwn(text, previousAstra), false);
-  assert.deepEqual(new Set([...Object.keys(text), ...Object.keys(image)]), new Set(v5.enabledModels));
+  assert.deepEqual(new Set([...Object.keys(text), ...Object.keys(image)]), new Set(v6.enabledModels));
 });
 
 // Mirror Core's request envelope: up to two messages, input bytes plus image tokens.
@@ -268,7 +328,7 @@ function reviewedTextWorkload(pricing, text, path, mode) {
   return bound(65536, 0) + 2 * bound(16384, limits.maxImages) + (path === 'png' ? 5 : 7) * bound(16384, 0);
 }
 
-for (const pricing of [v4, v5]) test(pricing.version + ' covers 224 routes at their entry tier with 12.5% overseas headroom', () => {
+for (const pricing of [v4, v5, v6]) test(pricing.version + ' covers 224 routes at their entry tier with 12.5% overseas headroom', () => {
   const routes = new Set();
   for (const text of pricedTextModels(pricing)) {
     for (const image of [null, ...Object.values(PLUS_MODEL_POOL.image)]) {

@@ -29,6 +29,20 @@ test('durable transport claims never repeat and unknown receipts prevent zero-co
  assert.equal(await budget.find('other-user','fixture-op'),null)
  await assert.rejects(budget.prepare({...task,body:body(200000)}))
 })
+test('auth denial cannot erase an earlier uncertain transport or replace a reported receipt',async()=>{
+ const db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'prior-uncertain',body:body(200000)}
+ await budget.prepare(task)
+ for(const step of ['unknown','reported','denied'])await budget.claim(task,step,url,init())
+ await budget.record(task,'reported',{provider:'bailian',model:'qwen3.8-flash',requestId:'paid',usage:{prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:20}})
+ assert.equal(await budget.notSent(task,'denied',{authRejected:true}),true)
+ assert.ok(!await budget.notSent(task,'reported',{authRejected:true}))
+ const summary=await budget.summary(task.jobId,task.body.userId)
+ assert.equal(summary?.confirmedUnbilled,false)
+ assert.equal(summary?.complete,false)
+ assert.equal(summary?.calls.length,2)
+ assert.ok(summary?.calls.some(call=>call.workflowStepId==='unknown'&&call.state==='unknown'))
+ assert.ok(summary?.calls.some(call=>call.requestId==='paid'))
+})
 test('Qwen image transport fixes candidate internals but preserves requested valid resolution',()=>{
  const imageUrl='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation';
  const result=boundedPlusTransport(imageUrl,{method:'POST',body:JSON.stringify({model:'qwen-image-3.0-pro',input:{messages:[{content:[{text:'fixture'}]}]},parameters:{size:'2048*2048',n:4,seed:123}})},body(200000));
@@ -147,7 +161,7 @@ function overseasBody(){
     plusBilling:{...body(200000).plusBilling,tariff:pricing.tariff}}
 }
 test('ZenMux bounds final messages, images and tokens at the selected endpoint with the Gemini floor',()=>{
-  const task=overseasBody(),request={model:'google/gemini-4-hydrogen',messages:[{role:'user',content:'test'}],stream:false,max_tokens:100}
+  const task=overseasBody(),request={model:'google/gemini-helium',messages:[{role:'user',content:'test'}],stream:false,max_tokens:100}
   const bound=(wire:any)=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload(wire),task)
   assert.equal(JSON.parse(String(bound(request).init.body)).max_tokens,2048)
   const maximum=bound({...request,max_tokens:32768})
@@ -157,6 +171,25 @@ test('ZenMux bounds final messages, images and tokens at the selected endpoint w
     {messages:[{role:'user',content:Array(5).fill({type:'image_url',image_url:{url:'data:image/png;base64,QQ=='}})}]}])assert.throws(()=>bound({...request,...change}))
   task.plusBilling.maxCostMicros=10
   assert.throws(()=>bound(request),/预算/)
+})
+test('v6 managed requests reserve reasoning space and reject thinking overrides before dispatch',()=>{
+  for(const [mode,model,floor] of [
+    ['fast','google/gemini-helium',2048],
+    ['balanced','anthropic/claude-sonnet-5.6',4096],
+    ['extreme','anthropic/claude-opus-5.6',4096],
+  ] as const){
+    const task=overseasBody()
+    Object.assign(task.plusPreset,{mode,mainModel:'zenmux:'+model})
+    const wire={model,stream:false,messages:[{role:'user',content:'test'}],max_tokens:1}
+    const bound=(extra:object)=>boundedPlusTransport(OVERSEAS_TEXT_ENDPOINT,payload({...wire,...extra}),task)
+    assert.deepEqual(JSON.parse(String(bound({}).init.body)),{...wire,max_tokens:floor})
+    for(const type of ['between_tools','disabled','enabled','adaptive'])
+      assert.throws(()=>bound({thinking:{type}}),{requestState:'not_sent'})
+    for(const extra of [{output_config:{effort:'low'}},{reasoning_effort:'none'},{enable_thinking:false}])
+      assert.throws(()=>bound(extra),{requestState:'not_sent'})
+    task.plusBilling.limits={...task.plusBilling.limits,maxOutputTokens:floor-1}
+    assert.throws(()=>bound({}),{requestState:'not_sent'})
+  }
 })
 test('Runware bounds exact model, arguments, size, mask and batch; polls are free only for the claimed task',async()=>{
   const fixture=overseasBody(),db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'runware-claim',body:fixture}

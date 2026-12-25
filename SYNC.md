@@ -22,6 +22,23 @@
 ---
 
 ## 条目（最新在上）
+## 2026-12-25 · 托管订阅预设与 v6 价目表（未发布）
+
+- [x] Shared / Web。Pro 的快速、均衡、极致依次使用 Gemini Helium、Claude Sonnet 5.6、Claude Opus 5.6。Max 和 Ultra 使用 Sonnet 5.6、Opus 5.6、Fable 5.2。Plus、图片模型、四档价格和积分不变。Web 沿用网关目录，离线选择器排除退役型号。
+- [x] Gateway / Core。`plus-20261225-v6` 启用 29 个型号，保留原任务上限。旧报价与操作按绑定版本核对型号，v3–v5 保留原预设，Patch 支持 v4–v6。ZenMux 仅发送标准 Chat 字段，Helium 的输出下限为 2048，Claude 5.6 为 4096，沿用自适应思考默认值。
+- [ ] 发布时将网关 `PLUS_PRICING_FILE` 切换到 `/app/apps/auth-gateway/billing/plus-20261225-v6.json`。切换前核实上游留存要求，实际回执及长推理输出仍待单独授权验证。
+
+## 2026-12-25 · 直付退款、重新购买与托管模型结算
+
+- [x] Gateway。退款审批遇到已验签的明确零出款拒绝时返回 `409 PLUS_REFUND_PROVIDER_REJECTED` 和受控的 `providerSubCode`、`providerSubMsg`，保留原退款号并要求重新预览。恢复 `submitting` 先查原单，`processing` 只查不付。直付周期退款确认、可用和预留积分均为零后允许重新购买。
+- [x] Core / Gateway。首次推理被明确拒绝授权且没有其他用量或未决调用时，返回 `requestState=not_sent` 和完整的 `plusUsage.confirmedUnbilled` 证据。网关按原任务释放预留。先前回执按实结算，未决调用保留预留。
+- [x] Gateway / Core。可选 `PLUS_BAILIAN_WORKSPACE_ID`、`PLUS_BAILIAN_REGION` 仅用于托管百炼。网关核对 `plusBailianWorkspacePrepared` 后传入内部 `plusBilling.bailianWorkspace`，文本、绘图和原任务查询保持同一工作空间。详见[直付与对账](docs/billing/direct-pay.md)。
+- [x] Web。沿用现有已退款状态和购买入口，无需修改客户端或用户自备密钥路由。
+
+## 2026-12-25 · 模型目录专项更新
+
+- [x] Shared / Core。新增 7 个文本与视觉理解型号、7 个绘图型号。Claude 5.6 直连及 Runware Messages 仅开放思考强度，默认 medium。阶跃 DeepSeek V4.1 Flash 接入文本与图片。硅基流动 SenseNova 使用 images 数组，MOSS-Image 仅文生图。Ideogram 和 fal 按各自尺寸、参考图及编辑端点提交。
+- [x] Web / Gateway。同步型号卡片、尺寸、思考选项与开发方。TokenHub deepseek-v4-flash-0731 保留历史预设并提示重新选择，hy4-flash 更名为 Hy4.1 Flash。新增硅基流动 6 条、蚂蚁百灵 2 条停服预告，更新 Claude Opus 4.5 替代建议。TokenDance seed-2.0-code 缺席期间暂停调用，保留历史记录。会员池与计费不变。
 
 ## 2026-12-24 · 可编辑科研信息图与离线图标
 

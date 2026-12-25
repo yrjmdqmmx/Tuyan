@@ -1,5 +1,6 @@
 import december from '../../../test-support/fixtures/catalog-20261207.json' with {type:'json'}
 import december8 from '../../../test-support/fixtures/catalog-20261208.json' with {type:'json'}
+import december25 from '../../../test-support/fixtures/catalog-20261225.json' with {type:'json'}
 import december21 from '../../../test-support/fixtures/catalog-20261221.json' with {type:'json'}
 import december14 from '../../../test-support/fixtures/catalog-20261214.json' with {type:'json'}
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
@@ -107,7 +108,7 @@ test('R9 channel evidence remains available; R12 permits only notices, human pag
   }
   assert.equal(addedDetails.size, 0)
   // December 14 adds fourteen channel-sourced cards and gives four Ark cards their first channel facts.
-  const decemberCards = [...december.models, ...december8.models, ...december14.models, ...december14.updated, ...december21.models, ...december21.updated].filter(row => row.provider !== 'tokendance' && !retiredKeys.has(row.provider+'/'+row.id)).map(row => row.provider + '/' + row.id)
+  const decemberCards = [...december.models, ...december8.models, ...december14.models, ...december14.updated, ...december21.models, ...december21.updated, ...december25.models].filter(row => row.provider !== 'tokendance' && !retiredKeys.has(row.provider+'/'+row.id)).map(row => row.provider + '/' + row.id)
   assert.deepEqual(cards, new Set([...Object.keys(expectedSourceRows).filter(key => !retiredKeys.has(key)), ...decemberCards,'ark/doubao-seed-2-1-lite-260915','ark/doubao-seedream-5-5-261028'])); assert.ok(cards.size > 100); assert.ok(channels.size > 10)
   for (const officialSourceUrl of ['https://catalog.example/exact', 'http://unsafe.example', 'https://user:password@unsafe.example']) {
     const model = { id: 'r9-unaudited', officialSourceUrl }

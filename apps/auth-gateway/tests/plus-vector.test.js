@@ -231,3 +231,30 @@ test('smart-v2 signs the priced Astra route, keeps v4 replay and gates retired m
     assert.equal((await quote(current)).simulation, true)
   }
 })
+
+test('smart SVG keeps a signed v5 default across v6 and never redispatches the old operation', async () => {
+  const v5 = JSON.parse(readFileSync(new URL('../billing/plus-20261214-v5.json', import.meta.url)))
+  const v6 = JSON.parse(readFileSync(new URL('../billing/plus-20261225-v6.json', import.meta.url)))
+  for (const [tier, mode, previous, current] of [
+    ['pro', 'fast', 'google/gemini-4-hydrogen', 'google/gemini-helium'],
+    ['max', 'fast', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5.6'],
+    ['ultra', 'balanced', 'anthropic/claude-opus-5.5', 'anthropic/claude-opus-5.6']
+  ]) {
+    const { service, config, calls } = fixture(1, tier)
+    config.providerApiKeys.zenmux = 'fixture'
+    config.pricing = v5
+    const w = workspace()
+    const input = { ...spec, mode, workspace: w }
+    const quote = await service.quote('owner', input)
+    assert.equal(quote.spec.mainModel, 'zenmux:' + previous)
+    const submit = () => service.submit('owner', { key: w.runId, quote: quote.token, spec: { ...spec, mode }, workspace: w })
+    const job = await submit()
+    config.pricing = v6
+    assert.equal((await submit()).jobId, job.jobId)
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].plusPreset.mainModel, 'zenmux:' + previous)
+    assert.equal(calls[0].plusBilling.pricingVersion, v5.version)
+    assert.equal((await service.quote('owner', input)).spec.mainModel, 'zenmux:' + current)
+    await assert.rejects(service.quote('owner', { ...input, mainModel: 'zenmux:' + previous }), /MODEL_NOT_AVAILABLE/)
+  }
+})

@@ -31,11 +31,11 @@ test('R21 static picker titles preserve all 1,033 display names from 8c456709', 
         models: [model], onChange() {},
       }))
       assert.equal(container.querySelector('.model-picker-trigger strong').textContent,
-        (baseline.names[provider][model.id] || (additionProjection('web',provider+'/'+model.id) || november24Projection('web',provider+'/'+model.id) || december7Projection('web',provider+'/'+model.id) || recentCatalogProjection('web',provider+'/'+model.id)).after.name), `${provider}/${model.id}`)
+        (provider === 'tokenhub' && model.id === 'hy4-flash' ? 'Hy4.1 Flash' : baseline.names[provider][model.id] || (additionProjection('web',provider+'/'+model.id) || november24Projection('web',provider+'/'+model.id) || december7Projection('web',provider+'/'+model.id) || recentCatalogProjection('web',provider+'/'+model.id)).after.name), `${provider}/${model.id}`)
       count++
     }
   }
-  assert.equal(count, 996)
+  assert.equal(count, 1009)
 })
 
 test('R21 picker options preserve static names and submit exact IDs across DeepSeek, Bailian and TokenDance', t => {

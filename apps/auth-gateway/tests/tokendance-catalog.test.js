@@ -33,7 +33,7 @@ for (const mode of ['empty','timeout','missing','all_invalid']) test(`R14 Gatewa
 import { priorTokenDanceModels, tokenDanceTestRuntime } from '../../../test-support/tokendance-runtime-r17.mjs';
 import absentIds from '../../../test-support/tokendance-absent-r17.json' with {type:'json'};
 import { modelMissingFromCatalog, modelRetiredFromCatalog } from '../../web/src/lib/modelRegistry.js';
-for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode}: audited absence survives relay, 64 cards visible`,async()=>{
+for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode}: audited absence survives relay, resolve the exact visible set`,async()=>{
   const runtime=await tokenDanceTestRuntime(mode);
   try {
     const data=await runtime.invoke({action:'modelRegistry',provider:'tokendance'});
@@ -49,7 +49,8 @@ for (const mode of ['empty','timeout','snapshot']) test(`R17 Gateway full ${mode
       else assert.equal(model.catalogPresence.status, 'absent', id);
     }
     const visible=models.filter(m=>!modelMissingFromCatalog(response.body,'tokendance',m)&&!modelRetiredFromCatalog(m));
-    assert.equal(visible.length,64);
+    assert.equal(visible.length,mode==='snapshot'?64:63);
+    assert.equal(visible.some(m=>m.id==='seed-2.0-code'),mode==='snapshot');
     for(const model of visible){
       assert.equal(model.catalogPresence.status,mode==='snapshot'?'listed':'unverified');
       assert.equal(model.selectable,mode==='snapshot');

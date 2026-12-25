@@ -21,9 +21,10 @@ type Model={key:string;provider:PlusProvider;modelId:string;label:string;minTier
 export type PlusTextModel=Readonly<Model & {provider:'bailian';protocol:'bailian-openai-chat';thinkingControl:'budget';retired?:never;replacedBy?:never}> | Readonly<OverseasTextModel & {billingKind:'usd_receipt';thinkingControl?:never}>;
 export type PlusImageModel=Readonly<Model & {provider:'ark'|'bailian';protocol:'ark-images'|'bailian-multimodal-generation';billingKind:'ark_seedream_55'|'bailian_qima'|'bailian_charged_images';generateSizes:readonly string[];editSizes:readonly string[]}> | Readonly<OverseasImageModel & {billingKind:'usd_receipt'}>;
 export const PLUS_MODEL_POOL:Readonly<{text:Readonly<Record<string,PlusTextModel>>;image:Readonly<Record<string,PlusImageModel>>}>;
+export function plusPlansForPricing(version:unknown):typeof SUBSCRIPTION_PLANS;
 export function matchesPlusModelPricing(key:string,version:unknown):boolean;
 export function resolvePlusTextModel(ref:unknown):PlusTextModel;
 export function resolvePlusImageModel(ref:unknown):PlusImageModel;
-export function plusTaskSpec(input?:unknown):{plusVectorStrategyVersion?:1;tier:ManagedTier;path:'png'|'svg';mode:PlusMode;kind:'generate'|'edit';candidates:number;reviews:number;imageSize:string;aspectRatio:string;mainModel:string;imageModel?:string};
+export function plusTaskSpec(input?:unknown,pricingVersion?:unknown):{plusVectorStrategyVersion?:1;tier:ManagedTier;path:'png'|'svg';mode:PlusMode;kind:'generate'|'edit';candidates:number;reviews:number;imageSize:string;aspectRatio:string;mainModel:string;imageModel?:string};
 export function plusSimulationQuote(input?:unknown):ReturnType<typeof plusTaskSpec>&{credits:number;pricingVersion:string;simulation:boolean};
-export function plusOptimizeSpec(input?:unknown):{kind:"optimize";tier:ManagedTier;mode:PlusMode;mainModel:string};
+export function plusOptimizeSpec(input?:unknown,pricingVersion?:unknown):{kind:"optimize";tier:ManagedTier;mode:PlusMode;mainModel:string};

@@ -1,0 +1,222 @@
+{
+  "stepfun/deepseek-v4.1-flash": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "request": {
+      "stream": false,
+      "max_tokens": 8192
+    },
+    "textEndpoint": "https://api.stepfun.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "systemMode": "system",
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "deepseek-v4.1-flash"
+        }
+      },
+      "x-constraints": []
+    },
+    "checkedAt": "2026-12-25",
+    "source": "https://platform.stepfun.com/docs/zh/guides/models/deepseek-v4-1-flash"
+  },
+  "runware/anthropic:claude@opus-5.6": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "request": {
+      "max_tokens": 16384
+    },
+    "textEndpoint": "https://api.runware.ai/v1/messages",
+    "textProtocol": "anthropic-messages",
+    "systemMode": "system",
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "anthropic:claude@opus-5.6"
+        }
+      },
+      "x-constraints": []
+    },
+    "checkedAt": "2026-12-25",
+    "source": "https://runware.ai/docs/models/anthropic-claude-opus-5-6",
+    "requireDataUrl": true
+  },
+  "runware/anthropic:claude@sonnet-5.6": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "request": {
+      "max_tokens": 16384
+    },
+    "textEndpoint": "https://api.runware.ai/v1/messages",
+    "textProtocol": "anthropic-messages",
+    "systemMode": "system",
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "anthropic:claude@sonnet-5.6"
+        }
+      },
+      "x-constraints": []
+    },
+    "checkedAt": "2026-12-25",
+    "source": "https://runware.ai/docs/models/anthropic-claude-sonnet-5-6",
+    "requireDataUrl": true
+  },
+  "ideogram/seedream-5-5": {
+    "provider": "ideogram",
+    "model": "seedream-5-5",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 10,
+    "productImageCap": 10,
+    "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/seedream-5-5",
+    "checkedAt": "2026-12-25",
+    "generation": true,
+    "editing": true,
+    "realInference": false,
+    "schema": {
+      "x-constraints": [
+        {
+          "operation": "fileSize",
+          "scope": "each",
+          "maximum": 25000000
+        }
+      ]
+    }
+  },
+  "ideogram/nano-banana-3": {
+    "provider": "ideogram",
+    "model": "nano-banana-3",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 14,
+    "productImageCap": 14,
+    "source": "https://developer.ideogram.ai/v2/api-reference/images/generate/nano-banana-3",
+    "checkedAt": "2026-12-25",
+    "generation": true,
+    "editing": true,
+    "realInference": false,
+    "schema": {
+      "x-constraints": [
+        {
+          "operation": "fileSize",
+          "scope": "each",
+          "maximum": 25000000
+        }
+      ]
+    }
+  },
+  "siliconflow/sensenova/SenseNova-U1.6-8B-MoT": {
+    "provider": "siliconflow",
+    "model": "sensenova/SenseNova-U1.6-8B-MoT",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 4,
+    "productImageCap": 4,
+    "source": "https://docs.siliconflow.cn/docs/api/images-generations-post",
+    "checkedAt": "2026-12-25",
+    "generation": true,
+    "editing": true,
+    "realInference": false
+  },
+  "fal/blackforestlabs/flux-3.1/text-to-image": {
+    "provider": "fal",
+    "model": "blackforestlabs/flux-3.1/text-to-image",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 10,
+    "productImageCap": 10,
+    "source": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image/api",
+    "checkedAt": "2026-12-25",
+    "generation": true,
+    "editing": true,
+    "realInference": false,
+    "schema": {
+      "x-constraints": [
+        {
+          "operation": "width",
+          "scope": "each",
+          "minimum": 256
+        },
+        {
+          "operation": "height",
+          "scope": "each",
+          "minimum": 256
+        }
+      ]
+    }
+  },
+  "fal/blackforestlabs/flux-3.1/fast/text-to-image": {
+    "provider": "fal",
+    "model": "blackforestlabs/flux-3.1/fast/text-to-image",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 10,
+    "productImageCap": 10,
+    "source": "https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-image/api",
+    "checkedAt": "2026-12-25",
+    "generation": true,
+    "editing": true,
+    "realInference": false,
+    "schema": {
+      "x-constraints": [
+        {
+          "operation": "width",
+          "scope": "each",
+          "minimum": 256
+        },
+        {
+          "operation": "height",
+          "scope": "each",
+          "minimum": 256
+        }
+      ]
+    }
+  },
+  "fal/bytedance/seedream/v5.5/text-to-image": {
+    "provider": "fal",
+    "model": "bytedance/seedream/v5.5/text-to-image",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 10,
+    "productImageCap": 10,
+    "source": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+    "checkedAt": "2026-12-25",
+    "generation": true,
+    "editing": true,
+    "realInference": false
+  }
+}

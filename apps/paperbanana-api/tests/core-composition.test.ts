@@ -6435,7 +6435,7 @@ test('channel extensions: runtime dispatches every new selectable image option u
     if(url.includes('/vidu-image/')||url.includes('/vega-images/'))return Response.json({task_id:'task-fixture',state:'success',status:'completed',creations:[{url:'https://asset.invalid/output.png'}],data:[{url:'https://asset.invalid/output.png'}]})
     if(url.includes('/v1/wand/'))return Response.json({id:'tokenhub-fixture',data:[{url:'https://asset.invalid/output.png'}]})
     if(url.includes('/chat/completions'))return Response.json({choices:[{message:{content:'A scientific diagram.'},finish_reason:'stop'}]})
-    if(url==='https://maas-api.cn-huabei-1.xf-yun.com/anthropic/v1/messages')return Response.json({stop_reason:'end_turn',content:[{type:'text',text:'A scientific diagram.'}]})
+    if(url==='https://maas-api.cn-huabei-1.xf-yun.com/anthropic/v1/messages' || url==='https://api.runware.ai/v1/messages')return Response.json({stop_reason:'end_turn',content:[{type:'text',text:'A scientific diagram.'}]})
     if(/^https:\/\/(token.sensenova.cn|api.stepfun.com|qianfan.baidubce.com|api.novita.ai)\//.test(url))return Response.json({id:'fixture-official-image',data:[{url:'https://asset.invalid/output.png'}]})
     if(url.startsWith('https://api.bfl.ai/v1/'))return Response.json({id:'fixture',polling_url:'https://api.us1.bfl.ai/v1/get_result?id=fixture'})
     if(url.startsWith('https://api.us1.bfl.ai/'))return Response.json({status:'Ready',result:{sample:'https://asset.invalid/output.png'}})
@@ -6461,7 +6461,7 @@ test('channel extensions: runtime dispatches every new selectable image option u
           const start=calls.length
           if(role==='main')await legacy.callTextModel(provider,model.id,'extension-fixture-secret','system','plan a figure')
           else await legacy.callVisionModel(provider,model.id,'extension-fixture-secret','describe figure','caption',[{url:`data:image/png;base64,${raster}`,mimeType:'image/png',base64:raster}])
-          const call=calls.slice(start).find(call=>call.url.endsWith('/chat/completions')||call.url.endsWith('/anthropic/v1/messages')||call.url==='https://api.runware.ai/v1'||call.url==='https://api.replicate.com/v1/predictions')!
+          const call=calls.slice(start).find(call=>call.url.endsWith('/chat/completions')||call.url.endsWith('/anthropic/v1/messages')||call.url==='https://api.runware.ai/v1/messages'||call.url==='https://api.runware.ai/v1'||call.url==='https://api.replicate.com/v1/predictions')!
           assert.ok(call,`${provider}/${model.id}/${role}`);if(provider==='replicate')assert.equal(call.body.version,model.version.id);else assert.equal((Array.isArray(call.body)?call.body[0]:call.body).model,model.id)
           assert.equal(call.headers.get('Authorization'),'Bearer extension-fixture-secret')
           if(provider==='minimax')assert.equal(call.body.reasoning_split,true)

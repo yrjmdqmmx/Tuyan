@@ -36,7 +36,7 @@ const types = read('packages/types/src/thinking.ts')
 const runtime = read('packages/api/src/thinking.ts').replace(/^import .*\n/gm, '')
 function transpile(source) {
   const js = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022,removeComments:true}}).outputText
-  return transformSync(js, {target:'es2022', minifyWhitespace:true, charset:'utf8'}).code
+  return transformSync(js, {target:'es2022', minifyWhitespace:true, minifyIdentifiers:true, charset:'utf8'}).code
 }
 // Keep the compact JSON literal out of the TypeScript printer.
 const webImports = "import { UNIVERSAL_TEXT_OUTPUT_TOKENS, universalExtensionIdentity, isAzureV1, BEDROCK_TEXT_MODEL, normalizeUniversalBaseUrl } from './universalContract.js'\n"

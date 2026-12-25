@@ -94,12 +94,12 @@
       "channel": "anthropic",
       "apiModelId": "claude-opus-4-5-20251101",
       "stopDate": "2027-01-22",
-      "replacement": "claude-opus-5-5",
+      "replacement": "claude-opus-5-6",
       "sourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
       "scheduled": true,
       "inTuyanCatalog": true,
       "displayName": "Claude-opus-4-5-20251101",
-      "replacementDisplayName": "Claude Opus 5.5"
+      "replacementDisplayName": "Claude Opus 5.6"
     },
     {
       "channel": "runware",
@@ -683,6 +683,94 @@
       "inTuyanCatalog": true,
       "displayName": "GPT-4.1 Mini · 2025-04-14",
       "replacementDisplayName": "GPT-6 Luna"
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "deepseek-ai/DeepSeek-R1",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-R1",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "Pro/deepseek-ai/DeepSeek-R1",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-R1",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "deepseek-ai/DeepSeek-V3",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-V3",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "Pro/deepseek-ai/DeepSeek-V3",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-V3",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "deepseek-ai/DeepSeek-V3.1-Terminus",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-V3.1-Terminus",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "Pro/deepseek-ai/DeepSeek-V3.1-Terminus",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-V3.1-Terminus",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "antling",
+      "apiModelId": "Ling-3.0-flash",
+      "stopDate": "2026-12-31T00:00:00+08:00",
+      "replacement": "Ling-3.2-flash",
+      "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Ling 3.0-flash",
+      "replacementDisplayName": "Ling-3.2-flash"
+    },
+    {
+      "channel": "antling",
+      "apiModelId": "Ling-3.0-flash-VL",
+      "stopDate": "2026-12-31T00:00:00+08:00",
+      "replacement": "Ling-3.2-flash",
+      "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Ling 3.0-flash-VL",
+      "replacementDisplayName": "Ling-3.2-flash"
     }
   ],
   "alreadyRetiredOnOfficialPage": [

@@ -23,7 +23,7 @@ for (const mode of ['empty', 'timeout', 'missing', 'all_invalid'] as const) test
     assert.ok(channel.defaults.main)
     for (const model of prior) {
       assert.equal(model.selectable, false)
-      const absent = mode === 'missing' || absentIds.includes(model.id)
+      const absent = mode === 'missing' || absentIds.includes(model.id) || model.id === 'seed-2.0-code'
       assert.equal(model.catalogPresence.status, absent ? 'absent' : 'unverified')
       assert.equal(modelMissingFromCatalog(registry, 'tokendance', model), absent)
       const retired = ['mimo-v2.5', 'mimo-v2.5-pro'].includes(model.id)

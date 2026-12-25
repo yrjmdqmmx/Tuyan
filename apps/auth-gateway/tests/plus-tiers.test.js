@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {once} from 'node:events';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {fixtureOverseasPricing, fixturePlusPricing, fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs';
 import {memoryDb} from '../../../test-support/memory-db.mjs';
@@ -50,7 +51,7 @@ test('domestic defaults need no FX; overseas models require reviewed FX and uppe
   assert.deepEqual(validatePlusPricing(pricing),pricing);
 });
 for(const tier of ['pro','max','ultra'])test(tier+' quotes, dispatches and settles its signed models; missing receipt keeps the hold',async()=>{
-  const store=makeStore(), pricing=fixtureOverseasPricing(), workspace=fixturePlusWorkspace('png');
+  const store=makeStore(), pricing=JSON.parse(readFileSync(new URL('../billing/plus-20261225-v6.json',import.meta.url))), workspace=fixturePlusWorkspace('png');
   const providerApiKeys={zenmux:'fixture-z',runware:'fixture-r',bailian:'fixture-b',ark:'fixture-a'};
   const config={enabled:true,executionMode:'managed',modelExecutionEnabled:true,newTasksEnabled:true,pricing,providerApiKeys};
   let submitted,missing=false,version=3,sends=0;

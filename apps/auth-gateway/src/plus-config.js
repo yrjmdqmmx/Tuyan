@@ -1,6 +1,7 @@
 import {directConfig} from './payments/config.js';
+import {normalizeBailianWorkspace} from './bailian-workspace.js';
 import {readFileSync} from 'node:fs';
-import {enabledPlusModels,validatePlusPricing} from './plus-pricing.js';
+import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
 import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
@@ -23,6 +24,10 @@ export function loadPlusConfig(env={}) {
   const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(env.PLUS_PRICING_FILE||'', 'utf8'))):undefined;
   if(pricing&&pricing.creditCostMicros!==PLUS_PRODUCT.creditCostMicros)throw Error('PLUS_CREDIT_CONVERSION_MISMATCH');
   const bailianApiKey=modelExecutionEnabled?String(env.PLUS_BAILIAN_API_KEY||''):'';
+  const workspaceId=String(env.PLUS_BAILIAN_WORKSPACE_ID||'').trim();
+  const bailianWorkspace=workspaceId?normalizeBailianWorkspace({
+    workspaceId,region:String(env.PLUS_BAILIAN_REGION||'').trim()||'cn-beijing',
+  }):undefined;
   const providerApiKeys={
     bailian:bailianApiKey,
     ark:modelExecutionEnabled ? String(env.PLUS_ARK_API_KEY || '') : '',
@@ -40,8 +45,8 @@ export function loadPlusConfig(env={}) {
       if(!newTasksEnabled)throw Error('PLUS_LIVE_NOT_READY');
       for(const plan of Object.values(SUBSCRIPTION_PLANS).filter(plan=>plan.sellable)){
         for(const mode of Object.keys(plan.presets)){
-          const {mainModel,imageModel}=plusTaskSpec({tier:plan.tier,mode});
-          if(!models.includes(mainModel)||!models.includes(imageModel))throw Error('PLUS_MODEL_NOT_CONFIGURED');
+          const {mainModel,imageModel}=plusTaskSpec({tier:plan.tier,mode},pricing.version);
+          if(!isPlusModelEnabled(pricing,mainModel)||!isPlusModelEnabled(pricing,imageModel))throw Error('PLUS_MODEL_NOT_CONFIGURED');
         }
       }
     }
@@ -60,5 +65,5 @@ export function loadPlusConfig(env={}) {
   }
   return {direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
-    paymentConfigured};
+    ...(bailianWorkspace?{bailianWorkspace}:{}),paymentConfigured};
 }
