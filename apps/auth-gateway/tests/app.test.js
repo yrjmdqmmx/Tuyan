@@ -9,6 +9,9 @@ import { memoryDb } from '../../../test-support/memory-db.mjs';
 import { createApp } from '../src/app.js';
 import { createModelLibraryStore } from '../src/model-library.js';
 import { loadGatewayConfig } from '../src/config.js';
+import { createPlusStore } from '../src/plus-store.js';
+import { plusStoreNamespace } from '../src/plus-admin-pilot.js';
+import { createOrderService } from '../src/payments/orders.js';
 import { createGuestToken, readGuestIdentity } from '../src/guest-identity.js';
 
 function config(overrides = {}) {
@@ -1637,6 +1640,123 @@ test('P2 HTTP Gateway and Core render mapped data with the real plot worker and 
     assert.ok(composed.composition.panels[1].effectiveDpi>0);
     assert.equal(r.providerCalls.length,0);
   });
+});
+
+const plusHeaders = id => ({ 'x-test-session': id, 'X-Workspace-Account': id, 'content-type': 'application/json' });
+const plusEnv = { PLUS_ENABLED: 'true', PLUS_ADMIN_ONLY: 'true', PLUS_PAYMENT_ENVIRONMENT: 'live' };
+
+test('CN Plus beta buyers can open direct checkout without gaining admin, operations or membership privileges', async () => {
+  const appConfig = productionConfig({
+    ...plusEnv, NODE_ENV: 'test', PLUS_PAYMENT_ENVIRONMENT: 'sandbox', PLUS_EXECUTION_MODE: 'simulation',
+    PLUS_NEW_TASKS_ENABLED: 'true', PLUS_NEW_PURCHASES_ENABLED: 'true', PLUS_BETA_USER_IDS: ' beta-A, beta-B, beta-A ',
+  });
+  const db = memoryDb({ user: [{ _id: 'beta-A' }, { _id: 'beta-B' }] });
+  const checkouts = [];
+  const providers = Object.fromEntries(['alipay', 'wechatpay'].map(provider => [provider, {
+    async createCheckout(order) {
+      checkouts.push([order.userId, order.provider, order.amountFen]);
+      return provider === 'alipay' ? { payUrl: 'https://example.invalid/checkout' } : { codeUrl: 'weixin://fixture' };
+    },
+  }]));
+  // Exercise the real router, ledger and order service with local payment adapters only.
+  const plus = appConfig.plus;
+  Object.assign(plus, { enabledProviders: Object.keys(providers), paymentConfigured: true });
+  appConfig.opsAgent = { enabled: true, tokens: [] };
+  const auth = fakeAuth({
+    plusStore: createPlusStore({ db, siteEdition: 'cn', namespace: plusStoreNamespace(plus), assertActive: async () => {} }),
+    plusOrders: createOrderService({ db, config: plus, providers, transaction: (_, work) => work(db) }),
+  });
+  await withApp({ appConfig, auth }, async ({ baseUrl, backend }) => {
+    const request = (id, path, body) => fetch(baseUrl + '/api/plus/' + path, {
+      headers: plusHeaders(id), ...(body && { method: 'POST', body: JSON.stringify(body) }),
+    });
+    const read = async (id, path, body) => {
+      const response = await request(id, path, body);
+      assert.equal(response.status, 200, path);
+      return response.json();
+    };
+    const denied = async (id, path, body) => {
+      const response = await request(id, path, body);
+      assert.equal(response.status, 403, path);
+      assert.equal((await response.json()).code, 'PLUS_ADMIN_ONLY', path);
+    };
+    const beta = 'beta-A', headers = plusHeaders(beta);
+    const catalog = await read(beta, 'catalog');
+    assert.deepEqual(await read(beta, 'plans'), catalog);
+    assert.deepEqual(catalog.tierOrder, ['free', 'plus', 'pro', 'max']);
+    assert.deepEqual(Object.values(catalog.plans).filter(p => p.sellable).map(p => [p.name, p.priceFen]),
+      [['Plus', 2900], ['Pro', 7900], ['Max', 19900]]);
+    assert.equal(catalog.capabilities.canManage, true);
+    assert.equal(catalog.capabilities.canPurchase, true);
+    assert.equal(catalog.capabilities.canExecute, true);
+    assert.equal(catalog.capabilities.canInspectAdmin, false);
+    assert.equal(catalog.adminPilot, false);
+    assert.doesNotMatch(JSON.stringify(catalog), /beta-A|beta-B|plusBetaUserIds/);
+    const account = await read(beta, 'account');
+    assert.equal(account.membership.status, 'inactive');
+    for (const path of ['status', 'summary']) assert.deepEqual(await read(beta, path), account);
+    const quote = await request(beta, 'quote', {});
+    assert.equal(quote.status, 403);
+    assert.equal((await quote.json()).code, 'PLUS_MEMBERSHIP_REQUIRED');
+
+    assert.deepEqual(await (await post(baseUrl, { action: 'adminStatus' }, headers)).json(), { code: 0, isAdmin: false });
+    assert.equal((await post(baseUrl, { action: 'adminOverview', isAdmin: true }, headers)).status, 403);
+    assert.equal((await fetch(baseUrl + '/api/agent-ops/overview', { headers })).status, 401);
+    assert.equal((await fetch(baseUrl + '/api/agent-ops/overview', { headers: { ...headers, origin: appConfig.frontendOrigins[0] } })).status, 403);
+    await denied(beta, 'admin/review-queue');
+    for (const path of ['admin/reconcile', 'admin/refunds/approve', 'admin/pilot/end']) {
+      await denied(beta, path, { isAdmin: true, actor: 'admin-id' });
+    }
+    const ordinary = 'beta-a';
+    const { capabilities } = await read(ordinary, 'catalog');
+    for (const key of ['canManage', 'canPurchase', 'canExecute', 'canInspectAdmin']) assert.equal(capabilities[key], false, key);
+    for (const path of ['plans', 'account', 'status', 'summary', 'orders', 'ledger']) await denied(ordinary, path);
+    for (const path of ['orders', 'membership/check', 'jobs', 'quote', 'optimize', 'patch']) {
+      await denied(ordinary, path, { userId: beta, isPlusBetaUser: true });
+    }
+    assert.equal((await fetch(baseUrl + '/api/plus/account', { headers: { ...headers, 'X-Workspace-Account': 'beta-B' } })).status, 409);
+    assert.equal(checkouts.length, 0);
+    for (const [id, provider, tradeType, planId] of [
+      [beta, 'alipay', 'alipay_page', 'pro'], ['beta-B', 'wechatpay', 'wechat_native', 'max'],
+    ]) {
+      const order = await read(id, 'orders', { provider, tradeType, planId, userId: 'admin-id',
+        acceptedTermsVersion: catalog.termsVersion, idempotencyKey: 'intent-' + planId });
+      assert.equal(order.status, 'paying');
+      assert.ok(order.checkoutPayload);
+      assert.equal((await read(id, 'orders')).orders[0].orderId, order.orderId);
+      assert.equal((await read(id, 'membership/check', {})).membership.status, 'inactive');
+    }
+    assert.deepEqual(checkouts, [[beta, 'alipay', 7900], ['beta-B', 'wechatpay', 19900]]);
+    plus.newPurchasesEnabled = false;
+    assert.equal((await read(beta, 'catalog')).capabilities.canPurchase, false);
+    const paused = await request(beta, 'orders', {});
+    assert.equal(paused.status, 403);
+    assert.equal((await paused.json()).code, 'PLUS_PURCHASES_PAUSED');
+    assert.equal(backend.calls.length, 0);
+  });
+});
+
+test('unset, blank, global and admin-pilot configurations keep protected Plus routes admin-only', async () => {
+  for (const settings of [{}, { PLUS_BETA_USER_IDS: ' , ' }, { SITE_EDITION: 'global', PLUS_BETA_USER_IDS: 'beta-A' },
+    { PLUS_ADMIN_PILOT_PLAN: 'pro', PLUS_BETA_USER_IDS: 'beta-A' }]) {
+    const appConfig = productionConfig({ ...plusEnv, ...settings });
+    await withApp({ appConfig, auth: fakeAuth({ plusStore: {} }) }, async ({ baseUrl }) => {
+      const request = (id, path, method = 'GET') => fetch(baseUrl + '/api/plus/' + path, { method, headers: plusHeaders(id) });
+      const { capabilities, adminPilot } = await (await request('beta-A', 'catalog')).json();
+      assert.equal(capabilities.canManage, false);
+      assert.equal(capabilities.canPurchase, false);
+      assert.equal(adminPilot, false);
+      for (const [path, method] of [['account'], ['membership/check', 'POST'], ['orders', 'POST']]) {
+        const response = await request('beta-A', path, method);
+        assert.equal(response.status, 403);
+        assert.equal((await response.json()).code, 'PLUS_ADMIN_ONLY');
+      }
+      const admin = await (await request('admin-id', 'catalog')).json();
+      assert.equal(admin.capabilities.canManage, true);
+      assert.equal(admin.capabilities.canInspectAdmin, true);
+      assert.equal(admin.adminPilot, Boolean(settings.PLUS_ADMIN_PILOT_PLAN));
+    });
+  }
 });
 
 test('global metadata lists only enabled methods and never returns provider credentials', async () => {

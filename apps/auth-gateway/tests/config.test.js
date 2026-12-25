@@ -92,6 +92,25 @@ test('requires immutable admin user IDs and rejects email-shaped values', () => 
   assert.equal(config.adminEmails, undefined);
 });
 
+test('Plus beta IDs are optional, exact, deduplicated and independent of administrators', () => {
+  for (const value of [undefined, '', '  , , ']) {
+    assert.deepEqual(loadGatewayConfig(validEnv({ PLUS_BETA_USER_IDS: value })).plus.plusBetaUserIds, new Set());
+  }
+  const config = loadGatewayConfig(validEnv({ PLUS_BETA_USER_IDS: ' beta-A, ,beta-b, beta-A , ' }));
+  assert.deepEqual(config.plus.plusBetaUserIds, new Set(['beta-A', 'beta-b']));
+  assert.deepEqual(config.adminUserIds, new Set(['admin-id']));
+  assert.equal(config.plus.adminOnly, true);
+  assert.throws(() => loadGatewayConfig(validEnv({
+    PLUS_ENABLED: 'true', PLUS_PAYMENT_ENVIRONMENT: 'live', PLUS_ADMIN_ONLY: 'true',
+    PLUS_BETA_USER_IDS: 'beta-A', PLUS_NEW_PURCHASES_ENABLED: 'true',
+  })), /PLUS_LIVE_NOT_READY/);
+  for (const value of ['beta-A,*', 'bad id', 'alias@domain', 'x'.repeat(201)]) {
+    assert.throws(() => loadGatewayConfig(validEnv({ PLUS_BETA_USER_IDS: value })), {
+      message: 'PLUS_BETA_USER_IDS must contain immutable user IDs',
+    });
+  }
+});
+
 test('default origins include exact WeChat runtime and developer tool origins', () => {
   const config = loadGatewayConfig(validEnv());
 

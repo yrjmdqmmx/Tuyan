@@ -48,13 +48,16 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   router.use(async(req,res,next)=>{try{
     if(req.get('origin')&&!frontendOrigins.includes(req.get('origin')))return res.status(403).json({error:'请求来源不匹配'});
     const session=await auth.optionalSession(req),userId=String(session?.user?.id||'');
-    req.plusAdmin=Boolean(userId&&isAllowed(session.user));
+    const admin=Boolean(userId&&isAllowed(session.user));
+    const isPlusBetaUser=config.plusBetaUserIds?.has(userId)===true;
+    const canManage=Boolean(userId&&(!config.adminOnly||admin||isPlusBetaUser));
+    req.plusAccess={admin,canManage};
     if(req.method==='GET'&&req.path==='/catalog'){
       if(userId&&req.get('X-Workspace-Account')&&req.get('X-Workspace-Account')!==userId)return res.status(409).json({error:'账号已切换，请刷新页面'});
-      return res.json(await service.catalog({authenticated:Boolean(userId),admin:req.plusAdmin}));
+      return res.json(await service.catalog(req.plusAccess));
     }
     if(!userId)return res.status(401).json({error:'请先登录图研'});
-    if((config.adminOnly||req.path.startsWith('/admin/'))&&!req.plusAdmin)return res.status(403).json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'});
+    if(!canManage||(/^\/admin(?:\/|$)/i.test(req.path)&&!admin))return res.status(403).json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'});
     if(req.get('X-Workspace-Account')!==userId)return res.status(409).json({error:'账号已切换，请刷新页面'});
     if(isMaintenance())return res.status(503).json({error:'服务维护中，请稍后再试'});
     req.plusUserId=userId;next();
@@ -68,7 +71,7 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
     } catch(error) {
       const candidate=error.code||error.message;
       const code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||Object.hasOwn(messages,candidate))?candidate:'PLUS_REQUEST_FAILED';
-      if(path==='/admin/refunds/approve'&&req.plusAdmin&&code==='PLUS_REFUND_PROVIDER_REJECTED'&&error.definiteRejection===true){
+      if(path==='/admin/refunds/approve'&&req.plusAccess.admin&&code==='PLUS_REFUND_PROVIDER_REJECTED'&&error.definiteRejection===true){
         const {providerSubCode,providerSubMsg}=refundRejection(error.providerSubCode);
         return res.status(409).json({code,error:providerSubMsg,providerSubCode,providerSubMsg});
       }
@@ -77,7 +80,7 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
     }
   });
   const admin=(req,work)=>{
-    if(!req.plusAdmin)throw Object.assign(Error('PLUS_ADMIN_ONLY'),{status:403});
+    if(!req.plusAccess.admin)throw Object.assign(Error('PLUS_ADMIN_ONLY'),{status:403});
     return work();
   };
   route('get','/admin/review-queue',req=>admin(req,()=>auth.plusOps.inspect(req.plusUserId,req.query.namespace,{details:true})));
@@ -91,6 +94,10 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   route('post','/jobs/:key/resume',req=>service.recover(req.plusUserId,req.params.key));
   route('post','/jobs/:key/finalize',req=>service.recover(req.plusUserId,req.params.key,true));
   route('get','/account',req=>service.status(req.plusUserId));
+  if(config?.siteEdition==='cn'){
+    route('get','/plans',req=>service.catalog(req.plusAccess));
+    route('get',['/status','/summary'],req=>service.status(req.plusUserId));
+  }
   route('get','/ledger',req=>service.history(req.plusUserId,req.query.cursor));
   route('post','/membership/check',req=>service.check(req.plusUserId,{planId:req.body?.planId}));
   route('post','/optimize',req=>service.optimize(req.plusUserId,req.body));

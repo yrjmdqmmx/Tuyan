@@ -1,4 +1,5 @@
 import { siteConfig } from '../../../packages/api/src/site.mjs';
+import { parseList, parseUserIds } from './config-lists.js';
 import { loadGoogleConfig } from './google-oauth.js';
 import { loadIdentityProxy } from './identity-transport.js';
 import { loadGithubConfig } from './github-oauth.js';
@@ -20,12 +21,7 @@ const REQUIRED_WECHAT_ORIGINS = [
   'https://developers.weixin.qq.com',
 ];
 
-export function parseList(value) {
-  return String(value || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
+export { parseList };
 
 export function loadGatewayConfig(env = process.env) {
   const backend = { mode: 'node', url: validHttpUrl('PAPERBANANA_API_URL', required(env, 'PAPERBANANA_API_URL')) };
@@ -43,12 +39,9 @@ export function loadGatewayConfig(env = process.env) {
   if (sameSite && !['lax', 'strict', 'none'].includes(sameSite)) {
     throw new Error('COOKIE_SAME_SITE must be lax, strict, or none');
   }
-  const adminUserIds = parseList(required(env, 'ADMIN_USER_IDS'));
-  if (!adminUserIds.length) {
+  const adminUserIds = parseUserIds(required(env, 'ADMIN_USER_IDS'), 'ADMIN_USER_IDS');
+  if (!adminUserIds.size) {
     throw new Error('ADMIN_USER_IDS must contain at least one immutable user ID');
-  }
-  if (adminUserIds.some((id) => !/^[A-Za-z0-9._:-]{3,200}$/.test(id))) {
-    throw new Error('ADMIN_USER_IDS must contain immutable user IDs');
   }
   const { siteEdition, publicSiteOrigin } = siteConfig(env);
   const globalSite = siteEdition === 'global';
@@ -122,7 +115,7 @@ export function loadGatewayConfig(env = process.env) {
     imageLibraryEnabled: parseBoolean(env.PAPERBANANA_IMAGE_LIBRARY_ENABLED),
     gatewayToken: required(env, 'PAPERBANANA_GATEWAY_TOKEN'),
     adminTransportToken: stringValue(env.PAPERBANANA_ADMIN_TRANSPORT_TOKEN),
-    adminUserIds: new Set(adminUserIds),
+    adminUserIds,
     guestCookie: {
       name: production ? '__Host-paperbanana_guest' : 'paperbanana_guest',
       secret: guestSecret,
