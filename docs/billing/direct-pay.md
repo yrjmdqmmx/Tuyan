@@ -4,6 +4,8 @@
 
 默认保留 `PLUS_ADMIN_ONLY=true`、`PLUS_NEW_PURCHASES_ENABLED=false` 和 `PLUS_LIVE_COMMERCE_READY=false`。开发与 CI 使用临时生成的密钥、模拟回执和本地 MongoDB 副本集。通过这些测试不能证明商户签约、实际到账或线上退款已验收。
 
+国内站可在网关私有环境中配置 `PLUS_BETA_USER_IDS=`，默认留空。填写以英文逗号分隔的 Better Auth 用户 ID，区分大小写，自动去除首尾空白、空项和重复项。在 `PLUS_ADMIN_ONLY=true` 时，名单内的账号可访问自己的 Plus 页面，购买和执行仍须满足对应开关、渠道及权益条件。名单不授予管理员权限或赠送积分。国际站及启用 `PLUS_ADMIN_PILOT_PLAN` 的管理员赠送模式忽略此项。
+
 发布前分别核验企业支付宝、微信支付、四档权益、回调、退款、发票和条款。仅在全部通过并取得单独授权后开启公众销售。下列变量由私有环境注入。示例见 [plus.env.example](../../apps/auth-gateway/plus.env.example)。所有 `_B64` 字段均为完整 PEM 的单行 Base64，私钥使用 PKCS#8，公钥使用 SPKI，RSA 2048 位。
 
 | 范围 | 配置与约束 |

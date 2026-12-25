@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-25 · 国内站 Plus 账号访问范围
+
+- [x] Gateway。在 `PLUS_ADMIN_ONLY=true` 下，可选 `PLUS_BETA_USER_IDS=` 按 Better Auth 用户 ID 开放本人 Plus 功能。默认留空，国际站和管理员赠送模式忽略该项。管理员身份、后台权限、购买开关与权益校验保持独立。
+- [x] Gateway。国内站新增受保护的 `GET /api/plus/plans`（与 `/catalog` 同结构）、`/api/plus/status` 和 `/api/plus/summary`（与 `/account` 同结构）。沿用会话及 `X-Workspace-Account` 校验。公开目录仍可读。
+- [x] Web。沿用 `/api/plus/catalog` 的 `canManage`、`canPurchase`、`canExecute` 和 `/api/plus/account`，不向客户端下发名单。Core 和 Worker 无需改动。
+
 ## 2026-12-25 · 中国大陆站订阅、渠道与原图下载
 
 - [x] API / Gateway：国内版仅售 Plus、Pro、Max，单次 30 个自然日，按订单快照授予积分与并发。新托管任务限定百炼与方舟五个模型，显式指定的 `PLUS_PRICING_FILE` 须匹配 `plus-cn-20261225-v7`。历史订单和旧费率仍按原快照回放。

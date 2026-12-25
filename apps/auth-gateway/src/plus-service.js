@@ -188,11 +188,10 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     return singleStepResult(user,request,settled);
   }
   return {
-    catalog({authenticated=false,admin=false}={}){
-      const permitted=authenticated&&(!config.adminOnly||admin);
+    catalog({canManage=false,admin=false}={}){
       const enabledProviders=config.enabledProviders||[];
-      const capabilities={canView:true,canManage:permitted,canInspectAdmin:admin,canPurchase:permitted&&config.newPurchasesEnabled===true&&enabledProviders.length>0,
-        canExecute:permitted&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true};
+      const capabilities={canView:true,canManage,canInspectAdmin:admin,canPurchase:canManage&&config.newPurchasesEnabled===true&&enabledProviders.length>0,
+        canExecute:canManage&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true};
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
       const plans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
       return {termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},

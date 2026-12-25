@@ -1,4 +1,5 @@
 import {directConfig} from './payments/config.js';
+import {parseUserIds} from './config-lists.js';
 import {normalizeBailianWorkspace} from './bailian-workspace.js';
 import {readFileSync} from 'node:fs';
 import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
@@ -21,6 +22,9 @@ export function loadPlusConfig(env={}) {
   const executionMode=env.PLUS_EXECUTION_MODE||'disabled';
   const production=env.NODE_ENV==='production',adminOnly=env.PLUS_ADMIN_ONLY!=='false';
   const adminPilotPlan=String(env.PLUS_ADMIN_PILOT_PLAN || '').trim();
+  // The pilot adapter grants a monthly entitlement on access. Keep it admin-only.
+  const plusBetaUserIds=domestic&&!adminPilotPlan
+    ? parseUserIds(env.PLUS_BETA_USER_IDS,'PLUS_BETA_USER_IDS') : new Set();
   const newPurchasesEnabled=env.PLUS_NEW_PURCHASES_ENABLED==='true',newTasksEnabled=env.PLUS_NEW_TASKS_ENABLED==='true';
   if(adminPilotPlan)assertAdminPilotConfig({enabled,adminOnly,newPurchasesEnabled,adminPilotPlan});
   if(!['sandbox','live'].includes(environment))throw Error('PLUS_INVALID_ENVIRONMENT');
@@ -81,7 +85,7 @@ export function loadPlusConfig(env={}) {
     const commerceReady=paymentConfigured&&env.PLUS_LIVE_COMMERCE_READY==='true';
     if(!modelExecutionEnabled||!(pilotTasks||commerceReady))throw Error('PLUS_LIVE_NOT_READY');
   }
-  return {siteEdition,direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
+  return {siteEdition,direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,plusBetaUserIds,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
     ...(bailianWorkspace?{bailianWorkspace}:{}),...(moderatePrompt?{moderatePrompt}:{}),paymentConfigured};
 }
