@@ -132,7 +132,7 @@ export function createWorkspaceStore({ db, assertActive = async () => {}, imageL
       if (!row&&!imageLibrary) throw failure(404, 'RESULT_NOT_FOUND');
       if(!row||row.library){
         if(!imageLibrary)throw failure(503,'图片库暂时不可用。');
-        const image = await imageLibrary.read(userId, resultId, delivery);
+        const image = await imageLibrary.read(userId, resultId, delivery === 'audit' ? undefined : delivery);
         if (delivery === 'url') {
           if (image.delivery === 'url') {
             const { format, url, thumbUrl, expiresAt, size } = image;
@@ -140,7 +140,12 @@ export function createWorkspaceStore({ db, assertActive = async () => {}, imageL
           }
           return { delivery: 'inline', format: image.format, base64: image.base64, size: image.size };
         }
-        return { resultId, format: image.format, base64: image.base64 };
+        // Only the internal export handler requests provenance. Public preview
+        // responses never expose extra library references or trust embedded IDs.
+        const origin = delivery === 'audit' && image.sources?.find(s => typeof s.jobId === 'string' &&
+          /^[\w-]{1,160}$/.test(s.jobId) && Number.isSafeInteger(s.candidateId) && s.candidateId >= 0);
+        return { resultId, format: image.format, base64: image.base64,
+          ...(origin && {origin:{jobId:origin.jobId,candidateId:origin.candidateId}}) };
       }
       if (delivery === 'url') return { delivery: 'inline', format: row.format, base64: row.base64, size: row.size };
       return { resultId, format: row.format, base64: row.base64 };

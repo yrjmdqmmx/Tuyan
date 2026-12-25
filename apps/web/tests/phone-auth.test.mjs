@@ -86,14 +86,14 @@ test('binding uses immutable account header and does not offer auto-registration
  assert.equal(request.init.headers['X-Workspace-Account'],'existing-id');assert.equal(JSON.parse(request.init.body).purpose,'link');
 });
 
-test('switching login methods retains the phone code and cooldown; Watcha stays directly accessible',async()=>{
+test('switching login methods retains the phone code and cooldown; retired OAuth remains hidden',async()=>{
  globalThis.fetch=async()=>Response.json({available:true});
  const calls=[],starts=[];
  const phoneController={status:{available:true},request:async(path)=>{calls.push(path);return path==='challenge'?{challengeId:'id',image:fakeImage}:{requestId:'request',retryAfter:60};}};
  mount(React.createElement(AuthPanel,{apiBase:'http://fixture.invalid',phoneController,onAuthenticated:async()=>{},watcha:{status:{available:true},start:purpose=>starts.push(purpose)}}));
  const user=userEvent.setup();
- await user.click(screen.getByRole('button',{name:'观猹登录'}));assert.deepEqual(starts,['login']);
+ assert.equal(screen.queryByRole('button',{name:'观猹登录'}),null);assert.deepEqual(starts,[]);
  await user.type(screen.getByLabelText('手机号'),'13800001234');await user.click(screen.getByRole('button',{name:'获取验证码'}));await user.type(await screen.findByLabelText('图形验证码'),'7B3GX');await user.click(screen.getByRole('button',{name:'发送验证码'}));await user.type(screen.getByLabelText('短信验证码'),'123456');
- await user.click(screen.getByRole('button',{name:'邮箱密码'}));assert.ok(screen.getByLabelText('密码'));assert.ok(screen.getByRole('button',{name:'观猹登录'}));
+ await user.click(screen.getByRole('button',{name:'邮箱密码'}));assert.ok(screen.getByLabelText('密码'));assert.equal(screen.queryByRole('button',{name:'观猹登录'}),null);
  await user.click(screen.getByRole('button',{name:'手机验证码'}));assert.equal(screen.getByLabelText('手机号').value,'13800001234');assert.equal(screen.getByLabelText('短信验证码').value,'123456');assert.equal(screen.getByRole('button',{name:/秒后重发/}).disabled,true);assert.deepEqual(calls,['challenge','send-code']);
 });

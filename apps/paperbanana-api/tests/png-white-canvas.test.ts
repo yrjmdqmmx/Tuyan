@@ -1,3 +1,4 @@
+import {expectedPng} from './helpers/expected-delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -91,7 +92,8 @@ for (const visionMode of ['none', 'assist']) test(`Wan automatic PNG iteration u
     assert.equal(review.status, 'modified_unreviewed')
     assert.equal(review.roundsUsed, 1)
     assert.equal(review.deliveredVersion, 2)
-    assert.equal(review.deliveredPngHash, pngFixtureHash(revised))
+    const delivered = expectedPng(revised,accepted.data.jobId)
+    assert.equal(review.deliveredPngHash, pngFixtureHash(delivered))
     assert.equal(review.reviewedVersion, 1)
     assert.equal(review.reviewedPngHash, pngFixtureHash(original))
     assert.equal(review.history.length, 1)
@@ -104,7 +106,7 @@ for (const visionMode of ['none', 'assist']) test(`Wan automatic PNG iteration u
     assert.ok(originalObject, 'The original RGBA version remains in storage')
     assert.ok(deliveredObject, 'The delivered revision exists in storage')
     assert.deepEqual(originalObject.bytes, original)
-    assert.deepEqual(deliveredObject.bytes, revised)
+    assert.deepEqual(deliveredObject.bytes, delivered)
     assert.equal((await sharp(deliveredObject.bytes).metadata()).hasAlpha, true)
     const referenceStage = job.stages.find((stage:any) => stage.type === 'reference' && stage.title === '重画方式（第1轮）')
     const evidence = JSON.parse(referenceStage.text)
@@ -126,9 +128,9 @@ for (const visionMode of ['none', 'assist']) test(`Wan automatic PNG iteration u
       const sent=calls.slice(beforeRefine).find(c=>c.kind==='image')!
       const source=inlineBytes(imageUrls(sent.wire)[0]);assert.equal((await sharp(source).metadata()).hasAlpha,false)
       const pixel=await sharp(source).raw().toBuffer();assert.deepEqual([...pixel.subarray(0,3)],[180,80,30].map(c=>Math.floor((c*252+255*3)/255)))
-      assert.deepEqual(r.objects.get(result.objectKey)!.bytes,revised,'Generated original is never rewritten')
+      assert.deepEqual(r.objects.get(result.objectKey)!.bytes,delivered,'Generated original is never rewritten')
       const audit=JSON.parse(refined.stages.find((s:any)=>s.title==='精修原图显示副本').text)
-      assert.equal(audit.sourcePngHash,pngFixtureHash(revised));assert.equal(audit.submittedSourceImageHash,pngFixtureHash(source));assert.equal(refined.resultImages[0].review.displayBackground,'#ffffff')
+      assert.equal(audit.sourcePngHash,pngFixtureHash(delivered));assert.equal(audit.submittedSourceImageHash,pngFixtureHash(source));assert.equal(refined.resultImages[0].review.displayBackground,'#ffffff')
       const record=r.db.collection('paperbanana_jobs').rows.find((j:any)=>j._id===job.id)
       delete record.resultImages[0].review.displayBackground
       const bytes=Buffer.from('Keep A and B.');const prepared=await r.post({action:'prepareMaterialUpload',files:[{filename:'aux.txt',size:bytes.length}]});const upload=prepared.data.uploads[0];

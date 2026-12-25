@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
 import { media } from '../../../../packages/design-tokens/src/index.ts';
@@ -9,8 +10,8 @@ import books from '../data/journal-books.json';
 import './journal-bookshelf.css';
 
 export const JOURNAL_CATEGORIES = [...new Set(JOURNALS.map(j => books[j.id]?.category).filter(Boolean))];
-const types = {'':'全部类型',journal:'期刊',conference:'顶会','publisher-baseline':'集团通用',template:'科研场景'};
-const identities = {journal:'学术期刊',conference:'国际学术会议','publisher-baseline':'出版集团通用基线',template:'科研场景参考模板'};
+const types = {'':ui('全部类型'),journal:ui('期刊'),conference:ui('顶会'),'publisher-baseline':ui('集团通用'),template:ui('科研场景')};
+const identities = {journal:ui('学术期刊'),conference:ui('国际学术会议'),'publisher-baseline':ui('出版集团通用基线'),template:ui('科研场景参考模板')};
 // Keep bindings stable when filtering, paginating or animating the same book.
 const cloth = new Set(['nsfc-proposal','academic-poster','springer-nature-general','wiley-general','ieee-transactions',
   'rsc-general','taylor-francis-general','science','cell','lancet','jama','nature-methods','jacs','advanced-materials',
@@ -54,16 +55,16 @@ export const JournalCover = memo(function JournalCover({ id, name, generic = fal
     data-binding={meta?.coverTitle ? meta.category : undefined}
     data-cloth={cloth.has(id) || undefined}
     style={{ '--cover-ratio': cover?.width / cover?.height || .72 }}>
-    {src && !failed ? <img src={src} alt={`${name} 展示图`} width={cover.width} height={cover.height}
+    {src && !failed ? <img src={src} alt={`${name} ${ui('展示图')}`} width={cover.width} height={cover.height}
       loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} onError={() => setFailed(true)}/>
       : meta?.coverTitle ? <span className="journal-type-cover" aria-hidden="true">
-          <small>{meta.imprint}</small>
-          <strong style={{fontSize:titleSize(meta.coverTitle)}}>{meta.coverTitle}</strong>
+          <small>{ui(meta.imprint)}</small>
+          <strong style={{fontSize:titleSize(meta.coverTitle)}}>{ui(meta.coverTitle)}</strong>
           <span className="journal-binding-rule"/>
         </span>
       : <span className="journal-cover-lettering">
           {generic && <BookOpen size={25} strokeWidth={1.4} aria-hidden="true"/>}
-          {!generic && <strong>{name}</strong>}{failed && <small>封面暂未载入</small>}
+          {!generic && <strong>{name}</strong>}{failed && <small>{ui('封面暂未载入')}</small>}
         </span>}
   </span>;
 });
@@ -71,14 +72,14 @@ export const JournalCover = memo(function JournalCover({ id, name, generic = fal
 const JournalBookCard = memo(function JournalBookCard({ journal, selected, reading, onSelect }) {
   return <button type="button" className="journal-book" data-journal={journal.id}
     data-reading={reading || undefined} aria-current={selected || undefined}
-    aria-label={[journal.name, selected && '已选择', journal.status === 'pending' && '待核实'].filter(Boolean).join(' · ')}
+    aria-label={[ui(journal.name), selected && ui('已选择'), journal.status === 'pending' && ui('待核实')].filter(Boolean).join(' · ')}
     onClick={e => onSelect(journal, e.currentTarget)}>
     <span className="journal-cover-space">
-      <JournalCover id={journal.id} name={journal.name}/>
-      {selected && <span className="journal-selected"><Check size={13} aria-hidden="true"/>已选择</span>}
-      {!selected && journal.status === 'pending' && <span className="journal-pending">待核实</span>}
+      <JournalCover id={journal.id} name={ui(journal.name)}/>
+      {selected && <span className="journal-selected"><Check size={13} aria-hidden="true"/>{ui('已选择')}</span>}
+      {!selected && journal.status === 'pending' && <span className="journal-pending">{ui('待核实')}</span>}
     </span>
-    <span className="journal-book-caption" data-long={journal.name.length > 35 || undefined} title={journal.name}>{journal.name}</span>
+    <span className="journal-book-caption" data-long={journal.name.length > 35 || undefined} title={ui(journal.name)}>{ui(journal.name)}</span>
   </button>;
 });
 
@@ -186,8 +187,8 @@ function turnBook({ body, shelf, book, reader, pages, flight, opening, from = OP
 }
 
 function JournalLinks({ meta, kind }) {
-  const home = {conference:'会议官网','publisher-baseline':'出版方官网',template:'官方网站'}[kind] || '期刊官网';
-  const guide = kind === 'template' ? '参考文件' : meta?.coverTitle ? '作者指南' : '官方投稿入口';
+  const home = {conference:ui('会议官网'),'publisher-baseline':ui('出版方官网'),template:ui('官方网站')}[kind] || ui('期刊官网');
+  const guide = kind === 'template' ? ui('参考文件') : meta?.coverTitle ? ui('作者指南') : ui('官方投稿入口');
   return <div className="journal-profile-links">{[
     [meta?.homepageUrl, home], [meta?.submissionUrl !== meta?.homepageUrl && meta?.submissionUrl, guide],
   ].map(([url, name]) => url && <a key={name} href={url} aria-label={`${name} ↗`} target="_blank" rel="noreferrer">
@@ -294,10 +295,10 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
   }, [initialJournalId]);
 
   const none = <button type="button" ref={generic} key="generic" className="journal-book journal-generic"
-    aria-current={!value || undefined} aria-label={`不指定期刊${!value ? ' · 已选择' : ''}`}
+    aria-current={!value || undefined} aria-label={`${ui('不指定期刊')}${!value ? ui(' · 已选择') : ''}`}
     onClick={() => { if (phase === 'shelf') value ? setClearing(true) : onNone(); }}>
-    <span className="journal-cover-space"><JournalCover generic name="不指定期刊"/></span>
-    <span className="journal-book-caption">不指定期刊</span>
+    <span className="journal-cover-space"><JournalCover generic name={ui("不指定期刊")}/></span>
+    <span className="journal-book-caption">{ui('不指定期刊')}</span>
   </button>;
   const cards = matches.map(j => (
     <JournalBookCard key={j.id} journal={j} selected={selectedJournalId === j.id} reading={active === j.id} onSelect={browse}/>
@@ -307,63 +308,63 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
     <div className="journal-shelf-view" ref={shelf} aria-hidden={active ? true : undefined}>
       <div className="journal-shelf-tools" inert={active ? true : undefined} data-single-category={categories.length === 1 || undefined}>
         {header}
-        <MenuSelect className="journal-type-filter" aria-label="类型筛选" value={kind}
+        <MenuSelect className="journal-type-filter" aria-label={ui("类型筛选")} value={kind}
           onChange={event => { if (phase !== 'shelf') return; setKind(event.target.value); setCategory(''); setClearing(false); }}>
           {Object.entries(sections).map(([id,section]) => <option key={id} value={id}>{section.title}</option>)}
         </MenuSelect>
         <ControlField className="journal-search" label={<Search size={17} aria-hidden="true"/>}>
           <input data-autofocus={(!active && !window.matchMedia?.(media.compact).matches) || undefined}
-            type="search" aria-label="搜索期刊" placeholder="搜索名称、简称或出版社" value={query}
+            type="search" aria-label={ui("搜索期刊")} placeholder={ui("搜索名称、简称或出版社")} value={query}
             onChange={e => { if (phase !== 'shelf') return; setQuery(e.target.value); setClearing(false); }}/>
         </ControlField>
-        {onDismiss && <button type="button" className="journal-close" aria-label="关闭期刊规则" onClick={onDismiss}><X size={19}/></button>}
+        {onDismiss && <button type="button" className="journal-close" aria-label={ui("关闭期刊规则")} onClick={onDismiss}><X size={19}/></button>}
       </div>
-      {categories.length > 1 && <div className="journal-tag-filters" inert={active ? true : undefined} role="group" aria-label="学科筛选">
+      {categories.length > 1 && <div className="journal-tag-filters" inert={active ? true : undefined} role="group" aria-label={ui("学科筛选")}>
         {['', ...categories].map(c => <button type="button" key={c} aria-pressed={category === c}
-          onClick={() => { if (phase !== 'shelf') return; setCategory(c === category ? '' : c); setClearing(false); }}>{c || '全部'}
+          onClick={() => { if (phase !== 'shelf') return; setCategory(c === category ? '' : c); setClearing(false); }}>{ui(c) || ui('全部')}
           <span>{c ? found.filter(j => books[j.id]?.category === c).length : found.length}</span>
         </button>)}
       </div>}
-      {clearing && <div className="journal-clear" inert={active ? true : undefined} role="group" aria-label="清除期刊设置">
-        <span>清除当前期刊及其投稿设置？</span>
-        <button type="button" autoFocus onClick={() => { setClearing(false); generic.current.focus(); }}>取消</button>
-        <button type="button" onClick={onNone}>确认清除</button>
+      {clearing && <div className="journal-clear" inert={active ? true : undefined} role="group" aria-label={ui("清除期刊设置")}>
+        <span>{ui('清除当前期刊及其投稿设置？')}</span>
+        <button type="button" autoFocus onClick={() => { setClearing(false); generic.current.focus(); }}>{ui('取消')}</button>
+        <button type="button" onClick={onNone}>{ui('确认清除')}</button>
       </div>}
-      <nav ref={scroll} className="journal-shelves" inert={phase === 'open' ? true : undefined} aria-label="期刊列表">
+      <nav ref={scroll} className="journal-shelves" inert={phase === 'open' ? true : undefined} aria-label={ui("期刊列表")}>
         <div className="journal-shelf-grid">{cards}
-          {!matches.length && <div className="journal-shelf-empty" role="status"><p>没有符合条件的规范</p>
-            <button type="button" onClick={() => { if (phase !== 'shelf') return; setQuery(''); setCategory(''); setKind(''); }}>重置搜索与筛选</button></div>}
+          {!matches.length && <div className="journal-shelf-empty" role="status"><p>{ui('没有符合条件的规范')}</p>
+            <button type="button" onClick={() => { if (phase !== 'shelf') return; setQuery(''); setCategory(''); setKind(''); }}>{ui('重置搜索与筛选')}</button></div>}
         </div>
       </nav>
     </div>
-    {journal && <section ref={reader} className="journal-reader" aria-label={`${journal.name} 详情`}>
+    {journal && <section ref={reader} className="journal-reader" aria-label={`${ui(journal.name)} ${ui('详情')}`}>
       <div className="journal-paper" aria-hidden="true">
         <span className="journal-spread-shadow"/><span className="journal-page is-left"/><span className="journal-page is-right"/><span className="journal-spine"/>
       </div>
       <div ref={pages} className="journal-reading-pages" inert={phase === 'open' ? undefined : true}>
         <div className="journal-reader-nav">
-          <button type="button" className="journal-back" onClick={() => back()}><ArrowLeft size={16}/>返回书架</button>
+          <button type="button" className="journal-back" onClick={() => back()}><ArrowLeft size={16}/>{ui('返回书架')}</button>
         </div>
         <div className="journal-introduction">
           <div className="journal-introduction-copy">
-            <div className="journal-reader-cover"><JournalCover eager key={active} id={active} name={journal.name}/></div>
+            <div className="journal-reader-cover"><JournalCover eager key={active} id={active} name={ui(journal.name)}/></div>
             <div className="journal-identity">
               <span className="journal-identity-kind">{identities[journal.kind]}</span>
-              <h3 ref={heading} tabIndex={-1} data-autofocus>{journal.name}</h3>
-              {journal.publisher !== journal.name && <p className="journal-publisher">{journal.publisher}</p>}
+              <h3 ref={heading} tabIndex={-1} data-autofocus>{ui(journal.name)}</h3>
+              {journal.publisher !== journal.name && <p className="journal-publisher">{ui(journal.publisher)}</p>}
               <div className="journal-subjects">{meta?.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
             </div>
             <div className="journal-profile-more">
               <JournalLinks meta={meta} kind={journal.kind}/>
-              <details className="journal-description" key={journal.id}><summary>{journal.kind === 'journal' ? '刊物简介' : '适用范围'}</summary>
-                <p>{meta?.description} {meta?.descriptionSource && <a href={meta.descriptionSource} aria-label="介绍来源 ↗" target="_blank" rel="noreferrer"><ExternalLink size={13}/></a>}</p>
+              <details className="journal-description" key={journal.id}><summary>{journal.kind === 'journal' ? ui('刊物简介') : ui('适用范围')}</summary>
+                <p>{meta?.description} {meta?.descriptionSource && <a href={meta.descriptionSource} aria-label={ui("介绍来源 ↗")} target="_blank" rel="noreferrer"><ExternalLink size={13}/></a>}</p>
               </details>
             </div>
           </div>
           <div className="journal-pagination">
-            <button type="button" disabled={matches.length < 2} onClick={() => switchBook(-1)}><ChevronLeft size={16}/>上一本</button>
+            <button type="button" disabled={matches.length < 2} onClick={() => switchBook(-1)}><ChevronLeft size={16}/>{ui('上一本')}</button>
             <span>{activeIndex + 1} / {matches.length}</span>
-            <button type="button" disabled={matches.length < 2} onClick={() => switchBook(1)}>下一本<ChevronRight size={16}/></button>
+            <button type="button" disabled={matches.length < 2} onClick={() => switchBook(1)}>{ui('下一本')}<ChevronRight size={16}/></button>
           </div>
         </div>
         <div className="journal-rule-page">
@@ -375,7 +376,7 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
         <span className="journal-flight-shadow"/>
         <span className="journal-flight-page"><span className="journal-flight-cast"/></span>
         <div className="journal-flight-leaf">
-          <JournalCover eager id={active} name={journal.name}/>
+          <JournalCover eager id={active} name={ui(journal.name)}/>
           <span className="journal-flight-shine"/>
           <span className="journal-flight-dim"/>
           <span className="journal-flight-verso"/>

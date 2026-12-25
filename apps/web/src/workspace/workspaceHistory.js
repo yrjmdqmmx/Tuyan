@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 export { historyDraft, mergeAccountHistory } from '../../../../packages/api/src/workspace-history-merge.mjs';
 
 /**
@@ -34,7 +35,7 @@ export async function readAccountHistory({baseUrl='',userId,fetcher=fetch,signal
   const page=typeof cursor==='string'&&cursor?'?cursor='+encodeURIComponent(cursor):'?offset='+offset;
   const path='/api/workspace/history'+(jobId?'/'+encodeURIComponent(jobId):page);
   const r=await fetcher(baseUrl.replace(/\/$/,'')+path,{credentials:'include',cache:'no-store',headers:{'X-Workspace-Account':userId},signal:signal||AbortSignal.timeout(30000)});
-  const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'历史任务读取失败'),{status:r.status});return data;
+  const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||ui('历史任务读取失败')),{status:r.status});return data;
 }
 
 /** @param {string} message */
@@ -52,9 +53,9 @@ const pagingError = message => Object.assign(Error(message), {status:422});
 export function nextHistoryCursor(data, fresh, followed) {
   const cursor=data.nextCursor;
   if(cursor===undefined)return undefined;
-  if(cursor===null){if(data.hasMore===true)throw pagingError('历史分页不一致');return null;}
-  if(typeof cursor!=='string' || !cursor)throw pagingError('历史分页游标无效');
-  if(followed.has(cursor) || !fresh)throw pagingError('历史分页未前进');
+  if(cursor===null){if(data.hasMore===true)throw pagingError(ui('历史分页不一致'));return null;}
+  if(typeof cursor!=='string' || !cursor)throw pagingError(ui('历史分页游标无效'));
+  if(followed.has(cursor) || !fresh)throw pagingError(ui('历史分页未前进'));
   followed.add(cursor);
   return {cursor};
 }
@@ -109,7 +110,7 @@ export function createHistoryReader(read, now = Date.now) {
       const epoch = generation;
       pages.set(key, entry);
       entry.promise = Promise.resolve().then(() => read(position)).then(data => {
-        if (!isHistoryListPage(data)) throw Object.assign(Error('历史返回格式异常'), {status:422});
+        if (!isHistoryListPage(data)) throw Object.assign(Error(ui('历史返回格式异常')), {status:422});
         if (generation === epoch) Object.assign(entry, {data,failures:0,until:now()+30000});
         return data;
       }).catch(error => {

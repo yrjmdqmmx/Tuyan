@@ -1,7 +1,8 @@
+import { ui } from '../lib/siteText.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { assetRefsOf, isAssetRef, mapVersionUrls, workspaceAssets } from './workspaceAssets.js';
 
-const MISSING = '此结果的本机副本不可用，可重新同步或下载已保存版本。';
+const MISSING = ui('此结果的本机副本不可用，可重新同步或下载已保存版本。');
 const NO_REFS = new Set();
 
 /** Sorted, de-duplicated stored references of a workspace, as one comparable key. */

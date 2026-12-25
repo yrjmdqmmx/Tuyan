@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { removedModel } from '../lib/modelAudit.js';
 import { useMemo } from 'react';
 import ModelReplacement from './ModelReplacement.jsx';
@@ -32,7 +33,7 @@ export default function WorkspaceModelPicker({ models, role, path, editing, curr
           hidden: Boolean(removedModel(provider, entry.modelId)) || !option.model || libraryModelMissingFromCatalog(entry, models.library, models.registry),
           description: multipleConnections ? `${option.connection.label} · ${option.connectionId}` : '',
           connectionLabel: option.connection.label,
-          disabledReason: option.reason || (models.registryStatus !== 'ready' ? '正在等待可用模型目录，已有配置保留。' : ''),
+          disabledReason: option.reason || (models.registryStatus !== 'ready' ? ui('正在等待可用模型目录，已有配置保留。') : ''),
         },
       });
     }

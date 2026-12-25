@@ -32,17 +32,17 @@ test('workspace submission includes immutable endpoint configuration along with 
  s=workspaceReducer(s,{type:'BEGIN',runId:'r'});const task=s.tasks[0],run=task.runs[0];
  assert.deepEqual(buildWorkspaceRequest({task,run,models}).modelRoutes.main,workspaceModelRoute(connection,entry));
 });
-test('connection form saves workspace metadata only, and changing region requires a new explicit credential',async()=>{
+test('connection form saves workspace metadata only, and changing workspace requires a new explicit credential',async()=>{
  let saved;
  const models={library,registry,registryStatus:'ready',summary:{},ready:true,busy:false,userId:'A',refresh:()=>{},retry:()=>{},save:async(value,credential)=>{saved={value,credential};return true}};
  render(React.createElement(WorkspaceModelManager,{models}));
  try{
   fireEvent.click(screen.getByRole('button',{name:/渠道连接/}));fireEvent.click(screen.getByRole('button',{name:'配置',exact:true}));
   assert.equal(screen.getByLabelText('百炼业务空间 ID').value,bailian.workspaceId);
-  changeControl(screen.getByLabelText('百炼服务地区'),{target:{value:'us-east-1'}});
+  changeControl(screen.getByLabelText('百炼业务空间 ID'),{target:{value:'another-workspace'}});
   fireEvent.click(screen.getByRole('button',{name:'保存连接'}));assert.match(screen.getByRole('alert').textContent,/重新输入/);assert.equal(saved,undefined);
   changeControl(screen.getByLabelText(/API 密钥/),{target:{value:'fixture-new-key'}});
   fireEvent.click(screen.getByRole('button',{name:'保存连接'}));await waitFor(()=>assert.ok(saved));
-  assert.deepEqual(saved.value.connections[0].bailian,{...bailian,region:'us-east-1'});assert.doesNotMatch(JSON.stringify(saved.value),/fixture-new-key/);assert.equal(saved.credential.value,'fixture-new-key');
+  assert.deepEqual(saved.value.connections[0].bailian,{...bailian,workspaceId:'another-workspace'});assert.doesNotMatch(JSON.stringify(saved.value),/fixture-new-key/);assert.equal(saved.credential.value,'fixture-new-key');
  }finally{cleanup()}
 });

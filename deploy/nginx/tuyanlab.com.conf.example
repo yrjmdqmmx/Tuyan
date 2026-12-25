@@ -1,0 +1,59 @@
+# Include in http {} after substituting ONLY ${TUYAN_ETH0_IPV4}.
+# Load ngx_http_geoip2_module in the main context. Use the direct peer IP.
+geoip2 /var/lib/GeoIP/GeoLite2-Country.mmdb {
+    $tuyan_country_code default=ZZ country iso_code;
+}
+
+map $uri $tuyan_redirectable {
+    default 1;
+    /health 0;
+    /ready 0;
+    ~^/api/plus/webhooks/ 0;
+}
+map $http_user_agent $tuyan_crawler {
+    default 0;
+    ~*(googlebot|bingbot) 1;
+}
+# Disabled unless a private include defines an exact header value mapped to 1.
+map $http_x_tuyan_debug $tuyan_debug {
+    default 0;
+    include /etc/nginx/tuyan-private/debug-*.map;
+}
+map "$tuyan_country_code:$tuyan_redirectable:$tuyan_crawler:$tuyan_debug" $tuyan_redirect_cn {
+    default 0; # HK, MO, TW, other countries and unknown locations stay here.
+    "CN:1:0:0" 1;
+}
+
+server {
+    listen ${TUYAN_ETH0_IPV4}:80;
+    listen ${TUYAN_ETH0_IPV4}:443 ssl http2;
+    server_name tuyanlab.com www.tuyanlab.com;
+    ssl_certificate /etc/letsencrypt/live/tuyanlab.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tuyanlab.com/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # Run before redirects, including nested files and normalized encoded paths.
+    if ($uri ~ "(^|/)\.(?!well-known/skills/)") { return 403; }
+    # Never forward query strings, OAuth codes or reset tokens across sites.
+    if ($tuyan_redirect_cn) { return 302 https://tuyansci.cn/; }
+    if ($scheme = http) { return 308 https://tuyanlab.com$request_uri; }
+    if ($host = www.tuyanlab.com) { return 308 https://tuyanlab.com$request_uri; }
+
+    root /srv/tuyan-global/dist;
+    index index.html;
+    client_max_body_size 110m;
+    location ~ ^/(?:api(?:/|$)|paperbanana-api$|mcp(?:/|$)|health$|ready$) {
+        proxy_pass http://127.0.0.1:3005;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 180s;
+    }
+    location /assets/ { try_files $uri =404; }
+    location / { try_files $uri $uri/ /index.html; }
+}

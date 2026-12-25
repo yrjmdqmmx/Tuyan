@@ -1,3 +1,4 @@
+import {expectedPng} from '../helpers/expected-delivery.mjs'
 import '../../../../test-support/loopback-only.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes, createHash } from 'node:crypto'
@@ -178,7 +179,7 @@ try {
     const job = await waitTerminal(marker, response.data.jobId, user)
     assert.equal(job.status, 'succeeded'); assert.equal(counts.get(marker), 2); assert.equal(peak.get(marker), 1)
     const expected = await imageFor(marker)
-    for (const image of job.resultImages) { assert.deepEqual(runtime.objects.get(image.objectKey)?.bytes, expected); assert.ok(image.objectKey.includes(response.data.jobId)) }
+    for (const image of job.resultImages) { assert.deepEqual(runtime.objects.get(image.objectKey)?.bytes, expectedPng(expected,response.data.jobId,image.candidateId)); assert.ok(image.objectKey.includes(response.data.jobId)) }
     assert.equal((await db.collection('paperbanana_jobs').findOne({ _id: response.data.jobId })).userId, user)
     const execution = await store.get(user, 'run-' + marker)
     assert.equal(execution.jobId, response.data.jobId); assert.equal(execution.taskId, 'task-' + marker)
@@ -197,7 +198,7 @@ try {
     assert.equal(job.resultImages.length, 2)
     const expected = await imageFor(marker)
     for (const image of job.resultImages) {
-      assert.deepEqual(runtime.objects.get(image.objectKey)?.bytes, expected)
+      assert.deepEqual(runtime.objects.get(image.objectKey)?.bytes, expectedPng(expected,jobId,image.candidateId))
       assert.ok(image.objectKey.includes(jobId))
     }
     const execution = await store.get(owner, 'run-' + marker)
@@ -224,7 +225,7 @@ try {
   for (const [index, user, marker] of [[0, owner, 'CASE_NATONE'], [1, 'nat-other-owner', 'CASE_NATTWO']]) {
     const job = (await read(marker, nat[index].data.jobId, user)).data.job
     assert.equal(job.status, 'succeeded')
-    for (const image of job.resultImages) assert.deepEqual(runtime.objects.get(image.objectKey).bytes, await imageFor(marker))
+    for (const image of job.resultImages) assert.deepEqual(runtime.objects.get(image.objectKey).bytes, expectedPng(await imageFor(marker),nat[index].data.jobId,image.candidateId))
     assert.equal((await db.collection('paperbanana_jobs').findOne({ _id: nat[index].data.jobId })).userId, user)
   }
   mark('two different accounts on one NAT execute concurrently through separate gateways without crossing results')

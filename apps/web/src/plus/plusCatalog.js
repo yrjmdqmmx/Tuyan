@@ -1,11 +1,13 @@
-import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
+import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
+import {CN_PLANS,CN_TIER_ORDER,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
 
 // Managed subscription view model. Every figure is read from the gateway
 // catalog; the shared contract only fills fields an older response lacks.
 // Loaded with the Plus page, drawing settings and the managed executor,
 // never by the task shell.
 export const MANAGED_MODES = Object.freeze(['fast', 'balanced', 'extreme']);
-export const MODE_LABELS = Object.freeze({fast: '快速', balanced: '均衡', extreme: '极致'});
+export const MODE_LABELS = Object.freeze({fast: ui('快速'), balanced: ui('均衡'), extreme: ui('极致')});
 // Runware's verified size tables cover these ratios; the executor maps auto to 1:1.
 export const STANDARD_ASPECT_RATIOS = Object.freeze(['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
 // Managed PNG requests default to 2K (buildWorkspaceRequest).
@@ -19,6 +21,7 @@ export const formatYuan = fen => {
 };
 
 export function catalogTierOrder(catalog) {
+  if (!globalSite) return [...CN_TIER_ORDER];
   const order = Array.isArray(catalog?.tierOrder)
     ? catalog.tierOrder.filter(tier => typeof tier === 'string' && (catalog.plans?.[tier] || SUBSCRIPTION_PLANS[tier]))
     : [];
@@ -26,6 +29,7 @@ export function catalogTierOrder(catalog) {
 }
 
 export function catalogPlan(catalog, tier) {
+  if (!globalSite && Object.hasOwn(CN_PLANS,tier)) return CN_PLANS[tier];
   const fallback = Object.hasOwn(SUBSCRIPTION_PLANS, tier) ? SUBSCRIPTION_PLANS[tier] : null;
   const live = catalog?.plans && Object.hasOwn(catalog.plans, tier) ? catalog.plans[tier] : null;
   return fallback || live ? {...fallback, ...live, tier} : null;
@@ -43,6 +47,7 @@ export function tierAllows(catalog, tier, minTier = 'plus') {
 }
 
 export function tierPreset(catalog, tier, mode) {
+  if (!globalSite) return CN_PLANS.plus.presets[mode];
   return catalog?.presets?.[tier]?.[mode] ?? catalogPlan(catalog, tier)?.presets?.[mode] ?? null;
 }
 
@@ -53,6 +58,8 @@ export function tierPreset(catalog, tier, mode) {
  */
 export function poolEntries(catalog, role) {
   const base = PLUS_MODEL_POOL[role] || {}, live = catalog?.modelPool?.[role];
+  if (!globalSite) return DOMESTIC_PLUS_MODEL_KEYS.filter(key => base[key] && (!live || live[key]))
+    .map(key => ({...live?.[key], ...base[key], key}));
   if (live && typeof live === 'object') return Object.entries(live).map(([key, entry]) => ({...base[key], ...entry, key}));
   return Object.entries(base).filter(([, entry]) => entry.retired !== true).map(([key, entry]) => ({...entry, key}));
 }
@@ -95,7 +102,7 @@ export function imageSizesFor(entry, editing = false) {
 }
 
 const VENDORS = {
-  bailian: '阿里云百炼', ark: '火山方舟', anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google',
+  bailian: ui('阿里云百炼'), ark: ui('火山方舟'), anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google',
   'x-ai': 'xAI', xai: 'xAI', klingai: 'Kling AI', bfl: 'Black Forest Labs', recraft: 'Recraft', ideogram: 'Ideogram',
 };
 export function modelVendor(entry) {
@@ -113,9 +120,9 @@ export function managedModelGroups(catalog, tier, role, {editing = false} = {}) 
   const groups = new Map();
   for (const entry of poolEntries(catalog, role)) {
     const access = modelAccess(catalog, tier, entry);
-    const note = access.reason === 'tier' ? `需 ${planName(catalog, access.need)}`
-      : access.reason === 'unavailable' ? '暂不可用'
-        : role === 'image' && editing && entry.generateOnly ? '仅生成' : '';
+    const note = access.reason === 'tier' ? `${ui('需')} ${planName(catalog, access.need)}`
+      : access.reason === 'unavailable' ? ui('暂不可用')
+        : role === 'image' && editing && entry.generateOnly ? ui('仅生成') : '';
     const vendor = modelVendor(entry);
     if (!groups.has(vendor)) groups.set(vendor, []);
     groups.get(vendor).push({key: entry.key, label: entry.label, disabled: Boolean(note), note});
@@ -124,9 +131,9 @@ export function managedModelGroups(catalog, tier, role, {editing = false} = {}) 
 }
 
 function accessIssue(catalog, entry, access, role) {
-  const name = role === 'text' ? '文本模型' : '绘图模型';
-  if (access.reason === 'tier') return `${entry.label} 需 ${planName(catalog, access.need)} 及以上方案，请在绘图设置改选${name}。`;
-  return `${entry.label} 暂不可用，请在绘图设置改选${name}。`;
+  const name = role === 'text' ? ui('文本模型') : ui('绘图模型');
+  if (access.reason === 'tier') return `${entry.label} ${ui('需')} ${planName(catalog, access.need)} ${ui('及以上方案，请在绘图设置改选')}${name}。`;
+  return `${entry.label} ${ui('暂不可用，请在绘图设置改选')}${name}。`;
 }
 
 /**
@@ -135,20 +142,20 @@ function accessIssue(catalog, entry, access, role) {
  */
 export function managedTaskIssue({catalog, tier, path, editing = false, imageSize, aspectRatio, mask = false, resolved}) {
   const {text, image, textOverride, imageOverride} = resolved;
-  if (!text) return textOverride ? '所选文本模型已不在模型池，请在绘图设置改选。' : '当前方案暂无可用的文本模型。';
+  if (!text) return textOverride ? ui('所选文本模型已不在模型池，请在绘图设置改选。') : ui('当前方案暂无可用的文本模型。');
   const textAccess = modelAccess(catalog, tier, text);
   if (!textAccess.ok) return accessIssue(catalog, text, textAccess, 'text');
   if (path !== 'png') return '';
-  if (!image) return imageOverride ? '所选绘图模型已不在模型池，请在绘图设置改选。' : '当前方案暂无可用的绘图模型。';
+  if (!image) return imageOverride ? ui('所选绘图模型已不在模型池，请在绘图设置改选。') : ui('当前方案暂无可用的绘图模型。');
   const imageAccess = modelAccess(catalog, tier, image);
   if (!imageAccess.ok) return accessIssue(catalog, image, imageAccess, 'image');
-  if (editing && image.generateOnly) return `${image.label} 仅支持生成，修改原图请在绘图设置改选绘图模型。`;
+  if (editing && image.generateOnly) return `${image.label} ${ui('仅支持生成，修改原图请在绘图设置改选绘图模型。')}`;
   const sizes = imageSizesFor(image, editing);
-  if (imageSize && !sizes.includes(imageSize)) return `${image.label} ${editing ? '修改' : '生成'}支持 ${sizes.join('、')}，请在绘图设置调整清晰度。`;
+  if (imageSize && !sizes.includes(imageSize)) return `${image.label} ${editing ? ui('修改') : ui('生成')}${ui('支持')} ${sizes.join('、')}${ui('，请在绘图设置调整清晰度。')}`;
   if (image.provider === 'runware' && aspectRatio && !STANDARD_ASPECT_RATIOS.includes(RATIO_ALIASES[aspectRatio] || aspectRatio)) {
-    return `${image.label} 支持 ${STANDARD_ASPECT_RATIOS.slice(1).join('、')} 比例，请在绘图设置调整比例。`;
+    return `${image.label} ${ui('支持')} ${STANDARD_ASPECT_RATIOS.slice(1).join('、')} ${ui('比例，请在绘图设置调整比例。')}`;
   }
-  if (mask && !image.supportsMask) return `${image.label} 不支持遮罩编辑，请清除遮罩或改选绘图模型。`;
+  if (mask && !image.supportsMask) return `${image.label} ${ui('不支持遮罩编辑，请清除遮罩或改选绘图模型。')}`;
   return '';
 }
 

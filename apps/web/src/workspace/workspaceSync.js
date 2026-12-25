@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { workspaceDatabase } from './workspaceDatabase.js';
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
 import { createHistoryReader, nextHistoryCursor, readAccountHistory } from './workspaceHistory.js';
@@ -68,7 +69,7 @@ export function readLegacy(storage = globalThis.localStorage) {
   const raw = storage.getItem(LEGACY_WORKSPACE_KEY);
   if (!raw) return newWorkspace();
   const state = JSON.parse(raw)?.state;
-  if (state?.schema !== 1 || !state.tasks?.length || !state.tasks.some(t=>t.id===state.selectedTaskId) || !state.tasks.every(t=>t.runs && ['png','svg'].every(p=>t.branches?.[p]?.draft?.settings && Array.isArray(t.branches[p].groups)))) throw Error('原浏览器草稿无法读取，已保留原存储；请先导出备份后处理。');
+  if (state?.schema !== 1 || !state.tasks?.length || !state.tasks.some(t=>t.id===state.selectedTaskId) || !state.tasks.every(t=>t.runs && ['png','svg'].every(p=>t.branches?.[p]?.draft?.settings && Array.isArray(t.branches[p].groups)))) throw Error(ui('原浏览器草稿无法读取，已保留原存储；请先导出备份后处理。'));
   state.tasks = state.tasks.map(task => withTaskJournal(task));
   return state;
 }
@@ -128,7 +129,7 @@ function mergeValue(base, local, remote, fields, path='') {
     if(local.runs&&remote.runs) {
       const running=out.runs.filter(r=>['running','submitting'].includes(r.status));
       out.activeRunId=running.find(r=>(r.accepted||r.execution?.jobId)&&[remote.activeRunId,local.activeRunId].includes(r.id))?.id||running.find(r=>r.id===remote.activeRunId)?.id||running.find(r=>r.id===local.activeRunId)?.id||null;
-      if(out.automaticTitle&&!out.runs.length)out.title=out.branches[local.path||remote.path||'png'].draft.text.trim().split('\n')[0].slice(0,32)||'新任务';
+      if(out.automaticTitle&&!out.runs.length)out.title=out.branches[local.path||remote.path||'png'].draft.text.trim().split('\n')[0].slice(0,32)||ui('新任务');
     }
     return out;
   }
@@ -194,7 +195,7 @@ export function mergeWorkspaces(base, local, remote, makeId = conflictId) {
     }
     if(merged)tasks.push(merged);
     if(fields.size&&task) {
-      const copy={...clone(task),id:makeId(task),title:`${task.title.slice(0,105)} · 冲突副本`,automaticTitle:false,deleted:false,
+      const copy={...clone(task),id:makeId(task),title:`${task.title.slice(0,105)} ${ui('· 冲突副本')}`,automaticTitle:false,deleted:false,
         syncConflict:{taskId:id,fields:[...fields].slice(0,40)},activeRunId:null};
       // Copies are evidence/drafts, never a second execution owner.
       copies.push(copy);conflicts++;
@@ -265,8 +266,8 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
   const request = async (path, method = 'GET', body, signal) => {
     const response = await fetcher(base+path, { method, credentials:'include', cache:'no-store', headers: { 'X-Workspace-Account': userId, ...(body ? {'Content-Type':'application/json'} : {}) }, ...(body ? {body:JSON.stringify(body)} : {}), signal: signal || AbortSignal.timeout(20000) });
     const data = await response.json().catch(()=>null);
-    const message=data?.error==='ACCOUNT_CHANGED'?'登录账号已变化，请刷新账号状态；当前草稿仍保留在本机。':data?.error;
-    if (!response.ok) throw Object.assign(Error(message || '同步暂时不可用，草稿仍保留在本机。'), {status:response.status});
+    const message=data?.error==='ACCOUNT_CHANGED'?ui('登录账号已变化，请刷新账号状态；当前草稿仍保留在本机。'):data?.error;
+    if (!response.ok) throw Object.assign(Error(message || ui('同步暂时不可用，草稿仍保留在本机。')), {status:response.status});
     return data;
   };
   // No original-file reader is available to this transport. Only generated result
@@ -279,12 +280,12 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
       if(v.vectorInputSyntax!=='mermaid')delete v.vectorInputSyntax;
       if (v.resultId || v.history) continue;
       const type = `image/${v.format==='png'?'png':'svg+xml'}`;
-      if (!v.url?.startsWith(`data:${type}`) && !(isAssetRef(v.url) && assets)) throw Error('此结果还不能同步，请先保留本机副本。');
+      if (!v.url?.startsWith(`data:${type}`) && !(isAssetRef(v.url) && assets)) throw Error(ui('此结果还不能同步，请先保留本机副本。'));
       if (!resultCache.has(v.url)) {
         let base64;
         if (isAssetRef(v.url)) {
           const stored = await assets.read(v.url).catch(() => null);
-          if (stored?.type !== type) throw Error('此结果还不能同步，请先保留本机副本。');
+          if (stored?.type !== type) throw Error(ui('此结果还不能同步，请先保留本机副本。'));
           base64 = stored.base64;
         } else {
           const split = v.url.indexOf(','), header = v.url.slice(0,split), content = v.url.slice(split+1);
@@ -354,12 +355,12 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
       if(v.history){
         const h=v.history,k=h.jobId;
         try {
-          if(!historyCache.has(k))throw Error('历史结果暂不可用');
+          if(!historyCache.has(k))throw Error(ui('历史结果暂不可用'));
           const job=historyCache.get(k).job,asset=job.results.find(r=>r.index===h.index&&r.format===v.format);
           if(asset?.storageError){v.url='';v.loadError=asset.storageError;continue;}
-          if(job.source!==h.source || !asset?.url)throw Error('历史结果文件暂不可用，记录已保留。');
+          if(job.source!==h.source || !asset?.url)throw Error(ui('历史结果文件暂不可用，记录已保留。'));
           v.url=asset.url;
-        }catch(error){if(error.status===401 || error.status===409)throw error;v.url='';v.loadError='历史结果暂不可用，可重新同步重试；原记录仍保留。';}
+        }catch(error){if(error.status===401 || error.status===409)throw error;v.url='';v.loadError=ui('历史结果暂不可用，可重新同步重试；原记录仍保留。');}
         continue;
       }
       if (known.has(v.resultId)) v.url = known.get(v.resultId);
@@ -377,7 +378,7 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
       if (!known.has(v.resultId)) {
         const {result,error}=reads.get(v.resultId);
         if(error){v.url='';v.loadError=error.message;continue;}
-        if (result.format !== v.format) throw Error('保存结果的格式与版本记录不一致，请重试同步。');
+        if (result.format !== v.format) throw Error(ui('保存结果的格式与版本记录不一致，请重试同步。'));
         known.set(v.resultId, `data:image/${v.format==='png'?'png':'svg+xml'};base64,${result.bytes?bytesToBase64(result.bytes):result.base64}`);
       }
       v.url = known.get(v.resultId);
@@ -426,7 +427,7 @@ export class WorkspaceSyncController {
   emit(status,error='') {
     this.status=status;this.error=error;
     const count=this.state?.tasks.filter(t=>t.syncConflict&&!t.deleted).length||0;
-    this.notice=count?`有 ${count} 份并发修改的冲突副本已保留，请查看处理；其他任务继续自动同步。`:'';
+    this.notice=count?`${ui('有')} ${count} ${ui('份并发修改的冲突副本已保留，请查看处理；其他任务继续自动同步。')}`:'';
     if(!this.disposed)this.notify(this);
   }
   async init() {
@@ -554,7 +555,7 @@ export class WorkspaceSyncController {
         if(remote.revision<this.revision){quiet=false;continue;}
         this.state=mergeWorkspaces(this.base,this.state,hydrated).state;this.base=hydrated;this.revision=remote.revision;
         this.emit('syncing');await this.persist();if(this.blocked||this.disposed)return;
-        if(remote.deletionPending)throw Error('任务已移除，服务器文件清理仍在重试，请稍后同步确认。');
+        if(remote.deletionPending)throw Error(ui('任务已移除，服务器文件清理仍在重试，请稍后同步确认。'));
         if(this.matchesBase()){this.emit('synced');return;}
         const snapshot=clone(this.state),expected=this.revision;
         const wire=await this.client.wire(snapshot);if(this.disposed)return;
@@ -577,16 +578,16 @@ export class WorkspaceSyncController {
         const clean=this.matchesBase();this.emit(clean?'synced':'pending');if(!clean)this.schedule(200);return;
       }
       this.emit('pending');this.schedule(300);
-    }catch(error){if(this.disposed)return;this.emit('error',error.status===401?'登录已过期，本机草稿已保留；请重新登录后同步。':error.message);if(!error.status||error.status>=500)this.schedule(5000);}
+    }catch(error){if(this.disposed)return;this.emit('error',error.status===401?ui('登录已过期，本机草稿已保留；请重新登录后同步。'):error.message);if(!error.status||error.status>=500)this.schedule(5000);}
   }
   async deleteTask(taskId) {
-    if(this.deleting)throw Error('正在删除任务，请稍候。');
+    if(this.deleting)throw Error(ui('正在删除任务，请稍候。'));
     this.deleting=true;
     try {
       await this.flush();
       if(this.client){
         await this.sync();
-        if(this.status!=='synced')throw Error(this.error||'请先完成账号同步再删除。');
+        if(this.status!=='synced')throw Error(this.error||ui('请先完成账号同步再删除。'));
         try {
           const saved=await this.client.deleteTask(taskId,this.revision);
           const state=await this.client.hydrate(saved.state,this.state);
@@ -599,7 +600,7 @@ export class WorkspaceSyncController {
       this.emit(this.client?'synced':'local');
     } finally {this.deleting=false;}
   }
-  async flush(){await this.persist();if(this.blocked)throw Error('草稿尚未安全保存，请先导出备份再退出。');}
+  async flush(){await this.persist();if(this.blocked)throw Error(ui('草稿尚未安全保存，请先导出备份再退出。'));}
   dispose(){
     // A deferred draft write still reaches local storage, without notifying the
     // unmounted view or starting account sync.
@@ -626,7 +627,7 @@ function scrubSnapshot(snapshot,markers=[]) {
 // not overwrite a newer tab's local queue, including while the network is down.
 export function createWorkspaceCache(indexed = globalThis.indexedDB) {
   const db = workspaceDatabase(indexed, 'tuyan-account-workspaces-v1', 'snapshots', 'key',
-    '浏览器存储不可用，请保持页面打开并导出草稿。', '浏览器任务库被占用，请关闭旧页面后重试。');
+    ui('浏览器存储不可用，请保持页面打开并导出草稿。'), ui('浏览器任务库被占用，请关闭旧页面后重试。'));
   return {
     async materialIds(key,markers){
       const d=await db();return new Promise((resolve,reject)=>{
@@ -644,8 +645,8 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
     },
     async read(key) { const d=await db(); return new Promise((resolve,reject)=>{const r=d.transaction('snapshots').objectStore('snapshots').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);}); },
     // `savedAt` dates each per-tab copy for cleanup; copies without it predate it.
-    async backup(key,value) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots'), root=key.split(':tab:')[0], r=store.get(root);r.onsuccess=()=>store.put({...scrubSnapshot(value,r.result?.state?.purgedTasks),key,savedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(Error('本机恢复草稿保存失败，请保持页面打开。'));}); },
-    async delete(key) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete(key);tx.oncomplete=()=>resolve(undefined);tx.onerror=tx.onabort=()=>reject(tx.error||Error('本机恢复草稿清理失败。'));}); },
+    async backup(key,value) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots'), root=key.split(':tab:')[0], r=store.get(root);r.onsuccess=()=>store.put({...scrubSnapshot(value,r.result?.state?.purgedTasks),key,savedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(Error(ui('本机恢复草稿保存失败，请保持页面打开。')));}); },
+    async delete(key) { const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete(key);tx.oncomplete=()=>resolve(undefined);tx.onerror=tx.onabort=()=>reject(tx.error||Error(ui('本机恢复草稿清理失败。')));}); },
     /**
      * Deletes `${key}:tab:*` copies other than `keepKeys` that lack `savedAt`,
      * hold inline result images, are older than `maxAgeMs`, or fall outside the
@@ -661,7 +662,7 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
       const visit=(list,remove)=>new Promise((resolve,reject)=>{
         const tx=d.transaction('snapshots','readwrite'),s=tx.objectStore('snapshots'),kept=new Map();
         for(const k of list){const r=s.get(k);r.onsuccess=()=>{const row=r.result;if(!row)return;if(remove(row))s.delete(k);else kept.set(k,row.savedAt);};}
-        tx.oncomplete=()=>resolve(kept);tx.onerror=tx.onabort=()=>reject(tx.error||Error('本机恢复草稿清理失败。'));
+        tx.oncomplete=()=>resolve(kept);tx.onerror=tx.onabort=()=>reject(tx.error||Error(ui('本机恢复草稿清理失败。')));
       });
       const inline=row=>{try{return ['state','base','cacheBase'].some(field=>inlineResults(row[field]));}catch{return true;}};
       const stale=row=>!Number.isFinite(row.savedAt)||now-row.savedAt>maxAgeMs||inline(row);
@@ -694,7 +695,7 @@ export function createWorkspaceCache(indexed = globalThis.indexedDB) {
             keys.onsuccess=()=>{for(const k of keys.result)if(typeof k==='string'&&k.startsWith(key+':tab:')){const row=s.get(k);row.onsuccess=()=>{if(row.result&&holdsTasks(row.result,ids))s.put(scrubSnapshot(row.result,markers));};}};
           }
         };
-        tx.oncomplete=()=>resolve(revision);tx.onerror=tx.onabort=()=>reject(conflict ? Object.assign(Error('另一标签页已有更新，正在合并本机草稿。'),{code:'LOCAL_CONFLICT'}) : Error('本机保存失败，请保持页面打开并导出草稿。'));
+        tx.oncomplete=()=>resolve(revision);tx.onerror=tx.onabort=()=>reject(conflict ? Object.assign(Error(ui('另一标签页已有更新，正在合并本机草稿。')),{code:'LOCAL_CONFLICT'}) : Error(ui('本机保存失败，请保持页面打开并导出草稿。')));
       });
     },
   };

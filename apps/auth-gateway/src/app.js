@@ -1,5 +1,7 @@
 import {Readable} from "node:stream";
 import {pipeline} from "node:stream/promises";
+import { requireDownloadConfirmation, recordDownload } from './download-audit.js';
+import { domesticRouteAllowed } from './domestic-routes.js';
 import {createPlusReconciler} from './plus-reconciler.js';
 import {createPlusCoreExecutor} from './plus-executor.js';
 import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
@@ -100,7 +102,7 @@ export function createApp({
   app.use('/api/agent-ops', createOpsRouter({ config: config.opsAgent, accounts: auth.adminAccounts,
     coreUrl: config.backend?.url, logger, nowMs: () => nowSeconds() * 1000 }));
   app.use('/mcp/tools',createTuyanMcpToolsRouter({backend,verifyMcpCredential,logger,nowMs:()=>nowSeconds()*1000}));
-  app.use('/mcp', createTuyanMcpRouter({ logger, nowMs: () => nowSeconds() * 1000 }));
+  app.use('/mcp', createTuyanMcpRouter({ host: config.publicSiteOrigin ? new URL(config.publicSiteOrigin).host : undefined, logger, nowMs: () => nowSeconds() * 1000 }));
 
   const origins = new Set(config.frontendOrigins);
   app.use(
@@ -118,6 +120,14 @@ export function createApp({
       exposedHeaders: ['ETag'],
     }),
   );
+
+  app.get('/api/site', (_request, response) => {
+    const { siteEdition, publicSiteOrigin, google, github, sms, wechat, watcha } = config;
+    response.json({ siteEdition, publicSiteOrigin, authMethods: {
+      email: true, google: !!google?.enabled, github: !!github?.enabled,
+      sms: !!sms?.enabled, wechat: !!wechat?.enabled, watcha: !!watcha?.enabled,
+    } });
+  });
 
   app.all('/api/auth/*', (request, response, next) => {
     const path = request.path.replace(/\/+$/, '');
@@ -331,6 +341,8 @@ export function createApp({
         return maintenanceResponse(response, config);
       }
 
+      if (config.siteEdition === 'cn' && !domesticRouteAllowed(request.body))
+        return response.status(403).json({code:403,error:'国内站仅支持阿里云百炼与火山方舟境内渠道。'});
       const context = requestContext(request);
       if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||Object.hasOwn(LOCAL_FIGURE_INPUTS,action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs','decomposeImageLayers','patchSvgElements'].includes(action))) {
         const session = await auth.optionalSession(request);
@@ -534,27 +546,43 @@ export function createApp({
           const body = await localFigureBody(request.body,principal,auth.workspaceStore);
           return relay(response,await backend.call(body,context,{...jobReadOptions({...principal,isAdmin:false}),timeoutMs:90000}));
         }
+        const audited = config.siteEdition === 'cn' && action === 'exportFigure' &&
+          (['original','png','jpeg','jpg','tiff'].includes(request.body.format) || request.body.jobId ||
+           request.body.resultId || request.body.pngBase64 || request.body.source?.kind === 'png');
+        if (audited) requireDownloadConfirmation(request,principal);
         const body = Object.fromEntries(['source', 'svg', 'pngBase64', 'layeredDocument', 'jobId', 'candidateId', 'resultId',
           'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix','checkMode']:action==='exportFigure'?['journalSelection','journalId','preserveNativePixels','stretch']:['mode','num_layers','targetIds','instruction','previewPngBase64','neighborSummaries','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
         await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
+        if (config.siteEdition === 'cn' && !domesticRouteAllowed({...body,action}))
+          return response.status(403).json({code:403,error:'国内站仅支持阿里云百炼与火山方舟境内渠道。'});
+        if (audited && body.format === 'original' && Object.hasOwn(request.body,'stageIndex')) {
+          if (!body.jobId || !Number.isSafeInteger(request.body.stageIndex) || request.body.stageIndex < 0) return response.sendStatus(400);
+          body.stageIndex = request.body.stageIndex;
+        }
         if (action!=='patchSvgElements' && Object.hasOwn(body, 'resultId') && auth.workspaceStore?.result) {
           if (!principal.userId) return forbidden(response);
           if (['source','svg','pngBase64','layeredDocument','jobId','candidateId'].some(key => Object.hasOwn(body,key)) ||
               typeof body.resultId !== 'string' || !/^[a-f0-9]{64}$/.test(body.resultId)) return response.sendStatus(400);
-          const image = await auth.workspaceStore.result(principal.userId, body.resultId);
+          const image = await auth.workspaceStore.result(principal.userId, body.resultId, audited ? 'audit' : undefined);
           if (action==='decomposeImageLayers' && image.format!=='png') return response.sendStatus(422);
           if (!['svg', 'png'].includes(image.format) || !image.base64) return response.sendStatus(422);
+          if (audited) body.savedAsset = {id:body.resultId,origin:image.origin};
           body.source = image.format === 'svg' ? {kind:'svg', svg:Buffer.from(image.base64, 'base64').toString('utf8')} : {kind:'png', pngBase64:image.base64};
           delete body.resultId;
         }
-        return relay(response, await backend.call({ action, ...body }, context, { ...jobReadOptions(principal), timeoutMs: 90000 }));
+        const result = await backend.call({ action, ...body, ...(audited && {auditedDownload:true}) }, context,
+          { ...jobReadOptions(principal), timeoutMs: 90000 });
+        return relay(response,audited ? await recordDownload(auth,request,principal,result) : result);
       }
       if (action === 'journalFigureExport') {
         const principal = await writePrincipal(config, auth, request, response, nowSeconds, randomBytes);
         const result = await backend.call({action:'getJob',jobId:request.body.jobId},context,jobReadOptions(principal));
         if (result.status < 200 || result.status >= 300 || Number(result.data?.code || 0) !== 0) return relay(response,result);
         if (!authorizeJobOwner(result.data?.job,principal)) return forbidden(response);
-        return relay(response,await backend.call({action:'journalFigureExport',jobId:request.body.jobId,candidateId:request.body.candidateId,format:request.body.format,flattenWhite:request.body.flattenWhite,download:request.body.download,userId:principal.userId},context));
+        const audited = config.siteEdition === 'cn' && request.body.download === true;
+        if (audited) requireDownloadConfirmation(request,principal);
+        const exported = await backend.call({action:'journalFigureExport',auditedDownload:audited,jobId:request.body.jobId,candidateId:request.body.candidateId,format:request.body.format,flattenWhite:request.body.flattenWhite,download:request.body.download,userId:principal.userId},context);
+        return relay(response,audited ? await recordDownload(auth,request,principal,exported) : exported);
       }
 
       if (action === 'getJob') {

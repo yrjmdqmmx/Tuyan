@@ -53,7 +53,7 @@ export function createWechatpayProvider(config, { adapter, now = Date.now } = {}
     async createCheckout(order, { openid } = {}) {
       const js = order.tradeType === 'wechat_jsapi';
       requirePayment(
-        config.notifyUrl === notifyUrl('wechatpay') &&
+        config.notifyUrl === notifyUrl('wechatpay', config.publicSiteOrigin) &&
           (js ? config.jsapi && openid : order.tradeType === 'wechat_native'),
       );
       const { data } = await client.post('/v3/pay/transactions/' + (js ? 'jsapi' : 'native'), {

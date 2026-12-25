@@ -125,7 +125,7 @@ test('optional overseas credentials preserve domestic-only managed startup',asyn
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const file=join(dir,'pricing.json');
   await writeFile(file,JSON.stringify({...pricing,creditCostMicros:PLUS_PRODUCT.creditCostMicros}));
-  const env={PLUS_ENABLED:'true',PLUS_EXECUTION_MODE:'managed',PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_PRICING_FILE:file,
+  const env={SITE_EDITION:'global',PLUS_ENABLED:'true',PLUS_EXECUTION_MODE:'managed',PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_PRICING_FILE:file,
     PLUS_BAILIAN_API_KEY:randomUUID(),PLUS_ARK_API_KEY:randomUUID()};
   const domestic=loadPlusConfig(env);
   assert.equal(domestic.modelExecutionEnabled,true);

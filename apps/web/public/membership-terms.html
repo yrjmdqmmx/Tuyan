@@ -1,27 +1,228 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>付费会员与退款条款 · 图研 Tuyan</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="index, follow">
+<title>图研 Tuyan 付费会员与退款条款</title>
+<link rel="canonical" href="https://tuyansci.cn/membership-terms.html">
+<meta name="description" content="图研 Tuyan 付费会员与退款条款。会员价格、积分、有效期、退款规则与数电电子发票申请。">
+<meta property="og:title" content="图研 Tuyan 付费会员与退款条款">
+<meta property="og:description" content="图研 Tuyan 付费会员与退款条款。会员价格、积分、有效期、退款规则与数电电子发票申请。">
+<meta property="og:url" content="https://tuyansci.cn/membership-terms.html">
+<meta property="og:type" content="website">
 <style>
-body{margin:0 auto;padding:28px 20px 72px;max-width:720px;background:#fafbf9;color:#22382f;font:16px/1.85 system-ui,sans-serif}
-a{color:#12614b}h1{line-height:1.35}h2{margin-top:32px;font-size:21px}table{width:100%;border-collapse:collapse}
-th,td{text-align:right;padding:8px 4px;border-bottom:1px solid #cdd8d0}th:first-child{text-align:left}small{color:#53645b}
+  /* Tuyan Warm Paper palette, mirrored from packages/design-tokens/src/tokens.css. */
+  :root {
+    --bg: #f3f2ee;
+    --panel: #fffffb;
+    --text: #171513;
+    --muted: #646c68;
+    --accent: #315f51;
+    --accent-hover: #284f43;
+    --border: #d9d6cc;
+    --note-bg: #fff3d2;
+    --note-border: #e6c77a;
+    --note-ink: #825c0e;
+    --code-bg: #f1f6f2;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #fffffb 0, rgba(243, 242, 238, 0) 360px), var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .site-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(255, 255, 251, 0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .site-bar nav {
+    max-width: 868px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .site-bar a { text-decoration: none; }
+  .site-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 15px; }
+  .site-brand img { width: 28px; height: 28px; border-radius: 8px; }
+  .site-home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 140ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .site-home:hover { background: var(--accent-hover); }
+  a:focus-visible { outline: 3px solid #b98518; outline-offset: 3px; border-radius: 6px; }
+  .wrap {
+    max-width: 868px;
+    margin: 28px auto 64px;
+    padding: 28px 44px 56px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(23, 21, 19, 0.09);
+  }
+  h1 { font-size: 1.7rem; line-height: 1.3; margin: 0.6em 0 0.3em; letter-spacing: -0.01em; }
+  h2 { font-size: 1.3rem; margin: 1.8em 0 0.5em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border); color: var(--accent); }
+  h3 { font-size: 1.08rem; margin: 1.4em 0 0.4em; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); word-break: break-word; text-underline-offset: 3px; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.2em 0; }
+  code {
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92em;
+    word-break: break-word;
+  }
+  .meta { background: #fbfaf6; border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin: 18px 0; }
+  .meta p { margin: 4px 0; font-size: 0.95rem; }
+  .note {
+    background: var(--note-bg);
+    border: 1px solid var(--note-border);
+    border-left: 4px solid #b98518;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 18px 0;
+    font-size: 0.95rem;
+  }
+  .note strong { color: var(--note-ink); }
+  ul { padding-left: 1.3em; }
+  .lang-sep { text-align: center; color: var(--muted); font-size: 0.9rem; letter-spacing: 0.08em; margin: 2.4em 0 1.2em; }
+  @media (max-width: 720px) {
+    .wrap { margin: 16px 12px 48px; padding: 18px 20px 40px; border-radius: 16px; }
+    .site-bar nav { padding: 8px 14px; }
+  }
+  @media (max-width: 480px) {
+    body { font-size: 15px; }
+    .wrap { margin: 12px 8px 40px; padding: 14px 16px 36px; }
+    h1 { font-size: 1.45rem; }
+  }
+  ol {padding-left:1.5em}
+  li {margin-block:.6em}
+  table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th, td {padding:10px 6px;border-bottom:1px solid var(--border)}
+  th:first-child {text-align:left}
+  hr {border:0;border-top:1px solid var(--border);margin:28px 0}
+  footer {font-size:.88rem;color:var(--muted);margin-top:32px}
+  @media(max-width:480px){table {font-size:13px} th,td{padding:8px 3px}}
 </style>
 </head>
-<body><nav><a href="/">返回工作台</a> · <a href="/terms-of-service.html">服务条款</a> · <a href="/privacy-policy.html">隐私政策</a></nav>
-<main><h1>付费会员与退款条款</h1>
-<small>宁波拓扑学科技有限公司 · 版本 membership-20261224-v1</small>
-<h2>购买和有效期</h2>
-<p>直付会员自图研核实支付宝或微信支付成功并开通权益时起，有效 30 天。一次购买一期，<strong>不自动续费</strong>。本期内不能重复购买。积分仅用于图研托管模型，不转让、不兑付，到期清零。自带密钥的第三方费用另计。</p>
-<table><thead><tr><th>方案</th><th>每期价格</th><th>积分</th><th>并发任务</th></tr></thead>
-<tbody><tr><th>Plus</th><td>¥39</td><td>2,000</td><td>1</td></tr><tr><th>Pro</th><td>¥99</td><td>5,000</td><td>2</td></tr><tr><th>Max</th><td>¥249</td><td>13,000</td><td>3</td></tr><tr><th>Ultra</th><td>¥599</td><td>32,000</td><td>5</td></tr></tbody></table>
-<p>请在下单前核对可用模型、金额和账号。支付结果待确认时，请在订单记录中重新核对，避免重复付款。已付款但权益未到账时，请凭订单号联系我们核查补发或退款。</p>
-<h2>预留和结算</h2>
-<p>确认任务后按报价预留积分，完成或失败时按已核实的模型用量结算，未使用的预留在有效期内释放。确定未发送的请求不扣分。用量不明时保留预留，核对后再结算。</p>
-<h2>退款</h2>
-<p>有效期内，在订阅页面结清预留任务后提交申请。申请后暂停新任务。可退金额为<strong>订单实付金额 × 剩余可用积分 ÷ 本期发放积分</strong>，四舍五入到分，以实付金额为上限。零实付试点及赠送权益无现金退款。</p>
-<p>我们核对原订单和渠道记录后按原支付渠道退款。退款成功即结束本期权益，收回剩余积分。到账时间以渠道处理结果为准。因平台原因中断服务或发生争议，可联系我们要求履行、退款或依法追究违约责任。本条款不限制您的法定权利。</p>
-<h2 id="invoice">数电电子发票申请说明</h2>
-<p>请将订单号、发票抬头、单位税号（如适用）及接收邮箱发送至 <a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a>。已开票订单退款时，请一并提供原发票信息以便处理红冲。请勿发送支付密码、验证码或密钥。</p>
-</main></body></html>
+<body>
+<header class="site-bar">
+  <nav aria-label="网站导航">
+    <a class="site-brand" href="/"><img src="/logo.svg" alt="" width="28" height="28">图研 Tuyan</a>
+    <a class="site-home" href="/">返回工作台</a>
+  </nav>
+</header>
+<main class="wrap">
+<h1>图研 Tuyan 付费会员与退款条款</h1>
+<div class="meta"><p><strong>版本号</strong>：<code>membership-20261225-v2</code><br />
+<strong>运营主体</strong>：宁波拓扑学科技有限公司（Ningbo Topology Technology Co., Ltd.）<br />
+<strong>联系与开票邮箱</strong>：<code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code> ｜ <strong>联系电话</strong>：<code>19321716402</code><br />
+<strong>关联协议</strong>：<a href="/terms-of-service.html">用户服务协议</a> ｜ <a href="/privacy-policy.html">隐私政策</a></p></div>
+<hr />
+<h2>一、会员购买、有效期与续费规则</h2>
+<ol>
+<li><strong>单期直付，不自动续费</strong>：图研中国大陆站（<code>https://tuyansci.cn</code>）付费会员采取按期单次购买方式，支持企业支付宝与微信支付直连付款，<strong>不开通任何形式的自动扣费或默认连续包月</strong>。</li>
+<li><strong>有效期统一口径</strong>：自系统核实支付宝或微信支付成功并开通对应权益之时起，单期会员有效 <strong>30 个自然日</strong>（精确到期时间以您「我的积分与周期」页面实时展示为准）。</li>
+<li><strong>积分使用与到期规则</strong>：本期发放的托管积分仅限您在有效期内用于本服务平台托管的国内已备案模型绘图任务，不支持跨账号转让、不兑付现金、到期清零不结转。有效期内不支持叠加重复购买；如需继续使用，请在当前周期到期或结束后手动续购。</li>
+<li><strong>未成年人消费提示</strong>：未满 18 周岁未成年人购买付费会员前，须事先取得法定监护人同意；监护人如发现未成年人未经同意支付的，可凭监护关系证明联系 <code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code> 核实处理。</li>
+</ol>
+<hr />
+<h2>二、套餐方案与积分说明</h2>
+<p>本服务中国大陆站托管会员套餐分为三档，全部档位均开放已完成国家网信办备案的国内基座大模型（阿里云百炼 / 火山方舟），单期有效期统一为 <strong>30 个自然日</strong>、<strong>不自动续费</strong>、到期未用积分清零：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th style="text-align:right">每期价格（人民币）</th>
+<th style="text-align:right">每期发放积分</th>
+<th style="text-align:right">最大并发任务数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Plus</strong></td>
+<td style="text-align:right"><strong>¥29</strong></td>
+<td style="text-align:right">2,000</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><strong>Pro</strong></td>
+<td style="text-align:right"><strong>¥79</strong></td>
+<td style="text-align:right">6,000</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td><strong>Max</strong></td>
+<td style="text-align:right"><strong>¥199</strong></td>
+<td style="text-align:right">16,000</td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table>
+<p>请在点击支付前核对当前页面展示的套餐名称、实付金额、对应积分及登录账号。如支付完成后权益因网络延迟尚未即时显示，请先在「订单与退款记录」刷新核对，切勿重复付款；已扣款但未到账的，请凭订单号联系 <code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code> 核查补发或原路退回。</p>
+<hr />
+<h2>三、积分预留与按实结算规则</h2>
+<ol>
+<li><strong>任务预留与多退少不补</strong>：您确认发起生成任务时，系统按当前任务预估报价临时预留相应积分；任务完成或失败终止后，按实际已核实的模型推理用量精确扣减积分，未消耗的预留积分自动释放回您的可用余额。</li>
+<li><strong>未发送不扣费</strong>：明确未实际发出上游模型请求的失败任务不扣除任何积分。如遇上游接口超时导致用量暂无法即时确认的，系统将暂保留该笔预留积分并在核实真实账单后完成结算或释放。</li>
+</ol>
+<hr />
+<h2>四、退款规则与处理时限</h2>
+<ol>
+<li><strong>按未使用积分透明比例退款</strong>：在当前会员有效 <strong>30 个自然日</strong>内，您在订阅页面结清所有进行中的预留任务后，即可自助提交退款申请。提交退款申请后，本期账号将暂停发起新的托管生成任务。</li>
+<li><strong>可退金额计算公式</strong>：
+<strong>可退金额 = 订单实际支付金额 × 当前剩余可用积分 ÷ 本期套餐发放总积分</strong><br />
+计算结果四舍五入精确至人民币分，且以该笔订单实付金额为上限。</li>
+<li><strong>无现金退款情形</strong>：零实付试用、官方试点赠送、活动获赠及已超过 30 个自然日有效期自动清零的积分，不产生现金退款。</li>
+<li><strong>审核与到账时限</strong>：我们将在收到您的有效退款申请后的 <strong>3 个工作日内</strong>完成原订单与支付渠道核对，并按<strong>原支付渠道（支付宝或微信支付）原路发起退款</strong>；具体到账时间以支付机构结算时效为准。退款成功后，本期会员权益即行终止，剩余积分同步收回。</li>
+<li><strong>法定权利不限缩</strong>：如因平台单方原因导致服务长期中断、无法履约或发生争议，您有权依法要求继续履行、按未消耗权益退款或追究相应责任。本条款不限制您依据《中华人民共和国消费者权益保护法》等法律法规享有的任何法定权利。</li>
+</ol>
+<hr />
+<h2 id="invoice">五、数电电子发票申请与红冲说明</h2>
+<p>本公司已依法完成税务数电发票票种核定，为您提供的合法合规付费订单均可免费开具<strong>全面数字化电子发票（数电发票）</strong>：</p>
+<ol>
+<li><strong>开票方式</strong>：请在订单支付完成后，将以下信息发送至开票专用邮箱 <strong><code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code></strong>（邮件主题请注明「图研开票申请 + 订单号」）：
+<ul>
+<li>平台订单号及实付金额；</li>
+<li>发票抬头类型（个人 / 企业或高校事业单位）及准确名称；</li>
+<li>纳税人识别号 / 统一社会信用代码（企业、高校及事业单位科研报销必填）；</li>
+<li>发票类型（默认开具<strong>数电普通发票</strong>；如高校或单位财务确需<strong>数电增值税专用发票</strong>，请在邮件中明确注明）；</li>
+<li>电子发票接收邮箱。</li>
+</ul>
+</li>
+<li><strong>开票品目与时限</strong>：常规开票项目为 <strong><code>*信息技术服务*软件服务费</code></strong> 或 <strong><code>*现代服务*技术服务费</code></strong>（适配高校科研经费与企业报销需求）；我们将在核对订单无误后的 <strong>5 个工作日内</strong>开具数电电子发票（PDF / OFD 版）并发送至您指定的接收邮箱。</li>
+<li><strong>已开票订单退款红冲</strong>：如您已就某笔订单开具数电发票并后续申请退款，请同步配合提供原发票号码以便我们依法开具红字发票（部分退款的，按退款后实际保留金额重新开具蓝字发票）。</li>
+<li><strong>安全提醒</strong>：申请开票或退款时，请<strong>切勿</strong>在邮件中发送支付密码、银行卡号、短信验证码或任何个人账号密钥。</li>
+</ol>
+<footer>
+  <p>© 2026 宁波拓扑学科技有限公司 · <a href="https://beian.miit.gov.cn/">浙ICP备2026071869号-3</a> · <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33020302002351">浙公网安备33020302002351号</a></p>
+  <a href="/terms-of-service.html">服务条款</a> · <a href="/privacy-policy.html">隐私政策</a> · <a href="/membership-terms.html">付费与退款</a> · <a href="mailto:dingyi@tuyansci.cn">内容安全举报：dingyi@tuyansci.cn</a>
+</footer>
+</main>
+</body>
+</html>

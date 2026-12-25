@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import JournalExportPanel from './JournalExportPanel.jsx';
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import { reviewStatusText } from '../lib/workflowSettings.js';
@@ -11,6 +12,7 @@ import './resultFigure.css';
 export default function ResultFigure({ image, apiBase, labelPrefix = '候选图', outputFormat = '', onUseForRefine, journalProfile, jobId }) {
   const { t } = useAppLocale()
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError,setDownloadError] = useState('');
   const url = resolveImageUrl(apiBase, image.url);
   const candidateNumber = Number(image.candidate_id ?? 0) + 1;
   const format = inferFormat(image.mime_type, outputFormat);
@@ -24,6 +26,17 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
   async function downloadImage() {
     if (!url || isDownloading) return;
     setIsDownloading(true);
+    if (!globalSite && format!=='svg' && filenameKind!=='reference') {
+      try {
+        setDownloadError('');
+        const {confirmDownload,originalFile} = await import('./DownloadConfirmation.jsx');
+        if (!await confirmDownload()) return;
+        const file = await originalFile(apiBase,{jobId,candidateId:image.candidate_id??0});
+        triggerDownload('data:'+file.mimeType+';base64,'+file.base64, filename, false);
+      } catch(error) { setDownloadError(error.message); }
+      finally { setIsDownloading(false); }
+      return;
+    }
     try {
       const blob = await fetchImageBlob(url);
       triggerDownload(URL.createObjectURL(blob), filename, true);
@@ -46,6 +59,7 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
                 {format==='svg'?'修改 SVG':t(labelPrefix === '精修结果' ? '继续精修' : '精修')}
               </button>
             ) : null}
+            {downloadError&&<span role="alert">{downloadError}</span>}
             {journalProfile?<JournalExportPanel jobId={jobId} snapshot={journalProfile} candidateId={image.candidate_id??0} apiBase={apiBase} svg={format==='svg'}/>:<button type="button" onClick={downloadImage} disabled={isDownloading} aria-label={t("下载{v0} {v1}", {v0: labelPrefix, v1: candidateNumber})}>
               <FileDown size={15} />
               {t(isDownloading ? '准备中' : '下载')}

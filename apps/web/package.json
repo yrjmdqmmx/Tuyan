@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "test": "node --import tsx --import ./tests/dom-setup.mjs --test",
+    "build:global": "VITE_SITE_EDITION=global pnpm run build && node scripts/check-global-build.mjs",
     "build": "vite build && node scripts/publish-agent-skills.mjs && node scripts/check-bundle-budget.mjs",
     "check": "tsc -p tsconfig.check.json --noEmit",
     "preview": "vite preview --host 0.0.0.0"

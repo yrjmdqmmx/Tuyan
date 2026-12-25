@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import InfoTip from '../components/InfoTip.jsx';
@@ -10,8 +11,8 @@ import { semanticPalette } from '@paperbanana/api/semantic-palettes';
 import { ProjectLockBadge } from './TaskProjectFolders.jsx';
 import './vectorSettings.css';
 
-const GENERIC_SPECS = { widthPresets: [{ label: '单栏', widthMm: 85 }, { label: '1.5 栏', widthMm: 120 }, { label: '双栏', widthMm: 175 }] };
-const TOGGLES = [['showGrid', '网格'], ['showValues', '数值标签'], ['transparent', '透明背景']];
+const GENERIC_SPECS = { widthPresets: [{ label: ui('单栏'), widthMm: 85 }, { label: ui('1.5 栏'), widthMm: 120 }, { label: ui('双栏'), widthMm: 175 }] };
+const TOGGLES = [['showGrid', ui('网格')], ['showValues', ui('数值标签')], ['transparent', ui('透明背景')]];
 
 function StyleSample({ preset, palette, profile }) {
   const { colors: [a,b,c], roles, strokes } = resolveFigureStyle({stylePreset:preset,palette}, profile && { ...profile, lockMode: 'inherit' });
@@ -58,52 +59,52 @@ export default function WorkspaceVectorSettings({ settings, journalSelection = s
       ...(journalSelection && key === 'widthMm' && { journalSelection: { ...journalSelection, widthMm: value } }) });
   };
   return <section className="tw-settings-section tw-vector-settings">
-    <div className="tw-vector-head"><h3>矢量引擎</h3><InfoTip label="矢量引擎说明">自动识别表格和源码。结构拓扑由 ELK 排版，兼容基础 Mermaid 语法。{managed?'托管模式按套餐自动选用模型。':'Recraft 需要对应的矢量绘图型号。'}</InfoTip></div>
-    <ControlField className="tw-setting-row" label={<>引擎</>}>
+    <div className="tw-vector-head"><h3>{ui('矢量引擎')}</h3><InfoTip label={ui("矢量引擎说明")}>{ui('自动识别表格和源码。结构拓扑由 ELK 排版，兼容基础 Mermaid 语法。')}{managed?ui('托管模式按套餐自动选用模型。'):ui('Recraft 需要对应的矢量绘图型号。')}</InfoTip></div>
+    <ControlField className="tw-setting-row" label={<>{ui('引擎')}</>}>
       <MenuSelect value={invalid?'':engine} onChange={e => choose(e.target.value)}>
-        {invalid&&<option value="" disabled>请重新选择</option>}
+        {invalid&&<option value="" disabled>{ui('请重新选择')}</option>}
         {advanced&&<option value={engine} disabled>{advanced[1]}</option>}
         {VECTOR_ENGINES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </MenuSelect>
     </ControlField>
-    {invalid&&<p className="tw-figure-error" role="alert">{engine==='tikz'?TIKZ_UNAVAILABLE:'当前模式不支持原引擎，请重新选择。'}</p>}
+    {invalid&&<p className="tw-figure-error" role="alert">{engine==='tikz'?TIKZ_UNAVAILABLE:ui('当前模式不支持原引擎，请重新选择。')}</p>}
     <details className="tw-figure-style" open={!!advanced||undefined}>
-      <summary>高级引擎</summary>
-      <div className="tw-figure-style-toggles" role="group" aria-label="高级引擎">
+      <summary>{ui('高级引擎')}</summary>
+      <div className="tw-figure-style-toggles" role="group" aria-label={ui("高级引擎")}>
         {advancedEngines.map(([id,label])=><button type="button" key={id} aria-pressed={id===engine} onClick={()=>choose(id)}>{label}</button>)}
       </div>
     </details>
     {profile && <div className="tw-vector-head">
       <button type="button" className="tw-text-button" aria-pressed={!!active}
-        onClick={() => onChange({...settings, customVisualProfile: !!active})}>{active ? '沿用项目配色' : '自定义配色'}</button>
+        onClick={() => onChange({...settings, customVisualProfile: !!active})}>{active ? ui('沿用项目配色') : ui('自定义配色')}</button>
       {active && <ProjectLockBadge profile={profile}/>}
     </div>}
-    <div className="tw-style-cards" role="group" aria-label="视觉风格">
+    <div className="tw-style-cards" role="group" aria-label={ui("视觉风格")}>
       {FIGURE_STYLE_PRESETS.map(id=><button key={id} type="button" aria-pressed={common.stylePreset===id} onClick={()=>setStyle('stylePreset',id)}>
         <StyleSample preset={id} palette={common.palette} profile={active ? profile : undefined}/>{STYLE_LABELS[id]}
       </button>)}
     </div>
-    <ControlField className="tw-setting-row" label={<>出版色板</>}>
+    <ControlField className="tw-setting-row" label={<>{ui('出版色板')}</>}>
       <MenuSelect value={active ? 'project' : common.palette} onChange={e => setStyle('palette', e.target.value)}>
-        {active && <option value="project">项目 · {projectPalette.labelZh}</option>}
+        {active && <option value="project">{ui('项目 ·')} {projectPalette.labelZh}</option>}
         {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </MenuSelect>
     </ControlField>
     <PublicationWidthField key={journalSelection?.journalId} validOnly value={common.widthMm} onChange={value => setStyle('widthMm', value)}
       specs={specs?.effective?.widthPresets?.length ? specs.effective : GENERIC_SPECS} />
     {plot && <details className="tw-figure-style" open={Object.keys(style).some(k=>!Object.hasOwn(common,k))||undefined}>
-      <summary>统计图选项</summary>
-      {settings.figureTypeId === 'bar' && <ControlField className="tw-setting-row" label={<>方向</>}>
+      <summary>{ui('统计图选项')}</summary>
+      {settings.figureTypeId === 'bar' && <ControlField className="tw-setting-row" label={<>{ui('方向')}</>}>
         <MenuSelect value={style.orientation || ''} onChange={e => setStyle('orientation', e.target.value)}>
-          <option value="">默认</option><option value="vertical">纵向</option><option value="horizontal">横向</option>
+          <option value="">{ui('默认')}</option><option value="vertical">{ui('纵向')}</option><option value="horizontal">{ui('横向')}</option>
         </MenuSelect>
       </ControlField>}
       <ControlField className="tw-setting-row" label={<>DPI</>}>
         <MenuSelect value={String(style.dpi || '')} onChange={e => setStyle('dpi', e.target.value ? Number(e.target.value) : '')}>
-          <option value="">默认</option><option value="300">300</option><option value="600">600</option>
+          <option value="">{ui('默认')}</option><option value="300">300</option><option value="600">600</option>
         </MenuSelect>
       </ControlField>
-      <div className="tw-figure-style-toggles" role="group" aria-label="出版样式开关">
+      <div className="tw-figure-style-toggles" role="group" aria-label={ui("出版样式开关")}>
         {TOGGLES.map(([key, label]) => <label key={key}><input type="checkbox" checked={!!style[key]} onChange={e => setStyle(key, e.target.checked)} />{label}</label>)}
       </div>
     </details>}

@@ -1,7 +1,7 @@
 import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
 import {isPatchPricingVersion} from '../../../packages/api/src/plus-patch.mjs';
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
-import {matchesPlusModelPricing, DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, SUBSCRIPTION_PLANS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {plusPlansForPricing,matchesPlusModelPricing, DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
 const models = {...PLUS_MODEL_POOL.text, ...PLUS_MODEL_POOL.image};
 const units = {
@@ -101,7 +101,7 @@ export function plusPreparedQuote(input, pricing) {
   const spec = plusTaskSpec(input, pricing?.version);
   // Validate the managed route before selecting the existing SVG tariff.
   // Vector compilers are local and do not introduce a chargeable model role.
-  if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec))
+  if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec,pricing?.version))
     throw Object.assign(Error('PLUS_WORKSPACE_REQUIRED'),{code:'PLUS_WORKSPACE_REQUIRED',status:400});
   validatePlusPricing(pricing);
   const selected = spec.imageModel ? [spec.mainModel, spec.imageModel] : [spec.mainModel];
@@ -142,7 +142,7 @@ export function plusOptimizeQuote(input, request, pricing) {
     tariff:pricing.tariff, creditCostMicros:pricing.creditCostMicros, maxCredits:Number.MAX_SAFE_INTEGER});
   if (upper.billing !== 'confirmed_usage') invalid();
   const credits = Math.max(1, upper.actualCredits);
-  if (credits > SUBSCRIPTION_PLANS[spec.tier].credits) throw Object.assign(Error('PLUS_INSUFFICIENT_CREDITS'), {code:'PLUS_INSUFFICIENT_CREDITS', status:409});
+  if (credits > plusPlansForPricing(pricing.version)[spec.tier].credits) throw Object.assign(Error('PLUS_INSUFFICIENT_CREDITS'), {code:'PLUS_INSUFFICIENT_CREDITS', status:409});
   const maxCostMicros = credits * pricing.creditCostMicros;
   if (!Number.isSafeInteger(maxCostMicros) || maxCostMicros < upper.modelCostMicros) invalid();
   return {credits, limits, maxCostMicros};

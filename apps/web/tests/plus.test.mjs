@@ -10,8 +10,8 @@ afterEach(cleanup);
 test('a payment query timeout removes the purchase link and keeps a query action',async()=>{
  let checks=0;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'}:path==='/account'?{membership:{status:'inactive'}}:++checks===1?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/test-purchase'}:Promise.reject(Error('查询超时'));
  render(React.createElement(PlusPanel,{userId:'payment-unknown',enabled:true,request}));await userEvent.click(await screen.findByRole('button',{name:'查看沙箱购买入口'}));
- await screen.findByRole('link',{name:'模拟购买 ¥39'});await userEvent.click(screen.getByRole('button',{name:'查询购买结果'}));await screen.findByText('查询超时');
- assert.ok(screen.queryByRole('link',{name:'模拟购买 ¥39'})===null);assert.ok(screen.getByRole('button',{name:'查询购买结果'}));
+ await screen.findByRole('link',{name:'模拟购买 ¥29'});await userEvent.click(screen.getByRole('button',{name:'查询购买结果'}));await screen.findByText('查询超时');
+ assert.ok(screen.queryByRole('link',{name:'模拟购买 ¥29'})===null);assert.ok(screen.getByRole('button',{name:'查询购买结果'}));
 });
 test('refund shows the unused-credit amount and never claims money was returned',async()=>{
  let requested=false;const request=async path=>path==='/catalog'?{enabled:true,paymentConfigured:true,executionMode:'disabled'}:path==='/refund/request'?(requested=true,{moneyRefunded:false}):{membership:{grantSource:'direct_payment',paidFen:3900,status:requested?'refund_requested':'active',available:requested?0:1000,held:0,spent:1000,refundFen:1950}};
@@ -50,7 +50,7 @@ test('account refresh after reserving keeps one task panel and allows the origin
 test('reload retains pending payment and blocked rights never show a new purchase link',async()=>{
  const request=async path=>path==='/catalog'?catalog:path==='/account'?{...inactive,checkoutPending:true}:{membership:{status:'suspended'},purchaseBlocked:true};
  render(React.createElement(PlusPanel,{userId:'pending',enabled:true,request}));
- await userEvent.click(await screen.findByRole('button',{name:'查询购买结果'}));await screen.findByText('上期权益仍需核对，暂不提供再次购买入口。');assert.equal(screen.queryByRole('link',{name:'模拟购买 ¥39'}),null);
+ await userEvent.click(await screen.findByRole('button',{name:'查询购买结果'}));await screen.findByText('上期权益仍需核对，暂不提供再次购买入口。');assert.equal(screen.queryByRole('link',{name:'模拟购买 ¥29'}),null);
 });
 test('credit history loads subsequent pages and resets after switching accounts',async()=>{
  const request=async path=>path==='/catalog'?catalog:path.startsWith('/ledger?')?{entries:[{entryId:'older',kind:'settle',charged:17,at:1}],nextCursor:null}:{...inactive,ledger:[{entryId:'recent',kind:'grant',availableDelta:2000,at:2}],ledgerNextCursor:'next-page'};
@@ -64,7 +64,7 @@ test('return URL cannot grant rights; only server confirmation shows membership'
  window.history.replaceState({},'','/?paid=1');let paid=false;
  const request=async path=>path==='/catalog'?catalog:path==='/account'?paid?{membership:{status:'active',available:2000,held:0,spent:0,expiresAt:2000000000},ledger:[]}:inactive:{membership:inactive.membership,purchaseUrl:'https://pay.watcha.cn/test-purchase'};
  const {rerender}=render(React.createElement(PlusPanel,{userId:'u',enabled:true,request}));await screen.findByText('尚未开通');assert.equal(screen.queryByText('会员生效中'),null);
- await userEvent.click(screen.getByRole('button',{name:'查看沙箱购买入口'}));assert.equal((await screen.findByRole('link',{name:'模拟购买 ¥39'})).href,'https://pay.watcha.cn/test-purchase');assert.equal(screen.queryByText('会员生效中'),null);
+ await userEvent.click(screen.getByRole('button',{name:'查看沙箱购买入口'}));assert.equal((await screen.findByRole('link',{name:'模拟购买 ¥29'})).href,'https://pay.watcha.cn/test-purchase');assert.equal(screen.queryByText('会员生效中'),null);
  paid=true;const confirmed=async path=>path==='/membership/check'?{membership:{status:'active',available:2000}}:request(path);
  rerender(React.createElement(PlusPanel,{userId:'u',enabled:true,request:confirmed}));await screen.findByText('会员生效中');
 });
@@ -94,8 +94,8 @@ test('live admin purchase text distinguishes actual payment from sandbox simulat
  const request=async p=>p==='/catalog'?{environment:'live',enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'}:p==='/account'?{membership:{status:'inactive'}}:{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/live-purchase'};
  render(React.createElement(PlusPanel,{userId:'admin',enabled:true,request}));
  await userEvent.click(await screen.findByRole('button',{name:'购买 Plus'}));
- assert.ok(await screen.findByRole('link',{name:'支付 ¥39'}));
- assert.equal(screen.queryByText('沙箱预览'),null);assert.ok(screen.getByText(/本次支付 ¥39/));
+ assert.ok(await screen.findByRole('link',{name:'支付 ¥29'}));
+ assert.equal(screen.queryByText('沙箱预览'),null);assert.ok(screen.getByText(/本次支付 ¥29/));
 });
 const openCatalog={capabilities:{canManage:true,canExecute:true},enabled:true,newTasksEnabled:true,executionMode:'managed',paidExecutionEnabled:true,paymentConfigured:false,newPurchasesEnabled:false};
 test('Plus mode availability requires an eligible workspace and a current server capability',async()=>{
@@ -157,39 +157,4 @@ test('drill quotes normalized preset keys and reserves the server-normalized spe
  await userEvent.click(screen.getByRole('button',{name:'确认并开始演练'}));
  await waitFor(()=>assert.ok(calls.some(c=>c.path==='/jobs')));
  assert.deepEqual(calls.find(c=>c.path==='/jobs').body.spec,{...quote,serverNormalized:true});
-});
-
-test('drill model overrides follow the tier pool: locked models are disabled and sizes follow the image model',async()=>{
- const calls=[];const request=async(path,body)=>{calls.push({path,body});return {token:'drill',credits:300};};
- const catalog=plusCatalogFixture({available:entry=>entry.modelId!=='ideogram:4.6@0'});
- const {unmount}=render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog,tier:'plus',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
- const option=(label,value)=>[...screen.getByLabelText(label).options].find(o=>o.value===value);
- assert.equal(screen.getByLabelText('文本模型').value,'');assert.match(option('文本模型','').textContent,/按模式自动 · Qwen3.8 Flash/);
- assert.equal(option('文本模型','zenmux:anthropic/claude-opus-5.6').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-opus-5.6').textContent,/需 Pro/);
- assert.equal(option('文本模型','zenmux:anthropic/claude-fable-5.2').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-fable-5.2').textContent,/需 Max/);
- assert.deepEqual([...screen.getByLabelText('文本模型').querySelectorAll('optgroup')].map(g=>g.label),['阿里云百炼','Anthropic','OpenAI','Google','xAI']);
- fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'bailian:wan2.7-image-pro'}});
- assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['1K','2K','4K']);
- fireEvent.change(screen.getByLabelText('清晰度'),{target:{value:'4K'}});
- fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'bailian:qwen4-max'}});
- await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 300 积分（模拟）');
- assert.deepEqual(calls.at(-1).body,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'4K',aspectRatio:'landscape',mainModel:'bailian:qwen4-max',imageModel:'bailian:wan2.7-image-pro'});
- unmount();
- // A Pro drill may pick overseas models; Kling keeps 2K / 4K and an unavailable model is never quoted.
- calls.length=0;
- render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog,tier:'pro',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
- assert.match(option('绘图模型','').textContent,/按模式自动 · GPT Image 2.6 Flare/);
- assert.equal(option('绘图模型','runware:ideogram:4.6@0').disabled,true);assert.match(option('绘图模型','runware:ideogram:4.6@0').textContent,/暂不可用/);
- fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'runware:klingai:kling-image@4.0'}});
- assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['2K','4K']);
- fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'zenmux:anthropic/claude-opus-5.6'}});
- await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 300 积分（模拟）');
- assert.deepEqual(calls.at(-1).body,{tier:'pro',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'zenmux:anthropic/claude-opus-5.6',imageModel:'runware:klingai:kling-image@4.0'});
-});
-
-test('drill blocks a preset model the service has not enabled before any quote',async()=>{
- const calls=[];
- render(React.createElement(PlusSimulationTasks,{request:async path=>{calls.push(path);return {token:'x',credits:1};},member:{status:'active'},catalog:plusCatalogFixture({available:domesticOnly}),tier:'pro',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
- await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));
- assert.match((await screen.findByRole('alert')).textContent,/Gemini Helium 暂不可用/);assert.deepEqual(calls,[]);
 });

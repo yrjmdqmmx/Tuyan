@@ -193,14 +193,12 @@ test('email delivery defaults to the Hangzhou DirectMail API and remains bounded
   });
 });
 
-test('Watcha defaults disabled and enabling requires credentials, mail and approved scope subset', () => {
-  assert.deepEqual(loadGatewayConfig(validEnv()).watcha, { enabled: false, clientId: '', clientSecret: '', scopes: 'read email' });
-  assert.throws(() => loadGatewayConfig(validEnv({ WATCHA_OAUTH_ENABLED: 'true' })), /AUTH_EMAIL_DELIVERY_ENABLED/);
-  const enabled = { WATCHA_OAUTH_ENABLED: 'true', AUTH_EMAIL_DELIVERY_ENABLED: 'true', ALIBABA_DIRECTMAIL_ACCESS_KEY_ID: 'fixture', ALIBABA_DIRECTMAIL_ACCESS_KEY_SECRET: 'fixture', WATCHA_CLIENT_ID: 'fixture-id', WATCHA_CLIENT_SECRET: 'fixture-secret' };
-  assert.equal(loadGatewayConfig(validEnv(enabled)).watcha.enabled, true);
-  assert.throws(() => loadGatewayConfig(validEnv({ ...enabled, WATCHA_CLIENT_SECRET: '' })), /WATCHA_CLIENT_SECRET/);
-  for (const scope of ['email', 'read profile', 'read admin']) assert.throws(() => loadGatewayConfig(validEnv({ ...enabled, WATCHA_OAUTH_SCOPES: scope })), /WATCHA_OAUTH_SCOPES/);
-  assert.equal(loadGatewayConfig(validEnv({ ...enabled, WATCHA_OAUTH_SCOPES: 'read' })).watcha.scopes, 'read');
+test('domestic login ignores stale Watcha and Google OAuth configuration', () => {
+  for(const env of [{}, {SITE_EDITION:'cn', WATCHA_OAUTH_ENABLED:'true', GOOGLE_OAUTH_ENABLED:'true'}]) {
+    const config=loadGatewayConfig(validEnv(env));
+    assert.deepEqual(config.watcha,{enabled:false,clientId:'',clientSecret:'',scopes:'read email'});
+    assert.deepEqual(config.google,{enabled:false});
+  }
 });
 
 
@@ -218,4 +216,26 @@ test('new gateway can use exact Hangzhou account origin while old gateway stays 
     assert.throws(() => loadGatewayConfig(validEnv({ AUTH_PASSWORD_RESET_URL: origin + '/account/reset-password.html' })));
   }
   assert.equal(loadGatewayConfig(validEnv()).authEmail.resetPasswordUrl, 'https://tuyansci.cn/account/reset-password.html');
+});
+
+test('site configuration defaults to CN and scopes account and payment callbacks to the configured site', async () => {
+  const { returnUrl, notifyUrl } = await import('../src/payments/common.js');
+  const { renderAccountEmail } = await import('../src/email.js');
+  const cn = loadGatewayConfig(validEnv());
+  assert.equal(cn.siteEdition, 'cn');
+  assert.equal(cn.publicSiteOrigin, 'https://tuyansci.cn');
+  assert.equal(returnUrl(), 'https://tuyansci.cn/?view=account&section=account');
+  const origin = 'https://preview.example.org';
+  const globalEnv = validEnv({ SITE_EDITION: 'global', PUBLIC_SITE_ORIGIN: origin + '/', SMS_LOGIN_ENABLED: 'true', WECHAT_OAUTH_ENABLED: 'true' });
+  const site = loadGatewayConfig(globalEnv);
+  assert.equal(site.sms.enabled || site.wechat.enabled, false);
+  assert.equal(site.authEmail.resetPasswordUrl, origin + '/account/reset-password.html');
+  assert.equal(notifyUrl('example', site.publicSiteOrigin), origin + '/api/plus/webhooks/example');
+  assert.doesNotMatch(JSON.stringify(renderAccountEmail('verification', site.authEmail.verificationCallbackUrl, 'global')), /\p{Script=Han}/u);
+  assert.throws(() => loadGatewayConfig({ ...globalEnv, AUTH_PASSWORD_RESET_URL: 'https://tuyansci.cn/' }));
+  assert.throws(() => loadGatewayConfig({ ...globalEnv, PLUS_ENABLED: 'true', PLUS_ALIPAY_ENABLED: 'true' }), /GLOBAL_ADMIN_PILOT/);
+  assert.throws(() => loadGatewayConfig(validEnv({ SITE_EDITION: 'abroad' })), /SITE_EDITION/);
+  for (const PUBLIC_SITE_ORIGIN of ['http://example.org', 'https://example.org/x', 'https://example.org/?a=1', 'https://user@example.org']) {
+    assert.throws(() => loadGatewayConfig(validEnv({ PUBLIC_SITE_ORIGIN })), /PUBLIC_SITE_ORIGIN/);
+  }
 });

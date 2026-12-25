@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="index, follow">
-<title>隐私政策 / Privacy Policy — 图研Tuyan</title>
+<title>图研 Tuyan 隐私政策</title>
 <link rel="canonical" href="https://tuyansci.cn/privacy-policy.html">
-<meta name="description" content="图研Tuyan 隐私政策：说明我们如何处理您在使用本服务时提供的信息。">
-<meta property="og:title" content="隐私政策 / Privacy Policy — 图研Tuyan">
-<meta property="og:description" content="图研Tuyan 隐私政策：说明我们如何处理您在使用本服务时提供的信息。">
+<meta name="description" content="图研 Tuyan 隐私政策。个人信息处理、境内模型服务、数据留存期限、账号注销及联系渠道。">
+<meta property="og:title" content="图研 Tuyan 隐私政策">
+<meta property="og:description" content="图研 Tuyan 隐私政策。个人信息处理、境内模型服务、数据留存期限、账号注销及联系渠道。">
 <meta property="og:url" content="https://tuyansci.cn/privacy-policy.html">
 <meta property="og:type" content="website">
 <style>
@@ -120,6 +120,14 @@
     .wrap { margin: 12px 8px 40px; padding: 14px 16px 36px; }
     h1 { font-size: 1.45rem; }
   }
+  ol {padding-left:1.5em}
+  li {margin-block:.6em}
+  table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th, td {padding:10px 6px;border-bottom:1px solid var(--border)}
+  th:first-child {text-align:left}
+  hr {border:0;border-top:1px solid var(--border);margin:28px 0}
+  footer {font-size:.88rem;color:var(--muted);margin-top:32px}
+  @media(max-width:480px){table {font-size:13px} th,td{padding:8px 3px}}
 </style>
 </head>
 <body>
@@ -129,259 +137,107 @@
     <a class="site-home" href="/">返回工作台</a>
   </nav>
 </header>
-<div class="wrap">
-
-  <h1>隐私政策 / Privacy Policy</h1>
-
-  <div class="meta">
-    <p><strong>生效日期 / Effective Date:</strong> 2026-08-19</p>
-    <p><strong>最近更新 / Last Updated:</strong> 2026-12-24</p>
-    <p><strong>运营方 / Operator:</strong> 宁波拓扑学科技有限公司 / Ningbo Topology Technology Co., Ltd</p>
-    <p><strong>联系邮箱 / Contact Email:</strong> dingyi@tuyansci.cn</p>
-    <p><strong>官方网站 / Website:</strong> <a href="https://tuyansci.cn/">https://tuyansci.cn/</a></p>
-  </div>
-
-  <p class="lang-sep">— 中文版 —</p>
-
-  <h2>1. 引言</h2>
-  <p>图研Tuyan（以下简称“本服务”或“我们”）是一款面向科研人员的 AI 学术论文配图与图表生成工具，可通过 Web 使用。本隐私政策说明我们如何处理您在 Web 客户端使用本服务时提供的信息。</p>
-
-  <h2>2. 我们收集的信息</h2>
-  <p><strong>付费会员。</strong>使用托管模型无需提供个人密钥。为处理<a href="/membership-terms.html">会员订单、积分、退款及发票</a>，我们记录账号标识、订单号、套餐、金额、条款版本、渠道交易号、回调校验摘要、任务积分和退款凭证。按您的选择，支付宝或微信支付接收订单号、商品和金额，微信内支付还需对应应用的 OpenID。支付密码由支付机构处理。申请发票时按需提供抬头、税号和接收邮箱。我们不向支付机构发送论文或图片。</p>
-  <p>未结订单、预留积分或退款须先核对再注销。依法需要保留的交易、会计和争议处理记录不随任务或账号一并删除，仅在法定期限和必要范围内保留。</p>
-  <p>我们仅收集为提供和改进本应用功能所必需的信息：</p>
-  <h3>2.1 账号信息</h3>
-  <ul>
-    <li>当您注册或登录时，我们收集您的<strong>电子邮箱地址</strong>、<strong>密码</strong>（以加密/哈希形式存储，我们无法读取明文）以及您可选填写的<strong>显示名称</strong>。</li>
-    <li>选择手机号登录或绑定手机号时，我们收集并保存您验证后的中国大陆手机号，用于账号识别、登录及账号安全验证。短信启用后，手机号和验证码会发送至阿里云短信服务及运营商用于投递验证码，不用于营销。验证码只保存加密摘要，5 分钟后失效；为防止盗刷，我们保存带密钥摘要处理的 IP、手机号和浏览器标识及发送次数，按限额周期到期清理，最长不超过两个月。手机号绑定不会自动合并账号或覆盖已有任务。</li>
-    <li>我们通过会话 Cookie（session cookie）维持您的登录状态。</li>
-    <li>为完成邮箱验证、重发验证和密码恢复，我们会将您的邮箱地址发送给阿里云杭州 DirectMail，仅用于投递图研账号安全邮件。此类邮件不含营销内容，不启用打开或点击追踪；发送日志仅保留模板类型、投递结果、Provider request ID 和不可逆邮箱指纹。</li>
-    <li>当您选择 Google 登录或绑定时，我们通过 Google 的 OpenID Connect 获取稳定用户标识（sub）及显示名称，用于图研登录或账号绑定。仅申请 openid 和 profile 权限，不申请邮箱、Gmail、通讯录、日历或网盘访问，不持久保存 Google 身份、访问或刷新令牌及头像，不按邮箱自动合并账号。授权临时记录在 10 分钟后失效并定期清理，关联信息随账号删除流程清理；绑定保留原账号的任务、草稿和配置。</li>
-    <li>当您选择 GitHub 登录或绑定时，我们使用 GitHub 唯一用户编号和显示名称验证身份；不申请仓库、代码或邮箱读取权限，不持久保存 GitHub 访问令牌、刷新令牌及头像，不按昵称或邮箱自动合并账号。临时授权记录在 10 分钟后失效并定期清理，关联记录随账号删除流程清理。绑定 GitHub 保留原账号的任务、草稿和配置。</li>
-    <li>当微信登录功能启用且您选择授权时，我们从微信获取网站应用内的用户标识（OpenID）、昵称，以及微信提供的跨应用标识（UnionID，如有），用于登录和账号绑定。我们不获取联系人、聊天记录或朋友圈，不持久保存微信访问令牌及头像，也不根据昵称或 UnionID 自动合并账号。授权临时记录在 10 分钟后失效并定期清理，账号关联信息随账号删除流程清理。原账号绑定微信不会迁移或覆盖任务、草稿和配置。</li>
-  </ul>
-  <h3>2.2 生成内容与任务记录</h3>
-  <ul>
-    <li>当您发起生成任务时，您输入的<strong>方法描述文本</strong>、<strong>图题</strong>、<strong>任务类型与生成参数</strong>，以及您<strong>可选上传的参考图</strong>，会被发送到我们的服务网关进行处理。</li>
-    <li>生成的<strong>任务记录与结果图</strong>会存储在我们的后端，并与您的账号关联，便于您在"任务记录"中查看历史。</li>
-  </ul>
-  <h3>2.3 反馈信息</h3>
-  <ul>
-    <li>当您提交反馈时，我们收集您填写的<strong>反馈内容文本</strong>、<strong>反馈类型</strong>，以及您<strong>可选填写的联系方式</strong>。若您在提交反馈时存在进行中的任务，反馈会一并附上该<strong>任务 ID</strong>，以便我们排查问题。</li>
-  </ul>
-  <h3>2.4 运行与安全信息</h3>
-  <ul>
-    <li>为保障登录安全、防止滥用和排查故障，我们会处理并限期保留请求的<strong>可信客户端 IP 地址</strong>、精简的 <strong>User-Agent</strong>、时间、状态码和任务 ID。</li>
-    <li>任务记录会保存规范化的 <strong>clientPlatform</strong>（当前为 web），用于向您显示任务来源和定位客户端问题；产品线收缩前创建的历史任务可能保留原客户端来源标识，或显示“未记录”。</li>
-    <li>这些运行安全字段只用于上述安全、兼容性与故障排查目的，并按数据最小化原则限制访问和留存；不用于广告、画像或跨应用/跨网站追踪。</li>
-  </ul>
-  <h3>2.5 设备本地缓存（不额外上传）</h3>
-  <ul>
-    <li>为提升体验，本应用会在您的设备本机缓存<strong>最近的任务记录（JSON）</strong>和<strong>结果图（通过系统 URLCache）</strong>。这些是本地缓存，除生成与展示流程本身已涉及的传输外，不会被额外上传。</li>
-  </ul>
-  <h3>2.6 关于您的第三方平台 API Key（重要）</h3>
-  <ul>
-    <li>您可选择 <strong>BYOK（自带密钥，Bring Your Own Key）</strong> 模式。不同客户端会将 API Key 保存在其本地内存或系统安全存储中，具体能力取决于客户端平台。</li>
-    <li>在您发起生成任务时，该 API Key 会作为<strong>短生命周期</strong>请求字段经图研Tuyan 官方网关和核心服务转发给您选择的第三方模型平台。我们<strong>不会持久化、记录或回显 API Key，也不会把它写入任务数据库或应用日志</strong>。</li>
-    <li>请妥善保管您的 API Key，并对其安全及在第三方平台产生的用量与费用负责。</li>
-  </ul>
-
-  <h2>3. 我们如何使用信息</h2>
-  <ul>
-    <li>创建与管理您的账号、维持登录状态；</li>
-    <li>接收您的生成请求并将其转发处理，向您返回生成结果；</li>
-    <li>保存您的任务记录，供您查看历史；</li>
-    <li>处理并响应您的反馈，排查与修复问题；</li>
-    <li>保障服务安全、防范滥用、履行法律义务。</li>
-  </ul>
-  <p>我们<strong>不会</strong>将您的个人信息用于广告投放，<strong>不会</strong>出售您的个人信息，<strong>不会</strong>进行跨应用或跨网站的用户追踪。本应用未集成任何第三方广告或分析 SDK。</p>
-
-  <h2>4. 第三方大模型平台的数据传输与责任边界（重要）</h2>
-  <p>为完成图像生成，您的生成输入（方法描述、图题、参考图等）以及您选择自带密钥时提供的 API Key，会经我们的网关转发给<strong>您所选择</strong>的第三方大模型平台进行处理。这些平台可能包括：</p>
-  <ul>
-    <li><strong>阿里云百炼（Bailian / 通义千问、通义万相）</strong> —— 阿里云提供，受其隐私政策约束。</li>
-    <li><strong>OpenRouter</strong> —— 受其隐私政策约束（OpenRouter 会进一步将请求路由给其聚合的上游模型提供方）。</li>
-    <li><strong>Google Gemini</strong> —— Google 提供，受 Google 隐私政策约束。</li>
-    <li><strong>OpenAI</strong> —— OpenAI 提供，受其隐私政策约束。</li>
-    <li><strong>火山方舟（Ark，中国区）</strong> —— 可用模型由动态服务端 registry 和账号权益决定。</li>
-  </ul>
-  <ul>
-    <li><strong>您选择哪个平台，您的生成输入就会被传输给哪个平台并由其处理。</strong> 这些第三方对您数据的收集、使用、留存与跨境传输，受其各自的隐私政策与服务条款约束，超出本应用的控制范围。</li>
-    <li>我们建议您在使用前阅读所选平台的隐私政策，并避免在生成输入中提交敏感、保密或受合规约束的内容。</li>
-    <li>按渠道和路由策略，模型请求从杭州直连所选平台，或通过新加坡的受限模型出口节点建立不解密内容的 TLS CONNECT 通道。阿里云百炼、方舟等国内入口直接访问；出口节点不保存 API Key、提示词、图片或完整 URL。</li>
-  </ul>
-
-  <h2>5. 数据存储位置与留存期限</h2>
-  <ul>
-    <li>您的账号、任务记录与生成结果的主数据存储在运营方位于<strong>阿里云杭州</strong>的业务服务、MongoDB 与私有 OSS 中；香港仅保留迁移时的受限恢复副本。</li>
-    <li>我们仅在为实现本政策所述目的所必需的期间内保留您的信息。当您删除账号后，相关数据将按第 7 条所述被永久删除。</li>
-    <li>本地缓存随您卸载本应用或在应用内清理而被清除。</li>
-    <li>跨境数据传输：当您主动选择境外第三方模型平台时，您的生成输入和 API Key 会传输到该平台所在国家或地区。请在提交前确认您有权进行该传输。</li>
-  </ul>
-
-  <h2>6. 您的权利</h2>
-  <p>根据适用的法律（包括但不限于中国《个人信息保护法》、欧盟《通用数据保护条例》GDPR、美国加州《消费者隐私法》CCPA 等），您可能享有以下权利：</p>
-  <ul>
-    <li><strong>访问与查阅</strong>：查看我们持有的您的个人信息（如账号信息、任务记录）。</li>
-    <li><strong>更正</strong>：更正不准确的信息。</li>
-    <li><strong>删除</strong>：删除您的账号及关联数据（见第 7 条）。</li>
-    <li><strong>导出/可携带</strong>：本应用支持将生成的结果图导出/保存到您的设备。</li>
-    <li><strong>撤回同意 / 反对处理</strong>：您可随时停止使用本应用。</li>
-    <li><strong>投诉</strong>：向有管辖权的数据保护监管机构投诉。</li>
-  </ul>
-  <p>如需行使上述权利，请通过第 12 条的联系方式与我们联系。我们会在适用法律规定的期限内响应。</p>
-
-  <h2>7. 账号与数据删除</h2>
-  <p>您可在本应用内通过<strong>「账户与设置 → 账户 → 永久删除账号」</strong>发起注销，按页面提示<strong>重新验证身份并输入“删除账号”确认</strong>。身份验证方式取决于您的账号登录方式。删除账号将永久清除：</p>
-  <ul>
-    <li>您的账号本身；</li>
-    <li>您的所有任务记录与生成结果；</li>
-    <li>您提交的反馈；</li>
-    <li>您上传的参考图；</li>
-    <li>本设备本机保存的 API Key 等本地数据。</li>
-  </ul>
-  <p><strong>此操作不可恢复。</strong> 确认删除后，我们先冻结该账号的新任务与新上传；已签发且仍有效的直传链接及已在运行的任务会被排空。随后服务端清除会话，删除账号及关联数据，并写入删除 tombstone；后台持续重扫和清除在直传链接失效前已经开始、但在失效后才完成上传的迟到对象。删除完成后，本应用自动退回未登录状态。该入口呼应 Apple App Store 审核指南 5.1.1(v) 对应用内账号删除的要求。</p>
-
-  <h2>8. 数据安全</h2>
-  <p>我们采取合理的技术与管理措施保护您的信息，包括 HTTPS 加密传输、密码哈希、HttpOnly 会话 Cookie、受限海外模型出口和日志脱敏。API Key 仅在完成请求所需期间经过服务端内存，不持久化保存。没有任何传输或存储方式能保证绝对安全。</p>
-
-  <h2>9. 儿童隐私</h2>
-  <p>本应用面向科研与学术用户，<strong>不面向 13 周岁以下（或您所在司法辖区规定的相应年龄以下）的儿童</strong>。我们不会在知情的情况下收集儿童的个人信息。若我们发现误收了儿童信息，将尽快删除。如您认为我们可能持有儿童信息，请通过第 12 条联系我们。</p>
-
-  <h2>10. Cookie 与会话</h2>
-  <p>本应用使用<strong>会话 Cookie（session cookie）仅用于维持您的登录状态</strong>，不用于广告、画像或跨站追踪。退出登录或删除账号会清除相应会话。</p>
-
-  <h2>11. 政策变更</h2>
-  <p>我们可能不时更新本隐私政策。重大变更时，我们将通过应用内通知或更新本页"生效日期"等合理方式告知您。变更后继续使用本应用即视为您接受更新后的政策。</p>
-
-  <h2>12. 联系我们</h2>
-  <p>如对本隐私政策或您的个人信息处理有任何疑问、请求或投诉，请联系：</p>
-  <ul>
-    <li>运营方：宁波拓扑学科技有限公司</li>
-    <li>邮箱：dingyi@tuyansci.cn</li>
-    <li>网站：<a href="https://tuyansci.cn/">https://tuyansci.cn/</a></li>
-  </ul>
-
-  <hr>
-
-  <p class="lang-sep">— English Version —</p>
-
-  <h2>1. Introduction</h2>
-  <p>Tuyan (the “Service”, “we”, “us”, or “our”) is an AI-powered academic figure and chart generation tool available on the Web. This Privacy Policy explains how we process information when you use the Service on the Web.</p>
-
-  <h2>2. Information We Collect</h2>
-  <p>Managed plans do not require a personal API key. For <a href="/membership-terms.html">billing</a>, we keep account and order IDs, amounts, plan and terms, payment references, verification digests, credits and refunds. Your selected payment provider receives the order ID, product and amount, plus the corresponding OpenID for in-app WeChat Pay. Neither manuscripts nor images are shared for payment. We use your invoice details for issuance. Resolve open orders, holds and refunds before account deletion. Financial and dispute records are retained separately as legally required.</p>
-  <p>We collect only the information necessary to provide and improve the App:</p>
-  <h3>2.1 Account Information</h3>
-  <ul>
-    <li>When you register or sign in, we collect your <strong>email address</strong>, <strong>password</strong> (stored in encrypted/hashed form; we cannot read the plaintext), and an optional <strong>display name</strong>.</li>
-    <li>We maintain your sign-in state using a session cookie.</li>
-    <li>For email verification and password recovery, your email address is sent to Alibaba Cloud DirectMail in Hangzhou solely to deliver Tuyan account-security messages. These messages contain no marketing and use no open or click tracking. Delivery logs retain only the template type, result, provider request ID, and an irreversible email fingerprint.</li>
-    <li>When you choose Google sign-in or linking, we use Google OpenID Connect to obtain your stable user identifier (sub) and display name for Tuyan sign-in or account linking. We request only openid and profile, with no email, Gmail, Contacts, Calendar or Drive access. We do not persist Google ID, access or refresh tokens or avatars, and never merge accounts by email. Temporary authorization records expire after 10 minutes and are periodically removed; identity bindings are removed through account deletion. Linking preserves the original account's tasks, drafts and settings.</li>
-    <li>When you choose GitHub sign-in or linking, we use the stable GitHub user ID and display name to verify identity. We request no repository, code or email-reading permissions, do not persist access/refresh tokens or avatars, and never merge accounts by name or email. Temporary authorization records expire within 10 minutes and are periodically removed; identity bindings are removed through account deletion. Linking retains the original account and its tasks, drafts and settings.</li>
-    <li>When WeChat sign-in is enabled and you authorize it, we receive the website-app OpenID, nickname and UnionID (if provided) for sign-in and account linking. We do not access contacts, messages or Moments, persist WeChat tokens or avatars, or automatically merge accounts by nickname or UnionID. Temporary authorization records expire within 10 minutes; identity bindings are removed through account deletion. Linking preserves existing tasks, drafts and settings.</li>
-  </ul>
-  <h3>2.2 Generation Content and Job Records</h3>
-  <ul>
-    <li>When you start a generation job, your <strong>method description text</strong>, <strong>figure caption</strong>, <strong>task type and generation parameters</strong>, and any <strong>reference images you choose to upload</strong> are sent to our service gateway for processing.</li>
-    <li>The resulting <strong>job records and output images</strong> are stored on our backend and associated with your account so you can view your history in "Records".</li>
-  </ul>
-  <h3>2.3 Feedback</h3>
-  <ul>
-    <li>When you submit feedback, we collect your <strong>feedback text</strong>, <strong>feedback category</strong>, and an optional <strong>contact detail</strong>. If a job is in progress, the relevant <strong>job ID</strong> is included to help us diagnose issues.</li>
-  </ul>
-  <h3>2.4 Operations and Security Information</h3>
-  <ul>
-    <li>To protect sign-in flows, prevent abuse, and diagnose failures, we process and retain for a limited period the trusted client <strong>IP address</strong>, a shortened <strong>User-Agent</strong>, timestamps, status codes, and job IDs.</li>
-    <li>Job records include a normalized <strong>clientPlatform</strong> value (currently web) so you can see where a job originated and we can diagnose client issues. Historical jobs created before the product-line reduction may retain their original client identifier or show “Not recorded”.</li>
-    <li>These runtime safety fields are used only for those security, compatibility, and diagnostic purposes, with access and retention limited under data minimization; they are not used for advertising, profiling, or cross-app/cross-site tracking.</li>
-  </ul>
-  <h3>2.5 On-Device Local Cache (not separately uploaded)</h3>
-  <ul>
-    <li>To improve your experience, the App caches your <strong>recent job records (JSON)</strong> and <strong>output images (via the system URLCache)</strong> locally on your device. These are local caches and are not uploaded beyond the transfers already involved in the generation and display flows.</li>
-  </ul>
-  <h3>2.6 About Your Third-Party Platform API Key (Important)</h3>
-  <ul>
-    <li>You may choose the <strong>BYOK (Bring Your Own Key)</strong> model. Each client keeps API Keys in local memory or platform secure storage according to that client's capabilities.</li>
-    <li>When you start a generation job, the key is an <strong>ephemeral</strong> request field processed by the Tuyan official gateway and core service and forwarded to the selected model platform. We <strong>do not persist, log, or echo API Keys</strong>.</li>
-    <li>Please keep your API Key secure. You are responsible for its safety and for any usage and charges it incurs on the third-party platform.</li>
-  </ul>
-
-  <h2>3. How We Use Information</h2>
-  <ul>
-    <li>Create and manage your account and keep you signed in;</li>
-    <li>Receive your generation requests, forward them for processing, and return results;</li>
-    <li>Store your job records so you can view your history;</li>
-    <li>Process and respond to your feedback and diagnose and fix issues;</li>
-    <li>Maintain service security, prevent abuse, and comply with legal obligations.</li>
-  </ul>
-  <p>We do <strong>not</strong> use your personal information for advertising, do <strong>not</strong> sell it, and do <strong>not</strong> track you across other apps or websites. The App contains no third-party advertising or analytics SDKs.</p>
-
-  <h2>4. Data Transfer to Third-Party Large-Model Platforms and Limits of Responsibility (Important)</h2>
-  <p>To generate figures, your generation inputs (method description, caption, reference images, etc.) and, in BYOK mode, the API Key you provide are forwarded through our gateway to the third-party large-model platform <strong>you select</strong> for processing. These platforms may include:</p>
-  <ul>
-    <li><strong>Alibaba Cloud Bailian (Qwen / Tongyi Wanxiang)</strong> — provided by Alibaba Cloud, governed by its privacy policy.</li>
-    <li><strong>OpenRouter</strong> — governed by its privacy policy (OpenRouter further routes requests to its aggregated upstream model providers).</li>
-    <li><strong>Google Gemini</strong> — provided by Google, governed by Google's privacy policy.</li>
-    <li><strong>OpenAI</strong> — provided by OpenAI, governed by its privacy policy.</li>
-    <li><strong>Volcano Engine Ark (China region)</strong> — availability follows the dynamic server registry and account entitlement.</li>
-  </ul>
-  <ul>
-    <li><strong>Whichever platform you select is the platform to which your generation inputs are transmitted and by which they are processed.</strong> Those third parties' practices are governed by their own policies and are beyond the App's control.</li>
-    <li>We recommend reading the privacy policy of the platform you select and avoiding sensitive, confidential, or regulated content in your inputs.</li>
-    <li>Depending on the selected provider and routing policy, model requests connect directly from Hangzhou to the selected platform or use a TLS CONNECT tunnel through a restricted Singapore egress node. Domestic endpoints such as Alibaba Cloud Bailian and Ark are accessed directly. Egress nodes do not decrypt content or retain API Keys, prompts, images, or full URLs.</li>
-  </ul>
-
-  <h2>5. Where Data Is Stored and Retention</h2>
-  <ul>
-    <li>Primary account, job-record and generated-result data is stored by the Operator on the business services, MongoDB and private OSS in <strong>Alibaba Cloud Hangzhou, China</strong>. Restricted recovery copies from the earlier migration remain in Hong Kong.</li>
-    <li>We retain your information only as long as necessary for the purposes described here. When you delete your account, data is permanently deleted as described in Section 7.</li>
-    <li>Local caches are removed when you uninstall the App or clear them in-app.</li>
-    <li>Cross-border transfers: when you actively select an overseas third-party model platform, your generation inputs and API Key are transferred to the country or region where that platform operates. Confirm that you are authorized to make that transfer before submitting content.</li>
-  </ul>
-
-  <h2>6. Your Rights</h2>
-  <p>Subject to applicable law (including China's PIPL, the EU GDPR, and the California CCPA), you may have the right to:</p>
-  <ul>
-    <li><strong>Access</strong> the personal information we hold about you.</li>
-    <li><strong>Correct</strong> inaccurate information.</li>
-    <li><strong>Delete</strong> your account and associated data (see Section 7).</li>
-    <li><strong>Export/Portability</strong>: the App lets you export/save generated output images to your device.</li>
-    <li><strong>Withdraw consent / Object</strong>: you may stop using the App at any time.</li>
-    <li><strong>Complain</strong> to a competent data protection authority.</li>
-  </ul>
-  <p>To exercise these rights, contact us using Section 12. We will respond within the timeframe required by applicable law.</p>
-
-  <h2>7. Account and Data Deletion</h2>
-  <p>You can request account deletion through <strong>Account and Settings → Account → Permanently Delete Account</strong>. Follow the on-screen steps to <strong>verify your identity again and enter “删除账号” to confirm</strong>. The verification method depends on how you sign in. Deleting your account permanently removes:</p>
-  <ul>
-    <li>Your account itself;</li>
-    <li>All your job records and generated results;</li>
-    <li>Feedback you submitted;</li>
-    <li>Reference images you uploaded;</li>
-    <li>Local data on this device, including stored API Keys.</li>
-  </ul>
-  <p><strong>This action cannot be undone.</strong> After deletion is confirmed, we first freeze new jobs and uploads for the account; valid direct-upload links already issued and in-flight jobs are allowed to drain. The server then clears the session, deletes the account and associated data, and writes a deletion tombstone; a background sweep continues to remove late objects whose upload started before a link expired but completed afterwards. The App then returns to a signed-out state. This corresponds to Apple App Store Review Guideline 5.1.1(v).</p>
-
-  <h2>8. Data Security</h2>
-  <p>We use reasonable technical and organizational safeguards, including HTTPS in transit, password hashing, HttpOnly session cookies, restricted provider egress, and redacted logs. API Keys pass through server memory only for the time needed to fulfill a request and are not persisted. No transmission or storage method is completely secure.</p>
-
-  <h2>9. Children's Privacy</h2>
-  <p>The App is intended for research and academic users and is <strong>not directed to children under 13</strong> (or the applicable age in your jurisdiction). We do not knowingly collect personal information from children and will delete any such information promptly if discovered. Contact us via Section 12 if you have concerns.</p>
-
-  <h2>10. Cookies and Sessions</h2>
-  <p>The App uses a <strong>session cookie solely to maintain your sign-in state</strong>. It is not used for advertising, profiling, or cross-site tracking. Signing out or deleting your account clears the relevant session.</p>
-
-  <h2>11. Changes to This Policy</h2>
-  <p>We may update this Privacy Policy from time to time. For material changes, we will notify you by reasonable means, such as an in-app notice or by updating the "Effective Date". Continued use after changes constitutes acceptance.</p>
-
-  <h2>12. Contact Us</h2>
-  <ul>
-    <li>Operator: Ningbo Topology Technology Co., Ltd</li>
-    <li>Email: dingyi@tuyansci.cn</li>
-    <li>Website: <a href="https://tuyansci.cn/">https://tuyansci.cn/</a></li>
-  </ul>
-
-</div>
+<main class="wrap">
+<h1>图研 Tuyan 隐私政策</h1>
+<div class="meta"><p><strong>生效日期</strong>：2026 年 12 月 25 日<br />
+<strong>最近更新</strong>：2026 年 12 月 25 日<br />
+<strong>个人信息处理者</strong>：宁波拓扑学科技有限公司（Ningbo Topology Technology Co., Ltd.）<br />
+<strong>统一社会信用代码</strong>：91330212MAK5HGAJ3C<br />
+<strong>注册地址</strong>：浙江省宁波市海曙区药行街 6 号 294 室<br />
+<strong>官方网站</strong>：https://tuyansci.cn/<br />
+<strong>个人信息保护负责人及联系邮箱</strong>：赵鼎熠 ｜ <code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code><br />
+<strong>联系电话</strong>：19321716402</p></div>
+<hr />
+<h2>一、引言</h2>
+<p>宁波拓扑学科技有限公司（以下简称「我们」）高度重视您的个人信息与数据安全。本《隐私政策》依据《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《中华人民共和国数据安全法》《生成式人工智能服务管理暂行办法》及《人工智能生成合成内容标识办法》等法律法规制定，清晰说明当您访问和使用图研 Tuyan 中国大陆站（<code>https://tuyansci.cn</code>，以下简称「本服务」）时，我们如何收集、使用、存储、保护您的个人信息，以及您依法享有的各项权利。</p>
+<p>我们承诺遵循<strong>合法、正当、必要和诚信原则</strong>处理您的个人信息：<strong>不向您推送商业广告，不出售您的个人信息，不进行跨网站或跨应用行为追踪，不接入任何第三方广告或商业画像 SDK。</strong></p>
+<hr />
+<h2>二、我们收集和使用的个人信息</h2>
+<p>我们仅收集为实现核心科研绘图服务、交易结算及履行法定义务所必需的最少信息：</p>
+<h3>2.1 账号注册与身份核验信息</h3>
+<ul>
+<li><strong>手机号或电子邮箱登录</strong>：当您注册、登录或绑定账号时，我们收集您主动提供的中国大陆手机号或电子邮箱地址，以及加密哈希存储的账号密码（我们无法还原明文）和您可选设置的显示名称。</li>
+<li><strong>验证码与邮件投递</strong>：向您发送登录短信验证码或账号安全验证邮件时，我们会将您的手机号或邮箱地址分别发送至境内合规服务商（阿里云短信服务、阿里云杭州 DirectMail）仅用于安全投递，不用于营销推广。短信验证码仅保存加密摘要并在 5 分钟后失效；防刷限流记录经不可逆摘要处理并按周期自动清理。</li>
+<li><strong>第三方授权登录（如微信 / GitHub）</strong>：当您主动选择第三方账号登录或绑定时，我们仅按最小范围获取登录鉴权所需的唯一标识（如微信 OpenID / UnionID 或 GitHub 用户编号）及昵称，不获取您的通讯录、聊天记录、朋友圈、私有代码仓库或邮箱正文，不持久保存第三方访问令牌。授权临时记录 10 分钟内过期清理。</li>
+<li><strong>登录会话</strong>：我们仅使用 HttpOnly 会话 Cookie 维持您的登录状态，不用于广告或跨站追踪。</li>
+</ul>
+<h3>2.2 科研绘图输入与任务记录</h3>
+<ul>
+<li>当您发起绘图任务时，我们收集并处理您输入的<strong>论文方法描述文本、图题、版面及生成参数、可选上传的参考图</strong>，并将生成的<strong>任务记录与结果图</strong>关联至您的账号，以便您在工作台查看历史记录与再次编辑下载。</li>
+<li><strong>科研数据保护承诺</strong>：您上传的未公开论文片段、方法描述及参考图仅用于完成您本次发起的生成任务及依法履行内容安全检测，<strong>不会向其他用户展示，亦不会被我们擅自用于构建公开数据集或训练第三方公开模型</strong>。</li>
+</ul>
+<h3>2.3 付费订单、积分与开票信息</h3>
+<ul>
+<li>当您购买托管会员套餐时，为完成订单履行、积分结算、退款核对及数电发票开具，我们记录您的账号标识、订单号、所选套餐与条款版本、支付金额、支付渠道交易流水号、积分变动流水及退款状态。</li>
+<li>支付密码、银行卡信息由支付宝或微信支付官方页面直接处理，我们不收集、不接触您的支付密码或银行卡号，亦不向支付机构传输您的论文文本或生成图像。</li>
+<li>如您申请数电电子发票，我们仅按您邮件或表单主动提供的信息收集发票抬头、纳税人识别号（企业/高校抬头适用）及发票接收邮箱，专用于通过税务系统开具并发送电子发票。</li>
+</ul>
+<h3>2.4 网络安全日志与 AI 生成内容无显式水印下载日志（法定义务）</h3>
+<ul>
+<li><strong>运行与安全日志</strong>：为防范盗刷、排查故障并履行《中华人民共和国网络安全法》第二十一条义务，我们记录并按法定期限留存可信客户端 IP 地址、精简设备/浏览器标识（User-Agent）、请求时间、状态码及任务 ID。</li>
+<li><strong>无显式水印下载审计日志</strong>：当您依据《人工智能生成合成内容标识办法》第九条主动选择下载不含画面显式水印的高清结果图时，为履行法定留痕义务，我们在服务端记录并留存<strong>您的账号标识、关联任务与文件唯一标识、下载时间戳及可信 IP 地址</strong>。</li>
+</ul>
+<h3>2.5 投诉举报与用户反馈信息</h3>
+<ul>
+<li>当您提交问题反馈、内容安全举报或申诉时，我们收集您填写的文字内容、问题分类、可选联系方式以及关联任务编号，仅用于问题排查、安全处置与向您反馈结果。</li>
+</ul>
+<h3>2.6 设备本地缓存</h3>
+<ul>
+<li>为提升工作台加载速度，浏览器会在您的本地设备缓存近期任务列表与缩略图，退出登录或清理浏览器数据即可清除。</li>
+</ul>
+<hr />
+<h2>三、上游大模型调用与委托处理说明</h2>
+<p>为完成科研图示生成任务，您的生成输入（方法描述、图题、可选参考图及生成参数）将通过加密通道从我们位于中国境内的业务服务器，<strong>直接传输至已完成国家网信办备案的境内大模型云服务平台</strong>进行处理：</p>
+<ol>
+<li><strong>阿里云百炼（通义千问 / 通义万相系列）</strong>：由阿里云计算有限公司在中国境内提供算力推理服务，受阿里云隐私政策及企业服务协议约束；</li>
+<li><strong>火山方舟（豆包系列）</strong>：由北京火山引擎科技有限公司在中国境内提供算力推理服务，受火山引擎隐私政策及企业服务协议约束。</li>
+</ol>
+<p>除上述实现核心绘图功能所必需的境内已备案模型服务商、基础云设施（阿里云杭州）、安全验证通知服务商及支付机构（支付宝、微信支付）外，我们<strong>不会</strong>向任何其他第三方共享、转让或公开披露您的个人信息，除非事先获得您的单独明示同意或法律法规另有强制要求。</p>
+<hr />
+<h2>四、数据存储地点与留存期限（全量境内存储）</h2>
+<ol>
+<li><strong>存储地点</strong>：本服务中国大陆站（<code>https://tuyansci.cn</code>）收集和产生的全部个人信息、任务记录与生成图像，均<strong>全量存储在中华人民共和国境内（阿里云杭州地域业务服务器、数据库与私有对象存储）</strong>，不向中国大陆境外传输或备份。</li>
+<li><strong>留存期限</strong>：
+<ul>
+<li>账号、任务记录与生成结果：在您正常使用本服务期间持续保存，直至您主动删除任务或永久注销账号；</li>
+<li><strong>法定最低留存期</strong>：依据《中华人民共和国网络安全法》及《人工智能生成合成内容标识办法》第九条规定，<strong>网络安全运行日志及无显式水印文件下载日志依法留存不少于 6 个月（180 天）</strong>；依据《中华人民共和国电子商务法》及税法规定，<strong>订单交易、退款与开票会计记录依法留存不少于法定最低保存年限（一般为交易完成后 3 年及以上，涉会计凭证按《会计档案管理办法》执行）</strong>。上述记录仅用于法定合规留痕与账务备查，到期后自动安全删除或匿名化处理。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2>五、信息安全保护措施</h2>
+<p>我们采取符合行业标准的合理技术与管理措施保护您的个人信息，包括全站 HTTPS 加密传输、口令加盐不可逆哈希存储、HttpOnly 会话安全控制、私有对象存储访问签名与最小权限管控、日志敏感字段脱敏以及定期安全核查。一旦发生个人信息安全事件，我们将依法及时启动应急预案，并在规定时限内向您告知事件情况与处置措施，同时按要求向主管部门报告。</p>
+<hr />
+<h2>六、您的个人信息权利</h2>
+<p>依据《中华人民共和国个人信息保护法》，您对您的个人信息享有以下法定权利：</p>
+<ol>
+<li><strong>查阅、复制与导出</strong>：您可随时在工作台查看您的账号资料、历史任务、积分与订单流水，并导出保存您生成的科研图示；</li>
+<li><strong>更正与补充</strong>：如发现您的账号绑定信息有误，您可在账户设置中修改或联系我们更正；</li>
+<li><strong>删除与永久注销账号</strong>：您可随时删除单条任务记录，或在「账户与设置 → 账户 → 永久删除账号」中完成身份复核并输入确认词永久注销账号。账号注销完成后，我们将立即清除您的账号信息、历史任务、参考图与生成结果图；<strong>但法律法规强制要求留存的≥6 个月网络安全/无显式水印下载日志及交易会计凭证将按法定隔离留存至期满后自动销毁，不用于任何业务用途</strong>；</li>
+<li><strong>撤回同意与申诉</strong>：您可随时停止使用本服务或通过本政策联系方式撤回特定授权；</li>
+<li><strong>响应时限</strong>：您通过 <code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code> 提出上述权利请求、咨询或投诉时，我们将在核验您的身份后，于 <strong>15 个工作日内</strong>完成处理并书面答复。</li>
+</ol>
+<hr />
+<h2>七、未成年人保护</h2>
+<ol>
+<li>本服务面向高校师生及科研人员，<strong>不面向未满 14 周岁的儿童提供服务</strong>。我们不会在知情的情况下主动收集未满 14 周岁儿童的个人信息。如我们发现误收集了未满 14 周岁儿童的个人信息，将在核实后第一时间彻底删除。</li>
+<li>如您为 <strong>14 周岁以上、未满 18 周岁的未成年人</strong>，请在监护人阅读并同意本《隐私政策》及《用户服务协议》后使用本服务；涉及购买付费会员的，须事先取得法定监护人明确同意。监护人如有疑问或要求删除相关信息，请随时联系 <code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code>。</li>
+</ol>
+<hr />
+<h2>八、隐私政策的更新与联系我们</h2>
+<p>我们可能随法律法规更新或功能迭代修订本《隐私政策》。如发生涉及收集范围扩大、共享对象变更或用户权利缩减等重大变化，我们将提前通过站内显著弹窗或公告通知您并重新征得您的同意。</p>
+<p>如对本政策或个人信息保护有任何疑问、建议、投诉或权利请求，请联系：</p>
+<ul>
+<li><strong>运营主体</strong>：宁波拓扑学科技有限公司（Ningbo Topology Technology Co., Ltd.）</li>
+<li><strong>注册地址</strong>：浙江省宁波市海曙区药行街 6 号 294 室</li>
+<li><strong>个人信息保护负责人</strong>：赵鼎熠</li>
+<li><strong>电子邮箱</strong>：<code><a href="mailto:dingyi@tuyansci.cn">dingyi@tuyansci.cn</a></code></li>
+<li><strong>联系电话</strong>：<code>19321716402</code></li>
+</ul>
+<footer>
+  <p>© 2026 宁波拓扑学科技有限公司 · <a href="https://beian.miit.gov.cn/">浙ICP备2026071869号-3</a> · <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33020302002351">浙公网安备33020302002351号</a></p>
+  <a href="/terms-of-service.html">服务条款</a> · <a href="/privacy-policy.html">隐私政策</a> · <a href="/membership-terms.html">付费与退款</a> · <a href="mailto:dingyi@tuyansci.cn">内容安全举报：dingyi@tuyansci.cn</a>
+</footer>
+</main>
 </body>
 </html>

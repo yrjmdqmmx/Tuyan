@@ -1,3 +1,4 @@
+import { siteConfig } from '../../../packages/api/src/site.mjs';
 import { loadGoogleConfig } from './google-oauth.js';
 import { loadIdentityProxy } from './identity-transport.js';
 import { loadGithubConfig } from './github-oauth.js';
@@ -5,10 +6,10 @@ import { loadWechatConfig } from './wechat-oauth.js';
 import { loadPlusConfig } from './plus-config.js';
 import { loadOpsConfig } from './ops-config.js';
 import { loadSmsConfig } from './sms.js';
-const DEFAULT_ORIGINS = [
+const defaultOrigins = origin => [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
-  'https://tuyansci.cn',
+  origin,
   'https://www.paperbanana.asia',
   'https://paperbanana.asia',
   'https://servicewechat.com',
@@ -49,11 +50,14 @@ export function loadGatewayConfig(env = process.env) {
   if (adminUserIds.some((id) => !/^[A-Za-z0-9._:-]{3,200}$/.test(id))) {
     throw new Error('ADMIN_USER_IDS must contain immutable user IDs');
   }
+  const { siteEdition, publicSiteOrigin } = siteConfig(env);
+  const globalSite = siteEdition === 'global';
+  const defaults = globalSite ? [publicSiteOrigin] : defaultOrigins(publicSiteOrigin);
   const configuredOrigins = parseList(env.FRONTEND_ORIGINS);
   const frontendOrigins = [
     ...new Set([
-      ...(configuredOrigins.length ? configuredOrigins : DEFAULT_ORIGINS),
-      ...REQUIRED_WECHAT_ORIGINS,
+      ...(configuredOrigins.length ? configuredOrigins : defaults),
+      ...(globalSite ? [] : REQUIRED_WECHAT_ORIGINS),
     ]),
   ];
   const emailDeliveryEnabled = parseBoolean(env.AUTH_EMAIL_DELIVERY_ENABLED);
@@ -64,12 +68,12 @@ export function loadGatewayConfig(env = process.env) {
   const verificationCallbackUrl = validAccountHttpsUrl(
     'AUTH_VERIFICATION_CALLBACK_URL',
     stringValue(env.AUTH_VERIFICATION_CALLBACK_URL)
-      || 'https://tuyansci.cn/account/email-verified.html',
+      || publicSiteOrigin + '/account/email-verified.html', publicSiteOrigin, globalSite,
   );
   const resetPasswordUrl = validAccountHttpsUrl(
     'AUTH_PASSWORD_RESET_URL',
     stringValue(env.AUTH_PASSWORD_RESET_URL)
-      || 'https://tuyansci.cn/account/reset-password.html',
+      || publicSiteOrigin + '/account/reset-password.html', publicSiteOrigin, globalSite,
   );
   const directMail = emailDeliveryEnabled
     ? {
@@ -78,27 +82,20 @@ export function loadGatewayConfig(env = process.env) {
         endpoint: stringValue(env.ALIBABA_DIRECTMAIL_ENDPOINT) || 'dm.aliyuncs.com',
         regionId: stringValue(env.ALIBABA_DIRECTMAIL_REGION_ID) || 'cn-hangzhou',
         accountName: stringValue(env.ALIBABA_DIRECTMAIL_ACCOUNT_NAME) || 'account@mail.paperbanana.asia',
-        fromAlias: stringValue(env.ALIBABA_DIRECTMAIL_FROM_ALIAS) || '图研 Tuyan',
+        fromAlias: stringValue(env.ALIBABA_DIRECTMAIL_FROM_ALIAS) || (globalSite ? 'Tuyan' : '图研 Tuyan'),
       }
     : null;
 
-  const watchaEnabled = parseBoolean(env.WATCHA_OAUTH_ENABLED);
-  const watchaScopes = [...new Set((stringValue(env.WATCHA_OAUTH_SCOPES) || 'read email').split(/\s+/))];
-  if (watchaEnabled && !emailDeliveryEnabled) throw new Error('WATCHA_OAUTH_ENABLED requires AUTH_EMAIL_DELIVERY_ENABLED');
-  if (watchaEnabled && (!watchaScopes.includes('read') || watchaScopes.some((scope) => !['read', 'email'].includes(scope)))) {
-    throw new Error('WATCHA_OAUTH_SCOPES must contain read and may contain email');
-  }
-
   return {
+    siteEdition, publicSiteOrigin,
     opsAgent: loadOpsConfig(env),
-    plus: loadPlusConfig(env),
+    plus: loadPlusConfig({...env, SITE_EDITION:siteEdition}),
     identityProxyUrl: loadIdentityProxy(env),
-    sms: loadSmsConfig(env),
-    wechat: loadWechatConfig(env),
+    sms: loadSmsConfig(globalSite ? {} : env),
+    wechat: loadWechatConfig(globalSite ? {} : env),
     github: loadGithubConfig(env),
-    google: loadGoogleConfig(env),
-    watcha: { enabled: watchaEnabled, clientId: watchaEnabled ? required(env, 'WATCHA_CLIENT_ID') : '',
-      clientSecret: watchaEnabled ? required(env, 'WATCHA_CLIENT_SECRET') : '', scopes: watchaScopes.join(' ') },
+    google: globalSite ? loadGoogleConfig(env) : {enabled:false},
+    watcha: { enabled: false, clientId: '', clientSecret: '', scopes: 'read email' },
     production,
     requireLogin: env.PAPERBANANA_REQUIRE_LOGIN !== 'false',
     ecosystem: ecosystemConfig(env),
@@ -184,11 +181,13 @@ function validHttpUrl(name, value) {
   return parsed.toString();
 }
 
-function validAccountHttpsUrl(name, value) {
+function validAccountHttpsUrl(name, value, origin, globalSite) {
   const normalized = validHttpUrl(name, value);
   const parsed = new URL(normalized);
   if (parsed.protocol !== 'https:') throw new Error(`${name} must use https`);
-  if (parsed.origin !== 'https://tuyansci.cn' && parsed.hostname !== 'paperbanana.asia' && !parsed.hostname.endsWith('.paperbanana.asia')) {
+  if (parsed.username || parsed.password || parsed.hash) throw new Error(`${name} must be an account URL`);
+  if (globalSite && parsed.origin !== origin) throw new Error(`${name} must use PUBLIC_SITE_ORIGIN`);
+  if (parsed.origin !== origin && parsed.hostname !== 'paperbanana.asia' && !parsed.hostname.endsWith('.paperbanana.asia')) {
     throw new Error(`${name} must use paperbanana.asia or tuyansci.cn`);
   }
   return normalized;

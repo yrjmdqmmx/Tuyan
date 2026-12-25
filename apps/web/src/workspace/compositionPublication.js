@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { assertLayeredDocument } from '../lib/layeredDocument.js';
 import { parsePublicationSvg, serializeSvg } from '../lib/svgDocument.js';
 
@@ -43,7 +44,7 @@ export function compositionDocument(svg) {
     const scale = Math.min(w / natural.width, h / natural.height);
     const fitWidth = natural.width * scale, fitHeight = natural.height * scale;
     const fitX = left + (w - fitWidth) / 2, fitY = top + (h - fitHeight) / 2;
-    panels.set(panel, { kind: 'raster', name: '面板 ' + label, x: fitX, y: fitY, width: fitWidth, height: fitHeight,
+    panels.set(panel, { kind: 'raster', name: ui('面板 ') + label, x: fitX, y: fitY, width: fitWidth, height: fitHeight,
       imageBase64, imageMimeType: 'image/png' });
   }
   const layers = [], vector = root.cloneNode(false);
@@ -52,7 +53,7 @@ export function compositionDocument(svg) {
   }
   function flush() {
     if (!vector.childElementCount) return;
-    add({ kind: 'svg', name: '拼版内容', x: 0, y: 0, width, height, svgContent: serializeSvg(vector) });
+    add({ kind: 'svg', name: ui('拼版内容'), x: 0, y: 0, width, height, svgContent: serializeSvg(vector) });
     vector.replaceChildren();
   }
   for (const node of [...root.children]) {

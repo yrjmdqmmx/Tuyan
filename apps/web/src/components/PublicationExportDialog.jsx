@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, FileDown, LoaderCircle } from 'lucide-react';
+import { globalSite } from '../lib/siteEdition.js';
 import { exportFigureRequest } from '@paperbanana/api/figure-export';
 import { journalStageLabels } from '@paperbanana/api/journal-constants';
 import { journalName } from '../lib/journalNames.js';
@@ -105,7 +106,9 @@ export default function PublicationExportDialog({
       }
       const source = await publicationSource(target, { base, userId, signal: abort.signal });
       if (abort.signal.aborted) return;
-      const response = await (request || exportFigureRequest)(base, { ...source, ...payload }, { signal: abort.signal, accountId: userId });
+      const audited = !globalSite && (['png','tiff'].includes(format) || source.jobId || source.resultId || source.pngBase64 || source.source?.kind==='png');
+      if (audited && !await (await import('./DownloadConfirmation.jsx')).confirmDownload(abort.signal)) return;
+      const response = await (request || exportFigureRequest)(base, { ...source, ...payload, ...(audited && {confirmedNoWatermark:true}) }, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       download(response.file);
       const { widthMm, heightMm, pixelFacts, journalReport, degradations = [] } = response;

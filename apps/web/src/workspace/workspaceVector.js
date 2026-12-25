@@ -1,19 +1,20 @@
+import { ui } from '../lib/siteText.js';
 // Phase 2 smart vector routing (SYNC.md 2026-12-09): engine choices, labels for
 // the engine a result reports, and its source download. Kept tiny because the
 // result toolbar on the first screen reads the labels.
 export const VECTOR_ENGINES = Object.freeze([
-  ['auto', '自动'],
-  ['plot', '代码统计图'],
-  ['elk', '结构拓扑'],
-  ['smiles', '化学结构'],
-  ['llm-svg', 'AI 自由矢量'],
+  ['auto', ui('自动')],
+  ['plot', ui('代码统计图')],
+  ['elk', ui('结构拓扑')],
+  ['smiles', ui('化学结构')],
+  ['llm-svg', ui('AI 自由矢量')],
 ]);
 export const ADVANCED_VECTOR_ENGINES = Object.freeze([
   ['graphviz', 'Graphviz'],
-  ['recraft', 'Recraft 矢量'],
+  ['recraft', ui('Recraft 矢量')],
 ]);
 // Preserve the labels and download formats of historical results.
-const LABELS = {...Object.fromEntries([...VECTOR_ENGINES,...ADVANCED_VECTOR_ENGINES]),composition:'论文拼版',elk:'ELK 拓扑',mermaid:'Mermaid',tikz:'TikZ'};
+const LABELS = {...Object.fromEntries([...VECTOR_ENGINES,...ADVANCED_VECTOR_ENGINES]),composition:ui('论文拼版'),elk:ui('ELK 拓扑'),mermaid:'Mermaid',tikz:'TikZ'};
 // Phase 1B journal palettes (packages/figure-taxonomy publication-style.js).
 export { PUBLICATION_PALETTES } from './publicationPalettes.js';
 export const vectorEngineLabel = engine => Object.hasOwn(LABELS,engine) ? LABELS[engine] : String(engine || '');
@@ -37,11 +38,11 @@ export function downloadSource(source, stem) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export async function copySource(source) {
-  if (!navigator.clipboard?.writeText) throw Error('当前浏览器不允许写入剪贴板，请改用下载源码。');
+  if (!navigator.clipboard?.writeText) throw Error(ui('当前浏览器不允许写入剪贴板，请改用下载源码。'));
   await navigator.clipboard.writeText(source.content);
 }
 export function sourceSyncNotice(reason) {
-  return (reason === 'size' ? '源码超过 48 KiB' : reason === 'workspace' ? '工作区达到 2 MB 同步上限' : '源码格式不支持同步') + '，仅本机可下载';
+  return (reason === 'size' ? ui('源码超过 48 KiB') : reason === 'workspace' ? ui('工作区达到 2 MB 同步上限') : ui('源码格式不支持同步')) + ui('，仅本机可下载');
 }
 /** Only the supported source and engine fields travel with a synced version. */
 export function vectorResultFields(image) {

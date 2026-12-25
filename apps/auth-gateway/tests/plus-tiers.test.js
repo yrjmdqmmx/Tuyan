@@ -118,6 +118,7 @@ test('live pilot HTTP routes grant, quote, recover and settle in a separate ledg
 
   for (const tier of ['plus', 'pro', 'max', 'ultra']) {
     const plus = loadPlusConfig({
+      SITE_EDITION:'global',
       NODE_ENV:'production', PLUS_ENABLED:'true', PLUS_ADMIN_ONLY:'true', PLUS_ADMIN_PILOT_PLAN:tier,
       PLUS_PAYMENT_ENVIRONMENT:'live', PLUS_EXECUTION_MODE:'managed', PLUS_NEW_TASKS_ENABLED:'true',
       PLUS_MODEL_EXECUTION_ENABLED:'true', PLUS_BAILIAN_API_KEY:'fixture-bailian', PLUS_ZENMUX_API_KEY:'fixture-zenmux',

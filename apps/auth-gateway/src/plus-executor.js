@@ -23,7 +23,7 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
         if(!task||task.deleted||task.activeRunId!==workspace.runId||!task.runs?.some(r=>r.id===workspace.runId&&r.status==='submitting'))throw fail('PLUS_WORKSPACE_CHANGED');
       }
       if(config.modelExecutionEnabled!==true||!pricing?.tariff?.validated)throw fail('PLUS_EXECUTION_DISABLED',503);
-      const selected=optimizing?plusOptimizeSpec(spec):plusTaskSpec(spec ?? {path:workspace.request.outputFormat});
+      const selected=optimizing?plusOptimizeSpec(spec):plusTaskSpec(spec ?? {path:workspace.request.outputFormat},pricing.version);
       const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
       for(const key of [selected.mainModel,selected.imageModel].filter(Boolean))if(!keys[key.split(':')[0]]?.trim())throw fail('PLUS_MODEL_NOT_CONFIGURED',503);
       const health=await backend.call({action:'health'},{},{authUserId:userId,timeoutMs:10000});
@@ -112,7 +112,7 @@ function meterJob(safe,job,spec,credits,pricing,operationKey){
   const optimizing=singleStep(spec);
   if(optimizing && (calls.length>1 || manifest.calls.some(c=>c?.workflowStepId!==job.id+':'+spec.kind+':0') ||
     manifest.confirmedUnbilled!==!calls.length))return {...safe,billing:'unknown'};
-  const selected=spec.mainModel?(optimizing?plusOptimizeSpec(spec):plusTaskSpec(spec)):null;
+  const selected=spec.mainModel?(optimizing?plusOptimizeSpec(spec):plusTaskSpec(spec,pricing?.version)):null;
   const allowed=selected ? [selected.mainModel,...(selected.imageModel?[selected.imageModel]:[])] : [
     'bailian:'+(spec.mode==='fast'?'qwen3.8-flash':'qwen3.8-max-0902'),
     ...(spec.path==='png'?['bailian:qwen-image-3.0-pro']:[]),

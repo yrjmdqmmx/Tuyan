@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 // Generated result bytes: size-capped streaming reads with a format check, and
 // the account result contract. `GET /api/workspace/results/:id?delivery=url`
 // may answer `{ delivery: 'url', format, url, thumbUrl?, expiresAt, size }`;
@@ -12,7 +13,7 @@ export const resultMime = format => format === 'svg' ? 'image/svg+xml' : 'image/
 
 const integrity = message => Object.assign(new Error(message), { integrity: true });
 /** @typedef {{ tooLarge?: string, notPng?: string, notSvg?: string }} ResultMessages */
-const DEFAULT_MESSAGES = Object.freeze({ tooLarge: '结果超过当前 10 MB 保存上限', notPng: '返回的图片不是 PNG，未错误标记格式或覆盖已有版本。', notSvg: '返回的文件不是 SVG' });
+const DEFAULT_MESSAGES = Object.freeze({ tooLarge: ui('结果超过当前 10 MB 保存上限'), notPng: ui('返回的图片不是 PNG，未错误标记格式或覆盖已有版本。'), notSvg: ui('返回的文件不是 SVG') });
 
 /**
  * Reads at most `maxBytes` and checks the PNG signature or SVG root. Errors
@@ -23,7 +24,7 @@ const DEFAULT_MESSAGES = Object.freeze({ tooLarge: '结果超过当前 10 MB 保
 export async function readResultBody(response, format, maxBytes = RESULT_MAX_BYTES, messages = DEFAULT_MESSAGES) {
   const text = { ...DEFAULT_MESSAGES, ...messages };
   if (Number(response.headers.get('content-length')) > maxBytes) throw integrity(text.tooLarge);
-  if (!response.body) throw new Error('结果读取失败');
+  if (!response.body) throw new Error(ui('结果读取失败'));
   const reader = response.body.getReader(), chunks = [];
   let size = 0;
   while (true) {
@@ -59,12 +60,12 @@ export async function readAccountResult(readJson, { fetcher = fetch, maxBytes = 
   const text = { ...DEFAULT_MESSAGES, ...messages };
   if (Number(data.size) > maxBytes) throw integrity(text.tooLarge);
   let target;
-  try { target = new URL(data.url); } catch { throw integrity('返回的结果地址格式无效'); }
-  if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) throw integrity('返回的结果地址格式无效');
+  try { target = new URL(data.url); } catch { throw integrity(ui('返回的结果地址格式无效')); }
+  if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) throw integrity(ui('返回的结果地址格式无效'));
   try {
     // Signed storage URLs carry their own authorization: no cookies, no redirects.
     const response = await fetcher(target.href, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
-    if (!response.ok) throw new Error('结果读取失败');
+    if (!response.ok) throw new Error(ui('结果读取失败'));
     return { ...data, bytes: await readResultBody(response, data.format, maxBytes, messages) };
   } catch (error) {
     if (/** @type {any} */ (error)?.integrity) throw error;

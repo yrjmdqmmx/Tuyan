@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { visibleAccountEmail } from '../hooks/usePhoneAuth.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,20 +14,20 @@ const credits = value => value.toLocaleString('en-US');
 // shows its balance over the tier's grant; otherwise the entry opens the plans.
 function PlusStatus({ summary }) {
   const active = !!summary?.active && summary.total > 0;
-  const title = active ? `${summary.planName} 套餐` : '订阅套餐';
-  const balance = active && `${credits(summary.available)} / ${credits(summary.total)} 积分`;
+  const title = active ? `${summary.planName} ${ui('套餐')}` : ui('订阅套餐');
+  const balance = active && `${credits(summary.available)} / ${credits(summary.total)} ${ui('积分')}`;
   return <>
     <Sparkles size={20} aria-hidden="true"/>
     <span className="tw-account-plan">
       <span className="tw-account-plan-title">{title}</span>
-      {active && <><span className="tw-account-plan-credits"><span>{balance}</span>{summary.held > 0 && <small>预留 {credits(summary.held)}</small>}</span>
+      {active && <><span className="tw-account-plan-credits"><span>{balance}</span>{summary.held > 0 && <small>{ui('预留')} {credits(summary.held)}</small>}</span>
         <span className="tw-account-plan-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, summary.available / summary.total * 100)}%` }}/></span></>}
     </span>
     <ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/>
   </>;
 }
 const plusLabel = summary => summary?.active && summary.total > 0
-  ? `${summary.planName} 套餐，可用 ${credits(summary.available)} / ${credits(summary.total)} 积分${summary.held > 0 ? `，预留 ${credits(summary.held)}` : ''}` : '订阅套餐';
+  ? `${summary.planName} ${ui('套餐，可用')} ${credits(summary.available)} / ${credits(summary.total)} ${ui('积分')}${summary.held > 0 ? `${ui('，预留')} ${credits(summary.held)}` : ''}` : ui('订阅套餐');
 
 function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false }) {
   const panel = useRef(null), closeRef = useRef(onClose);
@@ -83,19 +84,19 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
     }
   }
   function run(event, action) { onClose(true, event.detail > 0); action?.(); }
-  const settingsContent = <><Settings size={20} aria-hidden="true" /><span>账户设置</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true" /></>;
+  const settingsContent = <><Settings size={20} aria-hidden="true" /><span>{ui('账户设置')}</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true" /></>;
   const menu = <div className="tw-account-popover" ref={panel} onKeyDown={moveFocus}>
-    <div className="tw-account-identity"><img src={user?.image || defaultAvatarUrl} alt="" /><div><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? '图研用户' : (accountPending ? '正在检查账号状态' : '未登录'))}</strong><small>{user ? (user.name && visibleAccountEmail(user.email) ? visibleAccountEmail(user.email) : '已登录图研账号') : '登录后同步任务与结果'}</small></div></div>
-    <div role="menu" aria-label="账户菜单" id={id}>
+    <div className="tw-account-identity"><img src={user?.image || defaultAvatarUrl} alt="" /><div><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('未登录')))}</strong><small>{user ? (user.name && visibleAccountEmail(user.email) ? visibleAccountEmail(user.email) : ui('已登录图研账号')) : ui('登录后同步任务与结果')}</small></div></div>
+    <div role="menu" aria-label={ui("账户菜单")} id={id}>
       <div className="tw-account-separator" role="separator" />
       {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" aria-label={plusLabel(plusSummary)} onClick={event => run(event, onPlus)}><PlusStatus summary={plusSummary}/></button>}
       {onAccountSettings ? <button type="button" role="menuitem" tabIndex={-1} disabled={accountPending} onClick={event => run(event, onAccountSettings)}>{settingsContent}</button>
         : <a role="menuitem" tabIndex={-1} href={appPath('/?view=account')} onClick={event => onClose(true, event.detail > 0)}>{settingsContent}</a>}
-      {user && onAdmin && <button type="button" role="menuitem" tabIndex={-1} onClick={event => run(event, onAdmin)}><ShieldCheck size={20} aria-hidden="true"/><span>站长页</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
+      {user && onAdmin && <button type="button" role="menuitem" tabIndex={-1} onClick={event => run(event, onAdmin)}><ShieldCheck size={20} aria-hidden="true"/><span>{ui('站长页')}</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true"/></button>}
       <div className="tw-account-separator" role="separator" />
-      <button type="button" role="menuitem" tabIndex={-1} disabled={!authAction || accountPending} aria-describedby={!authAction ? noticeId : undefined} onClick={event => run(event, authAction)}>{user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}<span>{user ? '退出登录' : '登录 / 注册'}</span></button>
+      <button type="button" role="menuitem" tabIndex={-1} disabled={!authAction || accountPending} aria-describedby={!authAction ? noticeId : undefined} onClick={event => run(event, authAction)}>{user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}<span>{user ? ui('退出登录') : ui('登录 / 注册')}</span></button>
     </div>
-    {!authAction && <p className="tw-account-notice" id={noticeId}>本地预览未连接账号服务{user ? '。' : '，登录暂不可用。'}</p>}
+    {!authAction && <p className="tw-account-notice" id={noticeId}>{ui('本地预览未连接账号服务')}{user ? '。' : ui('，登录暂不可用。')}</p>}
   </div>;
   // Keep the menu in the mobile navigation dialog's accessible subtree, without a second modal.
   return createPortal(menu, triggerRef.current?.closest('[role="dialog"]') || document.body);
@@ -103,7 +104,7 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
 
 export default function SidebarAccount({ compact = false, mobile = false, user, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false }) {
   const [open, setOpen] = useState(false), trigger = useRef(null), id = useId();
-  const label = accountPending ? '正在检查账号状态' : user ? '账户与设置' : '登录图研';
+  const label = accountPending ? ui('正在检查账号状态') : user ? ui('账户与设置') : ui('登录图研');
   function close(restoreFocus, pointer = false) {
     setOpen(false);
     if (restoreFocus) trigger.current?.focus({ preventScroll: true, focusVisible: !pointer });
@@ -112,7 +113,7 @@ export default function SidebarAccount({ compact = false, mobile = false, user, 
     if (open && event.detail > 0) event.currentTarget.blur();
     setOpen(value => !value);
   }} aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}>
-    {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? '图研用户' : (accountPending ? '正在检查账号状态' : '登录图研'))}</strong><small>{user ? '账户与设置' : '登录后同步任务与结果'}</small></span><MoreHorizontal size={19} aria-hidden="true" /></>}
+    {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('登录图研')))}</strong><small>{user ? ui('账户与设置') : ui('登录后同步任务与结果')}</small></span><MoreHorizontal size={19} aria-hidden="true" /></>}
   </button>;
   return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />}</>;
 }

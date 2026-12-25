@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { purgeLocalTaskAssets } from './workspaceDeletion.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTH_BASE_DEFAULT, API_BASE_DEFAULT } from '../config.js';
@@ -83,7 +84,7 @@ function recoveryIds(key) {
   }
   return tabIds.get(key);
 }
-const labels = { local:'草稿已保存在此浏览器', saving:'正在保存本机草稿…', pending:'本机已保存，等待账号同步', syncing:'正在同步任务、设置和结果…', synced:'任务、设置和结果已同步账号', error:'同步未完成，本机草稿仍保留' };
+const labels = { local:ui('草稿已保存在此浏览器'), saving:ui('正在保存本机草稿…'), pending:ui('本机已保存，等待账号同步'), syncing:ui('正在同步任务、设置和结果…'), synced:ui('任务、设置和结果已同步账号'), error:ui('同步未完成，本机草稿仍保留') };
 export default function useWorkspaceSync(userId, baseUrl = AUTH_BASE_DEFAULT) {
   const prefix=`workspace-v1:${baseUrl || location.origin}:`;
   const [view,setView]=useState({state:null,status:'saving',error:'',notice:''});
@@ -120,5 +121,5 @@ export default function useWorkspaceSync(userId, baseUrl = AUTH_BASE_DEFAULT) {
   const setState=useCallback((update,options)=>current.current?.setState(update,options),[]);
   const flush=useCallback(()=>current.current?.flush(),[]);
   const importGuest=()=>{current.current.importedGuest=guest.fingerprint;current.current.setState(s=>importBrowserDrafts(s,guest.state));};
-  return {...view,deleteTask:taskId=>current.current.deleteTask(taskId),...historyView,loadHistory,setState,saveStatus:labels[view.status],retry:()=>current.current?.sync(),flush,ensureSynced:async()=>{const c=current.current;await c.flush();await c.sync();if(c.status==='pending')await c.sync();if(c.status!=='synced')throw Error(c.error||'请等待账号同步完成再执行。');},canImport:!!(userId&&guest&&view.importedGuest!==guest.fingerprint),importGuest};
+  return {...view,deleteTask:taskId=>current.current.deleteTask(taskId),...historyView,loadHistory,setState,saveStatus:labels[view.status],retry:()=>current.current?.sync(),flush,ensureSynced:async()=>{const c=current.current;await c.flush();await c.sync();if(c.status==='pending')await c.sync();if(c.status!=='synced')throw Error(c.error||ui('请等待账号同步完成再执行。'));},canImport:!!(userId&&guest&&view.importedGuest!==guest.fingerprint),importGuest};
 }

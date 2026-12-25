@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Expand, LoaderCircle, Minimize2, Minus, Plus, Scan } from 'lucide-react';
 import { versionLabel } from './workspaceState.js';
@@ -12,7 +13,7 @@ const EDGE = 4;
 // A stored result has no URL while its bytes are read from this browser. An
 // empty `src` would fire `onError` at once and stick in the failure state.
 export function PreviewLoading() {
-  return <div className="tw-preview-loading" role="status"><LoaderCircle size={18} className="tw-spin" aria-hidden="true" /><span>正在载入预览…</span></div>;
+  return <div className="tw-preview-loading" role="status"><LoaderCircle size={18} className="tw-spin" aria-hidden="true" /><span>{ui('正在载入预览…')}</span></div>;
 }
 
 // Read-only preview for both saved PNG and SVG results. The actual SVG editor
@@ -52,22 +53,22 @@ export default function FigureViewport({ version, onFullscreen, fullscreen = fal
   }
   function changeZoom(next) { interact(); setZoom(next === null ? null : Math.max(.05, Math.min(4, next))); }
   return <div data-image-ready={ready || undefined} className={`tw-figure-viewport ${zoom === null ? 'is-fit' : ''} ${fullscreen ? 'is-fullscreen' : ''}`}>
-    <div ref={viewport} className="tw-figure-scroll" tabIndex={0} role="region" aria-label="作品预览，放大后可滚动查看" onPointerDown={interact} onWheel={interact} onKeyDown={e => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) interact(); }}>
+    <div ref={viewport} className="tw-figure-scroll" tabIndex={0} role="region" aria-label={ui("作品预览，放大后可滚动查看")} onPointerDown={interact} onWheel={interact} onKeyDown={e => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) interact(); }}>
       {!version.url ? <PreviewLoading />
-        : failed ? <div className="tw-preview-failure" role="alert">此版本预览加载失败，原记录仍保留。<button type="button" onClick={() => { setFailed(false); setNatural({ width: 0, height: 0 }); }}>重新载入</button></div>
+        : failed ? <div className="tw-preview-failure" role="alert">{ui('此版本预览加载失败，原记录仍保留。')}<button type="button" onClick={() => { setFailed(false); setNatural({ width: 0, height: 0 }); }}>{ui('重新载入')}</button></div>
         : <div className="tw-figure-stage" style={ready ? stage : undefined}><img src={version.url} alt={previewLabel || versionLabel(version, true)} draggable={false} style={ready ? { ...size, filter: vision?.filter } : { visibility: 'hidden' }} onLoad={e => setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} onError={() => setFailed(true)} /></div>}
     </div>
     {vision && <Suspense fallback={null}><ColorblindPill vision={vision} onReset={() => setVision(null)} /></Suspense>}
-    <div className="tw-view-tools" role="toolbar" aria-label="预览工具">
+    <div className="tw-view-tools" role="toolbar" aria-label={ui("预览工具")}>
       <span className="tw-view-meta">{version.review}<span> · {version.origin}</span></span>
       <Suspense fallback={null}><ColorblindPreviewControl requestedVision={requestedVision} vision={vision} onChange={setVision} disabled={!ready} /></Suspense>
       <span className="tw-view-divider" aria-hidden="true" />
-      <button type="button" aria-label="缩小预览" title="缩小" disabled={!ready || scale <= .05} onClick={() => changeZoom(scale / 1.25)}><Minus size={16} /></button>
-      <button type="button" className="tw-zoom-value" aria-label="按原始大小查看（100%）" title="按原始大小查看（100%）" disabled={!ready} onClick={() => changeZoom(1)}>{ready ? `${Math.round(scale * 100)}%` : '—'}</button>
-      <button type="button" aria-label="放大预览" title="放大" disabled={!ready || scale >= 4} onClick={() => changeZoom(scale * 1.25)}><Plus size={16} /></button>
+      <button type="button" aria-label={ui("缩小预览")} title={ui("缩小")} disabled={!ready || scale <= .05} onClick={() => changeZoom(scale / 1.25)}><Minus size={16} /></button>
+      <button type="button" className="tw-zoom-value" aria-label={ui("按原始大小查看（100%）")} title={ui("按原始大小查看（100%）")} disabled={!ready} onClick={() => changeZoom(1)}>{ready ? `${Math.round(scale * 100)}%` : '—'}</button>
+      <button type="button" aria-label={ui("放大预览")} title={ui("放大")} disabled={!ready || scale >= 4} onClick={() => changeZoom(scale * 1.25)}><Plus size={16} /></button>
       <span className="tw-view-divider" aria-hidden="true" />
-      <button type="button" aria-label="适应画布" aria-pressed={zoom === null} title="完整显示图片" disabled={!ready} onClick={() => changeZoom(null)}><Scan size={16} /><span>适应</span></button>
-      {onFullscreen && <button type="button" aria-label={fullscreen ? '退出全屏预览' : '全屏预览'} title={fullscreen ? '退出全屏' : '全屏预览'} onClick={onFullscreen}>{fullscreen ? <Minimize2 size={16} /> : <Expand size={16} />}</button>}
+      <button type="button" aria-label={ui("适应画布")} aria-pressed={zoom === null} title={ui("完整显示图片")} disabled={!ready} onClick={() => changeZoom(null)}><Scan size={16} /><span>{ui('适应')}</span></button>
+      {onFullscreen && <button type="button" aria-label={fullscreen ? ui('退出全屏预览') : ui('全屏预览')} title={fullscreen ? ui('退出全屏') : ui('全屏预览')} onClick={onFullscreen}>{fullscreen ? <Minimize2 size={16} /> : <Expand size={16} />}</button>}
     </div>
   </div>;
 }

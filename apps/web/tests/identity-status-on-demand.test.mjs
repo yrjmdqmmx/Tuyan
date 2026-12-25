@@ -33,7 +33,7 @@ test('a signed-in first screen reads no identity provider status until a page as
   await tick()
   assert.deepEqual(providers(requests), [])
   fireEvent.click(screen.getByRole('button', { name: 'account page' }))
-  await waitFor(() => assert.deepEqual(providers(requests), ['github', 'google', 'watcha', 'wechat']))
+  await waitFor(() => assert.deepEqual(providers(requests), ['github', 'wechat']))
 })
 
 test('opening the login dialog reads identity provider status', async t => {
@@ -43,6 +43,6 @@ test('opening the login dialog reads identity provider status', async t => {
   await tick()
   assert.deepEqual(providers(requests), [])
   fireEvent.click(screen.getByRole('button', { name: 'sign in' }))
-  await waitFor(() => assert.deepEqual(providers(requests), ['github', 'google', 'watcha', 'wechat']))
+  await waitFor(() => assert.deepEqual(providers(requests), ['github', 'wechat']))
   assert.ok(await screen.findByRole('dialog', { name: '登录图研' }))
 })

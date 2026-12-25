@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { referenceLibraryRequest } from '@paperbanana/api';
@@ -85,7 +86,7 @@ export default function WorkspaceReferences({ selectedIds = [], onChange, initia
     const next = favorites.includes(id) ? favorites.filter(value => value !== id) : [id, ...favorites];
     setFavorites(next);
     try { window.localStorage.setItem(key, JSON.stringify(next)); }
-    catch { setError('浏览器存储不可用，本次收藏仅在当前窗口保留。'); }
+    catch { setError(ui('浏览器存储不可用，本次收藏仅在当前窗口保留。')); }
   }
   async function load(options = {}) {
     request.current?.abort();
@@ -114,8 +115,8 @@ export default function WorkspaceReferences({ selectedIds = [], onChange, initia
     {...data} references={tab === 'favorites' ? favorites.map(id => cache.get(id)).filter(Boolean) : data.references}
     restored={cache} selectedIds={selectedIds} error={error} isLoading={tab === 'favorites' ? Boolean(lookupKey && !lookupError) : busy}
     lookupError={lookupError} onRetry={() => {setLookupError('');setRetry(value => value + 1);}}
-    infographics={onInfographic && <Suspense fallback={<span role="status">正在打开信息图模板…</span>}><InfographicGallery onOpen={onInfographic}/></Suspense>}
-    journalStyles={initialTab && <Suspense fallback={<span role="status">正在打开顶刊风格…</span>}>
+    infographics={onInfographic && <Suspense fallback={<span role="status">{ui('正在打开信息图模板…')}</span>}><InfographicGallery onOpen={onInfographic}/></Suspense>}
+    journalStyles={initialTab && <Suspense fallback={<span role="status">{ui('正在打开顶刊风格…')}</span>}>
       <JournalStyleGallery onApplyJournalStyle={onApplyJournalStyle && ((card, selection) => onApplyJournalStyle(applyStyle(card, selection)))} />
     </Suspense>}
     tab={tab} onTab={setTab} templates={templates} onClose={onClose} returnFocusRef={returnFocusRef}

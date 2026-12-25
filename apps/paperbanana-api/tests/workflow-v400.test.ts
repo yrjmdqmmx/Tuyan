@@ -1,3 +1,4 @@
+import {expectedPng} from './helpers/expected-delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -102,7 +103,7 @@ test('all main capability × optional vision combinations reject before inferenc
         assert.equal(job.resultImages[0].review.status,'passed')
         assert.equal(job.resultImages[0].review.deliveredVersion,1)
         assert.equal(job.resultImages[0].review.reviewedVersion,1)
-        assert.equal(job.resultImages[0].review.deliveredPngHash,pngHash(r.output))
+        assert.equal(job.resultImages[0].review.deliveredPngHash,pngHash(expectedPng(r.output,job.id)))
         assert.equal(job.resultImages[0].review.reviewedPngHash,pngHash(r.output))
         assert.equal(job.resultImages[0].review.history[0].status,'passed')
       }
@@ -198,7 +199,7 @@ for(const rounds of [1,5])test(`${rounds} reviews bind each image version and se
     assert.equal(review.roundsUsed,rounds)
     assert.equal(review.status,'modified_unreviewed')
     assert.equal(review.deliveredVersion,rounds+1)
-    assert.equal(review.deliveredPngHash,pngHash(outputs[rounds]))
+    assert.equal(review.deliveredPngHash,pngHash(expectedPng(outputs[rounds],job.id)))
     assert.equal(review.reviewedVersion,rounds)
     assert.equal(review.reviewedPngHash,pngHash(outputs[rounds-1]))
     assert.deepEqual(review.history.map((entry:any)=>[entry.round,entry.version,entry.pngHash,entry.status]),outputs.slice(0,-1).map((bytes,index)=>[index+1,index+1,pngHash(bytes),'issues_found']))
@@ -216,7 +217,7 @@ for(const rounds of [1,5])test(`${rounds} reviews bind each image version and se
     }
     const deliveredImage=r.objects.get(result.objectKey)
     assert.ok(deliveredImage,'the delivered version must exist in storage')
-    assert.deepEqual(deliveredImage.bytes,outputs[rounds])
+    assert.deepEqual(deliveredImage.bytes,expectedPng(outputs[rounds],job.id))
     if(rounds>1)assert.match(JSON.stringify(calls.filter(c=>c.kind==='decision').at(-1)),/previousReview.*MAIN_DECISION/s)
   }finally{await r.close()}
 })
@@ -360,7 +361,7 @@ for(const scenario of [
     assert.equal(review.status,'review_failed')
     assert.equal(review.roundsUsed,1)
     assert.equal(review.deliveredVersion,1)
-    assert.equal(review.deliveredPngHash,pngHash(r.output))
+    assert.equal(review.deliveredPngHash,pngHash(expectedPng(r.output,job.id)))
     assert.equal(review.reviewedVersion,undefined)
     assert.equal(review.history.length,1)
     assert.equal(review.history[0].version,1)
@@ -372,7 +373,7 @@ for(const scenario of [
     assert.equal(calls.filter(call=>call.kind==='image').length,1)
     const deliveredImage=r.objects.get(result.objectKey)
     assert.ok(deliveredImage,'the successful image must remain available after a rejected review')
-    assert.deepEqual(deliveredImage.bytes,r.output)
+    assert.deepEqual(deliveredImage.bytes,expectedPng(r.output,job.id))
     assert.match(result.description,/MAIN_COMPLETE_PLAN/)
   }finally{await r.close()}
 })
@@ -396,12 +397,12 @@ test('PNG revision storage failure delivers the previous image with its own plan
     const result=job.resultImages[0],review=result.review
     const deliveredImage=r.objects.get(result.objectKey)
     assert.ok(deliveredImage,'the previous image must remain available after revision storage fails')
-    assert.deepEqual(deliveredImage.bytes,r.output)
+    assert.deepEqual(deliveredImage.bytes,expectedPng(r.output,job.id))
     assert.notEqual(pngHash(r.output),pngHash(revision))
     assert.match(result.description,/MAIN_COMPLETE_PLAN/)
     assert.doesNotMatch(result.description,/MAIN_REVISED_PLAN/)
     assert.equal(review.deliveredVersion,1)
-    assert.equal(review.deliveredPngHash,pngHash(r.output))
+    assert.equal(review.deliveredPngHash,pngHash(expectedPng(r.output,job.id)))
     assert.equal(review.reviewedVersion,1)
     assert.equal(review.reviewedPngHash,pngHash(r.output))
     assert.equal(review.status,'issues_found')

@@ -1,3 +1,4 @@
+import {expectedPng} from './helpers/expected-delivery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { memoryDb } from '../../../test-support/memory-db.mjs'
@@ -99,11 +100,11 @@ test('uncertain redraw stops later candidates and retains completed results and 
     assert.match(retained.review.note,/已检查且仍有问题.*重新生成未完成/)
     assert.equal(retained.review.deliveredVersion,1)
     assert.equal(retained.review.reviewedVersion,1)
-    assert.equal(retained.review.deliveredPngHash,pngFixtureHash(r.output))
+    assert.equal(retained.review.deliveredPngHash,pngFixtureHash(expectedPng(r.output,created.data.jobId,1)))
     assert.equal(retained.review.history[0].status,'issues_found')
     const retainedObject=r.objects.get(retained.objectKey)
     assert.ok(retainedObject,'the retained PNG is persisted in object storage')
-    assert.deepEqual(retainedObject.bytes,r.output)
+    assert.deepEqual(retainedObject.bytes,expectedPng(r.output,created.data.jobId,1))
     assert.deepEqual(job.candidateProgress.map((item:any)=>item.status),['succeeded','failed','queued'])
     assert.equal(images,3)
     assert.equal(plans,2)

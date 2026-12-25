@@ -22,10 +22,10 @@ function workspace(extra = {}) {
   )
   return w
 }
-function fixture(version = 1, planId = 'plus') {
+function fixture(version = 1, planId = 'plus', siteEdition) {
   const db = memoryDb(),
     now = () => 2000000,
-    store = createPlusStore({ db, now, assertActive: async () => {} })
+    store = createPlusStore({ db, now, siteEdition, assertActive: async () => {} })
   const config = {
     enabled: true,
     environment: 'sandbox',
@@ -33,7 +33,8 @@ function fixture(version = 1, planId = 'plus') {
     executionMode: 'managed',
     newTasksEnabled: true,
     modelExecutionEnabled: true,
-    pricing: structuredClone(pricing),
+    siteEdition,
+    pricing: siteEdition === 'cn' ? JSON.parse(readFileSync(new URL('../billing/plus-cn-20261225-v7.json',import.meta.url),'utf8')) : structuredClone(pricing),
     providerApiKeys: { bailian: 'fixture' }
   }
   const payment = {
@@ -256,5 +257,18 @@ test('smart SVG keeps a signed v5 default across v6 and never redispatches the o
     assert.equal(calls[0].plusBilling.pricingVersion, v5.version)
     assert.equal((await service.quote('owner', input)).spec.mainModel, 'zenmux:' + current)
     await assert.rejects(service.quote('owner', { ...input, mainModel: 'zenmux:' + previous }), /MODEL_NOT_AVAILABLE/)
+  }
+})
+
+test('CN Pro and Max smart vectors bind domestic pricing from signed quote to Core dispatch',async()=>{
+  for(const plan of ['pro','max']){
+    const {service,calls}=fixture(1,plan,'cn')
+    const w=workspace()
+    const q=await service.quote('owner',{...spec,mode:'extreme',workspace:w})
+    assert.equal(q.spec.mainModel,'bailian:qwen4-max')
+    await service.submit('owner',{key:w.runId,quote:q.token,spec:q.spec,workspace:w})
+    assert.equal(calls.length,1)
+    assert.equal(calls[0].plusBilling.pricingVersion,'plus-cn-20261225-v7')
+    assert.equal(calls[0].modelRoutes.main.accessProvider,'bailian')
   }
 })

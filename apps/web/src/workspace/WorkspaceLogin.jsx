@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { useState } from 'react';
 import AccessibleDialog from '../components/AccessibleDialog.jsx';
 import AuthPanel from '../components/LazyAuthPanel.jsx';
@@ -14,9 +15,9 @@ export default function WorkspaceLogin({ pending, message, onRecheck, signingOut
       <TaskWorkspace state={background} dispatch={noop} onSubmit={noop} onFiles={noop} presentationOnly />
     </div>
     <AccessibleDialog open onClose={noop} labelledBy="tw-required-login-title" backdropClassName="tw-auth-backdrop tw-required-login-backdrop" className="tw-auth-dialog tw-required-login-dialog">
-      <h2 className="tw-sr" id="tw-required-login-title">登录图研</h2>
-      {message && <div className="tw-auth-message tw-auth-message-inline" role="alert"><span>{message}</span>{!signingOut && <button type="button" disabled={pending} onClick={onRecheck}>{pending ? '正在检查…' : '重新检查'}</button>}</div>}
-      {pending ? <p className="tw-login-pending" role="status">正在确认登录状态…</p> : <AuthPanel apiBase={apiBase} client={client} watcha={watcha} wechat={wechat} github={github} google={google} onAuthenticated={onAuthenticated} />}
+      <h2 className="tw-sr" id="tw-required-login-title">{ui('登录图研')}</h2>
+      {message && <div className="tw-auth-message tw-auth-message-inline" role="alert"><span>{message}</span>{!signingOut && <button type="button" disabled={pending} onClick={onRecheck}>{pending ? ui('正在检查…') : ui('重新检查')}</button>}</div>}
+      {pending ? <p className="tw-login-pending" role="status">{ui('正在确认登录状态…')}</p> : <AuthPanel apiBase={apiBase} client={client} watcha={watcha} wechat={wechat} github={github} google={google} onAuthenticated={onAuthenticated} />}
     </AccessibleDialog>
   </div>;
 }

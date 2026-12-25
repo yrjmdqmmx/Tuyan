@@ -1,9 +1,10 @@
+import { ui } from '../lib/siteText.js';
 import { removedModel, removedModelHint, withModelAudit } from '../lib/modelAudit.js';
 import { bailianRouteFields, bailianWorkspaceIssue, bailianWorkspaceModel } from '../lib/bailianWorkspace.js';
 import { universalModelEntry, normalizeUniversalConnection, normalizeUniversalRoute } from '../lib/universalContract.js';
 import { partitionRegistryModels, modelMissingFromCatalog } from '../lib/modelRegistry.js';
 export { emptyLibrary, browserCredentialKey } from './workspaceModelKeys.js';
-export const ROLE_NAMES = { main: '主模型', image: '绘图模型', vision: '视觉理解' };
+export const ROLE_NAMES = { main: ui('主模型'), image: ui('绘图模型'), vision: ui('视觉理解') };
 export const customBindingChanged=(entry,connection)=>entry.custom&&['connectionId','baseUrl','protocol','auth'].some(key=>normalizeUniversalConnection(entry.custom)[key]!==connection?.custom?.[key]);
 export function libraryModelMissingFromCatalog(entry, library, registry, { includeRemoved = false } = {}) {
   const provider = library.connections.find(c => c.id === entry.connectionId)?.provider;
@@ -14,14 +15,14 @@ export function modelOption(entry, library, registry, role, path, editing, token
   const connection = library.connections.find(c => c.id === entry.connectionId);
   const model = entry.custom ? universalModelEntry({ accessProvider: 'custom', modelId: entry.modelId, custom: entry.custom }) : registry?.providers?.[connection?.provider]?.models.find(m => m.id === entry.modelId);
   const partition = partitionRegistryModels(model ? [withModelAudit(connection?.provider, model)] : [], { role, outputFormat: path, operation: editing ? 'editing' : 'generation' });
-  const reason = removedModelHint(connection?.provider, entry.modelId) || (entry.disabled || connection?.disabled ? '已停用'
-    : entry.custom && customBindingChanged(entry,connection) ? '连接已改变，请重新确认此型号的能力' : !model || libraryModelMissingFromCatalog(entry, library, registry) ? '当前目录未收录此精确型号'
-    : !partition.compatible.length ? partition.incompatible[0]?.selectionDisabledReason || '不支持当前角色'
-    : connection.provider === 'bailian' && bailianWorkspaceModel(entry.modelId) && !(registry?.bailianWorkspaceContractVersion >= 2) ? '当前后端尚未支持百炼业务空间接入，请更新服务'
+  const reason = removedModelHint(connection?.provider, entry.modelId) || (entry.disabled || connection?.disabled ? ui('已停用')
+    : entry.custom && customBindingChanged(entry,connection) ? ui('连接已改变，请重新确认此型号的能力') : !model || libraryModelMissingFromCatalog(entry, library, registry) ? ui('当前目录未收录此精确型号')
+    : !partition.compatible.length ? partition.incompatible[0]?.selectionDisabledReason || ui('不支持当前角色')
+    : connection.provider === 'bailian' && bailianWorkspaceModel(entry.modelId) && !(registry?.bailianWorkspaceContractVersion >= 2) ? ui('当前后端尚未支持百炼业务空间接入，请更新服务')
     : bailianWorkspaceIssue(connection.provider,entry.modelId,connection.bailian) ? bailianWorkspaceIssue(connection.provider,entry.modelId,connection.bailian)
-    : connection.provider === 'tokendance' ? (tokenDance?.connected ? '' : '尚未确认 TokenDance 授权')
-    : !connection.hasCredential ? (connection.scope === 'browser' ? '当前浏览器缺少此连接的密钥' : '连接尚未保存密钥') : '');
-  return { ...entry, connection, model, reason, label: `${model?.label || entry.modelId} · ${connection?.label || '缺少连接'}` };
+    : connection.provider === 'tokendance' ? (tokenDance?.connected ? '' : ui('尚未确认 TokenDance 授权'))
+    : !connection.hasCredential ? (connection.scope === 'browser' ? ui('当前浏览器缺少此连接的密钥') : ui('连接尚未保存密钥')) : '');
+  return { ...entry, connection, model, reason, label: `${model?.label || entry.modelId} · ${connection?.label || ui('缺少连接')}` };
 }
 export function selectedModelReference(option) {
   return { libraryModelId: option.id, connectionId: option.connectionId, accessProvider: option.connection.provider, modelId: option.modelId };

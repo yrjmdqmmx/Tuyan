@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Suspense } from 'react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 
@@ -14,7 +15,7 @@ const CaptionConsistencyDialog = lazyWithRetry(() => import('../components/Capti
  * export format a preflight fix handed over.
  */
 export default function WorkspaceFigureTool({ kind, version, run, base, userId, onClose, defaults, exportPreset, onExport, onVision, onBack, onApplySvg, ...layering }) {
-  const subject = `候选 ${version.candidateLabel} · v${version.number} · ${version.format.toUpperCase()}`;
+  const subject = `${ui('候选')} ${version.candidateLabel} · v${version.number} · ${version.format.toUpperCase()}`;
   if (kind === 'caption') return <Suspense fallback={null}><CaptionConsistencyDialog version={version}
     title={layering.taskTitle} methodContent={run?.input?.text} existingCaption={run?.input?.caption}
     widthMm={defaults?.widthMm} journalId={defaults?.journalSelection?.journalId} onClose={onClose}/></Suspense>;

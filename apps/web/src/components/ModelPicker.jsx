@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import ModelUnavailableText from './ModelUnavailableText.jsx';
 import ControlField from './ControlField.jsx';
 import ThinkingStatus from './ThinkingStatus.jsx'
@@ -31,7 +32,7 @@ const MOBILE_FOCUS_SELECTORS = Object.freeze({
 })
 
 function providerDisplayName(provider, providerConfigs) {
-  if (provider === 'custom') return '通用 API'
+  if (provider === 'custom') return ui('通用 API')
   return MODEL_CHANNEL_LABELS[provider] || providerConfigs?.[provider]?.label || provider
 }
 

@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { useEffect, useRef, useState } from 'react';
 import { formatYuan } from './plusCatalog.js';
 
@@ -100,7 +101,7 @@ export function Checkout({ catalog, plan, initial, request, onClose, refresh }) 
   return (
     <dialog ref={dialog} className="tw-bill-dialog" aria-labelledby="bill-heading" onCancel={onClose}>
       <header className="tw-bill-header">
-        <h3 id="bill-heading">{plan.name} · 30 天</h3>
+        <h3 id="bill-heading">{plan.name} · 30 个自然日</h3>
         <button type="button" className="tw-plus-button tw-bill-close" aria-label="关闭" onClick={onClose}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6 18 18M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -247,9 +248,9 @@ export function PendingTasks({ pending, request, refresh, onSelectTask }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   async function run(task, action) {
-    if (action === 'finalize' && !window.confirm('结束后无法恢复，将按已确认用量结算。费用待核对时继续预留积分。'))
+    if (action === 'finalize' && !window.confirm(ui('结束后无法恢复，将按已确认用量结算。费用待核对时继续预留积分。')))
       return;
-    if (action === 'resume' && !window.confirm('继续原任务将使用原有预留积分，按实际用量结算。')) return;
+    if (action === 'resume' && !window.confirm(ui('继续原任务将使用原有预留积分，按实际用量结算。'))) return;
     setBusy(true);
     setError('');
     try {
@@ -263,26 +264,26 @@ export function PendingTasks({ pending, request, refresh, onSelectTask }) {
   }
   return (
     <section className="tw-bill-section">
-      <h3>预留中的任务</h3>
+      <h3>{ui('预留中的任务')}</h3>
       {pending.map((task) => (
         <div className="tw-bill-row" key={task.key}>
           {task.workspace?.taskId && onSelectTask ? (
             <button type="button" className="tw-plus-button" onClick={() => onSelectTask(task.workspace.taskId)}>
-              查看任务 {task.workspace.taskId}
+              {ui('查看任务')} {task.workspace.taskId}
             </button>
           ) : (
             <span>{task.key}</span>
           )}
           <strong>
-            预留 {task.credits} · {task.canResume ? '可恢复' : task.status === 'running' ? '执行中' : '核对中'}
+            {ui('预留')} {task.credits} · {task.canResume ? ui('可恢复') : task.status === 'running' ? ui('执行中') : ui('核对中')}
           </strong>
           <button type="button" className="tw-plus-button" disabled={busy} onClick={() => run(task)}>
-            重新核对
+            {ui('重新核对')}
           </button>
           {task.canResume && (
             <>
               <button type="button" className="tw-plus-button" disabled={busy} onClick={() => run(task, 'resume')}>
-                继续任务
+                {ui('继续任务')}
               </button>
               <button
                 type="button"
@@ -290,7 +291,7 @@ export function PendingTasks({ pending, request, refresh, onSelectTask }) {
                 disabled={busy}
                 onClick={() => run(task, 'finalize')}
               >
-                结束并结算
+                {ui('结束并结算')}
               </button>
             </>
           )}

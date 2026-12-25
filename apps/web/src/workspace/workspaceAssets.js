@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { workspaceDatabase } from './workspaceDatabase.js';
 // Generated result images live outside the workspace snapshot. Task state keeps
 // a short content-addressed reference; the bytes stay in this browser's
@@ -62,27 +63,27 @@ export function createWorkspaceAssetStore(indexed = globalThis.indexedDB, { grac
   const memory = new Map();
   const remember = (ref, blob) => { memory.delete(ref); memory.set(ref, blob); while (memory.size > MEMORY_LIMIT) memory.delete(memory.keys().next().value); };
   const db = workspaceDatabase(indexed, ASSET_DB, 'assets', 'id',
-    '浏览器存储不可用，结果图暂时无法保存在本机。', '浏览器结果库被旧页面占用，请关闭旧页面后重试。');
+    ui('浏览器存储不可用，结果图暂时无法保存在本机。'), ui('浏览器结果库被旧页面占用，请关闭旧页面后重试。'));
   async function transaction(mode, fn) {
     const d = await db();
     return new Promise((resolve, reject) => {
       const tx = d.transaction('assets', mode); let value;
       tx.oncomplete = () => resolve(value);
-      tx.onerror = tx.onabort = () => reject(tx.error || Error('本机结果文件读写失败。'));
+      tx.onerror = tx.onabort = () => reject(tx.error || Error(ui('本机结果文件读写失败。')));
       fn(tx.objectStore('assets'), v => { value = v; });
     });
   }
   async function record(ref) {
-    if (!isAssetRef(ref)) throw Error('结果引用无效。');
+    if (!isAssetRef(ref)) throw Error(ui('结果引用无效。'));
     const row = await transaction('readonly', (s, done) => { s.get(ref.slice(ASSET_PREFIX.length)).onsuccess = e => done(e.target.result); });
-    if (!row?.bytes) throw Object.assign(Error('此结果的本机副本不可用，可重新同步或下载已保存版本。'), { code: 'ASSET_MISSING' });
+    if (!row?.bytes) throw Object.assign(Error(ui('此结果的本机副本不可用，可重新同步或下载已保存版本。')), { code: 'ASSET_MISSING' });
     return row;
   }
   return {
     // Content addressing makes repeated writes, tabs and accounts converge.
     async put(url) {
       if (isAssetRef(url)) return url;
-      if (!isInlineResult(url)) throw Error('只有生成结果图可以保存在本机结果库。');
+      if (!isInlineResult(url)) throw Error(ui('只有生成结果图可以保存在本机结果库。'));
       const { type, bytes } = dataUrlBytes(url), id = await sha256(bytes), ref = ASSET_PREFIX + id;
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       await transaction('readwrite', s => s.put({ id, type, size: bytes.byteLength, bytes: buffer, createdAt: now() }));
@@ -125,7 +126,7 @@ export const workspaceAssets = () => (shared ||= createWorkspaceAssetStore());
 export async function readWorkspaceAsset(url, assets = workspaceAssets()) {
   if (isAssetRef(url)) return assets.blob(url);
   if (isInlineResult(url)) { const { type, bytes } = dataUrlBytes(url); return new Blob([bytes], { type }); }
-  throw Error('结果地址格式无效');
+  throw Error(ui('结果地址格式无效'));
 }
 // Exports stay self-contained: references become data URLs again.
 export async function inlineWorkspaceAssets(state, assets = workspaceAssets()) {

@@ -1,3 +1,4 @@
+import { ui } from './lib/siteText.js';
 export function resolveImageUrl(apiBase, url) {
   if (!url) return '';
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
@@ -5,6 +6,10 @@ export function resolveImageUrl(apiBase, url) {
 }
 
 export function formatErrorMessage(error, context = '') {
+  return ui(errorMessage(error, context));
+}
+
+function errorMessage(error, context) {
   if (!error) return '';
   const code = typeof error === 'object' ? String(error.code || '') : '';
   const status = typeof error === 'object' ? Number(error.status || 0) : 0;

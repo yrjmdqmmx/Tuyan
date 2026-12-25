@@ -1,3 +1,4 @@
+import './global-origin.mjs';
 // Phase 3B: publication export, PNG layering, AI patch of canvas objects, the
 // canvas slots that open them, and the result / evidence entry points.
 import assert from 'node:assert/strict';

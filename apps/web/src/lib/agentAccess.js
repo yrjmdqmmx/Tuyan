@@ -1,5 +1,6 @@
+import { publicSiteOrigin } from './siteEdition.js';
 // Stable, machine-readable document published by publish-agent-skills.mjs.
-export const AGENT_INSTALLATION_URL = 'https://tuyansci.cn/.well-known/skills/tuyan-scientific-figure/references/client-installation.md';
+export const AGENT_INSTALLATION_URL = publicSiteOrigin + '/.well-known/skills/tuyan-scientific-figure/references/client-installation.md';
 export const AGENT_SKILL_URL = 'https://github.com/yrjmdqmmx/Tuyan-Skill';
 export const AGENT_MCP_URL = 'https://github.com/yrjmdqmmx/Tuyan-MCP';
 
@@ -7,8 +8,8 @@ export const AGENT_CONNECTION_PROMPT = `请帮我接入图研 Tuyan：读取 ${A
 
 const install = 'npx skills add yrjmdqmmx/Tuyan-Skill --skill tuyan-scientific-figure -y';
 export const AGENT_SETUP_COMMANDS = Object.freeze({
-  Codex: install + ' && codex mcp add tuyan --url https://tuyansci.cn/mcp',
-  'Claude Code': install + ' && claude mcp add --transport http tuyan https://tuyansci.cn/mcp',
+  Codex: install + ' && codex mcp add tuyan --url ' + publicSiteOrigin + '/mcp',
+  'Claude Code': install + ' && claude mcp add --transport http tuyan ' + publicSiteOrigin + '/mcp',
   OpenCode: install,
   Antigravity: install,
   'DeepSeek Harness': install,
