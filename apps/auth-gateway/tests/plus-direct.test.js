@@ -8,6 +8,7 @@ import { createAlipayProvider } from '../src/payments/alipay-provider.js';
 import { createWechatpayProvider } from '../src/payments/wechatpay-provider.js';
 import { createOrderService } from '../src/payments/orders.js';
 import { createPlusStore } from '../src/plus-store.js';
+import { ensurePlusIndexes } from '../src/plus-indexes.js';
 import { loadPlusConfig } from '../src/plus-config.js';
 import { directConfig } from '../src/payments/config.js';
 import { createPlusService } from '../src/plus-service.js';
@@ -92,7 +93,7 @@ function aliNotify(payment) {
   );
   return Buffer.from(new URLSearchParams({ ...payment, sign_type: 'RSA2', sign: signature }).toString());
 }
-function fixture() {
+function fixture(now = Date.now) {
   const db = memoryDb({
     user: [{ _id: 'buyer' }],
     account: [{ providerId: 'wechat', userId: 'buyer', accountId: wx.appId + ':openid' }],
@@ -139,10 +140,333 @@ function fixture() {
       inside = false;
     }
   };
-  const service = createOrderService({ db, config, providers, transaction });
-  const store = createPlusStore({ db, namespace: 'direct:live:v1', assertActive: async () => {} });
-  return { db, service, store, providers, response: (data) => (response = data), requests: () => requests };
+  const service = createOrderService({ db, config, providers, transaction, now });
+  const store = createPlusStore({ db, namespace: 'direct:live:v1', assertActive: async () => {}, now });
+  return { db, service, store, providers, sdk, response: (data) => (response = data), requests: () => requests };
 }
+
+async function refundFixture(type = 'alipay_page') {
+  const now = Date.now();
+  const f = fixture(() => now);
+  await ensurePlusIndexes(f.db);
+  const pay = async (planId) => {
+    const { orderId } = await f.service.create('buyer', input(planId, type));
+    const amount = SUBSCRIPTION_PLANS[planId].priceFen;
+    const data = {
+      out_trade_no: orderId,
+      trade_no: 'trade_' + planId,
+      total_amount: (amount / 100).toFixed(2),
+      code: '10000',
+      trade_status: 'TRADE_SUCCESS',
+    };
+    f.response(
+      type === 'alipay_page'
+        ? data
+        : {
+            mchid: wx.mchid,
+            appid: wx.appId,
+            trade_state: 'SUCCESS',
+            out_trade_no: orderId,
+            transaction_id: data.trade_no,
+            amount: { total: amount, currency: 'CNY' },
+          },
+    );
+    await f.service.sync('buyer', orderId);
+    return data;
+  };
+  const paid = await pay('plus');
+  await f.store.requestRefund('buyer');
+  const args = { userId: 'buyer', orderId: paid.out_trade_no, actor: 'auditor', evidenceId: 'evidence' };
+  const preview = () => f.service.refund(args);
+  const apply = async (approval) =>
+    f.service.refund({
+      ...args,
+      apply: true,
+      confirmMoneyTransfer: true,
+      approval: approval ?? (await preview()).approval,
+    });
+  const row = () => f.db.collection('plusRefunds').findOne({ orderId: args.orderId });
+  const refundId = (await row()).refundId;
+  const stuck = () => f.db.collection('plusRefunds').updateOne({ _id: refundId }, { $set: { status: 'submitting' } });
+  return { ...f, pay, paid, args, preview, apply, row, stuck, refundId };
+}
+
+const denied = {
+  code: '40004',
+  msg: 'Business Failed',
+  sub_code: 'ACQ.SELLER_BALANCE_NOT_ENOUGH',
+  sub_msg: '卖家余额不足',
+  refund_fee: '0.00',
+  send_back_fee: '0.00',
+};
+test('Alipay zero-fund rejection is audited, safe for admins and requires a fresh approval of the same refund', async () => {
+  const f = await refundFixture();
+  const attempts = [];
+  f.sdk.exec = async (method, { bizContent }, options) => {
+    assert.equal(options.validateSign, true);
+    assert.equal(method, 'alipay.trade.refund');
+    attempts.push(bizContent.out_request_no);
+    return attempts.length === 1
+      ? { ...denied, sub_msg: '卖家余额不足 private upstream text' }
+      : { ...f.paid, fund_change: 'Y', refund_fee: bizContent.refund_amount };
+  };
+  const first = await f.preview();
+  const app = express();
+  const auth = { optionalSession: async () => ({ user: { id: 'auditor' } }), plusOrders: f.service };
+  app.use(
+    '/api/plus',
+    createPlusRouter({ auth, config, service: createPlusService({ config, store: f.store }), isAllowed: () => true }),
+  );
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/plus/admin/refunds/approve', {
+      method: 'POST',
+      headers: { 'X-Workspace-Account': 'auditor', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...f.args, apply: true, confirmMoneyTransfer: true, approval: first.approval }),
+    });
+    assert.equal(res.status, 409);
+    assert.deepEqual(await res.json(), {
+      code: 'PLUS_REFUND_PROVIDER_REJECTED',
+      error: denied.sub_msg,
+      providerSubCode: denied.sub_code,
+      providerSubMsg: denied.sub_msg,
+    });
+  } finally {
+    server.close();
+  }
+  const row = await f.row();
+  assert.equal(row.status, 'requested');
+  assert.equal(row.lastErrorCode, denied.sub_code);
+  assert.equal(row.lastErrorMessage, denied.sub_msg);
+  assert.ok(row.lastRejectedAt);
+  const audit = await f.db.collection('plusOpsAudit').findOne({ action: 'refund_rejected', refundId: f.refundId });
+  assert.equal(audit.lastErrorCode, denied.sub_code);
+  assert.doesNotMatch(JSON.stringify([audit, row]), /private upstream/);
+  assert.equal((await f.store.summary('buyer')).status, 'refund_requested');
+  await assert.rejects(f.apply(first.approval), { code: 'PLUS_REFUND_APPROVAL_REQUIRED' });
+  assert.equal((await f.apply()).status, 'refunded');
+  assert.deepEqual(attempts, [f.refundId, f.refundId]);
+});
+
+test('unexpected or contradictory Alipay rejections and transport errors remain locked', async () => {
+  for (const response of [
+    new Error('timeout'),
+    new Error('invalid signature'),
+    { code: '20000' },
+    { ...denied, refund_fee: '39.00' },
+    { ...denied, fund_change: 'Y' },
+    { ...denied, send_back_fee: '1.00' },
+    { ...denied, sub_code: 'ACQ.DISCORDANT_REPEAT_REQUEST' },
+  ]) {
+    const f = await refundFixture();
+    f.sdk.exec = async () => {
+      if (response instanceof Error) throw response;
+      return response;
+    };
+    await assert.rejects(f.apply(), { code: 'PLUS_REFUND_PENDING', status: 409 });
+    assert.equal((await f.row()).status, 'submitting');
+    assert.equal(await f.db.collection('plusOpsAudit').countDocuments({ action: 'refund_rejected' }), 0);
+  }
+});
+
+for (const mode of ['completed', 'absent', 'zero', 'rejected', 'empty', 'mismatch', 'wrong-id', 'timeout']) {
+  test('Alipay locked recovery queries before money movement: ' + mode, async () => {
+    const f = await refundFixture();
+    await f.stuck();
+    let queries = 0,
+      sends = 0;
+    f.sdk.exec = async (method, { bizContent }, options) => {
+      assert.equal(options.validateSign, true);
+      assert.equal(bizContent.out_request_no, f.refundId);
+      assert.equal(bizContent.trade_no, f.paid.trade_no);
+      assert.equal(bizContent.out_trade_no, f.args.orderId);
+      if (method === 'alipay.trade.refund') {
+        sends++;
+        assert.equal(queries, 1);
+        return mode === 'rejected' ? denied : { ...f.paid, fund_change: 'Y', refund_fee: bizContent.refund_amount };
+      }
+      assert.equal(method, 'alipay.trade.fastpay.refund.query');
+      queries++;
+      if (mode === 'timeout') throw Error('timeout');
+      if (mode === 'absent' || mode === 'zero')
+        return { ...f.paid, out_request_no: f.refundId, ...(mode === 'zero' ? { refund_amount: '0.00' } : {}) };
+      if (mode === 'rejected') return { code: '40004', sub_code: 'ACQ.REFUND_NOT_EXIST' };
+      if (mode === 'empty') return { code: '10000' };
+      return {
+        ...f.paid,
+        refund_status: 'REFUND_SUCCESS',
+        refund_amount: mode === 'mismatch' ? '0.01' : '39.00',
+        out_request_no: mode === 'wrong-id' ? 'other' : f.refundId,
+      };
+    };
+    const preview = await f.preview();
+    assert.equal(preview.recovery, 'query_before_retry');
+    assert.equal(queries + sends, 0);
+    if (['completed', 'absent', 'zero'].includes(mode)) {
+      assert.equal((await f.apply(preview.approval)).status, 'refunded');
+      assert.equal((await f.store.summary('buyer')).status, 'refunded');
+      assert.equal((await f.service.detail('buyer', f.args.orderId)).status, 'refunded');
+    } else if (mode === 'rejected') {
+      await assert.rejects(f.apply(preview.approval), {
+        code: 'PLUS_REFUND_PROVIDER_REJECTED',
+        definiteRejection: true,
+        providerSubCode: denied.sub_code,
+        providerSubMsg: denied.sub_msg,
+        status: 409,
+      });
+      assert.equal((await f.row()).status, 'requested');
+    } else {
+      await assert.rejects(f.apply(preview.approval), { code: 'PLUS_REFUND_PENDING' });
+      assert.equal((await f.row()).status, 'submitting');
+    }
+    assert.equal(queries, 1);
+    assert.equal(sends, ['absent', 'zero', 'rejected'].includes(mode) ? 1 : 0);
+  });
+}
+
+test('a second recovery cannot race the owner of an in-flight query or submission', async () => {
+  const f = await refundFixture();
+  await f.stuck();
+  const started = Promise.withResolvers(),
+    proceed = Promise.withResolvers();
+  let calls = 0;
+  f.providers.alipay.queryRefund = async () => {
+    calls++;
+    started.resolve();
+    await proceed.promise;
+    return { notFound: true };
+  };
+  const attempt = f.apply();
+  await started.promise;
+  await assert.rejects(f.apply(), { code: 'PLUS_REFUND_PENDING' });
+  proceed.resolve();
+  assert.equal((await attempt).status, 'refunded');
+  assert.equal(calls, 1);
+});
+
+test('only verified WeChat business errors can roll back a refund', async () => {
+  for (const [status, code, badSignature] of [
+    [403, 'NOT_ENOUGH'],
+    [400, 'INVALID_REQUEST'],
+    [404, 'RESOURCE_NOT_EXISTS'],
+    [500, 'NOT_ENOUGH'],
+    [400, 'SYSTEM_ERROR'],
+    [403, 'NOT_ENOUGH', true],
+  ]) {
+    const f = await refundFixture('wechat_native');
+    f.providers.wechatpay = createWechatpayProvider(wx, {
+      adapter: async (req) => {
+        assert.equal(req.method, 'post');
+        assert.equal(JSON.parse(req.data).out_refund_no, f.refundId);
+        const data = JSON.stringify({ code, message: 'private upstream text' });
+        return { data, status, headers: wxHeaders(badSignature ? 'invalid' : data), config: req };
+      },
+    });
+    const rejected = status < 500 && code !== 'SYSTEM_ERROR' && !badSignature;
+    await assert.rejects(
+      f.apply(),
+      rejected
+        ? { code: 'PLUS_REFUND_PROVIDER_REJECTED', providerSubCode: code, definiteRejection: true }
+        : { code: 'PLUS_REFUND_PENDING' },
+    );
+    assert.equal((await f.row()).status, rejected ? 'requested' : 'submitting');
+  }
+});
+
+for (const mode of ['PROCESSING', 'SUCCESS', 'CLOSED', 'ABNORMAL', 'missing', 'bad-signature', 'mismatch']) {
+  test('WeChat locked recovery ' + mode, async () => {
+    const f = await refundFixture('wechat_native');
+    await f.stuck();
+    let status = mode;
+    const calls = [];
+    f.providers.wechatpay = createWechatpayProvider(wx, {
+      adapter: async (req) => {
+        calls.push(req.method);
+        const get = req.method === 'get',
+          missing = get && ['missing', 'bad-signature'].includes(status);
+        if (get) assert.equal(req.url, '/v3/refund/domestic/refunds/' + f.refundId);
+        else assert.equal(JSON.parse(req.data).out_refund_no, f.refundId);
+        const data = JSON.stringify(
+          missing
+            ? { code: 'RESOURCE_NOT_EXISTS' }
+            : {
+                transaction_id: f.paid.trade_no,
+                out_trade_no: f.args.orderId,
+                out_refund_no: f.refundId,
+                refund_id: 'wx-refund',
+                amount: { refund: status === 'mismatch' ? 1 : 3900, total: 3900, currency: 'CNY' },
+                status: get && status !== 'mismatch' ? status : 'SUCCESS',
+              },
+        );
+        return {
+          data,
+          status: missing ? 404 : 200,
+          headers: wxHeaders(status === 'bad-signature' ? 'bad' : data),
+          config: req,
+        };
+      },
+    });
+    if (mode === 'PROCESSING') {
+      assert.equal((await f.apply()).status, 'processing');
+      assert.equal((await f.row()).status, 'processing');
+      status = 'missing';
+      await assert.rejects(f.apply(), { code: 'PLUS_REFUND_PENDING' });
+      assert.equal((await f.row()).status, 'processing');
+      status = 'SUCCESS';
+    }
+    if (['PROCESSING', 'SUCCESS', 'missing'].includes(mode)) {
+      assert.equal((await f.apply()).status, 'refunded');
+      assert.equal((await f.store.summary('buyer')).status, 'refunded');
+    } else {
+      await assert.rejects(f.apply(), { code: 'PLUS_REFUND_PENDING' });
+      assert.equal((await f.row()).status, 'submitting');
+    }
+    assert.deepEqual(
+      calls,
+      mode === 'PROCESSING' ? ['get', 'get', 'get'] : mode === 'missing' ? ['get', 'post'] : ['get'],
+    );
+  });
+}
+
+test('a settled direct refund allows same-second upgrade, preserving both indexed periods and ledger entries', async () => {
+  const f = await refundFixture(),
+    plus = createPlusService({ config, store: f.store });
+  const old = await f.store.summary('buyer');
+  const blocked = async () => {
+    assert.equal((await plus.check('buyer')).purchaseBlocked, true);
+    await assert.rejects(f.service.create('buyer', input('pro', 'alipay_page')), { code: 'PLUS_OVERLAPPING_PERIOD' });
+  };
+  await blocked();
+  await f.apply();
+  const cycle = f.db.collection('plusCycles');
+  for (const invalid of [
+    { held: 1 },
+    { available: 1 },
+    { status: 'review_required' },
+    { status: 'suspended' },
+    { status: 'active' },
+  ]) {
+    await cycle.updateOne({ _id: old.cycleId }, { $set: invalid });
+    await blocked();
+    await cycle.updateOne({ _id: old.cycleId }, { $set: { status: 'refunded', held: 0, available: 0 } });
+  }
+  assert.equal((await plus.check('buyer')).purchaseBlocked, false);
+  const next = await f.service.create('buyer', input('pro', 'alipay_page'));
+  assert.equal((await plus.check('buyer')).purchaseBlocked, true);
+  await assert.rejects(f.service.create('buyer', input('max', 'alipay_page')), { code: 'PLUS_PENDING_ORDER_CONFLICT' });
+  await f.pay('pro');
+  const current = await f.store.summary('buyer');
+  assert.equal(current.status, 'active');
+  assert.equal(current.planId, 'pro');
+  assert.equal(current.available, SUBSCRIPTION_PLANS.pro.credits);
+  assert.equal((await f.service.detail('buyer', next.orderId)).fulfilledCycleId, current.cycleId);
+  assert.equal((await cycle.findOne({ _id: old.cycleId })).status, 'refunded');
+  assert.ok(current.startsAt < old.expiresAt);
+  assert.equal(await cycle.countDocuments({ status: 'active' }), 1);
+  assert.equal(await f.db.collection('plusLedger').countDocuments({ kind: 'grant' }), 2);
+  assert.equal(await f.db.collection('plusLedger').countDocuments({ kind: 'expired' }), 0);
+});
 test('guest catalog cannot purchase, inspect or execute; private order reads still require a session', async () => {
   const app = express(),
     service = createPlusService({ config });

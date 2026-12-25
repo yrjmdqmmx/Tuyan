@@ -79,6 +79,8 @@ export function publicExecutionFailure(error: any, completedCalls = 0, hasUnknow
     : '渠道已拒绝本次请求；实际费用以渠道账单为准。'
   const suggestion = causalCycle ? '请核对因果关系和箭头方向，移除环路后再编译。' : planInvalid ? '请查看已保存的规划原文及格式错误；这不是请求状态未知，绘图尚未开始。' : material ? '请查看材料读取记录中的具体失败原因；未读取的内容不会当作已理解，原件仍可从当前浏览器再次使用。' : error?.name==='MaterialInputRequiredError' ? '请补充上述材料后创建新任务；本次规划已保存，尚未调用绘图模型。' : topology ? (topologyKind==='model_structure'?'请查看已保留的模型原文和格式错误；系统未接受连续失败的输出，也未追加第二次结构纠正。':topologyKind==='ambiguous'?'请查看并澄清提取记录中的具体不确定项。':topologyKind==='layout'?'请查看具体布局记录，调整面板分配或画幅。':'请查看提取记录中的关系约束或规模限制。')+' '+topologyCorrection+' 已发生调用以阶段记录和渠道账单为准。' : svgRender ? '请查看渲染阶段的错误记录，调整生成方案后再生成；系统未追加模型调用。' : universal ? String(error.suggestion || copy[1]) : catalogPreflight ? '目录恢复后可继续原任务，已成功的步骤会复用；也可主动选择其他模型。' : copy[1]
   return { stage, stageLabel: JOB_FAILURE_STAGES[stage], category, code: causalCycle ? 'CAUSAL_DAG_CYCLE' : plotBusy ? 'PLOT_WORKER_BUSY' : planInvalid ? 'MODEL_PLAN_INVALID' : material ? 'MATERIAL_READ_FAILED' : error?.name==='MaterialInputRequiredError' ? 'MATERIAL_INPUT_REQUIRED' : topology ? 'DIAGRAM_TOPOLOGY_INVALID' : svgRender ? 'SVG_RENDER_FAILED' : internal ? 'WORKFLOW_INTERNAL_ERROR' : 'MODEL_' + category.toUpperCase(),
-    reason, suggestion, requestState, billingStatus, billingMessage,
+    reason, suggestion, requestState, billingStatus,
+    billingMessage: error?.managedAuthRejected && billingStatus === 'not_called'
+      ? '渠道在执行前拒绝授权，本次任务未产生模型用量。' : billingMessage,
     message: `${JOB_FAILURE_STAGES[stage]}失败：${reason} ${suggestion}` }
 }

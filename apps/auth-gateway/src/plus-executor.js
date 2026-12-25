@@ -10,6 +10,8 @@ const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 // The only managed-model transport is the existing authenticated Core client.
 // Production gates and a reviewed tariff are checked before obtaining a key.
 export function createPlusCoreExecutor({backend,workspaceStore,config}){
+  const workspacePolicy=(...models)=>config.bailianWorkspace&&models.some(key=>key?.startsWith('bailian:'))
+    ? {bailianWorkspace:config.bailianWorkspace} : {};
   // Core recovers jobs by (userId, operationKey). Scope that lookup just like the ledger.
   const coreKey = key => config.adminPilotPlan||config.enabledProviders?.length ? `${plusStoreNamespace(config)}:${key}` : key;
   return {
@@ -25,6 +27,8 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
       for(const key of [selected.mainModel,selected.imageModel].filter(Boolean))if(!keys[key.split(':')[0]]?.trim())throw fail('PLUS_MODEL_NOT_CONFIGURED',503);
       const health=await backend.call({action:'health'},{},{authUserId:userId,timeoutMs:10000});
+      if(workspacePolicy(selected.mainModel,selected.imageModel).bailianWorkspace&&health.data?.plusBailianWorkspacePrepared!==true)
+        throw fail('PLUS_CORE_NOT_PREPARED',503);
       if(selected.plusVectorStrategyVersion!==undefined&&health.data?.plusVectorStrategyVersion!==selected.plusVectorStrategyVersion)
         throw fail('PLUS_CORE_NOT_PREPARED',503);
       const prepared=spec?.kind==='patch'?health.data?.plusPatchPrepared:health.data?.plusOptimizePrepared;
@@ -32,6 +36,7 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
     },
     async submit({userId,operationKey,spec,workspace,credits,pricing}){
       const body=plusModelRequest(workspace,spec,{apiKeys:config.providerApiKeys,apiKey:config.bailianApiKey,operationKey:coreKey(operationKey),budget:{maxCostMicros:credits*pricing.creditCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits:pricing.transportLimits}});
+      Object.assign(body.plusBilling,workspacePolicy(body.plusPreset.mainModel,body.plusPreset.imageModel));
       const result=await backend.call({...body,userId}, {}, {authUserId:userId,timeoutMs:40000});
       const id=result.data?.jobId||result.data?.id;
       if(result.status<200||result.status>=300||result.data?.code||!id){
@@ -52,7 +57,7 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
       const body={...request,action:spec.kind==='patch'?'patchSvgElements':'optimizeInputs',userId,
         mainRoute:{accessProvider:text.provider,modelId:text.modelId},apiKeys:{[text.provider]:keys[text.provider]},
         plusPreset:{version:PLUS_PRESET_VERSION,tier:spec.tier,mode:spec.mode,mainModel:text.key},
-        plusBilling:{version:1,operationKey:key,maxCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits}};
+        plusBilling:{version:1,operationKey:key,maxCostMicros,pricingVersion:pricing.version,tariff:pricing.tariff,limits,...workspacePolicy(text.key)}};
       const result=await backend.call(body,{},{authUserId:userId,timeoutMs:request.materialFiles?.length?120000:spec.kind==='patch'?90000:75000});
       const data=result.data;
       if(!data?.id?.startsWith(prefix(spec))){
@@ -113,7 +118,12 @@ function meterJob(safe,job,spec,credits,pricing,operationKey){
     ...(spec.path==='png'?['bailian:qwen-image-3.0-pro']:[]),
   ];
   if(calls.some(call=>call.state!=='confirmed'||!allowed.includes(call.modelKey)))return {...safe,billing:'unknown'};
-  if(!calls.length&&manifest.confirmedUnbilled===true)return {...safe,billing:'confirmed_unbilled',actualCredits:0};
+  if(!calls.length&&manifest.confirmedUnbilled===true){
+    if(job.providerCalls?.length || job.failure?.code==='MODEL_PERMISSION' &&
+      (job.failure.requestState!=='not_sent'||job.stages?.length||job.recovery?.requestState==='unknown'))
+      return {...safe,billing:'unknown'};
+    return {...safe,billing:'confirmed_unbilled',actualCredits:0};
+  }
   if(!calls.length)return {...safe,billing:'unknown'};
   const usage=meterPlusUsage({calls,tariff:pricing.tariff,creditCostMicros:pricing.creditCostMicros,maxCredits:credits});
   return {...safe,...usage,status:job.status==='cancelled'?'failed':safe.status};

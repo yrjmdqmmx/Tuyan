@@ -1,5 +1,5 @@
 import { AlipaySdk } from 'alipay-sdk';
-import { requirePayment, receipt, checkRefund, notifyUrl, RETURN_URL } from './common.js';
+import { requirePayment, receipt, checkRefund, notifyUrl, RETURN_URL, refundRejection } from './common.js';
 
 function fen(text) {
   requirePayment(typeof text === 'string' && /^\d{1,10}(\.\d{1,2})?$/.test(text));
@@ -8,6 +8,12 @@ function fen(text) {
 }
 const yuan = (value) => Math.floor(value / 100) + '.' + String(value % 100).padStart(2, '0');
 const succeeded = (status) => ['TRADE_SUCCESS', 'TRADE_FINISHED'].includes(status);
+const noFunds = (data) =>
+  [undefined, 'N'].includes(data.fund_change) &&
+  data.refund_status === undefined &&
+  data.gmt_refund_pay === undefined &&
+  data.refund_detail_item_list === undefined &&
+  [data.refund_fee, data.send_back_fee, data.refund_amount].every((v) => v === undefined || v === '0' || v === '0.00');
 
 export function createAlipayProvider(
   config,
@@ -25,6 +31,17 @@ export function createAlipayProvider(
     const result = await sdk.exec('alipay.trade.' + method, { bizContent }, { validateSign: true });
     if (result.code === '40004' && result.sub_code === 'ACQ.TRADE_NOT_EXIST' && method === 'query')
       return { trade_status: 'NOT_FOUND' };
+    if (
+      result.code === '40004' &&
+      noFunds(result) &&
+      ['out_trade_no', 'trade_no', 'out_request_no'].every(
+        (k) => result[k] === undefined || result[k] === bizContent[k],
+      )
+    ) {
+      if (method === 'refund' && ['ACQ.SELLER_BALANCE_NOT_ENOUGH', 'ACQ.INVALID_PARAMETER'].includes(result.sub_code))
+        throw refundRejection(result.sub_code);
+      if (method === 'fastpay.refund.query' && result.sub_code === 'ACQ.REFUND_NOT_EXIST') return { notFound: true };
+    }
     requirePayment(result.code === '10000', 'PLUS_PAYMENT_CHECK_UNKNOWN', 503);
     return result;
   };
@@ -73,6 +90,27 @@ export function createAlipayProvider(
       const data = await exec('close', { out_trade_no: order.orderId });
       requirePayment(data.out_trade_no === order.orderId);
     },
+    async queryRefund(order, refund) {
+      checkRefund(order, refund);
+      const data = await exec('fastpay.refund.query', {
+        out_trade_no: order.orderId,
+        trade_no: order.providerTradeNo,
+        out_request_no: refund.refundId,
+      });
+      if (data.notFound === true && !data.code) return { notFound: true };
+      requirePayment(
+        data.out_trade_no === order.orderId &&
+          data.trade_no === order.providerTradeNo &&
+          data.out_request_no === refund.refundId &&
+          (data.total_amount === undefined || fen(data.total_amount) === order.amountFen),
+      );
+      // A signed successful query can omit the status when no refund was
+      // received. Require all three identifiers and allow for indexing lag.
+      if (noFunds(data) && !data.sub_code && (!refund.approvedAt || Date.now() - refund.approvedAt >= 10_000))
+        return { notFound: true };
+      requirePayment(data.refund_status === 'REFUND_SUCCESS' && fen(data.refund_amount) === refund.requestedFen);
+      return { completed: true, providerRefundNo: refund.refundId };
+    },
     async refundOrder(order, refund) {
       checkRefund(order, refund);
       const data = await exec('refund', {
@@ -84,6 +122,7 @@ export function createAlipayProvider(
       requirePayment(
         data.out_trade_no === order.orderId &&
           data.trade_no === order.providerTradeNo &&
+          (data.out_request_no === undefined || data.out_request_no === refund.refundId) &&
           fen(data.refund_fee) === refund.requestedFen &&
           data.fund_change === 'Y',
       );

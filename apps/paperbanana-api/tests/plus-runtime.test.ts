@@ -12,6 +12,8 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
   const paidTasks=new Map<string,any>()
   const bailianTasks=new Map<string,string>()
   let interruptQwenDownload=true, lastImageModel=""
+  const workspaceRoute = {workspaceId:'ws-fixture',region:'ap-southeast-1'}
+  let bailianOrigin = 'https://dashscope.aliyuncs.com'
   let interruptPoll=true
   r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
    const u=String(url);
@@ -33,7 +35,8 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     if(interruptPoll){interruptPoll=false;return new Response(null,{status:503})}
     return Response.json({data:[{taskUUID:task.taskUUID,imageURL:'https://fixture.invalid/managed.png',imageUUID:'fixture-image',cost:'0.000012345'}]})
    }
-   assert.ok(['https://zenmux.ai','https://dashscope.aliyuncs.com','https://ark.cn-beijing.volces.com'].includes(new URL(u).origin));
+   assert.ok(['https://zenmux.ai',bailianOrigin,'https://ark.cn-beijing.volces.com'].includes(new URL(u).origin));
+   if(u.startsWith('https://ws-fixture.'))assert.equal(init.redirect,'error')
    if(u.endsWith('/images/generations')){const wire=JSON.parse(init.body);assert.equal(wire.response_format,'b64_json');assert.match(wire.size,/^\d+x\d+$/);return Response.json({id:'fixture-'+(++sequence),data:[{b64_json:r.image.toString('base64'),size:wire.size}],usage:{generated_images:1,total_tokens:20,output_tokens:20}});}
    r.providerCalls.push({url:u,options:init});
    if(u.endsWith('/image-generation/generation')){
@@ -43,7 +46,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     bailianTasks.set(id,model)
     return Response.json({output:{task_id:id}})
    }
-   if(u.startsWith('https://dashscope.aliyuncs.com/api/v1/tasks/')){
+   if(u.startsWith(bailianOrigin+'/api/v1/tasks/')){
     const id=u.slice(u.lastIndexOf('/')+1)
     assert.ok(bailianTasks.has(id));assert.equal(init.method,'GET')
     lastImageModel=bailianTasks.get(id)!
@@ -83,7 +86,8 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }
    const overseas=variant.startsWith('pro')
    const pricing=overseas?fixtureOverseasPricing():fixturePlusPricing
-   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
+   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{...(variant==='qima'?{bailianWorkspace:workspaceRoute}:{}),maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
+   bailianOrigin=variant==='qima'?'https://ws-fixture.ap-southeast-1.maas.aliyuncs.com':'https://dashscope.aliyuncs.com'
    const response=await r.invoke({...request,userId:'refine-owner'});assert.equal(response.code,0,JSON.stringify(response));await r.legacy.drainJobAdmission()
    if(variant==='qima'){
     const failed=(await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'})).job

@@ -1,6 +1,8 @@
 import express from 'express';
+import {refundRejection} from './payments/common.js';
 const messages={PLUS_MEMBERSHIP_REQUIRED:'Plus 尚未生效或已到期',PLUS_INSUFFICIENT_CREDITS:'可用积分不足以预留本次调用',PLUS_CONCURRENCY_LIMIT:'已有任务正在执行或核对，请先处理该任务',PLUS_PAYMENT_NOT_CONFIGURED:'支付服务尚未配置',PLUS_PAYMENT_CHECK_UNKNOWN:'支付状态待确认，请稍后重新查询',PLUS_SUBMISSION_UNKNOWN:'提交结果待核对；积分保持预留，不会重复提交',PLUS_PRICING_NOT_VALIDATED:'正式积分规则尚未验证，暂不开放套餐执行',PLUS_QUOTE_EXPIRED:'积分报价已过期，请重新确认',PLUS_RESULT_PENDING:'任务结果待确认，请稍后查询'};
 messages.PLUS_PAYMENT_PERIOD_REVIEW='支付平台返回的会员周期与月度套餐不符，已暂停使用并等待核对';
+messages.PLUS_REFUND_PENDING='退款状态待核对，请先查询原退款号';
 messages.PLUS_REFUND_RECONCILIATION_REQUIRED='请先核对仍在预留中的任务，再计算退款';
 messages.PLUS_RATE_LIMIT='操作较频繁，请稍后再试';
 messages.PLUS_NEW_TASKS_PAUSED='已暂停新任务，原任务仍可查询和结算';
@@ -57,7 +59,20 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   }catch(error){next(error);}});
   router.post('/patch',express.json({limit:'20mb'}));
   router.use(express.json({limit:'160kb'}));
-  const route=(method,path,handler)=>router[method](path,async(req,res)=>{try{await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');res.json(await handler(req));}catch(error){const candidate=error.code||error.message,code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||candidate==='MATERIAL_READ_ERROR')?candidate:'PLUS_REQUEST_FAILED';if(error.retryAfterSeconds)res.set('Retry-After',String(error.retryAfterSeconds));res.status(error.status||503).json({code,error:messages[code]||'暂时无法完成，请保留当前任务并稍后查询'});}});
+  const route=(method,path,handler)=>router[method](path,async(req,res)=>{
+    try {
+      await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');
+      res.json(await handler(req));
+    } catch(error) {
+      const candidate=error.code||error.message,code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||candidate==='MATERIAL_READ_ERROR')?candidate:'PLUS_REQUEST_FAILED';
+      if(path==='/admin/refunds/approve'&&req.plusAdmin&&code==='PLUS_REFUND_PROVIDER_REJECTED'&&error.definiteRejection===true){
+        const {providerSubCode,providerSubMsg}=refundRejection(error.providerSubCode);
+        return res.status(409).json({code,error:providerSubMsg,providerSubCode,providerSubMsg});
+      }
+      if(error.retryAfterSeconds)res.set('Retry-After',String(error.retryAfterSeconds));
+      res.status(error.status||503).json({code,error:messages[code]||'暂时无法完成，请保留当前任务并稍后查询'});
+    }
+  });
   const admin=(req,work)=>{
     if(!req.plusAdmin)throw Object.assign(Error('PLUS_ADMIN_ONLY'),{status:403});
     return work();
