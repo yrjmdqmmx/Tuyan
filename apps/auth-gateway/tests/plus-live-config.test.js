@@ -20,7 +20,7 @@ test('live pilot fails closed for public users, sandbox fallback and unready com
 });
 test('opening administrator commerce requires separate live resources and validated managed execution',()=>{
  const dir=mkdtempSync(join(tmpdir(),'tuyan-plus-config-'));try{
-  const file=join(dir,'pricing.json');writeFileSync(file,JSON.stringify({...fixturePlusPricing,creditCostMicros:10000}));
+  const file=join(dir,'pricing.json');writeFileSync(file,JSON.stringify({...fixturePlusPricing,version:'plus-cn-20261225-v7',creditCostMicros:10000}));
   const base={NODE_ENV:'production',PLUS_ENABLED:'true',PLUS_ADMIN_ONLY:'true',PLUS_PAYMENT_ENVIRONMENT:'live',PLUS_EXECUTION_MODE:'managed',PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_BAILIAN_API_KEY:'fixture-only',PLUS_ARK_API_KEY:'fixture-ark',PLUS_PRICING_FILE:file,PLUS_WATCHA_LIVE_API_KEY:'live-fixture',PLUS_WATCHA_LIVE_ENTITLEMENT_ID:'live-ent',PLUS_PAYMENT_RETURN_URL:'https://tuyansci.cn/?view=account&section=account',PLUS_NEW_PURCHASES_ENABLED:'true',PLUS_NEW_TASKS_ENABLED:'true'};
   for(const key of ['PLUS_ARK_API_KEY','PLUS_BAILIAN_API_KEY'])assert.throws(()=>loadPlusConfig({...base,[key]:' '}),/PLUS_MODEL_NOT_CONFIGURED/);
   assert.throws(()=>loadPlusConfig(base),/LIVE_NOT_READY/);
@@ -30,6 +30,7 @@ test('opening administrator commerce requires separate live resources and valida
 });
 
 const pilot = {
+  SITE_EDITION:'global',
   NODE_ENV:'production', PLUS_ENABLED:'true', PLUS_ADMIN_ONLY:'true', PLUS_ADMIN_PILOT_PLAN:' pro ',
   PLUS_PAYMENT_ENVIRONMENT:'live', PLUS_NEW_TASKS_ENABLED:'true', PLUS_EXECUTION_MODE:'managed',
   PLUS_MODEL_EXECUTION_ENABLED:'true',
@@ -45,7 +46,7 @@ test('pilot grants require enabled admin-only Plus, paused purchases and a valid
     [{PLUS_NEW_PURCHASES_ENABLED:'true', PLUS_LIVE_COMMERCE_READY:'true'}, 'PLUS_ADMIN_PILOT_FORBIDS_PURCHASES'],
     [{PLUS_MODEL_EXECUTION_ENABLED:'false'}, 'PLUS_LIVE_NOT_READY'],
   ]) {
-    assert.throws(() => loadPlusConfig({...pilot, ...change}), {message:code});
+    assert.throws(() => loadPlusConfig({...pilot, SITE_EDITION:'cn', ...change}), {message:code});
   }
   for (const plan of ['plus', 'pro', 'max', 'ultra']) {
     const config = loadPlusConfig({...pilot, PLUS_ADMIN_PILOT_PLAN:plan, PLUS_BAILIAN_API_KEY:'fixture-only'});

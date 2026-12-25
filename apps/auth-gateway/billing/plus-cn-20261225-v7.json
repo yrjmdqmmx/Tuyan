@@ -1,0 +1,214 @@
+{
+  "version": "plus-cn-20261225-v7",
+  "checkedAt": "2026-12-25",
+  "validated": true,
+  "creditCostMicros": 10000,
+  "enabledModels": [
+    "bailian:qwen4-max",
+    "bailian:qwen3.8-flash",
+    "ark:doubao-seedream-5-5-261028",
+    "bailian:qwen-image-3.0-pro",
+    "bailian:wan2.7-image-pro"
+  ],
+  "transportLimits": {
+    "validated": true,
+    "maxInputBytes": 131072,
+    "maxImages": 4,
+    "maxImageInputTokens": 4096,
+    "maxOutputTokens": 16384
+  },
+  "tariff": {
+    "version": "tariff-cn-20261225-v7",
+    "validated": true,
+    "rates": {
+      "bailian:qwen4-max": {
+        "input_non_cached": {
+          "priceMicros": 10000000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        },
+        "input_cached": {
+          "priceMicros": 500000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 30000000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "bailian:qwen3.8-flash": {
+        "input_non_cached": {
+          "priceMicros": 800000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        },
+        "input_cached": {
+          "priceMicros": 100000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen3-8-flash",
+          "checkedAt": "2026-12-11"
+        },
+        "output_total": {
+          "priceMicros": 2700000,
+          "perUnits": 1000000,
+          "source": "https://help.aliyun.com/zh/model-studio/models",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "ark:doubao-seedream-5-5-261028": {
+        "seedream_input_image": {
+          "priceMicros": 50000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        },
+        "seedream_output_std": {
+          "priceMicros": 130000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        },
+        "seedream_output_hd": {
+          "priceMicros": 230000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        },
+        "seedream_output_uhd": {
+          "priceMicros": 350000,
+          "perUnits": 1,
+          "source": "https://www.volcengine.com/docs/82379/1330310",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "bailian:qwen-image-3.0-pro": {
+        "qima_input_1k": {
+          "priceMicros": 20000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        },
+        "qima_input_2k": {
+          "priceMicros": 20000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        },
+        "qima_output_1k": {
+          "priceMicros": 250000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        },
+        "qima_output_2k": {
+          "priceMicros": 500000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-0-pro",
+          "checkedAt": "2026-12-11"
+        }
+      },
+      "bailian:wan2.7-image-pro": {
+        "charged_images": {
+          "priceMicros": 500000,
+          "perUnits": 1,
+          "source": "https://help.aliyun.com/zh/model-studio/wan2-7-image-pro",
+          "checkedAt": "2026-12-11"
+        }
+      }
+    }
+  },
+  "taskCaps": {
+    "png": {
+      "fast": {
+        "generate": 120,
+        "edit": 120
+      },
+      "balanced": {
+        "generate": 220,
+        "edit": 220
+      },
+      "extreme": {
+        "generate": 350,
+        "edit": 350
+      }
+    },
+    "svg": {
+      "fast": {
+        "generate": 60,
+        "edit": 60
+      },
+      "balanced": {
+        "generate": 180,
+        "edit": 180
+      },
+      "extreme": {
+        "generate": 300,
+        "edit": 300
+      }
+    }
+  },
+  "modelTaskCaps": {
+    "bailian:qwen4-max": {
+      "fast": {
+        "generate": 120,
+        "edit": 120
+      },
+      "balanced": {
+        "generate": 180,
+        "edit": 180
+      },
+      "extreme": {
+        "generate": 300,
+        "edit": 300
+      }
+    },
+    "bailian:qwen4-max|ark:doubao-seedream-5-5-261028": {
+      "fast": {
+        "generate": 210,
+        "edit": 210
+      },
+      "balanced": {
+        "generate": 220,
+        "edit": 220
+      },
+      "extreme": {
+        "generate": 350,
+        "edit": 350
+      }
+    },
+    "bailian:qwen4-max|bailian:qwen-image-3.0-pro": {
+      "fast": {
+        "generate": 210,
+        "edit": 210
+      },
+      "balanced": {
+        "generate": 220,
+        "edit": 220
+      },
+      "extreme": {
+        "generate": 350,
+        "edit": 350
+      }
+    },
+    "bailian:qwen4-max|bailian:wan2.7-image-pro": {
+      "fast": {
+        "generate": 210,
+        "edit": 210
+      },
+      "balanced": {
+        "generate": 220,
+        "edit": 220
+      },
+      "extreme": {
+        "generate": 350,
+        "edit": 350
+      }
+    }
+  }
+}

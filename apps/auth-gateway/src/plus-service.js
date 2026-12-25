@@ -1,13 +1,16 @@
-import {TERMS_VERSION} from './payments/common.js';
+import {CN_TERMS_VERSION,TERMS_VERSION} from './payments/common.js';
 import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
-import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,plusPlansForPricing,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {CN_TIER_ORDER,CN_PLANS,CN_PRICING_VERSION,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,plusPlansForPricing,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {optimizeInputLimits,plusOptimizeRequest,plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
 import {isPlusModelEnabled,plusOptimizeQuote,plusPreparedQuote} from './plus-pricing.js';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function createPlusService({config,store,payment,secret,executor,now=()=>Date.now()}){
+  const domestic=config.siteEdition==='cn';
+  const currentVersion=()=>domestic?CN_PRICING_VERSION:config.pricing?.version;
+  const quoteVersion=quote=>domestic && quote.simulation ? CN_PRICING_VERSION : quote.pricingVersion;
   const sign=value=>createHmac('sha256',secret).update('tuyan-plus-quote-v1\0'+value).digest('base64url');
   async function check(user,{exposePurchase=true,planId:requestedPlan}={}){
     const current=await store.summary(user);
@@ -31,6 +34,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
   function modelStatus(entry){
     const simulation=config.executionMode==='simulation';
     // During a rolling upgrade the loaded pricing file can still enable a retired model.
+    if(domestic&&!DOMESTIC_PLUS_MODEL_KEYS.includes(entry.key))return {enabled:false,available:false};
     const enabled=simulation ? entry.retired!==true : Boolean(config.pricing && isPlusModelEnabled(config.pricing,entry.key));
     const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
     const available=config.enabled!==false && config.newTasksEnabled===true && enabled && (simulation||Boolean(config.modelExecutionEnabled && keys[entry.provider]?.trim()));
@@ -47,6 +51,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     return Object.fromEntries(Object.entries(PLUS_MODEL_POOL).map(([role,entries])=>[role,
       Object.fromEntries(Object.entries(entries).flatMap(([key,entry])=>{
         const status=modelStatus(entry);
+        if(domestic&&!DOMESTIC_PLUS_MODEL_KEYS.includes(key))return [];
         if(entry.retired===true && !status.available)return [];
         return [[key,{...(role==='image'?{generateOnly:false,supportsMask:false}:{}),...entry,...status}]];
       }))]));
@@ -57,15 +62,16 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     const {membership}=await check(user,{exposePurchase:false});
     if(membership.status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
     input={...input,tier:membership.planId??'plus'};
-    const workspace=plusWorkspaceRequest(input.workspace,input);
+    const pricingVersion=currentVersion();
+    const workspace=plusWorkspaceRequest(input.workspace,input,pricingVersion);
     if(!workspace&&(config.executionMode==='managed'||input.plusVectorStrategyVersion!==undefined))throw fail('PLUS_WORKSPACE_REQUIRED',400);
-    const price=config.executionMode==='simulation'?plusSimulationQuote(input):plusPreparedQuote(input,config.pricing);
+    const price=config.executionMode==='simulation'?plusSimulationQuote(input,pricingVersion):plusPreparedQuote(input,config.pricing);
     checkModels(price,membership);
     if(price.credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
     const vector=price.plusVectorStrategyVersion?{plusVectorStrategyHash:plusVectorStrategyHash(workspace.request)}:{};
     const data={user:String(user),environment:config.environment,entitlementId:config.entitlementId,cycleId:membership.cycleId,planId:membership.planId??'plus',...price,...vector,workspaceHash:hash(workspace),pricingHash:price.simulation?null:hash(config.pricing),expiresAt:now()+120000};
     const encoded=Buffer.from(JSON.stringify(data)).toString('base64url');
-    return {spec:plusTaskSpec(price),credits:price.credits,pricingVersion:price.pricingVersion,simulation:price.simulation,expiresAt:data.expiresAt,token:encoded+'.'+sign(encoded)};
+    return {spec:plusTaskSpec(price,pricingVersion),credits:price.credits,pricingVersion:price.pricingVersion,simulation:price.simulation,expiresAt:data.expiresAt,token:encoded+'.'+sign(encoded)};
   }
   function verify(user,token,input){
     if(typeof token!=='string'||token.length>4096)throw fail('PLUS_INVALID_QUOTE',400);
@@ -74,9 +80,10 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     let quote;try{quote=JSON.parse(Buffer.from(encoded,'base64url'));}catch{throw fail('PLUS_INVALID_QUOTE',400);}
     if(input.tier!==undefined&&input.tier!==(quote.planId??'plus'))throw fail('PLUS_QUOTE_MISMATCH');
     input={...input,tier:quote.planId??'plus'};
-    const workspace=plusWorkspaceRequest(input.workspace,input);
+    const version=quoteVersion(quote);
+    const workspace=plusWorkspaceRequest(input.workspace,input,version);
     if(quote.plusVectorStrategyVersion&&(!workspace||quote.plusVectorStrategyHash!==plusVectorStrategyHash(workspace.request)))throw fail('PLUS_QUOTE_MISMATCH');
-    if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(workspace)||JSON.stringify(plusTaskSpec(quote))!==JSON.stringify(plusTaskSpec(input,quote.pricingVersion)))throw fail('PLUS_QUOTE_MISMATCH');
+    if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(workspace)||JSON.stringify(plusTaskSpec(quote,version))!==JSON.stringify(plusTaskSpec(input,version)))throw fail('PLUS_QUOTE_MISMATCH');
     return quote;
   }
   async function settleJob(user,key,operation,job){
@@ -147,7 +154,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       throw fail('PLUS_EXECUTION_DISABLED',503);
     const {membership}=await check(user,{exposePurchase:false});
     if(membership.status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
-    const spec=specFor(membership.planId,simulation?undefined:config.pricing.version);
+    const spec=specFor(membership.planId,currentVersion());
     checkModels(spec,membership);
     const pricing=simulation?undefined:config.pricing;
     const {credits,limits,maxCostMicros}=simulation?{credits:1}:plusOptimizeQuote(spec,request,pricing);
@@ -186,8 +193,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       const enabledProviders=config.enabledProviders||[];
       const capabilities={canView:true,canManage:permitted,canInspectAdmin:admin,canPurchase:permitted&&config.newPurchasesEnabled===true&&enabledProviders.length>0,
         canExecute:permitted&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true};
-      const plans=plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
-      return {termsVersion:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:PLUS_PRODUCT,presets:Object.fromEntries(SUBSCRIPTION_TIER_ORDER.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
+      const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
+      const plans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
+      return {termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
     async status(user){const page=await store.history(user);return {membership:await store.summary(user),ledger:page.entries,ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};},
@@ -210,8 +218,8 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     async submit(user,{key,quote:token,spec,workspace:inputWorkspace}){
       if(!['simulation','managed'].includes(config.executionMode)||!executor)throw fail('PLUS_EXECUTION_DISABLED',503);
       const quoted=verify(user,token,{...spec,workspace:inputWorkspace});
-      const normalized=plusTaskSpec({...spec,tier:quoted.planId??'plus',workspace:inputWorkspace},quoted.pricingVersion);
-      const workspace=plusWorkspaceRequest(inputWorkspace,normalized);
+      const normalized=plusTaskSpec({...spec,tier:quoted.planId??'plus',workspace:inputWorkspace},quoteVersion(quoted));
+      const workspace=plusWorkspaceRequest(inputWorkspace,normalized,quoteVersion(quoted));
       if(workspace&&workspace.runId!==key)throw fail('PLUS_OPERATION_BINDING_MISMATCH',400);
       const old=await store.operation(user,key);
       const pricing=quoted.simulation?undefined:structuredClone(config.pricing);
@@ -228,7 +236,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
         if(quoted.expiresAt<=now())throw fail('PLUS_QUOTE_EXPIRED');
         if(normalized.plusVectorStrategyVersion){
           const verified={...normalized,workspace};
-          const cap=quoted.simulation?plusSimulationQuote(verified):plusPreparedQuote(verified,pricing);
+          const cap=quoted.simulation?plusSimulationQuote(verified,quoteVersion(quoted)):plusPreparedQuote(verified,pricing);
           if(cap.credits!==quoted.credits||cap.pricingVersion!==quoted.pricingVersion||
             plusVectorStrategyHash(workspace.request)!==quoted.plusVectorStrategyHash)throw fail('PLUS_QUOTE_MISMATCH');
         }
@@ -252,7 +260,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       try{
         await executor.preflight?.({userId:String(user),workspace,spec:normalized,pricing});
         dispatched=await store.claimDispatch(user,key);if(!dispatched)return store.operation(user,key);
-        const result=await executor.submit({userId:String(user),operationKey:key,spec:normalized,preset:plusPlansForPricing(quoted.pricingVersion)[normalized.tier].presets[normalized.mode],presetVersion:PLUS_PRESET_VERSION,workspace,credits:quoted.credits,pricing});
+        const result=await executor.submit({userId:String(user),operationKey:key,spec:normalized,preset:plusPlansForPricing(quoteVersion(quoted))[normalized.tier].presets[normalized.mode],presetVersion:PLUS_PRESET_VERSION,workspace,credits:quoted.credits,pricing});
         await store.acceptJob(user,key,result.id);
       }catch(error){
         if(dispatched&&error.confirmedNotSent)await store.settle(user,key,{kind:'unbilled',evidenceId:'core-confirmed-not-sent'});

@@ -6,9 +6,9 @@ const text=(v,max)=>typeof v==='string'&&v.length<=max?v:fail();
 const clone=v=>JSON.parse(JSON.stringify(v));
 // An explicit allow-list. Browser model routes, keys, usage and budget claims
 // never become managed execution authority.
-export function plusWorkspaceRequest(value,specInput){
+export function plusWorkspaceRequest(value,specInput,pricingVersion){
   if(value==null)return null;
-  const spec=plusTaskSpec({...specInput,workspace:value}),body=value.request;
+  const spec=plusTaskSpec({...specInput,workspace:value},pricingVersion),body=value.request;
   if(!body||typeof body!=='object'||Array.isArray(body))fail();
   for(const k of ['apiKeys','apiKey','provider','modelRoutes','thinkingConfig','thinkingSnapshot','plusBilling','plusPreset','userId','userEmail'])if(Object.hasOwn(body,k))fail();
   const taskId=id(value.taskId),runId=id(value.runId);
@@ -31,7 +31,7 @@ export function plusWorkspaceRequest(value,specInput){
   return {taskId,runId,request};
 }
 export function plusModelRequest(workspace,specInput,{apiKeys,apiKey,operationKey,budget}){
-  const spec=plusTaskSpec({...specInput,workspace}), w=plusWorkspaceRequest(workspace,spec), preset=PLUS_PRESETS[spec.mode];
+  const spec=plusTaskSpec({...specInput,workspace},budget?.pricingVersion), w=plusWorkspaceRequest(workspace,spec,budget?.pricingVersion), preset=PLUS_PRESETS[spec.mode];
   if(!w)fail();
   const text=resolvePlusTextModel(spec.mainModel), image=spec.imageModel && resolvePlusImageModel(spec.imageModel);
   const credentials=apiKeys ?? {bailian:apiKey}, selectedKeys={};

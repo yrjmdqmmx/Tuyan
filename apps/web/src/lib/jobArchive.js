@@ -25,11 +25,13 @@ export async function prepareJobArchive(job, options = {}) {
   const failures = [];
   let includedCount = 0;
 
-  zip.file('metadata.json', JSON.stringify(job, null, 2));
+  const redact = options.fetchResult ? (key,value) => /^(url|thumbUrl|thumb_url)$/i.test(key) ? undefined : value : null;
+  zip.file('metadata.json', JSON.stringify(job, redact, 2));
   const images = collectJobImages(job);
   for (const item of images) {
     try {
-      const blob = await fetchBlob(resolveUrl(item.url));
+      const reader = options.fetchResult && /^(results|stages)\/.*\.(png|jpe?g)$/i.test(item.filename) ? options.fetchResult : fetchBlob;
+      const blob = await reader(resolveUrl(item.url), item.filename);
       zip.file(item.filename, blob);
       includedCount += 1;
     } catch (error) {

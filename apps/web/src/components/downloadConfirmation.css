@@ -1,0 +1,7 @@
+.tw-dialog.tw-download-confirm { width:min(510px,calc(100vw - 32px)); }
+.tw-download-confirm p { margin:0; font-size:15px; line-height:1.85; }
+.tw-download-confirm label { display:flex; gap:10px; align-items:flex-start; margin:20px 0 24px; padding:14px; border-radius:12px; background:var(--tuyan-surface-muted); font-size:14px; line-height:1.65; cursor:pointer; }
+.tw-download-confirm input[type=checkbox] { width:17px; height:17px; margin:3px 0 0; flex:none; accent-color:var(--tuyan-accent); }
+.tw-download-actions { display:flex; justify-content:flex-end; gap:10px; }
+.tw-download-actions button { min-height:40px; padding-inline:18px; }
+.tw-download-actions button:disabled { opacity:.5; cursor:not-allowed; }

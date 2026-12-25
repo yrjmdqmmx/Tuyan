@@ -11,7 +11,7 @@ import { createPlusRouter } from '../src/plus-router.js';
 import { createPlusService } from '../src/plus-service.js';
 import { createPlusStore } from '../src/plus-store.js';
 
-const enabled = { CREEM_MODERATION_ENABLED: 'true', CREEM_API_KEY: 'fixture-only' };
+const enabled = { SITE_EDITION:'global', CREEM_MODERATION_ENABLED: 'true', CREEM_API_KEY: 'fixture-only' };
 const pricing = JSON.parse(readFileSync(new URL('../billing/plus-20261225-v6.json', import.meta.url)));
 const now = () => 2000000;
 const user = 'owner';
@@ -21,6 +21,10 @@ const result = (body, overrides) => Response.json({
 
 test('disabled by default, validates credentials, HTTPS and timeout only when enabled', () => {
   assert.equal(loadPlusConfig({ SITE_EDITION: 'cn' }).moderatePrompt, undefined);
+  for (const SITE_EDITION of ['cn',undefined]) {
+    assert.throws(()=>loadPlusConfig({...enabled,SITE_EDITION}),/CREEM_MODERATION_GLOBAL_ONLY/);
+  }
+  assert.equal(typeof loadPlusConfig(enabled).moderatePrompt,'function');
   assert.equal(loadPlusConfig({ CREEM_MODERATION_ENABLED: 'false', CREEM_API_BASE_URL: 'invalid' }).moderatePrompt, undefined);
   assert.throws(() => loadPlusConfig({ ...enabled, CREEM_API_KEY: ' ' }), /CREEM_API_KEY_REQUIRED/);
   for (const value of ['invalid', 'http://example.org', 'https:example.org', 'https://user@example.org', 'https://example.org/?a=b', 'https://example.org/#v1']) {

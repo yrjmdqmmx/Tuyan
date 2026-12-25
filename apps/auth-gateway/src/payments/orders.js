@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { ObjectId } from 'mongodb';
-import { SUBSCRIPTION_PLANS } from '../../../../packages/api/src/plus.mjs';
+import { CN_PLANS, SUBSCRIPTION_PLANS } from '../../../../packages/api/src/plus.mjs';
 import { createPlusStore } from '../plus-store.js';
 import { plusStoreNamespace } from '../plus-admin-pilot.js';
 import { assertWorkspaceAccountActive, withWorkspaceAccountWrite } from '../workspace-lifecycle.js';
-import { TERMS_VERSION, requirePayment as ensure, refundRejection, checkRefund } from './common.js';
+import { CN_TERMS_VERSION, TERMS_VERSION, requirePayment as ensure, refundRejection, checkRefund } from './common.js';
 import { createAlipayProvider } from './alipay-provider.js';
 import { createWechatpayProvider } from './wechatpay-provider.js';
 
@@ -42,6 +42,8 @@ const publicOrder = ({
   ...(status === 'paying' ? { checkoutPayload } : {}),
 });
 export function createOrderService({ db, mongoClient, config, now = Date.now, providers, transaction }) {
+  const plans = config.siteEdition === 'cn' ? CN_PLANS : SUBSCRIPTION_PLANS;
+  const termsVersion = config.siteEdition === 'cn' ? CN_TERMS_VERSION : TERMS_VERSION;
   const namespace = plusStoreNamespace(config);
   providers ??= Object.fromEntries(
     Object.entries(config.direct || {}).map(([name, cfg]) => [
@@ -53,7 +55,7 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
     events = db.collection('plusPaymentEvents');
   const write = transaction || ((userId, work) => withWorkspaceAccountWrite({ db, mongoClient, userId }, work));
   const ledger = (scoped) =>
-    createPlusStore({ db: scoped, namespace, now, assertActive: (user) => assertWorkspaceAccountActive(scoped, user) });
+    createPlusStore({ db: scoped, namespace, siteEdition:config.siteEdition, now, assertActive: (user) => assertWorkspaceAccountActive(scoped, user) });
   const providerFor = (name) => {
     ensure(typeof name === 'string' && Object.hasOwn(providers, name), 'PLUS_PAYMENT_NOT_CONFIGURED', 503);
     return providers[name];
@@ -113,6 +115,7 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
             orderId,
             paidFen: amountFen,
             grantedCredits: order.tierSnapshot.credits,
+            maxConcurrent: order.tierSnapshot.maxConcurrent,
             termsVersion: order.termsVersion,
             planId: order.planId,
             startsAt,
@@ -169,9 +172,9 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
   async function create(userId, input) {
     ensure(config.newPurchasesEnabled === true && !config.adminPilotPlan, 'PLUS_PURCHASES_PAUSED', 403);
     const { planId, provider, tradeType, acceptedTermsVersion, idempotencyKey } = input || {};
-    ensure(acceptedTermsVersion === TERMS_VERSION, 'PLUS_TERMS_REQUIRED');
+    ensure(acceptedTermsVersion === termsVersion, 'PLUS_TERMS_REQUIRED');
     ensure(
-      typeof planId === 'string' && Object.hasOwn(SUBSCRIPTION_PLANS, planId) && SUBSCRIPTION_PLANS[planId].sellable,
+      typeof planId === 'string' && Object.hasOwn(plans, planId) && plans[planId].sellable,
       'PLUS_INVALID_TIER',
     );
     const adapter = providerFor(provider);
@@ -205,7 +208,7 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
       }
       ensure(await ledger(scoped).canCreateOrder(userId), 'PLUS_OVERLAPPING_PERIOD', 409);
       const orderId = randomUUID().replaceAll('-', ''),
-        plan = SUBSCRIPTION_PLANS[planId],
+        plan = plans[planId],
         createdAt = now();
       const order = {
         _id: orderId,
@@ -226,7 +229,7 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         currency: 'CNY',
         status: 'created',
         pending: true,
-        termsVersion: TERMS_VERSION,
+        termsVersion,
         createdAt,
         updatedAt: createdAt,
         expiresAt: createdAt + 900000,

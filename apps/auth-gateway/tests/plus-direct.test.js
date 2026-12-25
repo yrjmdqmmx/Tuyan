@@ -678,7 +678,7 @@ test('staged public rollout requires live readiness, a valid direct provider and
     PLUS_NEW_PURCHASES_ENABLED: 'true',
     PLUS_MODEL_EXECUTION_ENABLED: 'true',
     PLUS_EXECUTION_MODE: 'managed',
-    PLUS_PRICING_FILE: new URL('../billing/plus-20261214-v5.json', import.meta.url),
+    PLUS_PRICING_FILE: new URL('../billing/plus-cn-20261225-v7.json', import.meta.url),
     PLUS_BAILIAN_API_KEY: 'fixture',
     PLUS_ARK_API_KEY: 'fixture',
     PLUS_ZENMUX_API_KEY: 'fixture',
@@ -695,9 +695,10 @@ test('staged public rollout requires live readiness, a valid direct provider and
   assert.equal(loadPlusConfig({}).adminOnly, true);
   assert.equal(loadPlusConfig({}).newPurchasesEnabled, false);
   const loaded = loadPlusConfig(env);
-  const v6 = loadPlusConfig({ ...env, PLUS_PRICING_FILE: new URL('../billing/plus-20261225-v6.json', import.meta.url) });
-  assert.equal(v6.pricing.version, 'plus-20261225-v6');
-  assert.equal(loaded.pricing.version, 'plus-20261214-v5');
+  for (const version of ['plus-20261214-v5','plus-20261225-v6']) {
+    assert.throws(() => loadPlusConfig({ ...env, PLUS_PRICING_FILE:new URL('../billing/'+version+'.json',import.meta.url) }),/EDITION_MISMATCH/);
+  }
+  assert.equal(loaded.pricing.version, 'plus-cn-20261225-v7');
   assert.equal(loaded.adminOnly, false);
   assert.deepEqual(loaded.enabledProviders, ['wechatpay']);
   assert.equal(loaded.direct.wechatpay.jsapi, false);
@@ -705,7 +706,7 @@ test('staged public rollout requires live readiness, a valid direct provider and
     { PLUS_LIVE_COMMERCE_READY: 'false' },
     { PLUS_WECHATPAY_ENABLED: 'false' },
     { PLUS_NEW_TASKS_ENABLED: 'false' },
-    { PLUS_RUNWARE_API_KEY: '' },
+    { PLUS_ARK_API_KEY: '' },
     { PLUS_ADMIN_PILOT_PLAN: 'ultra' },
     { PLUS_WECHATPAY_PUBLIC_KEY_ID: 'bad' },
   ])

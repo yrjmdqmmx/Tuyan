@@ -86,24 +86,16 @@ export function loadGatewayConfig(env = process.env) {
       }
     : null;
 
-  const watchaEnabled = !globalSite && parseBoolean(env.WATCHA_OAUTH_ENABLED);
-  const watchaScopes = [...new Set((stringValue(env.WATCHA_OAUTH_SCOPES) || 'read email').split(/\s+/))];
-  if (watchaEnabled && !emailDeliveryEnabled) throw new Error('WATCHA_OAUTH_ENABLED requires AUTH_EMAIL_DELIVERY_ENABLED');
-  if (watchaEnabled && (!watchaScopes.includes('read') || watchaScopes.some((scope) => !['read', 'email'].includes(scope)))) {
-    throw new Error('WATCHA_OAUTH_SCOPES must contain read and may contain email');
-  }
-
   return {
     siteEdition, publicSiteOrigin,
     opsAgent: loadOpsConfig(env),
-    plus: loadPlusConfig(env),
+    plus: loadPlusConfig({...env, SITE_EDITION:siteEdition}),
     identityProxyUrl: loadIdentityProxy(env),
     sms: loadSmsConfig(globalSite ? {} : env),
     wechat: loadWechatConfig(globalSite ? {} : env),
     github: loadGithubConfig(env),
-    google: loadGoogleConfig(env),
-    watcha: { enabled: watchaEnabled, clientId: watchaEnabled ? required(env, 'WATCHA_CLIENT_ID') : '',
-      clientSecret: watchaEnabled ? required(env, 'WATCHA_CLIENT_SECRET') : '', scopes: watchaScopes.join(' ') },
+    google: globalSite ? loadGoogleConfig(env) : {enabled:false},
+    watcha: { enabled: false, clientId: '', clientSecret: '', scopes: 'read email' },
     production,
     requireLogin: env.PAPERBANANA_REQUIRE_LOGIN !== 'false',
     ecosystem: ecosystemConfig(env),

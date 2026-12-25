@@ -147,31 +147,21 @@ function hookTransport({failSave=false}={}) {
   }
  };
 }
-test('connecting authorization imports once; rerender and refresh never duplicate or rewrite a complete library',async()=>{
+test('domestic catalog and refresh ignore restored TokenDance authorization without rewriting the library',async()=>{
  const original=globalThis.fetch,transport=hookTransport();globalThis.fetch=transport.fetch;
  try {
   const hook=renderHook(()=>useWorkspaceModels('owner','https://fixture.test'));
   await waitFor(()=>assert.equal(hook.result.current.registryStatus,'ready'));
-  await waitFor(()=>assert.equal(hook.result.current.ready,true));assert.equal(transport.puts,0);
+  await waitFor(()=>assert.equal(hook.result.current.ready,true));
+  assert.equal(hook.result.current.registry.providers.tokendance,undefined);
   await act(async()=>{transport.connect();window.dispatchEvent(new window.Event('focus'));});
-  await waitFor(()=>assert.equal(hook.result.current.library.models.length,4));assert.equal(transport.puts,1);
   hook.rerender();await act(async()=>{await hook.result.current.refresh();});
-  assert.equal(transport.puts,1);assert.equal(hook.result.current.library.revision,1);
+  assert.equal(transport.puts,0);
+  assert.equal(hook.result.current.library.models.length,0);
+  assert.equal(hook.result.current.library.revision,0);
   hook.unmount();
  }finally{globalThis.fetch=original;}
 });
-test('automatic import failure is visible and bounded until an explicit refresh',async()=>{
- const original=globalThis.fetch,transport=hookTransport({failSave:true});transport.connect();globalThis.fetch=transport.fetch;
- try{
-  const hook=renderHook(()=>useWorkspaceModels('owner','https://fixture.test'));
-  await waitFor(()=>assert.equal(hook.result.current.error,'fixture conflict'));
-  assert.equal(transport.puts,1);hook.rerender();await act(async()=>{});assert.equal(transport.puts,1);
-  await act(async()=>{await hook.result.current.refresh();});
-  await waitFor(()=>assert.equal(transport.puts,2));assert.equal(hook.result.current.library.models.length,0);
-  hook.unmount();
- }finally{globalThis.fetch=original;}
-});
-
 
 test('model configuration hides unavailable thinking sections for all three roles without changing saved model choices', () => {
  for (const modelId of ['qwen3.8-flash', 'qwen3-30b-a3b-instruct-2507']) {

@@ -118,13 +118,13 @@ test('passwordless deletion verifies a purpose-specific code and submits only it
   } finally { cleanup(); globalThis.fetch = originalFetch; }
 });
 
-test('choosing an existing account returns to email sign-in and never implicitly links', async () => {
+test('legacy pending authorization allows email sign-in and never implicitly links', async () => {
   const calls = [];
   const watcha = { status: { available: true, pending: { nickname: '观猹用户' } }, busy: false, link: () => calls.push('link') };
   try {
     render(React.createElement(AuthPanel, { watcha, client: { signIn: { email: async data => { calls.push(data); return { data: {} }; } } }, onAuthenticated: async () => calls.push('authenticated') }));
-    assert.equal(screen.queryByLabelText('密码'), null);
-    fireEvent.click(screen.getByRole('button', { name: '登录已有图研账号并绑定' }));
+    assert.ok(screen.getByLabelText('密码'));
+    assert.equal(screen.queryByRole('button', { name: '登录已有图研账号并绑定' }),null);
     changeControl(screen.getByLabelText('邮箱'), { target: { value: 'existing@example.test' } });
     changeControl(screen.getByLabelText('密码'), { target: { value: 'test-password' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '登录' })));

@@ -7,7 +7,7 @@ import WorkspaceFrame from '../src/workspace/WorkspaceFrame.jsx';
 
 afterEach(cleanup);
 
-const attribution = '© 2026 宁波拓扑学科技有限公司 · Ningbo Topology Technology Co., Ltd';
+const attribution = '© 2026 宁波拓扑学科技有限公司';
 
 test('Tuyan shows the company alongside the ICP filing and adjacent public security badge', () => {
   render(createElement(WorkspaceFrame, { origin: 'https://tuyansci.cn' }));

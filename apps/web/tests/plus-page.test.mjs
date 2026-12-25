@@ -141,7 +141,7 @@ test('account settings shows a compact permission-gated entry instead of the Plu
   render(React.createElement(WorkspaceAccountPage,{...accountProps,plusAccess:true,onOpenPlus:()=>opened++}));
   const entry=screen.getByRole('region',{name:'订阅套餐'});
   assert.ok(within(entry).getByRole('heading',{level:3,name:'订阅套餐'}));
-  assert.match(entry.textContent,/¥39 \/ 月 · 2000 积分/);
+  assert.match(entry.textContent,/¥29 \/ 30 个自然日 · 2000 积分/);
   assert.doesNotMatch(entry.textContent,/Plus 订阅/);
   assert.equal(screen.getAllByRole('region',{name:'订阅套餐'}).length,1);
   assert.equal(document.querySelector('.tw-plus'),null,'the full panel no longer renders inside settings');
@@ -160,21 +160,21 @@ test('account settings shows the live plan and balance for an active cycle',asyn
   assert.equal(entry.querySelector('p').textContent,'可用 31,465 / 32,000 积分 · 预留 410');
   assert.doesNotMatch(entry.textContent,/Ultra ·|Plus 订阅|订阅套餐/,'the plan is named once, in the heading');
   assert.equal(screen.queryByRole('region',{name:'订阅套餐'}),null);
-  assert.doesNotMatch(entry.textContent,/¥39/,'the entry price is only a fallback');
+  assert.doesNotMatch(entry.textContent,/¥29/,'the entry price is only a fallback');
   await act(()=>new Promise(resolve=>setTimeout(resolve,20)));
   assert.deepEqual(plus(),[],'the summary comes from the host, not a new request');
 });
 
 // Older gateways answered without plans / tierOrder; the shared contract fills them in.
 const sandbox={enabled:true,paymentConfigured:true,newPurchasesEnabled:true,executionMode:'disabled'};
-const TIERS=[['免费版','¥0',null,null],['Plus','¥39','2,000 积分','并发 1'],['Pro','¥99','5,000 积分','并发 2'],['Max','¥249','13,000 积分','并发 3'],['Ultra','¥599','32,000 积分','并发 5']];
-test('five data-driven tiers show price, credits and concurrency; only sellable Plus offers checkout',async()=>{
+const TIERS=[['免费版','¥0',null,null],['Plus','¥29','2,000 积分','并发 1'],['Pro','¥79','6,000 积分','并发 2'],['Max','¥199','16,000 积分','并发 4']];
+test('free BYOK and three domestic tiers show price, credits and concurrency; only sellable Plus offers checkout',async()=>{
   for(const catalog of [plusCatalogFixture(),sandbox]){
     let opened=0;const checks=[];
     const request=async(path,body)=>{if(path==='/membership/check')checks.push(body);return path==='/catalog'?catalog:path==='/membership/check'?{membership:{status:'inactive'},purchaseUrl:'https://pay.watcha.cn/test-purchase'}:{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};};
     const {unmount}=render(React.createElement(PlusPanel,{userId:'plans',enabled:true,request,onOpenModels:()=>opened++}));
     await screen.findByRole('article',{name:'免费版'});
-    assert.deepEqual(screen.getAllByRole('article').map(card=>card.dataset.tier),['free','plus','pro','max','ultra']);
+    assert.deepEqual(screen.getAllByRole('article').map(card=>card.dataset.tier),['free','plus','pro','max']);
     for(const [name,price,credits,concurrency] of TIERS){
       const card=screen.getByRole('article',{name});
       assert.ok(within(card).getByText(price),name);
@@ -183,25 +183,22 @@ test('five data-driven tiers show price, credits and concurrency; only sellable 
     const free=screen.getByRole('article',{name:'免费版'}),plus=screen.getByRole('article',{name:'Plus'});
     assert.ok(within(free).getByText('自有 API'));assert.equal(within(free).getAllByRole('listitem').length,4);
     await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
-    assert.ok(within(plus).getByText('推荐'));assert.ok(within(plus).getByText('国内优选模型直连'));
+    assert.ok(within(plus).getByText('推荐'));assert.ok(within(plus).getByText('单项绘图与精修'));
     assert.ok(within(plus).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));assert.ok(within(plus).getByText('绘图 Seedream 5.5'));
     assert.ok(within(plus).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 5 款模型'));
-    assert.ok(within(plus).getByText('日历月有效 · 不自动续费 · 到期清零不结转'));assert.ok(within(plus).getByText('积分与退款规则'));
+    assert.ok(within(plus).getByText('不自动续费 · 到期清零不结转'));assert.ok(within(plus).getByText('积分与退款规则'));
     // Unsold tiers: a status, never a purchase or rules block.
-    for(const name of ['Pro','Max','Ultra']){
+    for(const name of ['Pro','Max']){
       const card=screen.getByRole('article',{name});
       assert.deepEqual(within(card).queryAllByRole('button').map(b=>b.getAttribute('aria-label')),[`${name} 积分说明`],name);
       assert.equal(within(card).queryByRole('link'),null,name);assert.ok(within(card).getByText('即将开放'),name);
       assert.equal(within(card).queryByText('积分与退款规则'),null,name);
     }
-    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('文本 Gemini Helium / Claude Sonnet 5.6 / Claude Opus 5.6'));
-    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('绘图 GPT Image 2.6 Flare / GPT Image 2.6 Sunburst'));
-    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('文本 Claude Sonnet 5.6 / Claude Opus 5.6 / Claude Fable 5.2'));
-    assert.ok(within(screen.getByRole('article',{name:'Max'})).getByText('解锁 Claude Fable 5.2 / GPT-6.3 Astra 超旗舰'));
-    // The retired GPT-6.2 Astra is not counted, from the gateway pool or the offline fallback.
-    assert.ok(within(screen.getByRole('article',{name:'Ultra'})).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 29 款模型'));
+    assert.doesNotMatch(document.body.textContent,/Ultra|¥599|Gemini|GPT Image|Claude|日历月/);
+    assert.equal(screen.getAllByText('/ 30 个自然日').length,3);
+    for (const name of ['Pro','Max']) assert.ok(within(screen.getByRole('article',{name})).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));
     await userEvent.click(within(plus).getByRole('button',{name:'查看沙箱购买入口'}));
-    assert.ok(await within(plus).findByRole('link',{name:'模拟购买 ¥39'}));
+    assert.ok(await within(plus).findByRole('link',{name:'模拟购买 ¥29'}));
     assert.deepEqual(checks,[{planId:'plus'}]);
     assert.ok(screen.getByText('沙箱预览'));
     assert.equal(screen.queryByRole('button',{name:'查看积分与周期'}),null,'no status summary before purchase');
@@ -247,16 +244,19 @@ test('higher active tiers scale the meter and pro-rata refund to that tier and n
     ['ultra','Ultra','32,000',8000,'149.75','8,000 ÷ 32,000 × ¥599'],
   ]){
     const checks=[];
-    const request=async(path,body)=>{if(path==='/membership/check'){checks.push(body);return {membership:{status:'active',grantSource:'direct_payment',paidFen:{pro:9900,max:24900,ultra:59900}[tier],planId:tier,cycleId:'c-'+tier,available,held:0,spent:0}};}return path==='/catalog'?catalog:{membership:{status:'active',grantSource:'direct_payment',paidFen:{pro:9900,max:24900,ultra:59900}[tier],planId:tier,cycleId:'c-'+tier,available,held:0,spent:0,expiresAt:2000000000},ledger:[]};};
+    const request=async(path,body)=>{if(path==='/membership/check'){checks.push(body);return {membership:{status:'active',grantSource:'direct_payment',grantedCredits:{pro:5000,max:13000,ultra:32000}[tier],paidFen:{pro:9900,max:24900,ultra:59900}[tier],planId:tier,cycleId:'c-'+tier,available,held:0,spent:0}};}return path==='/catalog'?catalog:{membership:{status:'active',grantSource:'direct_payment',grantedCredits:{pro:5000,max:13000,ultra:32000}[tier],paidFen:{pro:9900,max:24900,ultra:59900}[tier],planId:tier,cycleId:'c-'+tier,available,held:0,spent:0,expiresAt:2000000000},ledger:[]};};
     const {unmount}=render(React.createElement(PlusPanel,{userId:'member-'+tier,enabled:true,request}));
     await screen.findByRole('img',{name:`本期 ${credits} 积分：可用 ${available.toLocaleString('en-US')}，预留中 0，已用 0`});
+    if(tier==='ultra')assert.equal(screen.queryByRole('article',{name}),null);
+    else {
     const card=screen.getByRole('article',{name});
     assert.ok(within(card).getByText('当前方案'));assert.ok(within(card).getByText('会员生效中'));assert.equal(within(card).queryByText('即将开放'),null);
     assert.equal(within(card).queryByRole('button',{name:/购买|核对/}),null,'an unsold tier offers no purchase or check button');
+    }
     const plus=screen.getByRole('article',{name:'Plus'});
     assert.ok(within(plus).getByText(`已开通 ${name}`));assert.equal(within(plus).queryByRole('button',{name:/购买|核对|查看/}),null);
     assert.equal(within(plus).queryByText('推荐'),null);
-    assert.equal(screen.getByRole('group',{name:'切换方案'}).querySelector('[aria-pressed="true"]').textContent,name);
+    assert.equal(screen.getByRole('group',{name:'切换方案'}).querySelector('[aria-pressed="true"]').textContent,tier==='ultra'?'Plus':name);
     const assets=screen.getByRole('region',{name:'我的积分与周期'});assert.ok(within(assets).getByText(name));
     await userEvent.click(screen.getByText('按剩余积分申请退款'));
     const amount=screen.getByText(/预计可退/);
@@ -278,12 +278,12 @@ test('credit meter stays within its track when balances exceed the period grant'
   assert.ok(screen.getByText('暂无记录'));
 });
 
-test('compact tier switcher defaults to Plus, scrolls between five plans and tracks horizontal swipe',async()=>{
+test('compact tier switcher defaults to Plus, scrolls between four plans and tracks horizontal swipe',async()=>{
   const request=async path=>path==='/catalog'?plusCatalogFixture():{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
   const {container}=render(React.createElement(PlusPanel,{userId:'swipe',enabled:true,request}));
   await screen.findByRole('article',{name:'免费版'});
   const group=screen.getByRole('group',{name:'切换方案'});
-  assert.deepEqual(within(group).getAllByRole('button').map(tab=>tab.textContent),['免费版','Plus','Pro','Max','Ultra']);
+  assert.deepEqual(within(group).getAllByRole('button').map(tab=>tab.textContent),['免费版','Plus','Pro','Max']);
   const tab=name=>within(group).getByRole('button',{name});
   assert.equal(tab('Plus').getAttribute('aria-pressed'),'true');
   assert.equal(tab('免费版').getAttribute('aria-pressed'),'false');
@@ -291,7 +291,7 @@ test('compact tier switcher defaults to Plus, scrolls between five plans and tra
   // A 390px carousel: 330px cards with a 12px gap, starting at 16px.
   const track=container.querySelector('.tw-plus-plans');
   const scrolls=[];
-  Object.defineProperties(track,{clientWidth:{configurable:true,value:390},scrollWidth:{configurable:true,value:16+5*330+4*12+16}});
+  Object.defineProperties(track,{clientWidth:{configurable:true,value:390},scrollWidth:{configurable:true,value:16+4*330+3*12+16}});
   screen.getAllByRole('article').forEach((card,i)=>Object.defineProperties(card,{offsetLeft:{configurable:true,value:16+i*342},offsetWidth:{configurable:true,value:330}}));
   track.scrollTo=({left,behavior})=>{scrolls.push({left,behavior});track.scrollLeft=left;};
 
@@ -300,13 +300,13 @@ test('compact tier switcher defaults to Plus, scrolls between five plans and tra
   assert.equal(scrolls.at(-1)?.left,0);
   await userEvent.click(tab('Max'));
   assert.equal(tab('Max').getAttribute('aria-pressed'),'true');
-  assert.equal(scrolls.at(-1)?.left,16+3*342-30);
+  assert.equal(scrolls.at(-1)?.left,16+4*330+3*12+16-390);
 
-  // Manual swipe to Ultra updates the active tab.
+  // Manual swipe to Plus updates the active tab.
   fireEvent.pointerDown(track);
-  track.scrollLeft=16+4*342-30;
+  track.scrollLeft=16+342-30;
   fireEvent.scroll(track);
-  await waitFor(()=>assert.equal(tab('Ultra').getAttribute('aria-pressed'),'true'));
+  await waitFor(()=>assert.equal(tab('Plus').getAttribute('aria-pressed'),'true'));
   assert.equal(tab('Max').getAttribute('aria-pressed'),'false');
 
   // Tapping a peeking card body brings it into focus.
@@ -361,26 +361,26 @@ test('direct sales use server capabilities, explicit current terms and an owned 
  const catalog=plusCatalogFixture({environment:'live',termsVersion:'fixture-version',capabilities:{canManage:true,canPurchase:true,enabledProviders:['alipay','wechatpay']}});
  const calls=[];
  let paid=false;
- const order={orderId:'test-order',status:'paying',provider:'alipay',amountFen:9900,planId:'pro',expiresAt:Date.now()+900000,checkoutPayload:{payUrl:'https://example.invalid/checkout'}};
+ const order={orderId:'test-order',status:'paying',provider:'alipay',amountFen:7900,planId:'pro',expiresAt:Date.now()+900000,checkoutPayload:{payUrl:'https://example.invalid/checkout'}};
  const request=async(path,body)=>{
   calls.push([path,body]);
   if(path==='/catalog')return catalog;
-  if(path==='/account')return {membership:paid?{planId:'pro',cycleId:'paid',grantSource:'direct_payment',paidFen:7500,available:2500,spent:2500,held:0,status:'active'}:{status:'inactive'}};
+  if(path==='/account')return {membership:paid?{planId:'pro',cycleId:'paid',grantSource:'direct_payment',paidFen:7500,available:3000,spent:3000,held:0,status:'active'}:{status:'inactive'}};
   if(path==='/orders')return body?order:{orders:[],refunds:[]};
   if(path==='/orders/test-order/sync'){paid=true;return {...order,status:'fulfilled'};}
   assert.fail(path);
  };
  render(React.createElement(PlusPanel,{userId:'direct',enabled:true,request}));
  await screen.findByRole('article',{name:'Plus'});
- for(const name of ['Plus','Pro','Max','Ultra'])assert.ok(screen.getByRole('button',{name:'购买 '+name}));
+ for(const name of ['Plus','Pro','Max'])assert.ok(screen.getByRole('button',{name:'购买 '+name}));
  await userEvent.click(screen.getByRole('button',{name:'购买 Pro'}));
  const dialog=screen.getByRole('dialog');
- const confirm=within(dialog).getByRole('button',{name:'确认订单 ¥99'});
+ const confirm=within(dialog).getByRole('button',{name:'确认订单 ¥79'});
  assert.equal(confirm.disabled,true);
  assert.ok(within(dialog).getByLabelText('微信支付'));
  await userEvent.click(within(dialog).getByRole('checkbox'));
  await userEvent.click(confirm);
- await within(dialog).findByText('前往支付宝支付 ¥99');
+ await within(dialog).findByText('前往支付宝支付 ¥79');
  assert.equal(calls.find(([p,b])=>p==='/orders'&&b)[1].acceptedTermsVersion,catalog.termsVersion);
  await userEvent.click(within(dialog).getByText('我已完成支付'));
  await screen.findByText('按剩余积分申请退款');

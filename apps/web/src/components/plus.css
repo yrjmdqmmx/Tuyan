@@ -29,7 +29,7 @@
 /* Five tiers side by side; cards share row tracks (subgrid), so prices,
    actions and lists line up. Narrower pages switch to the carousel below. */
 .tw-plus-plan-switch { display: none; }
-.tw-plus-plans { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 14px; margin: 0 auto; }
+.tw-plus-plans { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; margin: 0 auto; }
 .tw-plus-plan { position: relative; display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; align-content: start; min-width: 0; padding: 24px 20px 22px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-xl); background: var(--tuyan-surface); box-shadow: var(--tuyan-shadow-xs); }
 @supports not (grid-template-rows: subgrid) { .tw-plus-plan { display: flex; flex-direction: column; } .tw-plus-plan-foot { margin-top: auto; } }
 .tw-plus-plan.is-featured { border: 1.5px solid var(--tuyan-sage); background: linear-gradient(180deg, var(--tuyan-sage-wash) 0%, var(--tuyan-surface) 46%); box-shadow: var(--tuyan-shadow-md); }
@@ -155,7 +155,7 @@
 .tw-plus .tw-plus-sim-confirm .tw-plus-button.tw-primary { width: auto; }
 
 /* Loading and closed states */
-.tw-plus-skeleton { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin: 112px auto 0; }
+.tw-plus-skeleton { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 112px auto 0; }
 .tw-plus-skeleton > span { height: 440px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-xl); background: linear-gradient(180deg, var(--tuyan-surface-muted), var(--tuyan-surface)); }
 .tw-plus .tw-plus-closed { max-width: 420px; margin: 12vh auto 0; color: var(--tuyan-ink-muted); text-align: center; }
 
@@ -169,7 +169,7 @@
 
 /* ── Medium and compact (< 1080px of page width): tier switcher + snap carousel ── */
 @container plus (max-width: 1079px) {
-  .tw-plus-plan-switch { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: min(440px, 100%); margin: 0 auto 12px; padding: 4px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-pill); background: var(--tuyan-surface-muted); }
+  .tw-plus-plan-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: min(440px, 100%); margin: 0 auto 12px; padding: 4px; border: 1px solid var(--tuyan-hairline); border-radius: var(--tuyan-radius-pill); background: var(--tuyan-surface-muted); }
   .tw-plus .tw-plus-plan-tab { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 36px; margin: 0; padding: 6px 4px; border: 0; border-radius: var(--tuyan-radius-pill); background: transparent; color: var(--tuyan-ink-muted); font: inherit; font-size: var(--tuyan-text-sm); font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; }
   .tw-plus .tw-plus-plan-tab:hover { color: var(--tuyan-ink); }
   .tw-plus .tw-plus-plan-tab[aria-pressed="true"] { background: var(--tuyan-surface); color: var(--tuyan-sage); box-shadow: var(--tuyan-shadow-xs); }

@@ -1,4 +1,4 @@
-import { FigureExportError, exportFigure, type FigureStorage } from './figure-export.js'
+import { FigureExportError, domesticExport, exportFigure, type FigureStorage } from './figure-export.js'
 import { decomposeImageLayers } from './image-layering.js'
 import { patchSvgElements, type Ask } from './svg-patch.js'
 import type { JobReadPrincipal } from './server.js'
@@ -17,6 +17,7 @@ export async function figureAction(
 ) {
   if (!principal?.userId && !principal?.guestOwner) throw new FigureExportError('Sign in required', 401)
   if (body.action === 'preflightFigure') return preflightFigure(body, principal, storage)
+  if (body.action === 'exportFigure' && body.auditedDownload && process.env.SITE_EDITION?.trim() !== 'global') return domesticExport(body, principal, storage)
   if (body.action === 'exportFigure') return exportFigure(body, principal, storage)
   if (Object.hasOwn(LOCAL_FIGURE_INPUTS,body.action)) {
     const fields = LOCAL_FIGURE_INPUTS[body.action]

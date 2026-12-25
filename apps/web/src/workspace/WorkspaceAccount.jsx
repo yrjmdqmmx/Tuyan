@@ -47,8 +47,8 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
   const requestIdentityStatus = useCallback(() => setIdentityDemand(identityKey), [identityKey]);
   const wechat = useWechat(apiBase, user?.id, !globalSite && enabled && !productionPreview && identityActive, authenticated);
   const github = useGithub(apiBase, user?.id, enabled && !productionPreview && identityActive, authenticated);
-  const google = useGoogle(apiBase, user?.id, enabled && !productionPreview && identityActive, authenticated);
-  const watcha = useWatcha(apiBase, user?.id, !globalSite && enabled && identityActive, authenticated);
+  const google = useGoogle(apiBase, user?.id, globalSite && enabled && !productionPreview && identityActive, authenticated);
+  const watcha = useWatcha(apiBase, user?.id, false, authenticated);
   function login(destination = null) { loadAuthPanel().catch(() => {}); setError(''); afterLogin.current = destination; setPanel('login'); }
   const closeSettings = useCallback(() => setPanel(null), []);
   async function signOut() {

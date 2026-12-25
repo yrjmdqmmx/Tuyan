@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -31,14 +32,27 @@ export default function JournalExportPanel({ jobId, snapshot, candidateId, apiBa
     const id = ++generation.current;
     setOpen(true); setBusy(true); setError(''); setResult(null);
     try {
-      const response = await inspectRequest(apiBase, { jobId, candidateId, format, flattenWhite: format === 'tiff', download: true });
-      if (!response?.report?.facts || !response?.file) throw Error('未取得完整的文件与检查报告。');
-      if (id === generation.current) setResult(response);
+      const response = await inspectRequest(apiBase, { jobId, candidateId, format, flattenWhite: format === 'tiff', download: globalSite });
+      if (!response?.report?.facts || globalSite && !response?.file) throw Error('未取得完整的文件与检查报告。');
+      if (id === generation.current) setResult({...response,format});
     } catch (e) {
       if (id === generation.current) setError(e.message || '文件检查失败，请重试。');
     } finally {
       if (id === generation.current) setBusy(false);
     }
+  }
+  async function download() {
+    if (globalSite) return downloadJournalFile(result.file);
+    const id = ++generation.current;
+    setBusy(true); setError('');
+    try {
+      const {confirmDownload} = await import('./DownloadConfirmation.jsx');
+      if (!await confirmDownload() || generation.current!==id) return;
+      const {format} = result;
+      const response = await inspectRequest(apiBase,{jobId,candidateId,format,flattenWhite:format==='tiff',download:true,confirmedNoWatermark:true});
+      if (generation.current===id) downloadJournalFile(response.file);
+    } catch(e) { if (generation.current===id) setError(e.message); }
+    finally { if (generation.current===id) setBusy(false); }
   }
   return <>
     <button type="button" onClick={() => inspect()} aria-label={`检查并导出候选图 ${Number(candidateId) + 1}`}>检查并导出</button>
@@ -61,7 +75,7 @@ export default function JournalExportPanel({ jobId, snapshot, candidateId, apiBa
           {report.conversions?.map(text => <p key={text}>{text}</p>)}
           <JournalCheckReport report={report}/>
           <div className="journal-export-actions">
-            <button type="button" className="journal-download" onClick={() => downloadJournalFile(result.file)}>下载已检查文件{report.checks?.some(c => c.status === 'unmet') && '（仍有未满足项）'}</button>
+            <button type="button" className="journal-download" disabled={busy} onClick={download}>下载已检查文件{report.checks?.some(c => c.status === 'unmet') && '（仍有未满足项）'}</button>
           </div>
         </>}
       </div>

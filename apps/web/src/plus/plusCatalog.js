@@ -1,5 +1,6 @@
 import { ui } from '../lib/siteText.js';
-import {PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
+import { globalSite } from '../lib/siteEdition.js';
+import {CN_PLANS,CN_TIER_ORDER,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
 
 // Managed subscription view model. Every figure is read from the gateway
 // catalog; the shared contract only fills fields an older response lacks.
@@ -20,6 +21,7 @@ export const formatYuan = fen => {
 };
 
 export function catalogTierOrder(catalog) {
+  if (!globalSite) return [...CN_TIER_ORDER];
   const order = Array.isArray(catalog?.tierOrder)
     ? catalog.tierOrder.filter(tier => typeof tier === 'string' && (catalog.plans?.[tier] || SUBSCRIPTION_PLANS[tier]))
     : [];
@@ -27,6 +29,7 @@ export function catalogTierOrder(catalog) {
 }
 
 export function catalogPlan(catalog, tier) {
+  if (!globalSite && Object.hasOwn(CN_PLANS,tier)) return CN_PLANS[tier];
   const fallback = Object.hasOwn(SUBSCRIPTION_PLANS, tier) ? SUBSCRIPTION_PLANS[tier] : null;
   const live = catalog?.plans && Object.hasOwn(catalog.plans, tier) ? catalog.plans[tier] : null;
   return fallback || live ? {...fallback, ...live, tier} : null;
@@ -44,6 +47,7 @@ export function tierAllows(catalog, tier, minTier = 'plus') {
 }
 
 export function tierPreset(catalog, tier, mode) {
+  if (!globalSite) return CN_PLANS.plus.presets[mode];
   return catalog?.presets?.[tier]?.[mode] ?? catalogPlan(catalog, tier)?.presets?.[mode] ?? null;
 }
 
@@ -54,6 +58,8 @@ export function tierPreset(catalog, tier, mode) {
  */
 export function poolEntries(catalog, role) {
   const base = PLUS_MODEL_POOL[role] || {}, live = catalog?.modelPool?.[role];
+  if (!globalSite) return DOMESTIC_PLUS_MODEL_KEYS.filter(key => base[key] && (!live || live[key]))
+    .map(key => ({...live?.[key], ...base[key], key}));
   if (live && typeof live === 'object') return Object.entries(live).map(([key, entry]) => ({...base[key], ...entry, key}));
   return Object.entries(base).filter(([, entry]) => entry.retired !== true).map(([key, entry]) => ({...entry, key}));
 }

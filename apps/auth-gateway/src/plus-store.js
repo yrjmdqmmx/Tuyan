@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
+import {CN_PLANS,SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
 import {plusRefundFen} from '../../../packages/api/src/plus-metering.mjs';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const digest=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -12,15 +12,15 @@ function allowsDirectPurchase(cycle,time) {
   if(cycle.status==='refunded')return settledDirectRefund(cycle);
   return ['expired','inactive'].includes(cycle.status)||cycle.status==='active'&&cycle.expiresAt*1000<=time;
 }
-function managedPlan(planId) {
+function managedPlan(planId, siteEdition) {
   if (typeof planId!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,planId)||!SUBSCRIPTION_PLANS[planId].managedExecution)throw fail('PLUS_INVALID_TIER',400);
-  return SUBSCRIPTION_PLANS[planId];
+  return siteEdition==='cn' && CN_PLANS[planId] || SUBSCRIPTION_PLANS[planId];
 }
 export const PLUS_MUTATIONS=['endPilot','setPaused','reconcile','flagPeriodReview','reserve','claimDispatch','acceptJob','markUnknown','settle','requestRefund','refundConfirmed','cancelUnclaimed','manualSettle','noteCheckout','clearCheckout','confirmPeriod','recordReconciliationAttempt'];
 
 // Every mutation must run through accountWorkspaceStore / Mongo transactions.
 // Financial collections are intentionally excluded from task hard-deletion.
-export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured',now=()=>Date.now()}){
+export function createPlusStore({db,assertActive,siteEdition,namespace='sandbox:unconfigured',now=()=>Date.now()}){
   const accounts=db.collection('plusAccounts'),cycles=db.collection('plusCycles'),operations=db.collection('plusOperations'),ledger=db.collection('plusLedger');
   const accountId=user=>digest(namespace,String(user));
   const operationId=(user,key)=>digest(namespace,String(user),key);
@@ -119,7 +119,7 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
         return publicCycle(await current(user));
       }
       if(access.access!=='granted'||!integer(access.startsAt)||!integer(access.expiresAt)||access.startsAt<=0||access.expiresAt<=access.startsAt||access.startsAt*1000>now()||access.expiresAt*1000<=now())throw fail('PLUS_INVALID_PAYMENT_PERIOD',502);
-      const plan=managedPlan(access.planId===undefined?'plus':access.planId);
+      const plan=managedPlan(access.planId===undefined?'plus':access.planId,siteEdition);
       if(newDirect&&!allowsDirectPurchase(previous,now()))throw fail('PLUS_OVERLAPPING_PERIOD');
       if(repurchase){
         if(access.startsAt<Math.min(previous.startsAt,Math.floor(previous.sourceEventAt/1000))||
@@ -163,7 +163,7 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       const paidFen=['watcha','direct_payment'].includes(grantSource)?access.paidFen??0:0;
       const grantedCredits=access.grantedCredits??plan.credits;
       if(!integer(paidFen)||!integer(grantedCredits)||!grantedCredits||grantSource==='direct_payment'&&(!paidFen||!access.orderId||!access.termsVersion))throw fail('PLUS_INVALID_GRANT');
-      const cycle={_id:id,grantSource,orderId:access.orderId??null,paidFen,grantedCredits,currency:'CNY',termsVersion:access.termsVersion??'legacy',sourceEventAt:eventAt,planId:plan.tier,userId:String(user),namespace,status:'active',startsAt:access.startsAt,expiresAt:access.expiresAt,available:grantedCredits,held:0,spent:0};
+      const cycle={_id:id,maxConcurrent:access.maxConcurrent??plan.maxConcurrent,grantSource,orderId:access.orderId??null,paidFen,grantedCredits,currency:'CNY',termsVersion:access.termsVersion??'legacy',sourceEventAt:eventAt,planId:plan.tier,userId:String(user),namespace,status:'active',startsAt:access.startsAt,expiresAt:access.expiresAt,available:grantedCredits,held:0,spent:0};
       await cycles.insertOne(cycle);
       await accounts.updateOne({_id:accountId(user)},{$set:{userId:String(user),namespace,cycleId:id}},{upsert:true});
       await audit(user,id,`${id}:grant`,'grant',grantedCredits,0);
@@ -171,14 +171,14 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
     },
     async reserve(user,{key,expectedCycleId,planId='plus',fingerprint,credits,pricingVersion,spec,pricing,workspace,moderation}){
       await assertActive(user);
-      const plan=managedPlan(planId);
+      const plan=managedPlan(planId,siteEdition);
       if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>plan.credits)throw fail('PLUS_INVALID_RESERVATION',400);
       const id=operationId(user,key),old=await operations.findOne({_id:id});
       if(old){if(old.fingerprint!==fingerprint||old.credits!==credits||old.pricingVersion!==pricingVersion)throw fail('PLUS_IDEMPOTENCY_CONFLICT');return {created:false,operation:old};}
       const cycle=await current(user);
       if(!cycle||publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
       if(cycle._id!==expectedCycleId||(cycle.planId??'plus')!==planId)throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
-      if(await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>=plan.maxConcurrent)throw fail('PLUS_CONCURRENCY_LIMIT');
+      if(await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>=(cycle.maxConcurrent??SUBSCRIPTION_PLANS[planId].maxConcurrent))throw fail('PLUS_CONCURRENCY_LIMIT');
       if(cycle.available<credits)throw fail('PLUS_INSUFFICIENT_CREDITS');
       const changed=await cycles.updateOne({_id:expectedCycleId,status:'active',expiresAt:{$gt:now()/1000},available:{$gte:credits}},{$inc:{available:-credits,held:credits}});
       if(changed.modifiedCount!==1)throw fail('PLUS_INSUFFICIENT_CREDITS');

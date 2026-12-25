@@ -259,6 +259,10 @@ test('an admitted 8K PNG job delivers the original and reviews an observer-sized
     const content = review ? pngFixtureDecision(wire) : 'Draw a scientific workflow with clear labels for input, analysis and output.'
     return Response.json({output_text:content,choices:[{message:{content}}]})
   })
+  // This Runware scenario is international. Keep the exact 8K original.
+  const edition=process.env.SITE_EDITION
+  process.env.SITE_EDITION='global'
+  t.after(()=>{ if(edition===undefined) delete process.env.SITE_EDITION; else process.env.SITE_EDITION=edition })
   const created = await r.invoke({action:'createJob',provider:'openai',configurationMode:'advanced',
     apiKeys:{openai:'fixture',runware:'fixture'},modelRoutes:{main:{accessProvider:'openai',modelId:'gpt-5.6-sol'},
       image:{accessProvider:'runware',modelId:'klingai:kling-image@4.0'}},visionMode:'none',

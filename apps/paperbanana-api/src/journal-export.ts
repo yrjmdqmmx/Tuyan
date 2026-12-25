@@ -1,3 +1,4 @@
+import {withAigcXmp} from './figure-export/aigc.cjs';
 import sharp from 'sharp';
 import {createHash} from 'node:crypto';
 import {SaxesParser} from 'saxes';
@@ -68,7 +69,7 @@ export async function inspectJournalFile(sourceBytes:Buffer,snapshot:JournalSnap
     if(options.flattenWhite!==true)issue('TIFF 导出会将透明区域合成为白底，请明确选择白底转换。');
     const density=facts.width/snapshot.selection.widthMm*25.4;
     // No resize operation. Density labels the intended placement only, never a resolution certificate.
-    bytes=await sharp(sourceBytes,{limitInputPixels:40000000}).flatten({background:'#ffffff'}).toColourspace('srgb').withMetadata({density:Math.max(1,Math.min(100000,density))}).tiff({compression:'lzw'}).toBuffer();
+    bytes=await withAigcXmp(sharp(sourceBytes,{limitInputPixels:40000000}),sourceBytes).flatten({background:'#ffffff'}).toColourspace('srgb').withMetadata({density:Math.max(1,Math.min(100000,density))}).tiff({compression:'lzw'}).toBuffer();
     if(bytes.length>MAX_BYTES)issue('导出文件超过 40 MiB 检查上限。');
     const encoded=generatedTiffFacts(bytes);
     if(encoded.width!==facts.width||encoded.height!==facts.height)issue('转换后的像素尺寸不一致，导出已停止。');

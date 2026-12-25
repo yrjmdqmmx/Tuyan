@@ -1,11 +1,10 @@
 import { ui } from '../lib/siteText.js';
-import { globalSite } from '../lib/siteEdition.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { preserveHidden, siteRegistry, siteLibrary } from '../lib/siteModels.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API_BASE_DEFAULT, LOCAL_CONSUMPTION_TEST } from '../config.js';
 import useBackendRegistry from '../hooks/useBackendRegistry.js';
 import { browserCredentialKey, emptyLibrary } from './workspaceModelKeys.js';
 import {useTokenDance} from '../hooks/useTokenDance.js';
-import { tokenDanceLibraryAddition } from './tokenDanceLibrary.js';
 import { importWithRetry } from '../lib/chunkRecovery.js';
 
 // Lifecycle audit (with the generated model catalog) is only needed to save.
@@ -13,11 +12,12 @@ const loadModelAudit = () => importWithRetry(() => import('../lib/modelAudit.js'
 
 export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   const catalog = useBackendRegistry(base, { refreshMs: 0, timeoutMs: 60000 });
-  const tokenDance = useTokenDance(base,userId,!globalSite && Boolean(userId));
-  const [library, setLibrary] = useState(emptyLibrary), [summary, setSummary] = useState(null);
+  const tokenDance = useTokenDance(base,userId,false);
+  const [complete, setLibrary] = useState(emptyLibrary), [summary, setSummary] = useState(null);
+  const library = useMemo(()=>siteLibrary(complete),[complete]);
+  const registry = useMemo(()=>siteRegistry(catalog.registry),[catalog.registry]);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [ready, setReady] = useState(false);
   const live = useRef(true), lock = useRef(false);
-  const importAttempt = useRef('');
   const guestKey = `tuyan.workspace-models.v1:${base}:guest`;
   const request = useCallback(async (path, body) => {
     const res = await fetch(base + path, { method: body ? 'PUT' : 'GET', credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Workspace-Account': userId || '' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) });
@@ -27,7 +27,6 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   }, [base, userId]);
   const decorate = data => ({ ...data, connections: data.connections.map(c => ({ ...c, hasCredential: c.scope === 'browser' ? !!localStorage.getItem(browserCredentialKey(base, userId, c)) : c.hasCredential })) });
   const refresh = useCallback(async () => {
-    importAttempt.current = '';
     try {
       const data = userId ? await request('/api/model-library') : JSON.parse(localStorage.getItem(guestKey) || 'null') || emptyLibrary();
       if (live.current) { setLibrary(decorate(data)); setReady(true); setError(''); }
@@ -41,8 +40,9 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
     try {
       const { assertModelLibraryAdditions } = await loadModelAudit();
       assertModelLibraryAdditions(next, library.revision ? library : null, Date.now(), intent);
-      const connections = next.connections.map(({ hasCredential, ...c }) => c);
-      const body = { revision: library.revision, connections, models: next.models, intent };
+      const retained = preserveHidden(complete, library, next);
+      const connections = retained.connections.map(({ hasCredential, ...c }) => c);
+      const body = { revision: library.revision, connections, models: retained.models, intent };
       if (credentialChange?.value) {
         const c = connections.find(c => c.id === credentialChange.id);
         if (c.scope === 'account') body.credentials = { [c.id]: credentialChange.value };
@@ -64,18 +64,5 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
     } catch (e) { if (live.current) setError(e.message); return false; }
     finally { lock.current = false; if (live.current) setBusy(false); }
   }
-  const authorization = tokenDance.connection.available ? tokenDance.connection : summary?.tokenDance;
-  useEffect(() => {
-    if (!userId || !ready || busy || lock.current || !authorization?.connected || catalog.registryStatus !== 'ready') return;
-    // One attempt per observed snapshot. Explicit refresh permits another attempt;
-    // failed saves must not create a render/write loop or overwrite a CAS conflict.
-    const signature = JSON.stringify([library.revision, catalog.registry?.providers?.tokendance?.models.map(m => m.id)]);
-    if (importAttempt.current === signature) return;
-    importAttempt.current = signature;
-    try {
-      const next = tokenDanceLibraryAddition(library, catalog.registry);
-      if (next) void save(next);
-    } catch (e) { setError(e.message); }
-  }, [userId, ready, busy, authorization?.connected, library, catalog.registry, catalog.registryStatus]);
-  return { ...catalog, library, summary:{...summary,tokenDance:authorization}, tokenDance, busy, ready, error, save, refresh, userId };
+  return { ...catalog, registry, library, summary:summary||{}, tokenDance, busy, ready, error, save, refresh, userId };
 }

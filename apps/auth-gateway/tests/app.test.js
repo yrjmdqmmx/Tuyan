@@ -1236,7 +1236,7 @@ test('production requires login before any task, upload, export or paid helper c
     assert.equal(backend.calls.length,0);
     assert.equal((await post(baseUrl,{action:'health'})).status,200);
     assert.equal((await post(baseUrl,{action:'modelRegistry'})).status,200);
-    const authenticated = await post(baseUrl,{action:'createJob',userId:'forged-user',provider:'openai'},{'x-test-session':'actual-user|real@example.test'});
+    const authenticated = await post(baseUrl,{action:'createJob',userId:'forged-user',provider:'bailian'},{'x-test-session':'actual-user|real@example.test'});
     assert.equal(authenticated.status,200);
     assert.equal(backend.calls.at(-1).body.userId,'actual-user');
     assert.equal(backend.calls.at(-1).options.authUserId,'actual-user');
@@ -1657,5 +1657,32 @@ test('global metadata lists only enabled methods and never returns provider cred
     assert.deepEqual(await response.json(), { siteEdition: 'global', publicSiteOrigin: origin,
       authMethods: { email: true, google: true, github: true, sms: false, wechat: false, watcha: false } });
     assert.equal((await fetch(baseUrl + '/api/site', { headers: { origin: 'https://tuyansci.cn' } })).status, 403);
+  });
+});
+
+test('CN exports require confirmation and acknowledged audit before sending originals; global unchanged',async()=>{
+  const logs=[],headers={'x-test-session':'owner','x-forwarded-for':'192.0.2.9'};
+  let failing=false;
+  const auth=fakeAuth({downloadAudit:async row=>{if(failing)throw Error('offline');logs.push(row);}});
+  const backend=fakeBackend(async()=>({status:200,data:{code:0,identity:{jobId:'job',produceId:'job/0',assetId:'asset'},file:{base64:'cG5n'}}}));
+  const input={action:'exportFigure',jobId:'job',candidateId:0,format:'original',ip:'192.0.2.77',userId:'forged'};
+  await withApp({auth,backend,appConfig:config({siteEdition:'cn',requireLogin:true})},async({baseUrl})=>{
+    assert.equal((await post(baseUrl,input,headers)).status,400);
+    assert.equal(backend.calls.length,0);
+    const confirmed={...input,confirmedNoWatermark:true};
+    const res=await post(baseUrl,confirmed,headers);
+    assert.equal(res.status,200);
+    assert.deepEqual(await res.json(),{code:0,file:{base64:'cG5n'}});
+    assert.deepEqual(logs,[{userId:'owner',assetId:'asset',jobId:'job',produceId:'job/0',ip:'192.0.2.9',watermarkMode:'none',confirmedNoWatermark:true}]);
+    assert.equal(backend.calls[0].body.auditedDownload,true);
+    failing=true;
+    const failed=await post(baseUrl,confirmed,headers);
+    assert.equal(failed.status,503);
+    assert.doesNotMatch(await failed.text(),/cG5n/);
+  });
+  await withApp({auth,backend,appConfig:config({siteEdition:'global'})},async({baseUrl})=>{
+    assert.equal((await post(baseUrl,{...input,format:'png'},headers)).status,200);
+    assert.equal(backend.calls.at(-1).body.auditedDownload,undefined);
+    assert.equal(logs.length,1);
   });
 });

@@ -59,7 +59,9 @@ export default function WorkspaceStoragePage({userId,apiBase,onOpenTask,active=t
   async function load(image,download=false) {
     actions.current?.abort();const controller=new AbortController();actions.current=controller;setBusy(true);setActionError('');
     try{
-      const value=await request('/'+image.id,controller.signal);if(controller.signal.aborted)return;
+      const audit=download&&!globalSite&&image.format!=='svg'?await import('../components/DownloadConfirmation.jsx'):null;
+      if(audit&&!await audit.confirmDownload(controller.signal))return;
+      const value=audit?await audit.originalFile(apiBase,{resultId:image.id},userId,controller.signal):await request('/'+image.id,controller.signal);if(controller.signal.aborted)return;
       const url=URL.createObjectURL(imageBlob(value));
       if(download){const a=document.createElement('a');a.href=url;a.download=`Tuyan-${image.id.slice(0,12)}.${image.format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
       else{if(previewUrl.current)URL.revokeObjectURL(previewUrl.current);previewUrl.current=url;setPreview({...image,url});}

@@ -1,5 +1,7 @@
 import { authUserFilter } from './account-verification.js';
 
+// downloadAuditLogs is expressly exempt from erasure and task cleanup. Its
+// independent retention index expires each entry after six months or longer.
 // One inventory for hard deletion, migration and execution identity storage.
 export const WORKSPACE_ACCOUNT_COLLECTIONS = Object.freeze([
   'workspaceTaskDeletions', 'workspaceMigrationBackups', 'workspaceDocuments', 'workspaceResults',

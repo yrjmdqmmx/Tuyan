@@ -16,7 +16,7 @@ afterEach(() => {
   window.open = originalOpen;
 });
 const mount = (component) => render(React.createElement(AppLocaleProvider, null, component));
-test("phone stays default and WeChat/Watcha remain visible alongside email login", async () => {
+test("phone stays default and WeChat remains visible alongside email login", async () => {
   globalThis.fetch = async () => Response.json({ available: true });
   const starts = [];
   mount(/* @__PURE__ */ React.createElement(AuthPanel, { apiBase: "http://fixture.invalid", onAuthenticated: async () => {
@@ -26,7 +26,7 @@ test("phone stays default and WeChat/Watcha remain visible alongside email login
   await screen.findByLabelText("\u624B\u673A\u53F7");
   await user.click(screen.getByRole("button", { name: "\u5FAE\u4FE1\u626B\u7801\u767B\u5F55" }));
   assert.deepEqual(starts, ["login"]);
-  assert.ok(screen.getByRole("button", { name: "观猹登录" }));
+  assert.equal(screen.queryByRole("button", { name: "观猹登录" }), null);
   await user.click(screen.getByRole("button", { name: "\u90AE\u7BB1\u5BC6\u7801" }));
   assert.ok(screen.getByLabelText("\u90AE\u7BB1"));
   assert.ok(screen.getByRole("button", { name: "\u5FAE\u4FE1\u626B\u7801\u767B\u5F55" }));

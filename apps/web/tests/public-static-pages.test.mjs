@@ -55,33 +55,17 @@ test('about shows the company and email and keeps its SEO tags, legal links and 
   assert.match(html, /href="https:\/\/tuyansci\.cn\/terms-of-service\.html"/u)
 })
 
-test('legal pages identify the company and its contact details in both languages', () => {
-  for (const name of ['privacy', 'terms']) {
-    const html = read(pages[name])
-    const bar = html.indexOf('<header class="site-bar">')
-    assert.ok(bar > html.indexOf('<body>') && bar < html.indexOf('<div class="wrap">'), `${name} bar sits above the document`)
-    assert.match(html, /<a class="site-home" href="\/">返回工作台<\/a>/u)
-    assert.doesNotMatch(html, /yixingretail|赵鼎熠|Zhao Dingyi|Ningbo Topology Technology Co\., Ltd\./iu)
-    const page = new window.DOMParser().parseFromString(html, 'text/html')
-    assert.deepEqual(Array.from(page.querySelectorAll('.meta p'), p => p.textContent.trim()), [
-      '生效日期 / Effective Date: 2026-08-19',
-      '最近更新 / Last Updated: 2026-12-24',
-      `运营方 / Operator: ${companyZh} / ${companyEn}`,
-      `联系邮箱 / Contact Email: ${email}`,
-      '官方网站 / Website: https://tuyansci.cn/',
-    ], name)
-    const items = Array.from(page.querySelectorAll('li'), li => li.textContent.trim())
-    for (const contact of [`运营方：${companyZh}`, `Operator: ${companyEn}`, `邮箱：${email}`, `Email: ${email}`]) {
-      assert.ok(items.includes(contact), `${name} lists ${contact}`)
-    }
-    if (name === 'terms') {
-      assert.ok(page.body.textContent.includes(`您与 ${companyZh}（`))
-      assert.ok(page.body.textContent.includes(`between you and ${companyEn} (`))
-    }
-    assert.match(style(html), /\.note\s*\{[\s\S]*?background: var\(--note-bg\)/u)
-    assert.match(style(html), /--note-bg: #fff3d2;/u)
+test('domestic policies identify the operator and contain working contact and filing links', () => {
+  for (const name of ['privacy','terms']) {
+    const html=read(pages[name])
+    const page=new window.DOMParser().parseFromString(html,'text/html')
+    assert.ok(page.querySelector('header.site-bar + main.wrap'))
+    assert.equal(page.querySelector('a.site-home').getAttribute('href'),'/')
+    const meta=page.querySelector('.meta').textContent
+    for(const contact of [companyZh,companyEn+'.',email,'2026 年 12 月 25 日','91330212MAK5HGAJ3C','19321716402']) assert.ok(meta.includes(contact),contact)
+    assert.ok(page.querySelector('footer a[href="mailto:'+email+'"]'))
+    assert.ok(page.querySelector('footer a[href="https://beian.miit.gov.cn/"]'))
+    assert.ok(page.querySelector('footer a[href$="33020302002351"]'))
+    assert.doesNotMatch(html,/yixingretail/i)
   }
-  const privacy = read(pages.privacy)
-  assert.match(privacy, /可通过 Web 使用/u)
-  assert.match(privacy, /available on the Web/u)
 })

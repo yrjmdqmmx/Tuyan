@@ -1,4 +1,5 @@
 import { ui } from '../lib/siteText.js';
+import { siteProvider } from '../lib/siteModels.js';
 import { globalSite } from '../lib/siteEdition.js';
 import ControlField from '../components/ControlField.jsx';
 import { ModelLifecycleBadge } from '../components/ModelSpecifications.jsx';
@@ -21,7 +22,6 @@ import { orderModelChannels } from '../lib/modelPresentation.js';
 import { providerDefaultRoutes } from '../lib/modelRouting.js';
 import { ROLE_NAMES, modelOption, selectedModelReference, libraryModelMissingFromCatalog } from './workspaceModels.js';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
-import TokenDancePanel from '../components/TokenDancePanel.jsx';
 import WorkspaceChannelPicker, { channelLabel } from './WorkspaceChannelPicker.jsx';
 import './workspaceModels.css';
 
@@ -45,9 +45,9 @@ export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, init
   const [catalogRole, setCatalogRole] = useState('');
   const connection = library.connections.find(c => c.id === connectionId && !c.disabled);
   const visibleModels = library.models.filter(entry => !libraryModelMissingFromCatalog(entry, library, registry, { includeRemoved: true }));
-  const providers = orderModelChannels([...new Set([...Object.keys(registry?.providers || {}), 'custom'])]);
+  const providers = orderModelChannels([...new Set([...Object.keys(registry?.providers || {}), 'custom'])].filter(p=>siteProvider(p)));
   const [editingCustom,setEditingCustom]=useState(null);
-  const [channelOpen,setChannelOpen]=useState(false), [apiSetup,setApiSetup]=useState(initialView === 'api');
+  const [apiSetup,setApiSetup]=useState(initialView === 'api');
   async function saveConnection(e) {
     e.preventDefault(); setFormError('');
     if (!form.label.trim()) { setFormError(ui('请填写连接名称')); return; }
@@ -59,31 +59,23 @@ export function WorkspaceModelManager({ models, onSignIn, health, onUseApi, init
   }
   // New keys default to the encrypted account store when signed in; a guest can
   // only use this browser's local storage.
-  const openConnection = (c, provider) => { setForm(c || { id: crypto.randomUUID(), provider: provider || providers.find(p => p !== 'tokendance') || 'openai', label: '', scope: models.userId ? 'account' : 'browser', region: 'global', disabled: false }); setSecret(''); setFormError(''); };
-  async function useAuthorization() {
-    const existing = library.connections.find(c => c.provider === 'tokendance');
-    if (existing) { setConnectionId(existing.id); return; }
-    const c = { id: crypto.randomUUID(), provider: 'tokendance', label: ui('观猹 TokenDance'), scope: 'authorization', region: 'global', disabled: false };
-    if (await models.save({ ...library, connections: [...library.connections, c] })) setConnectionId(c.id);
-  }
+  const openConnection = (c, provider) => { setForm(c || { id: crypto.randomUUID(), provider: provider || providers.find(p => p !== 'tokendance') || (globalSite?'openai':'bailian'), label: '', scope: models.userId ? 'account' : 'browser', region: 'global', disabled: false }); setSecret(''); setFormError(''); };
   const headerActions = <div className="tw-model-top-actions"><button className="tw-text-button" disabled={busy} onClick={() => { models.refresh(); models.retry(); }}><RefreshCw size={16}/>{ui('刷新目录')}</button><button className="tw-primary" disabled={!ready || busy} onClick={() => openConnection()}><Plus size={16}/>{ui('添加连接')}</button></div>;
   return <div className="tw-model-management">
     {headerTarget ? createPortal(headerActions, headerTarget) : headerTarget === undefined && <header className="tw-model-standalone-header"><h1>{ui('模型管理')}</h1>{headerActions}</header>}
-    <nav className="tw-model-tabs" aria-label={ui("模型管理视图")}>{[['catalog',ui('模型目录'),catalogRows(registry,{role:catalogRole}).length],['library',ui('我的模型'),visibleModels.length],['connections',ui('渠道连接'),library.connections.length]].map(([id,label,count])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}<span>{count}</span></button>)}<button className="tw-model-custom-link" disabled={!ready||busy} onPointerEnter={preloadWorkspaceApiSetup} onFocus={preloadWorkspaceApiSetup} onClick={()=>setApiSetup(true)}>{ui('自定义 API 与导入')}</button></nav>
+    <nav className="tw-model-tabs" aria-label={ui("模型管理视图")}>{[['catalog',ui('模型目录'),catalogRows(registry,{role:catalogRole}).length],['library',ui('我的模型'),visibleModels.length],['connections',ui('渠道连接'),library.connections.length]].map(([id,label,count])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}<span>{count}</span></button>)}{globalSite&&<button className="tw-model-custom-link" disabled={!ready||busy} onPointerEnter={preloadWorkspaceApiSetup} onFocus={preloadWorkspaceApiSetup} onClick={()=>setApiSetup(true)}>{ui('自定义 API 与导入')}</button>}</nav>
     {!models.userId && <p className="tw-info">{ui('当前为浏览器模型库。')}<button onClick={onSignIn}>{ui('登录图研')}</button>{ui('后可保存账号连接；现有浏览器密钥不会自动上传。')}</p>}
     {(error || models.registryStatus !== 'ready') && <p role="status">{error || (models.registryStatus === 'loading' ? ui('正在读取现有模型目录…') : ui('模型目录暂时不可用，已有配置仍保留。'))}</p>}
     {tab==='catalog' && <WorkspaceModelCatalog key="catalog" models={models} role={catalogRole} onRoleChange={setCatalogRole} onConnection={provider=>{setTab('connections');if(provider!=='tokendance')openConnection(null,provider);}}/>}
     {tab==='connections' && <div className="tw-model-connections" tabIndex={0} aria-label={ui("渠道连接设置")}><section className="tw-management-section"><div className="tw-section-heading"><h3><Link2 size={18}/>{ui('渠道连接')}</h3><button className="tw-text-button" disabled={!ready || busy} onClick={() => openConnection()}><Plus size={16}/>{ui('添加连接')}</button></div>
-      {!globalSite && <div className="tw-connection-card"><span className="tw-connection-logo"><ModelBrandLogo brand="tokendance" channel/></span><div className="tw-connection-identity"><strong>{ui('观猹 TokenDance')}</strong><small>{summary?.tokenDance?.connected ? ui('已读取现有授权，无需 API 密钥') : summary?.error || (models.userId ? ui('未连接或正在检查授权') : ui('登录后读取已有授权'))}</small></div><div className="tw-connection-actions"><button onClick={()=>setChannelOpen(true)}>{ui('授权与钱包')}</button><button disabled={!models.userId || !summary?.tokenDance?.connected || !ready || busy} onClick={useAuthorization}>{ui('复用已有授权')}</button></div></div>}
-      {library.connections.filter(c => !globalSite || c.provider !== 'tokendance').map(c => <div className="tw-connection-card" key={c.id}><span className="tw-connection-logo"><ModelBrandLogo brand={c.provider} channel/></span><div className="tw-connection-identity"><strong>{c.label}</strong><small>{channelLabel(c.provider)} · {c.scope === 'browser' ? ui('当前浏览器') : c.scope === 'account' ? ui('图研账号') : ui('已有授权')} · {c.id.slice(0, 8)}</small></div><span className="tw-connection-status">{c.disabled ? ui('已停用') : c.scope === 'authorization' ? (summary?.tokenDance?.connected ? ui('授权已连接') : ui('需重新确认授权')) : c.hasCredential ? ui('密钥已保存 · 调用结果见执行记录') : ui('缺少密钥')}</span>{c.scope !== 'authorization' && <div className="tw-connection-actions"><button onClick={() => openConnection(c)}>{ui('配置')}</button></div>}</div>)}
+      {library.connections.filter(c => siteProvider(c.provider)).map(c => <div className="tw-connection-card" key={c.id}><span className="tw-connection-logo"><ModelBrandLogo brand={c.provider} channel/></span><div className="tw-connection-identity"><strong>{c.label}</strong><small>{channelLabel(c.provider)} · {c.scope === 'browser' ? ui('当前浏览器') : c.scope === 'account' ? ui('图研账号') : ui('已有授权')} · {c.id.slice(0, 8)}</small></div><span className="tw-connection-status">{c.disabled ? ui('已停用') : c.scope === 'authorization' ? (summary?.tokenDance?.connected ? ui('授权已连接') : ui('需重新确认授权')) : c.hasCredential ? ui('密钥已保存 · 调用结果见执行记录') : ui('缺少密钥')}</span>{c.scope !== 'authorization' && <div className="tw-connection-actions"><button onClick={() => openConnection(c)}>{ui('配置')}</button></div>}</div>)}
       {!library.connections.length && <p className="tw-muted">{ui('还没有添加连接。只保存配置不会调用模型。')}</p>}
     </section>
-    <section className="tw-management-section"><h3>{ui('自定义模型')}</h3><p className="tw-muted">{ui('标准渠道的型号可直接从模型目录添加。自定义连接可在此填写精确型号及能力。')}</p><div className="tw-library-controls"><ControlField label={<>{ui('自定义连接')}</>}><MenuSelect value={connection?.provider==='custom'?connection.id:''} onChange={e => setConnectionId(e.target.value)}><option value="">{ui('选择连接')}</option>{library.connections.filter(c => !c.disabled && c.provider==='custom').map(c => <option key={c.id} value={c.id}>{c.label} · {c.id.slice(0, 8)}</option>)}</MenuSelect></ControlField><ControlField label={<>{ui('模型角色')}</>}><MenuSelect value={role} onChange={e => setRole(e.target.value)}>{Object.entries(ROLE_NAMES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</MenuSelect></ControlField></div>
+    {globalSite&&<section className="tw-management-section"><h3>{ui('自定义模型')}</h3><p className="tw-muted">{ui('标准渠道的型号可直接从模型目录添加。自定义连接可在此填写精确型号及能力。')}</p><div className="tw-library-controls"><ControlField label={<>{ui('自定义连接')}</>}><MenuSelect value={connection?.provider==='custom'?connection.id:''} onChange={e => setConnectionId(e.target.value)}><option value="">{ui('选择连接')}</option>{library.connections.filter(c => !c.disabled && c.provider==='custom').map(c => <option key={c.id} value={c.id}>{c.label} · {c.id.slice(0, 8)}</option>)}</MenuSelect></ControlField><ControlField label={<>{ui('模型角色')}</>}><MenuSelect value={role} onChange={e => setRole(e.target.value)}>{Object.entries(ROLE_NAMES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</MenuSelect></ControlField></div>
       {connection?.provider==='custom' && <Suspense fallback={<PanelLoading label={ui("正在载入模型能力配置…")}/>}><WorkspaceCustomModel key={`${connection.id}-${role}`} connection={connection} role={role} models={models}/></Suspense>}
-    </section></div>}
+    </section>}</div>}
     {tab==='library' && <WorkspaceModelCatalog key="library" mode="library" models={models} onBrowse={()=>setTab('catalog')} onEditCustom={setEditingCustom}/>}
-    {apiSetup&&<WorkspaceDialog wide title={ui("自定义 API 高级配置")} onClose={()=>setApiSetup(false)}><Suspense fallback={<PanelLoading label={ui("正在载入自定义 API 配置…")}/>}><WorkspaceApiSetup models={models} health={health} onUse={onUseApi} onSaved={()=>setApiSetup(false)}/></Suspense></WorkspaceDialog>}
-    {!globalSite&&channelOpen&&<WorkspaceDialog wide title={ui("TokenDance 授权与钱包")} onClose={()=>{setChannelOpen(false);void models.refresh();}}><TokenDancePanel controller={models.tokenDance}/></WorkspaceDialog>}
+    {globalSite&&apiSetup&&<WorkspaceDialog wide title={ui("自定义 API 高级配置")} onClose={()=>setApiSetup(false)}><Suspense fallback={<PanelLoading label={ui("正在载入自定义 API 配置…")}/>}><WorkspaceApiSetup models={models} health={health} onUse={onUseApi} onSaved={()=>setApiSetup(false)}/></Suspense></WorkspaceDialog>}
     {editingCustom&&<WorkspaceDialog wide title={ui("自定义模型能力")} onClose={()=>setEditingCustom(null)}><Suspense fallback={<PanelLoading label={ui("正在载入模型能力配置…")}/>}><WorkspaceCustomModel entry={editingCustom} connection={library.connections.find(c=>c.id===editingCustom.connectionId)} role={editingCustom.custom.capabilities.imageGeneration?'image':'main'} models={models} onSaved={()=>setEditingCustom(null)}/></Suspense></WorkspaceDialog>}
     {form && <WorkspaceDialog className="tw-connection-dialog" title={ui("配置渠道连接")} onClose={() => { setForm(null); setSecret(''); }}><form className="tw-connection-form" onSubmit={saveConnection}>
       <div className="tw-connection-fields">

@@ -5,13 +5,14 @@ const {readFileSync}=require('node:fs')
 const {lockedFonts,rasterTextRuns}=require('../../assets/svg-review/locked-fonts.cjs')
 const {styles}=require('./pptx-objects.cjs')
 const sharp=require('sharp')
+const {withAigcXmp,markRaster}=require('./aigc.cjs')
 const pngWithDensity=require('./png-density.cjs')
 const {compose,numeric,stringify,node,parse,walk}=require('./scene.cjs')
 const {svgViewport}=require('./viewport.cjs')
 const {labelObjects}=require('./drawing.cjs')
 const {compileBoundedResvgWasm}=require('../../assets/svg-review/wasm-memory.cjs')
 const {systemFaces,resolveFontAliases}=require('../../assets/svg-review/paint-effects.cjs')
-const mime={svg:'image/svg+xml',png:'image/png',tiff:'image/tiff',pdf:'application/pdf',eps:'application/postscript',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}
+const mime={svg:'image/svg+xml',png:'image/png',jpeg:'image/jpeg',tiff:'image/tiff',pdf:'application/pdf',eps:'application/postscript',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}
 
 async function pdf(doc,w,h,notice) {
   const PDF=require('pdfkit'),svgToPDF=require('svg-to-pdfkit')
@@ -62,7 +63,9 @@ async function pdf(doc,w,h,notice) {
 async function encode(input) {
   const format=input.format
   if(![true,false,undefined].includes(input.stretch)||!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
-  const raster=format==='png'||format==='tiff'
+  const jpeg=format==='jpeg'
+  if(jpeg&&!input.produceId)throw Error('Unsupported figure export option')
+  const raster=format==='png'||format==='tiff'||jpeg
   const bitmap=input.pngBase64!==undefined
   if(input.preserveNativePixels!==undefined && typeof input.preserveNativePixels!=='boolean')throw Error('Invalid preserveNativePixels')
   if(input.preserveNativePixels && (!raster || !bitmap))throw Error('Preserving native pixels requires a PNG source and PNG/TIFF output')
@@ -79,7 +82,7 @@ async function encode(input) {
   if(stretch)notice('已按 stretch 选项拉伸图形，非等比缩放可能改变科学图形的比例')
   let doc=source
   if(!source.attrs.viewBox)source.attrs.viewBox='0 0 '+w+' '+h
-  const white=input.background==='white'||format==='tiff'
+  const white=input.background==='white'||format==='tiff'||jpeg
   const customFrame=input.widthMm!=null&&input.heightMm!=null&&Math.abs(widthMm/heightMm/(w/h)-1)>1e-9
   if(customFrame && input.preserveNativePixels)throw Error('Native pixels require the original aspect ratio')
   // Fit the *source viewport*, not just its viewBox. The original can itself
@@ -102,6 +105,7 @@ async function encode(input) {
   let bytes, pixelFacts
   async function encodeRaster(png, direct) {
     checkPixels()
+    if(input.produceId)png=markRaster(png,input.produceId)
     const scale=direct?Math.min(pxW/w,pxH/h):1
     const resampled=direct && (stretch ? w!==pxW || h!==pxH : Math.abs(scale-1)>1e-9)
     if(resampled)notice(`位图已重采样${stretch?'拉伸':scale>1?'放大':'缩小'}（原图 ${w}×${h} px，导出 ${pxW}×${pxH} px）。导出像素密度不代表原生细节。`)
@@ -120,10 +124,11 @@ async function encode(input) {
         pipeline=pipeline.resize(pxW,pxH,{fit:stretch?'fill':'contain',background:white?'white':'#00000000'})
       }
       if(white)pipeline=pipeline.flatten({background:'white'}).toColourspace('srgb')
-      const encoder=format==='png'?pipeline.png():pipeline.tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'})
+      if(format==='tiff')pipeline=withAigcXmp(pipeline,png)
+      const encoder=jpeg?pipeline.jpeg({quality:95}):format==='png'?pipeline.png():pipeline.tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'})
       const output=await encoder.toBuffer({resolveWithObject:true})
       if(output.info.width!==pxW||output.info.height!==pxH)throw Error('Exported pixel dimensions do not match')
-      data=format==='png'?pngWithDensity(output.data,dpi):output.data
+      data=jpeg?markRaster(output.data,input.produceId):format==='png'?pngWithDensity(output.data,dpi,png):output.data
     }
     pixelFacts={nativeWidth:direct?w:null,nativeHeight:direct?h:null,
       exportedWidth:pxW,exportedHeight:pxH,resampled,
@@ -150,7 +155,7 @@ async function encode(input) {
       const png=Buffer.from(image.asPng());image.free();instance.free()
       return png
     }
-    if(format==='png'||format==='tiff'){
+    if(raster){
       Object.assign(doc.attrs,{width:pxW,height:pxH})
       bytes=await encodeRaster(render(stringify(doc)),false)
     }else{
