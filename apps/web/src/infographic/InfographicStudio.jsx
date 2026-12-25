@@ -1,6 +1,6 @@
-import {Suspense, useMemo, useRef, useState} from 'react';
+import {Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {ArrowDown, ArrowLeft, ArrowUp, Download, Minus, PenTool, Plus, Trash2, X} from 'lucide-react';
+import {ArrowDown, ArrowLeft, ArrowUp, Download, LoaderCircle, Minus, PenTool, Plus, Trash2, X} from 'lucide-react';
 import AccessibleDialog from '../components/AccessibleDialog.jsx';
 import SvgIconLibrary from '../components/SvgIconLibrary.jsx';
 import {API_BASE_DEFAULT} from '../config.js';
@@ -14,6 +14,7 @@ import '../components/svgWorkspace.css';
 import './studio.css';
 
 const WorkspaceSvgEditor = lazyWithRetry(()=>import('../workspace/WorkspaceSvgEditor.jsx'));
+const CaptionConsistencyDialog = lazyWithRetry(()=>import('../components/CaptionConsistencyDialog.jsx'));
 const dataUrl = svg => 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 const iconById = new Map(SCIENTIFIC_ICONS.map(i=>[i.id,i]));
 
@@ -63,6 +64,12 @@ export default function InfographicStudio({templateId, drafts, onClose, onBack, 
   const {spec,vector}=draft;
   const [picking,setPicking]=useState(null), [editing,setEditing]=useState(false);
   const [error,setError]=useState(''), [exporting,setExporting]=useState(false);
+  const [caption,setCaption]=useState(false), [notice,setNotice]=useState('');
+  useEffect(()=>{
+    if (!notice) return;
+    const timer=setTimeout(()=>setNotice(''),8000);
+    return ()=>clearTimeout(timer);
+  },[notice]);
   const taskId=useRef(null);
   const rendered=useMemo(()=>renderInfographic(spec),[spec]);
   const source=vector || rendered;
@@ -81,8 +88,18 @@ export default function InfographicStudio({templateId, drafts, onClose, onBack, 
     change({items});
   }
   async function png() {
-    setError('');setExporting(true);
+    setError('');setNotice('');setExporting('png');
     try { await exportPng(source); } catch(e) { setError(e.message); } finally { setExporting(false); }
+  }
+  async function pptx() {
+    setError('');setNotice('');setExporting('pptx');
+    try {
+      const {exportSvgToPptx,downloadPptxResult,fidelitySummary}=await import('../lib/svgToPptx.js');
+      const result=await exportSvgToPptx(source,{filename:'Tuyan-infographic.pptx'});
+      downloadPptxResult(result);
+      setNotice(fidelitySummary(result.stats));
+    } catch(e) { setError(e.message); }
+    finally { setExporting(false); }
   }
   async function save(svg,identity) {
     taskId.current ||= crypto.randomUUID();
@@ -100,14 +117,20 @@ export default function InfographicStudio({templateId, drafts, onClose, onBack, 
       <header className="ig-toolbar">
         <button type="button" onClick={onBack}><ArrowLeft size={16}/>信息图模板</button>
         <strong>{template.name}</strong>
-        <div className="ig-actions">
+        <div className="ig-actions" style={{flexWrap:'wrap'}}>
           <button type="button" onClick={()=>downloadSvg(source,'Tuyan-infographic.svg')}><Download size={15}/>导出 SVG</button>
-          <button type="button" onClick={png} disabled={exporting}>导出高清 PNG</button>
+          <button type="button" onClick={png} disabled={!!exporting}>导出高清 PNG</button>
+          <button type="button" onClick={pptx} disabled={!!exporting}>{exporting==='pptx'&&<LoaderCircle size={15} className="tw-spin"/>}导出 PPTX</button>
+          <button type="button" aria-haspopup="dialog" onClick={()=>setCaption(true)}>图注与核对</button>
           <button type="button" className="ig-primary" onClick={()=>setEditing(true)}><PenTool size={15}/>在矢量编辑器中精修</button>
         </div>
         <button type="button" aria-label="关闭信息图工作室" onClick={onClose}><X size={19}/></button>
       </header>
       {error && <p role="alert">{error}</p>}
+      {notice && <div role="status" style={{padding:'10px 20px',color:'var(--ig-green)',background:'#eff5f0'}}>{notice}</div>}
+      {caption && <Suspense fallback={null}><CaptionConsistencyDialog svg={source}
+        title={vector?undefined:spec.title} subtitle={vector?undefined:spec.subtitle}
+        items={vector?undefined:spec.items} onClose={()=>setCaption(false)}/></Suspense>}
       <div className="ig-body">
         <section className="ig-form" aria-label="信息图内容">
           <label>标题<input value={spec.title} maxLength={72} onChange={e=>change({title:e.target.value})}/></label>
