@@ -27,7 +27,7 @@
     "express": "^4.22.1",
     "jose": "6.2.3",
     "mongodb": "^6.21.0",
-    "sharp": "0.35.3",
+    "sharp": "0.35.5",
     "undici": "7.29.0",
     "wechatpay-axios-plugin": "0.9.6"
   }
