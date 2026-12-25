@@ -11,6 +11,74 @@ import { createPlusCoreExecutor } from '../../auth-gateway/src/plus-executor.js'
 // @ts-expect-error Gateway modules are executable ESM.
 import { createPlusService } from '../../auth-gateway/src/plus-service.js'
 
+const dashscope = {
+  error: {
+    message: 'Invalid API-key provided. For details, see: https://help.aliyun.com/zh/model-studio/error-code#apikey-error',
+    id: '19a6c9d3-c542-91be-8b7e-33233827201a',
+    type: 'invalid_request_error',
+    code: 'invalid_api_key',
+  },
+}
+const runware = {
+  errors: [
+    {
+      code: 'invalidApiKey',
+      message: 'Invalid API key. Get one at https://my.runware.ai/signup',
+      parameter: 'apiKey',
+      type: '...',
+    },
+  ],
+}
+const ark = { error: { code: 'AuthenticationError', message: '...', param: '', type: 'Unauthorized' } }
+const zenmux = {
+  error: {
+    code: '403',
+    type: 'access_denied',
+    message: 'You have no permission to access this resource (api_key_source: payg) (request_id: ...)',
+  },
+}
+
+for (const [provider, status, payload] of [
+  ['DashScope/MaaS', 401, dashscope],
+  ['Runware', 401, runware],
+  ['Volcengine Ark', 401, ark],
+  ['ZenMux', 403, zenmux],
+] as const) {
+  test(provider + ' pure authorization denial is recognized without consuming the response', async () => {
+    const response = Response.json(payload, { status })
+    assert.equal(await managedAuthDenial(response), status)
+    assert.deepEqual(await response.json(), payload)
+  })
+}
+
+test('only pure error records can release a hold, including every element of a Runware error array', async () => {
+  const [item] = runware.errors
+  const second = { ...item, usage: { total_tokens: 0 } }
+  const valid = { errors: [item, second], request_id: 'request', requestId: 'request', status: '401' }
+  assert.equal(await managedAuthDenial(Response.json(valid, { status: 401 })), 401)
+  const reject = async (body: unknown, status = 401) =>
+    assert.equal(await managedAuthDenial(Response.json(body, { status })), undefined)
+  for (const extra of [
+    { choices: [] }, { data: [] }, { result: {} }, { output: {} }, { images: [] }, { usage: { tokens: 1 } },
+    { status: 'SUCCESS' }, { request_id: { data: [] } }, { error: { code: 'invalid_api_key' } },
+  ]) {
+    await reject({ ...runware, ...extra })
+    await reject({ errors: [item, { ...item, ...extra }] })
+    await reject({ error: { ...dashscope.error, ...extra } })
+  }
+  for (const extra of [{ id: 1 }, { id: {} }, { id: [] }, { parameter: { output: {} } }, { parameter: [] }]) {
+    await reject({ error: { ...dashscope.error, ...extra } })
+    await reject({ errors: [{ ...item, ...extra }] })
+  }
+  for (const bad of [null, 'bad', [], {}, { ...item, code: ' ' }, { ...item, message: '' }, { ...item, code: 'timeout' }])
+    await reject({ errors: [item, bad] })
+  for (const errors of [[], 'invalidApiKey', item]) await reject({ errors })
+  for (const status of [200, 302, 500, 503]) await reject(runware, status)
+  const redirected = Response.json(runware, { status: 401 })
+  Object.defineProperty(redirected, 'redirected', { value: true })
+  assert.equal(await managedAuthDenial(redirected), undefined)
+})
+
 test('managed authorization requires a denial with no execution or usage evidence', async () => {
   assert.equal(await managedAuthDenial(Response.json({ error: { code: 'invalid_api_key' } }, { status: 400 })), 401)
   assert.equal(await managedAuthDenial(Response.json({ code: 'MODEL_PERMISSION' }, { status: 400 })), 403)
@@ -124,12 +192,10 @@ test('managed Core to Gateway settlement', async (t) => {
                 },
               ],
             })
+          if (scenario === '403') return Response.json(zenmux, { status: 403 })
           return Response.json(
-            {
-              error: { code: 'invalid_api_key', message: 'private upstream message' },
-              ...(scenario === 'usage' ? { usage: { prompt_tokens: 1 } } : {}),
-            },
-            { status: scenario === '5xx' ? 503 : scenario === '403' ? 403 : 401 },
+            { ...dashscope, ...(scenario === 'usage' ? { usage: { prompt_tokens: 1 } } : {}) },
+            { status: scenario === '5xx' ? 503 : 401 },
           )
         })
         const { id } = await executor.submit({ userId: owner, operationKey: key, workspace, spec, credits, pricing })

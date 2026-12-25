@@ -17,6 +17,26 @@ export function managedBailianUrl(url: string, value: unknown) {
   return `https://${workspace.workspaceId}.${workspace.region}.maas.aliyuncs.com${url.slice(dashscope.length)}`
 }
 
+const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0
+const uncertainCode = /timeout|internal|unavailable|content[_-]?filter|moderation/i
+
+function pureErrorFields(record: unknown, status: number): record is Record<string, unknown> {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return false
+  return Object.entries(record).every(([key, value]) => {
+    if (key === 'status') return value === status || value === String(status) || value === 'error'
+    if (key === 'usage')
+      return (
+        value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        Object.values(value).every((count) => count === 0)
+      )
+    if (key === 'param' && value === null) return true
+    if (key === 'code' || key === 'type') return typeof value === 'string' && !uncertainCode.test(value)
+    return ['message', 'param', 'parameter', 'id', 'request_id', 'requestId'].includes(key) && typeof value === 'string'
+  })
+}
+
 // A failed GET, a thrown exception, an error embedded in a generated result,
 // or even an auth error alongside usage is not proof of zero execution.
 export async function managedAuthDenial(response: Response): Promise<401 | 403 | undefined> {
@@ -25,33 +45,25 @@ export async function managedAuthDenial(response: Response): Promise<401 | 403 |
     const raw = await readResponseWithLimit(response.clone(), 32 * 1024, 'Provider rejection')
     const data = JSON.parse(raw.toString('utf8'))
     if (!data || typeof data !== 'object' || Array.isArray(data)) return
-    const denial = data.error ?? data
-    const code = denial.code ?? data.code ?? denial.type
-    const reason = typeof denial === 'string' ? denial : denial.message
-    if (![code, reason].some((text) => typeof text === 'string' && text.trim())) return
-    if (typeof code === 'string' && /timeout|internal|unavailable|content[_-]?filter|moderation/i.test(code)) return
-    for (const record of [data, denial]) {
-      if (typeof record === 'string') continue
-      if (!record || typeof record !== 'object' || Array.isArray(record)) return
-      if (record.status !== undefined && ![response.status, String(response.status), 'error'].includes(record.status))
-        return
-      if (record === denial && record !== data && Object.hasOwn(record, 'error')) return
-      if (
-        Object.keys(record).some(
-          (key) =>
-            !['error', 'code', 'type', 'message', 'param', 'request_id', 'requestId', 'status', 'usage'].includes(key),
-        )
-      )
-        return
-      if (
-        record.usage !== undefined &&
-        (!record.usage ||
-          typeof record.usage !== 'object' ||
-          Array.isArray(record.usage) ||
-          Object.values(record.usage).some((value) => value !== 0))
-      )
-        return
+    if (Object.hasOwn(data, 'errors')) {
+      // Runware can mix errors and successful results. Only an error-only
+      // envelope with complete, independently validated denials is conclusive.
+      if (response.status !== 401 && response.status !== 403) return
+      const { errors, ...metadata } = data
+      if (Object.keys(metadata).some((key) => !['request_id', 'requestId', 'status'].includes(key))) return
+      if (!pureErrorFields(metadata, response.status) || !Array.isArray(errors) || !errors.length) return
+      for (const item of errors) {
+        if (!pureErrorFields(item, response.status) || !hasText(item.code) || !hasText(item.message)) return
+      }
+      return response.status
     }
+    const { error, ...outer } = data
+    if (!pureErrorFields(outer, response.status)) return
+    const denial = error === undefined ? outer : error
+    if (typeof denial !== 'string' && !pureErrorFields(denial, response.status)) return
+    const code = typeof denial === 'string' ? outer.code : denial.code ?? outer.code ?? denial.type
+    const reason = typeof denial === 'string' ? denial : denial.message
+    if (!hasText(code) && !hasText(reason)) return
     if (response.status === 401 || response.status === 403) return response.status
     if (code === 'invalid_api_key') return 401
     if (code === 'MODEL_PERMISSION') return 403

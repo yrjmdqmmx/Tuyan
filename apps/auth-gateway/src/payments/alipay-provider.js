@@ -98,17 +98,25 @@ export function createAlipayProvider(
         out_request_no: refund.refundId,
       });
       if (data.notFound === true && !data.code) return { notFound: true };
+      requirePayment(data.total_amount === undefined || fen(data.total_amount) === order.amountFen);
+      // A signed empty success may contain only code, msg and the SDK trace.
+      // Any identifiers returned still have to match, even after indexing lag.
+      if (data.code === '10000' && noFunds(data) && !data.sub_code) {
+        requirePayment(
+          (data.out_trade_no === undefined || data.out_trade_no === order.orderId) &&
+            (data.trade_no === undefined || data.trade_no === order.providerTradeNo) &&
+            (data.out_request_no === undefined || data.out_request_no === refund.refundId) &&
+            (!refund.approvedAt || Date.now() - refund.approvedAt >= 10_000),
+        );
+        return { notFound: true };
+      }
       requirePayment(
         data.out_trade_no === order.orderId &&
           data.trade_no === order.providerTradeNo &&
           data.out_request_no === refund.refundId &&
-          (data.total_amount === undefined || fen(data.total_amount) === order.amountFen),
+          data.refund_status === 'REFUND_SUCCESS' &&
+          fen(data.refund_amount) === refund.requestedFen,
       );
-      // A signed successful query can omit the status when no refund was
-      // received. Require all three identifiers and allow for indexing lag.
-      if (noFunds(data) && !data.sub_code && (!refund.approvedAt || Date.now() - refund.approvedAt >= 10_000))
-        return { notFound: true };
-      requirePayment(data.refund_status === 'REFUND_SUCCESS' && fen(data.refund_amount) === refund.requestedFen);
       return { completed: true, providerRefundNo: refund.refundId };
     },
     async refundOrder(order, refund) {

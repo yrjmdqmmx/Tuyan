@@ -270,6 +270,46 @@ test('unexpected or contradictory Alipay rejections and transport errors remain 
   }
 });
 
+const emptyAlipayQuery = { code: '10000', msg: 'Success', traceId: '...' };
+test('signed empty Alipay refund query respects indexing lag and validates every supplied identifier', async (t) => {
+  const f = await refundFixture();
+  const order = await f.db.collection('plusOrders').findOne({ _id: f.args.orderId });
+  const row = await f.row();
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  let response = emptyAlipayQuery;
+  f.sdk.exec = async (method, { bizContent }, options) => {
+    assert.equal(method, 'alipay.trade.fastpay.refund.query');
+    assert.equal(options.validateSign, true);
+    assert.deepEqual(bizContent, {
+      out_trade_no: order.orderId,
+      trade_no: order.providerTradeNo,
+      out_request_no: row.refundId,
+    });
+    return response;
+  };
+  const query = (age = 10_000) => f.providers.alipay.queryRefund(order, { ...row, approvedAt: now - age });
+  await assert.rejects(query(9_999), { code: 'PLUS_INVALID_PAYMENT' });
+  assert.deepEqual(await query(), { notFound: true });
+  const ids = { out_trade_no: order.orderId, trade_no: order.providerTradeNo, out_request_no: row.refundId };
+  for (const key of Object.keys(ids)) {
+    response = { ...emptyAlipayQuery, [key]: ids[key] };
+    assert.deepEqual(await query(), { notFound: true });
+    response = { ...emptyAlipayQuery, [key]: 'wrong' };
+    await assert.rejects(query(), { code: 'PLUS_INVALID_PAYMENT' });
+    response = { ...emptyAlipayQuery, ...ids, refund_status: 'REFUND_SUCCESS', refund_amount: '39.00' };
+    delete response[key];
+    await assert.rejects(query(), { code: 'PLUS_INVALID_PAYMENT' });
+  }
+  for (const field of [
+    { total_amount: '0.01' }, { sub_code: 'UNKNOWN' }, { refund_amount: '39.00' },
+    { refund_status: 'REFUND_SUCCESS' }, { gmt_refund_pay: '2026-12-25 12:00:00' }, { fund_change: 'Y' },
+  ]) {
+    response = { ...emptyAlipayQuery, ...field };
+    await assert.rejects(query(), { code: 'PLUS_INVALID_PAYMENT' });
+  }
+});
+
 for (const mode of ['completed', 'absent', 'zero', 'rejected', 'empty', 'mismatch', 'wrong-id', 'timeout']) {
   test('Alipay locked recovery queries before money movement: ' + mode, async () => {
     const f = await refundFixture();
@@ -292,7 +332,7 @@ for (const mode of ['completed', 'absent', 'zero', 'rejected', 'empty', 'mismatc
       if (mode === 'absent' || mode === 'zero')
         return { ...f.paid, out_request_no: f.refundId, ...(mode === 'zero' ? { refund_amount: '0.00' } : {}) };
       if (mode === 'rejected') return { code: '40004', sub_code: 'ACQ.REFUND_NOT_EXIST' };
-      if (mode === 'empty') return { code: '10000' };
+      if (mode === 'empty') return emptyAlipayQuery;
       return {
         ...f.paid,
         refund_status: 'REFUND_SUCCESS',
@@ -303,7 +343,7 @@ for (const mode of ['completed', 'absent', 'zero', 'rejected', 'empty', 'mismatc
     const preview = await f.preview();
     assert.equal(preview.recovery, 'query_before_retry');
     assert.equal(queries + sends, 0);
-    if (['completed', 'absent', 'zero'].includes(mode)) {
+    if (['completed', 'absent', 'zero', 'empty'].includes(mode)) {
       assert.equal((await f.apply(preview.approval)).status, 'refunded');
       assert.equal((await f.store.summary('buyer')).status, 'refunded');
       assert.equal((await f.service.detail('buyer', f.args.orderId)).status, 'refunded');
@@ -321,7 +361,7 @@ for (const mode of ['completed', 'absent', 'zero', 'rejected', 'empty', 'mismatc
       assert.equal((await f.row()).status, 'submitting');
     }
     assert.equal(queries, 1);
-    assert.equal(sends, ['absent', 'zero', 'rejected'].includes(mode) ? 1 : 0);
+    assert.equal(sends, ['absent', 'zero', 'empty', 'rejected'].includes(mode) ? 1 : 0);
   });
 }
 
