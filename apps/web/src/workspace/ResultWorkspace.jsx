@@ -5,7 +5,7 @@ import MenuSelect from '../components/MenuSelect.jsx';
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { RouteLoading } from '../components/ErrorBoundary.jsx';
-import { History, Columns2, Download, LoaderCircle, FileImage, AlertCircle, ArrowRight, FileOutput, Layers, ClipboardCheck } from 'lucide-react';
+import { History, Columns2, Download, LoaderCircle, FileImage, AlertCircle, ArrowRight, FileOutput, Layers, ClipboardCheck, Captions } from 'lucide-react';
 import WorkspaceDialog from './WorkspaceDialog.jsx';
 import RatioCanvas from './RatioCanvas.jsx';
 import FigureViewport, { PreviewLoading } from './FigureViewport.jsx';
@@ -38,7 +38,7 @@ function taskVersions(task) {
   }
   return list;
 }
-const figurePanels = ['preflight', 'publication', 'layers'];
+const figurePanels = ['preflight', 'publication', 'layers', 'caption'];
 
 export default function ResultWorkspace({ state, dispatch, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, userId, renderRecovery, executionProgress }) {
   const t = currentTask(state), b = currentBranch(state), v = selectedVersion(state), running = activeRun(state);
@@ -99,12 +99,13 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
         {figureLayers && <button type="button" aria-label="图层编辑" onClick={() => open('layers')}><Layers size={16} aria-hidden="true" /><span>图层编辑</span></button>}
         {figureExport && <button type="button" aria-label="投稿预检" onClick={() => open('preflight')}><ClipboardCheck size={16} aria-hidden="true" /><span>投稿预检</span></button>}
         {figureExport && <button type="button" aria-label="出版级导出" onClick={() => open('publication')}><FileOutput size={16} aria-hidden="true" /><span>出版级导出</span></button>}
+        {figureExport && <button type="button" aria-label="图注与核对" onClick={() => open('caption')}><Captions size={16} aria-hidden="true"/><span>图注与核对</span></button>}
         {onDownload ? <button type="button" disabled={downloading} onClick={download}><Download size={16} /><span>{downloading?'准备下载…':`下载 ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>下载 {v.format.toUpperCase()}</span></a>}
       </div>}
     </div>
     {!latest && b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>有新版本可查看<ArrowRight size={14} /></button>}
     <div className={`tw-canvas ${v ? 'has-figure' : ''} ${editableCanvas ? 'is-editing' : ''} ${showGeneration ? 'is-generating' : ''}`}>
-      {showGeneration ? <GenerationCanvas key={currentRun.id} run={currentRun} taskId={t.id} progress={executionProgress} /> : editableCanvas ? renderSvgEditor(v) : v?.loadError ? <div className="tw-preview-failure" role="alert">{v.loadError}</div> : v ? <FigureViewport key={v.id} version={v} requestedVision={vision?.id === v.id ? vision : null} interactionKey={running?.id} onInteract={() => dispatch({ type: 'INTERACT' })} onFullscreen={() => open('fullscreen')} />
+      {showGeneration ? <GenerationCanvas key={currentRun.id} run={currentRun} taskId={t.id} progress={executionProgress} /> : editableCanvas ? renderSvgEditor(v && { ...v, captionContext: { title:t.title, methodContent:input?.text, existingCaption:input?.caption } }) : v?.loadError ? <div className="tw-preview-failure" role="alert">{v.loadError}</div> : v ? <FigureViewport key={v.id} version={v} requestedVision={vision?.id === v.id ? vision : null} interactionKey={running?.id} onInteract={() => dispatch({ type: 'INTERACT' })} onFullscreen={() => open('fullscreen')} />
         : <RatioCanvas ratio={(running?.path === t.path ? running.input : currentDraft(state)).settings[(running?.path === t.path ? running.input : currentDraft(state)).mode].ratio}><div className="tw-canvas-empty">{running?.path === t.path ? <LoaderCircle className="tw-spin" size={28} /> : <FileImage size={32} />}<h2>{availableVersionId?'已有结果可查看':running?.path === t.path ? '图像正在形成' : '此路径尚无结果'}</h2>{availableVersionId?<button type="button" onClick={()=>showVersion(availableVersionId)}>查看已生成版本</button>:<p>{running?.path === t.path ? '候选返回后会显示在这里。你可以继续准备下一次操作。' : '在下方描述绘图目标，开始一个新方案。'}</p>}</div></RatioCanvas>}
       {progressOpen && currentRun && <GenerationProgressPanel key={currentRun.id} id={progressPanelId} run={currentRun} taskId={t.id} progress={executionProgress} triggerRef={progressTrigger} onClose={closeProgress} />}
     </div>
@@ -118,7 +119,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     {panel === 'fullscreen' && v && <WorkspaceDialog fullscreen title={versionLabel(v, true)} onClose={() => setPanel(null)}>{v.loadError?<p role="status">{v.loadError}</p>:<FigureViewport key={v.id} version={v} fullscreen onFullscreen={() => setPanel(null)} />}</WorkspaceDialog>}
     {panel === 'compare' && v && compare && <WorkspaceDialog wide title="版本比较" onClose={() => setPanel(null)}><div className="tw-compare-head"><ControlField className="tw-compare-picker" label={<>与哪个版本比较</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><InfoTip label="版本比较说明">比较仅用于查看，底部输入区的修改对象保持不变。</InfoTip></div><div className="tw-compare"><figure className="is-current"><figcaption><span>当前</span>{versionLabel(v, true)}</figcaption><Preview key={v.id} version={v} /></figure><figure><figcaption><span>对照</span>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div></WorkspaceDialog>}
     {figurePanels.includes(panel) && v && toolVersion === v.id && renderFigureTool?.(panel, v, versionRun, () => { setPanel(null); setExportPreset(null); },
-      { exportPreset,
+      { exportPreset, ...(panel === 'caption' && { taskTitle:t.title }),
         onVision: mode => setVision({ mode, id: v.id }),
         onBack: exportPreset ? patch => { setExportPreset(previous => ({ ...previous, ...patch })); setPanel('preflight'); } : undefined,
         onExport: (format, widthMm, context) => { setExportPreset({ ...context, format, widthMm }); setPanel('publication'); } })}
