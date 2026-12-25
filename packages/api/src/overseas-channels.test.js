@@ -52,7 +52,7 @@ test('Runware receipts attribute image and reasoning tokens and preserve missing
 });
 
 test('hidden catalogs resolve only qualified or exact native identities and are deeply frozen', () => {
-  for (const [catalog,resolve,count] of [[OVERSEAS_TEXT_MODELS,resolveOverseasTextModel,13],[OVERSEAS_IMAGE_MODELS,resolveOverseasImageModel,12]]) {
+  for (const [catalog,resolve,count] of [[OVERSEAS_TEXT_MODELS,resolveOverseasTextModel,16],[OVERSEAS_IMAGE_MODELS,resolveOverseasImageModel,12]]) {
     assert.equal(Object.keys(catalog).length,count);
     assert.equal(Object.values(catalog).filter(entry => !entry.retired).length,12);
     assert.ok(Object.isFrozen(catalog));
@@ -72,7 +72,7 @@ test('hidden catalogs resolve only qualified or exact native identities and are 
   assert.deepEqual([astra.label,astra.minTier,astra.vision,astra.reasoning],['GPT-6.3 Astra','max',true,true]);
   assert.deepEqual([previous.label,previous.minTier,previous.retired,previous.replacedBy],['GPT-6.2 Astra','max',true,astra.key]);
   assert.equal(resolveOverseasTextModel('openai/gpt-6-luna').minTier,'pro');
-  for (const model of ['google/gemini-4-carbon','google/gemini-4-neon','google/gemini-4-hydrogen']) {
+  for (const model of ['google/gemini-4-carbon','google/gemini-4-neon','google/gemini-4-hydrogen','google/gemini-helium']) {
     assert.equal(resolveOverseasTextModel(model).minMaxTokens,2048);
   }
   assert.equal(resolveOverseasImageModel('openai:gpt-image@2.5-flare').supportsSvg,undefined);
@@ -97,7 +97,7 @@ test('hidden catalogs resolve only qualified or exact native identities and are 
       if (tier === 'pro') assert.equal(text.minTier,'pro');
     }
   }
-  assert.equal(OVERSEAS_TIER_PRESETS.pro.fast.mainModel,'zenmux:google/gemini-4-hydrogen');
+  assert.equal(OVERSEAS_TIER_PRESETS.pro.fast.mainModel,'zenmux:google/gemini-helium');
   assert.equal(OVERSEAS_TIER_PRESETS.pro.balanced.imageModel,OVERSEAS_DEFAULT_IMAGE_MODEL);
   assert.equal(OVERSEAS_TIER_PRESETS.pro.extreme.imageModel,OVERSEAS_EXTREME_IMAGE_MODEL);
   assert.equal(OVERSEAS_TIER_PRESETS.max.extreme.mainModel,'zenmux:anthropic/claude-fable-5.2');

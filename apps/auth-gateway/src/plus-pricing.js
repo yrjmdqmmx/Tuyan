@@ -28,7 +28,7 @@ function validateModelRates(entry, tariff) {
   const rates = tariff.rates?.[entry.key] ?? (!overseas && tariff.rates?.[entry.modelId]);
   if (overseas && !reviewedUsdRate(tariff.usdExchangeRates?.[entry.provider])) invalid();
   const kind = entry.billingKind || 'text';
-  const required = !overseas ? units[kind] : entry.provider === 'zenmux' ? ['input_non_cached','output_total']
+  const required = !overseas ? units[kind] : entry.provider === 'zenmux' ? (rates?.input_cached !== undefined ? units.text : ['input_non_cached','output_total'])
     : entry.generateSizes.map(size => runwareBoundUnit(rates, size));
   for (const unit of required) {
     const rate = rates?.[unit];
@@ -40,7 +40,7 @@ function validateModelRates(entry, tariff) {
     if (BigInt(lower.priceMicros) * BigInt(higher.perUnits) >
         BigInt(higher.priceMicros) * BigInt(lower.perUnits)) invalid();
   }
-  if (kind === 'text') checkOrder(rates.input_cached, rates.input_non_cached);
+  if (required.includes('input_cached')) checkOrder(rates.input_cached, rates.input_non_cached);
   if (kind === 'bailian_qima') {
     checkOrder(rates.qima_input_1k, rates.qima_input_2k);
     checkOrder(rates.qima_output_1k, rates.qima_output_2k);
@@ -98,7 +98,7 @@ export function validatePlusPricing(value) {
 }
 
 export function plusPreparedQuote(input, pricing) {
-  const spec = plusTaskSpec(input);
+  const spec = plusTaskSpec(input, pricing?.version);
   // Validate the managed route before selecting the existing SVG tariff.
   // Vector compilers are local and do not introduce a chargeable model role.
   if(spec.plusVectorStrategyVersion && !plusWorkspaceRequest(input.workspace,spec))
@@ -114,7 +114,7 @@ export function plusPreparedQuote(input, pricing) {
 }
 
 export function plusOptimizeQuote(input, request, pricing) {
-  const spec = plusOptimizeSpec(input);
+  const spec = plusOptimizeSpec(input, pricing?.version);
   validatePlusPricing(pricing);
   if (!isPlusModelEnabled(pricing, spec.mainModel))
     throw Object.assign(Error('PLUS_MODEL_NOT_AVAILABLE'), {code:'PLUS_MODEL_NOT_AVAILABLE', status:409});

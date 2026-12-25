@@ -331,6 +331,9 @@ test('staged public rollout requires live readiness, a valid direct provider and
   assert.equal(loadPlusConfig({}).adminOnly, true);
   assert.equal(loadPlusConfig({}).newPurchasesEnabled, false);
   const loaded = loadPlusConfig(env);
+  const v6 = loadPlusConfig({ ...env, PLUS_PRICING_FILE: new URL('../billing/plus-20261225-v6.json', import.meta.url) });
+  assert.equal(v6.pricing.version, 'plus-20261225-v6');
+  assert.equal(loaded.pricing.version, 'plus-20261214-v5');
   assert.equal(loaded.adminOnly, false);
   assert.deepEqual(loaded.enabledProviders, ['wechatpay']);
   assert.equal(loaded.direct.wechatpay.jsapi, false);

@@ -1,6 +1,6 @@
 import {directConfig} from './payments/config.js';
 import {readFileSync} from 'node:fs';
-import {enabledPlusModels,validatePlusPricing} from './plus-pricing.js';
+import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
 import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
@@ -40,8 +40,8 @@ export function loadPlusConfig(env={}) {
       if(!newTasksEnabled)throw Error('PLUS_LIVE_NOT_READY');
       for(const plan of Object.values(SUBSCRIPTION_PLANS).filter(plan=>plan.sellable)){
         for(const mode of Object.keys(plan.presets)){
-          const {mainModel,imageModel}=plusTaskSpec({tier:plan.tier,mode});
-          if(!models.includes(mainModel)||!models.includes(imageModel))throw Error('PLUS_MODEL_NOT_CONFIGURED');
+          const {mainModel,imageModel}=plusTaskSpec({tier:plan.tier,mode},pricing.version);
+          if(!isPlusModelEnabled(pricing,mainModel)||!isPlusModelEnabled(pricing,imageModel))throw Error('PLUS_MODEL_NOT_CONFIGURED');
         }
       }
     }
