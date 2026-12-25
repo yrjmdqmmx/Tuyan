@@ -1,5 +1,5 @@
 import { ui } from '../lib/siteText.js';
-import { globalSite } from '../lib/siteEdition.js';
+import { globalBuild, globalSite } from '../lib/siteEdition.js';
 import {Checkout,PaymentHistory,PendingTasks} from '../plus/Checkout.jsx';
 import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
@@ -190,7 +190,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
   return <section className="tw-plus" aria-label={ui("订阅套餐")}>
     {globalSite ? <header className="tw-plus-hero">
       <h2 className="tw-plus-title">Plans &amp; credits</h2>
-      <p>Global subscriptions are coming soon.</p>
+      {globalBuild && <a href="/pricing.html">Pricing</a>}
       <a href="/billing-refund-policy.html">Billing &amp; Refund Policy</a>
       <button type="button" className="tw-plus-button" onClick={onOpenModels}>Use your own API key</button>
     </header> : <>

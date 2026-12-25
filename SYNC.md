@@ -26,10 +26,15 @@
 ## 2026-12-25 · 中国大陆站订阅、渠道与原图下载
 
 - [x] API / Gateway：国内版仅售 Plus、Pro、Max，单次 30 个自然日，按订单快照授予积分与并发。新托管任务限定百炼与方舟五个模型，显式指定的 `PLUS_PRICING_FILE` 须匹配 `plus-cn-20261225-v7`。历史订单和旧费率仍按原快照回放。
-- [x] Gateway / Web：国内 BYOK 仅开放百炼中国内地与方舟，国内登录渠道为手机、邮箱、微信和 GitHub。保留国际版原有登录和模型配置，切换版本不清除已保存的连接。
+- [x] Gateway / Web：国内 BYOK 仅开放百炼中国内地与方舟，国内登录渠道为手机、邮箱、微信和 GitHub。仅国际版可开通 Creem 提示词审核，国内站误开时拒绝启动，防止提示词出境。保留国际版原有登录和模型配置，切换版本不清除已保存的连接。
 - [x] Core / Gateway：国内生成 PNG、JPEG 和导出文件保留 AIGC 标识。`exportFigure` 支持已登录用户下载 `original`。位图导出及 `journalFigureExport` 下载要求 `confirmedNoWatermark: true`。网关核对身份，成功写入独立 `downloadAuditLogs` 后才返回文件。按创建时间保留 186 天，账号注销不清除。
 - [x] Web：同步国内三份条款与订阅版本，原图、期刊和批量下载接入确认及审计。国际版继续独立构建英文条款。
 
+## 2026-12-25 · Global 美元价目表与托管绘图审核
+
+- [x] Web。仅 `VITE_SITE_EDITION=global` 构建发布 `/pricing.html` 和 `/billing-refund-policy.html`，可匿名访问。美元套餐与国内人民币目录隔离，未开启国际收款或发放权益。
+- [x] Gateway。默认关闭审核。`CREEM_MODERATION_ENABLED=true` 要求 `CREEM_API_KEY`，可配置 HTTPS `CREEM_API_BASE_URL`（默认 `https://api.creem.io/v1`）及 `CREEM_MODERATION_TIMEOUT_MS`（100–30000，默认 8000）。托管绘图、精修及 SVG 局部编辑在预留积分前审核，拒绝或标记返回 400 `PROMPT_MODERATION_BLOCKED`，异常返回 503 `PROMPT_MODERATION_UNAVAILABLE`。通过后在操作中记录 `moderationId`、`moderationDecision`，扣费流水保留审核编号。
+- [x] Core。沿用原托管执行契约，BYOK、文本优化和模拟执行不调用审核接口。
 
 ## 2026-12-25 · Global 站点与认证来源
 

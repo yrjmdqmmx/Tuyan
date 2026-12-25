@@ -4,10 +4,14 @@ import {readFileSync} from 'node:fs';
 import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
 import {CN_PLANS,CN_PRICING_VERSION,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {createCreemModerator} from './creem-moderation.js';
 export function loadPlusConfig(env={}) {
   const siteEdition=env.SITE_EDITION?.trim() || 'cn';
   const domestic=siteEdition==='cn';
   const enabled=env.PLUS_ENABLED==='true';
+  // Never forward domestic user text to a third-party overseas moderator.
+  if (siteEdition!=='global' && env.CREEM_MODERATION_ENABLED==='true') throw Error('CREEM_MODERATION_GLOBAL_ONLY');
+  const moderatePrompt=siteEdition==='global' ? createCreemModerator(env) : undefined;
   // No international checkout in phase one. Preserve the existing admin pilot.
   if (enabled && env.SITE_EDITION?.trim() === 'global' && (
     env.PLUS_ADMIN_ONLY === 'false' || env.PLUS_NEW_PURCHASES_ENABLED === 'true' ||
@@ -79,5 +83,5 @@ export function loadPlusConfig(env={}) {
   }
   return {siteEdition,direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
-    ...(bailianWorkspace?{bailianWorkspace}:{}),paymentConfigured};
+    ...(bailianWorkspace?{bailianWorkspace}:{}),...(moderatePrompt?{moderatePrompt}:{}),paymentConfigured};
 }

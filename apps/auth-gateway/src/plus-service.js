@@ -164,7 +164,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       if(typeof executor.preflight!=='function')throw fail('PLUS_CORE_NOT_PREPARED',503);
       await executor.preflight({userId,spec,pricing});
     }
-    const reservation=await store.reserve(user,{key,expectedCycleId:membership.cycleId,planId:spec.tier,
+    const moderation=patch&&!simulation&&config.moderatePrompt
+      ? await config.moderatePrompt(userId,key,request.instruction) : undefined;
+    const reservation=await store.reserve(user,{key,expectedCycleId:membership.cycleId,planId:spec.tier,moderation,
       fingerprint:hash({spec,request}),credits,pricingVersion:pricing?.version??'simulation-only-v1',spec,pricing});
     if(!reservation.created)return singleStepResult(user,request,await poll(user,key));
     let dispatched=false,job;
@@ -201,6 +203,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       if(!finalize&&!config.newTasksEnabled)throw fail('PLUS_NEW_TASKS_PAUSED',503);
       const op=await store.execution(user,key);
       if(!op.jobId||!['unknown','running'].includes(op.status)||!executor?.recover)throw fail('PLUS_RECOVERY_UNAVAILABLE');
+      // A legacy operation has no stored prompt to screen on resume. Finalization never generates.
+      if(!finalize&&config.moderatePrompt&&config.executionMode==='managed'&&op.spec?.kind!=='optimize'&&
+        (!op.moderationId||op.moderationDecision!=='allow'))throw fail('PROMPT_MODERATION_UNAVAILABLE',503);
       await executor.recover({userId:String(user),operationKey:key,jobId:op.jobId,finalize});
       await store.acceptJob(user,key,op.jobId);
       return poll(user,key);
@@ -225,6 +230,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       const {mainModel,imageModel,...legacySpec}=v2Spec;
       const fingerprint=hash({spec:legacyReplay?legacySpec:quoted.tier===undefined?v2Spec:normalized,...(legacyReplay?{}:{planId:quoted.planId}),credits:quoted.credits,pricingVersion:quoted.pricingVersion,cycleId:quoted.cycleId,workspaceHash:quoted.workspaceHash,pricingHash:quoted.pricingHash,
         ...(quoted.plusVectorStrategyVersion?{plusVectorStrategyHash:quoted.plusVectorStrategyHash}:{})});
+      let moderation;
       if(!old){
         if(!quoted.simulation&&(!config.modelExecutionEnabled||quoted.pricingHash!==hash(pricing)))throw fail('PLUS_PRICING_CHANGED');
         if(quoted.expiresAt<=now())throw fail('PLUS_QUOTE_EXPIRED');
@@ -237,8 +243,16 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
         const {membership}=await check(user,{exposePurchase:false});
         checkModels(normalized,membership);
         if((membership.planId??'plus')!==quoted.planId||membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
+        if(!quoted.simulation&&config.moderatePrompt){
+          // The signed workspace normalizes refineImage.editInstruction into requirements.
+          // Screen only user text, before any hold or dispatch. Never send attachments or keys.
+          const {requirements,caption,negativePrompt}=workspace?.request??{};
+          const prompt=[requirements,caption,negativePrompt].filter(Boolean).join('\n');
+          moderation=await config.moderatePrompt(String(user),key,prompt);
+          if(quoted.expiresAt<=now())throw fail('PLUS_QUOTE_EXPIRED');
+        }
       }
-      const reservation=await store.reserve(user,{key,expectedCycleId:quoted.cycleId,planId:quoted.planId,fingerprint,credits:quoted.credits,pricingVersion:quoted.pricingVersion,spec:normalized,workspace,...(!quoted.simulation?{pricing}:{})});
+      const reservation=await store.reserve(user,{key,expectedCycleId:quoted.cycleId,planId:quoted.planId,fingerprint,credits:quoted.credits,pricingVersion:quoted.pricingVersion,spec:normalized,workspace,moderation,...(!quoted.simulation?{pricing}:{})});
       // Existing reservation/submission is queried; never resubmitted, even if
       // the first worker crashed before it could persist a returned job ID.
       if(!reservation.created)return store.operation(user,key);
