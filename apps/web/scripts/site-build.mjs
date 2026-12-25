@@ -2,6 +2,11 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL_ORIGIN, isGlobalOrigin } from '../../../packages/api/src/site.mjs';
 import { globalPages, writeGlobalAccounts, writeGlobalAssets } from './global-pages.mjs';
+import { globalLinks, legalLinks } from '../src/lib/siteEdition.js';
+
+// Only the Global build ships USD plans. The default build retains origin
+// selection for the three legal pages that also have a domestic counterpart.
+const alternateLinks = legalLinks.filter(([path]) => path !== '/billing-refund-policy.html');
 
 export function siteBuild() {
   let global, email;
@@ -29,7 +34,7 @@ export function siteBuild() {
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0];
         if (!global && !isGlobalOrigin('https://' + req.headers.host)) return next();
-        const page = globalPages(email).find(([route]) => route === path);
+        const page = globalPages(email, global ? globalLinks : alternateLinks).find(([route]) => route === path);
         if (!page) return next();
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.end(page[1]);
@@ -44,11 +49,9 @@ export function siteBuild() {
       const selectByOrigin = target => writeFileSync(target, readFileSync(target, 'utf8')
         .replace('<head>', '<head><script src="/site-origin.js"></script>'));
       for (const name of writeGlobalAccounts(dir, alternate)) selectByOrigin(join(dir, 'account', name));
-      for (const [path, html] of globalPages(email)) {
+      for (const [path, html] of globalPages(email, alternateLinks)) {
         writeFileSync(join(dir, 'global', path), html);
-        const target = join(dir, path);
-        if (path === '/billing-refund-policy.html') writeFileSync(target, html);
-        else selectByOrigin(target);
+        selectByOrigin(join(dir, path));
       }
       writeFileSync(join(dir, 'site-origin.js'), `if (['https://tuyanlab.com', 'https://www.tuyanlab.com'].includes(location.origin)) {
   document.documentElement.hidden = true;

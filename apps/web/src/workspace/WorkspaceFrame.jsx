@@ -1,4 +1,4 @@
-import { globalBuild, legalLinks, resolveSiteEdition, supportEmail } from '../lib/siteEdition.js';
+import { globalBuild, globalLinks, legalLinks, resolveSiteEdition, supportEmail } from '../lib/siteEdition.js';
 import { createContext, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -15,7 +15,7 @@ export default function WorkspaceFrame({ children, origin = globalThis.location?
   const footer = globalBuild || international ? <footer role="contentinfo" className="icp-footer global-footer">
     <span>© 2026 Ningbo Topology Technology Co., Ltd. · Tuyan</span>
     <nav aria-label="Company and policies" className="filing-links">
-      {legalLinks.map(([path, title]) => <a key={path} href={path}>{title}</a>)}
+      {(globalBuild ? globalLinks : legalLinks).map(([path, title]) => <a key={path} href={path}>{title}</a>)}
       <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
     </nav>
   </footer> : <footer role="contentinfo" className="icp-footer">

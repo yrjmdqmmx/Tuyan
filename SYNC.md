@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-25 · Global 美元价目表与托管绘图审核
+
+- [x] Web。仅 `VITE_SITE_EDITION=global` 构建发布 `/pricing.html` 和 `/billing-refund-policy.html`，可匿名访问。美元套餐与国内人民币目录隔离，未开启国际收款或发放权益。
+- [x] Gateway。默认关闭审核。`CREEM_MODERATION_ENABLED=true` 要求 `CREEM_API_KEY`，可配置 HTTPS `CREEM_API_BASE_URL`（默认 `https://api.creem.io/v1`）及 `CREEM_MODERATION_TIMEOUT_MS`（100–30000，默认 8000）。托管绘图、精修及 SVG 局部编辑在预留积分前审核，拒绝或标记返回 400 `PROMPT_MODERATION_BLOCKED`，异常返回 503 `PROMPT_MODERATION_UNAVAILABLE`。通过后在操作中记录 `moderationId`、`moderationDecision`，扣费流水保留审核编号。
+- [x] Core。沿用原托管执行契约，BYOK、文本优化和模拟执行不调用审核接口。
+
 ## 2026-12-25 · Global 站点与认证来源
 
 - [x] Shared / Core。新增 `SITE_EDITION=cn|global` 与可选 HTTPS 来源 `PUBLIC_SITE_ORIGIN`，默认国内。Core 使用部署来源校验回调。模型供应商、密钥范围和计费契约不变。

@@ -3,9 +3,11 @@ import {normalizeBailianWorkspace} from './bailian-workspace.js';
 import {readFileSync} from 'node:fs';
 import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
+import {createCreemModerator} from './creem-moderation.js';
 import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
   const enabled=env.PLUS_ENABLED==='true';
+  const moderatePrompt=createCreemModerator(env);
   // No international checkout in phase one. Preserve the existing admin pilot.
   if (enabled && env.SITE_EDITION?.trim() === 'global' && (
     env.PLUS_ADMIN_ONLY === 'false' || env.PLUS_NEW_PURCHASES_ENABLED === 'true' ||
@@ -70,5 +72,5 @@ export function loadPlusConfig(env={}) {
   }
   return {direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
-    ...(bailianWorkspace?{bailianWorkspace}:{}),paymentConfigured};
+    ...(bailianWorkspace?{bailianWorkspace}:{}),...(moderatePrompt?{moderatePrompt}:{}),paymentConfigured};
 }
