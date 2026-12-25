@@ -229,7 +229,7 @@ export function createPlusBudget(db:Db){
   }
   async function reconcileReceipts(task:any){
     if(await budgets.findOne({_id:task.jobId,userId:task.body.userId,blocked:true}))throw Object.assign(Error('本任务用量回执待核对，已停止后续调用。'),{requestState:'unknown',billingStatus:'unknown'})
-    const rows=await calls.find({jobId:task.jobId,userId:task.body.userId,$or:[{state:'reported'},{state:'not_sent',reason:'stopped_before_transport'}]}).toArray()
+    const rows=await calls.find({jobId:task.jobId,userId:task.body.userId,$or:[{state:'reported'},{state:'not_sent',reason:{$in:['stopped_before_transport','auth_rejected']}}]}).toArray()
     for(const row of rows){
       if(row.state==='not_sent'){await settleBound(task,row,0);continue}
       const usage=plusProviderUsage(row.receipt)
@@ -306,7 +306,7 @@ export function createPlusBudget(db:Db){
         {$set:{bailianTaskId:taskId}},{writeConcern:{w:'majority',j:true}})
       if(bound.matchedCount!==1)throw Object.assign(new Error('百炼任务与原预留不匹配，请核对原调用。'),{uncertain:true,requestState:'unknown'})
     },
-    async notSent(task:any,stepId:string|undefined,{beforeClaim=false}={}){
+    async notSent(task:any,stepId:string|undefined,{beforeClaim=false,authRejected=false}={}){
       if(!task.body.plusBilling||!stepId)return
       if(task.body.plusVectorStrategyVersion)await checkVectorReservation(task)
       if(beforeClaim){
@@ -317,8 +317,11 @@ export function createPlusBudget(db:Db){
       }
       const row=await calls.findOne({_id:stepId,jobId:task.jobId,userId:task.body.userId,state:'submitted'})
       if(!row)return
-      const updated=await calls.updateOne({_id:stepId,jobId:task.jobId,state:'submitted'},{$set:{state:'not_sent',reason:'stopped_before_transport'}})
+      const updated=await calls.updateOne({_id:stepId,jobId:task.jobId,userId:task.body.userId,state:'submitted',
+        ...(authRejected?{bailianTaskId:null,receipt:{$exists:false}}:{})},
+        {$set:{state:'not_sent',reason:authRejected?'auth_rejected':'stopped_before_transport'}})
       if(updated.modifiedCount===1)await settleBound(task,row,0)
+      return updated.modifiedCount===1
     },
     async record(task:any,stepId:string|undefined,info:any){
       if(!task.body.plusBilling||!stepId)return

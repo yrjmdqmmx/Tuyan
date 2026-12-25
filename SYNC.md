@@ -23,6 +23,13 @@
 
 ## 条目（最新在上）
 
+## 2026-12-25 · 直付退款、重新购买与托管模型结算
+
+- [x] Gateway。退款审批遇到已验签的明确零出款拒绝时返回 `409 PLUS_REFUND_PROVIDER_REJECTED` 和受控的 `providerSubCode`、`providerSubMsg`，保留原退款号并要求重新预览。恢复 `submitting` 先查原单，`processing` 只查不付。直付周期退款确认、可用和预留积分均为零后允许重新购买。
+- [x] Core / Gateway。首次推理被明确拒绝授权且没有其他用量或未决调用时，返回 `requestState=not_sent` 和完整的 `plusUsage.confirmedUnbilled` 证据。网关按原任务释放预留。先前回执按实结算，未决调用保留预留。
+- [x] Gateway / Core。可选 `PLUS_BAILIAN_WORKSPACE_ID`、`PLUS_BAILIAN_REGION` 仅用于托管百炼。网关核对 `plusBailianWorkspacePrepared` 后传入内部 `plusBilling.bailianWorkspace`，文本、绘图和原任务查询保持同一工作空间。详见[直付与对账](docs/billing/direct-pay.md)。
+- [x] Web。沿用现有已退款状态和购买入口，无需修改客户端或用户自备密钥路由。
+
 ## 2026-12-24 · 可编辑科研信息图与离线图标
 
 - [x] Shared / Core。24 × 24 科研图标由 16 个扩至 126 个，保留原 ID、占位符语法和单图 128 次展开上限。工作流只引用 ID，图形与许可来源单独存放。

@@ -14,14 +14,16 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     const planId=requestedPlan===undefined?(current.planId && current.planId!=='free'?current.planId:'plus'):requestedPlan;
     if(typeof planId!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,planId)||!SUBSCRIPTION_PLANS[planId].managedExecution)throw fail('PLUS_INVALID_TIER',400);
     const differentCyclePlan=current.cycleId && current.planId!==planId;
-    if(config.enabledProviders?.length)return {membership:current,checkedAt:now(),purchasePaused:!config.newPurchasesEnabled};
+    if(config.enabledProviders?.length)return {membership:current,checkedAt:now(),
+      purchaseBlocked:!await store.canCreateOrder(user),purchasePaused:!config.newPurchasesEnabled};
     const eventAt=now();
     let access;try{access={eventAt,...await payment.access(user,{planId}),...(config.adminPilotPlan?{grantSource:'admin_pilot',paidFen:0}:{})};}catch(error){if(!differentCyclePlan&&error.code==='PLUS_PAYMENT_PERIOD_REVIEW'&&error.observedPeriod)await store.flagPeriodReview(user,error.observedPeriod);throw error;}
     // A negative SKU-specific response cannot revoke a different cycle.
     const membership=differentCyclePlan&&access.access==='purchase_required'?current:await store.reconcile(user,access);
     // Never offer another payment while the previous local cycle is unresolved.
-    // Refunded overlapping cycles need provider semantics before accepting money.
-    const purchaseBlocked=access.access==='purchase_required'&&Boolean(membership.cycleId)&&!(membership.status==='expired'||membership.status==='refunded'&&membership.expiresAt*1000<=now());
+    // Watcha entitlements still require an independent billing period.
+    const purchaseBlocked=access.access==='purchase_required'&&Boolean(membership.cycleId)&&
+      (membership.held!==0||!(membership.status==='expired'||membership.status==='refunded'&&membership.expiresAt*1000<=now()));
     const showPurchase=planId==='plus'&&SUBSCRIPTION_PLANS[planId].sellable&&SUBSCRIPTION_PLANS[access.planId??planId]?.sellable&&exposePurchase&&access.purchaseUrl&&config.newPurchasesEnabled===true&&!purchaseBlocked;
     if(showPurchase)await store.noteCheckout?.(user,planId);
     return {membership,...(showPurchase?{purchaseUrl:access.purchaseUrl}:{}),purchaseBlocked,purchasePaused:access.access==='purchase_required'&&config.newPurchasesEnabled!==true,checkedAt:now()};

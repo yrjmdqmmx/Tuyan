@@ -29,6 +29,20 @@ test('durable transport claims never repeat and unknown receipts prevent zero-co
  assert.equal(await budget.find('other-user','fixture-op'),null)
  await assert.rejects(budget.prepare({...task,body:body(200000)}))
 })
+test('auth denial cannot erase an earlier uncertain transport or replace a reported receipt',async()=>{
+ const db=memoryDb(),budget=createPlusBudget(db as any),task={jobId:'prior-uncertain',body:body(200000)}
+ await budget.prepare(task)
+ for(const step of ['unknown','reported','denied'])await budget.claim(task,step,url,init())
+ await budget.record(task,'reported',{provider:'bailian',model:'qwen3.8-flash',requestId:'paid',usage:{prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:20}})
+ assert.equal(await budget.notSent(task,'denied',{authRejected:true}),true)
+ assert.ok(!await budget.notSent(task,'reported',{authRejected:true}))
+ const summary=await budget.summary(task.jobId,task.body.userId)
+ assert.equal(summary?.confirmedUnbilled,false)
+ assert.equal(summary?.complete,false)
+ assert.equal(summary?.calls.length,2)
+ assert.ok(summary?.calls.some(call=>call.workflowStepId==='unknown'&&call.state==='unknown'))
+ assert.ok(summary?.calls.some(call=>call.requestId==='paid'))
+})
 test('Qwen image transport fixes candidate internals but preserves requested valid resolution',()=>{
  const imageUrl='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation';
  const result=boundedPlusTransport(imageUrl,{method:'POST',body:JSON.stringify({model:'qwen-image-3.0-pro',input:{messages:[{content:[{text:'fixture'}]}]},parameters:{size:'2048*2048',n:4,seed:123}})},body(200000));

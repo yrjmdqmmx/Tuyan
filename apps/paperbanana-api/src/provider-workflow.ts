@@ -148,11 +148,11 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
         operationalMetrics.increment('workflow.rate_limit')
         operationalMetrics.observe('workflow.retry_after', Number(error.retryAfterSeconds || 0) * 1000)
       }
-      const rejected = error?.workflowStopped || isReferenceValidationError(error) || (['TokenDanceError', 'UniversalApiError'].includes(error?.name) && !error.uncertain && (error.requestState === 'not_sent' || Boolean(error.recoveryAction) || error.requestState === 'rejected'))
+      const rejected = error?.managedAuthRejected || error?.workflowStopped || isReferenceValidationError(error) || (['TokenDanceError', 'UniversalApiError'].includes(error?.name) && !error.uncertain && (error.requestState === 'not_sent' || Boolean(error.recoveryAction) || error.requestState === 'rejected'))
       let failure = rejected || error?.pollOnly ? error : uncertainCallError(error)
       // Publish the fatal outcome synchronously, before any journal read/write
       // can yield or fail. Sibling candidates must not begin another paid call.
-      if (!rejected || ['TokenDanceError', 'UniversalApiError'].includes(error?.name)) stopCalls(current, failure)
+      if (!rejected || error?.managedAuthRejected || ['TokenDanceError', 'UniversalApiError'].includes(error?.name)) stopCalls(current, failure)
       try {
         const saved = await steps.findOne({_id:id})
         const polling = error?.pollOnly && !saved?.pendingFailed
@@ -261,6 +261,10 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       const refused = error?.requestState === 'rejected' && !error?.uncertain
       const unsafe = unknown || error?.uncertain || !error?.pollOnly && !local && !refused && (!error?.recoveryAction || error.recoveryAction === 'review_request')
       const job = await jobs.findOne({ _id: task.jobId })
+      // The denial only proves this one POST was refused. Recheck the entire
+      // durable manifest after sibling calls have stopped before labeling the job.
+      if (error?.managedAuthRejected && !unsafe && !job?.providerCalls?.length && !job?.stages?.length &&
+          (await plusBudget.summary(task.jobId, userId))?.confirmedUnbilled) error.requestState = 'not_sent'
       const failure = publicExecutionFailure(error, job?.providerCalls?.length || 0, unsafe)
       // Keep all completed checkpoints, including on local validation failure.
       // Inputs are immutable: a deterministic bad input needs correction, not an
@@ -332,6 +336,11 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     },
     readOptimize:(id:string,userId:string)=>readPlusOptimize(id,userId,plusBudget,readResult),
     plusManagedAvailable:()=>plusEnabled,
+    plusBailianWorkspace:()=>context.getStore()?.task.body.plusBilling?.bailianWorkspace,
+    async transportAuthRejected() {
+      const current=context.getStore()
+      return Boolean(current && await plusBudget.notSent(current.task,current.stepId,{authRejected:true}))
+    },
     transportNotSent:async()=>{const current=context.getStore();if(current)await plusBudget.notSent(current.task,current.stepId)},
     beforeTransport:async (url:string,init:RequestInit|undefined)=>{const current=context.getStore();if(current)assertCallsAllowed(current);return current?plusBudget.claim(current.task,current.stepId,url,init):init},
     async bindBailianTask(model:string,taskId:string){

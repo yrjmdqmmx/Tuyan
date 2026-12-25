@@ -20,6 +20,7 @@ import {materialPlotProgram,plotPublicationInstructions} from '../src/material-p
 import {svgCandidateReview} from '../src/svg-candidate-review.js'
 import {createPlotRepair,assertPlotWorkerAvailable} from '../src/plot-code-repair.js'
 import { assertPlusVectorBudget } from '../src/plus-budget.js'
+import { managedAuthDenial, managedBailianUrl } from '../src/plus-transport.js'
 import { PLUS_CONTRACT_VERSION, PLUS_VECTOR_STRATEGY_VERSION } from '../../../packages/api/src/plus.mjs'
 import { bailianKlingV4Request } from '../src/bailian-kling-v4.js'
 import { BAILIAN_ASYNC_IMAGE_URL, BAILIAN_MULTIMODAL_URL, BAILIAN_TASK_PREFIX, checkBailianTaskOutput, checkpointedMultimodalModel, runBailianImageTask } from '../src/bailian-image-task.js'
@@ -145,6 +146,7 @@ async function runtimeFetch(input: string | URL | Request, init?: RequestInit): 
     && thinking.protocol === 'bailian-multimodal-generation' && checkpointedMultimodalModel.test(thinking.modelId) ? BAILIAN_MULTIMODAL_URL : url
   let preparedInit=applyThinkingTransport(thinkingUrl, init, thinking)
   const managedTask = providerWorkflow.plusUsageEnabled?.() && (url === BAILIAN_ASYNC_IMAGE_URL || url.startsWith(BAILIAN_TASK_PREFIX))
+  const destination = submitting || managedTask ? managedBailianUrl(url, providerWorkflow.plusBailianWorkspace?.()) : url
   if (managedTask && !providerWorkflow.beforeTransport) throw new Error('套餐绘图预算校验未配置。')
   if (!submitting && (managedTask || resultPoll && providerWorkflow.plusUsageEnabled?.())) {
     preparedInit=await providerWorkflow.beforeTransport!(url,preparedInit)
@@ -157,7 +159,18 @@ async function runtimeFetch(input: string | URL | Request, init?: RequestInit): 
     call!.submitted = true
   }
   try {
-    const response = await fetchImpl(input, preparedInit)
+    const response = destination === url ? await fetchImpl(input, preparedInit)
+      : await fetchImpl(destination, {...preparedInit, redirect:'error'})
+    if (submitting && providerWorkflow.plusUsageEnabled?.() && providerWorkflow.transportAuthRejected) {
+      const status = await managedAuthDenial(response)
+      if (status && await providerWorkflow.transportAuthRejected()) {
+        const failure = Object.assign(new Error('模型渠道拒绝授权。'), {
+          status, managedAuthRejected:true, requestState:'rejected', retryable:false,
+        })
+        stopWorkflow(failure)
+        throw failure
+      }
+    }
     if (submitting && response.status >= 500) {
       call!.transportFailure = unknownPaidCall(new Error(`模型请求返回 HTTP ${response.status}，结果及费用未确认。`), response.status)
       stopWorkflow(call!.transportFailure)
@@ -4331,6 +4344,8 @@ async function universalApiCheck(body: any) {
 }
 
 type ProviderWorkflowHooks = {
+  plusBailianWorkspace?():unknown
+  transportAuthRejected?():Promise<boolean>
   reconcile?(jobId: string): Promise<unknown>
   transportNotSent?():Promise<void>
   optimize?(body:any,operation:(body:OptimizeInputsBody)=>Promise<any>):Promise<any>
@@ -4509,7 +4524,7 @@ async function handleRequest(ctx: CoreContext) {
 
     if (action === 'health') {
       const prepared=Boolean(providerWorkflow.optimize && providerWorkflow.thinkingAvailable?.() && providerWorkflow.plusManagedAvailable?.())
-      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:prepared, plusPatchPrepared:prepared, plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0, plusVectorStrategyVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_VECTOR_STRATEGY_VERSION:0 })
+      return ok({ ok: true, runtime: 'node', version: '0.1.14', plusOptimizePrepared:prepared, plusPatchPrepared:prepared, plusBailianWorkspacePrepared:prepared && Boolean(providerWorkflow.plusBailianWorkspace), plusManagedContractVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_CONTRACT_VERSION:0, plusVectorStrategyVersion:providerWorkflow.plusManagedAvailable?.()?PLUS_VECTOR_STRATEGY_VERSION:0 })
     }
     if(materialActions.has(action))return await materialAction(body as any)
     if(action==='getPlusOperation'){
@@ -6446,6 +6461,7 @@ async function sweepDeletedAccountObjects() {
 }
 
 function mustStopWorkflow(error:any) {
+  if (error?.managedAuthRejected) return true
   if (error?.workflowStopped || error?.pollOnly || error?.executionClaimLost || error?.uncertain || error?.requestState === 'unknown' || error?.name === 'TokenDanceError' || error?.name === 'UniversalApiError') return true
   // Anonymous native calls have no durable journal to annotate their errors.
   // A lost connection or timeout still leaves the paid outcome uncertain.
@@ -10065,7 +10081,7 @@ export async function fetchWithRetry(url: string, options: RequestInit | undefin
     try {
       return await runtimeFetch(url, options)
     } catch (error: any) {
-      if (error?.workflowStopped || error?.uncertain || error?.billingStatus === 'unknown') throw error
+      if (error?.managedAuthRejected || error?.workflowStopped || error?.uncertain || error?.billingStatus === 'unknown') throw error
       if (isLocalInputFailure(error)) throw error
       lastError = error
       if (options?.signal && (options.signal.aborted || error?.name === 'AbortError' || error?.code === 'ABORT_ERR')) {

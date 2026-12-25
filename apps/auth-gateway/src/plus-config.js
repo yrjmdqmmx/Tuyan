@@ -1,4 +1,5 @@
 import {directConfig} from './payments/config.js';
+import {normalizeBailianWorkspace} from './bailian-workspace.js';
 import {readFileSync} from 'node:fs';
 import {enabledPlusModels,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
@@ -23,6 +24,10 @@ export function loadPlusConfig(env={}) {
   const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(env.PLUS_PRICING_FILE||'', 'utf8'))):undefined;
   if(pricing&&pricing.creditCostMicros!==PLUS_PRODUCT.creditCostMicros)throw Error('PLUS_CREDIT_CONVERSION_MISMATCH');
   const bailianApiKey=modelExecutionEnabled?String(env.PLUS_BAILIAN_API_KEY||''):'';
+  const workspaceId=String(env.PLUS_BAILIAN_WORKSPACE_ID||'').trim();
+  const bailianWorkspace=workspaceId?normalizeBailianWorkspace({
+    workspaceId,region:String(env.PLUS_BAILIAN_REGION||'').trim()||'cn-beijing',
+  }):undefined;
   const providerApiKeys={
     bailian:bailianApiKey,
     ark:modelExecutionEnabled ? String(env.PLUS_ARK_API_KEY || '') : '',
@@ -60,5 +65,5 @@ export function loadPlusConfig(env={}) {
   }
   return {direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
-    paymentConfigured};
+    ...(bailianWorkspace?{bailianWorkspace}:{}),paymentConfigured};
 }
