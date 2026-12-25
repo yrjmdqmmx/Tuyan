@@ -9,6 +9,10 @@ messages.PLUS_NEW_TASKS_PAUSED='已暂停新任务，原任务仍可查询和结
 Object.assign(messages,{PLUS_OPERATION_NOT_FOUND:'尚未查询到这次提交，可稍后查询或取消未接收提交',PLUS_EDIT_INSTRUCTION_TOO_LONG:'图片修改要求请控制在 2000 字符以内，尚未调用模型',PLUS_WORKSPACE_CHANGED:'任务已发生变化，请检查当前任务后重新确认',PLUS_CORE_NOT_PREPARED:'套餐模型服务尚未启用，未调用模型',PLUS_PRICING_CHANGED:'积分规则已更新，请重新确认',PLUS_INVALID_WORKSPACE_REQUEST:'本次输入不符合套餐接口要求，请检查材料与修改要求',PLUS_UNSUPPORTED_MODEL:'所选型号不在套餐模型池中',PLUS_MODEL_NOT_AVAILABLE:'当前套餐或积分规则尚未开放此型号',PLUS_MODEL_NOT_CONFIGURED:'所选型号的渠道尚未配置',PLUS_UNSUPPORTED_MODEL_DIMENSIONS:'所选型号不支持本次操作的清晰度，请调整清晰度',PLUS_DISPATCH_MAY_HAVE_OCCURRED:'此任务可能已发出，请查询原任务，不能直接释放积分'});
 Object.assign(messages,{
   PROMPT_MODERATION_BLOCKED:'Please revise your prompt and try again. No credits were charged.',
+  CREEM_CREDITS_REQUIRED:'Hosted generation is unavailable. No model was called.',
+  CREEM_REVERSAL_PENDING:'Generation failed. Your credit reversal is pending confirmation.',
+  CREEM_DEBIT_UNKNOWN:'No model was called. Your debit is pending confirmation. Do not resubmit this job.',
+  CREEM_UPSTREAM_UNAVAILABLE:'The credits service is unavailable. Check your balance before trying again.',
   PROMPT_MODERATION_UNAVAILABLE:'We could not check your prompt. Please try again later. No credits were charged.',
   PLUS_OPTIMIZE_INVALID_INPUT:'请检查优化字段、字数和附件编号',
   PLUS_PATCH_INVALID_INPUT:'请检查 SVG、所选对象、修改要求、邻域坐标和 PNG 预览。',

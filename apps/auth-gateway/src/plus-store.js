@@ -21,6 +21,7 @@ export const PLUS_MUTATIONS=['endPilot','setPaused','reconcile','flagPeriodRevie
 // Every mutation must run through accountWorkspaceStore / Mongo transactions.
 // Financial collections are intentionally excluded from task hard-deletion.
 export function createPlusStore({db,assertActive,siteEdition,namespace='sandbox:unconfigured',now=()=>Date.now()}){
+  const creem=siteEdition==='global'&&namespace.startsWith('creem:');
   const accounts=db.collection('plusAccounts'),cycles=db.collection('plusCycles'),operations=db.collection('plusOperations'),ledger=db.collection('plusLedger');
   const accountId=user=>digest(namespace,String(user));
   const operationId=(user,key)=>digest(namespace,String(user),key);
@@ -175,13 +176,18 @@ export function createPlusStore({db,assertActive,siteEdition,namespace='sandbox:
       if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>plan.credits)throw fail('PLUS_INVALID_RESERVATION',400);
       const id=operationId(user,key),old=await operations.findOne({_id:id});
       if(old){if(old.fingerprint!==fingerprint||old.credits!==credits||old.pricingVersion!==pricingVersion)throw fail('PLUS_IDEMPOTENCY_CONFLICT');return {created:false,operation:old};}
-      const cycle=await current(user);
-      if(!cycle||publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
+      // Creem owns the only wallet. Keep concurrency and idempotency in this
+      // transaction without creating a local grant or deducting a second balance.
+      if(creem&&(!moderation?.moderationId||moderation.moderationDecision!=='allow'))throw fail('PROMPT_MODERATION_UNAVAILABLE',503);
+      const cycle=creem ? {_id:expectedCycleId,planId} : await current(user);
+      if(!cycle||!creem&&publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
       if(cycle._id!==expectedCycleId||(cycle.planId??'plus')!==planId)throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
       if(await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>=(cycle.maxConcurrent??SUBSCRIPTION_PLANS[planId].maxConcurrent))throw fail('PLUS_CONCURRENCY_LIMIT');
-      if(cycle.available<credits)throw fail('PLUS_INSUFFICIENT_CREDITS');
-      const changed=await cycles.updateOne({_id:expectedCycleId,status:'active',expiresAt:{$gt:now()/1000},available:{$gte:credits}},{$inc:{available:-credits,held:credits}});
-      if(changed.modifiedCount!==1)throw fail('PLUS_INSUFFICIENT_CREDITS');
+      if(!creem){
+        if(cycle.available<credits)throw fail('PLUS_INSUFFICIENT_CREDITS');
+        const changed=await cycles.updateOne({_id:expectedCycleId,status:'active',expiresAt:{$gt:now()/1000},available:{$gte:credits}},{$inc:{available:-credits,held:credits}});
+        if(changed.modifiedCount!==1)throw fail('PLUS_INSUFFICIENT_CREDITS');
+      }
       const operation={_id:id,userId:String(user),namespace,key,fingerprint,credits,pricingVersion,spec,planId,...(pricing?{pricing}:{}),...(workspace?{workspace:{taskId:workspace.taskId,runId:workspace.runId}}:{}),cycleId:cycle._id,status:'reserved',createdAt:now()};
       if(moderation){
         operation.moderationId=moderation.moderationId;
@@ -202,8 +208,7 @@ export function createPlusStore({db,assertActive,siteEdition,namespace='sandbox:
     async claimDispatch(user,key){
       await assertActive(user);const op=await requireOperation(user,key);
       if(op.status!=='reserved')return false;
-      const cycle=await cycles.findOne({_id:op.cycleId});
-      if(publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
+      if(!creem&&publicCycle(await cycles.findOne({_id:op.cycleId})).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
       const r=await operations.updateOne({_id:op._id,status:'reserved'},{$set:{status:'submitting',dispatchedAt:now()}});return r.modifiedCount===1;
     },
     async acceptJob(user,key,jobId){
@@ -232,7 +237,14 @@ export function createPlusStore({db,assertActive,siteEdition,namespace='sandbox:
       if(['settled','released'].includes(op.status)){if(JSON.stringify(op.settlement)!==JSON.stringify(settlement))throw fail('PLUS_SETTLEMENT_CONFLICT');return;}
       if(kind==='not_sent'&&op.status!=='reserved')throw fail('PLUS_DISPATCH_MAY_HAVE_OCCURRED');
       if(charged&&!['running','unknown'].includes(op.status))throw fail('PLUS_RESULT_NOT_CONFIRMED');
-      const cycle=await cycles.findOne({_id:op.cycleId}),remaining=op.credits-actualCredits;
+      const remaining=op.credits-actualCredits;
+      if(creem){
+        await operations.updateOne({_id:op._id},{$set:{status:charged?'settled':'released',settlement,settledAt:now()}});
+        await audit(user,op.cycleId,op._id+':settle',charged?'settle':'release',remaining,-op.credits,
+          {operationKey:key,charged:actualCredits,outcome:kind,moderationId:op.moderationId,...cost});
+        return;
+      }
+      const cycle=await cycles.findOne({_id:op.cycleId});
       // Returning a hold must never reanimate expired/refunded credits or add
       // old-cycle credits to a new cycle. Suspended balances stay quarantined.
       const restore=cycle.expiresAt*1000>now()&&['active','suspended','review_required'].includes(cycle.status)?remaining:0;

@@ -5,6 +5,7 @@ export function assertAdminPilotConfig({enabled, adminOnly, newPurchasesEnabled,
 }
 
 export function plusStoreNamespace(config) {
+  if(config.creem&&!config.adminPilotPlan)return 'creem:'+config.environment+':v1';
   if(config.enabledProviders?.length)return 'direct:'+config.environment+':v1';
   return config.adminPilotPlan
     ? `admin-pilot:${config.environment}:${config.adminPilotPlan}`

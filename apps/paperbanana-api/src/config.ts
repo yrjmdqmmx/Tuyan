@@ -1,4 +1,5 @@
 import { REFERENCE_UPLOAD_PLATFORM } from '../../../packages/api/src/reference-upload.js'
+import { createCreemModerator } from '../../../packages/api/src/plus-creem.mjs'
 import { DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS } from './provider-route-policy.js'
 
 export type ServiceConfig = {
@@ -135,6 +136,7 @@ function providerEgressConfig(env: Environment): ServiceConfig['providerEgress']
 }
 
 export function loadConfig(env: Environment = process.env, buildCodeSha?: string): ServiceConfig {
+  createCreemModerator(env) // validate edition and moderation transport before listening
   const gatewayToken = required(env, 'PAPERBANANA_GATEWAY_TOKEN')
   const adminTransportToken = env.PAPERBANANA_ADMIN_TRANSPORT_TOKEN?.trim() || undefined
   const benchmarkDiscoveryToken = env.PAPERBANANA_BENCH_DISCOVERY_TOKEN?.trim() || undefined

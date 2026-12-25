@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-26 · Global 提示词审核与生成钱包
+
+- [x] Gateway / Core。仅国际版允许开启 `CREEM_MODERATION_ENABLED` 或 `CREEM_CUSTOMER_CREDITS_ENABLED`。国际版 BYOK 和托管请求在接收任务前审核，Core 再审核衍生提示词。关闭审核、服务异常或证据缺失均停止生成。登录后可用 `POST /api/creem/moderation/check` 单独验证并取得 `moderation_id`。
+- [x] Gateway。托管任务按报价从 Creem 的 generation 钱包扣一次，终态失败按原交易冲正。新增 `/api/creem/balance`、`/api/creem/checkout` 和验签回调 `/api/creem/webhook`。回调不增发积分。环境变量和公售开关见 [Global 配置](deploy/README-global.md)。
+- [x] Web。英文服务条款明确禁止内容、自动审核与违规后果，隐私政策及退款规则同步。国内版条款和结算不变。
+
 ## 2026-12-25 · 国内站 Plus 账号访问范围
 
 - [x] Gateway。在 `PLUS_ADMIN_ONLY=true` 下，可选 `PLUS_BETA_USER_IDS=` 按 Better Auth 用户 ID 开放本人 Plus 功能。默认留空，国际站和管理员赠送模式忽略该项。管理员身份、后台权限、购买开关与权益校验保持独立。
