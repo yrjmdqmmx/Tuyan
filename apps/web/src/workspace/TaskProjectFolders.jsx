@@ -1,7 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronRight, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Plus, PanelsTopLeft } from 'lucide-react';
+import { LockKeyhole, ArrowDown, ArrowUp, Check, ChevronRight, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Plus, PanelsTopLeft } from 'lucide-react';
+import InfoTip from '../components/InfoTip.jsx';
+import '../components/projectVisualProfile.css';
+import { semanticPalette } from '@paperbanana/api/semantic-palettes';
 import { projectFigures } from './workspaceState.js';
 import { TaskRows, rowOf, sameRows } from './TaskSidebar.jsx';
+
+export function projectLockLabel(profile) {
+  const palette = semanticPalette(profile.palettes.categorical);
+  return `项目配色 · ${palette.labelZh} · ${profile.entityBindings?.length || 0} 个绑定对象`;
+}
+
+export function ProjectLockBadge({ profile }) {
+  const color = semanticPalette(profile.palettes.categorical).colors[0];
+  const label = projectLockLabel(profile);
+  const Icon = () => <span aria-hidden="true" style={{position:'relative',display:'flex'}}>
+    <LockKeyhole size={15}/><i style={{position:'absolute',right:-3,bottom:-1,border:'1px solid white',borderRadius:'50%',width:8,height:8,background:color}}/>
+  </span>;
+  return <InfoTip className="pv-lock" label={label} icon={Icon}>{label}</InfoTip>;
+}
 
 /**
  * Paper project folders in the task sidebar (loaded once a project exists).
@@ -33,6 +50,7 @@ export default function TaskProjectFolders({ projects, tasks, selectedId, action
           <ChevronRight size={14} className="tw-project-chevron" aria-hidden="true" /><Folder size={15} aria-hidden="true" />
           <span className="tw-task-title">{project.title}</span><small aria-hidden="true">{rows.length}</small>
         </button>
+        {project.visualProfile && <ProjectLockBadge profile={project.visualProfile}/>}
         <button type="button" className="tw-icon" aria-label={`编辑项目 ${project.title}`} onClick={() => onEdit(project)}><Pencil size={14} aria-hidden="true" /></button>
       </div>
       {open && <div className="tw-project-figures" role="group" aria-label={project.title}>

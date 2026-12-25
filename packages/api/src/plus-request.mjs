@@ -1,4 +1,4 @@
-import {plusVectorFields,plusVectorStrategyHash} from './plus-vector.mjs';
+import {plusProjectVisualFields,plusVectorFields,plusVectorStrategyHash} from './plus-vector.mjs';
 import {PLUS_PRESETS,resolvePlusTextModel,resolvePlusImageModel,PLUS_PRESET_VERSION,plusTaskSpec} from './plus.mjs';
 const fail=()=>{throw Object.assign(Error('PLUS_INVALID_WORKSPACE_REQUEST'),{code:'PLUS_INVALID_WORKSPACE_REQUEST',status:400});};
 const id=v=>typeof v==='string'&&/^[\w-]{1,160}$/.test(v)?v:fail();
@@ -24,6 +24,8 @@ export function plusWorkspaceRequest(value,specInput){
     Object.assign(request,plusVectorFields(body));
   }else if(body.generationPath!==undefined&&body.generationPath!=='model-v1'||
     ['vectorEngine','figureStyle','plusVectorStrategyVersion'].some(k=>Object.hasOwn(body,k)))fail();
+  if(!spec.plusVectorStrategyVersion && body.projectVisualProfile!==undefined)
+    Object.assign(request,plusProjectVisualFields(body));
   if(body.sourceImageUrl||body.sourceImageObjectKey||body.sourceJobId)fail(); // Managed edits use owner-checked material uploads.
   if(JSON.stringify(request).length>100000)fail();
   return {taskId,runId,request};

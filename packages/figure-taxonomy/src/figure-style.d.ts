@@ -1,3 +1,4 @@
+import type { ProjectVisualProfile } from '../../api/src/semantic-palettes.mjs'
 export type FigureStylePreset = 'journal' | 'mechanism' | 'architecture' | 'grayscale'
 export type FigureNodeRole =
   'input' | 'module' | 'frozen' | 'trainable' | 'output' | 'decision' | 'container' | 'database' | 'stack'
@@ -55,6 +56,6 @@ export const FIGURE_STYLE_PRESETS: readonly FigureStylePreset[]
 export const FIGURE_NODE_ROLES: readonly FigureNodeRole[]
 export const FIGURE_ARROW_KINDS: readonly FigureArrowKind[]
 export function normalizeFigureStyle(input?: unknown): FigureStyle
-export function figureStyleForRequest(body?: Record<string, any>): FigureStyle
-export function resolveFigureStyle(input?: FigureStyle): FigureStyleToken
+export function figureStyleForRequest(body?: Record<string, any> & { projectVisualProfile?: ProjectVisualProfile; visualProfile?: ProjectVisualProfile }): FigureStyle
+export function resolveFigureStyle(input?: FigureStyle, visualProfile?: ProjectVisualProfile): FigureStyleToken
 export const createFigureStyleToken: typeof resolveFigureStyle

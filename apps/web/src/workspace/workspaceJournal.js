@@ -1,4 +1,4 @@
-import { withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
+import { legacyPaletteForProfile, withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
 import { normalizePublicationPaletteId } from '@paperbanana/api/publication-palettes';
 import { journalFigureContent } from '../lib/journalFigureContent.js';
 import { importWithRetry } from '../lib/chunkRecovery.js';
@@ -46,7 +46,17 @@ export function setTaskJournal(task, selection, { inherited = false, draft = und
   }
 }
 
-export function seedFromProject(task, project, previous) {
+function inheritedStyle(project) {
+  const profile = project?.visualProfile;
+  return {
+    palette: legacyPaletteForProfile(profile) || normalizePublicationPaletteId(project?.paletteId),
+    widthMm: project?.widthMm ?? profile?.widthMm,
+    stylePreset: profile?.stylePreset, minFontPt: profile?.minFontPt, minStrokePt: profile?.minStrokePt,
+  };
+}
+
+export function seedFromProject(task, project, previous, sync = false) {
+  if (task.customVisualProfile) return;
   const own = savedJournal(task);
   const follows = previous && !task.customJournal && matches(own, projectSelection(previous));
   const selection = projectSelection(project);
@@ -57,15 +67,20 @@ export function seedFromProject(task, project, previous) {
       for (const d of drafts(task)) for (const st of Object.values(d.settings)) delete st.journalSelection;
     }
   }
-  const palette = normalizePublicationPaletteId(project.paletteId);
-  for (const d of drafts(task)) for (const st of Object.values(d.settings)) {
-    const style = { ...st.figureStyle };
-    if (previous && previous.paletteId === style.palette) delete style.palette;
-    if (previous && previous.widthMm === style.widthMm) delete style.widthMm;
-    if (!style.palette && palette) style.palette = palette;
-    if (!style.widthMm && project.widthMm) style.widthMm = task.journalSelection?.widthMm || project.widthMm;
-    if (Object.keys(style).length) st.figureStyle = style;
-    else delete st.figureStyle;
+  const next = inheritedStyle(project), prior = inheritedStyle(previous);
+  if (task.journalSelection?.widthMm && (next.widthMm || sync)) next.widthMm = task.journalSelection.widthMm;
+  for (const d of drafts(task)) {
+    for (const st of Object.values(d.settings)) {
+      const style = { ...st.figureStyle };
+      for (const key of Object.keys(next)) {
+        if (style[key] !== undefined && style[key] !== prior[key] && !sync) continue;
+        if (next[key] === undefined) delete style[key];
+        else style[key] = next[key];
+      }
+      if (Object.keys(style).length) st.figureStyle = style;
+      else delete st.figureStyle;
+    }
+    if (sync) d.revision++;
   }
 }
 

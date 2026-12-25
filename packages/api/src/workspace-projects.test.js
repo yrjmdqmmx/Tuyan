@@ -148,3 +148,24 @@ test('history import projects the first selection safely and leaves later run in
   const invalid=mergeAccountHistory(newWorkspace('f1'),[job('bad',{journalId:'invalid'})]);
   assert.equal(Object.hasOwn(invalid.tasks[1],'journalSelection'),false);
 });
+
+test('sync v1 preserves a locked paper, independent snapshots and task opt-outs and rejects malformed bindings', () => {
+  const state = workspace();
+  const binding = { id: 'a', label: 'WT', role: 'categorical', color: '#0072B2', lineStyle: 'solid', marker: 'circle' };
+  const visualProfile = { version: 1, lockMode: 'strict', palettes: { categorical: 'okabe_ito' }, entityBindings: [binding] };
+  state.projects[0].visualProfile = visualProfile;
+  state.tasks[0].customVisualProfile = true;
+  const clean = cleanWorkspace(state);
+  assert.equal(clean.schema, 1);
+  assert.equal(clean.tasks[0].customVisualProfile, true);
+  assert.deepEqual(clean.projects[0].visualProfile, visualProfile);
+  assert.notEqual(clean.projects[0].visualProfile.entityBindings[0], binding);
+  assert.deepEqual(cleanWorkspace(clean), clean);
+  for (const entityBindings of [
+    [{...binding,color:'#fff'}], [binding,{...binding,id:'b',label:' wt '}],
+    Array.from({length:25},(_,i)=>({...binding,id:String(i),label:'S'+i}))
+  ]) {
+    state.projects[0].visualProfile = {...visualProfile,entityBindings};
+    assert.throws(()=>cleanWorkspace(state), {status:400});
+  }
+});

@@ -176,7 +176,9 @@ import type { JournalCheckMode, EffectiveJournalSpecs, ResolvedJournalSpecs } fr
 export type { JournalSelection, JournalCheckMode }
 
 export type PaperProjectKind = 'paper' | 'grant' | 'thesis' | 'poster' | 'other'
+export type { ProjectVisualProfile, SemanticEntityBinding, SemanticPaletteRole, SemanticPaletteEntry } from '../../api/src/semantic-palettes.mjs'
 export interface PaperProject {
+  visualProfile?: import('../../api/src/semantic-palettes.mjs').ProjectVisualProfile
   id: string
   title: string
   kind?: PaperProjectKind
