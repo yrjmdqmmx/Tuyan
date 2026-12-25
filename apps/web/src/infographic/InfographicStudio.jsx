@@ -8,7 +8,7 @@ import {lazyWithRetry} from '../lib/chunkRecovery.js';
 import {SCIENTIFIC_ICONS, scientificIconMarkup} from '../lib/scientificIcons.js';
 import {downloadSvg} from '../lib/svgDrafts.js';
 import {templates, palettes} from './templates.js';
-import {renderInfographic} from './render.js';
+import {categoricalPalette, renderInfographic} from './render.js';
 import {exportPng} from './exportPng.js';
 import '../components/svgWorkspace.css';
 import './studio.css';
@@ -58,10 +58,16 @@ function Preview({source}) {
   </section>;
 }
 
-export default function InfographicStudio({templateId, drafts, onClose, onBack, userId, onSaveSvg, returnFocusRef}) {
+export default function InfographicStudio({templateId, drafts, projectId, projectVisualProfile, onClose, onBack, userId, onSaveSvg, returnFocusRef}) {
   const template=templates.find(t=>t.id===templateId);
-  const [draft,setDraft]=useState(()=>drafts.get(templateId) || {spec:template.spec});
+  const draftKey=projectId ? projectId+':'+templateId : templateId;
+  const projectPalette=categoricalPalette(projectVisualProfile?.palettes?.categorical);
+  const [draft,setDraft]=useState(()=>drafts.get(draftKey) || {
+    spec:projectPalette ? {...template.spec,theme:projectPalette.id} : template.spec,
+  });
   const {spec,vector}=draft;
+  const activePalette=categoricalPalette(spec.theme);
+  const choices=[...new Set([projectPalette,activePalette].filter(Boolean)),...palettes];
   const [picking,setPicking]=useState(null), [editing,setEditing]=useState(false);
   const [error,setError]=useState(''), [exporting,setExporting]=useState(false);
   const [caption,setCaption]=useState(false), [notice,setNotice]=useState('');
@@ -74,7 +80,7 @@ export default function InfographicStudio({templateId, drafts, onClose, onBack, 
   const rendered=useMemo(()=>renderInfographic(spec),[spec]);
   const source=vector || rendered;
   const metric = template.category==='key-metrics';
-  function remember(next) { drafts.set(templateId,next); setDraft(next); }
+  function remember(next) { drafts.set(draftKey,next); setDraft(next); }
   function change(patch) {
     if (vector && vector!==rendered && !window.confirm('重新排版会替换未保存的矢量精修。继续修改结构？')) return;
     remember({spec:{...spec,...patch}});
@@ -112,7 +118,7 @@ export default function InfographicStudio({templateId, drafts, onClose, onBack, 
     {editing ? <Suspense fallback={<span role="status">正在打开矢量画布…</span>}>
       <WorkspaceSvgEditor standalone initialSvg={source} title="信息图 · 矢量精修" closeLabel="返回信息图" onClose={close}
         onDraftChange={svg=>remember({spec,vector:svg})} onSave={onSaveSvg?save:undefined} dataProtected={false}
-        figureTools={{base:API_BASE_DEFAULT,userId,defaults:{paletteId:spec.theme==='classic'?undefined:spec.theme}}}/>
+        figureTools={{base:API_BASE_DEFAULT,userId,defaults:{paletteId:spec.theme==='classic'||activePalette?undefined:spec.theme}}}/>
     </Suspense> : <>
       <header className="ig-toolbar">
         <button type="button" onClick={onBack}><ArrowLeft size={16}/>信息图模板</button>
@@ -136,7 +142,7 @@ export default function InfographicStudio({templateId, drafts, onClose, onBack, 
           <label>标题<input value={spec.title} maxLength={72} onChange={e=>change({title:e.target.value})}/></label>
           <label>副标题<textarea rows={2} value={spec.subtitle} maxLength={140} onChange={e=>change({subtitle:e.target.value.replace(/[\r\n]+/g,' ')})}/></label>
           <div className="ig-palettes" role="group" aria-label="期刊配色">
-            {palettes.map(p=><button key={p.id} type="button" aria-pressed={spec.theme===p.id} onClick={()=>{if (spec.theme!==p.id) change({theme:p.id});}}>
+            {choices.map(p=><button key={p.id} type="button" aria-pressed={spec.theme===p.id} onClick={()=>{if (spec.theme!==p.id) change({theme:p.id});}}>
               <span>{p.colors.slice(0,4).map(color=><i key={color} style={{background:color}}/>)}</span>{p.label}
             </button>)}
           </div>

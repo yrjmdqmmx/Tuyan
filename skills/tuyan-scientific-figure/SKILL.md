@@ -1,6 +1,6 @@
 ---
 name: tuyan-scientific-figure
-description: Create, refine, or evaluate 科研图示 and scientific figures with versioned journal rules, full figure-type contracts, local rendering, artifact-bound critique, and reproducible local outputs.
+description: Create, refine, or evaluate 科研图示 and scientific figures with versioned journal rules, project palettes, local rendering, editable PPTX guidance, bilingual caption checks, artifact-bound critique, and reproducible local outputs.
 ---
 
 # Tuyan scientific figure workflow
@@ -53,6 +53,10 @@ Policy operation follows create/refine/evaluate automatically. Only a verified n
 
 If the captured journal profile has `blocksExecution: true`, stop the affected generation/refinement, retain FigureSpec and explain the exact rule and source. Reading rules or evaluating an existing file remains available. Do not evade the restriction by changing the declared operation.
 
+## 2b. Optional paper-project palette lock
+
+For a series such as Fig 1, Fig 2 and Fig 3, read `tuyan://palettes/semantic/v1` and `tuyan://journals/style-cards/v1` or their offline equivalents. Follow [the palette guide](references/semantic-palettes.md) and run [resolve-project-palette.mjs](scripts/resolve-project-palette.mjs) locally. Reuse the same lock across sessions for categorical series, softFill regions, sequential values, zero-anchored diverging scales, periodic phase and named entity colors. Keep the lock and summary private. Style suggestions cannot override journal rules.
+
 ## 3. Optional local reference retrieval
 
 Ask the user before the first PaperBananaBench download in a workspace; the fixed revision has no declared dataset license. Follow [references/paperbanana-bench.md](references/paperbanana-bench.md) only after consent. If skipped, set Retriever status to `skipped`. If download or validation fails, record `download-failed` or `validation-failed`, disable Retriever and continue.
@@ -80,6 +84,10 @@ Do not claim a tool exists merely because the route names it. If there is no ima
 
 For refinement, prefer localized changes and verify both the requested changes and every preservation constraint. Retain draft history and identify the selected final revision. When FigureSpec changes, save the previous spec under history/ and set the old critique's figureSpecPath to that exact saved file; its hash and conclusions remain tied to that earlier revision. Local artifacts do not imply cloud account synchronization.
 
+## 5b. Editable vector and PowerPoint export
+
+For `.pptx`, follow [the editable export guide](references/pptx-and-captions.md). Use native PowerPoint shapes and editable text with a local authoring tool such as pptxgenjs or python-pptx. Rasterize only unsupported filter or mask subtrees at 300 DPI at final size. Never flatten editable content into a single PNG. Inspect the exported slide and report any exceptions.
+
 ## 6. Inspect the actual artifact and bind the review
 
 Write qualitative records under `critiques/` using `tuyan://schemas/critique-record/v2`. Planning or a visual assistant's suggestion is not the primary review. Inspect actual PNG pixels; for SVG inspect source **and** a raster rendering. Record artifact path, SHA-256, version, inspected representations and the rendered-image path/hash. A critique never certifies a subsequent regeneration or an edited file.
@@ -87,6 +95,10 @@ Write qualitative records under `critiques/` using `tuyan://schemas/critique-rec
 Record visible evidence and concrete corrections, not invented numeric quality scores. Verify source numbers separately from visual appearance; record `numericChecks` for quantitative panels. Record `journalChecks` against applicable rule IDs, retaining manual/pending/conflict results. Missing evidence cannot become a pass. Preserve original facts and non-target elements; explain extraction or rendering failures.
 
 The Agent chooses critique rounds. Stop when there is no material issue, a required capability is unavailable, the user requests stopping, or two consecutive rounds show no improvement. Uncertainties and failed preservation checks prevent a `finalize` decision. Keep unfinished results clearly labeled.
+
+## 6b. Bilingual captions and consistency
+
+For caption work run [check-caption-consistency.mjs](scripts/check-caption-consistency.mjs) locally on the selected SVG and available Chinese and English captions. Compare panel labels, symbols, measurements and units with the relevant manuscript excerpt. Preserve TODOs for missing evidence. Never infer sample size n, p-values, tests or units. Follow [the review guide](references/pptx-and-captions.md) and keep the report local.
 
 ## 7. Finalize with verifiable provenance
 

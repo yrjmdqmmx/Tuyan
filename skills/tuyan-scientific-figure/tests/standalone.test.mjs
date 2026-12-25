@@ -233,3 +233,58 @@ test('an existing manifest symlink cannot overwrite a file outside the output bu
   assert.throws(() => execFileSync(process.execPath, [script, root], { stdio: 'pipe' }), /symbolic link manifest.json/);
   assert.equal(await readFile(sentinel, 'utf8'), original);
 });
+
+test('isolated Node helpers lock palettes, read SVG evidence and fail strict conflicts without dependencies', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'tuyan-local-'));
+  t.after(() => rm(root, { recursive:true, force:true }));
+  for (const dir of ['scripts','references']) await mkdir(join(root, dir));
+  for (const path of ['references/offline-snapshot.v1.json','scripts/knowledge-runtime.mjs',
+    'scripts/resolve-project-palette.mjs','scripts/check-caption-consistency.mjs']) {
+    await copyFile(new URL('../' + path, import.meta.url), join(root, path));
+  }
+  const run = (name, args) => JSON.parse(execFileSync(process.execPath, ['scripts/' + name + '.mjs', ...args],
+    { cwd:root, encoding:'utf8', stdio:'pipe', env:{ NODE_PATH:'' } }));
+  const palette = (...args) => run('resolve-project-palette', args);
+  const check = (...args) => run('check-caption-consistency', ['--svg','figure.svg', ...args]);
+  const init = palette('--init','--journal','prl');
+  assert.equal(init.summary.palettes.diverging.zeroAnchor, true);
+  assert.equal(init.summary.palettes.periodic.cyclic, true);
+  assert.throws(() => palette('--init','--journal','nature'), /EEXIST/);
+  const bound = palette('--bind','One=#0072b2:solid:circle','--bind','Two=#AABBCC:dotted:square');
+  assert.equal(bound.visualProfile.entityBindings.length, 2);
+  assert.equal(bound.summary.entityBindings[0].color, '#0072B2');
+  assert.throws(() => palette('--bind','one=#123456'), /PROJECT_VISUAL_PROFILE_INVALID/);
+  assert.throws(() => palette('--bind','Three=#123456:bad:circle'), /PROJECT_VISUAL_PROFILE_INVALID/);
+  assert.deepEqual(palette('--show'), bound);
+  const custom = palette('--init','--journal','nature','--out','custom.json');
+  assert.deepEqual(palette('--file','custom.json','--show'), custom);
+
+  const figure = '<svg xmlns="http://www.w3.org/2000/svg"><title>Scale</title><defs><text>75 nm</text></defs>' +
+    '<g style="display:none"><text>(z) 200 mV</text></g><text>(a)</text><text>&#946; 20 <tspan>&#x3bc;m</tspan></text></svg>';
+  await writeFile(join(root, 'figure.svg'), figure);
+  const draft = check('--draft','--journal','prl','--strict');
+  assert.equal(draft.status, 'warn');
+  assert.equal(draft.inputHashes.svg, sha(figure));
+  assert.deepEqual(draft.evidence.panelLabels, ['a']);
+  assert.deepEqual(draft.evidence.units, ['μm']);
+  assert.deepEqual(draft.evidence.symbols, ['β']);
+  assert.match(draft.draft.zh, /待补充/);
+  assert.match(draft.draft.en, /FIG\. 1\..*TODO/);
+  for (const missing of ['sampleSize','statisticalTest','pValue']) assert.ok(draft.draft.missingEvidence.includes(missing));
+  assert.doesNotMatch(draft.draft.en, /[np]\s*[=<>]\s*\d/);
+  await writeFile(join(root,'zh.txt'), '(a) β 20 μm');
+  await writeFile(join(root,'excerpt.txt'), '(a) β 22 μm');
+  const args = ['--caption-zh','zh.txt','--caption-en','(a) β 20 μm'];
+  assert.equal(check(...args,'--strict').status, 'pass');
+  const conflict = [...args,'--manuscript','excerpt.txt'];
+  const failure = check(...conflict);
+  assert.equal(failure.status, 'fail');
+  assert.ok(failure.findings.some(f => f.code === 'number_conflict' && f.location === 'manuscriptText'));
+  assert.throws(() => check(...conflict,'--out','review/report.json','--strict'), error => error.status === 1);
+  assert.deepEqual(JSON.parse(await readFile(join(root,'review/report.json'),'utf8')), failure);
+  assert.throws(() => check('--caption-en','(b) 20 nm','--strict'), error => error.status === 1);
+  await writeFile(join(root,'figure.svg'), '<svg><path d="M0 0"/></svg>');
+  assert.throws(() => check('--draft'), /readable text labels/);
+  await writeFile(join(root,'figure.svg'), '<!DOCTYPE svg><svg><text>(a)</text></svg>');
+  assert.throws(() => check('--draft'), /Unsupported SVG markup/);
+});

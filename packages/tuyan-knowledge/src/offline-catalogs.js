@@ -11,6 +11,8 @@ const { manifest, ...content } = JSON.parse(bytes);
 export const KNOWLEDGE_HASH = manifest.knowledgeHash;
 // Public snapshot resources are independent of the exports used by the rules.
 export const KNOWLEDGE_CONTENT = structuredClone(content);
+export const SEMANTIC_PALETTE_REGISTRY = freezeContract(content.semanticPalettes);
+export const JOURNAL_STYLE_REGISTRY = freezeContract(content.journalStyleCards);
 const { journals, taxonomy, categories, schemas, legacySchemas } = content;
 
 export const {
