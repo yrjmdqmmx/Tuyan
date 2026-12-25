@@ -23,7 +23,9 @@ export function mountEmailConfirmation({ document, location, history, fetch, tim
     button.textContent = '正在验证…';
     message.textContent = '';
     try {
-      const response = await fetch('https://tuyansci.cn/api/auth/verify-email', {
+      const apiOrigin = ['https://tuyanlab.com', 'https://www.tuyanlab.com'].includes(location.origin)
+        ? location.origin : 'https://tuyansci.cn';
+      const response = await fetch(apiOrigin + '/api/auth/verify-email', {
         method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), signal: timeout(),
       });

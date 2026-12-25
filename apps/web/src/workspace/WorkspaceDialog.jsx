@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import AccessibleDialog from '../components/AccessibleDialog.jsx';
@@ -22,7 +23,7 @@ export default function WorkspaceDialog({ title, onClose, returnFocusRef, childr
     if (!document.querySelector('[role="dialog"]') && document.activeElement === document.body) document.querySelector('.tw-topbar [data-sidebar-toggle="open"], .tw-rail [data-sidebar-toggle="expand"]')?.focus();
   }); }, []);
   return <AccessibleDialog open onClose={requestClose} returnFocusRef={returnFocusRef} labelledBy={id} backdropClassName={`tw-backdrop ${backdropClassName} ${fullscreen ? 'tw-backdrop-fullscreen' : ''}`} className={`tw-dialog ${wide ? 'tw-dialog-wide' : ''} ${fullscreen ? 'tw-dialog-fullscreen' : ''} ${className}`}>
-    <header className="tw-dialog-head"><h2 id={id}>{title}</h2><button type="button" className="tw-icon" aria-label={`关闭${title}`} onClick={requestClose}><X size={20} /></button></header>
+    <header className="tw-dialog-head"><h2 id={id}>{title}</h2><button type="button" className="tw-icon" aria-label={`${ui('关闭')}${title}`} onClick={requestClose}><X size={20} /></button></header>
     <div className="tw-dialog-body">{children}</div>
   </AccessibleDialog>;
 }

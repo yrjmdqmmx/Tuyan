@@ -1,3 +1,4 @@
+import { siteBuild } from './scripts/site-build.mjs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
@@ -5,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
-  plugins: [react(), {
+  plugins: [siteBuild(), react(), {
     name: 'scientific-vector-licenses',
     apply: 'build',
     generateBundle() {

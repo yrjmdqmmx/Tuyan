@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import FigureReferencePreferences from '../components/FigureReferencePreferences.jsx';
@@ -38,7 +39,7 @@ function useManagedKit(enabled) {
 export default function WorkspaceDrawingSettings({ draft, path, editing, journal, onJournalChange, models, target, userId, base, onChange, focusSection, plus: plusContext = null }) {
   const settings = draft.settings[draft.mode], plus=Boolean(settings.plusMode),advanced=plus||draft.mode === 'advanced';
   const { kit, failed } = useManagedKit(plus);
-  if (plus && !kit) return <p className="tw-muted" role={failed ? 'alert' : 'status'}>{failed ? '托管模型目录加载失败，请检查网络后重新打开绘图设置。' : '正在载入托管模型…'}</p>;
+  if (plus && !kit) return <p className="tw-muted" role={failed ? 'alert' : 'status'}>{failed ? ui('托管模型目录加载失败，请检查网络后重新打开绘图设置。') : ui('正在载入托管模型…')}</p>;
   const vector = path === 'svg' && !editing && !target && !draft.attachments.some(a=>a.purpose==='source');
   const image = settings.models?.image;
   const entry = models.library?.models.find(m => m.id === image?.libraryModelId);
@@ -54,35 +55,35 @@ export default function WorkspaceDrawingSettings({ draft, path, editing, journal
     contentType: origin && settings.sourceDeclaration?.id === origin ? settings.sourceDeclaration.contentType : undefined } : undefined);
   const update = (key, value) => onChange({ ...settings, [key]: value });
   return <>
-    <section className="tw-settings-section"><h3>内容与规范</h3>
+    <section className="tw-settings-section"><h3>{ui('内容与规范')}</h3>
       <div data-autofocus={focusSection === 'figure-type' ? true : undefined} tabIndex={focusSection === 'figure-type' ? -1 : undefined}><FigureTypePicker value={settings.figureTypeId || ''} onChange={figureTypeId => update('figureTypeId', figureTypeId)}/></div>
       <div data-autofocus={focusSection === 'journal' ? true : undefined} tabIndex={focusSection === 'journal' ? -1 : undefined}><JournalEntry key={origin} backdropClassName="tw-nested-backdrop" value={selection} inherited={journal?.inherited}
         onChange={onJournalChange || (value => onChange({ ...settings, journalSelection: value, ...(value && origin && { sourceDeclaration: { id: origin, contentType: value.contentType } }) }))}
         figureTypeId={settings.figureTypeId} refineContext={refineContext} outputFormat={path}/></div>
     </section>
-    {plus && <section className="tw-settings-section tw-managed-models"><h3>模型</h3>
-      <ControlField className="tw-setting-row" label={<>文本模型</>}><MenuSelect disabled={vector} value={vector?'':settings.plusMainModel || ''} onChange={e => update('plusMainModel', e.target.value || undefined)}>{vector?<option value="">按模式自动 · {managed.resolved.presetText?.label || '—'}</option>:kit.managedModelOptions({ groups: managed.textGroups, value: settings.plusMainModel, autoLabel: `按模式自动 · ${managed.resolved.presetText?.label || '—'}` })}</MenuSelect></ControlField>
-      {path === 'png' && <ControlField className="tw-setting-row" label={<>绘图模型</>}><MenuSelect value={settings.plusImageModel || ''} onChange={e => update('plusImageModel', e.target.value || undefined)}>{kit.managedModelOptions({ groups: managed.imageGroups, value: settings.plusImageModel, autoLabel: `按模式自动 · ${managed.resolved.presetImage?.label || '—'}` })}</MenuSelect></ControlField>}
+    {plus && <section className="tw-settings-section tw-managed-models"><h3>{ui('模型')}</h3>
+      <ControlField className="tw-setting-row" label={<>{ui('文本模型')}</>}><MenuSelect disabled={vector} value={vector?'':settings.plusMainModel || ''} onChange={e => update('plusMainModel', e.target.value || undefined)}>{vector?<option value="">{ui('按模式自动 ·')} {managed.resolved.presetText?.label || '—'}</option>:kit.managedModelOptions({ groups: managed.textGroups, value: settings.plusMainModel, autoLabel: `${ui('按模式自动 ·')} ${managed.resolved.presetText?.label || '—'}` })}</MenuSelect></ControlField>
+      {path === 'png' && <ControlField className="tw-setting-row" label={<>{ui('绘图模型')}</>}><MenuSelect value={settings.plusImageModel || ''} onChange={e => update('plusImageModel', e.target.value || undefined)}>{kit.managedModelOptions({ groups: managed.imageGroups, value: settings.plusImageModel, autoLabel: `${ui('按模式自动 ·')} ${managed.resolved.presetImage?.label || '—'}` })}</MenuSelect></ControlField>}
       {managed.issue && <p className="tw-managed-issue" role="status">{managed.issue}</p>}
     </section>}
-    <section className="tw-settings-section"><h3>画面</h3><ControlField className="tw-setting-row" label={<>比例</>}><MenuSelect value={settings.ratio} onChange={e => update('ratio', e.target.value)}>{!ratioOptions.includes(settings.ratio)&&<option value={settings.ratio} disabled>{settings.ratio} · 当前模型尚未确认支持</option>}{ratioOptions.map(value => <option key={value} value={value}>{value === 'auto' ? '自动' : value}</option>)}</MenuSelect></ControlField><RatioCanvas ratio={settings.ratio} compact/>
+    <section className="tw-settings-section"><h3>{ui('画面')}</h3><ControlField className="tw-setting-row" label={<>{ui('比例')}</>}><MenuSelect value={settings.ratio} onChange={e => update('ratio', e.target.value)}>{!ratioOptions.includes(settings.ratio)&&<option value={settings.ratio} disabled>{settings.ratio} {ui('· 当前模型尚未确认支持')}</option>}{ratioOptions.map(value => <option key={value} value={value}>{value === 'auto' ? ui('自动') : value}</option>)}</MenuSelect></ControlField><RatioCanvas ratio={settings.ratio} compact/>
       {path === 'png' && (advanced && resolutions?.length ? (
-        <ControlField className="tw-setting-row" label={<>清晰度</>}>
+        <ControlField className="tw-setting-row" label={<>{ui('清晰度')}</>}>
           <MenuSelect value={settings.imageSize || ''} onChange={e => update('imageSize', e.target.value)}>
-            <option value="">{plus ? `默认 · ${kit.MANAGED_DEFAULT_SIZE}` : '沿用模型默认'}</option>
+            <option value="">{plus ? `${ui('默认 ·')} ${kit.MANAGED_DEFAULT_SIZE}` : ui('沿用模型默认')}</option>
             {settings.imageSize && !resolutions.includes(settings.imageSize) && (
-              <option value={settings.imageSize} disabled>{resolutionLabel(settings.imageSize)} · 当前模型不适用</option>
+              <option value={settings.imageSize} disabled>{resolutionLabel(settings.imageSize)} {ui('· 当前模型不适用')}</option>
             )}
             {resolutions.map(size => <option key={size} value={size}>{resolutionLabel(size)}</option>)}
           </MenuSelect>
         </ControlField>
       ) : (
-        plus ? null : <p className="tw-muted">清晰度：{resolutionLabel(settings.imageSize) || '沿用所选模型默认'}{!model ? '，选择绘图模型后显示可用选项。' : '。'}</p>
+        plus ? null : <p className="tw-muted">{ui('清晰度：')}{resolutionLabel(settings.imageSize) || ui('沿用所选模型默认')}{!model ? ui('，选择绘图模型后显示可用选项。') : '。'}</p>
       ))}
     </section>
     {vector && <WorkspaceVectorSettings journalSelection={selection} settings={settings} text={draft.text} attachments={draft.attachments} onChange={onChange}/>}
-    {!editing && <section className="tw-settings-section"><h3>生成方式</h3>{advanced ? <><ControlField className="tw-setting-row" label={<>图库检索</>}><MenuSelect value={settings.retrievalSetting || 'auto'} onChange={e => update('retrievalSetting', e.target.value)}><option value="auto">自动检索</option><option value="none">不检索</option><option value="random">随机参考</option><option value="manual">手动选择参考</option></MenuSelect></ControlField>{settings.retrievalSetting==='manual'&&<Suspense fallback={<p className="tw-muted" role="status">正在载入参考图库…</p>}><WorkspaceReferences selectedIds={settings.manualReferenceIds} onChange={value=>update('manualReferenceIds',value)}/></Suspense>}<FigureReferencePreferences mode={settings.retrievalSetting||'auto'} draft={{analysis:{referencePreferences:settings.referencePreferences}}} onChange={value=>update('referencePreferences',value.analysis.referencePreferences)}/>{!plus&&<WorkflowOptions value={settings.pipelineMode || 'full'} onChange={value => update('pipelineMode', value)} body={{generationPath:'model-v1',outputFormat:path,maxCriticRounds:settings.reviews}}/>}</> : <p>普通预设：{{none:'不检索',auto:'自动检索',random:'随机参考',manual:'手动参考'}[settings.retrievalSetting || 'auto']} · {settings.pipelineMode === 'planner_critic' ? '快速生成' : '完整生成'}。上传材料与图库检索相互独立。</p>}</section>}
-    <section className="tw-settings-section"><h3>候选与评审</h3>{editing&&path==='png'?<p>单张精修并执行结果评审，沿用现有精修流程；生成时的候选数量与评审轮数不应用于本次精修。</p>:advanced ? <>{!editing && <ControlField className="tw-setting-row" label={<>候选数量</>}><MenuSelect value={settings.candidates} onChange={e => update('candidates', Number(e.target.value))}>{[1,2,3,4,5,6].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField>}<ControlField className="tw-setting-row" label={<>评审轮数</>}><MenuSelect value={settings.reviews} onChange={e => update('reviews', Number(e.target.value))}>{settings.reviews===0&&<option value={0} disabled>0 · 当前流程至少需要 1 轮</option>}{[1,2,3,4,5].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField></> : <p>{editing ? '修改所选版本' : `${settings.candidates} 个候选`} · {settings.reviews} 轮评审</p>}</section>
+    {!editing && <section className="tw-settings-section"><h3>{ui('生成方式')}</h3>{advanced ? <><ControlField className="tw-setting-row" label={<>{ui('图库检索')}</>}><MenuSelect value={settings.retrievalSetting || 'auto'} onChange={e => update('retrievalSetting', e.target.value)}><option value="auto">{ui('自动检索')}</option><option value="none">{ui('不检索')}</option><option value="random">{ui('随机参考')}</option><option value="manual">{ui('手动选择参考')}</option></MenuSelect></ControlField>{settings.retrievalSetting==='manual'&&<Suspense fallback={<p className="tw-muted" role="status">{ui('正在载入参考图库…')}</p>}><WorkspaceReferences selectedIds={settings.manualReferenceIds} onChange={value=>update('manualReferenceIds',value)}/></Suspense>}<FigureReferencePreferences mode={settings.retrievalSetting||'auto'} draft={{analysis:{referencePreferences:settings.referencePreferences}}} onChange={value=>update('referencePreferences',value.analysis.referencePreferences)}/>{!plus&&<WorkflowOptions value={settings.pipelineMode || 'full'} onChange={value => update('pipelineMode', value)} body={{generationPath:'model-v1',outputFormat:path,maxCriticRounds:settings.reviews}}/>}</> : <p>{ui('普通预设：')}{{none:ui('不检索'),auto:ui('自动检索'),random:ui('随机参考'),manual:ui('手动参考')}[settings.retrievalSetting || 'auto']} · {settings.pipelineMode === 'planner_critic' ? ui('快速生成') : ui('完整生成')}{ui('。上传材料与图库检索相互独立。')}</p>}</section>}
+    <section className="tw-settings-section"><h3>{ui('候选与评审')}</h3>{editing&&path==='png'?<p>{ui('单张精修并执行结果评审，沿用现有精修流程；生成时的候选数量与评审轮数不应用于本次精修。')}</p>:advanced ? <>{!editing && <ControlField className="tw-setting-row" label={<>{ui('候选数量')}</>}><MenuSelect value={settings.candidates} onChange={e => update('candidates', Number(e.target.value))}>{[1,2,3,4,5,6].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField>}<ControlField className="tw-setting-row" label={<>{ui('评审轮数')}</>}><MenuSelect value={settings.reviews} onChange={e => update('reviews', Number(e.target.value))}>{settings.reviews===0&&<option value={0} disabled>{ui('0 · 当前流程至少需要 1 轮')}</option>}{[1,2,3,4,5].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField></> : <p>{editing ? ui('修改所选版本') : `${settings.candidates} ${ui('个候选')}`} · {settings.reviews} {ui('轮评审')}</p>}</section>
     {editing&&path==='png'&&<WorkspaceRefineControls key={target?.id||draft.attachments.find(a=>a.purpose==='source')?.id} settings={settings} model={model} target={target} source={draft.attachments.find(a=>a.purpose==='source')} userId={userId} base={base} onChange={onChange}/>}
   </>;
 }

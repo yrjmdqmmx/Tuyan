@@ -1,3 +1,4 @@
+import { globalSite } from './lib/siteEdition.js';
 import { createAuthClient } from 'better-auth/react';
 import { appPath } from './appPaths';
 import { publicLeaderboardEnabled } from './publicLeaderboard.js';
@@ -14,7 +15,7 @@ export const BACKEND_MODE = 'gateway';
 export const CLIENT_VERSION = META_ENV.VITE_CLIENT_VERSION || 'web-0.1.0';
 export const AUTH_REQUIRED = META_ENV.VITE_AUTH_REQUIRED === 'true';
 export const AUTH_BASE_DEFAULT = META_ENV.VITE_AUTH_BASE || (BACKEND_MODE === 'gateway' ? API_BASE_DEFAULT : '');
-export const AUTH_ENABLED = AUTH_REQUIRED || META_ENV.VITE_AUTH_ENABLED === 'true' || Boolean(META_ENV.VITE_AUTH_BASE);
+export const AUTH_ENABLED = globalSite || AUTH_REQUIRED || META_ENV.VITE_AUTH_ENABLED === 'true' || Boolean(META_ENV.VITE_AUTH_BASE);
 export const AUTH_UI_ENABLED = META_ENV.VITE_AUTH_UI !== 'false';
 export const PUBLIC_LEADERBOARD_ENABLED = publicLeaderboardEnabled(META_ENV);
 export const LOCAL_CONSUMPTION_TEST = Boolean(META_ENV.DEV && META_ENV.VITE_LOCAL_CONSUMPTION_TEST === 'true');

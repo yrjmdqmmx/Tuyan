@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { mergeAccountHistory, nextHistoryCursor, HISTORY_REFRESH_MS, historyRetryDelay, savedHistoryCount, transientHistoryError } from './workspaceHistory.js';
 
 /**
@@ -43,7 +44,7 @@ export class WorkspaceHistorySync {
   /** @param {boolean} manual */
   async perform(manual) {
     const c=this.controller;
-    if(manual)this.notify({historyStatus:'正在更新账号历史…'});
+    if(manual)this.notify({historyStatus:ui('正在更新账号历史…')});
     try {
       /** @type {import('./workspaceHistory.js').HistoryPage} */
       let page=0;
@@ -58,20 +59,20 @@ export class WorkspaceHistorySync {
         if(cursor!==undefined){if(cursor===null)break;page=cursor;continue;}
         const next=data.nextOffset;
         if(next==null)break;
-        if(typeof page!=='number' || typeof next!=='number' || !Number.isSafeInteger(next) || next<=page || !fresh.length)throw Object.assign(Error('历史分页未前进'),{status:422});
+        if(typeof page!=='number' || typeof next!=='number' || !Number.isSafeInteger(next) || next<=page || !fresh.length)throw Object.assign(Error(ui('历史分页未前进')),{status:422});
         page=next;
       }
       this.failures=0;
       const activeHistory=c.state.tasks.some(t=>!t.deleted && t.runs.some(r=>r.history && r.status==='running'));
       this.nextDue=this.now()+(activeHistory?60000:HISTORY_REFRESH_MS);
-      this.notify({historyStatus:`历史已更新 · 已保留 ${savedHistoryCount(c.state)} 条执行记录`,historyIssue:truncated?'历史接口尚未返回全部记录，已读取的任务仍保留。':''});
+      this.notify({historyStatus:`${ui('历史已更新 · 已保留')} ${savedHistoryCount(c.state)} ${ui('条执行记录')}`,historyIssue:truncated?ui('历史接口尚未返回全部记录，已读取的任务仍保留。'):''});
     }catch(error){
       if(this.disposed || c.disposed)return;
       this.failures++;
       const transient=transientHistoryError(error);
       this.nextDue=this.now()+(transient?historyRetryDelay(this.failures):HISTORY_REFRESH_MS);
-      const reason=error.status===401?'登录已过期，请重新登录后更新历史':error.status===403||error.status===409?'账号状态已变化，请刷新后重试':error.status===422?'历史返回不完整，请稍后重新同步':/timeout|timed out/i.test(`${error.name} ${error.message}`)?'历史更新超时':'历史暂时无法更新';
-      const message=`${reason}；已有任务和草稿已保留${transient?'，将自动重试。':'。'}`;
+      const reason=error.status===401?ui('登录已过期，请重新登录后更新历史'):error.status===403||error.status===409?ui('账号状态已变化，请刷新后重试'):error.status===422?ui('历史返回不完整，请稍后重新同步'):/timeout|timed out/i.test(`${error.name} ${error.message}`)?ui('历史更新超时'):ui('历史暂时无法更新');
+      const message=`${reason}${ui('；已有任务和草稿已保留')}${transient?ui('，将自动重试。'):'。'}`;
       this.notify({historyStatus:message,historyIssue:manual||!transient||this.failures>=3?message:''});
     }
   }

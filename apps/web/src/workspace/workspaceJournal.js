@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { legacyPaletteForProfile, withTaskJournal } from '../../../../packages/api/src/workspace-sync.mjs';
 import { normalizePublicationPaletteId } from '@paperbanana/api/publication-palettes';
 import { journalFigureContent } from '../lib/journalFigureContent.js';
@@ -108,8 +109,8 @@ export function journalContext(state, task, draft, target) {
 }
 
 export function sourceIssue({ selection, refineContext }) {
-  if (refineContext?.contentType === 'primary') return '生成式精修不能处理原始科研图像，请保留原始证据。';
-  if (selection && refineContext && !refineContext.contentType) return '请在期刊中确认这张原图的性质。';
+  if (refineContext?.contentType === 'primary') return ui('生成式精修不能处理原始科研图像，请保留原始证据。');
+  if (selection && refineContext && !refineContext.contentType) return ui('请在期刊中确认这张原图的性质。');
   return '';
 }
 
@@ -125,6 +126,6 @@ export async function journalIssue(context) {
       refineContext && path === 'png' ? 'generative-refine' : 'generate');
     return '';
   } catch (error) {
-    return error.name === 'JournalRuleError' ? error.message : '期刊规则载入失败，请重试。';
+    return error.name === 'JournalRuleError' ? error.message : ui('期刊规则载入失败，请重试。');
   }
 }

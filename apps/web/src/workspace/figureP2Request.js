@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { vectorErrorMessage } from './vectorErrors.js';
 
 // The normal gateway receives /paperbanana-api. The managed SDK takes the
@@ -12,7 +13,7 @@ export async function requestFigure(action, base, payload, { signal, accountId }
     signal?.throwIfAborted();
     return result;
   } catch (error) {
-    const message = vectorErrorMessage(error) || (error.status === 429 && '操作过于频繁，请稍后重试。');
+    const message = vectorErrorMessage(error) || (error.status === 429 && ui('操作过于频繁，请稍后重试。'));
     if (message) throw Object.assign(new Error(message, { cause: error }), { status: error.status, details: error.details });
     throw error;
   }

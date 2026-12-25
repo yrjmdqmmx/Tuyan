@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { githubRequest, githubLaunchUrl, isGithubCallback } from '../lib/github.js';
 import { googleRequest, googleLaunchUrl, isGoogleCallback } from '../lib/google.js';
@@ -7,9 +8,9 @@ import { wechatRequest, wechatLaunchUrl, isWechatCallback } from '../lib/wechat.
 // → callback message or polling → complete/cancel. Each keeps its own copy.
 export const POPUP_OAUTH_PROVIDERS = Object.freeze({
   github: Object.freeze({ request: githubRequest, launchUrl: githubLaunchUrl, isCallback: isGithubCallback,
-    blocked: '请允许浏览器打开GitHub 授权窗口', failed: 'GitHub 授权未完成，请重新授权' }),
+    blocked: ui('请允许浏览器打开GitHub 授权窗口'), failed: ui('GitHub 授权未完成，请重新授权') }),
   google: Object.freeze({ request: googleRequest, launchUrl: googleLaunchUrl, isCallback: isGoogleCallback,
-    blocked: '请允许浏览器打开 Google 授权窗口', failed: 'Google 授权未完成，请重新授权' }),
+    blocked: ui('请允许浏览器打开 Google 授权窗口'), failed: ui('Google 授权未完成，请重新授权') }),
   wechat: Object.freeze({ request: wechatRequest, launchUrl: wechatLaunchUrl, isCallback: isWechatCallback,
     blocked: '请允许浏览器打开微信授权窗口', failed: '微信授权未完成，请重新扫码' }),
 });
@@ -62,7 +63,7 @@ export function usePopupOAuth(provider, apiBase, userId, enabled, onAuthenticate
             await callback.current?.(); if (mounted.current && version === epoch.current) setBusy(false);
           }
         } else if (providerError || popup.current?.closed || Date.now() - started.current > AUTHORIZATION_TIMEOUT_MS) {
-          awaiting.current = false; popup.current?.close(); popup.current = null; setBusy(false); setError(providerError ? config.failed : '授权已结束，当前输入已保留');
+          awaiting.current = false; popup.current?.close(); popup.current = null; setBusy(false); setError(providerError ? config.failed : ui('授权已结束，当前输入已保留'));
         }
       } catch (failure) { if (!mounted.current || version !== epoch.current) return; awaiting.current = false; popup.current?.close(); popup.current = null; setBusy(false); setError(failure.message); }
       finally { if (version === epoch.current) finishing.current = false; }

@@ -6,6 +6,11 @@ import {assertAdminPilotConfig} from './plus-admin-pilot.js';
 import {PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 export function loadPlusConfig(env={}) {
   const enabled=env.PLUS_ENABLED==='true';
+  // No international checkout in phase one. Preserve the existing admin pilot.
+  if (enabled && env.SITE_EDITION?.trim() === 'global' && (
+    env.PLUS_ADMIN_ONLY === 'false' || env.PLUS_NEW_PURCHASES_ENABLED === 'true' ||
+    env.PLUS_ALIPAY_ENABLED === 'true' || env.PLUS_WECHATPAY_ENABLED === 'true'
+  )) throw Error('PLUS_GLOBAL_ADMIN_PILOT_ONLY');
   const environment=env.PLUS_PAYMENT_ENVIRONMENT||'sandbox';
   const executionMode=env.PLUS_EXECUTION_MODE||'disabled';
   const production=env.NODE_ENV==='production',adminOnly=env.PLUS_ADMIN_ONLY!=='false';

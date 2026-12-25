@@ -94,3 +94,17 @@ test('email confirmation transfers old links before submitting to the new gatewa
     f.dom.window.close();
   }
 });
+
+test('global email verification stays on the originating site and requires confirmation', async () => {
+  for (const origin of ['https://tuyanlab.com', 'https://www.tuyanlab.com']) {
+    const calls = [];
+    const f = fixture(async url => { calls.push(url); return Response.json({ ok: true, code: 'EMAIL_VERIFIED' }); }, undefined, origin);
+    try {
+      assert.deepEqual(calls, []);
+      f.submit();
+      await settle();
+      assert.deepEqual(calls, [origin + '/api/auth/verify-email']);
+      assert.equal(f.destination(), origin + '/account/email-verified.html');
+    } finally { f.dom.window.close(); }
+  }
+});

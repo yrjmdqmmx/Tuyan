@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { useEffect, useState } from 'react';
 import { appPath, appRelativePath } from '../appPaths.js';
 import { resolveWorkspaceLocation } from './workspaceRoutes.js';
@@ -42,7 +43,7 @@ function LeaderboardContent({account, isAdmin, onAdmin, onReturn, navigation, en
 
   }
   return <LeaderboardSessionProvider key={account?.user?.id||'guest'} authEnabled={false} initialSession={account?.user?{user:account.user}:null}><section className="tw-leaderboard" lang={locale} onClick={follow} aria-label={t('科研绘图排行榜')}>
-    <nav aria-label={t('排行榜页面')}><button type="button" aria-current={path === '/leaderboard' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard'); }}>{t('综合排名')}</button><button type="button" aria-current={path === '/leaderboard/methodology' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/methodology'); }}>{t('评估方法')}</button><button type="button" aria-current={path === '/leaderboard/submit-prompt' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/submit-prompt'); }}>{t('提交评估题')}</button>{isAdmin && <button type="button" onClick={onAdmin}>{t('社区评估题审核')}</button>}<LanguageSwitch compact/></nav>
+    <nav aria-label={t('排行榜页面')}><button type="button" aria-current={path === '/leaderboard' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard'); }}>{t('综合排名')}</button><button type="button" aria-current={path === '/leaderboard/methodology' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/methodology'); }}>{t('评估方法')}</button><button type="button" aria-current={path === '/leaderboard/submit-prompt' ? 'page' : undefined} onClick={event => { event.currentTarget.closest('.tw-page')?.scrollTo({ top: 0 }); setPath('/leaderboard/submit-prompt'); }}>{t('提交评估题')}</button>{isAdmin && <button type="button" onClick={onAdmin}>{t('社区评估题审核')}</button>}{!globalSite && <LanguageSwitch compact/>}</nav>
     {path === '/leaderboard/methodology' ? <BenchmarkMethodologyPage apiBase={API_BASE_DEFAULT} backendMode="gateway" enabled={enabled} showNavigation={false}/> : <BenchmarkPage apiBase={API_BASE_DEFAULT} backendMode="gateway" enabled={enabled} pathname={path} showNavigation={false} embedded/>}
   </section></LeaderboardSessionProvider>;
 }

@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { useEffect, useState } from 'react';
 import { importWithRetry } from '../lib/chunkRecovery.js';
 import { validWidth, widthLabel, widthOptions, WIDTH_ERROR } from '../lib/publicationWidths.js';
@@ -18,7 +19,7 @@ export function usePublicationSpecs(selection, format, checkMode = 'stage') {
       const specs = resolveJournalSpecs(snapshot, format, { checkMode });
       if (live) setResult({ key, format, checkMode, specs });
     }).catch(error => {
-      if (live) setResult({ key, format, checkMode, error: error.name === 'JournalRuleError' ? error.message : '期刊规格载入失败。' });
+      if (live) setResult({ key, format, checkMode, error: error.name === 'JournalRuleError' ? error.message : ui('期刊规格载入失败。') });
     });
     return () => { live = false; };
   }, [key, format, checkMode]);
@@ -43,14 +44,14 @@ export default function PublicationWidthField({ value, onChange, specs, optional
     setPending(null); onChange(validOnly ? Number(text) : text);
   }
   return <>
-    <ControlField className="tw-setting-row" label={<>版面宽度</>}>
+    <ControlField className="tw-setting-row" label={<>{ui('版面宽度')}</>}>
       <MenuSelect value={choice} disabled={disabled} onChange={e => choose(e.target.value)}>
-        {optional && <option value="">不指定</option>}
+        {optional && <option value="">{ui('不指定')}</option>}
         {options.map(p => <option key={p.widthMm} value={String(p.widthMm)}>{widthLabel(p)}</option>)}
-        <option value="custom">自定义</option>
+        <option value="custom">{ui('自定义')}</option>
       </MenuSelect>
     </ControlField>
-    {choice === 'custom' && <ControlField className="tw-setting-row" label={<>自定义版面宽度（mm）</>}>
+    {choice === 'custom' && <ControlField className="tw-setting-row" label={<>{ui('自定义版面宽度（mm）')}</>}>
       <input type="number" min="10" max="1000" step="any" value={actual} disabled={disabled} aria-invalid={invalid || undefined}
         onChange={e => edit(e.target.value)} onBlur={() => { if (validOnly) setPending(null); }}/>
     </ControlField>}

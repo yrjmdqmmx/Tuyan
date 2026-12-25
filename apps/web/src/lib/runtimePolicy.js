@@ -1,3 +1,5 @@
+import { globalSite, publicSiteOrigin } from './siteEdition.js';
+
 export const INPUT_LIMITS = Object.freeze({
   methodContent: 12000,
   caption: 1000,
@@ -5,8 +7,8 @@ export const INPUT_LIMITS = Object.freeze({
   maxCriticRounds: 5,
 })
 
-const OFFICIAL_API_BASE = 'https://tuyansci.cn'
-const OFFICIAL_API_ORIGINS = new Set([OFFICIAL_API_BASE, 'https://api.paperbanana.asia'])
+const OFFICIAL_API_BASE = publicSiteOrigin
+const OFFICIAL_API_ORIGINS = new Set(globalSite ? [OFFICIAL_API_BASE] : [OFFICIAL_API_BASE, 'https://api.paperbanana.asia'])
 const TERMINAL_JOB_STATUSES = new Set(['succeeded', 'failed', 'cancelled'])
 
 export function officialApiBase() {

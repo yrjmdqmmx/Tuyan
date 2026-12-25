@@ -1,3 +1,5 @@
+import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_DEFAULT, LOCAL_CONSUMPTION_TEST } from '../config.js';
 import useBackendRegistry from '../hooks/useBackendRegistry.js';
@@ -11,7 +13,7 @@ const loadModelAudit = () => importWithRetry(() => import('../lib/modelAudit.js'
 
 export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   const catalog = useBackendRegistry(base, { refreshMs: 0, timeoutMs: 60000 });
-  const tokenDance = useTokenDance(base,userId,Boolean(userId));
+  const tokenDance = useTokenDance(base,userId,!globalSite && Boolean(userId));
   const [library, setLibrary] = useState(emptyLibrary), [summary, setSummary] = useState(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [ready, setReady] = useState(false);
   const live = useRef(true), lock = useRef(false);
@@ -20,7 +22,7 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   const request = useCallback(async (path, body) => {
     const res = await fetch(base + path, { method: body ? 'PUT' : 'GET', credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Workspace-Account': userId || '' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) });
     const data = await res.json();
-    if (!res.ok) throw Error(data.error || data.message || '账号数据读取失败');
+    if (!res.ok) throw Error(data.error || data.message || ui('账号数据读取失败'));
     return data;
   }, [base, userId]);
   const decorate = data => ({ ...data, connections: data.connections.map(c => ({ ...c, hasCredential: c.scope === 'browser' ? !!localStorage.getItem(browserCredentialKey(base, userId, c)) : c.hasCredential })) });

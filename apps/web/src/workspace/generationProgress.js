@@ -1,15 +1,16 @@
+import { ui } from '../lib/siteText.js';
 const stageNames = {
-  input_understanding: '原文件读取', 'input-understanding': '原文件读取',
-  reference_observation: '参考资料分析', reference: '参考资料', planner: '绘图规划',
-  stylist: '风格设计', render: '图像渲染', svg_source: '矢量绘制',
-  critic: '成图评审', observation: '图像检查', review_status: '评审状态',
-  review_resolved: '评审完成', composition: '画面合成', protocol_correction: '格式修正',
+  input_understanding: ui('原文件读取'), 'input-understanding': ui('原文件读取'),
+  reference_observation: ui('参考资料分析'), reference: ui('参考资料'), planner: ui('绘图规划'),
+  stylist: ui('风格设计'), render: ui('图像渲染'), svg_source: ui('矢量绘制'),
+  critic: ui('成图评审'), observation: ui('图像检查'), review_status: ui('评审状态'),
+  review_resolved: ui('评审完成'), composition: ui('画面合成'), protocol_correction: ui('格式修正'),
 };
 
 export function generationStageTitle(stage) {
-  return String(stage.title || stageNames[stage.type] || '阶段记录')
+  return String(stage.title || stageNames[stage.type] || ui('阶段记录'))
     .replace(/\s*[·・]\s*input-understanding/g, '')
-    .replace(/^input-understanding$/, '原文件读取');
+    .replace(/^input-understanding$/, ui('原文件读取'));
 }
 
 // Ephemeral UI data only: never copy source material, prompts or review text into workspace sync.

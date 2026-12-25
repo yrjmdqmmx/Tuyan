@@ -1,3 +1,5 @@
+import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
 import ControlField from './ControlField.jsx';
 import GithubIdentityPanel from './GithubIdentityPanel.jsx';
 import GoogleIdentityPanel from './GoogleIdentityPanel.jsx';
@@ -19,8 +21,10 @@ const RESET_URL = accountPageUrl('reset-password.html');
 
 export default function AuthPanel({ onAuthenticated, onCancel, client = authClient, watcha, apiBase, phoneController, wechat, github, google }) {
   const { t } = useAppLocale()
-  const defaultPhone = usePhoneAuth(apiBase, undefined, !phoneController);
+  if (globalSite) { watcha = undefined; wechat = undefined; }
+  const defaultPhone = usePhoneAuth(apiBase, undefined, !globalSite && !phoneController);
   const phone = phoneController || defaultPhone;
+  const phoneAvailable = !globalSite && phone.status.available;
   const [method,setMethod] = useState('phone');
   const [existingAccount, setExistingAccount] = useState(false);
   const [mode, setMode] = useState('sign-in');
@@ -56,7 +60,7 @@ export default function AuthPanel({ onAuthenticated, onCancel, client = authClie
         ? client.signUp.email({
             email,
             password,
-            name: name.trim() || email.split('@')[0] || '图研用户',
+            name: name.trim() || email.split('@')[0] || ui('图研用户'),
             callbackURL: VERIFIED_URL,
           })
         : client.signIn.email({ email, password });
@@ -80,7 +84,7 @@ export default function AuthPanel({ onAuthenticated, onCancel, client = authClie
         await onAuthenticated();
       }
     } catch (err) {
-      setError(err || '操作失败，请稍后重试');
+      setError(err || ui('操作失败，请稍后重试'));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,16 +100,16 @@ export default function AuthPanel({ onAuthenticated, onCancel, client = authClie
       setCooldown(60);
     } catch (err) {
       if (err?.status === 429) setCooldown(retryAfter(err));
-      setError(err || '发送失败，请稍后重试');
+      setError(err || ui('发送失败，请稍后重试'));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  if (google?.status?.pending?.newAccount) return <section className="auth-panel google-registration"><header className="auth-panel-heading"><h2>Google 授权完成</h2></header><p>此 Google 账号尚未关联图研账号。已有任务？请登录原账号后绑定。</p><button type="button" className="primary-button" disabled={google.busy} onClick={()=>google.complete(true)}>创建新账号</button><button type="button" className="text-button" disabled={google.busy} onClick={()=>google.cancel()}>使用原账号登录</button>{google.error?<p role="alert" className="error-line">{google.error}</p>:null}</section>;
-  if (github?.status?.pending?.newAccount) return <section className="auth-panel github-registration"><header className="auth-panel-heading"><h2>GitHub 授权完成</h2></header><p>此 GitHub 尚未关联图研账号。已有任务？请登录原账号后绑定。</p><button type="button" className="primary-button" disabled={github.busy} onClick={()=>github.complete(true)}>创建新账号</button><button type="button" className="text-button" disabled={github.busy} onClick={()=>github.cancel()}>使用原账号登录</button>{github.error?<p role="alert" className="error-line">{github.error}</p>:null}</section>;
+  if (google?.status?.pending?.newAccount) return <section className="auth-panel google-registration"><header className="auth-panel-heading"><h2>{ui('Google 授权完成')}</h2></header><p>{ui('此 Google 账号尚未关联图研账号。已有任务？请登录原账号后绑定。')}</p><button type="button" className="primary-button" disabled={google.busy} onClick={()=>google.complete(true)}>{ui('创建新账号')}</button><button type="button" className="text-button" disabled={google.busy} onClick={()=>google.cancel()}>{ui('使用原账号登录')}</button>{google.error?<p role="alert" className="error-line">{google.error}</p>:null}</section>;
+  if (github?.status?.pending?.newAccount) return <section className="auth-panel github-registration"><header className="auth-panel-heading"><h2>{ui('GitHub 授权完成')}</h2></header><p>{ui('此 GitHub 尚未关联图研账号。已有任务？请登录原账号后绑定。')}</p><button type="button" className="primary-button" disabled={github.busy} onClick={()=>github.complete(true)}>{ui('创建新账号')}</button><button type="button" className="text-button" disabled={github.busy} onClick={()=>github.cancel()}>{ui('使用原账号登录')}</button>{github.error?<p role="alert" className="error-line">{github.error}</p>:null}</section>;
 
-  if (wechat?.status?.pending?.newAccount) return <section className="auth-panel wechat-registration"><header className="auth-panel-heading"><h2>微信授权完成</h2></header><p>此微信尚未关联图研账号。已有任务？请先登录原账号，再到账户设置绑定微信。</p><button type="button" className="primary-button" disabled={wechat.busy} onClick={()=>wechat.complete(true)}>创建新账号</button><button type="button" className="text-button" disabled={wechat.busy} onClick={()=>wechat.cancel()}>使用原账号登录</button>{wechat.error?<p role="alert" className="error-line">{wechat.error}</p>:null}</section>;
+  if (wechat?.status?.pending?.newAccount) return <section className="auth-panel wechat-registration"><header className="auth-panel-heading"><h2>{ui('微信授权完成')}</h2></header><p>{ui('此微信尚未关联图研账号。已有任务？请先登录原账号，再到账户设置绑定微信。')}</p><button type="button" className="primary-button" disabled={wechat.busy} onClick={()=>wechat.complete(true)}>{ui('创建新账号')}</button><button type="button" className="text-button" disabled={wechat.busy} onClick={()=>wechat.cancel()}>{ui('使用原账号登录')}</button>{wechat.error?<p role="alert" className="error-line">{wechat.error}</p>:null}</section>;
 
   if (mode === 'pending-verification' || mode === 'recovery-sent') {
     const verification = mode === 'pending-verification';
@@ -114,7 +118,7 @@ export default function AuthPanel({ onAuthenticated, onCancel, client = authClie
       <section className="auth-panel" aria-live="polite">
         <div className="section-head"><MailCheck size={22} /><div><h2>{t(verified ? '邮箱验证成功' : verification ? '等待验证' : '检查你的邮箱')}</h2><p>{t(verified ? '邮箱已验证，无需重发邮件。请使用刚才注册的邮箱和密码登录。' : verification ? '注册或验证请求已受理；如需验证，请查收 1 小时内有效的邮件。已有账号请直接登录或找回密码，此提示不代表创建了新账号。' : '如该邮箱存在，我们已发送 1 小时内有效的重置链接。')}</p></div></div>
         {verification && !verified ? <p role="status">{t(verificationStatus === 'unavailable' ? '暂时无法检查验证状态。如果已打开邮件链接，可直接登录，无需等待重发。' : verificationStatus === 'expired' ? '自动检查已结束。如果已完成验证，请直接登录；仍需验证时再重发邮件。' : verificationToken ? '完成邮箱验证后，此页面会自动更新。已经验证也可直接登录。' : '已打开验证链接？请直接登录；只有登录时仍提示未验证，才需要重发。')}</p> : null}
-        {verification && !verified ? <button className="secondary-button" type="button" disabled={isSubmitting || cooldown > 0} onClick={resendVerification}>{isSubmitting ? <Loader2 className="spin" size={18} /> : <MailCheck size={18} />}{t(cooldown > 0 ? `${cooldown} 秒后可重发` : '重发验证邮件')}</button> : null}
+        {verification && !verified ? <button className="secondary-button" type="button" disabled={isSubmitting || cooldown > 0} onClick={resendVerification}>{isSubmitting ? <Loader2 className="spin" size={18} /> : <MailCheck size={18} />}{cooldown > 0 ? (globalSite ? `Resend in ${cooldown}s` : `${cooldown} 秒后可重发`) : t('重发验证邮件')}</button> : null}
         {error && !verified ? <div className="error-line"><AlertTriangle size={16} /> {formatErrorMessage(error)}</div> : null}
         <button className={verified ? 'primary-button' : 'text-button'} type="button" onClick={() => { setMode('sign-in'); setVerificationToken(''); setError(''); }}>{t(verified ? '立即登录' : verification ? '已完成验证？直接登录' : '返回登录')}</button>
       </section>
@@ -123,12 +127,12 @@ export default function AuthPanel({ onAuthenticated, onCancel, client = authClie
 
   const forgot = mode === 'forgot';
   const pendingWatcha = Boolean(watcha?.status?.pending && !existingAccount);
-  const showPhone = method === 'phone' && phone.status.available && !pendingWatcha && !existingAccount && !forgot && !isSignUp;
+  const showPhone = method === 'phone' && phoneAvailable && !pendingWatcha && !existingAccount && !forgot && !isSignUp;
   return (
     <section className="auth-panel">
       <header className="auth-panel-heading"><h2>{t(forgot ? '忘记密码' : isSignUp ? '注册账号' : '登录账号')}</h2>{forgot || LOCAL_CONSUMPTION_TEST ? <p>{t(forgot ? '输入邮箱后，我们会发送密码重置链接。' : '使用现有图研账号登录；注册、邮箱验证和找回密码由正式账号服务处理。')}</p> : null}</header>
-      {phone.status.available && !pendingWatcha && !existingAccount && !forgot && !isSignUp ? <div className="phone-auth-methods" role="group" aria-label="登录方式"><button type="button" aria-pressed={showPhone} onClick={()=>setMethod("phone")}>手机验证码</button><button type="button" aria-pressed={!showPhone} onClick={()=>setMethod("other")}>邮箱密码</button></div> : null}
-      {phone.status.available && !pendingWatcha && !existingAccount ? <div hidden={!showPhone}><PhoneCodeForm controller={phone} onVerified={onAuthenticated}/></div> : null}
+      {phoneAvailable && !pendingWatcha && !existingAccount && !forgot && !isSignUp ? <div className="phone-auth-methods" role="group" aria-label={ui("登录方式")}><button type="button" aria-pressed={showPhone} onClick={()=>setMethod("phone")}>{ui('手机验证码')}</button><button type="button" aria-pressed={!showPhone} onClick={()=>setMethod("other")}>{ui('邮箱密码')}</button></div> : null}
+      {phoneAvailable && !pendingWatcha && !existingAccount ? <div hidden={!showPhone}><PhoneCodeForm controller={phone} onVerified={onAuthenticated}/></div> : null}
       {!showPhone ? <>
       {pendingWatcha ? <WatchaIdentityPanel controller={watcha} onSignIn={() => { setExistingAccount(true); setMode('sign-in'); setError(''); }} /> : null}
       {existingAccount && watcha?.status?.pending ? <p role="status">{t("请登录已有图研账号，然后在账户页确认绑定观猹。")}</p> : null}
@@ -148,10 +152,10 @@ export default function AuthPanel({ onAuthenticated, onCancel, client = authClie
       {existingAccount && watcha?.status?.pending ? <button className="text-button" type="button" onClick={() => { setExistingAccount(false); setMode('sign-in'); }}>{t("返回观猹注册")}</button> : null}
       </> : null}
       {!pendingWatcha && !existingAccount && !forgot && !isSignUp ? <div className="auth-social-methods" role="group" aria-label={t('第三方登录')}>
-        <WatchaIdentityPanel controller={watcha} compact />
+        {!globalSite && <WatchaIdentityPanel controller={watcha} compact />}
         <GithubIdentityPanel controller={github}/>
         <GoogleIdentityPanel controller={google}/>
-        <WechatIdentityPanel controller={wechat}/>
+        {!globalSite && <WechatIdentityPanel controller={wechat}/>}
       </div> : null}
       {onCancel ? <button className="text-button muted" type="button" onClick={onCancel}>{t("暂不登录")}</button> : null}
       <nav className="auth-policy-links" aria-label={t('隐私与条款')}>

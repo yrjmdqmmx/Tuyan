@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-25 · Global 站点与认证来源
+
+- [x] Shared / Core。新增 `SITE_EDITION=cn|global` 与可选 HTTPS 来源 `PUBLIC_SITE_ORIGIN`，默认国内。Core 使用部署来源校验回调。模型供应商、密钥范围和计费契约不变。
+- [x] Gateway。`GET /api/site` 只返回 `siteEdition`、`publicSiteOrigin` 和布尔型 `authMethods`。邮箱链接、默认 CORS、MCP 与支付回调使用配置来源。国际版仅提供邮箱及已配置的 Google、GitHub，关闭国内支付与新购，保留管理员试点。
+- [x] Web。`VITE_SITE_EDITION=global` 或国际域名启用英文工作区，登录仍以各提供方状态为准。`build:global` 隔离静态页并检查构建产物。默认国内版保留中文及原有备案展示条件。
+
 ## 2026-12-25 · 科研图示 Skill v2 与只读知识 1.3.0
 
 - [x] 共享知识新增 `tuyan://palettes/semantic/v1` 和 `tuyan://journals/style-cards/v1`，纳入资源哈希和离线快照。12 张风格卡按角色引用同一色板目录和许可来源。归档期刊规则不变。

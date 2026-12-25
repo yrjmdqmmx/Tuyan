@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 // Pure vector admission used by both BYOK submission and managed requotes.
 // Keep this independent of credentials, execution, catalog and network code.
 import {explicitVectorSource,smartPlot,TIKZ_UNAVAILABLE} from '../../../../packages/api/src/smart-vector.js';
@@ -42,7 +43,7 @@ export function workspaceVectorRoute(run,{edit=false}={}) {
   const materials=input.attachments.filter(a=>a.purpose!=='source');
   if(kind==='data'&&!materials.length){
     if(engine==='auto')return {generationPath:'model-v1'};
-    throw Error('数据图指定矢量引擎时需要附带 CSV、TSV 或 XLSX 数据材料；也可把矢量引擎改回“自动”。');
+    throw Error(ui('数据图指定矢量引擎时需要附带 CSV、TSV 或 XLSX 数据材料；也可把矢量引擎改回“自动”。'));
   }
   return {generationPath:'smart-v2',vectorEngine:engine};
 }
@@ -52,10 +53,10 @@ export function managedVectorFields(run, choices = {}) {
   const {input}=run, original=input.settings[input.mode];
   const settings={...original,...choices};
   if(!['auto','plot','elk','smiles','llm-svg','graphviz','mermaid',undefined].includes(settings.vectorEngine))
-    throw Error('托管矢量绘图不支持原引擎，请重新选择。');
+    throw Error(ui('托管矢量绘图不支持原引擎，请重新选择。'));
   const route=workspaceVectorRoute({...run,input:{...input,settings:{[input.mode]:settings}}});
-  if(route.generationPath!=='smart-v2')throw Error('托管统计图请上传自己的 CSV、TSV 或 XLSX 数据材料。');
-  if(getFigureType(settings.figureTypeId)?.kind==='composite')throw Error('托管矢量绘图暂不支持组合图，请选择单一图型。');
+  if(route.generationPath!=='smart-v2')throw Error(ui('托管统计图请上传自己的 CSV、TSV 或 XLSX 数据材料。'));
+  if(getFigureType(settings.figureTypeId)?.kind==='composite')throw Error(ui('托管矢量绘图暂不支持组合图，请选择单一图型。'));
   const figureStyle=vectorStyle(settings);
   const plot=smartPlot({...route,figureTypeId:settings.figureTypeId,requirements:input.text,materialFiles:input.attachments});
   return {...route,figureStyle,taskName:plot?'plot':'diagram',

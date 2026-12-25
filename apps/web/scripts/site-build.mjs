@@ -1,0 +1,60 @@
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { GLOBAL_ORIGIN, isGlobalOrigin } from '../../../packages/api/src/site.mjs';
+import { globalPages, writeGlobalAccounts, writeGlobalAssets } from './global-pages.mjs';
+
+export function siteBuild() {
+  let global, email;
+  return {
+    name: 'site-edition',
+    configResolved({ env }) {
+      // Use precisely the same public build values as import.meta.env.
+      global = env.VITE_SITE_EDITION === 'global';
+      email = env.VITE_SUPPORT_EMAIL?.trim() || undefined;
+    },
+    transformIndexHtml(html, { path }) {
+      if (!global) return;
+      const title = path.includes('changelog') ? 'Changelog · Tuyan' : path.includes('leaderboard') || path.includes('bench')
+        ? 'Scientific figure benchmarks · Tuyan' : 'Tuyan Workbench';
+      const description = 'Create scientific figures and editable vector diagrams from methods, reference images and data.';
+      return html.replaceAll('zh-CN', 'en').replaceAll('https://tuyansci.cn', GLOBAL_ORIGIN)
+        .replace(/(<title>|property="og:title" content=")[^"<]+/g, '$1' + title)
+        .replace(/(description" content=")[^"]+/g, '$1' + description)
+        .replaceAll('这个地址不存在，或者页面已经移动。', 'This page has moved or no longer exists.')
+        .replaceAll('页面未找到', 'Page not found').replaceAll('正在打开排行榜', 'Opening leaderboard')
+        .replaceAll('返回图研Tuyan工作台', 'Back to Tuyan').replaceAll('图研Tuyan工作台', 'Tuyan Workbench')
+        .replaceAll('正在恢复模型或题目详情，请稍候。', 'Loading details…');
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split('?')[0];
+        if (!global && !isGlobalOrigin('https://' + req.headers.host)) return next();
+        const page = globalPages(email).find(([route]) => route === path);
+        if (!page) return next();
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(page[1]);
+      });
+    },
+    writeBundle({ dir }) {
+      if (global) return writeGlobalAssets(dir, email);
+      // If a default artifact is served on a global host, select its English
+      // legal pages before the domestic body can paint.
+      const alternate = join(dir, 'global');
+      mkdirSync(alternate, { recursive: true });
+      const selectByOrigin = target => writeFileSync(target, readFileSync(target, 'utf8')
+        .replace('<head>', '<head><script src="/site-origin.js"></script>'));
+      for (const name of writeGlobalAccounts(dir, alternate)) selectByOrigin(join(dir, 'account', name));
+      for (const [path, html] of globalPages(email)) {
+        writeFileSync(join(dir, 'global', path), html);
+        const target = join(dir, path);
+        if (path === '/billing-refund-policy.html') writeFileSync(target, html);
+        else selectByOrigin(target);
+      }
+      writeFileSync(join(dir, 'site-origin.js'), `if (['https://tuyanlab.com', 'https://www.tuyanlab.com'].includes(location.origin)) {
+  document.documentElement.hidden = true;
+  const params = location.pathname.startsWith('/account/') ? location.search + location.hash : '';
+  location.replace('/global' + location.pathname + params);
+}`);
+    },
+  };
+}

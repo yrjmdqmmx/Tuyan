@@ -1,5 +1,5 @@
 import { AlipaySdk } from 'alipay-sdk';
-import { requirePayment, receipt, checkRefund, notifyUrl, RETURN_URL, refundRejection } from './common.js';
+import { requirePayment, receipt, checkRefund, notifyUrl, returnUrl, refundRejection } from './common.js';
 
 function fen(text) {
   requirePayment(typeof text === 'string' && /^\d{1,10}(\.\d{1,2})?$/.test(text));
@@ -49,7 +49,7 @@ export function createAlipayProvider(
     async createCheckout(order) {
       const wap = order.tradeType === 'alipay_wap';
       requirePayment(wap || order.tradeType === 'alipay_page');
-      requirePayment(config.returnUrl === RETURN_URL && config.notifyUrl === notifyUrl('alipay'));
+      requirePayment(config.returnUrl === returnUrl(config.publicSiteOrigin) && config.notifyUrl === notifyUrl('alipay', config.publicSiteOrigin));
       const payUrl = sdk.pageExecute(wap ? 'alipay.trade.wap.pay' : 'alipay.trade.page.pay', 'GET', {
         notifyUrl: config.notifyUrl,
         returnUrl: config.returnUrl,

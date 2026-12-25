@@ -1,10 +1,11 @@
+import { ui } from '../lib/siteText.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { ModelBrandLogo } from '../components/ModelBrandLogo.jsx';
 import { MODEL_CHANNEL_LABELS } from '../lib/modelPresentation.js';
 
-export const channelLabel = provider => provider === 'custom' ? '自定义 API' : MODEL_CHANNEL_LABELS[provider] || provider;
+export const channelLabel = provider => provider === 'custom' ? ui('自定义 API') : ui(MODEL_CHANNEL_LABELS[provider]) || provider;
 
 export default function WorkspaceChannelPicker({ providers, value, disabled, onChange }) {
   const id = useId();
@@ -86,7 +87,7 @@ export default function WorkspaceChannelPicker({ providers, value, disabled, onC
   }
 
   return <div className="tw-channel-picker" ref={root}>
-    <span id={`${id}-label`} className="tw-connection-label">渠道</span>
+    <span id={`${id}-label`} className="tw-connection-label">{ui('渠道')}</span>
     <button ref={trigger} type="button" className="tw-channel-trigger" disabled={disabled}
       aria-labelledby={`${id}-label ${id}-value`} aria-haspopup="listbox"
       aria-expanded={open} aria-controls={open ? `${id}-list` : undefined}

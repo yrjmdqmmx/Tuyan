@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
+import { siteConfig } from '../../../packages/api/src/site.mjs'
 import type { Db } from 'mongodb'
 import { TOKENDANCE_APP_URL, TOKENDANCE_ORIGIN, TokenDanceError, tokenDanceAmount, tokenDanceBalance, tokenDanceJson, tokenDanceResponse } from '../../../packages/api/src/tokendance.js'
 
@@ -23,8 +24,8 @@ export function tokenDanceCipher(secret: string) {
 const publicSession = (session: any) => Object.fromEntries(['id', 'amount', 'status', 'payment_url', 'alipay_url', 'expired_at', 'created_at', 'paid_at'].filter(k => session[k] !== undefined).map(k => [k, session[k]]))
 const idPattern = /^[A-Za-z0-9_-]{1,160}$/
 
-export function createTokenDanceService({ db, fetcher = fetch, secret = '', callbackUrl = 'https://tuyansci.cn/', managementKey = '', applicationId = '01M22GYKP6XTME912AJ18BK2S9', now = () => Date.now() }: {
-  db: Db; fetcher?: typeof fetch; secret?: string; callbackUrl?: string; managementKey?: string; applicationId?: string; now?: () => number
+export function createTokenDanceService({ db, fetcher = fetch, secret = '', publicSiteOrigin = siteConfig(process.env).publicSiteOrigin, callbackUrl = publicSiteOrigin + '/', managementKey = '', applicationId = '01M22GYKP6XTME912AJ18BK2S9', now = () => Date.now() }: {
+  db: Db; fetcher?: typeof fetch; secret?: string; publicSiteOrigin?: string; callbackUrl?: string; managementKey?: string; applicationId?: string; now?: () => number
 }) {
   const cipher = secret ? tokenDanceCipher(secret) : null
   const connections = db.collection<any>('paperbanana_tokendance_connections')
@@ -32,7 +33,7 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
   const payments = db.collection<any>('paperbanana_tokendance_payments')
   const paymentKeys = db.collection<any>('paperbanana_tokendance_payment_keys')
   const callback = new URL(callbackUrl)
-  if (callback.origin !== 'https://tuyansci.cn' && callback.origin !== new URL(TOKENDANCE_APP_URL).origin && !['localhost', '127.0.0.1'].includes(callback.hostname)) throw new Error('观猹 TokenDance callback must be first party or explicit local test URL')
+  if (callback.origin !== publicSiteOrigin && callback.origin !== new URL(TOKENDANCE_APP_URL).origin && !['localhost', '127.0.0.1'].includes(callback.hostname)) throw new Error('观猹 TokenDance callback must be first party or explicit local test URL')
   if (callback.hash || callback.username || callback.password) throw new Error('Invalid TokenDance callback URL')
   const request = async (path: string, key: string, body?: unknown) => tokenDanceJson(await tokenDanceResponse(fetcher, path, key, body, AbortSignal.timeout(30_000)))
   const enabled = () => { if (!cipher) throw new TokenDanceError(503, '观猹 TokenDance 连接服务尚未配置。') }
@@ -50,9 +51,9 @@ export function createTokenDanceService({ db, fetcher = fetch, secret = '', call
   }
   async function begin(userId: string, platform: unknown, callbackOrigin?: unknown) {
     // Only select between official sites; never accept a caller-provided URL/path.
-    const sites = new Set(['https://tuyansci.cn', 'https://www.paperbanana.asia', 'https://paperbanana.asia'])
+    const sites = new Set([publicSiteOrigin, 'https://www.paperbanana.asia', 'https://paperbanana.asia'])
     if (callbackOrigin !== undefined && (typeof callbackOrigin !== 'string' || !sites.has(callbackOrigin))) throw new TokenDanceError(400, '不受支持的 TokenDance 回调来源。')
-    const webCallback = callbackOrigin === 'https://tuyansci.cn' ? 'https://tuyansci.cn/'
+    const webCallback = callbackOrigin === publicSiteOrigin ? publicSiteOrigin + '/'
       : callbackOrigin ? TOKENDANCE_APP_URL : callback.toString()
     enabled(); await accepting(userId)
     const state = randomBytes(32).toString('base64url'), verifier = randomBytes(48).toString('base64url')

@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import AccessibleDialog from './AccessibleDialog.jsx';
 import ControlField from './ControlField.jsx';
 import { useAppLocale } from './BenchmarkLocale.jsx'
@@ -7,10 +8,10 @@ import { formatErrorMessage } from '../utils';
 import './toolDialogs.css';
 
 const FEEDBACK_CATEGORIES = [
-  ['bug', '问题反馈'],
-  ['feature', '功能建议'],
-  ['experience', '体验意见'],
-  ['other', '其他'],
+  ['bug', ui('问题反馈')],
+  ['feature', ui('功能建议')],
+  ['experience', ui('体验意见')],
+  ['other', ui('其他')],
 ];
 
 export default function FeedbackDialog({ open, isSubmitting, error, success, onClose, onSubmit }) {

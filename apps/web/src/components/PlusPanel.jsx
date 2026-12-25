@@ -1,3 +1,5 @@
+import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
 import {Checkout,PaymentHistory,PendingTasks} from '../plus/Checkout.jsx';
 import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
@@ -11,9 +13,9 @@ import {adminPilot} from '../plus/plusGate.js';
 import './plus.css';
 export {createPlusClient} from '../plus/plusClient.js';
 
-const date=value=>value?new Date(value*1000).toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'}):'—';
-const labels={restored:'权益恢复',pilot_ended:'结束试点',grant:'周期发放',reserve:'任务预留',settle:'任务结算',release:'预留释放',expired:'周期到期',suspended:'权益待核对',period_review:'会员周期异常',period_corrected:'平台周期修正',refund_requested:'退款申请',refund_confirmed:'退款权益收回'};
-const STATUS={pilot_ended:'本期试点已结束',active:'会员生效中',expired:'会员已到期',suspended:'权益待核对',review_required:'会员周期待核对',refund_requested:'退款处理中',refunded:'本期权益已收回'};
+const date=value=>value?new Date(value*1000).toLocaleString(globalSite ? 'en' : 'zh-CN',{dateStyle:'medium',timeStyle:'short'}):'—';
+const labels={restored:ui('权益恢复'),pilot_ended:ui('结束试点'),grant:ui('周期发放'),reserve:ui('任务预留'),settle:ui('任务结算'),release:ui('预留释放'),expired:ui('周期到期'),suspended:ui('权益待核对'),period_review:ui('会员周期异常'),period_corrected:ui('平台周期修正'),refund_requested:ui('退款申请'),refund_confirmed:ui('退款权益收回')};
+const STATUS={pilot_ended:ui('本期试点已结束'),active:ui('会员生效中'),expired:ui('会员已到期'),suspended:ui('权益待核对'),review_required:ui('会员周期待核对'),refund_requested:ui('退款处理中'),refunded:ui('本期权益已收回')};
 const STATUS_TONE={active:'success',suspended:'warning',review_required:'warning',refund_requested:'warning'};
 const SUMMARY_STATES=new Set(['active','refund_requested','suspended','review_required','expired']);
 // A cycle in these states still holds the account, so another tier offers no purchase.
@@ -31,7 +33,7 @@ const creditYuan=plan=>((plan.creditCostMicros||10000)/1000000).toFixed(2);
 function planFeatures(catalog,tier){
   if(tier==='free')return FREE_FEATURES;
   const {text,image,selectable}=tierModelHighlights(catalog,tier);
-  return [`文本 ${text.join(' / ')}`,`绘图 ${image.join(' / ')}`,`${MODES} 三档预设 · 可自选 ${selectable} 款模型`,'按已确认用量结算，释放剩余预留'];
+  return [`${ui('文本')} ${text.join(' / ')}`,`${ui('绘图')} ${image.join(' / ')}`,`${MODES} 三档预设 · 可自选 ${selectable} 款模型`,'按已确认用量结算，释放剩余预留'];
 }
 
 function planScrollTarget(track,card){
@@ -142,10 +144,10 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
   }
   if(!enabled||!userId)return null;
   // A disabled service (404) explains itself instead of leaving a blank page.
-  if(closed)return <section className="tw-plus" aria-label="订阅套餐"><p className="tw-plus-closed" role="status">订阅套餐尚未开放</p></section>;
-  if(!catalog)return <section className="tw-plus" aria-label="订阅套餐" aria-busy={error?undefined:'true'}>{error?<p role="alert">{error}</p>:<PlusSkeleton/>}</section>;
+  if(closed)return <section className="tw-plus" aria-label={ui("订阅套餐")}><p className="tw-plus-closed" role="status">{ui('订阅套餐尚未开放')}</p></section>;
+  if(!catalog)return <section className="tw-plus" aria-label={ui("订阅套餐")} aria-busy={error?undefined:'true'}>{error?<p role="alert">{error}</p>:<PlusSkeleton/>}</section>;
   const member=account?.membership||{},status=member.status,active=status==='active',live=catalog.environment==='live';
-  const statusLabel=STATUS[status]||'尚未开通',tone=STATUS_TONE[status]||'neutral';
+  const statusLabel=STATUS[status]||ui('尚未开通'),tone=STATUS_TONE[status]||'neutral';
   const plans=catalogTierOrder(catalog).map(tier=>catalogPlan(catalog,tier)).filter(Boolean);
   // Legacy cycles carry no planId and are Plus.
   const cycleTier=member.cycleId||active?memberTier(member,catalog):null,cyclePlan=catalogPlan(catalog,cycleTier||'plus');
@@ -185,7 +187,13 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     </>;
   }
 
-  return <section className="tw-plus" aria-label="订阅套餐">
+  return <section className="tw-plus" aria-label={ui("订阅套餐")}>
+    {globalSite ? <header className="tw-plus-hero">
+      <h2 className="tw-plus-title">Plans &amp; credits</h2>
+      <p>Global subscriptions are coming soon.</p>
+      <a href="/billing-refund-policy.html">Billing &amp; Refund Policy</a>
+      <button type="button" className="tw-plus-button" onClick={onOpenModels}>Use your own API key</button>
+    </header> : <>
     <header className="tw-plus-hero">
       {(!live||pilot)&&<span className="tw-plus-env" data-env={live?'live':'sandbox'}>{live?'管理员内测':'沙箱预览'}</span>}
       <h2 className="tw-plus-title">选择你的图研方案</h2>
@@ -237,40 +245,41 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
       })}
     </div>
 
+    </>}
     <section className="tw-plus-assets" ref={assets} tabIndex={-1} aria-labelledby={`${ids}-assets`}>
       <div className="tw-plus-assets-head">
-        <h3 id={`${ids}-assets`}>我的积分与周期</h3>
+        <h3 id={`${ids}-assets`}>{ui('我的积分与周期')}</h3>
         {cycleTier&&<span className="tw-plus-tier-chip">{cyclePlan.name}</span>}
         <span className="tw-plus-status" data-tone={tone}>{statusLabel}</span>
-        {member.expiresAt&&<span className="tw-plus-expiry">{status==='review_required'?'平台返回到期时间':'会员到期时间'} {date(member.expiresAt)}</span>}
+        {member.expiresAt&&<span className="tw-plus-expiry">{status==='review_required'?ui('平台返回到期时间'):ui('会员到期时间')} {date(member.expiresAt)}</span>}
       </div>
       <PlusCreditMeter member={member} credits={cyclePlan.credits}/>
       <dl className="tw-plus-balances">
-        <div data-part="available"><dt>可用积分</dt><dd>{formatCredits(member.available)}</dd></div>
-        <div data-part="held"><dt>预留中</dt><dd>{formatCredits(member.held)}</dd></div>
-        <div data-part="spent"><dt>本期已用</dt><dd>{formatCredits(member.spent)}</dd></div>
+        <div data-part="available"><dt>{ui('可用积分')}</dt><dd>{formatCredits(member.available)}</dd></div>
+        <div data-part="held"><dt>{ui('预留中')}</dt><dd>{formatCredits(member.held)}</dd></div>
+        <div data-part="spent"><dt>{ui('本期已用')}</dt><dd>{formatCredits(member.spent)}</dd></div>
       </dl>
-      {member.lockedCredits>0&&<p role="status" className="tw-plus-note">待处理积分：{formatCredits(member.lockedCredits)}，记录保留，暂不可用。</p>}
-      {status==='refund_requested'&&<p role="status" className="tw-plus-note">退款申请待人工处理：¥{(member.refundFen/100).toFixed(2)}。尚未退款，本期暂停新任务。</p>}
+      {member.lockedCredits>0&&<p role="status" className="tw-plus-note">{ui('待处理积分：')}{formatCredits(member.lockedCredits)}{ui('，记录保留，暂不可用。')}</p>}
+      {!globalSite&&status==='refund_requested'&&<p role="status" className="tw-plus-note">退款申请待人工处理：¥{(member.refundFen/100).toFixed(2)}。尚未退款，本期暂停新任务。</p>}
     </section>
 
-    {checkout&&<Checkout key={userId} {...checkout} catalog={catalog} request={request} onClose={()=>{setCheckout(null);refresh().catch(e=>setError(e.message));}} refresh={refresh}/>}
+    {!globalSite&&checkout&&<Checkout key={userId} {...checkout} catalog={catalog} request={request} onClose={()=>{setCheckout(null);refresh().catch(e=>setError(e.message));}} refresh={refresh}/>}
     {account?.pending?.length>0&&<PendingTasks pending={account.pending} request={request} refresh={refresh} onSelectTask={onSelectTask}/>}
-    {direct&&<PaymentHistory request={request} account={account} reopen={order=>setCheckout({plan:catalogPlan(catalog,order.planId),initial:order})}/>}
+    {!globalSite&&direct&&<PaymentHistory request={request} account={account} reopen={order=>setCheckout({plan:catalogPlan(catalog,order.planId),initial:order})}/>}
     {active&&member.grantSource==='admin_pilot'&&catalog.capabilities?.canInspectAdmin&&<button type="button" className="tw-plus-button is-danger" disabled={!!member.held} onClick={async()=>{
-      if(!window.confirm('结束本期试点将收回剩余积分，本期不可恢复，不涉及现金退款。'))return;
+      if(!window.confirm(ui('结束本期试点将收回剩余积分，本期不可恢复，不涉及现金退款。')))return;
       try{await request('/admin/pilot/end',{});await refresh();}catch(e){setError(e.message);}
-    }}>结束试点</button>}
+    }}>{ui('结束试点')}</button>}
     <div className="tw-plus-records">
       <PlusLedger key={`ledger:${userId}`} request={request} entries={account?.ledger} nextCursor={account?.ledgerNextCursor}/>
-      {active&&member.paidFen>0&&['direct_payment','watcha'].includes(member.grantSource)&&<PlusRefundRequest live={live} request={request} member={member} plan={cyclePlan} hasPending={Boolean(account?.pending?.length)} onChange={refresh}/>}
+      {!globalSite&&active&&member.paidFen>0&&['direct_payment','watcha'].includes(member.grantSource)&&<PlusRefundRequest live={live} request={request} member={member} plan={cyclePlan} hasPending={Boolean(account?.pending?.length)} onChange={refresh}/>}
     </div>
     {catalog.executionMode==='simulation'&&<PlusSimulationTasks key={`simulation:${userId}`} request={request} member={member} catalog={catalog} tier={memberTier(member,catalog)} pending={account?.pending?.[0]} allowStart={catalog.newTasksEnabled===true} onChange={refresh}/>}
   </section>;
 }
 
 function PlusSkeleton(){
-  return <><p role="status" className="tw-plus-sr">正在载入方案…</p><div className="tw-plus-skeleton" aria-hidden="true"><span/><span/><span/><span/><span/></div></>;
+  return <><p role="status" className="tw-plus-sr">{ui('正在载入方案…')}</p><div className="tw-plus-skeleton" aria-hidden="true"><span/><span/><span/><span/><span/></div></>;
 }
 
 function PlusFeatures({items}){
@@ -282,7 +291,7 @@ function PlusCreditMeter({member,credits}){
   const parts=[['available',member.available],['held',member.held],['spent',member.spent]].map(([part,value])=>[part,Math.max(0,Number(value)||0)]);
   const total=Math.max(Number(credits)||0,parts.reduce((sum,[,value])=>sum+value,0),1);
   const [available,held,spent]=parts.map(([,value])=>formatCredits(value));
-  return <div className="tw-plus-meter" role="img" aria-label={`本期 ${formatCredits(credits)} 积分：可用 ${available}，预留中 ${held}，已用 ${spent}`}>
+  return <div className="tw-plus-meter" role="img" aria-label={`${ui('本期')} ${formatCredits(credits)} ${ui('积分：可用')} ${available}${ui('，预留中')} ${held}${ui('，已用')} ${spent}`}>
     {parts.filter(([,value])=>value>0).map(([part,value])=><span key={part} data-part={part} style={{width:`${(value/total*100).toFixed(2)}%`}}/>)}
   </div>;
 }
@@ -306,16 +315,16 @@ function PlusLedger({request,entries,nextCursor}){
       line.reserved=-entry.heldDelta;line.actual=entry.charged||0;line.released=-entry.heldDelta-line.actual;
     }
   }
-  return <details className="tw-plus-card tw-plus-ledger"><summary>任务积分流水</summary><div className="tw-plus-card-body">
+  return <details className="tw-plus-card tw-plus-ledger"><summary>{ui('任务积分流水')}</summary><div className="tw-plus-card-body">
     {rows.length?<ol>{rows.map((entry,i)=>{
-      if(entry.task)return <li key={entry.operationKey}><span>{entry.operationKey}</span><small>{new Date(entry.at).toLocaleString('zh-CN')}</small><strong>预留 {entry.reserved} · 实扣 {entry.actual??'待核对'} · 已释放 {entry.released??'—'}</strong></li>;
+      if(entry.task)return <li key={entry.operationKey}><span>{entry.operationKey}</span><small>{new Date(entry.at).toLocaleString(globalSite ? 'en' : 'zh-CN')}</small><strong>{ui('预留')} {entry.reserved} {ui('· 实扣')} {entry.actual??ui('待核对')} {ui('· 已释放')} {entry.released??'—'}</strong></li>;
       const sign=entry.kind==='settle'||entry.availableDelta<0?'minus':entry.availableDelta>0?'plus':'none';
       return <li key={entry.entryId||`${entry.kind}-${entry.operationKey||entry.cycleId}-${i}`}>
         <span className="tw-plus-ledger-kind" data-kind={entry.kind}>{labels[entry.kind]||entry.kind}</span>
-        <small>{new Date(entry.at).toLocaleString('zh-CN')}</small>
-        <strong data-sign={sign}>{entry.kind==='settle'?`消耗 ${entry.charged}`:entry.availableDelta>0?`+${entry.availableDelta}`:entry.availableDelta||'—'}</strong>
-      </li>;})}</ol>:<p className="tw-plus-empty">暂无记录</p>}
-    {cursor&&<button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={more}>{busy?'正在加载…':'加载更多记录'}</button>}
+        <small>{new Date(entry.at).toLocaleString(globalSite ? 'en' : 'zh-CN')}</small>
+        <strong data-sign={sign}>{entry.kind==='settle'?`${ui('消耗')} ${entry.charged}`:entry.availableDelta>0?`+${entry.availableDelta}`:entry.availableDelta||'—'}</strong>
+      </li>;})}</ol>:<p className="tw-plus-empty">{ui('暂无记录')}</p>}
+    {cursor&&<button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={more}>{busy?ui('正在加载…'):ui('加载更多记录')}</button>}
     {error&&<p role="alert">{error}</p>}
   </div></details>;
 }
@@ -330,12 +339,12 @@ function PlusRefundRequest({live=false,request,member,plan,hasPending,onChange})
   return <details className="tw-plus-card tw-plus-refund"><summary>按剩余积分申请退款</summary><div className="tw-plus-card-body">
     <p className="tw-plus-refund-amount">预计可退 <strong>¥{estimate.toFixed(2)}</strong>（{formatCredits(member.available)} ÷ {formatCredits(granted)} × ¥{formatYuan(member.paidFen)}）</p>
     <p className="tw-plus-refund-terms">申请后暂停新任务，等待人工核对。退款成功后结束本周期会员并收回未用积分。预留中的任务须先结清。{!live&&'本次仅演练，不退真实款项。'}</p>
-    <button type="button" className="tw-plus-button is-danger" disabled={busy||!eligible} onClick={apply}>{busy?'正在提交…':'确认提交退款申请'}</button>
+    <button type="button" className="tw-plus-button is-danger" disabled={busy||!eligible} onClick={apply}>{busy?ui('正在提交…'):'确认提交退款申请'}</button>
     {error&&<p role="alert">{error}</p>}
   </div></details>;
 }
 
-const SPEC_ERRORS={PLUS_UNSUPPORTED_MODEL:'所选模型不在当前方案内。',PLUS_UNSUPPORTED_MODEL_DIMENSIONS:'所选模型不支持该清晰度。',PLUS_INVALID_TIER:'当前方案暂不支持托管任务。'};
+const SPEC_ERRORS={PLUS_UNSUPPORTED_MODEL:ui('所选模型不在当前方案内。'),PLUS_UNSUPPORTED_MODEL_DIMENSIONS:ui('所选模型不支持该清晰度。'),PLUS_INVALID_TIER:ui('当前方案暂不支持托管任务。')};
 
 // Exercises the same authenticated reservation APIs. Deliberately separate from
 // real drawing: mock tariff and images must never masquerade as a paid service.
@@ -368,26 +377,26 @@ export function PlusSimulationTasks({request,member,pending,onChange,allowStart=
   async function poll(){if(!keyRef.current)return;setBusy(true);setError('');try{const result=await request('/jobs/'+encodeURIComponent(keyRef.current));if(live.current)setOperation(result.operation);await onChange();}catch(e){if(live.current)setError(e.message);}finally{if(live.current)setBusy(false);}}
   async function cancel(){setBusy(true);try{const op=await request('/jobs/'+encodeURIComponent(keyRef.current)+'/cancel',{});if(live.current)setOperation(op);await onChange();}catch(e){if(live.current)setError(e.message);}finally{if(live.current)setBusy(false);}}
   const terminal=['settled','released'].includes(operation?.status),locked=Boolean(keyRef.current&&!terminal);
-  return <details className="tw-plus-card tw-plus-simulation"><summary>积分流程演练</summary><div className="tw-plus-card-body">
-    <p className="tw-plus-muted">模拟扣分与占位结果，不代表正式扣分标准，不调用模型。</p>
-    {!allowStart&&<p role="status">新任务已暂停，原任务仍可查询和结算。</p>}
-    <fieldset disabled={busy||locked||!allowStart}><legend>任务设置</legend><div className="tw-plus-fields">
-      <ControlField label={<>格式</>}><select value={spec.path} onChange={e=>change({path:e.target.value})}><option value="png">PNG</option><option value="svg">SVG</option></select></ControlField>
-      <ControlField label={<>模式</>}><select value={spec.mode} onChange={e=>change({mode:e.target.value})}>{MANAGED_MODES.map(id=><option key={id} value={id}>{MODE_LABELS[id]}</option>)}</select></ControlField>
-      <ControlField label={<>文本模型</>}><select value={spec.mainModel||''} onChange={e=>change({mainModel:e.target.value||undefined})}>{managedModelOptions({groups:managedModelGroups(catalog,tier,'text'),value:spec.mainModel,autoLabel:`按模式自动 · ${resolved.presetText?.label||'—'}`})}</select></ControlField>
-      {spec.path==='png'&&<ControlField label={<>绘图模型</>}><select value={spec.imageModel||''} onChange={e=>change({imageModel:e.target.value||undefined})}>{managedModelOptions({groups:managedModelGroups(catalog,tier,'image'),value:spec.imageModel,autoLabel:`按模式自动 · ${resolved.presetImage?.label||'—'}`})}</select></ControlField>}
-      <ControlField label={<>候选数</>}><input type="number" min="1" max="6" value={spec.candidates} onChange={e=>change({candidates:Number(e.target.value)})}/></ControlField>
-      <ControlField label={<>评审轮数</>}><input type="number" min="1" max="5" value={spec.reviews} onChange={e=>change({reviews:Number(e.target.value)})}/></ControlField>
-      <ControlField label={<>清晰度</>}><select value={spec.imageSize} onChange={e=>change({imageSize:e.target.value})}>{!sizes.includes(spec.imageSize)&&<option value={spec.imageSize} disabled>{`${spec.imageSize} · 当前模型不适用`}</option>}{sizes.map(x=><option key={x} value={x}>{x}</option>)}</select></ControlField>
+  return <details className="tw-plus-card tw-plus-simulation"><summary>{ui('积分流程演练')}</summary><div className="tw-plus-card-body">
+    <p className="tw-plus-muted">{ui('模拟扣分与占位结果，不代表正式扣分标准，不调用模型。')}</p>
+    {!allowStart&&<p role="status">{ui('新任务已暂停，原任务仍可查询和结算。')}</p>}
+    <fieldset disabled={busy||locked||!allowStart}><legend>{ui('任务设置')}</legend><div className="tw-plus-fields">
+      <ControlField label={<>{ui('格式')}</>}><select value={spec.path} onChange={e=>change({path:e.target.value})}><option value="png">PNG</option><option value="svg">SVG</option></select></ControlField>
+      <ControlField label={<>{ui('模式')}</>}><select value={spec.mode} onChange={e=>change({mode:e.target.value})}>{MANAGED_MODES.map(id=><option key={id} value={id}>{MODE_LABELS[id]}</option>)}</select></ControlField>
+      <ControlField label={<>{ui('文本模型')}</>}><select value={spec.mainModel||''} onChange={e=>change({mainModel:e.target.value||undefined})}>{managedModelOptions({groups:managedModelGroups(catalog,tier,'text'),value:spec.mainModel,autoLabel:`${ui('按模式自动 ·')} ${resolved.presetText?.label||'—'}`})}</select></ControlField>
+      {spec.path==='png'&&<ControlField label={<>{ui('绘图模型')}</>}><select value={spec.imageModel||''} onChange={e=>change({imageModel:e.target.value||undefined})}>{managedModelOptions({groups:managedModelGroups(catalog,tier,'image'),value:spec.imageModel,autoLabel:`${ui('按模式自动 ·')} ${resolved.presetImage?.label||'—'}`})}</select></ControlField>}
+      <ControlField label={<>{ui('候选数')}</>}><input type="number" min="1" max="6" value={spec.candidates} onChange={e=>change({candidates:Number(e.target.value)})}/></ControlField>
+      <ControlField label={<>{ui('评审轮数')}</>}><input type="number" min="1" max="5" value={spec.reviews} onChange={e=>change({reviews:Number(e.target.value)})}/></ControlField>
+      <ControlField label={<>{ui('清晰度')}</>}><select value={spec.imageSize} onChange={e=>change({imageSize:e.target.value})}>{!sizes.includes(spec.imageSize)&&<option value={spec.imageSize} disabled>{`${spec.imageSize} ${ui('· 当前模型不适用')}`}</option>}{sizes.map(x=><option key={x} value={x}>{x}</option>)}</select></ControlField>
     </div></fieldset>
     <div className="tw-plus-sim-actions">
-      {!locked&&!terminal&&<button type="button" className="tw-plus-button is-quiet" onClick={estimate} disabled={busy||!allowStart||member.status!=='active'}>查看本次预留积分</button>}
-      {locked&&<button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={poll}>查询原任务并结算</button>}
-      {operation?.status==='reserved'&&<button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={cancel}>取消未提交任务</button>}
-      {terminal&&<button type="button" className="tw-plus-button is-quiet" onClick={()=>{keyRef.current=null;setOperation(null);setQuote(null);}}>新建演练任务</button>}
+      {!locked&&!terminal&&<button type="button" className="tw-plus-button is-quiet" onClick={estimate} disabled={busy||!allowStart||member.status!=='active'}>{ui('查看本次预留积分')}</button>}
+      {locked&&<button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={poll}>{ui('查询原任务并结算')}</button>}
+      {operation?.status==='reserved'&&<button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={cancel}>{ui('取消未提交任务')}</button>}
+      {terminal&&<button type="button" className="tw-plus-button is-quiet" onClick={()=>{keyRef.current=null;setOperation(null);setQuote(null);}}>{ui('新建演练任务')}</button>}
     </div>
-    {quote&&<div className="tw-plus-sim-confirm"><strong>本次预留 {formatCredits(quote.credits)} 积分（模拟）</strong><p>提交后先预留；结果或费用未知时保持预留，等待核对。</p><div className="tw-plus-sim-actions"><button type="button" className="tw-primary tw-plus-button" disabled={busy||!allowStart} onClick={submit}>确认并开始演练</button><button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={()=>setQuote(null)}>取消</button></div></div>}
-    {operation&&<p role="status">{({reserved:'积分已预留',submitting:'正在提交',running:'等待结算',unknown:'结果待核对；不会重复提交',settled:'任务已结算',released:'预留已释放'})[operation.status]}</p>}
+    {quote&&<div className="tw-plus-sim-confirm"><strong>{ui('本次预留')} {formatCredits(quote.credits)} {ui('积分（模拟）')}</strong><p>{ui('提交后先预留；结果或费用未知时保持预留，等待核对。')}</p><div className="tw-plus-sim-actions"><button type="button" className="tw-primary tw-plus-button" disabled={busy||!allowStart} onClick={submit}>{ui('确认并开始演练')}</button><button type="button" className="tw-plus-button is-quiet" disabled={busy} onClick={()=>setQuote(null)}>{ui('取消')}</button></div></div>}
+    {operation&&<p role="status">{({reserved:ui('积分已预留'),submitting:ui('正在提交'),running:ui('等待结算'),unknown:ui('结果待核对；不会重复提交'),settled:ui('任务已结算'),released:ui('预留已释放')})[operation.status]}</p>}
     {error&&<p role="alert">{error}</p>}
   </div></details>;
 }

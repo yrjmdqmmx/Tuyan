@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import { JournalRulePicker } from '../components/JournalEntry.jsx';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -187,18 +188,18 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
     />)}
     <main inert={mobile && mobileOpen ? true : undefined} className={`tw-main ${!hasStarted && page === 'workspace' ? 'tw-empty' : ''}`}>
       {mobileSettings ? <header className="tw-topbar tw-mobile-settings-topbar" data-settings-view={accountSection ? 'detail' : 'index'}>
-        {accountSection ? <button type="button" className="tw-settings-header-button" aria-label="返回账户设置" onClick={() => changeAccountSection(null)}><ChevronLeft size={24} aria-hidden="true"/></button> : <span aria-hidden="true"/>}
-        <h1 ref={accountHeadingRef} tabIndex={-1}>{accountSectionTitle || '账户设置'}</h1>
-        {!accountSection ? <button type="button" className="tw-settings-header-button" aria-label="关闭账户设置，返回任务" onClick={() => setPage('workspace')}><X size={22} aria-hidden="true"/></button> : <span aria-hidden="true"/>}
-      </header> : <header className={`tw-topbar ${page !== 'workspace' ? 'tw-management-topbar' : ''} ${page === 'models' ? 'tw-models-topbar' : ''}`}>{mobile && <button type="button" className="tw-icon" aria-label="打开侧边栏" data-sidebar-toggle="open" onClick={() => setMobileOpen(true)}><PanelLeft size={21} /></button>}
-        {page === 'workspace' ? <div className="tw-title"><h1>{task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{workspacePageLabel(page)}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>恢复已归档任务</button>}
-        {page !== 'workspace' && page !== 'models' && <button type="button" className="tw-text-button" onClick={() => setPage('workspace')}><ArrowLeft size={16} />返回任务</button>}
-        {page === 'workspace' && <WorkspaceSegments className="tw-paths" label="创作路径" value={task.path} onChange={navigate} options={Object.entries({...PATHS,infographics:'信息图'}).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label="执行中" /> : null }))} />}
+        {accountSection ? <button type="button" className="tw-settings-header-button" aria-label={ui("返回账户设置")} onClick={() => changeAccountSection(null)}><ChevronLeft size={24} aria-hidden="true"/></button> : <span aria-hidden="true"/>}
+        <h1 ref={accountHeadingRef} tabIndex={-1}>{accountSectionTitle || ui('账户设置')}</h1>
+        {!accountSection ? <button type="button" className="tw-settings-header-button" aria-label={ui("关闭账户设置，返回任务")} onClick={() => setPage('workspace')}><X size={22} aria-hidden="true"/></button> : <span aria-hidden="true"/>}
+      </header> : <header className={`tw-topbar ${page !== 'workspace' ? 'tw-management-topbar' : ''} ${page === 'models' ? 'tw-models-topbar' : ''}`}>{mobile && <button type="button" className="tw-icon" aria-label={ui("打开侧边栏")} data-sidebar-toggle="open" onClick={() => setMobileOpen(true)}><PanelLeft size={21} /></button>}
+        {page === 'workspace' ? <div className="tw-title"><h1>{task.automaticTitle && task.title === '新任务' ? ui(task.title) : task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{ui(workspacePageLabel(page))}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>{ui('恢复已归档任务')}</button>}
+        {page !== 'workspace' && page !== 'models' && <button type="button" className="tw-text-button" onClick={() => setPage('workspace')}><ArrowLeft size={16} />{ui('返回任务')}</button>}
+        {page === 'workspace' && <WorkspaceSegments className="tw-paths" label={ui("创作路径")} value={task.path} onChange={navigate} options={Object.entries({...PATHS,infographics:ui('信息图')}).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label={ui("执行中")} /> : null }))} />}
         {page === 'models' && <div className="tw-model-header-actions" ref={setModelHeaderTarget} />}
         {headerTools && <div className="tw-header-tools">{headerTools}</div>}
       </header>}
       {page !== 'workspace' ? <div key={`${page}:${modelView || ""}:${modelVisit}:${pageTool || ""}`} data-settings-view={page === 'account' ? (accountSection ? 'detail' : 'index') : undefined} className={`tw-page ${WIDE_WORKSPACE_PAGES.has(page) ? 'tw-page-wide' : ''} ${page === 'account' ? 'tw-settings-page' : ''}`}><div className="tw-page-body">{page === 'models' ? renderModels?.({ management: true, headerTarget: modelHeaderTarget, initialView: modelView, onClose: () => setPage('workspace') }) : page === 'account' && renderAccount ? renderAccount({mobile,section:accountSection,onSectionChange:changeAccountSection,onOpenPlus:plusAccess?()=>setPage('plus'):undefined,onOpenTask:id=>{if(state.tasks.some(t=>t.id===id&&!t.deleted)){dispatch({type:'SELECT_TASK',id});setPage('workspace');}}}) : renderPage?.(workspacePageLabel(page), () => setPage('workspace'), setPage, {pageId:page, initialTool:pageTool, navigation, tasks:state.tasks, onSelectTask:id=>selectSearchResult({taskId:id})})}</div></div>
-        : task.deleted ? <div className="tw-empty-body"><p role="status">此任务由旧版本移除，内容仍保留。</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>恢复任务</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>彻底删除</button></div> : !hasStarted ? <div className="tw-empty-body"> {showWelcome && <>
+        : task.deleted ? <div className="tw-empty-body"><p role="status">{ui('此任务由旧版本移除，内容仍保留。')}</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>{ui('恢复任务')}</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>{ui('彻底删除')}</button></div> : !hasStarted ? <div className="tw-empty-body"> {showWelcome && <>
           <div className="tw-welcome"><WelcomeTypewriter key={task.id} nickname={nickname} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} /></div>
           <Suspense fallback={<div className="tw-template-deck" aria-busy="true" />}><HomeTemplateCarousel key={task.id} mobile={mobile} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} {...galleryProps} onGallery={openTemplates} /></Suspense>
         </>}{settings.ratio !== 'auto' && <RatioCanvas ratio={settings.ratio}/>}{composer}
@@ -219,24 +220,24 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
         onApplyJournalStyle={task.deleted ? undefined : applyGalleryChoice} onClose={()=>setPanel(null)}
         onChange={canReference ? setReferences : undefined} />
     </Suspense>}
-    {mobile && mobileOpen && <div inert={panel === 'search' || deletion ? true : undefined} aria-hidden={panel === 'search' || deletion ? true : undefined}><WorkspaceDialog title="任务导航" className="tw-mobile-nav-dialog" backdropClassName="tw-mobile-nav-backdrop" onClose={() => setMobileOpen(false)}>{sidebar}</WorkspaceDialog></div>}
+    {mobile && mobileOpen && <div inert={panel === 'search' || deletion ? true : undefined} aria-hidden={panel === 'search' || deletion ? true : undefined}><WorkspaceDialog title={ui("任务导航")} className="tw-mobile-nav-dialog" backdropClassName="tw-mobile-nav-backdrop" onClose={() => setMobileOpen(false)}>{sidebar}</WorkspaceDialog></div>}
     {panel === 'search' && <Suspense fallback={null}><WorkspaceSearch tasks={state.tasks} searchStateRef={searchStateRef} returnFocusRef={searchTriggerRef} onClose={() => setPanel(null)} onSelect={selectSearchResult}
       capabilities={{isAdmin, plus:plusAccess, models:!!renderModels, settings:!!renderSettings && !task.deleted, account:!!(renderAccount || onAccountSettings), pages:!!renderPage, svg:!!renderSvgEditor && !task.deleted, composer:!task.deleted && !busy, optimize:!!renderOptimize && !task.activeRunId}} /></Suspense>}
-    {deletion && <WorkspaceDialog title="彻底删除任务" returnFocusRef={deleteTriggerRef} onClose={()=>{if(!deleting)setDeletion(null);}}>
-      <p>确定彻底删除“{deletion.title}”吗？</p><p>任务的草稿、执行记录、结果版本和关联恢复副本将被删除，无法恢复。其他任务共用的文件会保留，已下载或自行导出的文件不受影响。</p>
+    {deletion && <WorkspaceDialog title={ui("彻底删除任务")} returnFocusRef={deleteTriggerRef} onClose={()=>{if(!deleting)setDeletion(null);}}>
+      <p>{ui('确定彻底删除“')}{deletion.title}{ui('”吗？')}</p><p>{ui('任务的草稿、执行记录、结果版本和关联恢复副本将被删除，无法恢复。其他任务共用的文件会保留，已下载或自行导出的文件不受影响。')}</p>
       {deleteError && <p role="alert">{deleteError}</p>}
-      <div className="tw-delete-actions"><button type="button" data-autofocus disabled={deleting} onClick={()=>setDeletion(null)}>取消</button><button type="button" className="tw-danger" disabled={deleting} onClick={confirmDelete}>{deleting?'正在彻底删除…':'彻底删除'}</button></div>
+      <div className="tw-delete-actions"><button type="button" data-autofocus disabled={deleting} onClick={()=>setDeletion(null)}>{ui('取消')}</button><button type="button" className="tw-danger" disabled={deleting} onClick={confirmDelete}>{deleting?ui('正在彻底删除…'):ui('彻底删除')}</button></div>
     </WorkspaceDialog>}
-    {rename && <WorkspaceDialog title="重命名任务" onClose={() => setRename(null)}><form onSubmit={e => { e.preventDefault(); dispatch({ type: 'RENAME', taskId: rename.id, title, baseTitle: rename.title }); setRename(null); }}><ControlField className="tw-field" label={<>任务名称</>}><input data-autofocus value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></ControlField><button type="submit" className="tw-primary">保存名称</button></form></WorkspaceDialog>}
-    {panel === 'models' && <WorkspaceDialog title="模型配置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, onClose: () => setPanel(null), onManage: () => { setPanel(null); setPage('models'); } })}</WorkspaceDialog>}
+    {rename && <WorkspaceDialog title={ui("重命名任务")} onClose={() => setRename(null)}><form onSubmit={e => { e.preventDefault(); dispatch({ type: 'RENAME', taskId: rename.id, title, baseTitle: rename.title }); setRename(null); }}><ControlField className="tw-field" label={<>{ui('任务名称')}</>}><input data-autofocus value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></ControlField><button type="submit" className="tw-primary">{ui('保存名称')}</button></form></WorkspaceDialog>}
+    {panel === 'models' && <WorkspaceDialog title={ui("模型配置")} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, onClose: () => setPanel(null), onManage: () => { setPanel(null); setPage('models'); } })}</WorkspaceDialog>}
     {panel === 'settings' && (journal
-      ? <Suspense fallback={<span role="status">正在打开期刊书架…</span>}>
+      ? <Suspense fallback={<span role="status">{ui('正在打开期刊书架…')}</span>}>
           <JournalRulePicker initialJournalId={settingsTarget.journalId} value={journal.selection}
             inherited={journal.inherited} figureTypeId={journal.figureTypeId} refineContext={journal.refineContext}
             outputFormat={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}
             onChange={selection => dispatch({type:'SET_JOURNAL',taskId:task.id,path:task.path,selection,sourceId:journal.refineContext?.sourceId})}/>
         </Suspense>
-      : <WorkspaceDialog title="绘图设置" returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsTarget?.section})}</WorkspaceDialog>)}
+      : <WorkspaceDialog title={ui("绘图设置")} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsTarget?.section})}</WorkspaceDialog>)}
     {panel === 'prompt-guide' && <Suspense fallback={null}><WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} /></Suspense>}
   </div>;
 }

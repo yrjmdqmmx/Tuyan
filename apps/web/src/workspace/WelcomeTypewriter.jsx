@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { useEffect, useMemo, useState } from 'react';
 
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh', { granularity: 'grapheme' }) : null;
@@ -57,7 +58,13 @@ function AnimatedWelcome({ messages, stopped, paused }) {
 }
 
 export default function WelcomeTypewriter({ nickname, stopped = false, paused = false }) {
-  const messages = useMemo(() => [
+  const messages = useMemo(() => globalSite ? [
+    nickname?.trim() ? `What will you draw today, ${nickname.trim()}?` : 'What will you draw today?',
+    'Which idea would you like to illustrate?',
+    'What did you discover today?',
+    'What should your figure show?',
+    'Start with a paper, dataset or sketch.',
+  ] : [
     `HI！${nickname?.trim() ? `${nickname.trim()}，` : ''}今天想绘制什么？`,
     '把你的研究想法，变成一张清晰的图。',
     '今天有什么新发现，值得画下来？',

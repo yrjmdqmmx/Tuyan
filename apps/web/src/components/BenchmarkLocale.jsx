@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { APP_LANGUAGE_KEY, BENCHMARK_LANGUAGE_KEY, benchmarkText, hasLocaleMessages, loadLocaleMessages, normalizeBenchmarkLocale, readBenchmarkLocale } from './benchmarkLocale.js'
 
@@ -40,7 +41,7 @@ function LocaleState({ children, title, translated }) {
       window.localStorage.setItem(BENCHMARK_LANGUAGE_KEY, value)
     } catch { /* Storage may be disabled; keep the in-page preference. */ }
   }, [])
-  const locale = translated ? preference : 'zh-CN'
+  const locale = globalSite ? 'en' : translated ? preference : 'zh-CN'
   const ready = useLocaleMessages(locale)
   useEffect(() => {
     document.documentElement.lang = locale

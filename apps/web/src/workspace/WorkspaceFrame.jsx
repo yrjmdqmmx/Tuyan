@@ -1,3 +1,4 @@
+import { globalBuild, legalLinks, resolveSiteEdition, supportEmail } from '../lib/siteEdition.js';
 import { createContext, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -10,7 +11,14 @@ export function WorkspaceFooterSlot() {
 
 export default function WorkspaceFrame({ children, origin = globalThis.location?.origin }) {
   const [target, setTarget] = useState(null);
-  const footer = <footer role="contentinfo" className="icp-footer">
+  const international = resolveSiteEdition(origin) === 'global';
+  const footer = globalBuild || international ? <footer role="contentinfo" className="icp-footer global-footer">
+    <span>© 2026 Ningbo Topology Technology Co., Ltd. · Tuyan</span>
+    <nav aria-label="Company and policies" className="filing-links">
+      {legalLinks.map(([path, title]) => <a key={path} href={path}>{title}</a>)}
+      <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+    </nav>
+  </footer> : <footer role="contentinfo" className="icp-footer">
       <span>© 2026 宁波拓扑学科技有限公司 · Ningbo Topology Technology Co., Ltd</span>
       <div className="filing-links">
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026071869号-3</a>
@@ -20,7 +28,7 @@ export default function WorkspaceFrame({ children, origin = globalThis.location?
         </a>
       </div>
     </footer>;
-  const enabled = origin === 'https://tuyansci.cn';
+  const enabled = international || origin === 'https://tuyansci.cn';
   return <div className="tw-app-frame">
     <div className="tw-app-content"><FooterTarget.Provider value={enabled ? setTarget : null}>{children}</FooterTarget.Provider></div>
     {enabled && (target ? createPortal(footer, target) : footer)}

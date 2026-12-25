@@ -50,6 +50,8 @@ jobs:
         if: matrix.shard == 1
       - run: pnpm --filter @paperbanana/web build
         if: matrix.shard == 1
+      - run: pnpm --filter @paperbanana/web build:global
+        if: matrix.shard == 2
 
   node-core:
     runs-on: ubuntu-latest

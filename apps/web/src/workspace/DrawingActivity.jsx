@@ -1,12 +1,13 @@
+import { ui } from '../lib/siteText.js';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { shiftDrawingDay } from '../../../../packages/api/src/drawing-activity.mjs';
 
 const number = value => Number(value).toLocaleString('zh-CN');
-const dateLabel = date => `${date.slice(0, 4)} 年 ${Number(date.slice(5, 7))} 月 ${Number(date.slice(8, 10))} 日`;
-const compactDate = date => `${date.slice(0, 4)}年${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
-const shortDate = date => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
+const dateLabel = date => `${date.slice(0, 4)} ${ui('年')} ${Number(date.slice(5, 7))} ${ui('月')} ${Number(date.slice(8, 10))} ${ui('日')}`;
+const compactDate = date => `${date.slice(0, 4)}${ui('年')}${Number(date.slice(5, 7))}${ui('月')}${Number(date.slice(8, 10))}${ui('日')}`;
+const shortDate = date => `${Number(date.slice(5, 7))}${ui('月')}${Number(date.slice(8, 10))}${ui('日')}`;
 
 function ActivityTooltip({ id, target, onDismiss }) {
   const ref = useRef(null);
@@ -34,7 +35,7 @@ function ActivityTooltip({ id, target, onDismiss }) {
     };
   }, [target, onDismiss]);
   return createPortal(<div ref={ref} id={id} role="tooltip" className="tw-activity-tooltip" style={position || { visibility: 'hidden' }}>
-    <span>{target.label}</span><span>{number(target.count)} 张图</span>
+    <span>{target.label}</span><span>{number(target.count)} {ui('张图')}</span>
   </div>, document.body);
 }
 
@@ -110,37 +111,37 @@ export default function DrawingActivity({ userId, request }) {
   }
 
   return <section className="tw-drawing-activity" aria-labelledby="drawing-activity-heading">
-    <dl className="tw-drawing-stats">{[['累计绘制数量', data?.total, '张'], ['绘制数量峰值', data?.peak, '张 / 天'], ['最长连续天数', data?.longestStreak, '天'], ['当前连续天数', data?.currentStreak, '天']].map(([label, value, unit]) =>
+    <dl className="tw-drawing-stats">{[[ui('累计绘制数量'), data?.total, ui('张')], [ui('绘制数量峰值'), data?.peak, ui('张 / 天')], [ui('最长连续天数'), data?.longestStreak, ui('天')], [ui('当前连续天数'), data?.currentStreak, ui('天')]].map(([label, value, unit]) =>
       <div key={label}><dd>{value === undefined ? '—' : number(value)} <small>{unit}</small></dd><dt>{label}</dt></div>)}</dl>
     <div className="tw-activity-heading">
-      <h3 id="drawing-activity-heading">绘制活动</h3>
+      <h3 id="drawing-activity-heading">{ui('绘制活动')}</h3>
       <div className="tw-activity-controls">
-        <MenuSelect aria-label="活动时间范围" value={period} onChange={e => { setPeriod(e.target.value); setSelected(''); dismissTooltip(); }}>
-          <option value="recent">近 12 个月</option>{years.map(year => <option key={year} value={year}>{year} 年</option>)}
+        <MenuSelect aria-label={ui("活动时间范围")} value={period} onChange={e => { setPeriod(e.target.value); setSelected(''); dismissTooltip(); }}>
+          <option value="recent">{ui('近 12 个月')}</option>{years.map(year => <option key={year} value={year}>{year} {ui('年')}</option>)}
         </MenuSelect>
-        <div className="tw-activity-tabs" role="group" aria-label="绘制活动视图">
-          {[['daily', '每天'], ['weekly', '每周'], ['cumulative', '累计总量']].map(([value, label]) =>
+        <div className="tw-activity-tabs" role="group" aria-label={ui("绘制活动视图")}>
+          {[['daily', ui('每天')], ['weekly', ui('每周')], ['cumulative', ui('累计总量')]].map(([value, label]) =>
             <button type="button" key={value} aria-pressed={mode === value} onClick={() => { setMode(value); dismissTooltip(); }}>{label}</button>)}
         </div>
       </div>
     </div>
-    {error ? <p role="alert">{error} <button type="button" onClick={() => setRevision(r => r + 1)}>重新加载</button></p>
-      : !data ? <p role="status">正在读取绘制记录…</p> : <>
+    {error ? <p role="alert">{error} <button type="button" onClick={() => setRevision(r => r + 1)}>{ui('重新加载')}</button></p>
+      : !data ? <p role="status">{ui('正在读取绘制记录…')}</p> : <>
         <div className="tw-activity-scroll">
           <div className="tw-heatmap" style={{ '--activity-columns': columns }}>
-            {mode === 'daily' ? <div className="tw-heatmap-cells" role="group" aria-label="每日绘制数量，方向键切换日期">
+            {mode === 'daily' ? <div className="tw-heatmap-cells" role="group" aria-label={ui("每日绘制数量，方向键切换日期")}>
               {Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
               {series.map((day, index) => <button type="button" key={day.date} data-date={day.date}
                 data-level={day.count === 0 ? 0 : Math.min(4, Math.ceil(day.count / max * 4))}
-                tabIndex={active?.date === day.date ? 0 : -1} aria-label={`${dateLabel(day.date)}，绘制 ${number(day.count)} 张`}
+                tabIndex={active?.date === day.date ? 0 : -1} aria-label={`${dateLabel(day.date)}${ui('，绘制')} ${number(day.count)} ${ui('张')}`}
                 {...targetProps(day.date, shortDate(day.date), day.count, day.date)} onKeyDown={e => moveCell(e, index)} />)}
-            </div> : <div className="tw-activity-columns" role="group" aria-label={mode === 'weekly' ? '每周绘制数量' : '累计绘制数量随周次变化'}>
+            </div> : <div className="tw-activity-columns" role="group" aria-label={mode === 'weekly' ? ui('每周绘制数量') : ui('累计绘制数量随周次变化')}>
               {weeks.map((week, index) => {
                 const count = mode === 'cumulative' ? week.cumulative : week.count;
-                const label = `${mode === 'cumulative' ? '累计至 ' : ''}${compactDate(week.key)} 起的一周`;
+                const label = `${mode === 'cumulative' ? ui('累计至 ') : ''}${compactDate(week.key)} ${ui('起的一周')}`;
                 const filled = count === 0 ? 0 : Math.max(1, Math.round(count / columnMax * 7));
                 return <button key={week.key} type="button" className="tw-activity-column" data-week={week.key}
-                  aria-label={`${label}，${mode === 'cumulative' ? '累计' : '绘制'} ${number(count)} 张`}
+                  aria-label={`${label}，${mode === 'cumulative' ? ui('累计') : ui('绘制')} ${number(count)} ${ui('张')}`}
                   tabIndex={active && week.date <= active.date && week.end >= active.date ? 0 : -1}
                   {...targetProps(week.key, label, count, week.end)} onKeyDown={e => moveWeek(e, index)}>
                   {Array.from({ length: 7 }, (_, row) => <span key={row} aria-hidden="true" data-filled={row >= 7 - filled} />)}
@@ -149,11 +150,11 @@ export default function DrawingActivity({ userId, request }) {
             </div>}
             <div className="tw-heatmap-months" aria-hidden="true">
               {series.map((day, index) => ((index === 0 && Number(day.date.slice(8, 10)) <= 7) || day.date.endsWith('-01')) &&
-                <span key={day.date} style={{ gridColumn: Math.floor((index + offset) / 7) + 1 }}>{Number(day.date.slice(5, 7))}月</span>)}
+                <span key={day.date} style={{ gridColumn: Math.floor((index + offset) / 7) + 1 }}>{Number(day.date.slice(5, 7))}{ui('月')}</span>)}
             </div>
           </div>
         </div>
-        {data.total === 0 && <p className="tw-muted">还没有成功交付的绘图记录。完成第一张图后，这里会亮起。</p>}
+        {data.total === 0 && <p className="tw-muted">{ui('还没有成功交付的绘图记录。完成第一张图后，这里会亮起。')}</p>}
       </>}
     {tooltip && <ActivityTooltip id={tooltipId} target={tooltip} onDismiss={dismissTooltip} />}
   </section>;

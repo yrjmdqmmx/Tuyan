@@ -1,3 +1,4 @@
+import { ui } from '../lib/siteText.js';
 import { Suspense, useId, useState } from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import ControlField from '../components/ControlField.jsx';
@@ -18,7 +19,7 @@ import '../components/projectVisualProfile.css';
 const ProjectVisualProfileEditor = lazyWithRetry(() => import('../components/ProjectVisualProfileEditor.jsx'));
 
 // Values accepted by the workspace-sync PaperProject contract.
-export const PROJECT_KINDS = Object.freeze([['paper', '论文'], ['grant', '基金申请'], ['thesis', '学位论文'], ['poster', '学术海报'], ['other', '其他']]);
+export const PROJECT_KINDS = Object.freeze([['paper', ui('论文')], ['grant', ui('基金申请')], ['thesis', ui('学位论文')], ['poster', ui('学术海报')], ['other', ui('其他')]]);
 export const PROJECT_PALETTES = PUBLICATION_PALETTES;
 export const PROJECT_FONTS = Object.freeze(['Noto Sans', 'Arial', 'Helvetica', 'Times New Roman', 'Liberation Sans', 'DejaVu Sans']);
 
@@ -70,55 +71,55 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
   }
   function remove() { dispatch({ type: 'DELETE_PROJECT', id: project.id }); onClose(); }
 
-  if (deleting) return <WorkspaceDialog key="delete" title="删除论文项目" onClose={() => setDeleting(false)}>
-    <p>确定删除项目“{project.title}”吗？</p>
-    <p>{figures ? `其中 ${figures} 个图件会保留为未分组任务，草稿、结果和版本都不受影响。` : '项目中没有图件，任务不受影响。'}</p>
-    <div className="tw-delete-actions"><button type="button" data-autofocus onClick={() => setDeleting(false)}>取消</button><button type="button" className="tw-danger" onClick={remove}>删除项目</button></div>
+  if (deleting) return <WorkspaceDialog key="delete" title={ui("删除论文项目")} onClose={() => setDeleting(false)}>
+    <p>{ui('确定删除项目“')}{project.title}{ui('”吗？')}</p>
+    <p>{figures ? `${ui('其中')} ${figures} ${ui('个图件会保留为未分组任务，草稿、结果和版本都不受影响。')}` : ui('项目中没有图件，任务不受影响。')}</p>
+    <div className="tw-delete-actions"><button type="button" data-autofocus onClick={() => setDeleting(false)}>{ui('取消')}</button><button type="button" className="tw-danger" onClick={remove}>{ui('删除项目')}</button></div>
   </WorkspaceDialog>;
 
-  return <WorkspaceDialog key="edit" title={project ? '编辑论文项目' : '新建论文项目'} className={`tw-figure-dialog tw-project-dialog${expanded && profile ? ' pv-wide' : ''}`} onClose={onClose}>
+  return <WorkspaceDialog key="edit" title={project ? ui('编辑论文项目') : ui('新建论文项目')} className={`tw-figure-dialog tw-project-dialog${expanded && profile ? ' pv-wide' : ''}`} onClose={onClose}>
     <form className="tw-figure-options" onSubmit={save}>
       <div className="pv-basics">
-        <ControlField className="tw-setting-row" label={<>项目名称</>}>
+        <ControlField className="tw-setting-row" label={<>{ui('项目名称')}</>}>
           <input type="text" data-autofocus required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
         </ControlField>
-        <ControlField className="tw-setting-row" label={<>类型</>}>
+        <ControlField className="tw-setting-row" label={<>{ui('类型')}</>}>
           <MenuSelect value={kind} onChange={e => setKind(e.target.value)}>{PROJECT_KINDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
         </ControlField>
         <div className="pv-journal">
           <JournalEntry value={journalSelection && validWidth(width) ? { ...journalSelection, widthMm } : journalSelection}
             onChange={selection => { setJournalSelection(selection); if (selection) setWidth(selection.widthMm); }} outputFormat={null} backdropClassName="tw-nested-backdrop"/>
-          {journalSelection && <button type="button" onClick={fill}>按期刊填充视觉样式</button>}
+          {journalSelection && <button type="button" onClick={fill}>{ui('按期刊填充视觉样式')}</button>}
         </div>
-        {!profile && <ControlField className="tw-setting-row" label={<>出版色板</>}>
-          <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">不指定</option>{PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
+        {!profile && <ControlField className="tw-setting-row" label={<>{ui('出版色板')}</>}>
+          <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">{ui('不指定')}</option>{PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
         </ControlField>}
-        <ControlField className="tw-setting-row" label={<>字体</>}>
-          <MenuSelect value={fontFamily} onChange={e => setFontFamily(e.target.value)}><option value="">不指定</option>{PROJECT_FONTS.map(font => <option key={font} value={font}>{font}</option>)}</MenuSelect>
+        <ControlField className="tw-setting-row" label={<>{ui('字体')}</>}>
+          <MenuSelect value={fontFamily} onChange={e => setFontFamily(e.target.value)}><option value="">{ui('不指定')}</option>{PROJECT_FONTS.map(font => <option key={font} value={font}>{font}</option>)}</MenuSelect>
         </ControlField>
         <PublicationWidthField key={journalSelection?.journalId} optional={!journalSelection} specs={specs?.effective} value={width} onChange={setWidth} />
       </div>
       <div className="pv-section">
         <div className="pv-heading">
           <button type="button" className="pv-disclosure" aria-controls={editorId} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            <ChevronDown size={16} aria-hidden="true" />视觉配置与对象配色锁定
+            <ChevronDown size={16} aria-hidden="true" />{ui('视觉配置与对象配色锁定')}
           </button>
-          {expanded && profile && <button type="button" onClick={() => { setProfile(null); setExpanded(false); }}>停用</button>}
+          {expanded && profile && <button type="button" onClick={() => { setProfile(null); setExpanded(false); }}>{ui('停用')}</button>}
         </div>
         <div id={editorId} hidden={!expanded}>
-          {expanded && (profile ? <Suspense fallback={<span role="status">正在载入视觉配置…</span>}>
+          {expanded && (profile ? <Suspense fallback={<span role="status">{ui('正在载入视觉配置…')}</span>}>
             <ProjectVisualProfileEditor value={profile} onChange={setProfile}/>
-          </Suspense> : <button type="button" className="pv-start" onClick={() => setProfile(recommendedVisualProfileForJournal(journalSelection?.journalId))}>启用视觉配置</button>)}
+          </Suspense> : <button type="button" className="pv-start" onClick={() => setProfile(recommendedVisualProfileForJournal(journalSelection?.journalId))}>{ui('启用视觉配置')}</button>)}
         </div>
-        {invalidProfile && <p className="tw-figure-error" role="alert">请检查对象名称、字号和线宽。</p>}
+        {invalidProfile && <p className="tw-figure-error" role="alert">{ui('请检查对象名称、字号和线宽。')}</p>}
       </div>
       {figures > 0 && <div className="pv-sync">
         <input id={syncId} type="checkbox" checked={sync} onChange={e => setSync(e.target.checked)} />
-        <label htmlFor={syncId}>同步更新项目内未自定义图件</label>
+        <label htmlFor={syncId}>{ui('同步更新项目内未自定义图件')}</label>
       </div>}
       <div className="tw-figure-actions">
-        {project && <button type="button" className="tw-project-delete" onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" />删除项目</button>}
-        <button type="submit" className="tw-figure-primary" disabled={!title.trim() || widthInvalid || invalidProfile}>{project ? '保存' : assignTaskId ? '创建并移入' : '创建项目'}</button>
+        {project && <button type="button" className="tw-project-delete" onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" />{ui('删除项目')}</button>}
+        <button type="submit" className="tw-figure-primary" disabled={!title.trim() || widthInvalid || invalidProfile}>{project ? ui('保存') : assignTaskId ? ui('创建并移入') : ui('创建项目')}</button>
       </div>
     </form>
   </WorkspaceDialog>;
