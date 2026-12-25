@@ -31,3 +31,20 @@ test('reset form uses the new same-origin endpoint for links from either site', 
     } finally { dom.window.close(); }
   }
 });
+
+test('default reset script keeps global resets on the originating site', async () => {
+  for (const origin of ['https://tuyanlab.com', 'https://www.tuyanlab.com']) {
+    const dom = new JSDOM(html, { url: origin + '/account/reset-password.html?token=fixture-only', runScripts: 'outside-only' });
+    try {
+      const calls = [];
+      const { document } = dom.window;
+      dom.window.fetch = async url => { calls.push(url); return Response.json({ ok: true }); };
+      dom.window.eval(script);
+      assert.deepEqual(calls, []);
+      for (const id of ['password', 'confirmation']) document.getElementById(id).value = 'fixture-only';
+      document.getElementById('reset-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 0));
+      assert.deepEqual(calls, [origin + '/api/auth/reset-password']);
+    } finally { dom.window.close(); }
+  }
+});

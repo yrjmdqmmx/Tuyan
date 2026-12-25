@@ -19,7 +19,7 @@ export function JournalTrigger({ value, inherited, issue, compact, triggerRef, o
     {value?.widthMm && <span className="tw-journal-size">· {value.widthMm} mm</span>}
   </button>;
   return <div className="journal-setting">
-    <button type="button" className="journal-entry" aria-label={value ? [label, journalStageLabels(value.journalId).stages[value.stage], origin].filter(Boolean).join(' · ') : undefined} ref={triggerRef} title={title} aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
+    <button type="button" className="journal-entry" aria-label={value ? [label, ui(journalStageLabels(value.journalId).stages[value.stage]), origin].filter(Boolean).join(' · ') : undefined} ref={triggerRef} title={title} aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
       <BookOpen size={17} aria-hidden="true"/><span>{ui('期刊')}</span>
       <strong>{value ? journalName(value.journalId) : ui('不指定期刊')}</strong>
       {value && <small>{[origin, value.widthMm && `${value.widthMm} mm`].filter(Boolean).join(' · ')}</small>}

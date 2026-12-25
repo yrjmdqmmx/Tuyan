@@ -1,13 +1,17 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL_ORIGIN, isGlobalOrigin } from '../../../packages/api/src/site.mjs';
-import { globalPages, writeGlobalAssets } from './global-pages.mjs';
+import { globalPages, writeGlobalAccounts, writeGlobalAssets } from './global-pages.mjs';
 
 export function siteBuild() {
-  const global = process.env.VITE_SITE_EDITION === 'global';
-  const email = process.env.VITE_SUPPORT_EMAIL?.trim() || undefined;
+  let global, email;
   return {
     name: 'site-edition',
+    configResolved({ env }) {
+      // Use precisely the same public build values as import.meta.env.
+      global = env.VITE_SITE_EDITION === 'global';
+      email = env.VITE_SUPPORT_EMAIL?.trim() || undefined;
+    },
     transformIndexHtml(html, { path }) {
       if (!global) return;
       const title = path.includes('changelog') ? 'Changelog · Tuyan' : path.includes('leaderboard') || path.includes('bench')
@@ -35,16 +39,21 @@ export function siteBuild() {
       if (global) return writeGlobalAssets(dir, email);
       // If a default artifact is served on a global host, select its English
       // legal pages before the domestic body can paint.
-      mkdirSync(join(dir, 'global'), { recursive: true });
+      const alternate = join(dir, 'global');
+      mkdirSync(alternate, { recursive: true });
+      const selectByOrigin = target => writeFileSync(target, readFileSync(target, 'utf8')
+        .replace('<head>', '<head><script src="/site-origin.js"></script>'));
+      for (const name of writeGlobalAccounts(dir, alternate)) selectByOrigin(join(dir, 'account', name));
       for (const [path, html] of globalPages(email)) {
         writeFileSync(join(dir, 'global', path), html);
         const target = join(dir, path);
         if (path === '/billing-refund-policy.html') writeFileSync(target, html);
-        else writeFileSync(target, readFileSync(target, 'utf8').replace('<head>', '<head><script src="/site-origin.js"></script>'));
+        else selectByOrigin(target);
       }
       writeFileSync(join(dir, 'site-origin.js'), `if (['https://tuyanlab.com', 'https://www.tuyanlab.com'].includes(location.origin)) {
   document.documentElement.hidden = true;
-  location.replace('/global' + location.pathname);
+  const params = location.pathname.startsWith('/account/') ? location.search + location.hash : '';
+  location.replace('/global' + location.pathname + params);
 }`);
     },
   };

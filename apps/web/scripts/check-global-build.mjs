@@ -6,7 +6,9 @@ import { legalLinks } from '../src/lib/siteEdition.js';
 const forbidden = /浙ICP备|浙公网安备|mps-beian/u;
 for (const file of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   const path = join(file.parentPath, file.name);
-  if (forbidden.test(path) || (file.isFile() && forbidden.test(readFileSync(path, 'utf8')))) {
+  const content = file.isFile() ? readFileSync(path, 'utf8') : '';
+  if (path.endsWith('.html')) assert.doesNotMatch(content, /\p{Script=Han}/u, 'Untranslated static page ' + path);
+  if (forbidden.test(path) || forbidden.test(content)) {
     throw Error('Domestic filing leaked into ' + path);
   }
 }

@@ -1,3 +1,4 @@
+import { isAuthLaunchOrigin } from './siteEdition.js';
 const messages = {
   WECHAT_DISABLED:'微信登录尚未启用，请使用其他方式', WECHAT_EXPIRED:'微信授权已过期，请重新扫码',
   WECHAT_BINDING_CONFLICT:'该微信已绑定其他账号，不能合并或覆盖账号数据', WECHAT_ALREADY_LINKED:'当前账号已绑定微信',
@@ -15,7 +16,7 @@ export async function wechatRequest(apiBase,action,body,userId,fetcher=fetch) {
 }
 export function wechatLaunchUrl(value,apiBase,origin) {
   const url=new URL(value),apiOrigin=new URL(apiBase || origin,origin).origin;
-  if(!new Set([apiOrigin,'https://tuyansci.cn','https://openacad.xyz','https://api.paperbanana.asia']).has(url.origin)
+  if(!isAuthLaunchOrigin(url.origin, apiOrigin)
     || url.username || url.password || url.hash || url.pathname!=='/api/auth/wechat/launch' || [...url.searchParams.keys()].join()!=='ticket' || !/^[a-f0-9]{64}$/.test(url.searchParams.get('ticket') || ''))throw Error('微信授权地址无效');
   return url.toString();
 }

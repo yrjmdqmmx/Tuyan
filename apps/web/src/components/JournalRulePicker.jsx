@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,7 +30,7 @@ function manualContent(selection, contentType) {
 function RuleList({ rules, sources }) {
   if (!rules.length) return null;
   return <ul className="journal-rules">{rules.map(rule => <li key={rule.id}>
-    <span className={`journal-level ${rule.requirement}`}>{JOURNAL_LEVELS[rule.requirement]}</span>
+    <span className={`journal-level ${rule.requirement}`}>{ui(JOURNAL_LEVELS[rule.requirement])}</span>
     <span>{rule.text}{rule.sourceIds.map(id => {
       const src = sources.find(s => s.id === id);
       return linkable(src) && <a className="journal-rule-source" key={id} href={src.url} target="_blank" rel="noreferrer" title={src.title}
@@ -47,8 +48,8 @@ function distinctNotices(issues) {
 }
 
 function ScopeSelect({ label, entries, value, onChange }) {
-  return <ControlField label={<>{label}</>}><MenuSelect value={value} onChange={e => onChange(e.target.value)}>
-    {Object.entries(entries).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+  return <ControlField label={<>{ui(label)}</>}><MenuSelect value={value} onChange={e => onChange(e.target.value)}>
+    {Object.entries(entries).map(([id, name]) => <option key={id} value={id}>{ui(name)}</option>)}
   </MenuSelect></ControlField>;
 }
 
@@ -149,8 +150,8 @@ function Reader({ value, initialJournalId, inherited, figureTypeId, refineContex
         </div>
         <JournalSpecs compact specs={effective} sourceStages={sourceStages} stage={draft.stage} rules={rules}/>
         {!refineContext && (automatic ? <details className="journal-content-basis">
-          <summary>{draft.contentSource === 'figure-type' ? `${ui('沿用信息图类别：')}${figure.label}` : `${ui('图像性质 ·')} ${JOURNAL_CONTENT[draft.contentType]}`}</summary>
-          <ScopeSelect label={ui("图像性质")} entries={{ 'figure-type': `${ui('沿用信息图类别（')}${figure.label}）`, ...JOURNAL_CONTENT }}
+          <summary>{draft.contentSource === 'figure-type' ? `${ui('沿用信息图类别：')}${globalSite ? figure.en : figure.label}` : `${ui('图像性质 ·')} ${ui(JOURNAL_CONTENT[draft.contentType])}`}</summary>
+          <ScopeSelect label={ui("图像性质")} entries={{ 'figure-type': `${ui('沿用信息图类别（')}${globalSite ? figure.en : figure.label}）`, ...JOURNAL_CONTENT }}
             value={draft.contentSource === 'figure-type' ? 'figure-type' : draft.contentType} onChange={chooseContent}/>
         </details> : <div className="journal-content-basis">
           <ScopeSelect label={ui("图像性质")} entries={JOURNAL_CONTENT} value={draft.contentType} onChange={chooseContent}/>

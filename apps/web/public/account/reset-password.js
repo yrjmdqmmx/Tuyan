@@ -25,7 +25,9 @@ function mountResetForm() {
     const button = event.currentTarget.querySelector('button');
     button.disabled = true;
     try {
-      const response = await fetch('https://tuyansci.cn/api/auth/reset-password', {
+      const apiOrigin = ['https://tuyanlab.com', 'https://www.tuyanlab.com'].includes(location.origin)
+        ? location.origin : 'https://tuyansci.cn';
+      const response = await fetch(apiOrigin + '/api/auth/reset-password', {
         method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, newPassword: password }),
       });

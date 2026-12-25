@@ -14,3 +14,10 @@ export const legalLinks = [
   ['/privacy-policy.html', 'Privacy Policy'],
   ['/billing-refund-policy.html', 'Billing & Refund Policy'],
 ];
+
+// Launch tickets may only be sent back to the API or the current edition's
+// trusted origins. Domestic deployments retain the legacy gateway origins.
+export function isAuthLaunchOrigin(origin, apiOrigin) {
+  if (globalSite) return isGlobalOrigin(origin) || (origin === apiOrigin && origin === globalThis.location?.origin);
+  return [apiOrigin, CN_ORIGIN, 'https://openacad.xyz', 'https://api.paperbanana.asia'].includes(origin);
+}

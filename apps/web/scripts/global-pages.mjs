@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL_ORIGIN } from '../../../packages/api/src/site.mjs';
 import { legalLinks } from '../src/lib/siteEdition.js';
@@ -76,18 +76,33 @@ export function writeGlobalAssets(dir, email) {
   const read = path => readFileSync(join(dir, path), 'utf8');
   for (const [path, html] of globalPages(email)) save(path, html);
   save('membership-terms.html', read('billing-refund-policy.html'));
+  save('ecosystem-preview.html', read('ecosystem-preview.html')
+    .replace('lang="zh-CN"', 'lang="en"').replace('DataViz 交互预览', 'DataViz interactive preview'));
   save('CNAME', 'tuyanlab.com\n');
   save('robots.txt', read('robots.txt').replaceAll('https://tuyansci.cn', GLOBAL_ORIGIN));
   save('sitemap.xml', read('sitemap.xml').replaceAll('https://tuyansci.cn', GLOBAL_ORIGIN)
     .replace('</urlset>', `  <url><loc>${GLOBAL_ORIGIN}/billing-refund-policy.html</loc></url>\n</urlset>`));
   for (const name of ['mps-beian.png', 'contact-qr.png', 'account/wechat-callback.html', 'account/wechat-callback.js',
     'account/watcha-callback.html', 'account/watcha-callback.js']) rmSync(join(dir, name), { force: true });
+  writeGlobalAccounts(dir);
+}
+
+export function writeGlobalAccounts(dir, output = dir) {
+  const target = join(output, 'account');
+  mkdirSync(target, { recursive: true });
+  const source = name => readFileSync(join(dir, 'account', name), 'utf8');
+  const assets = readdirSync(join(dir, 'account')).filter(name =>
+    /\.(html|js|css)$/.test(name) && !/^(wechat|watcha)-callback\./.test(name));
   const copy = JSON.parse(readFileSync(new URL('../src/i18n/account-pages.en.json', import.meta.url), 'utf8'));
-  for (const name of readdirSync(join(dir, 'account')).filter(name => /\.(html|js)$/.test(name))) {
-    const path = 'account/' + name;
-    let result = read(path).replaceAll('zh-CN', 'en').replaceAll('https://tuyansci.cn', GLOBAL_ORIGIN);
-    for (const key of Object.keys(copy).sort((a, b) => b.length - a.length)) result = result.replaceAll(key, copy[key]);
-    if (/\p{Script=Han}/u.test(result)) throw Error('Missing English copy in ' + path);
-    save(path, result);
+  const keys = Object.keys(copy).sort((a, b) => b.length - a.length);
+  for (const name of assets) {
+    let result = source(name);
+    if (!name.endsWith('.css')) {
+      result = result.replaceAll('zh-CN', 'en').replaceAll('https://tuyansci.cn', GLOBAL_ORIGIN);
+      for (const key of keys) result = result.replaceAll(key, copy[key]);
+      if (/\p{Script=Han}/u.test(result)) throw Error('Missing English copy in account/' + name);
+    }
+    writeFileSync(join(target, name), result);
   }
+  return assets.filter(name => name.endsWith('.html'));
 }

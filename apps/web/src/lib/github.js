@@ -1,3 +1,4 @@
+import { isAuthLaunchOrigin } from './siteEdition.js';
 import { ui } from './siteText.js';
 const messages = {
   GITHUB_DISABLED:ui('GitHub 登录尚未启用，请使用其他方式'), GITHUB_EXPIRED:ui('GitHub 授权已过期，请重新授权'),
@@ -16,7 +17,7 @@ export async function githubRequest(apiBase,action,body,userId,fetcher=fetch) {
 }
 export function githubLaunchUrl(value,apiBase,origin) {
   const url=new URL(value),apiOrigin=new URL(apiBase || origin,origin).origin;
-  if(!new Set([apiOrigin,'https://tuyansci.cn','https://openacad.xyz','https://api.paperbanana.asia']).has(url.origin)
+  if(!isAuthLaunchOrigin(url.origin, apiOrigin)
     || url.username || url.password || url.hash || url.pathname!=='/api/auth/github/launch' || [...url.searchParams.keys()].join()!=='ticket' || !/^[a-f0-9]{64}$/.test(url.searchParams.get('ticket') || ''))throw Error(ui('GitHub 授权地址无效'));
   return url.toString();
 }
