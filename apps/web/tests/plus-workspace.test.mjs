@@ -8,7 +8,7 @@ import useWorkspaceExecution from '../src/workspace/useWorkspaceExecution.js';
 import {cleanWorkspace} from '../../../packages/api/src/workspace-sync.mjs';
 import {buildWorkspaceRequest,startWorkspaceRun} from '../src/workspace/workspaceExecution.js';
 import {plusRunSpec,submitPlusWorkspace} from '../src/plus/plusWorkspace.js';
-import {plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {plusTaskSpec,plusPlansForPricing,matchesPlusModelPricing} from '../../../packages/api/src/plus.mjs';
 import WorkspaceDrawingSettings,{loadManagedDrawingKit} from '../src/workspace/WorkspaceDrawingSettings.jsx';
 import {LOCAL_ONLY_FIELDS,mergeWorkspaces} from '../src/workspace/workspaceSync.js';
 import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
@@ -54,7 +54,7 @@ test('managed tasks send the member tier and normalized preset or override keys 
  const catalog=plusCatalogFixture();
  for(const [membership,patch,expected] of [
   [{status:'active'},{},{tier:'plus',mainModel:'bailian:qwen4-max',imageModel:'ark:doubao-seedream-5-5-261028'}],
-  [proMember,{},{tier:'pro',mainModel:'zenmux:anthropic/claude-sonnet-5.5',imageModel:'runware:openai:gpt-image@2.6-flare'}],
+  [proMember,{},{tier:'pro',mainModel:'zenmux:anthropic/claude-sonnet-5.6',imageModel:'runware:openai:gpt-image@2.6-flare'}],
   [{status:'active',planId:'max',cycleId:'c-max'},{plusMainModel:'zenmux:openai/gpt-6.3-astra',plusImageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'},{tier:'max',mainModel:'zenmux:openai/gpt-6.3-astra',imageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'}],
  ]){
   const {task,run,prepared}=pngFixture(patch),calls=[];let shown;
@@ -70,7 +70,7 @@ test('managed tasks send the member tier and normalized preset or override keys 
 test('locked, unavailable and size-incompatible managed models fail before any quote',async()=>{
  const catalog=plusCatalogFixture({available:entry=>entry.modelId!=='google:nano-banana@2.1'});
  for(const [membership,patch,message,edit] of [
-  [{status:'active'},{plusMainModel:'zenmux:anthropic/claude-opus-5.5'},/Claude Opus 5\.5 需 Pro 及以上方案/],
+  [{status:'active'},{plusMainModel:'zenmux:anthropic/claude-opus-5.6'},/Claude Opus 5\.6 需 Pro 及以上方案/],
   [proMember,{plusMainModel:'zenmux:anthropic/claude-fable-5.2'},/Claude Fable 5\.2 需 Max 及以上方案/],
   [proMember,{plusImageModel:'runware:google:nano-banana@2.1'},/Nano Banana 2\.1 暂不可用/],
   [proMember,{plusImageModel:'runware:klingai:kling-image@4.0',imageSize:'1K'},/Kling Image 4\.0 生成支持 2K、4K/],
@@ -91,11 +91,29 @@ test('locked, unavailable and size-incompatible managed models fail before any q
  assert.equal(masked.prepared.action,'refineImage');
  assert.equal(plusRunSpec({run:masked.run,body:masked.prepared,catalog,membership:proMember}).kind,'edit');
 });
+test('the loaded v5 catalog keeps its original presets and stale manual choices never silently migrate',()=>{
+ const version='plus-20261214-v5',plans=plusPlansForPricing(version);
+ const legacy=plusCatalogFixture({plans,presets:{pro:plans.pro.presets},available:model=>matchesPlusModelPricing(model.key,version)});
+ const current=plusCatalogFixture();
+ for(const [plusMode,oldModel,newModel] of [
+  ['fast','google/gemini-4-hydrogen','google/gemini-helium'],
+  ['balanced','anthropic/claude-sonnet-5.5','anthropic/claude-sonnet-5.6'],
+  ['extreme','anthropic/claude-opus-5.5','anthropic/claude-opus-5.6'],
+ ]){
+  const resolve=(catalog,plusMainModel='')=>{
+   const {run,prepared}=pngFixture({plusMode,plusMainModel});
+   return plusRunSpec({run,body:prepared,catalog,membership:proMember}).mainModel;
+  };
+  assert.equal(resolve(legacy),'zenmux:'+oldModel);
+  assert.equal(resolve(current),'zenmux:'+newModel);
+  assert.throws(()=>resolve(current,'zenmux:'+oldModel),/已不在模型池/);
+ }
+});
 // v5 pricing replaces GPT-6.2 Astra with GPT-6.3 Astra; a v4 gateway may still enable 6.2 during rollout.
 const ASTRA='zenmux:openai/gpt-6.3-astra',RETIRED_ASTRA='zenmux:openai/gpt-6.2-astra',maxMember={status:'active',planId:'max',cycleId:'c-max'};
 const v4Catalog=()=>plusCatalogFixture({available:()=>true});
 test('GPT-6.3 Astra is pooled and quoted while a retired GPT-6.2 Astra pick is rejected unless the gateway still enables it',async()=>{
- for(const [catalog,source] of [[plusCatalogFixture(),'v5 gateway'],[null,'offline fallback'],[{enabled:true},'pre-pool gateway']]){
+ for(const [catalog,source] of [[plusCatalogFixture(),'v6 gateway'],[null,'offline fallback'],[{enabled:true},'pre-pool gateway']]){
   const text=poolEntries(catalog,'text'),keys=text.map(entry=>entry.key);
   assert.ok(keys.includes(ASTRA),source);assert.equal(keys.includes(RETIRED_ASTRA),false,source);
   assert.equal(text.length+poolEntries(catalog,'image').length,29,source);
@@ -119,10 +137,10 @@ test('GPT-6.3 Astra is pooled and quoted while a retired GPT-6.2 Astra pick is r
 });
 test('confirmation names the tier, mode and models with the reservation ceiling',async()=>{
  const catalog=plusCatalogFixture();
- render(React.createElement(PlusTaskConfirm,{value:{catalog,spec:{tier:'pro',path:'png',mode:'extreme',kind:'generate',candidates:2,reviews:1,imageSize:'2K',aspectRatio:'16:9',mainModel:'zenmux:anthropic/claude-opus-5.5',imageModel:'runware:openai:gpt-image@2.6-sunburst'},quote:{simulation:false,credits:1250}},onConfirm(){},onCancel(){}}));
+ render(React.createElement(PlusTaskConfirm,{value:{catalog,spec:{tier:'pro',path:'png',mode:'extreme',kind:'generate',candidates:2,reviews:1,imageSize:'2K',aspectRatio:'16:9',mainModel:'zenmux:anthropic/claude-opus-5.6',imageModel:'runware:openai:gpt-image@2.6-sunburst'},quote:{simulation:false,credits:1250}},onConfirm(){},onCancel(){}}));
  assert.deepEqual([...screen.getByRole('list',{name:'任务规格'}).children].map(li=>li.textContent),['Pro','PNG','极致','2 个候选','1 轮评审','2K']);
  const models=screen.getByLabelText('使用模型');
- assert.equal(within(models).getByText('文本').nextElementSibling.textContent,'Claude Opus 5.5');
+ assert.equal(within(models).getByText('文本').nextElementSibling.textContent,'Claude Opus 5.6');
  assert.equal(within(models).getByText('绘图').nextElementSibling.textContent,'GPT Image 2.6 Sunburst');
  assert.ok(screen.getByText('最多预留 1,250 积分'));assert.ok(screen.getByText(/回执缺失或费用待核对时保留预留/));
 });
@@ -181,7 +199,7 @@ test('drawing settings pick models from the tier pool grouped by vendor, with lo
  const text=screen.getByRole('combobox',{name:'文本模型'}),image=screen.getByRole('combobox',{name:'绘图模型'});
  const textOptions=menuOptions(text);
  assert.equal(textOptions[0].textContent,'按模式自动 · Qwen3.8 Flash');
- assert.deepEqual(textOptions.find(o=>o.value==='zenmux:anthropic/claude-opus-5.5'),{value:'zenmux:anthropic/claude-opus-5.5',textContent:'Claude Opus 5.5 · 需 Pro',disabled:true});
+ assert.deepEqual(textOptions.find(o=>o.value==='zenmux:anthropic/claude-opus-5.6'),{value:'zenmux:anthropic/claude-opus-5.6',textContent:'Claude Opus 5.6 · 需 Pro',disabled:true});
  assert.equal(menuOptions(image)[0].textContent,'按模式自动 · Seedream 5.5');
  chooseMenuOption(image,'bailian:wan2.7-image-pro');assert.equal(draft.settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
  rerender();assert.deepEqual(optionValues('清晰度'),['','1K','2K','4K']);
@@ -189,8 +207,8 @@ test('drawing settings pick models from the tier pool grouped by vendor, with lo
  cleanup();
  // A Pro member whose overseas models are not enabled sees them marked and gets a notice for the preset.
  renderManagedSettings({catalog:plusCatalogFixture({available:domesticOnly}),membership:proMember});
- assert.equal(menuOptions(screen.getByRole('combobox',{name:'文本模型'})).find(o=>o.value==='zenmux:anthropic/claude-opus-5.5').textContent,'Claude Opus 5.5 · 暂不可用');
- assert.match(screen.getByRole('status').textContent,/Gemini 4 Hydrogen 暂不可用/);
+ assert.equal(menuOptions(screen.getByRole('combobox',{name:'文本模型'})).find(o=>o.value==='zenmux:anthropic/claude-opus-5.6').textContent,'Claude Opus 5.6 · 暂不可用');
+ assert.match(screen.getByRole('status').textContent,/Gemini Helium 暂不可用/);
  cleanup();
  // SVG needs only a text model.
  renderManagedSettings({path:'svg'});

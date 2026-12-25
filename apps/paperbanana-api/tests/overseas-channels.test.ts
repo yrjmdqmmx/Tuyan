@@ -6,7 +6,7 @@ import { OVERSEAS_TEXT_ENDPOINT, OVERSEAS_IMAGE_ENDPOINT, type RunwareReceipt, t
 import { callZenMuxChat, callRunwareOverseasImage } from '../src/overseas-channels.js'
 import { DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS, isOfficialEgressHost } from '../src/provider-route-policy.js'
 
-const opus = 'anthropic/claude-opus-5.5'
+const opus = 'anthropic/claude-opus-5.6'
 const nano = 'google:gemini-nano-banana@3'
 const flare = 'openai:gpt-image@2.6-flare'
 const assetURL = 'https://images.example.org/result.png'
@@ -33,6 +33,8 @@ test('ZenMux posts once to the fixed endpoint, with inline vision, bounded outpu
   for (const [model,maxTokens,probe,expected] of [
     [opus,undefined,false,8192], ['openai/gpt-6.3-astra',50000,false,32768], ['openai/gpt-6.2-astra',50000,false,32768],
     ['openai/gpt-6-luna',512,false,512],
+    ['google/gemini-helium',24,false,2048], ['anthropic/claude-sonnet-5.6',24,false,4096],
+    [opus,24,false,4096], ['anthropic/claude-opus-5.5',24,false,24],
     ['google/gemini-4-carbon',24,false,2048], ['google/gemini-4-neon',24,false,2048],
     ['google/gemini-4-hydrogen',24,false,2048], ['google/gemini-4-neon',24,true,24],
   ] as const) {

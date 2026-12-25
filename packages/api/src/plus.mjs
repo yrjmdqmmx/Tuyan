@@ -49,9 +49,16 @@ export const PLUS_MODEL_POOL = Object.freeze({
 // may be selected only with its own reviewed tariff, never by rewriting a key.
 const previousAstra = 'zenmux:openai/gpt-6.2-astra';
 const currentAstra = OVERSEAS_TEXT_MODELS[previousAstra].replacedBy;
+const preV6 = new Set(['plus-20261211-v3', 'plus-20261211-v4', 'plus-20261214-v5']);
+const v6 = 'plus-20261225-v6';
+const previousFlagships = new Map(Object.values(OVERSEAS_TEXT_MODELS)
+  .filter(model => model.retired && model.key !== previousAstra)
+  .map(model => [model.replacedBy, model.key]));
 export function matchesPlusModelPricing(key, version) {
   if (key === previousAstra) return version === 'plus-20261211-v3' || version === 'plus-20261211-v4';
-  if (key === currentAstra) return version === 'plus-20261214-v5';
+  if (key === currentAstra) return version === 'plus-20261214-v5' || version === v6;
+  if (previousFlagships.has(key)) return version === v6;
+  if (OVERSEAS_TEXT_MODELS[key]?.retired) return preV6.has(version);
   return true;
 }
 function resolveModel(entries, ref) {
@@ -80,26 +87,36 @@ export const SUBSCRIPTION_PLANS = Object.freeze({
   ...Object.fromEntries(Object.entries(OVERSEAS_TIER_PLANS).map(([tier, plan]) =>
     [tier, Object.freeze({...plan, status:'active', managedExecution:true})])),
 });
-export function plusOptimizeSpec(input = {}) {
+// Only omitted choices follow the loaded tariff. Never translate an explicit model
+// key on a signed quote, a stored operation or an idempotent retry.
+const previousPlans = Object.freeze(Object.fromEntries(Object.entries(SUBSCRIPTION_PLANS).map(([tier, plan]) => {
+  if (!Object.hasOwn(OVERSEAS_TIER_PLANS, tier)) return [tier, plan];
+  const presets = Object.fromEntries(Object.entries(plan.presets).map(([mode, preset]) => [
+    mode, Object.freeze({...preset, mainModel:previousFlagships.get(preset.mainModel) ?? preset.mainModel}),
+  ]));
+  return [tier, Object.freeze({...plan, presets:Object.freeze(presets)})];
+})));
+export const plusPlansForPricing = version => preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
+export function plusOptimizeSpec(input = {}, pricingVersion) {
   const {tier = 'plus', mode = 'fast'} = input;
   if (typeof tier !== 'string' || !Object.hasOwn(SUBSCRIPTION_PLANS, tier) || !SUBSCRIPTION_PLANS[tier].managedExecution)
     throw Object.assign(Error('PLUS_INVALID_TIER'), {code:'PLUS_INVALID_TIER', status:400});
   if (typeof mode !== 'string' || !Object.hasOwn(PLUS_PRESETS, mode))
     throw Object.assign(Error('PLUS_OPTIMIZE_INVALID_INPUT'), {code:'PLUS_OPTIMIZE_INVALID_INPUT', status:400});
-  const {mainModel = SUBSCRIPTION_PLANS[tier].presets[mode].mainModel} = input;
+  const {mainModel = plusPlansForPricing(pricingVersion)[tier].presets[mode].mainModel} = input;
   const text = resolvePlusTextModel(mainModel);
   if (SUBSCRIPTION_TIER_ORDER.indexOf(text.minTier) > SUBSCRIPTION_TIER_ORDER.indexOf(tier))
     throw Object.assign(Error('PLUS_UNSUPPORTED_MODEL'), {code:'PLUS_UNSUPPORTED_MODEL', status:400});
   return {kind:'optimize', tier, mode, mainModel:text.key};
 }
-export function plusTaskSpec(input={}) {
+export function plusTaskSpec(input={}, pricingVersion) {
   const {tier='plus',path='png',mode='fast',kind='generate',candidates=1,reviews=1,imageSize='2K',aspectRatio='landscape'}=input;
   if(!['png','svg'].includes(path)||typeof mode!=='string'||!Object.hasOwn(PLUS_PRESETS,mode)||!['generate','edit'].includes(kind))throw Error('PLUS_INVALID_TASK');
   if(!Number.isSafeInteger(candidates)||candidates<1||candidates>6||!Number.isSafeInteger(reviews)||reviews<1||reviews>5)throw Error('PLUS_INVALID_COUNTS');
   if(kind==='edit'&&candidates!==1)throw Error('PLUS_EDIT_SINGLE_CANDIDATE');
   if(typeof aspectRatio!=='string'||aspectRatio.length>32||path==='svg'&&!['1K','2K','4K'].includes(imageSize))throw Error('PLUS_INVALID_DIMENSIONS');
   if(typeof tier!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,tier)||!SUBSCRIPTION_PLANS[tier].managedExecution)throw Error('PLUS_INVALID_TIER');
-  const preset=SUBSCRIPTION_PLANS[tier].presets[mode];
+  const preset=plusPlansForPricing(pricingVersion)[tier].presets[mode];
   const {mainModel=preset.mainModel,imageModel=preset.imageModel}=input;
   const text=resolvePlusTextModel(mainModel), image=resolvePlusImageModel(imageModel);
   if([text,image].some(model=>SUBSCRIPTION_TIER_ORDER.indexOf(model.minTier)>SUBSCRIPTION_TIER_ORDER.indexOf(tier))) {
@@ -113,7 +130,8 @@ export function plusTaskSpec(input={}) {
       input.workspace&&!smart)throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
     // Only a tier preset or its explicitly supported Astra option can be
     // bound by the Gateway. The workspace itself never supplies a route.
-    const allowed = [resolvePlusTextModel(preset.mainModel).key, currentAstra, previousAstra];
+    const allowed = [resolvePlusTextModel(SUBSCRIPTION_PLANS[tier].presets[mode].mainModel).key,
+      resolvePlusTextModel(previousPlans[tier].presets[mode].mainModel).key, currentAstra, previousAstra];
     if(!allowed.includes(text.key) || input.imageModel!==undefined)
       throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
     return {...spec,plusVectorStrategyVersion:PLUS_VECTOR_STRATEGY_VERSION};

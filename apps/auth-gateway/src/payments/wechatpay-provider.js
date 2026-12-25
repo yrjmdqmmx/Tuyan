@@ -1,6 +1,35 @@
 import plugin from 'wechatpay-axios-plugin';
-import { requirePayment, receipt, checkRefund, notifyUrl } from './common.js';
+import { requirePayment, receipt, checkRefund, notifyUrl, refundRejection } from './common.js';
 const { Decorator, Formatter, Aes, Rsa } = plugin;
+const refundPath = '/v3/refund/domestic/refunds';
+// The SDK skips signature verification for statuses rejected by validateStatus.
+// Only classify resolved, verified responses. Never trust an Axios error body.
+const verifyRefund = { validateStatus: (status) => status === 200 || (status >= 400 && status < 500) };
+const noRefund = (data) =>
+  data &&
+  ['status', 'refund_id', 'out_refund_no', 'amount', 'success_time'].every((field) => data[field] === undefined);
+
+function refundResult(data, order, refund) {
+  requirePayment(
+    data.out_refund_no === refund.refundId &&
+      data.transaction_id === order.providerTradeNo &&
+      (data.out_trade_no === undefined || data.out_trade_no === order.orderId) &&
+      typeof data.refund_id === 'string' &&
+      /^[\w-]{1,100}$/.test(data.refund_id) &&
+      (!refund.providerRefundNo || data.refund_id === refund.providerRefundNo) &&
+      data.amount?.refund === refund.requestedFen &&
+      data.amount.total === order.amountFen &&
+      data.amount.currency === 'CNY' &&
+      ['SUCCESS', 'PROCESSING'].includes(data.status),
+    'PLUS_REFUND_PENDING',
+    409,
+  );
+  return {
+    completed: data.status === 'SUCCESS',
+    processing: data.status === 'PROCESSING',
+    providerRefundNo: data.refund_id,
+  };
+}
 
 export function createWechatpayProvider(config, { adapter, now = Date.now } = {}) {
   const { mchid, appId, privateKey, serial, certs, apiV3Key } = config;
@@ -90,26 +119,33 @@ export function createWechatpayProvider(config, { adapter, now = Date.now } = {}
     async closeOrder(order) {
       await client.post(path(order) + '/close', { mchid });
     },
-    async refundOrder(order, refund) {
+    async queryRefund(order, refund) {
       checkRefund(order, refund);
-      const { data } =
-        refund.status === 'processing'
-          ? await client.get('/v3/refund/domestic/refunds/' + refund.refundId)
-          : await client.post('/v3/refund/domestic/refunds', {
-              transaction_id: order.providerTradeNo,
-              out_refund_no: refund.refundId,
-              amount: { refund: refund.requestedFen, total: order.amountFen, currency: 'CNY' },
-            });
-      requirePayment(
-        data.out_refund_no === refund.refundId &&
-          data.transaction_id === order.providerTradeNo &&
-          data.refund_id &&
-          data.amount?.refund === refund.requestedFen &&
-          data.amount.total === order.amountFen &&
-          data.amount.currency === 'CNY' &&
-          ['SUCCESS', 'PROCESSING'].includes(data.status),
+      const { status, data } = await client.get(refundPath + '/' + encodeURIComponent(refund.refundId), verifyRefund);
+      if (status === 404 && noRefund(data) && data.code === 'RESOURCE_NOT_EXISTS') return { notFound: true };
+      requirePayment(status === 200, 'PLUS_REFUND_PENDING', 409);
+      return refundResult(data, order, refund);
+    },
+    async refundOrder(order, refund) {
+      if (refund.status === 'processing') return this.queryRefund(order, refund);
+      checkRefund(order, refund);
+      const { status, data } = await client.post(
+        refundPath,
+        {
+          transaction_id: order.providerTradeNo,
+          out_refund_no: refund.refundId,
+          amount: { refund: refund.requestedFen, total: order.amountFen, currency: 'CNY' },
+        },
+        verifyRefund,
       );
-      return { completed: data.status === 'SUCCESS', providerRefundNo: data.refund_id };
+      if (
+        [400, 403, 404].includes(status) &&
+        noRefund(data) &&
+        ['NOT_ENOUGH', 'INVALID_REQUEST', 'RESOURCE_NOT_EXISTS'].includes(data.code)
+      )
+        throw refundRejection(data.code);
+      requirePayment(status === 200, 'PLUS_PAYMENT_CHECK_UNKNOWN', 503);
+      return refundResult(data, order, refund);
     },
   };
 }

@@ -21,9 +21,10 @@ const {tsImport}=requireCore('tsx/esm/api');
 const {boundedPlusTransport}=await tsImport('../../paperbanana-api/src/plus-budget.ts',import.meta.url);
 const v4=JSON.parse(readFileSync(new URL('../billing/plus-20261211-v4.json',import.meta.url)));
 const v5=JSON.parse(readFileSync(new URL('../billing/plus-20261214-v5.json',import.meta.url)));
+const v6=JSON.parse(readFileSync(new URL('../billing/plus-20261225-v6.json',import.meta.url)));
 const payload={key:'opt-123',target:'methodContent',inputs:{methodContent:'draw a flow',caption:'',negativePrompt:''}};
 const now=()=>2000000;
-function fixture({tier='plus',simulation=false,behavior='success',pricing=v5}={}){
+function fixture({tier='plus',simulation=false,behavior='success',pricing=v6}={}){
   const store=createPlusStore({db:memoryDb(),now,assertActive:async()=>{}});
   const config={enabled:true,newTasksEnabled:true,executionMode:simulation?'simulation':'managed',modelExecutionEnabled:true,
     providerApiKeys:{bailian:'fixture',zenmux:'fixture'},pricing};
@@ -57,7 +58,7 @@ function fixture({tier='plus',simulation=false,behavior='success',pricing=v5}={}
   return {service,store,config,calls};
 }
 
-for(const pricing of [v4,v5])test(pricing.version+' single-call ceilings are exact across models, modes and attachment limits',()=>{
+for(const pricing of [v4,v5,v6])test(pricing.version+' single-call ceilings are exact across models, modes and attachment limits',()=>{
   const models=Object.values(PLUS_MODEL_POOL.text).filter(model=>pricing.enabledModels.includes(model.key));
   for(const model of models)for(const mode of Object.keys(PLUS_PRESETS))for(const hasMaterials of [true,false]){
     const spec=plusOptimizeSpec({tier:model.minTier,mainModel:model.key,mode});
@@ -101,7 +102,7 @@ for(const tier of ['plus','pro'])test(tier+' optimizes once and immediately retu
   assert.equal(dispatch.body.apiKey,undefined);
   assert.deepEqual(dispatch.body.materialFiles,tier==='plus'?[]:[{id:'owned-file'}]);
   const op=await store.operation('owner',payload.key);
-  assert.ok(op.credits>1);assert.equal(op.settlement.tariffVersion,v5.tariff.version);
+  assert.ok(op.credits>1);assert.equal(op.settlement.tariffVersion,v6.tariff.version);
   if(tier==='pro')assert.equal(op.settlement.modelCostMicros,7000);
   assert.deepEqual(await service.optimize('owner',request),result);
   await assert.rejects(service.optimize('owner',{...request,inputs:{...request.inputs,methodContent:'changed'}}),/IDEMPOTENCY_CONFLICT/);
@@ -123,6 +124,30 @@ test('a lost v4 Astra result settles once on its original tariff after switching
   assert.equal((await store.summary('owner')).spent,1);
   assert.equal((await store.summary('owner')).held,0);
   assert.equal(calls.filter(c=>c.body.action==='optimizeInputs').length,1);
+});
+
+test('v5 implicit and explicit flagship retries settle once on their original key and tariff after v6',async()=>{
+  for(const [mode,mainModel] of [
+    ['fast','zenmux:google/gemini-4-hydrogen'],
+    ['balanced','zenmux:anthropic/claude-sonnet-5.5'],
+    ['extreme','zenmux:anthropic/claude-opus-5.5'],
+  ])for(const explicit of [false,true]){
+    const {service,store,config,calls}=fixture({tier:'pro',behavior:'timeout',pricing:v5});
+    const request={...payload,mode,...(explicit?{mainModel}:{})};
+    await assert.rejects(service.optimize('owner',request),/SUBMISSION_UNKNOWN/);
+    config.pricing=v6;
+    await assert.rejects(service.optimize('owner',{...request,key:'fresh',mainModel}),/MODEL_NOT_AVAILABLE/);
+    await assert.rejects(service.optimize('owner',{...request,mainModel:PLUS_MODEL_POOL.text[mainModel].replacedBy}),/IDEMPOTENCY_CONFLICT/);
+    for(let i=0;i<2;i++)assert.equal((await service.optimize('owner',request)).actualCredits,1);
+    const operation=await store.operation('owner',request.key);
+    assert.equal(operation.spec.mainModel,mainModel);
+    assert.equal(operation.pricingVersion,v5.version);
+    assert.equal(operation.settlement.tariffVersion,v5.tariff.version);
+    assert.equal(operation.settlement.modelCostMicros,7000);
+    assert.equal((await store.summary('owner')).spent,1);
+    assert.equal((await store.summary('owner')).held,0);
+    assert.equal(calls.filter(c=>c.body.action==='optimizeInputs').length,1);
+  }
 });
 
 test('simulation denies new retired Astra requests even when a v4 fixture is present',async()=>{

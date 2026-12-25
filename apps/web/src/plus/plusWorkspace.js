@@ -38,8 +38,9 @@ export function plusRunSpec({run,body,catalog=null,membership=null}){
   const issue=managedTaskIssue({catalog,tier,path:run.path,editing,imageSize,aspectRatio:body.aspectRatio,mask:run.path==='png'&&editing&&Boolean(s.refineMask),resolved});
   if(issue)throw Error(issue);
   try{
+    // Keep the gateway's preset during a rolling tariff upgrade, even without a manual override.
     const spec=plusTaskSpec({tier,path:run.path,mode:s.plusMode,kind,candidates:body.numCandidates,reviews:body.maxCriticRounds||1,imageSize,aspectRatio:body.aspectRatio,
-      ...(!vector&&s.plusMainModel?{mainModel:resolved.text.key}:{}),...(run.path==='png'&&s.plusImageModel?{imageModel:resolved.image.key}:{})});
+      ...(!vector?{mainModel:resolved.text.key}:{}),...(run.path==='png'&&s.plusImageModel?{imageModel:resolved.image.key}:{})});
     // An initial vector quote must not specify a model. Only the canonical
     // server response may include a preset key when we submit that quote.
     if(vector)delete spec.mainModel;

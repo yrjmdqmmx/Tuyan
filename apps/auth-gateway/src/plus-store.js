@@ -4,6 +4,14 @@ import {plusRefundFen} from '../../../packages/api/src/plus-metering.mjs';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const digest=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const settledDirectRefund=cycle=>cycle?.status==='refunded'&&cycle.grantSource==='direct_payment'&&
+  cycle.held===0&&cycle.available===0;
+function allowsDirectPurchase(cycle,time) {
+  if(!cycle)return true;
+  if(cycle.held!==0)return false;
+  if(cycle.status==='refunded')return settledDirectRefund(cycle);
+  return ['expired','inactive'].includes(cycle.status)||cycle.status==='active'&&cycle.expiresAt*1000<=time;
+}
 function managedPlan(planId) {
   if (typeof planId!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,planId)||!SUBSCRIPTION_PLANS[planId].managedExecution)throw fail('PLUS_INVALID_TIER',400);
   return SUBSCRIPTION_PLANS[planId];
@@ -60,6 +68,12 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
 
     },
     async summary(user){await assertActive(user);return publicCycle(await current(user));},
+    async canCreateOrder(user){
+      await assertActive(user);
+      // Read the ledger itself: summary deliberately masks non-active balances.
+      return allowsDirectPurchase(await current(user),now())&&
+        !await db.collection('plusOrders').findOne({namespace,userId:String(user),pending:true});
+    },
     async checkoutPending(user){await assertActive(user);return Boolean((await accounts.findOne({_id:accountId(user)}))?.checkoutPending);},
     async history(user,{cursor,limit=25}={}){
       await assertActive(user);
@@ -91,7 +105,10 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       // A slow negative check may not revoke a later positive confirmation.
       const eventAt=access.eventAt??now();
       if(!integer(eventAt))throw fail('PLUS_INVALID_PAYMENT_PERIOD',502);
-      if(previous && (eventAt<previous.sourceEventAt || previous.grantSource==='direct_payment'&&access.orderId!==previous.orderId&&previous.expiresAt*1000>now()))return publicCycle(previous);
+      const newDirect=access.access==='granted'&&access.grantSource==='direct_payment'&&
+        access.orderId&&access.orderId!==previous?.orderId;
+      const repurchase=newDirect&&settledDirectRefund(previous);
+      if(previous && (eventAt<previous.sourceEventAt || !repurchase&&previous.grantSource==='direct_payment'&&access.orderId!==previous.orderId&&previous.expiresAt*1000>now()))return publicCycle(previous);
       if(previous?.status==='suspended' && access.access==='purchase_required')
         await cycles.updateOne({_id:previous._id},{$set:{sourceEventAt:eventAt}});
       if(access.access==='purchase_required'){
@@ -103,6 +120,16 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
       }
       if(access.access!=='granted'||!integer(access.startsAt)||!integer(access.expiresAt)||access.startsAt<=0||access.expiresAt<=access.startsAt||access.startsAt*1000>now()||access.expiresAt*1000<=now())throw fail('PLUS_INVALID_PAYMENT_PERIOD',502);
       const plan=managedPlan(access.planId===undefined?'plus':access.planId);
+      if(newDirect&&!allowsDirectPurchase(previous,now()))throw fail('PLUS_OVERLAPPING_PERIOD');
+      if(repurchase){
+        if(access.startsAt<Math.min(previous.startsAt,Math.floor(previous.sourceEventAt/1000))||
+          await cycles.findOne({namespace,userId:String(user),orderId:access.orderId}))
+          throw fail('PLUS_OLD_PERIOD_REPLAY');
+        // The unique period index uses seconds. Order two grants in the same
+        // second without rewriting the refunded period or changing its ledger.
+        if(access.startsAt<=previous.startsAt)
+          access={...access,startsAt:previous.startsAt+1,expiresAt:previous.startsAt+1+(access.expiresAt-access.startsAt)};
+      }
       await accounts.updateOne({_id:accountId(user)},{$set:{checkoutPending:false}});
       const id=digest(namespace,String(user),'cycle',access.startsAt);
       if(previous?._id===id){
@@ -125,9 +152,9 @@ export function createPlusStore({db,assertActive,namespace='sandbox:unconfigured
         return publicCycle(previous);
       }
       if(previous?.status==='refund_requested')throw fail('PLUS_REFUND_PENDING');
-      if(previous&&(access.startsAt<previous.expiresAt||previous.expiresAt*1000>now()))throw fail('PLUS_OVERLAPPING_PERIOD');
+      if(previous&&!repurchase&&(access.startsAt<previous.expiresAt||previous.expiresAt*1000>now()))throw fail('PLUS_OVERLAPPING_PERIOD');
       if(await cycles.findOne({_id:id}))throw fail('PLUS_OLD_PERIOD_REPLAY');
-      if(previous){
+      if(previous&&previous.status!=='refunded'){
         await cycles.updateOne({_id:previous._id},{$set:{status:'expired',available:0}});
         await audit(user,previous._id,`${previous._id}:expire`,'expired',-previous.available,0);
       }

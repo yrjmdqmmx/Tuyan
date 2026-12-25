@@ -4,7 +4,7 @@ import { SUBSCRIPTION_PLANS } from '../../../../packages/api/src/plus.mjs';
 import { createPlusStore } from '../plus-store.js';
 import { plusStoreNamespace } from '../plus-admin-pilot.js';
 import { assertWorkspaceAccountActive, withWorkspaceAccountWrite } from '../workspace-lifecycle.js';
-import { TERMS_VERSION, requirePayment as ensure } from './common.js';
+import { TERMS_VERSION, requirePayment as ensure, refundRejection, checkRefund } from './common.js';
 import { createAlipayProvider } from './alipay-provider.js';
 import { createWechatpayProvider } from './wechatpay-provider.js';
 
@@ -203,13 +203,7 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         );
         return { order: existing };
       }
-      const cycle = await ledger(scoped).summary(userId);
-      ensure(
-        ['expired', 'inactive'].includes(cycle.status) ||
-          (cycle.status === 'refunded' && cycle.expiresAt * 1000 <= now()),
-        'PLUS_OVERLAPPING_PERIOD',
-        409,
-      );
+      ensure(await ledger(scoped).canCreateOrder(userId), 'PLUS_OVERLAPPING_PERIOD', 409);
       const orderId = randomUUID().replaceAll('-', ''),
         plan = SUBSCRIPTION_PLANS[planId],
         createdAt = now();
@@ -267,11 +261,31 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         actor &&
         evidenceId,
     );
-    const preview = { refundId: row.refundId, requestedFen: row.requestedFen, status: row.status };
-    const expected = digest(JSON.stringify([namespace, userId, orderId, actor, evidenceId, preview]));
+    checkRefund(order, row);
+    const preview = {
+      refundId: row.refundId,
+      requestedFen: row.requestedFen,
+      status: row.status,
+      ...(row.status === 'submitting' ? { recovery: 'query_before_retry' } : {}),
+      ...(row.status === 'processing' ? { recovery: 'query_only' } : {}),
+    };
+    const expected = digest(JSON.stringify([namespace, userId, orderId, actor, evidenceId, preview, row.attemptId]));
     if (apply !== true) return { ...preview, dryRun: true, approval: expected };
     ensure(approval === expected && confirmMoneyTransfer === true, 'PLUS_REFUND_APPROVAL_REQUIRED', 403);
     const provider = providerFor(order.provider);
+    const attemptId = randomUUID();
+    const identity = {
+      _id: row._id,
+      namespace,
+      userId,
+      orderId,
+      refundId: row.refundId,
+      requestedFen: row.requestedFen,
+      paidFenCap: order.amountFen,
+      cycleId: row.cycleId,
+      provider: order.provider,
+    };
+    const owned = { ...identity, attemptId, status: row.status === 'processing' ? 'processing' : 'submitting' };
     const claim = await write(userId, async (scoped) => {
       const cycle = await scoped.collection('plusCycles').findOne({
         _id: row.cycleId,
@@ -285,14 +299,28 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         refundFen: row.requestedFen,
       });
       ensure(cycle, 'PLUS_REFUND_NOT_RECONCILED', 409);
-      // Claim the immutable request number before transport. Ambiguous outcomes
-      // stay locked for independent review, never retry with a new number.
-      ensure(['requested', 'processing'].includes(row.status), 'PLUS_REFUND_PENDING', 409);
+      // Fence concurrent approvals, including submitting -> submitting recovery.
+      // A crashed owner may be replaced after the transport timeout, by query only.
+      ensure(['requested', 'processing', 'submitting'].includes(row.status), 'PLUS_REFUND_PENDING', 409);
       const claim = await scoped
         .collection('plusRefunds')
         .findOneAndUpdate(
-          { _id: row._id, status: row.status },
-          { $set: { status: 'submitting', approvedBy: actor, evidenceId, approvedAt: now() } },
+          {
+            ...identity,
+            status: row.status,
+            attemptId: row.attemptId ?? null,
+            $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now() } }],
+          },
+          {
+            $set: {
+              status: owned.status,
+              attemptId,
+              leaseUntil: now() + 60_000,
+              approvedBy: actor,
+              evidenceId,
+              approvedAt: now(),
+            },
+          },
           { returnDocument: 'before' },
         );
       ensure(claim, 'PLUS_REFUND_PENDING', 409);
@@ -302,14 +330,90 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
         actor,
         evidenceId,
         action: 'refund_approved',
+        attemptId,
         refundId: row.refundId,
         approval,
         createdAt: now(),
       });
       return claim;
     });
-    const result = await provider.refundOrder(order, claim);
+    let result;
+    let submitting = false;
+    try {
+      if (claim.status !== 'requested') {
+        result = await provider.queryRefund(order, claim);
+        const flags = [result.completed, result.processing, result.notFound];
+        ensure(
+          flags.every((v) => v === undefined || typeof v === 'boolean') && flags.filter(Boolean).length === 1,
+          'PLUS_REFUND_PENDING',
+          409,
+        );
+        if (result.notFound === true) {
+          ensure(
+            claim.status === 'submitting' && !claim.providerRefundNo && !result.providerRefundNo,
+            'PLUS_REFUND_PENDING',
+            409,
+          );
+          // A slow lookup must not submit after another worker has taken over.
+          const refreshed = await db
+            .collection('plusRefunds')
+            .updateOne({ ...owned, leaseUntil: { $gt: now() } }, { $set: { leaseUntil: now() + 60_000 } });
+          ensure(refreshed.matchedCount === 1, 'PLUS_REFUND_PENDING', 409);
+          result = undefined;
+        }
+      }
+      if (!result) {
+        submitting = true;
+        result = await provider.refundOrder(order, claim);
+      }
+      ensure(
+        result.providerRefundNo &&
+          !result.notFound &&
+          ((result.completed === true && !result.processing) || (result.processing === true && !result.completed)),
+        'PLUS_REFUND_PENDING',
+        409,
+      );
+    } catch (error) {
+      if (submitting && error?.definiteRejection === true) {
+        const rejected = refundRejection(error.providerSubCode);
+        const diagnostic = {
+          lastErrorCode: rejected.providerSubCode,
+          lastErrorMessage: rejected.providerSubMsg,
+          lastRejectedAt: now(),
+        };
+        await write(userId, async (scoped) => {
+          const changed = await scoped
+            .collection('plusRefunds')
+            .updateOne(owned, { $set: { status: 'requested', ...diagnostic }, $unset: { leaseUntil: '' } });
+          ensure(changed.matchedCount === 1, 'PLUS_REFUND_PENDING', 409);
+          await scoped.collection('plusOpsAudit').insertOne({
+            _id: randomUUID(),
+            namespace,
+            actor,
+            evidenceId,
+            attemptId,
+            action: 'refund_rejected',
+            refundId: row.refundId,
+            ...diagnostic,
+            createdAt: diagnostic.lastRejectedAt,
+          });
+        });
+        throw rejected;
+      }
+      // Only release the transient owner. The persistent lock still requires a query.
+      await db.collection('plusRefunds').updateOne(owned, { $unset: { leaseUntil: '' } });
+      ensure(false, 'PLUS_REFUND_PENDING', 409);
+    }
     await write(userId, async (scoped) => {
+      const changed = await scoped.collection('plusRefunds').updateOne(owned, {
+        $set: {
+          providerRefundNo: result.providerRefundNo,
+          status: result.completed ? 'refunded' : 'processing',
+          ...(result.completed ? { completedAt: now() } : {}),
+        },
+        $unset: { leaseUntil: '' },
+      });
+      ensure(changed.matchedCount === 1, 'PLUS_REFUND_PENDING', 409);
       if (result.completed) {
         await ledger(scoped).refundConfirmed(userId, {
           cycleId: row.cycleId,
@@ -317,20 +421,14 @@ export function createOrderService({ db, mongoClient, config, now = Date.now, pr
           evidenceId,
           actor,
         });
-        await scoped
+        const updated = await scoped
           .collection('plusOrders')
-          .updateOne({ _id: orderId }, { $set: { status: 'refunded', refundFen: row.requestedFen, updatedAt: now() } });
+          .updateOne(
+            { _id: orderId, namespace, userId, status: 'refund_pending' },
+            { $set: { status: 'refunded', refundFen: row.requestedFen, updatedAt: now() } },
+          );
+        ensure(updated.matchedCount === 1, 'PLUS_REFUND_NOT_RECONCILED', 409);
       }
-      await scoped.collection('plusRefunds').updateOne(
-        { _id: row._id },
-        {
-          $set: {
-            providerRefundNo: result.providerRefundNo,
-            status: result.completed ? 'refunded' : 'processing',
-            ...(result.completed ? { completedAt: now() } : {}),
-          },
-        },
-      );
     });
     return { ...preview, ...result, status: result.completed ? 'refunded' : 'processing' };
   }

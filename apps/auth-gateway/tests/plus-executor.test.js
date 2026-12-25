@@ -2,9 +2,50 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {plusWorkspaceRequest,plusModelRequest} from '../../../packages/api/src/plus-request.mjs';
 import {createPlusCoreExecutor} from '../src/plus-executor.js';
+import {loadPlusConfig} from '../src/plus-config.js';
 import {validatePlusPricing} from '../src/plus-pricing.js';
 import {fixturePlusPricing as pricing,fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs';
 const spec={path:'svg',mode:'extreme',kind:'generate',candidates:1,reviews:1,mainModel:'bailian:qwen4-max'},workspace=fixturePlusWorkspace();
+test('workspace policy is optional, validated at load, scoped to managed Bailian and requires capable Core', async()=>{
+  for(const env of [{},{PLUS_BAILIAN_WORKSPACE_ID:'   ',PLUS_BAILIAN_REGION:'ignored'}])
+    assert.equal(loadPlusConfig(env).bailianWorkspace,undefined);
+  const settings={PLUS_BAILIAN_WORKSPACE_ID:' ws-fixture '};
+  assert.deepEqual(loadPlusConfig(settings).bailianWorkspace,{workspaceId:'ws-fixture',region:'cn-beijing'});
+  for(const change of [{PLUS_BAILIAN_REGION:'unsupported'},{PLUS_BAILIAN_WORKSPACE_ID:'ws.invalid'},
+    {PLUS_BAILIAN_WORKSPACE_ID:'ws-'},{PLUS_BAILIAN_WORKSPACE_ID:'a'.repeat(64)}])
+    assert.throws(()=>loadPlusConfig({...settings,...change}),{businessCode:'BAILIAN_WORKSPACE_INVALID'});
+  const config={...loadPlusConfig({...settings,PLUS_BAILIAN_REGION:'ap-southeast-1'}),
+    modelExecutionEnabled:true,providerApiKeys:{bailian:'fixture'}};
+  const workspaceStore={get:async()=>({state:{tasks:[{id:workspace.taskId,activeRunId:workspace.runId,
+    runs:[{id:workspace.runId,status:'submitting'}]}]}})};
+  const health={plusManagedContractVersion:3},requests=[];
+  const backend={call:async body=>{
+    if(body.action==='health')return {status:200,data:health};
+    requests.push(body);
+    return {status:200,data:{code:0,id:'opt:fixture',jobId:'job'}};
+  }};
+  const executor=createPlusCoreExecutor({workspaceStore,backend,config});
+  const args={workspace,spec,pricing,userId:'owner',operationKey:'fixture',credits:120};
+  await assert.rejects(executor.preflight(args),/CORE_NOT_PREPARED/);
+  health.plusBailianWorkspacePrepared=true;
+  await executor.preflight(args);
+  await executor.submit(args);
+  await executor.optimize({...args,spec:{...spec,tier:'plus',kind:'optimize'},request:{}});
+  for(const body of requests)assert.deepEqual(body.plusBilling.bailianWorkspace,{workspaceId:'ws-fixture',region:'ap-southeast-1'});
+  await createPlusCoreExecutor({workspaceStore,backend,config:{...config,bailianWorkspace:undefined}}).submit(args);
+  assert.equal(Object.hasOwn(requests.at(-1).plusBilling,'bailianWorkspace'),false);
+});
+test('a permission label cannot override conflicting billing, stage or recovery evidence',async()=>{
+  const job={id:'job',userId:'owner',status:'failed',failure:{code:'MODEL_PERMISSION',requestState:'not_sent'},
+    plusUsage:{version:1,contractVersion:3,complete:true,confirmedUnbilled:true,calls:[],operationKey:'op',pricingVersion:pricing.version}};
+  for(const conflict of [{providerCalls:[{}]},{stages:[{}]},{recovery:{requestState:'unknown'}},
+    {failure:{code:'MODEL_PERMISSION',requestState:'unknown'}}]){
+    const backend={call:async()=>({status:200,data:{job:{...job,...conflict}}})};
+    const executor=createPlusCoreExecutor({backend,config:{}});
+    const read=await executor.get({id:'job',userId:'owner',operationKey:'op',spec,pricing,credits:120});
+    assert.equal(read.billing,'unknown');
+  }
+});
 test('managed request pins models and keeps browser controls outside billing authority',()=>{
  for(const key of ['provider','apiKeys','thinkingConfig','plusBilling'])assert.throws(()=>plusWorkspaceRequest({...workspace,request:{...workspace.request,[key]:'forged'}},spec));
  assert.throws(()=>plusWorkspaceRequest({...workspace,request:{action:'refineImage',outputFormat:'png',editInstruction:'x'.repeat(2001)}},{...spec,path:'png',kind:'edit'}),/PLUS_EDIT_INSTRUCTION_TOO_LONG/);

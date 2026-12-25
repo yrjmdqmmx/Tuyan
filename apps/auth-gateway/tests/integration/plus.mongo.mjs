@@ -1,7 +1,7 @@
 import {createPlusOps} from '../../src/plus-ops.js';
 import {ensurePlusIndexes} from '../../src/plus-indexes.js';
 import {createOrderService} from '../../src/payments/orders.js';
-import {TERMS_VERSION} from '../../src/payments/common.js';
+import {TERMS_VERSION,refundRejection} from '../../src/payments/common.js';
 import {createPlusReconciler} from '../../src/plus-reconciler.js';
 import {inspectPlusLedger} from '../../src/plus-inspection.js';
 import {createDeletionStore} from '../../src/account-deletion.js';
@@ -29,13 +29,20 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     await t.test('direct checkout and callback races grant once in a native transaction',async()=>{
       const userId='direct-buyer',namespace='direct:live:v1';
       await db.collection('user').insertOne({_id:userId});
-      let starts=0,payment,refunds=0;
+      let starts=0,payment,refunds=0,queries=0;
       const config={environment:'live',enabledProviders:['alipay'],newPurchasesEnabled:true};
       const orders=createOrderService({db,mongoClient:client,config,providers:{alipay:{
         async createCheckout(){starts++;return {payUrl:'https://example.invalid/checkout'};},
         async verifyWebhook(){return payment;},
+        async queryRefund(_order,row){
+          queries++;
+          assert.equal(row.refundId,preview.refundId);
+          return {notFound:true};
+        },
         async refundOrder(_order,row){
           refunds++;
+          if(refunds===2)throw refundRejection('ACQ.SELLER_BALANCE_NOT_ENOUGH');
+          if(refunds===3)return {completed:true,providerRefundNo:row.refundId};
           assert.equal(await db.collection('plusOpsAudit').countDocuments({namespace,refundId:row.refundId}),1);
           throw Error('ambiguous transport');
         }
@@ -65,6 +72,21 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
       assert.equal((await billing.summary(userId)).status,'refund_requested');
       await assert.rejects(apply());
       assert.equal(refunds,1);
+      const retry=async()=>{
+        const {approval}=await orders.refund(inputApproval);
+        return orders.refund({...inputApproval,confirmMoneyTransfer:true,approval,apply:true});
+      };
+      await assert.rejects(retry(),{code:'PLUS_REFUND_PROVIDER_REJECTED'});
+      assert.equal(queries,1);
+      assert.equal((await db.collection('plusRefunds').findOne({namespace,orderId})).status,'requested');
+      assert.equal(await db.collection('plusOpsAudit').countDocuments({namespace,refundId:preview.refundId,action:'refund_rejected'}),1);
+      assert.equal((await retry()).status,'refunded');
+      const next=await orders.create(userId,{...input,planId:'plus',idempotencyKey:'after-refund'});
+      payment={eventId:'next-event',orderId:next.orderId,amountFen:3900,providerTradeNo:'next-trade'};
+      await notify();
+      assert.equal((await billing.summary(userId)).planId,'plus');
+      assert.equal(await db.collection('plusCycles').countDocuments({namespace,userId,status:'refunded'}),1);
+      assert.equal(await db.collection('plusCycles').countDocuments({namespace,userId,status:'active'}),1);
       assert.equal((await inspectPlusLedger(db,namespace)).balanceMismatches,0);
     });
     await t.test('live pilot inspection and approval settle only the specified old hold, with ledger invariants',async()=>{
