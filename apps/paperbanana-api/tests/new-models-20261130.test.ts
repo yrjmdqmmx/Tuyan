@@ -260,6 +260,18 @@ test('an admitted 8K PNG job delivers the original and reviews an observer-sized
     return Response.json({output_text:content,choices:[{message:{content}}]})
   })
   // This Runware scenario is international. Keep the exact 8K original.
+  const screens: string[] = []
+  t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
+    assert.equal(url,'https://fixture.invalid/v1/moderation/prompt')
+    const body=JSON.parse(String(init.body))
+    screens.push(body.prompt)
+    return Response.json({...body,object:'moderation_result',id:'mod-'+screens.length,decision:'allow'})
+  })
+  for (const [key,value] of Object.entries({CREEM_API_BASE_URL:'https://fixture.invalid',CREEM_API_KEY:'fixture',CREEM_MODERATION_ENABLED:'true'})) {
+    const old = process.env[key]
+    process.env[key]=value
+    t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old})
+  }
   const edition=process.env.SITE_EDITION
   process.env.SITE_EDITION='global'
   t.after(()=>{ if(edition===undefined) delete process.env.SITE_EDITION; else process.env.SITE_EDITION=edition })
@@ -273,6 +285,8 @@ test('an admitted 8K PNG job delivers the original and reviews an observer-sized
   const {job} = await r.invoke({action:'getJob',jobId:created.jobId})
   assert.equal(job.status,'succeeded',job.error)
   assert.deepEqual(calls,['plan','image','review'])
+  assert.equal(screens.length, 3)
+  assert.match(screens[1],/scientific workflow/)
   const [delivered] = job.resultImages
   assert.equal(delivered.review.status,'passed')
   assert.deepEqual(r.objects.get(delivered.objectKey)?.bytes,original)

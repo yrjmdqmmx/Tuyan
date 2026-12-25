@@ -13,7 +13,7 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
   const workspacePolicy=(...models)=>config.bailianWorkspace&&models.some(key=>key?.startsWith('bailian:'))
     ? {bailianWorkspace:config.bailianWorkspace} : {};
   // Core recovers jobs by (userId, operationKey). Scope that lookup just like the ledger.
-  const coreKey = key => config.adminPilotPlan||config.enabledProviders?.length ? `${plusStoreNamespace(config)}:${key}` : key;
+  const coreKey = key => config.creem||config.adminPilotPlan||config.enabledProviders?.length ? `${plusStoreNamespace(config)}:${key}` : key;
   return {
     async preflight({userId,workspace,spec,pricing}){
       const optimizing=singleStep(spec);
@@ -64,7 +64,7 @@ export function createPlusCoreExecutor({backend,workspaceStore,config}){
         if(data?.requestState==='not_sent'&&data.operationKey===key&&!data.plusUsage&&!data.id&&!data.jobId)throw Object.assign(fail(optimizeErrorCode(data,spec),400),{confirmedNotSent:true});
         throw fail('PLUS_SUBMISSION_UNKNOWN',503);
       }
-      if(data.businessCode==='PLUS_RESULT_PENDING')return {id:data.id,status:'failed',billing:'unknown',simulation:false};
+      if(data.businessCode==='PLUS_RESULT_PENDING')return {id:data.id,status:'failed',billing:'unknown',simulation:false,businessCode:'PLUS_RESULT_PENDING'};
       return optimizeJob({...data,status:result.status===200&&data.code===0?'succeeded':'failed'},spec,credits,pricing,key);
     },
     async recover({userId,operationKey,jobId,finalize}){

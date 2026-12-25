@@ -2,6 +2,8 @@ import {Readable} from "node:stream";
 import {pipeline} from "node:stream/promises";
 import { requireDownloadConfirmation, recordDownload } from './download-audit.js';
 import { domesticRouteAllowed } from './domestic-routes.js';
+import { needsScreen, screenRequest } from './creem-moderation.js';
+import { createCreemRouter } from './creem-router.js';
 import {createPlusReconciler} from './plus-reconciler.js';
 import {createPlusCoreExecutor} from './plus-executor.js';
 import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
@@ -147,10 +149,11 @@ export function createApp({
     const executor = plusConfig.executionMode === 'managed'
       ? createPlusCoreExecutor({backend, workspaceStore:auth.workspaceStore, config:plusConfig})
       : plusConfig.executionMode === 'simulation' ? createPlusSimulationExecutor() : undefined;
-    plusService = createPlusService({config:plusConfig, store:auth.plusStore, payment, executor, secret:config.authSecret});
+    plusService = createPlusService({config:plusConfig, store:auth.plusStore, payment, executor, secret:config.authSecret, creditsService:auth.creemCredits});
   }
-  if(plusService&&config.plus.backgroundReconciliationEnabled)app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,orders:auth.plusOrders,logger});
+  if(plusService&&(config.plus.backgroundReconciliationEnabled||config.plus.creem))app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,orders:auth.plusOrders,logger});
   app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
+  if (config.siteEdition === 'global') app.use('/api/creem', createCreemRouter({auth, config, isMaintenance}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
   app.get('/api/jobs/:jobId/stream', asyncRoute(async (request,response) => {
     const principal = await exportPrincipal(request,response);
@@ -225,6 +228,18 @@ export function createApp({
     if (request.method === 'POST' && config.requireLogin !== false && !PUBLIC_READ_ACTIONS.has(String(request.body?.action || 'health'))) {
       await requireSession(auth, request);
     }
+    next();
+  }));
+  if (config.siteEdition === 'global') app.post('/paperbanana-api', asyncRoute(async (req, res, next) => {
+    if (!needsScreen(req.body)) return next();
+    if (isMaintenance()) return maintenanceResponse(res, config);
+    const session = await auth.optionalSession(req);
+    const user = session?.user?.id;
+    if (!user && (config.requireLogin !== false || req.body.workspaceExecution)) return res.sendStatus(401);
+    if (req.get('x-workspace-account') && req.get('x-workspace-account') !== user) return res.sendStatus(409);
+    // Runs before workspace claim, model-library resolution, or forwarding to Core.
+    const evidence = await screenRequest({siteEdition:'global',moderatePrompt:config.plus?.moderatePrompt}, user || 'guest', req.body);
+    logger.info?.('prompt screened', {moderation_id:evidence.moderationId});
     next();
   }));
   app.use('/paperbanana-api', workspaceExecutionMiddleware({ auth, backend, store: auth.workspaceExecutionStore, libraryStore: auth.modelLibraryStore, workspaceStore: auth.workspaceStore, frontendOrigins: config.frontendOrigins, isMaintenance }));
@@ -627,6 +642,8 @@ export function createApp({
   );
 
   app.use((error, _request, response, next) => {
+    if (['PROMPT_MODERATION_BLOCKED','PROMPT_MODERATION_UNAVAILABLE'].includes(error.code))
+      return response.status(error.status).json({code:error.status,businessCode:error.code,error:error.code,requestState:'not_sent'});
     // CORS can reject a figure request before its body or principal is available.
     if (error.code === 'INVALID_ORIGIN' && /^\/paperbanana-api\/?$/i.test(_request.path))
       return response.set('Cache-Control', 'no-store').status(403).json({ code: 403, error: 'INVALID_ORIGIN' });

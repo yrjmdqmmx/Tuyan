@@ -1806,3 +1806,65 @@ test('CN exports require confirmation and acknowledged audit before sending orig
     assert.equal(logs.length,1);
   });
 });
+
+test('Global approval precedes any BYOK, workspace, edit, optimization and resume, even for fixed inputs', async () => {
+  const requests=[];
+  const plus={siteEdition:'global',moderatePrompt:async(owner,key,prompt)=>{
+    requests.push({owner,key,prompt});
+    throw Object.assign(Error('PROMPT_MODERATION_BLOCKED'),{status:400,code:'PROMPT_MODERATION_BLOCKED'});
+  }};
+  const headers={'x-test-session':'owner','X-Workspace-Account':'owner'};
+  await withApp({appConfig:config({siteEdition:'global',plus})},async({baseUrl,backend})=>{
+    for(const body of [
+      {action:'createJob',methodContent:'Draw',negative_prompt:'No labels',apiKeys:{test:'not-a-prompt'},dryRun:true},
+      {action:'refineImage',sourceImageUpload:{objectKey:'private-key'},editInstruction:'  '},
+      {action:'patchSvgElements',instruction:'Move left',svg:'<svg/>'},
+      {action:'decomposeImageLayers',source:{pngBase64:'private-image'}},
+      {action:'optimizeInputs',inputs:{caption:'Label'},workspaceExecution:{version:1}},
+      {action:'createJob',figureTypeId:'template'}, {action:'providerResume'}, {action:'tokenDanceResume'},
+      {action:'providerAccountCatalog',probes:[{role:'image'}],confirmPaidImageProbe:true},
+    ]){
+      const response=await post(baseUrl,body,headers);
+      assert.equal(response.status,400);
+      assert.equal((await response.json()).businessCode,'PROMPT_MODERATION_BLOCKED');
+    }
+    assert.equal(requests.length,9);
+    assert.equal(requests[0].prompt,'Draw\nNo labels');
+    assert.match(requests[1].prompt,/upscale the uploaded/);
+    assert.equal(requests[4].prompt,'Label');
+    assert.equal(new Set(requests.map(row=>row.key)).size,9);
+    assert.ok(requests.every(row=>row.owner==='owner' && row.prompt.trim()));
+    assert.doesNotMatch(JSON.stringify(requests),/private-|not-a-prompt|<svg/);
+    assert.equal(backend.calls.length,0);
+    delete plus.moderatePrompt;
+    assert.equal((await post(baseUrl,{action:'createJob'},headers)).status,503);
+    assert.equal(backend.calls.length,0);
+  });
+});
+
+test('authenticated Global moderation-only verification returns evidence and cannot dispatch, even without Plus',async()=>{
+  const prompts=[];
+  const plus={siteEdition:'global',enabled:false,moderatePrompt:async (user,key,prompt)=>{
+    prompts.push({user,prompt});
+    return {moderationId:'mod_test',moderationDecision:'allow'};
+  }};
+  const headers={'X-Workspace-Account':'owner','x-test-session':'owner','content-type':'application/json'};
+  await withApp({appConfig:config({siteEdition:'global',plus})},async({baseUrl,backend})=>{
+    const check=custom=>fetch(baseUrl+'/api/creem/moderation/check',{method:'POST',headers:{...headers,...custom},
+      body:JSON.stringify({prompt:'Draw a graph',moderation_id:'forged'})});
+    assert.equal((await check({'x-test-session':''})).status,401);
+    assert.equal((await check({'X-Workspace-Account':'other'})).status,409);
+    assert.deepEqual(await (await check()).json(),{decision:'allow',moderation_id:'mod_test'});
+    assert.deepEqual(prompts,[{user:'owner',prompt:'Draw a graph'}]);
+    assert.equal(backend.calls.length,0);
+    assert.equal((await post(baseUrl,{action:'createJob',methodContent:'Draw a tree'},headers)).status,200);
+    assert.equal(prompts[1].prompt,'Draw a tree');
+    assert.equal(backend.calls.length,1);
+  });
+  await withApp({appConfig:config({siteEdition:'cn'})},async({baseUrl,backend})=>{
+    assert.equal((await fetch(baseUrl+'/api/creem/moderation/check',{method:'POST',headers})).status,404);
+    assert.equal((await post(baseUrl,{action:'createJob',provider:'bailian',methodContent:'Draw'},headers)).status,200);
+    assert.equal(backend.calls.length,1);
+    assert.equal(prompts.length,2);
+  });
+});

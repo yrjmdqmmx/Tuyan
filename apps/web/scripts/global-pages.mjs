@@ -18,6 +18,11 @@ const pages = {
     <p>These terms govern your use of Tuyan at tuyanlab.com, operated by ${company} This edition serves users outside Mainland China. By using the service, you agree to these terms and confirm you can enter into this agreement.</p>
     <h2>Accounts and acceptable use</h2>
     <p>Keep your credentials private. Only upload materials you have permission to process and share with your selected providers. Do not submit identifiable patient records or restricted research, falsify evidence, infringe rights, interfere with the service or bypass access or usage limits.</p>
+    <section class="content-policy" aria-labelledby="content-policy">
+      <h3 id="content-policy">Prohibited content and automated moderation</h3>
+      <p>You must never use Tuyan to generate, edit or export illegal, abusive or sexual content. This includes sexually explicit or adult (NSFW) imagery, nudity, child sexual abuse material (CSAM) or any child exploitation, non-consensual intimate imagery, hate speech, harassment, extreme violence and illegal materials.</p>
+      <p>Automated content moderation screens <strong>all generation and editing prompts</strong> before any model is invoked, including when you use your own API key. We immediately block requests that violate this policy. Violations may result in <strong>immediate account termination without refund</strong>, subject to mandatory consumer rights.</p>
+    </section>
     <h2>Research and intellectual property</h2>
     <p>You retain your rights to your inputs. As between you and Tuyan, you own your outputs to the extent permitted by law and the applicable provider terms. Results may be similar to others’ work. Check scientific accuracy, attribution, permissions and publication rules before use.</p>
     <p>You authorize us to store, process and transmit your materials as needed to provide and secure the service. Software and third-party assets remain subject to their respective licenses.</p>
@@ -31,7 +36,7 @@ const pages = {
     <p>To provide your account and workspace we process your email address, profile, password hash or linked Google or GitHub identifier, session cookies, drafts, uploaded materials, model settings, outputs and usage. We use OAuth to sign you in without receiving your provider password.</p>
     <p>We process IP addresses, timestamps, device information and error logs for our legitimate interests in preventing abuse and maintaining security. We keep records required by law and seek consent where required for optional processing.</p>
     <h2>Models, keys and service providers</h2>
-    <p>Creem processes subscription payments. When prompt screening is enabled, we send Creem the text of your hosted image request and an account and operation identifier for content moderation. We retain the approval ID to link the decision to credit usage.</p>
+    <p>Creem processes payments and manages hosted credits. To set up your wallet, we share your account ID, name and email address. For automated content moderation, we send Creem prompt text and request identifiers for hosted and BYOK tasks. This includes prompts derived from your materials and intermediate results. We retain approval IDs to link decisions to credit usage.</p>
     <p>Browser keys stay in browser storage between requests. Account keys are stored encrypted on the server. When you run a task, our servers use the necessary credentials and send the selected inputs to the relevant model providers. Their processing and retention terms may differ. Remove keys in model settings and revoke them with your provider when no longer needed.</p>
     <p>Hosting, email, authentication and model providers may process data outside your country, including in Singapore. Where required, transfers must rely on an adequacy decision, appropriate safeguards such as standard contractual clauses or another lawful basis. Contact us for details or a copy of applicable safeguards.</p>
     <h2>Retention and deletion</h2>
@@ -59,6 +64,7 @@ main,footer{width:min(750px,100% - 36px);margin:auto}main{margin-top:clamp(20px,
 a{color:#315f51;text-underline-offset:3px}a:focus-visible{outline:3px solid #b98518;outline-offset:4px}
 .brand,.primary{display:inline-flex;align-items:center;gap:12px;text-decoration:none;font-weight:650}.brand{font-size:20px}.brand img{border-radius:10px}
 h1{margin:24px 0 12px;font-size:clamp(30px,5vw,42px);letter-spacing:-.035em;line-height:1.18}h2{margin:24px 0 4px;font-size:19px}
+.content-policy{margin:18px 0;padding:16px 18px;background:#eff4ed;border-left:4px solid #315f51;border-radius:0 12px 12px 0}.content-policy h3{margin:0 0 10px;font-size:17px;line-height:1.35;color:#23493d}.content-policy p:last-child{margin:0}
 p{margin:6px 0 12px;color:#454b45}.lead{font-size:21px;line-height:1.45;color:#315f51}.primary{margin-top:12px;padding:11px 20px;border-radius:12px;background:#315f51;color:white}
 footer{text-align:center;padding:24px 0 36px;font-size:13px;color:#56645d}nav{display:flex;justify-content:center;gap:4px 16px;flex-wrap:wrap;margin-top:6px}
 ${plans ? pricingStyles : ''}
