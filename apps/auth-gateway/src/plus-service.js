@@ -1,4 +1,5 @@
 import {CN_TERMS_VERSION,TERMS_VERSION} from './payments/common.js';
+import {screenRequest,withTemplatePrompt} from './creem-moderation.js';
 import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
@@ -7,12 +8,37 @@ import {optimizeInputLimits,plusOptimizeRequest,plusWorkspaceRequest} from '../.
 import {isPlusModelEnabled,plusOptimizeQuote,plusPreparedQuote} from './plus-pricing.js';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-export function createPlusService({config,store,payment,secret,executor,now=()=>Date.now()}){
+export function createPlusService({config,store,payment,secret,executor,creditsService,now=()=>Date.now()}){
   const domestic=config.siteEdition==='cn';
+  const globalSite=config.siteEdition==='global';
+  const remote=globalSite&&config.creem ? creditsService : undefined;
+  const walletOnly=remote&&!config.adminPilotPlan;
+  const spendKey=key=>config.adminPilotPlan?'pilot:'+config.adminPilotPlan+':'+key:key;
+  const summary=user=>walletOnly?remote.membership(user):store.summary(user);
+  async function debit(user,key,amount,moderation){
+    if(!globalSite||config.executionMode==='simulation')return;
+    try{
+      if(!remote)throw fail('CREEM_CREDITS_REQUIRED',503);
+      await remote.debit(user,spendKey(key),amount,moderation);
+    }catch(error){
+      // No model was submitted. An uncertain debit is reconciled from creemSpends.
+      throw Object.assign(error,{confirmedNotSent:true,debitFailed:true});
+    }
+  }
+  async function release(user,key,error){
+    if(error.code==='CREEM_DEBIT_UNKNOWN'){
+      await store.markUnknown(user,key);
+      return;
+    }
+    if(remote&&!error.debitFailed)await remote.reverse(user,spendKey(key));
+    await store.settle(user,key,{kind:'unbilled',evidenceId:'core-confirmed-not-sent'});
+  }
   const currentVersion=()=>domestic?CN_PRICING_VERSION:config.pricing?.version;
   const quoteVersion=quote=>domestic && quote.simulation ? CN_PRICING_VERSION : quote.pricingVersion;
   const sign=value=>createHmac('sha256',secret).update('tuyan-plus-quote-v1\0'+value).digest('base64url');
   async function check(user,{exposePurchase=true,planId:requestedPlan}={}){
+    if(config.creem&&!remote)throw fail('CREEM_CREDITS_REQUIRED',503);
+    if(walletOnly)return {membership:await summary(user),checkedAt:now(),purchasePaused:!config.creem.checkoutEnabled};
     const current=await store.summary(user);
     const planId=requestedPlan===undefined?(current.planId && current.planId!=='free'?current.planId:'plus'):requestedPlan;
     if(typeof planId!=='string'||!Object.hasOwn(SUBSCRIPTION_PLANS,planId)||!SUBSCRIPTION_PLANS[planId].managedExecution)throw fail('PLUS_INVALID_TIER',400);
@@ -23,6 +49,8 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     let access;try{access={eventAt,...await payment.access(user,{planId}),...(config.adminPilotPlan?{grantSource:'admin_pilot',paidFen:0}:{})};}catch(error){if(!differentCyclePlan&&error.code==='PLUS_PAYMENT_PERIOD_REVIEW'&&error.observedPeriod)await store.flagPeriodReview(user,error.observedPeriod);throw error;}
     // A negative SKU-specific response cannot revoke a different cycle.
     const membership=differentCyclePlan&&access.access==='purchase_required'?current:await store.reconcile(user,access);
+    // An internal pilot quota is an extra spending cap, never a source of Creem credits.
+    if(remote)membership.available=Math.min(membership.available,(await remote.membership(user)).available);
     // Never offer another payment while the previous local cycle is unresolved.
     // Watcha entitlements still require an independent billing period.
     const purchaseBlocked=access.access==='purchase_required'&&Boolean(membership.cycleId)&&
@@ -57,6 +85,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       }))]));
   }
   async function quote(user,input){
+    if(globalSite)input={...input,workspace:withTemplatePrompt(input.workspace)};
     if(config.newTasksEnabled!==true)throw fail('PLUS_NEW_TASKS_PAUSED',503);
     if(config.executionMode!=='simulation'&&!(config.executionMode==='managed'&&config.modelExecutionEnabled&&config.pricing))throw fail('PLUS_PRICING_NOT_VALIDATED',503);
     const {membership}=await check(user,{exposePurchase:false});
@@ -94,9 +123,16 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       if(!operation.canResume)await store.setPaused(user,key);
       return {operation:await store.operation(user,key),job};
     }
+    if(remote && (job.status==='failed'||job.billing==='confirmed_unbilled') && job.businessCode!=='PLUS_RESULT_PENDING'){
+      // A failed generation is reversed in full even when the model provider
+      // reported partial usage. A failed reversal must never look like a refund.
+      await remote.reverse(user,spendKey(key));
+      await store.settle(user,key,{kind:'unbilled',evidenceId:operation.jobId});
+      return {operation:await store.operation(user,key),job};
+    }
     if(job.status==='completed'&&['confirmed_usage','simulation_usage'].includes(job.billing)&&Number.isSafeInteger(job.actualCredits)){
       if(job.billing==='simulation_usage'&&config.executionMode!=='simulation')throw fail('PLUS_INVALID_SETTLEMENT',503);
-      await store.settle(user,key,{kind:'success',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});
+      await store.settle(user,key,{kind:'success',actualCredits:walletOnly?operation.credits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});
       operation=await store.operation(user,key);
     }else if(job.status==='failed'&&job.billing==='confirmed_usage'&&Number.isSafeInteger(job.actualCredits)){
       await store.settle(user,key,{kind:'partial_failure',actualCredits:job.actualCredits,evidenceId:operation.jobId,...(job.modelCostMicros===undefined?{}:{modelCostMicros:job.modelCostMicros,tariffVersion:job.tariffVersion})});operation=await store.operation(user,key);
@@ -108,6 +144,12 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
   async function poll(user,key){
     let operation=await store.operation(user,key);
     if(!operation)throw fail('PLUS_OPERATION_NOT_FOUND',404);
+    // A confirmed admission rejection has no Core job to poll. Resume only
+    // a reversal already requested against a known transaction.
+    if(!operation.jobId&&['submitting','unknown'].includes(operation.status)&&await remote?.reversalStarted?.(user,spendKey(key))){
+      await release(user,key,{});
+      return {operation:await store.operation(user,key)};
+    }
     if(['optimize','patch'].includes(operation.spec?.kind) && (operation.pricingVersion==='simulation-only-v1')!==(config.executionMode==='simulation'))throw fail('PLUS_RESULT_PENDING',503);
     if(!operation.jobId&&executor?.find&&(operation.dispatchedAt||['submitting','unknown'].includes(operation.status))){const found=await executor.find({userId:String(user),operationKey:key,spec:operation.spec});if(found){await store.acceptJob(user,key,found);operation=await store.operation(user,key);}}
     if(!operation.jobId||!executor)return {operation};
@@ -127,12 +169,12 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
         ?{mode:'simulation',patchedIds:[],summary:'模拟结算，未调用模型，原图未修改。'}
         :job&&patchOutput(job);
       if(!output)throw fail('PLUS_PATCH_RESULT_UNAVAILABLE',409);
-      return {code:0,...output,actualCredits:operation.settlement.actualCredits,membership:await store.summary(user),simulation:Boolean(job.simulation)};
+      return {code:0,...output,actualCredits:operation.settlement.actualCredits,membership:await summary(user),simulation:Boolean(job.simulation)};
     }
     const output=job?.simulation?simulateOptimization(request):job;
     if(!output?.optimizedText||output.target!==request.target)throw fail('PLUS_OPTIMIZE_RESULT_UNAVAILABLE',409);
     return {target:output.target,optimizedText:output.optimizedText,materialWarnings:output.materialWarnings,
-      actualCredits:operation.settlement.actualCredits,membership:await store.summary(user),simulation:job.simulation};
+      actualCredits:operation.settlement.actualCredits,membership:await summary(user),simulation:job.simulation};
   }
   async function singleStep(user,payload,kind){
     const patch=kind==='patch';
@@ -164,8 +206,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       if(typeof executor.preflight!=='function')throw fail('PLUS_CORE_NOT_PREPARED',503);
       await executor.preflight({userId,spec,pricing});
     }
-    const moderation=patch&&!simulation&&config.moderatePrompt
-      ? await config.moderatePrompt(userId,key,request.instruction) : undefined;
+    const moderation=await screenRequest(config,userId,{...request,action:patch?'patchSvgElements':'optimizeInputs'},key);
     const reservation=await store.reserve(user,{key,expectedCycleId:membership.cycleId,planId:spec.tier,moderation,
       fingerprint:hash({spec,request}),credits,pricingVersion:pricing?.version??'simulation-only-v1',spec,pricing});
     if(!reservation.created)return singleStepResult(user,request,await poll(user,key));
@@ -173,6 +214,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     try {
       dispatched=await store.claimDispatch(user,key);
       if(!dispatched)throw fail('PLUS_OPERATION_CLOSED');
+      await debit(user,key,credits,moderation);
       job=simulation?{id:'plus-sim-'+hash([userId,key]),status:'completed',simulation:true,billing:'simulation_usage',actualCredits:1}
         :await executor.optimize({userId,operationKey:key,spec,request,credits,limits,maxCostMicros,pricing});
       await store.acceptJob(user,key,job.id);
@@ -180,7 +222,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       if(!dispatched){
         if((await store.operation(user,key))?.status==='reserved')await store.settle(user,key,{kind:'not_sent',evidenceId:'admission-not-sent'});
       }
-      else if(error.confirmedNotSent)await store.settle(user,key,{kind:'unbilled',evidenceId:'core-confirmed-not-sent'});
+      else if(error.confirmedNotSent)await release(user,key,error);
       else {await store.markUnknown(user,key);throw fail('PLUS_SUBMISSION_UNKNOWN',503);}
       throw error;
     }
@@ -190,21 +232,25 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
   return {
     catalog({canManage=false,admin=false}={}){
       const enabledProviders=config.enabledProviders||[];
-      const capabilities={canView:true,canManage,canInspectAdmin:admin,canPurchase:canManage&&config.newPurchasesEnabled===true&&enabledProviders.length>0,
+      const capabilities={canView:true,canManage,canInspectAdmin:admin,canPurchase:canManage&&config.newPurchasesEnabled===true&&(enabledProviders.length>0||config.creem?.checkoutEnabled===true),
         canExecute:canManage&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true};
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
       const plans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
       return {termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
-    async status(user){const page=await store.history(user);return {membership:await store.summary(user),ledger:page.entries,ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};},
+    async status(user){const page=await store.history(user);return {membership:await summary(user),ledger:page.entries,ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};},
     async recover(user,key,finalize=false){
       if(!finalize&&!config.newTasksEnabled)throw fail('PLUS_NEW_TASKS_PAUSED',503);
       const op=await store.execution(user,key);
       if(!op.jobId||!['unknown','running'].includes(op.status)||!executor?.recover)throw fail('PLUS_RECOVERY_UNAVAILABLE');
       // A legacy operation has no stored prompt to screen on resume. Finalization never generates.
-      if(!finalize&&config.moderatePrompt&&config.executionMode==='managed'&&op.spec?.kind!=='optimize'&&
+      if(!finalize&&(globalSite||config.moderatePrompt)&&config.executionMode==='managed'&&
         (!op.moderationId||op.moderationDecision!=='allow'))throw fail('PROMPT_MODERATION_UNAVAILABLE',503);
+      if(!finalize&&globalSite){
+        if(!remote)throw fail('CREEM_CREDITS_REQUIRED',503);
+        await screenRequest(config,user,{action:'providerResume'},key);
+      }
       await executor.recover({userId:String(user),operationKey:key,jobId:op.jobId,finalize});
       await store.acceptJob(user,key,op.jobId);
       return poll(user,key);
@@ -215,6 +261,7 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
     async requestRefund(user){return {...await store.requestRefund(user),moneyRefunded:false,processing:'manual'};},
     async cancelUnsent(user,key){await store.cancelUnclaimed(user,key);return store.operation(user,key);},
     async submit(user,{key,quote:token,spec,workspace:inputWorkspace}){
+      if(globalSite)inputWorkspace=withTemplatePrompt(inputWorkspace);
       if(!['simulation','managed'].includes(config.executionMode)||!executor)throw fail('PLUS_EXECUTION_DISABLED',503);
       const quoted=verify(user,token,{...spec,workspace:inputWorkspace});
       const normalized=plusTaskSpec({...spec,tier:quoted.planId??'plus',workspace:inputWorkspace},quoteVersion(quoted));
@@ -242,12 +289,9 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
         const {membership}=await check(user,{exposePurchase:false});
         checkModels(normalized,membership);
         if((membership.planId??'plus')!==quoted.planId||membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
-        if(!quoted.simulation&&config.moderatePrompt){
-          // The signed workspace normalizes refineImage.editInstruction into requirements.
-          // Screen only user text, before any hold or dispatch. Never send attachments or keys.
-          const {requirements,caption,negativePrompt}=workspace?.request??{};
-          const prompt=[requirements,caption,negativePrompt].filter(Boolean).join('\n');
-          moderation=await config.moderatePrompt(String(user),key,prompt);
+        if(globalSite||config.moderatePrompt){
+          if(quoted.credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
+          moderation=await screenRequest(config,user,workspace?.request??{action:'createJob'},key);
           if(quoted.expiresAt<=now())throw fail('PLUS_QUOTE_EXPIRED');
         }
       }
@@ -259,10 +303,11 @@ export function createPlusService({config,store,payment,secret,executor,now=()=>
       try{
         await executor.preflight?.({userId:String(user),workspace,spec:normalized,pricing});
         dispatched=await store.claimDispatch(user,key);if(!dispatched)return store.operation(user,key);
+        await debit(user,key,quoted.credits,moderation);
         const result=await executor.submit({userId:String(user),operationKey:key,spec:normalized,preset:plusPlansForPricing(quoteVersion(quoted))[normalized.tier].presets[normalized.mode],presetVersion:PLUS_PRESET_VERSION,workspace,credits:quoted.credits,pricing});
         await store.acceptJob(user,key,result.id);
       }catch(error){
-        if(dispatched&&error.confirmedNotSent)await store.settle(user,key,{kind:'unbilled',evidenceId:'core-confirmed-not-sent'});
+        if(dispatched&&error.confirmedNotSent)await release(user,key,error);
         else if(dispatched)await store.markUnknown(user,key);
         else await store.settle(user,key,{kind:'not_sent',evidenceId:'admission-not-sent'});
         throw fail(dispatched&&!error.confirmedNotSent?'PLUS_SUBMISSION_UNKNOWN':error.code||'PLUS_EXECUTION_DISABLED',dispatched&&!error.confirmedNotSent?503:error.status||409);

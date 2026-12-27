@@ -318,3 +318,34 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     });
   }finally{await db.dropDatabase();await client.close();}
 });
+
+test('Global wallet IDs survive service restarts and competing Mongo claims never provision twice',{skip:!uri},async t=>{
+  assert.match(uri,/^mongodb:\/\/127\.0\.0\.1:\d+\//);
+  const {creemCreditsConfig,ensureCreemIndexes}=await import('../../src/creem-credits.js');
+  const client=await new MongoClient(uri).connect();
+  const db=client.db('creem_fixture_'+new ObjectId().toHexString());
+  t.after(async()=>{await db.dropDatabase();await client.close();});
+  const owner=new ObjectId();
+  await db.collection('user').insertOne({_id:owner,name:'Fixture',email:['user','example.invalid'].join('@')});
+  await ensureCreemIndexes(db);
+  const requests=[];
+  const config=creemCreditsConfig({SITE_EDITION:'global',CREEM_API_KEY:'fixture',CREEM_API_BASE_URL:'https://fixture.invalid',
+    CREEM_MODERATION_ENABLED:'true',CREEM_CUSTOMER_CREDITS_ENABLED:'true'},async(url,init)=>{
+    const path=new URL(url).pathname;
+    requests.push(path);
+    if(path==='/v1/customers')return Response.json({id:'cust_fixture',...JSON.parse(init.body)});
+    if(path==='/v1/customer-credits/accounts')return Response.json({id:'cca_fixture',status:'active',...JSON.parse(init.body)});
+    if(path==='/v1/customer-credits/accounts/cca_fixture/balance')return Response.json({balance:'50'});
+    throw Error('unexpected request');
+  });
+  const check=()=>config.connect(db).membership(owner.toHexString());
+  const results=await Promise.allSettled([check(),check()]);
+  assert.ok(results.some(result=>result.status==='fulfilled'));
+  for(const result of results)if(result.status==='rejected')assert.equal(result.reason.code,'CREEM_SETUP_IN_PROGRESS');
+  assert.equal((await check()).available,50);
+  assert.equal(requests.filter(path=>!path.endsWith('/balance')).length,2);
+  const account=await db.collection('creemAccounts').findOne({userId:owner.toHexString()});
+  assert.equal(account.creemWalletId,'cca_fixture');
+  assert.equal(account.creemCustomerId,'cust_fixture');
+  assert.equal(account.lease,undefined);
+});

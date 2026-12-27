@@ -42,7 +42,7 @@ export const billingPolicy = `
   <h2>Digital subscriptions and refunds</h2>
   <p><b>Unused subscriptions.</b> If you have spent no credits in the current period, request a full refund within 14 days of purchase or renewal.</p>
   <p><b>Partial use.</b> If you have spent credits, we review requests for a prorated refund based on the unused share of the period’s credits. Cancellation alone does not issue a refund.</p>
-  <p><b>Failed jobs.</b> We release credits reserved for jobs that never start. If a job fails after processing begins, only confirmed usage counts. We return unused credits and correct any duplicate or incorrect debits.</p>
+  <p><b>Failed jobs.</b> We debit the quoted credits before generation. If a job fails or never starts, we reverse that debit in full. We investigate uncertain outcomes and correct any duplicate or incorrect debits.</p>
   <h2>How to request a refund</h2>
   <p>Email {{contact}} with your account email, receipt number and reason. For a failed job, include the job ID. Never send card details or API keys.</p>
   <p>We email you the decision. Approved refunds go to your original payment method and the corresponding credits are removed. Credits have no cash value and cannot be transferred.</p>

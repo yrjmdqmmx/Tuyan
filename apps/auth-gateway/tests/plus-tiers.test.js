@@ -124,6 +124,12 @@ test('live pilot HTTP routes grant, quote, recover and settle in a separate ledg
       PLUS_MODEL_EXECUTION_ENABLED:'true', PLUS_BAILIAN_API_KEY:'fixture-bailian', PLUS_ZENMUX_API_KEY:'fixture-zenmux',
       PLUS_PRICING_FILE:fileURLToPath(new URL('../billing/plus-20261211-v3.json', import.meta.url)),
     });
+    const screens=[], debits=[];
+    plus.creem={checkoutEnabled:false};
+    plus.moderatePrompt=async (owner,key,prompt)=>{
+      screens.push({owner,key,prompt});
+      return {moderationId:'mod-fixture',moderationDecision:'allow'};
+    };
     const store = storeFor(plus);
     const backend = {async call(body) {
       if (body.action === 'health') return {status:200, data:{plusManagedContractVersion:3}};
@@ -147,6 +153,10 @@ test('live pilot HTTP routes grant, quote, recover and settle in a separate ledg
       return {status:200, data:{job}};
     }};
     const auth = {
+      creemCredits:{
+        membership:async()=>({available:SUBSCRIPTION_PLANS[tier].credits}),
+        debit:async (...args)=>{debits.push(args);},
+      },
       webHandler:async () => { throw Error('unexpected auth route'); },
       plusStore:store, optionalSession:async req => ({user:{id:req.get('X-Test-User')}}),
       workspaceStore:{get:async () => ({state:{tasks:[{id:workspace.taskId, activeRunId:workspace.runId,
@@ -195,6 +205,9 @@ test('live pilot HTTP routes grant, quote, recover and settle in a separate ledg
       assert.equal(settled.data.operation.jobId, 'job-' + tier);
       assert.equal(settled.data.operation.status, 'settled');
       assert.equal((await request('jobs', args)).data.status, 'settled');
+      assert.equal(screens.length,1);
+      assert.deepEqual(debits,[[user,'pilot:'+tier+':'+workspace.runId,quote.data.credits,
+        {moderationId:'mod-fixture',moderationDecision:'allow'}]]);
       const membership = await store.summary(user);
       assert.equal(membership.held, 0);
       assert.equal(membership.spent, 1);

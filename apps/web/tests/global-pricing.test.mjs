@@ -25,6 +25,18 @@ const hosted = [
   ['Ultra', '$149 / month', '32,000', '5'],
 ];
 
+test('Global acceptable use explicitly covers prohibited content, screening and consequences', t => {
+  const dir = build(t, 'global');
+  const doc = new JSDOM(readFileSync(join(dir, 'terms-of-service.html'), 'utf8')).window.document;
+  const policy = doc.querySelector('h2 + p + section[aria-labelledby="content-policy"]');
+  assert.equal(policy.previousElementSibling.previousElementSibling.textContent, 'Accounts and acceptable use');
+  for (const phrase of ['generate, edit or export illegal, abusive or sexual content', 'sexually explicit',
+    'adult (NSFW) imagery', 'nudity', 'CSAM', 'child exploitation', 'non-consensual intimate imagery',
+    'hate speech', 'harassment', 'extreme violence', 'illegal materials', 'Automated content moderation screens',
+    'all generation and editing prompts before any model is invoked', 'immediately block',
+    'immediate account termination without refund']) assert.ok(policy.textContent.includes(phrase), phrase);
+});
+
 test('English public pages link directly to pricing and expose the same USD terms without a session', t => {
   const dir = build(t, 'global');
   const read = name => readFileSync(join(dir, name), 'utf8');

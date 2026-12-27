@@ -1,48 +1,54 @@
-const unavailable = () => Object.assign(Error('PROMPT_MODERATION_UNAVAILABLE'), {
-  code: 'PROMPT_MODERATION_UNAVAILABLE', status: 503,
-});
+import { randomUUID } from 'node:crypto';
+import { requireScreen } from '../../../packages/api/src/plus-creem.mjs';
 
-// Keep the key in the transport closure, out of service metadata and errors.
-export function createCreemModerator(env, fetchImpl = globalThis.fetch) {
-  if (env.CREEM_MODERATION_ENABLED !== 'true') return;
-  const apiKey = env.CREEM_API_KEY?.trim();
-  if (!apiKey) throw Error('CREEM_API_KEY_REQUIRED');
-  const value = env.CREEM_API_BASE_URL ?? 'https://api.creem.io/v1';
-  const base = URL.parse(value);
-  if (!/^https:\/\//i.test(value) || !base || base.username || base.password || /[?#]/.test(value)) {
-    throw Error('CREEM_API_BASE_URL_INVALID');
-  }
-  const url = base.href.replace(/\/+$/, '') + '/moderation/prompt';
-  const timeout = env.CREEM_MODERATION_TIMEOUT_MS ?? '8000';
-  if (!/^\d+$/.test(timeout) || Number(timeout) < 100 || Number(timeout) > 30000) {
-    throw Error('CREEM_MODERATION_TIMEOUT_INVALID');
-  }
+export { createCreemModerator } from '../../../packages/api/src/plus-creem.mjs';
 
-  return async function moderatePrompt(userId, operationKey, prompt) {
-    if (typeof prompt !== 'string' || !prompt.trim()) throw unavailable();
-    const externalId = `${userId}:${operationKey}`;
-    let result;
-    try {
-      const response = await fetchImpl(url, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(Number(timeout)),
-        headers: { 'x-api-key': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, external_id: externalId }),
-      });
-      if (!response.ok) throw unavailable();
-      result = await response.json();
-    } catch {
-      // Never forward transport errors, response text, or prompt contents.
-      throw unavailable();
-    }
-    if (result?.object !== 'moderation_result' || typeof result.id !== 'string' || !result.id.trim() ||
-        result.prompt !== prompt || (result.external_id != null && result.external_id !== externalId) ||
-        (result.usage !== undefined && (!result.usage || typeof result.usage !== 'object' || Array.isArray(result.usage)))) {
-      throw unavailable();
-    }
-    if (result.decision === 'flag' || result.decision === 'deny') {
-      throw Object.assign(Error('PROMPT_MODERATION_BLOCKED'), { code: 'PROMPT_MODERATION_BLOCKED', status: 400 });
-    }
-    if (result.decision !== 'allow') throw unavailable();
-    return { moderationId: result.id, moderationDecision: 'allow' };
-  };
+const fallback = {
+  createJob: 'Generate a scientific figure from the selected template or uploaded materials.',
+  refineImage: 'Edit or upscale the uploaded scientific image while preserving its content.',
+  patchSvgElements: 'Edit the selected elements of an uploaded vector diagram.',
+  decomposeImageLayers: 'Separate the uploaded scientific image into editable layers.',
+  optimizeInputs: 'Optimize the drawing instructions from the supplied materials.',
+  providerResume: 'Resume the original scientific figure generation from its saved checkpoint.',
+  tokenDanceResume: 'Resume the original scientific figure generation from its saved checkpoint.',
+  evaluateJob: 'Evaluate the generated scientific figure.',
+  providerAccountCatalog: 'A single black dot on a white background.',
+};
+
+// Explicit text fields only. Never serialize keys, routing, image bytes or the entire workspace.
+export function generationPrompt(body) {
+  const {action, inputs, refineInputs} = body;
+  const fields = [body.requirements, body.methodContent, body.editInstruction, body.instruction, body.prompt,
+    body.caption, body.negativePrompt, body.negative_prompt, inputs?.methodContent, inputs?.editInstruction,
+    inputs?.caption, inputs?.negativePrompt, refineInputs?.structured?.object, refineInputs?.structured?.attributes,
+    refineInputs?.structured?.relationship, refineInputs?.structured?.preserve];
+  if (Array.isArray(refineInputs?.references)) fields.push(...refineInputs.references.map(ref => ref?.note));
+  if (Array.isArray(body.sourceMaterials)) fields.push(...body.sourceMaterials.map(source => source?.text));
+  if (Array.isArray(body.neighborSummaries)) fields.push(...body.neighborSummaries.map(item => item?.text));
+  const text = [...new Set(fields.filter(value => typeof value === 'string' && value.trim()))].join('\n');
+  return text || fallback[action];
+}
+
+// Normalize before both quote signing and verification so the actual managed
+// request cannot diverge from the fallback instruction that was screened.
+export function withTemplatePrompt(workspace) {
+  const body = workspace?.request;
+  if (!body) return workspace;
+  const edit = body.action === 'refineImage';
+  if (edit ? !body.sourceImageUpload && !body.materialFiles?.length :
+      body.action !== 'createJob' || !body.figureTypeId && !body.materialFiles?.length) return workspace;
+  const key = edit ? 'editInstruction' : 'requirements';
+  if (body[key] !== undefined && (typeof body[key] !== 'string' || body[key].trim())) return workspace;
+  return {...workspace, request:{...body,[key]:fallback[body.action]}};
+}
+
+export function needsScreen(body) {
+  if (!Object.hasOwn(fallback, body?.action)) return false;
+  if (body.action === 'providerAccountCatalog') return body.mode !== 'catalog' && Boolean(body.probes?.length);
+  return true;
+}
+
+export async function screenRequest(config, userId, body, key = randomUUID()) {
+  if (config.siteEdition !== 'global' && !config.moderatePrompt) return;
+  return requireScreen(config.moderatePrompt, String(userId), key, generationPrompt(body));
 }

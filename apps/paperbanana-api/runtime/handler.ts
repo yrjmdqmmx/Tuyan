@@ -1,4 +1,5 @@
 import { markRaster } from '../src/figure-export/aigc.cjs'
+import { generationOwner, screenModelPrompt } from '../src/creem-screen.js'
 import { channelImageDefault } from '../../../packages/types/src/aspect-ratios.js'
 import {optimizeInputLimits as inputOptimizationLimits} from '../../../packages/api/src/plus-request.mjs'
 import { OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, runwareDimensionsFor } from '../../../packages/api/src/overseas-channels.mjs'
@@ -4444,7 +4445,7 @@ function newGlobalJobAdmission(config: JobAdmissionConfig) {
   return createJobAdmissionController(config, {
     async execute(task) {
       assertSourceProtocolTask(task)
-      await withGenerationPerformance(() => workflowExecution.run({}, () => providerWorkflow.run(task, async () => {
+      await withGenerationPerformance(() => generationOwner.run(task.body.userId || 'guest', () => workflowExecution.run({}, () => providerWorkflow.run(task, async () => {
       if (task.kind === 'create') {
         await runJob(
           task.jobId,
@@ -4456,7 +4457,7 @@ function newGlobalJobAdmission(config: JobAdmissionConfig) {
       } else {
         await runRefineJob(task.jobId, task.body as RefineExecutionBody, task.routeSecrets)
       }
-      }, stopWorkflow)), report => jobs.updateOne({_id:task.jobId},{$set:{generationPerformance:report}}))
+      }, stopWorkflow))), report => jobs.updateOne({_id:task.jobId},{$set:{generationPerformance:report}}))
       try{await materialFilesService.finishJob(task.jobId)}catch{console.warn('[paperbanana-api] material cleanup awaits retry')}
     },
     markFailed,
@@ -4531,7 +4532,7 @@ function figureModel(input:any) {
 // Only explicit admission failures are safe to release. An existing budget
 // means another invocation may own this key, even if this invocation failed.
 export default async function (ctx: CoreContext) {
-  const result = await handleRequest(ctx)
+  const result = await generationOwner.run(String(ctx.headers?.['x-paperbanana-auth-user-id'] || 'guest'), () => handleRequest(ctx))
   const input = ctx.body as any
   if (!result || !result.code || !input?.plusBilling || result.id || result.jobId || result.plusUsage) return result
   const operationKey = input.plusBilling.operationKey
@@ -8233,6 +8234,7 @@ function providerCallDescriptorTail(args: any[]) {
 }
 export async function callVisionModel(...args: Parameters<typeof callVisionModelRaw>): Promise<string> {
   return withPaidModelCall(async () => {
+  await screenModelPrompt(referenceVisionUserPrompt(args[3], args[4]))
   await assertCatalogModelActive(args[0], args[1])
   if (args[0] === 'tokendance') args[2] = await providerWorkflow.key(args[2])
   // Preserve historical descriptors; include the new workspace identity when supplied.
@@ -8371,6 +8373,7 @@ async function callAuditedTextChannel(provider:Provider,model:string,apiKey:stri
 
 export async function callTextModel(...args: Parameters<typeof callTextModelRaw>): Promise<string> {
   return withPaidModelCall(async () => {
+  await screenModelPrompt(args[4] || args[3])
   await assertCatalogModelActive(args[0], args[1])
   if (args[0] === 'tokendance') args[2] = await providerWorkflow.key(args[2])
   const descriptorArgs = args.slice(3)
@@ -8713,6 +8716,7 @@ async function callSvgModel(provider: Provider, model: string, apiKey: string, d
 
 export async function callImageModel(...args: Parameters<typeof callImageModelRaw>): Promise<string> {
   return withPaidModelCall(async () => {
+  await screenModelPrompt(args[3] + refineReferencePrompt(args[10]?.inputs))
   if (args[6] === '8K' || isNanoBanana3(args[0], args[1])) {
     assertAuditedModelAvailable(args[0], args[1])
     resolveModelImageSize(args[0], args[1], args[4], args[6] ?? '1K', Boolean(args[5]?.trim()))

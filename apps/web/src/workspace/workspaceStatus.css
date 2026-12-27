@@ -1,5 +1,8 @@
-.tw-main > .tw-topbar:has(> .tw-header-tools) { padding-right:160px; }
-.tw-header-tools { position:absolute; right:28px; top:0; bottom:0; display:flex; align-items:center; }
+.tw-main > .tw-management-topbar:has(> .tw-header-tools) { padding-right:160px; }
+.tw-header-tools { display:flex; align-items:center; justify-self:end; grid-column:3; grid-row:1; }
+@media(min-width:768px) {
+  :where(.tw-management-topbar) > .tw-header-tools { position:absolute; right:28px; top:0; bottom:0; }
+}
 .tw-shell .tw-status-trigger { color:var(--tuyan-ink-muted); font-size:var(--tuyan-text-xs); gap:6px; }
 .tw-shell .tw-status-trigger.has-issue { color:var(--tuyan-warning-ink); background:var(--tuyan-warning-soft); }
 .tw-status-notice { flex:none; display:flex; align-items:center; gap:10px; padding:8px 20px; background:var(--tuyan-warning-soft); border-bottom:1px solid #ecd7b0; color:var(--tuyan-warning-ink); font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; }
@@ -17,7 +20,6 @@
 .tw-dialog .tw-status-actions > :is(button,a):hover { background:var(--tuyan-sage-wash); border-color:#b8c9bf; }
 @media(max-width:767px) {
   .tw-main > .tw-topbar:has(> .tw-header-tools) { grid-template-columns:40px minmax(0,1fr) 36px; padding-right:14px; }
-  .tw-header-tools { position:static; grid-column:3; grid-row:1; }
   .tw-shell .tw-status-trigger { width:36px; height:36px; padding:7px; }
   .tw-status-trigger > span { display:none; }
   .tw-status-notice { gap:7px; padding:7px 10px; font-size:var(--tuyan-text-xs); }

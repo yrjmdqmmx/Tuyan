@@ -54,3 +54,21 @@
 
 .tw-version-journal{padding:3px 8px;max-width:min(32vw,260px);font-size:var(--tuyan-text-xs);color:var(--tuyan-sage-active);background:var(--tuyan-sage-wash);border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.tw-version-journal{max-width:50vw}.tw-result-actions>button{min-height:44px;min-width:44px}}
+
+/* Leave space for the 5px focus ring inside the clipped results pane. */
+.tw-results:not(.is-editing):has(>.tw-run-status.is-error){overflow-y:auto}
+.tw-run-status.is-error{flex:none;flex-wrap:wrap;gap:8px 16px;padding:8px;border-radius:12px;background:var(--tuyan-danger-soft)}
+.tw-run-message{display:flex;align-items:flex-start;gap:8px;flex:1 1 340px;min-width:0;overflow-wrap:anywhere}
+.tw-run-message>svg{flex:none;margin-top:1px}
+.tw-run-error{max-height:4.5em;overflow:auto}
+.tw-restore-hint{margin-top:3px;color:var(--tuyan-ink-muted)}
+.tw-run-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tw-run-actions>button{min-height:32px;padding:5px 10px;white-space:nowrap;font-size:var(--tuyan-text-xs);color:var(--tw-accent);background:#fff;border:1px solid var(--tw-border)}
+.tw-run-actions>.tw-new-version{height:32px}
+.tw-run-status.is-error~.tw-result-toolbar{flex:none}
+.tw-run-status.is-error~.tw-canvas:has(.tw-canvas-empty){flex:1 0 auto}
+.tw-canvas-empty p{text-wrap:balance}
+@media(max-width:767px){
+  .tw-run-status.is-error~.tw-canvas .tw-ratio-paper[data-auto]{max-width:min(100%,192px)}
+  .tw-canvas-empty p{margin:6px 0 0}
+}

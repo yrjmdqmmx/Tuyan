@@ -8,6 +8,7 @@ import { createPlusStore, PLUS_MUTATIONS } from './plus-store.js';
 import { plusStoreNamespace } from './plus-admin-pilot.js';
 import { createDownloadAudit } from './download-audit.js';
 import { ensurePlusIndexes } from './plus-indexes.js';
+import { ensureCreemIndexes } from './creem-credits.js';
 import { createPhoneAuth, isPhoneEmail } from './phone-auth.js';
 import { createSmsTransport } from './sms.js';
 import { accountWorkspaceStore, WORKSPACE_ACCOUNT_COLLECTIONS } from './workspace-lifecycle.js';
@@ -70,6 +71,7 @@ export async function createAuthRuntime(
   try {
     if (config.siteEdition === 'cn') downloadAudit = await createDownloadAudit(db);
     if (config.plus?.enabled) await ensurePlusIndexes(db);
+    if (config.plus?.creem) await ensureCreemIndexes(db);
   }catch(error){await mongoClient.close();throw error;}
   const deletionStore = createDeletionStore(db.collection('accountDeletionOperations'), () => new Date(), { mongoClient, users: db.collection('user'),plusCycles:db.collection('plusCycles'),plusOperations:db.collection('plusOperations'),plusAccounts:db.collection('plusAccounts'),plusOrders:db.collection('plusOrders') });
 
@@ -257,6 +259,7 @@ export async function createAuthRuntime(
     },
     accountProfile: createAccountProfile({db,mongoClient,limiter,transport,deliveryEnabled:emailConfig.deliveryEnabled,secret:config.authSecret}),
     deletionStore,
+    creemCredits:config.plus?.creem?.connect(db),
     plusOrders:config.plus?.enabled?createOrderService({db,mongoClient,config:config.plus}):undefined,
     plusOps:config.plus?.enabled?createPlusOps({db,mongoClient,environment:config.plus.environment}):undefined,
     plusStore: config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined,

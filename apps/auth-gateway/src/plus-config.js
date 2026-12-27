@@ -6,16 +6,17 @@ import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-p
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
 import {CN_PLANS,CN_PRICING_VERSION,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {createCreemModerator} from './creem-moderation.js';
+import {creemCreditsConfig} from './creem-credits.js';
 export function loadPlusConfig(env={}) {
   const siteEdition=env.SITE_EDITION?.trim() || 'cn';
   const domestic=siteEdition==='cn';
   const enabled=env.PLUS_ENABLED==='true';
   // Never forward domestic user text to a third-party overseas moderator.
-  if (siteEdition!=='global' && env.CREEM_MODERATION_ENABLED==='true') throw Error('CREEM_MODERATION_GLOBAL_ONLY');
-  const moderatePrompt=siteEdition==='global' ? createCreemModerator(env) : undefined;
-  // No international checkout in phase one. Preserve the existing admin pilot.
+  const moderatePrompt=createCreemModerator(env);
+  const creem=creemCreditsConfig(env);
+  // Only the explicit Global Creem gate may open public checkout.
   if (enabled && env.SITE_EDITION?.trim() === 'global' && (
-    env.PLUS_ADMIN_ONLY === 'false' || env.PLUS_NEW_PURCHASES_ENABLED === 'true' ||
+    (!creem && (env.PLUS_ADMIN_ONLY === 'false' || env.PLUS_NEW_PURCHASES_ENABLED === 'true')) ||
     env.PLUS_ALIPAY_ENABLED === 'true' || env.PLUS_WECHATPAY_ENABLED === 'true'
   )) throw Error('PLUS_GLOBAL_ADMIN_PILOT_ONLY');
   const environment=env.PLUS_PAYMENT_ENVIRONMENT||'sandbox';
@@ -26,12 +27,13 @@ export function loadPlusConfig(env={}) {
   const plusBetaUserIds=domestic&&!adminPilotPlan
     ? parseUserIds(env.PLUS_BETA_USER_IDS,'PLUS_BETA_USER_IDS') : new Set();
   const newPurchasesEnabled=env.PLUS_NEW_PURCHASES_ENABLED==='true',newTasksEnabled=env.PLUS_NEW_TASKS_ENABLED==='true';
+  if(creem?.checkoutEnabled&&!newTasksEnabled)throw Error('PLUS_LIVE_NOT_READY');
   if(adminPilotPlan)assertAdminPilotConfig({enabled,adminOnly,newPurchasesEnabled,adminPilotPlan});
   if(!['sandbox','live'].includes(environment))throw Error('PLUS_INVALID_ENVIRONMENT');
   const direct=enabled?directConfig(env,environment):{};
   const enabledProviders=Object.keys(direct);
   if(adminPilotPlan&&enabledProviders.length)throw Error('PLUS_ADMIN_PILOT_FORBIDS_PURCHASES');
-  if(enabled&&environment==='live'&&!adminOnly&&(!enabledProviders.length||env.PLUS_LIVE_COMMERCE_READY!=='true'))throw Error('PLUS_ADMIN_ONLY_REQUIRED');
+  if(enabled&&environment==='live'&&!adminOnly&&(!enabledProviders.length&&!creem||env.PLUS_LIVE_COMMERCE_READY!=='true'))throw Error('PLUS_ADMIN_ONLY_REQUIRED');
   if(enabled&&production&&environment!=='live')throw Error('PLUS_PRODUCTION_REQUIRES_LIVE');
   if(!['disabled','simulation','managed'].includes(executionMode))throw Error('PLUS_PAID_EXECUTION_NOT_VALIDATED');
   if(enabled&&(production||environment==='live')&&executionMode==='simulation')throw Error('PLUS_SIMULATION_LOCAL_ONLY');
@@ -79,13 +81,13 @@ export function loadPlusConfig(env={}) {
   const entitlementId=enabled?String(env[resourcePrefix+'ENTITLEMENT_ID']||''):'';
   const returnUrl=String(env.PLUS_PAYMENT_RETURN_URL||'');
   if(enabled&&returnUrl){const u=new URL(returnUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.hash||(environment==='live'&&u.protocol!=='https:'))throw Error('PLUS_INVALID_RETURN_URL');}
-  const paymentConfigured=Boolean(enabledProviders.length||apiKey&&entitlementId&&returnUrl);
+  const paymentConfigured=creem ? creem.checkoutEnabled : Boolean(enabledProviders.length||apiKey&&entitlementId&&returnUrl);
   if(enabled&&environment==='live'&&(newPurchasesEnabled||newTasksEnabled)){
     const pilotTasks=Boolean(adminPilotPlan)&&adminOnly&&!newPurchasesEnabled;
-    const commerceReady=paymentConfigured&&env.PLUS_LIVE_COMMERCE_READY==='true';
+    const commerceReady=(paymentConfigured||creem&&!newPurchasesEnabled)&&env.PLUS_LIVE_COMMERCE_READY==='true';
     if(!modelExecutionEnabled||!(pilotTasks||commerceReady))throw Error('PLUS_LIVE_NOT_READY');
   }
   return {siteEdition,direct,enabledProviders,backgroundReconciliationEnabled:env.PLUS_BACKGROUND_RECONCILIATION_ENABLED==='true',enabled,adminOnly,adminPilotPlan,plusBetaUserIds,environment,executionMode,modelExecutionEnabled,pricing,bailianApiKey,providerApiKeys,apiKey,entitlementId,returnUrl,newPurchasesEnabled,newTasksEnabled,
     applicationId:String(env.PLUS_WATCHA_APPLICATION_ID||''),skuId:String(env[resourcePrefix+'SKU_ID']||''),
-    ...(bailianWorkspace?{bailianWorkspace}:{}),...(moderatePrompt?{moderatePrompt}:{}),paymentConfigured};
+    ...(bailianWorkspace?{bailianWorkspace}:{}),...(moderatePrompt?{moderatePrompt}:{}),...(creem?{creem}:{}),paymentConfigured};
 }
