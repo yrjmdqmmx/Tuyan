@@ -290,7 +290,7 @@ test('shelf search and filter controls stay locked during opening so the active 
 });
 
  test('reader has one back action, keeps confirmation inside the book, and closes only explicitly',async()=>{
- let saved=null;render(React.createElement(JournalRulePicker,{value:null,onChange:v=>{saved=v;},figureTypeId:'workflow'}));
+ let saved=null;render(React.createElement(JournalRulePicker,{tier:'pro',value:null,onChange:v=>{saved=v;},figureTypeId:'workflow'}));
  fireEvent.click(document.querySelector('.journal-entry'));
  fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Nature'}});
  const book=screen.getByRole('button',{name:'Nature'});fireEvent.click(book);

@@ -1,3 +1,4 @@
+import { EntitlementProvider } from '../src/plus/EntitlementContext.jsx'
 import assert from 'node:assert/strict'
 import { test, afterEach } from 'node:test'
 import React, { useReducer, useState } from 'react'
@@ -24,7 +25,7 @@ test('gallery tab filters, inspects licensed specimens and applies a v14 journal
     const [active, onTab] = useState('templates')
     return React.createElement(ReferenceLibraryPanel, {
       tab: active, onTab, references: [], selectedIds: [], templates: '模板', infographics: '信息图',
-      journalStyles: React.createElement(JournalStyleGallery, { onApplyJournalStyle: apply }),
+      journalStyles: React.createElement(JournalStyleGallery, { tier:'pro', onApplyJournalStyle: apply }),
     })
   }
   render(React.createElement(Gallery))
@@ -65,7 +66,7 @@ test('gallery tab filters, inspects licensed specimens and applies a v14 journal
 })
 
 test('direct journalStyles entry is lazy, searchable and has a recoverable empty state', async () => {
-  render(React.createElement(WorkspaceReferences, { initialTab: 'journalStyles', onClose() {} }))
+  render(React.createElement(EntitlementProvider,{tier:'pro'},React.createElement(WorkspaceReferences, { initialTab: 'journalStyles', onClose() {} })))
   assert.equal((await tab()).getAttribute('aria-selected'), 'true')
   fireEvent.change(await screen.findByRole('searchbox', {}, { timeout: 8000 }), { target: { value: 'unknown-venue' } })
   assert.equal(articles().length, 0)
@@ -88,7 +89,7 @@ test('one click updates the current draft, preserves other settings and never cl
     latest = state
     return React.createElement(TaskWorkspace, { state, dispatch, onFiles() {}, onSubmit() {} })
   }
-  render(React.createElement(Harness))
+  render(React.createElement(EntitlementProvider,{tier:'pro'},React.createElement(Harness)))
   click('参考图库')
   fireEvent.click(await tab())
   const card = await screen.findByRole('article', { name: 'PRL' }, { timeout: 8000 })

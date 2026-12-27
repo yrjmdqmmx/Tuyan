@@ -3,10 +3,9 @@ import ControlField from '../components/ControlField.jsx';
 import { JournalRulePicker } from '../components/JournalEntry.jsx';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { PanelLeft, ArrowLeft, ChevronLeft, X } from 'lucide-react';
-import RatioCanvas from './RatioCanvas.jsx';
+import TaskSidebarRail from './TaskSidebarRail.jsx';
 import { WorkspaceFooterSlot } from './WorkspaceFrame.jsx';
 import TaskSidebar from './TaskSidebar.jsx';
-import TaskSidebarRail from './TaskSidebarRail.jsx';
 import TaskComposer from './TaskComposer.jsx';
 import useComposerViewport from './useComposerViewport.js';
 import { useWorkspaceEntrance } from './useWorkspaceMotion.js';
@@ -21,6 +20,7 @@ import { media as layout } from '../../../../packages/design-tokens/src/index.ts
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 
 // Opened on demand from the composer, so it stays off the first-screen bundle.
+const RatioCanvas = lazyWithRetry(() => import('./RatioCanvas.jsx'));
 const ResultWorkspace = lazyWithRetry(() => import('./ResultWorkspace.jsx'));
 const HomeTemplateCarousel = lazyWithRetry(() => import('./HomeTemplateCarousel.jsx'));
 const InfographicStudio = lazyWithRetry(() => import('../infographic/InfographicStudio.jsx'));
@@ -30,7 +30,7 @@ const WorkspacePromptGuide = lazyWithRetry(() => import('./WorkspacePromptGuide.
 // Project category and 已搞定 controls render beside the title once they load.
 const TaskHeaderMeta = lazyWithRetry(() => import('./TaskHeaderMeta.jsx'));
 
-export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
+export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
   const task = currentTask(state), branch = currentBranch(state);
   const nickname = user?.name?.trim();
   const [welcomeStoppedTasks, setWelcomeStoppedTasks] = useState(() => new Set());
@@ -128,7 +128,7 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
   }
   const openTemplates = (event, infographic) => openGallery(infographic ? 'infographics' : 'templates', event);
   function applyGalleryChoice(update) {
-    update(state, dispatch);
+    if (update(state, dispatch) === false) return;
     setPanel(null);
     setPage('workspace');
   }
@@ -170,10 +170,10 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
     if (target.panel) composerDialogTriggerRef.current = shellRef.current?.querySelector('.tw-topbar [data-sidebar-toggle="open"], .tw-brand [data-workspace-search], .tw-rail [data-workspace-search]');
     if (workspacePageId(target.page) === 'account' && !renderAccount) onAccountSettings?.();
   }
-  const sidebar = <TaskSidebar onGallery={openTemplates} onComposePanels={onComposePanels} page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
+  const sidebar = <TaskSidebar projectFull={projectFull} onGallery={openTemplates} onComposePanels={onComposePanels} page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
   // Figure tools open the model dialog over the result instead of leaving the page.
   const figureContext = { onOpenModels: renderModels ? () => { composerDialogTriggerRef.current = null; setSettingsTarget(null); setPanel('models'); } : undefined };
-  const renderComposer = (optimization = {}) => <TaskComposer onGallery={canReference ? event=>openGallery('papers',event) : undefined} onMapTable={onMapTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide' || panel === 'papers'} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={event => openComposerPanel('models', event)} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
+  const renderComposer = (optimization = {}) => <TaskComposer allowExtreme={allowExtreme} onUpgrade={onUpgrade} onGallery={canReference ? event=>openGallery('papers',event) : undefined} onMapTable={onMapTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide' || panel === 'papers'} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={event => openComposerPanel('models', event)} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
   const composer = renderOptimize ? <div className="tw-optimization-host" key={`${task.id}:${task.path}`}>{renderOptimize(renderComposer)}</div> : renderComposer();
   function navigate(path) {
     if (path === 'infographics') return openGallery(path);
@@ -182,7 +182,7 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
   return <div ref={shellRef} className={`tw-shell ${collapsed ? 'tw-collapsed' : ''} ${mobile && mobileOpen ? 'tw-mobile-nav-open' : ''}`}>
     {!mobile && (!collapsed ? sidebar : <TaskSidebarRail
       onGallery={openTemplates} onExpand={() => toggleSidebar(false)} onSearch={openSearch}
-      onCreate={() => { dispatch({ type: 'CREATE_TASK' }); setPage('workspace'); }}
+      onCreate={() => { if (dispatch({ type: 'CREATE_TASK' }) !== false) setPage('workspace'); }}
       onModels={() => setPage('models')} onNavigate={setPage}
       {...accountActions} accountPending={accountPending} user={user} page={page}
     />)}
@@ -202,7 +202,7 @@ export default function TaskWorkspace({ onSaveSvg, onComposePanels, onMapTable, 
         : task.deleted ? <div className="tw-empty-body"><p role="status">{ui('此任务由旧版本移除，内容仍保留。')}</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>{ui('恢复任务')}</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>{ui('彻底删除')}</button></div> : !hasStarted ? <div className="tw-empty-body"> {showWelcome && <>
           <div className="tw-welcome"><WelcomeTypewriter key={task.id} nickname={nickname} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} /></div>
           <Suspense fallback={<div className="tw-template-deck" aria-busy="true" />}><HomeTemplateCarousel key={task.id} mobile={mobile} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} {...galleryProps} onGallery={openTemplates} /></Suspense>
-        </>}{settings.ratio !== 'auto' && <RatioCanvas ratio={settings.ratio}/>}{composer}
+        </>}{settings.ratio !== 'auto' && <Suspense fallback={null}><RatioCanvas ratio={settings.ratio}/></Suspense>}{composer}
         </div> : <><Suspense fallback={<div className="tw-results" aria-busy="true" />}><ResultWorkspace executionProgress={executionProgress} renderRecovery={renderRecovery} userId={user?.id} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} renderSvgEditor={renderSvgEditor && (version => renderSvgEditor(version, figureContext))} renderFigureTool={renderFigureTool && ((kind, version, run, onClose, options) => renderFigureTool(kind, version, run, onClose, { ...figureContext, ...options }))} onDownload={onDownload} onCloseUnaccepted={!busy ? onCloseUnaccepted : null} /></Suspense><div className="tw-docked">{composer}</div></>}
       {!presentationOnly && <WorkspaceFooterSlot />}
     </main>

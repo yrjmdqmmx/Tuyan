@@ -63,7 +63,7 @@ test('the export dialog sends each of the six formats, downloads the file and li
   const calls = [], files = [];
   const request = async (base, payload, options) => { calls.push({ base, payload, options }); return { file: { filename: `figure.${payload.format}`, mimeType: 'application/octet-stream', base64: 'AA==' }, widthMm: 85, heightMm: 63.75, degradations: payload.format === 'eps' ? ['EPS 不支持透明度，已按白底合成。'] : [] }; };
   const doc = { schemaVersion: 1, width: 400, height: 300, layers: [] };
-  render(React.createElement(PublicationExportDialog, { target: { layeredDocument: doc }, subject: '当前画布', base: BASE, userId: USER, onClose() {}, request, download: file => files.push(file) }));
+  render(React.createElement(PublicationExportDialog, { tier:'pro', target: { layeredDocument: doc }, subject: '当前画布', base: BASE, userId: USER, onClose() {}, request, download: file => files.push(file) }));
   const exportAs = async (label, configure) => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }));
     configure?.();
@@ -93,7 +93,7 @@ test('saved versions export by account result or job candidate, and a bad custom
   const inline = await versionReference({ ...pngVersion, jobCandidateId: 2 }, { run: { execution: { jobId: 'job', simulation: true } }, base: BASE, userId: USER });
   assert.deepEqual(inline, { pngBase64: PNG }, 'simulated runs send the bytes themselves');
   const calls = [];
-  render(React.createElement(PublicationExportDialog, { target: { version: { ...pngVersion, resultId: HEX }, run: null }, base: BASE, userId: USER, onClose() {}, request: async (base, payload) => { calls.push(payload); throw Object.assign(Error('busy'), { status: 429 }); }, download() {} }));
+  render(React.createElement(PublicationExportDialog, { tier:'pro', target: { version: { ...pngVersion, resultId: HEX }, run: null }, base: BASE, userId: USER, onClose() {}, request: async (base, payload) => { calls.push(payload); throw Object.assign(Error('busy'), { status: 429 }); }, download() {} }));
   chooseMenuOption(screen.getByRole('combobox', { name: '版面宽度' }), 'custom');
   fireEvent.change(screen.getByRole('spinbutton', { name: '自定义版面宽度（mm）' }), { target: { value: '5' } });
   assert.equal(screen.getByRole('button', { name: '导出 PDF' }).disabled, true);
@@ -389,7 +389,7 @@ test('the canvas export slot opens publication export with the layered canvas; A
   t.mock.method(globalThis, 'fetch', async (url, options) => { const body = JSON.parse(options.body); calls.push(body); return Response.json({ file: { filename: 'canvas.pdf', mimeType: 'application/pdf', base64: 'AA==' }, widthMm: 85, heightMm: 63.75, degradations: [] }); });
   t.mock.method(URL, 'createObjectURL', () => 'blob:test');
   t.mock.method(window.HTMLAnchorElement.prototype, 'click', () => {});
-  render(React.createElement(WorkspaceSvgEditor, { standalone: true, initialSvg: layered, figureTools: { base: BASE, userId: USER } }));
+  render(React.createElement(WorkspaceSvgEditor, { tier:'plus', standalone: true, initialSvg: layered, figureTools: { base: BASE, userId: USER } }));
   await screen.findByLabelText('SVG 直接编辑画布', {}, { timeout: 5000 });
   fireEvent.click(screen.getByRole('button', { name: '图层 / 对象' }));
   fireEvent.click(screen.getByRole('button', { name: '图层：数据' }));
@@ -477,7 +477,7 @@ test('export uses physical width, preserves every reported degradation and gives
     if(businessCode)throw Object.assign(Error('service failed'),{status:429,details:{businessCode}});
     return {file:{filename:'a.eps'},degradations:messages};
   };
-  render(React.createElement(PublicationExportDialog,{target:{layeredDocument:{...decomposed,unit:'mm',width:183.25}},initialFormat:'eps',request,download(){},onClose(){}}));
+  render(React.createElement(PublicationExportDialog, { tier:'pro',target:{layeredDocument:{...decomposed,unit:'mm',width:183.25}},initialFormat:'eps',request,download(){},onClose(){}}));
   assert.equal(screen.getByRole('spinbutton',{name:'自定义版面宽度（mm）'}).value,'183.25');
   const submit=()=>act(async()=>{fireEvent.click(screen.getByRole('button',{name:'导出 EPS'}));});
   await submit();
@@ -681,7 +681,7 @@ test('provider records show actual input syntax separately from engine or genera
 test('PDF and PPTX exports show the original font and arrow degradation messages for each download',async()=>{
  for(const [format,degradations] of [['pdf',['中文斜体使用常规字形','数学字重回退']],['pptx',['双路径箭头保留为两条线','上下标基线可能变化']]]){
    const request=async(_,body)=>{assert.equal(body.format,format);return {file:{filename:'export.'+format},degradations};};
-   const view=render(React.createElement(PublicationExportDialog,{target:{layeredDocument:decomposed},initialFormat:format,request,download(){},onClose(){}}));
+   const view=render(React.createElement(PublicationExportDialog, { tier:'pro',target:{layeredDocument:decomposed},initialFormat:format,request,download(){},onClose(){}}));
    await act(async()=>fireEvent.click(screen.getByRole('button',{name:'导出 '+format.toUpperCase()})));
    const panel=screen.getByRole('list',{name:'导出变化'});
    assert.deepEqual(within(panel).getAllByRole('listitem').map(li=>li.textContent),degradations);
@@ -699,7 +699,7 @@ test('native TIFF export exposes pixel facts and a downloadable journal report, 
       pixelFacts: { nativeWidth: 1400, nativeHeight: 900, exportedWidth: 1400, exportedHeight: 900, effectiveDpi: 399.55, resampled: false },
       journalReport: { journal: 'Nature', ruleVersion: selection.version, checks: [{ id: 'font', status: 'unmet', text: '字号偏小' }] } };
   };
-  render(React.createElement(PublicationExportDialog, {
+  render(React.createElement(PublicationExportDialog, { tier:'pro',
     target: { version: { ...pngVersion, resultId: HEX } }, defaults: { journalSelection: selection },
     initialFormat: 'tiff', download: f => downloads.push(f), request, base: BASE, userId: USER, onClose() {},
   }));

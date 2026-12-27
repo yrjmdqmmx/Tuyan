@@ -66,7 +66,7 @@ test('completed result opens accessible lazy draft, copies edited captions and c
 
 test('Infographic Studio uses real labels and offers editable download, raster results never claim visual verification',async()=>{
   const template=templates[0];
-  const studio=render(React.createElement(InfographicStudio,{templateId:template.id,drafts:new Map(),onClose(){}}));
+  const studio=render(React.createElement(InfographicStudio,{tier:'pro',templateId:template.id,drafts:new Map(),onClose(){}}));
   assert.ok(screen.getByRole('button',{name:'导出 PPTX'}));
   click('图注与核对');
   assert.ok((await screen.findByLabelText('中文图注',{},{timeout:8000})).value.includes(template.spec.title));
@@ -81,7 +81,7 @@ test('default publication path keeps layered and local SVG versions off the serv
   const network=denyNetwork(t), files=[];
   t.mock.method(window.HTMLAnchorElement.prototype,'click',function(){files.push(this.download);});
   for (const target of [{version},{layeredDocument:await svgToLayeredDocument(svg)}]) {
-    const view=render(React.createElement(PublicationExportDialog,{target,initialFormat:'pptx',onClose(){}}));
+    const view=render(React.createElement(PublicationExportDialog,{tier:'pro',target,initialFormat:'pptx',onClose(){}}));
     click('导出 PPTX');
     // Wait for the real lazy import and ZIP writer even on a busy test shard.
     await waitFor(()=>assert.match(screen.getByRole('status').textContent,/1 个原生形状 · 3 段可编辑文字 · 0 处特效高分回退/),{timeout:8000});

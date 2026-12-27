@@ -1,6 +1,8 @@
 import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { activeSubscriptionTier, ENTITLEMENT_CONTRACT_VERSION, isJournalUnlocked, normalizeSubscriptionTier, resolveEntitlements } from '@paperbanana/api/entitlements';
+import { EntitlementProvider, planName, quotaUpgrade } from '../plus/EntitlementContext.jsx';
 import {usePlusManaged} from '../plus/usePlusAvailability.js';
 import {prepareWorkspaceInput} from './workspaceSubmission.js';
 import useImageAvailability from './useImageAvailability.js';
@@ -12,6 +14,7 @@ import useWorkspaceExecution from './useWorkspaceExecution.js';
 import {API_BASE_DEFAULT} from '../config.js';
 import TaskWorkspace from './TaskWorkspace.jsx';
 import { workspaceReducer, currentTask, currentBranch, currentDraft, refinementTarget, activeRun, submitIssue, figureDefaults, currentJournal } from './workspaceState.js';
+import { setTaskJournal } from './workspaceJournal.js';
 import useWorkspaceSync from './useWorkspaceSync.js';
 import { ORIGINAL_SCOPE } from './workspaceSync.js';
 import { restoreWorkspaceOriginal } from './workspaceMaterials.js';
@@ -52,6 +55,59 @@ function protectsData(input){
   const settings=input?.settings[input.mode];
   return (settings?.journalSelection?.contentType||journalFigureContent(settings?.figureTypeId))!=='schematic';
 }
+// Never expose the previous account's server tier during an account switch.
+export function useWorkspaceTier(userId, membership) {
+  const [server,setServer] = useState(null);
+  const [,tick] = useState(0);
+  useEffect(() => {
+    setServer(null);
+    if (!userId) return;
+    const controller = new AbortController();
+    fetch(API_BASE_DEFAULT + '/api/entitlements', {
+      headers:{'X-Workspace-Account':userId}, credentials:'include', cache:'no-store', signal:controller.signal,
+    }).then(response => response.ok ? response.json() : null).then(data => {
+      if (!controller.signal.aborted && data?.code === 0 && data.contractVersion === ENTITLEMENT_CONTRACT_VERSION)
+        setServer({userId,tier:normalizeSubscriptionTier(data.tier)});
+    }).catch(() => {});
+    return () => controller.abort();
+  },[userId]);
+  useEffect(() => {
+    if (!userId || membership?.status !== 'active' || !membership.expiresAt) return;
+    let timer;
+    function schedule() {
+      const remaining = membership.expiresAt * 1000 - Date.now();
+      if (remaining > 0) timer = setTimeout(schedule, Math.min(remaining, 2147483647));
+      else tick(n => n + 1);
+    }
+    schedule();
+    return () => clearTimeout(timer);
+  }, [userId,membership?.status,membership?.expiresAt]);
+  if (!userId) return 'free';
+  return membership ? activeSubscriptionTier(membership) : server?.userId === userId ? server.tier : 'free';
+}
+
+// A grandfathered project may still carry a journal that a new figure cannot adopt.
+// Only undo a newly inherited rule. Existing tasks keep their own saved selections.
+export function reduceWorkspaceWithTier(state, action, tier) {
+  const next = workspaceReducer(state,action);
+  if (next === state || !action.projectId || !['CREATE_TASK','SAVE_SVG','ASSIGN_TASK_PROJECT'].includes(action.type)) return next;
+  const id = action.taskId || next.selectedTaskId;
+  const task = next.tasks.find(row => row.id===id);
+  if (!task || isJournalUnlocked(tier,task.journalSelection?.journalId)) return next;
+  const prior = state.tasks.find(row => row.id===id);
+  if (task.journalSelection.journalId !== prior?.journalSelection?.journalId) {
+    setTaskJournal(task,prior?.journalSelection ?? null,{inherited:!prior?.customJournal});
+  }
+  return next;
+}
+
+export function taskQuotaReached(state,action,entitlements) {
+  const live = state.tasks.filter(task => !task.deleted).length;
+  if (live < entitlements.maxSyncedTasks) return false;
+  // Reuse the reducer's draft selection rules, including blanks within a project.
+  return workspaceReducer(state,action).tasks.filter(task => !task.deleted).length > live;
+}
+
 export default function WorkspaceHost({ account, beforeExit, preview, navigation }) {
   const sync = useWorkspaceSync(account.user?.id);
   const models = useWorkspaceModels(account.user?.id);
@@ -64,19 +120,55 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const [figureTool,setFigureTool]=useState(null);
   const [statusOpen,setStatusOpen]=useState(false);
   const alive = useRef(true), lock = useRef(false), timers = useRef(new Set());
-  const dispatch = useCallback(action => setState(s => {const next=workspaceReducer(s, action);stateRef.current=next;return next;}, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState]);
-  // Admin status comes from execution health, so the Plus hook follows execution; a ref bridges the cycle back.
-  const plusMembership=useRef(null),plusRefresh=useRef(null);
-  const execution=useWorkspaceExecution({stateRef,dispatch,sync,models,userId:account.user?.id,onPlusMembership:(owner,membership)=>plusMembership.current?.(owner,membership),onPlusRefresh:()=>plusRefresh.current?.()});
+  const owner = !preview && account.user?.id;
+  const plus=usePlusManaged(account.user?.id,Boolean(owner),API_BASE_DEFAULT),plusEnabled=plus.enabled;
+  const tier=useWorkspaceTier(owner,plus.membership);
+  const dispatch = useCallback(action => setState(s => {
+    const next=reduceWorkspaceWithTier(s,action,tier);
+    stateRef.current=next;
+    return next;
+  }, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState,tier]);
+  const entitlements=resolveEntitlements(tier);
+  const execution=useWorkspaceExecution({stateRef,dispatch,sync,models:{...models,entitlements},userId:account.user?.id,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership});
   const displayState=useWorkspaceAssetUrls(useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT));
   const isAdmin=useWorkspaceAdmin(account.user?.id,execution.health);
-  const plus=usePlusManaged(account.user?.id,Boolean(account.user?.id && !preview),API_BASE_DEFAULT),plusEnabled=plus.enabled;
-  plusMembership.current=plus.setMembership;
-  plusRefresh.current=plus.refreshMembership;
   const plusPlanName=plus.catalog?.plans?.[plus.membership?.planId]?.name||'Plus';
   // Gate every Plus entry on the capability for the current account.
   const plusAccess=Boolean(plus.catalog?.capabilities?.canManage&&!preview&&account.user);
-  const plusSummary=useMemo(()=>plusAccess?plusSummaryOf(plus.catalog,plus.membership):null,[plusAccess,plus.catalog,plus.membership]);
+  const [notice,setNotice] = useState('');
+  const onUpgrade = useCallback(required => {
+    if (!account.user) return account.onSignIn?.();
+    if (globalSite) return window.location.assign('/pricing.html');
+    if (plusAccess) return navigation.navigate('plus');
+    setNotice(`${ui('此功能需开通')} ${planName(required)}`);
+  }, [account.user,account.onSignIn,navigation,plusAccess]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(()=>setNotice(''),3500);
+    return () => clearTimeout(timer);
+  },[notice]);
+  function atCapacity(quota,count) {
+    if ((!owner && quota==='maxSyncedTasks') || count < entitlements[quota]) return false;
+    const required=quotaUpgrade(entitlements,quota,count);
+    if (required) onUpgrade(required,quota);
+    else setNotice(ui('已达工作区上限，请先删除不需要的项目或任务。'));
+    return true;
+  }
+  function dispatchTask(action) {
+    if (action.type==='CREATE_PROJECT' && atCapacity('maxProjects',stateRef.current.projects?.length || 0)) return false;
+    if (owner && ['CREATE_TASK','RESTORE_TASK','APPLY_TEMPLATE'].includes(action.type) &&
+        taskQuotaReached(stateRef.current,action,entitlements)) {
+      atCapacity('maxSyncedTasks',stateRef.current.tasks.filter(t=>!t.deleted).length);
+      return false;
+    }
+    dispatch(action);
+  }
+  const plusSummary=useMemo(()=>{
+    if (!plusAccess) return null;
+    const member=plus.membership;
+    const expired=member?.status==='active' && member.expiresAt != null && member.expiresAt*1000<=Date.now();
+    return plusSummaryOf(plus.catalog,expired ? {...member,status:'expired'} : member);
+  },[plusAccess,plus.catalog,plus.membership,tier]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; for (const timer of timers.current) clearTimeout(timer); }; }, []);
   useEffect(() => preloadWorkspaceExecutionWhenIdle(), []);
   useEffect(() => { beforeExit.current = async () => { if(lock.current || execution.busy)throw Error(ui('正在保存原件，请稍后退出。'));await svgFlush.current?.();await sync.flush(); }; return () => { beforeExit.current = null; }; }, [beforeExit, sync.flush, execution.busy]);
@@ -146,6 +238,9 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   }
   if (!state) return <RouteLoading variant="workspace" label={sync.error || ui('正在恢复本机草稿…')} />;
   const saveSvg=async(svg,identity)=>{
+    const tasks = stateRef.current.tasks;
+    if (identity.newTaskTitle && !tasks.some(t=>t.id===identity.taskId) &&
+        atCapacity('maxSyncedTasks',tasks.filter(t=>!t.deleted).length)) throw Error(ui('云端任务已达上限，当前草稿已保留。'));
     const {saveWorkspaceSvg}=await importWithRetry(()=>import('./saveWorkspaceSvg.js'));
     await saveWorkspaceSvg({alive,stateRef,dispatch,sync},svg,identity);
   };
@@ -158,20 +253,22 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     if (!alive.current || current.selectedTaskId!==state.selectedTaskId || currentTask(current).path!==path) return;
     setFigureTool(table ? {table,taskId:current.selectedTaskId,path,versionId:currentBranch(current).versionId} : {projectId});
   }
-  const openPanels=projectId=>openFigureTool(false,projectId);
+  const openPanels=projectId=>entitlements.panelComposer ? openFigureTool(false,projectId) : onUpgrade('plus','panel_composer');
   const openTable=()=>openFigureTool(true);
   const toolProps={state:displayState,base:API_BASE_DEFAULT,userId:account.user?.id,onClose:()=>setFigureTool(null),saveSvg};
   const statusIssues = workspaceStatusIssues(sync, !execution.health ? execution.error : '');
-  return <div className="tw-preview-root">
+  return <EntitlementProvider tier={tier} onUpgrade={onUpgrade}><div className="tw-preview-root">
+    {notice && <div role="status" style={{position:'fixed',left:'50%',bottom:24,transform:'translateX(-50%)',zIndex:100000,background:'#224937',color:'white',padding:'10px 16px',borderRadius:12}}>{notice}</div>}
     {execution.plusConfirmation&&<Suspense fallback={null}><PlusTaskConfirm value={execution.plusConfirmation} onConfirm={()=>execution.answerPlus(true)} onCancel={()=>execution.answerPlus(false)}/></Suspense>}
     <WorkspaceStatusNotice issues={statusIssues} onOpen={() => setStatusOpen(true)} />
-    {figureTool && (figureTool.table
+    {figureTool && (figureTool.table || entitlements.panelComposer) && (figureTool.table
       ? figureTool.taskId===state.selectedTaskId && figureTool.path===path && figureTool.versionId===currentBranch(state).versionId && slot(<WorkspaceTablePlot {...toolProps} dispatch={dispatch}/>)
       : slot(<WorkspacePanelComposer {...toolProps} projectId={figureTool.projectId}/>))}
-    <TaskWorkspace onSaveSvg={async (svg,identity)=>{
+    <TaskWorkspace onUpgrade={onUpgrade} allowExtreme={entitlements.managedModes.includes('extreme')}
+      projectFull={()=>atCapacity('maxProjects',state.projects?.length||0)} onSaveSvg={async (svg,identity)=>{
       await svgFlush.current?.();
       await saveSvg(svg,identity);
-    }} onComposePanels={openPanels} onMapTable={openTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusSummary} plusAccess={plusAccess} navigation={navigation} onDeleteTask={async taskId=>{if(lock.current)throw Error(ui('正在保存，请稍后删除。'));lock.current=true;setBusy(true);try{await sync.deleteTask(taskId);}finally{lock.current=false;if(alive.current)setBusy(false);}}} executionProgress={execution.progressByRunId[currentTask(state).activeRunId]} renderRecovery={(job,run,taskId)=>globalSite ? null : slot(<TokenDanceRecovery job={job} controller={{...models.tokenDance,request:async()=>{if(lock.current)throw Error(ui('正在保存材料，请稍后继续。'));lock.current=true;setBusy(true);try{const task=stateRef.current.tasks.find(t=>t.id===taskId);const {resumeWorkspaceRun}=await loadWorkspaceExecution();return await resumeWorkspaceRun({base:API_BASE_DEFAULT,userId:account.user.id,task,run,models,simulation:execution.health?.simulation===true,onAdopted:execution=>dispatch({type:'EXECUTION',taskId,runId:run.id,execution}),isCurrent:()=>alive.current,onMissingOriginal:ref=>{if(alive.current&&currentTask(stateRef.current).id===taskId)setMissingOriginal(ref);}});}finally{lock.current=false;if(alive.current)setBusy(false);}}}} onOpenAccount={account.onAccountSettings} onResumed={execution.refresh}/>)} isAdmin={isAdmin} onDownload={downloadVersion} onCloseUnaccepted={execution.closeUnaccepted} {...account} state={displayState} dispatch={dispatch} onSubmit={submit} onFiles={files} busy={busy || execution.busy} uploadError={uploadError || (statusIssues.includes(execution.error) ? '' : execution.error)} missingOriginal={missingOriginal} onRestoreOriginal={restoreOriginal}
+    }} onComposePanels={openPanels} onMapTable={openTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusSummary} plusAccess={plusAccess} navigation={navigation} onDeleteTask={async taskId=>{if(lock.current)throw Error(ui('正在保存，请稍后删除。'));lock.current=true;setBusy(true);try{await sync.deleteTask(taskId);}finally{lock.current=false;if(alive.current)setBusy(false);}}} executionProgress={execution.progressByRunId[currentTask(state).activeRunId]} renderRecovery={(job,run,taskId)=>globalSite ? null : slot(<TokenDanceRecovery job={job} controller={{...models.tokenDance,request:async()=>{if(lock.current)throw Error(ui('正在保存材料，请稍后继续。'));lock.current=true;setBusy(true);try{const task=stateRef.current.tasks.find(t=>t.id===taskId);const {resumeWorkspaceRun}=await loadWorkspaceExecution();return await resumeWorkspaceRun({base:API_BASE_DEFAULT,userId:account.user.id,task,run,models,simulation:execution.health?.simulation===true,onAdopted:execution=>dispatch({type:'EXECUTION',taskId,runId:run.id,execution}),isCurrent:()=>alive.current,onMissingOriginal:ref=>{if(alive.current&&currentTask(stateRef.current).id===taskId)setMissingOriginal(ref);}});}finally{lock.current=false;if(alive.current)setBusy(false);}}}} onOpenAccount={account.onAccountSettings} onResumed={execution.refresh}/>)} isAdmin={isAdmin} onDownload={downloadVersion} onCloseUnaccepted={execution.closeUnaccepted} {...account} state={displayState} dispatch={dispatchTask} onSubmit={submit} onFiles={files} busy={busy || execution.busy} uploadError={uploadError || (statusIssues.includes(execution.error) ? '' : execution.error)} missingOriginal={missingOriginal} onRestoreOriginal={restoreOriginal}
       headerTools={<WorkspaceStatus preview={preview} sync={sync} execution={execution} signedIn={!!account.user} run={run} stepping={stepping} onExamples={examples} onExport={exportDraft} issues={statusIssues} open={statusOpen} onOpen={() => setStatusOpen(true)} onClose={() => setStatusOpen(false)} />}
       renderSvgEditor={(version,{onOpenModels}={})=>{const task=currentTask(state),input=task.runs.find(r=>r.id===version?.runId)?.input;return slot(<WorkspaceSvgEditor key={`${account.user?.id}:${task.id}`} onComposePanels={()=>openPanels(task.projectId)} figureTools={{models,settings:d.settings[d.mode],sourceSettings:input?.settings[input.mode],plusEnabled,plusSimulation:plus.catalog?.executionMode==='simulation',plusSummary,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership,base:API_BASE_DEFAULT,userId:account.user?.id,onOpenModels,defaults:figureDefaults(state,task,input?.settings[input.mode]||{figureStyle:d.settings[d.mode].figureStyle})}} version={version} versionIds={task.branches.svg.groups.flatMap(g=>g.candidates.filter(c=>!version||c.id===version.candidateId).flatMap(c=>c.versions.map(v=>v.id)))} registerFlush={registerSvgFlush} syncStatus={sync.status} syncError={sync.error} onRetrySync={sync.retry} taskId={task.id} userId={account.user?.id} base={API_BASE_DEFAULT} ratio={d.settings[d.mode].ratio} readOnly={!!task.activeRunId} dataProtected={!!version&&(version.vectorEngineUsed==='plot'||protectsData(input))} onInteract={()=>dispatch({type:'INTERACT',taskId:task.id,path:'svg'})} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:task.id})}/>);}}
       renderFigureTool={(kind,version,run,onClose,{onOpenModels,...options}={})=><Suspense fallback={null}><WorkspaceFigureTool {...options} key={version.id} taskId={currentTask(state).id} dataProtected={protectsData(run?.input)} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:currentTask(state).id,derivedFromVersionId:version.id})} kind={kind} version={version} run={run} models={models} settings={d.settings[d.mode]} defaults={figureDefaults(state,currentTask(state),run?.input.settings[run.input.mode]||d.settings[d.mode])} base={API_BASE_DEFAULT} userId={account.user?.id} onOpenModels={onOpenModels} onClose={onClose}/></Suspense>}
@@ -182,5 +279,5 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
       renderPage={(page,onClose,onNavigate,options) => <WorkspacePages {...options} onSaveSvg={saveSvg} key={options.pageId} page={page} onClose={onClose} onNavigate={onNavigate} account={account} models={models} health={execution.health} isAdmin={isAdmin} plusAccess={plusAccess} onPlusMembership={membership => plus.setMembership(account.user?.id, membership)}/>}
     />
 
-  </div>;
+  </div></EntitlementProvider>;
 }

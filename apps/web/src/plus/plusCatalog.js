@@ -140,7 +140,15 @@ function accessIssue(catalog, entry, access, role) {
  * The first reason this managed task cannot be quoted, or ''. Locked and
  * unavailable models are never submitted; size limits come from the model.
  */
-export function managedTaskIssue({catalog, tier, path, editing = false, imageSize, aspectRatio, mask = false, resolved}) {
+export function managedTaskIssue({catalog, tier, mode, candidates, reviews, path, editing = false, imageSize, aspectRatio, mask = false, resolved}) {
+  // Use the gateway's per-plan table. Older catalogs lack it and only expose
+  // the original Plus presets. Never assume access to the Pro workflow on Plus.
+  const entitlements = catalog?.entitlements?.[tier] ?? (tier === 'plus' ? {
+    managedModes:['fast','balanced'], maxCandidates:2, maxReviewRounds:2, allowedImageSizes:['1K','2K'],
+  } : null);
+  if (entitlements && mode && !entitlements.managedModes.includes(mode)) return ui('请选择快速或均衡，或升级 Pro 使用极致推理。');
+  if (entitlements && (candidates > entitlements.maxCandidates || reviews > entitlements.maxReviewRounds)) return ui('候选数或评审轮数超出套餐上限，请在绘图设置调整。');
+  if (entitlements && imageSize === '4K' && !entitlements.allowedImageSizes.includes(imageSize)) return ui('请选择 1K 或 2K，或升级 Pro 使用 4K。');
   const {text, image, textOverride, imageOverride} = resolved;
   if (!text) return textOverride ? ui('所选文本模型已不在模型池，请在绘图设置改选。') : ui('当前方案暂无可用的文本模型。');
   const textAccess = modelAccess(catalog, tier, text);

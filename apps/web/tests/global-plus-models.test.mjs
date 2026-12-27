@@ -19,10 +19,12 @@ test('drill model overrides follow the tier pool: locked models are disabled and
  assert.deepEqual([...screen.getByLabelText('文本模型').querySelectorAll('optgroup')].map(g=>g.label),['阿里云百炼','Anthropic','OpenAI','Google','xAI']);
  fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'bailian:wan2.7-image-pro'}});
  assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['1K','2K','4K']);
- fireEvent.change(screen.getByLabelText('清晰度'),{target:{value:'4K'}});
+ assert.equal(option('清晰度','4K').disabled,true);
+ assert.match(option('清晰度','4K').textContent,/Pro/);
+ fireEvent.change(screen.getByLabelText('清晰度'),{target:{value:'1K'}});
  fireEvent.change(screen.getByLabelText('文本模型'),{target:{value:'bailian:qwen4-max'}});
  await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 300 积分（模拟）');
- assert.deepEqual(calls.at(-1).body,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'4K',aspectRatio:'landscape',mainModel:'bailian:qwen4-max',imageModel:'bailian:wan2.7-image-pro'});
+ assert.deepEqual(calls.at(-1).body,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'1K',aspectRatio:'landscape',mainModel:'bailian:qwen4-max',imageModel:'bailian:wan2.7-image-pro'});
  unmount();
  // A Pro drill may pick overseas models; Kling keeps 2K / 4K and an unavailable model is never quoted.
  calls.length=0;

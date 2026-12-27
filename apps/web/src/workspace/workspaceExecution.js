@@ -1,3 +1,4 @@
+import { isJournalUnlocked, isPublicationPaletteUnlocked, resolveEntitlements } from '@paperbanana/api/entitlements';
 import { ui } from '../lib/siteText.js';
 import { normalizeProjectVisualProfile } from '@paperbanana/api/semantic-palettes';
 import {workspaceProgress} from './workspaceProgress.js';
@@ -37,15 +38,17 @@ export function workspaceExecutionIssue(health,request) {
   if(request.numCandidates>health.maxCandidates||request.maxCriticRounds>health.maxReviews)return ui('本地真实验收每次限一个候选、一轮评审，请在绘图设置调整。');
   return '';
 }
-export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
+export function buildWorkspaceRequest({task,run,models,project,plus=false,entitlements=models?.entitlements ?? resolveEntitlements('free')}) {
   const input=run.input,s=input.settings[input.mode],target=locateVersion(task,run.parentId),source=input.attachments.find(a=>a.purpose==='source');
   const frozenTask = s.journalSelection === undefined ? task : { ...task, journalSelection: s.journalSelection };
   const journal = journalContext({ projects: project ? [project] : [] }, frozenTask, input, target);
   const problem = sourceIssue(journal);
   if (problem) throw Error(problem);
   const sourceContentType = journal.refineContext?.contentType;
-  const visual = s.projectVisualProfile || (!task.customVisualProfile && project?.visualProfile);
-  const projectFontFamily = s.projectVisualProfile ? s.projectFontFamily || visual.fontFamily
+  // Pause locked settings for new runs only. Never rewrite the saved project or run.
+  if (!isJournalUnlocked(entitlements.tier,journal.selection?.journalId)) journal.selection=null;
+  const visual = entitlements.projectEntityLock && (s.projectVisualProfile || (!task.customVisualProfile && project?.visualProfile));
+  const projectFontFamily = visual && s.projectVisualProfile ? s.projectFontFamily || visual.fontFamily
     : !task.customVisualProfile && (project?.fontFamily || visual?.fontFamily);
   const pngEdit=run.path==='png'&&Boolean(target||source), settings={action:pngEdit?'refineImage':'createJob',generationPath:'model-v1',outputFormat:run.path,taskName:getFigureType(s.figureTypeId)?.kind==='data'?'plot':'diagram',visionMode:s.models?.vision?'assist':'none',pipelineMode:s.pipelineMode||'full',retrievalSetting:s.retrievalSetting||'auto',manualReferenceIds:s.manualReferenceIds||[],maxCriticRounds:s.reviews,numCandidates:(run.parentId||source)?1:s.candidates,figureTypeId:s.figureTypeId,aspectRatio:s.ratio,...(s.imageSize?{imageSize:s.imageSize}:{}),journalSelection:journal.selection,...(projectFontFamily && {projectFontFamily}),
     ...(visual && {projectVisualProfile:normalizeProjectVisualProfile(visual)})};
@@ -61,6 +64,13 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
   const newVector=isNewVectorRun(run);
   if(newVector&&(s.vectorEngine==='tikz'||explicitVectorSource(input.text)?.engine==='tikz'))throw Error(TIKZ_UNAVAILABLE);
   const content={figureAnalysis:{referencePreferences:s.referencePreferences||{}},figureSpecVersion:TAXONOMY_VERSION,requirements:input.text,methodContent:input.text,caption:input.caption,negativePrompt:input.avoid,editInstruction:input.text+(input.caption?`\n${ui('指定图注：')}${input.caption}`:'')+(input.avoid?`\n${ui('避免出现：')}${input.avoid}`:''),...(sourceContentType && {sourceContentType})};
+  function applyPlan() {
+    for (const style of [settings.figureStyle,settings.figureData?.options]) {
+      if (!style) continue;
+      if (style.palette && !isPublicationPaletteUnlocked(entitlements.tier,style.palette)) delete style.palette;
+      if (style.dpi > entitlements.maxExportDpi) style.dpi = entitlements.maxExportDpi;
+    }
+  }
   if(s.plusMode){
     if(!plus)throw Error(ui('Plus 执行尚未开放，未改用个人模型。'));
     // Mask support depends on the selected managed image model; plusRunSpec
@@ -69,6 +79,7 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
     if(pngEdit&&input.attachments.some(a=>a.purpose==='reference'))throw Error(ui('托管模式修改原图只接收一张原图；辅助参考图暂未开放。'));
     if(pngEdit&&s.refineMask&&s.refineMask.sourceId!==(target?.id||source?.id))throw Error(ui('遮罩属于另一张原图，请清除或重新绘制。'));
     if(newVector)Object.assign(settings,managedVectorFields(run));
+    applyPlan();
     return {...settings,...content,visionMode:'assist',pipelineMode:'full',imageSize:s.imageSize||'2K',workspaceExecution:{...executionEnvelope(task.id,run.id),models:{}}};
   }
 
@@ -97,6 +108,7 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false}) {
     },s.figureTypeId);
     if(options)settings.figureData={options};
   }
+  applyPlan();
   const roles=workflowRequiredRoles(roleBody),routes={},entries={},refs={},regions={};
   for(const role of roles){const ref=s.models?.[role],entry=models.library.models.find(m=>m.id===ref?.libraryModelId);if(!entry)throw Error(`${ui('请先配置')}${role==='main'?ui('主模型'):role==='image'?ui('绘图模型'):ui('视觉理解')}。`);const option=modelOption(entry,models.library,models.registry,role,run.path,pngEdit,models.summary?.tokenDance);if(option.reason)throw Error(option.reason);if(ref.connectionId!==entry.connectionId||ref.modelId!==entry.modelId)throw Error(ui('已选型号发生变化，请重新选择。'));const c=option.connection;routes[role]=workspaceModelRoute(c,entry);entries[role]=option.model;refs[role]=ref;if(c.provider==='minimax')regions.minimax=c.region;}
   if(pngEdit){

@@ -141,7 +141,7 @@ test('account settings shows a compact permission-gated entry instead of the Plu
   render(React.createElement(WorkspaceAccountPage,{...accountProps,plusAccess:true,onOpenPlus:()=>opened++}));
   const entry=screen.getByRole('region',{name:'订阅套餐'});
   assert.ok(within(entry).getByRole('heading',{level:3,name:'订阅套餐'}));
-  assert.match(entry.textContent,/¥29 \/ 30 个自然日 · 2000 积分/);
+  assert.match(entry.textContent,/推荐 Pro · ¥79 \/ 30 个自然日 · 6,000 积分/);
   assert.doesNotMatch(entry.textContent,/Plus 订阅/);
   assert.equal(screen.getAllByRole('region',{name:'订阅套餐'}).length,1);
   assert.equal(document.querySelector('.tw-plus'),null,'the full panel no longer renders inside settings');
@@ -181,11 +181,11 @@ test('free BYOK and three domestic tiers show price, credits and concurrency; on
       if(credits){assert.ok(within(card).getByText(credits),name);assert.ok(within(card).getByText(concurrency),name);assert.ok(within(card).getByRole('button',{name:`${name} 积分说明`}),name);}
     }
     const free=screen.getByRole('article',{name:'免费版'}),plus=screen.getByRole('article',{name:'Plus'});
-    assert.ok(within(free).getByText('自有 API'));assert.equal(within(free).getAllByRole('listitem').length,4);
+    assert.ok(within(free).getByText('自有 API'));assert.equal(within(free).getAllByRole('listitem').length,6);
     await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
-    assert.ok(within(plus).getByText('推荐'));assert.ok(within(plus).getByText('单项绘图与精修'));
+    assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('推荐'));assert.ok(within(plus).getByText('日常制图与论文拼版'));
     assert.ok(within(plus).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));assert.ok(within(plus).getByText('绘图 Seedream 5.5'));
-    assert.ok(within(plus).getByText('快速 / 均衡 / 极致 三档预设 · 可自选 5 款模型'));
+    assert.ok(within(plus).getByText('快速 / 均衡 · 2 候选 · 2 轮评审'));
     assert.ok(within(plus).getByText('不自动续费 · 到期清零不结转'));assert.ok(within(plus).getByText('积分与退款规则'));
     // Unsold tiers: a status, never a purchase or rules block.
     for(const name of ['Pro','Max']){
@@ -256,7 +256,7 @@ test('higher active tiers scale the meter and pro-rata refund to that tier and n
     const plus=screen.getByRole('article',{name:'Plus'});
     assert.ok(within(plus).getByText(`已开通 ${name}`));assert.equal(within(plus).queryByRole('button',{name:/购买|核对|查看/}),null);
     assert.equal(within(plus).queryByText('推荐'),null);
-    assert.equal(screen.getByRole('group',{name:'切换方案'}).querySelector('[aria-pressed="true"]').textContent,tier==='ultra'?'Plus':name);
+    assert.equal(screen.getByRole('group',{name:'切换方案'}).querySelector('[aria-pressed="true"]').textContent,tier==='ultra'?'Pro':name);
     const assets=screen.getByRole('region',{name:'我的积分与周期'});assert.ok(within(assets).getByText(name));
     await userEvent.click(screen.getByText('按剩余积分申请退款'));
     const amount=screen.getByText(/预计可退/);
@@ -278,14 +278,14 @@ test('credit meter stays within its track when balances exceed the period grant'
   assert.ok(screen.getByText('暂无记录'));
 });
 
-test('compact tier switcher defaults to Plus, scrolls between four plans and tracks horizontal swipe',async()=>{
+test('compact tier switcher defaults to Pro, scrolls between four plans and tracks horizontal swipe',async()=>{
   const request=async path=>path==='/catalog'?plusCatalogFixture():{membership:{status:'inactive',available:0,held:0,spent:0},ledger:[]};
   const {container}=render(React.createElement(PlusPanel,{userId:'swipe',enabled:true,request}));
   await screen.findByRole('article',{name:'免费版'});
   const group=screen.getByRole('group',{name:'切换方案'});
   assert.deepEqual(within(group).getAllByRole('button').map(tab=>tab.textContent),['免费版','Plus','Pro','Max']);
   const tab=name=>within(group).getByRole('button',{name});
-  assert.equal(tab('Plus').getAttribute('aria-pressed'),'true');
+  assert.equal(tab('Pro').getAttribute('aria-pressed'),'true');
   assert.equal(tab('免费版').getAttribute('aria-pressed'),'false');
 
   // A 390px carousel: 330px cards with a 12px gap, starting at 16px.

@@ -1,3 +1,4 @@
+import { resolveEntitlements } from '@paperbanana/api/entitlements';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import React from 'react';
@@ -81,7 +82,10 @@ test('both JSON transports carry the normalized project lock for image and vecto
     Object.assign(input.settings.simple, { figureTypeId: 'method_framework', plusMode: 'fast' });
     if (edit) input.attachments.push({ id: 'image', purpose: 'source', format: path });
     const run = { id: 'run', kind: 'generate', path, input };
-    const request = buildWorkspaceRequest({ task, run, project, plus: true });
+    const downgraded = buildWorkspaceRequest({ task, run, project, plus: true });
+    assert.ok(!('projectVisualProfile' in downgraded));
+    const entitlements = resolveEntitlements('pro');
+    const request = buildWorkspaceRequest({ task, run, project, plus: true, entitlements });
     const refine = edit && path === 'png';
     assert.equal(request.action, refine ? 'refineImage' : 'createJob');
     assert.equal(request.generationPath, !edit && path === 'svg' ? 'smart-v2' : 'model-v1');
@@ -90,7 +94,7 @@ test('both JSON transports carry the normalized project lock for image and vecto
     assert.deepEqual(wire.projectVisualProfile, nature);
     assert.equal(wire.projectFontFamily, 'Arial');
     task.customVisualProfile = true;
-    const optedOut = buildWorkspaceRequest({ task, run, project, plus: true });
+    const optedOut = buildWorkspaceRequest({ task, run, project, plus: true, entitlements });
     assert.ok(!('projectVisualProfile' in optedOut));
     assert.ok(!('projectFontFamily' in optedOut));
   }
@@ -98,7 +102,7 @@ test('both JSON transports carry the normalized project lock for image and vecto
 
 test('journal fill, role previews, entity edits, deduplication, sync and accessible badge', async () => {
   let action;
-  render(React.createElement(PaperProjectDialog, {
+  render(React.createElement(PaperProjectDialog, { tier:'pro',
     project: { ...project, visualProfile: undefined, journalSelection: defaultJournalSelection('nature') },
     tasks: [{ id: 'f1', projectId: 'paper' }], dispatch: a => { action = a; }, onClose() {},
   }));

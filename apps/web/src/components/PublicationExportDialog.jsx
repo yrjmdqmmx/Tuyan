@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, FileDown, LoaderCircle } from 'lucide-react';
+import { isJournalUnlocked } from '@paperbanana/api/entitlements';
+import { TierBadge, planName, useEntitlements } from '../plus/EntitlementContext.jsx';
+import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
 import { exportFigureRequest } from '@paperbanana/api/figure-export';
 import { journalStageLabels } from '@paperbanana/api/journal-constants';
@@ -53,10 +56,14 @@ function PixelFacts({ facts }) {
 }
 
 export default function PublicationExportDialog({
-  target, subject, base, userId, defaults, journalSelection = defaults?.journalSelection, onClose, onBack,
+  tier, onUpgrade, target, subject, base, userId, defaults, journalSelection:selection = defaults?.journalSelection, onClose, onBack,
   initialFormat, initialWidthMm, initialDpi, preserveNativePixels, checkMode = 'stage',
   request, download = downloadBase64File,
 }) {
+  const access = useEntitlements(tier,onUpgrade);
+  const {entitlements} = access;
+  const journalSelection = isJournalUnlocked(access.tier,selection?.journalId) ? selection : null;
+  const required = id => entitlements.exportFormats.includes(id) ? null : id==='pptx' ? 'pro' : 'plus';
   const png = target.version?.format === 'png' && !target.layeredDocument;
   // A canvas already measured in mm is its own layout width when no default applies.
   const [width, setWidth] = useState(() => {
@@ -74,7 +81,8 @@ export default function PublicationExportDialog({
   const format = chosen || recommended || 'pdf';
   const options = usePublicationSpecs(journalSelection, format, checkMode);
   const specs = options.specs?.effective, specError = scope.error || options.error;
-  const dpiHint = recommendedDpi(specs?.dpi), dpi = density || dpiHint || 300;
+  const dpiHint = recommendedDpi(specs?.dpi), dpi = Math.min(density || dpiHint || 300,entitlements.maxExportDpi);
+  const locked = required(format);
   const native = png && rasterFormat(format) && keepOriginal;
   const ready = !busy && validWidth(width) && !scope.loading && !options.loading && !specError;
   const label = EXPORT_FORMATS.find(item => item.id === format).label;
@@ -84,6 +92,7 @@ export default function PublicationExportDialog({
   function pick(value, setter) { setter(value); setResult(null); setError(''); }
   function close() { controller.current?.abort(); onClose(); }
   async function run() {
+    if (locked) return access.onUpgrade(locked,'export_format');
     if (!ready || controller.current) return;
     const abort = controller.current = new AbortController();
     setBusy(true); setError(''); setResult(null);
@@ -131,7 +140,7 @@ export default function PublicationExportDialog({
     </div>
     <div className="tw-format-grid" role="group" aria-label="导出格式">
       {EXPORT_FORMATS.map(item => <button type="button" key={item.id} aria-pressed={format === item.id} disabled={busy} onClick={() => pick(item.id, setChosen)}>
-        <strong>{item.label}{recommended === item.id && <small>推荐</small>}</strong><small>{item.note}</small>
+        <strong>{item.label}{required(item.id) ? <TierBadge tier={required(item.id)}/> : recommended === item.id && <small>推荐</small>}</strong><small>{item.note}</small>
       </button>)}
     </div>
     {specs && <JournalSpecs specs={specs} rules={options.specs.rules} sourceStages={options.specs.sourceStages} stage={journalSelection?.stage} checkMode={checkMode} compact/>}
@@ -143,9 +152,13 @@ export default function PublicationExportDialog({
           <input type="checkbox" disabled={busy} checked={keepOriginal} onChange={e => pick(e.target.checked, setKeepOriginal)}/>
         </ControlField>}
         {!native && <ControlField className="tw-setting-row" label={<>DPI</>}>
-          <MenuSelect value={String(dpi)} disabled={busy} onChange={e => pick(Number(e.target.value), setDensity)}>
-            {[300, 600].map(n => <option key={n} value={String(n)}>{n}{specs?.dpi && dpiHint === n ? ' · 推荐' : ''}</option>)}
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+          <MenuSelect style={{flex:1}} value={String(dpi)} disabled={busy} onChange={e => Number(e.target.value)>entitlements.maxExportDpi ? access.onUpgrade('pro','export_dpi_600') : pick(Number(e.target.value), setDensity)}>
+            {[300, 600].map(n => <option key={n} value={String(n)}>{n}{n>entitlements.maxExportDpi ? ' · Pro' : specs?.dpi && dpiHint === n ? ' · 推荐' : ''}</option>)}
           </MenuSelect>
+          {entitlements.maxExportDpi < 600 && <button type="button" disabled={busy} className="tw-text-button"
+            onClick={()=>access.onUpgrade('pro','export_dpi_600')}>600 DPI <TierBadge tier="pro"/></button>}
+          </div>
         </ControlField>}
         {!native && specs?.dpi && !dpiHint && <p className="tw-export-caution">可选 DPI 未覆盖本次期刊要求，需另行核对。</p>}
       </>}
@@ -158,7 +171,9 @@ export default function PublicationExportDialog({
     </div>
     {(specError || error) && <p className="tw-figure-error" role="alert">{specError || error}</p>}
     <div className="tw-figure-actions">
-      <button type="button" className="tw-figure-primary" disabled={!ready} onClick={run}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true"/> : <FileDown size={16} aria-hidden="true"/>}{busy ? '正在导出…' : `导出 ${label}`}</button>
+      {locked ? <button type="button" className="tw-figure-primary" disabled={busy} onClick={run}>
+        {ui('升级')} {planName(locked)} {ui('解锁')} {format==='pptx' ? ui('可编辑 PPTX') : label} {ui('导出')}
+      </button> : <button type="button" className="tw-figure-primary" disabled={!ready} onClick={run}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true"/> : <FileDown size={16} aria-hidden="true"/>}{busy ? '正在导出…' : `导出 ${label}`}</button>}
     </div>
     {result && <>
       <div className="tw-figure-result" role="status">

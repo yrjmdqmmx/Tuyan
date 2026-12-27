@@ -126,7 +126,7 @@ function useJournalGate(context) {
   return { pending, warning: sourceIssue(context) || (key && !pending ? verdict.issue : '') };
 }
 
-export default function TaskComposer({ onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
@@ -159,7 +159,7 @@ export default function TaskComposer({ onGallery, onMapTable, plusEnabled=false,
   const edit = patch => dispatch({ type: 'EDIT_DRAFT', patch });
   const editText = (field, event) => { onInputStart?.(); local.change(field, event.target.value, document.activeElement === event.target); };
   const settings = d.settings[d.mode],plusUi=plusEnabled||(import.meta.env?.DEV&&import.meta.env?.VITE_PLUS_PREPARATION_UI==='true'),isPlus=plusUi&&Boolean(settings.plusMode);
-  const setPlus=plusMode=>edit({settings:{...d.settings,[d.mode]:{...settings,plusMode:plusMode||undefined}}});
+  const setPlus=plusMode=>plusMode==='extreme'&&!allowExtreme ? onUpgrade?.('pro','managed_mode_extreme') : edit({settings:{...d.settings,[d.mode]:{...settings,plusMode:plusMode||undefined}}});
   useLayoutEffect(() => {
     const input = textRef.current;
     if (!mobile) { input.style.height = ''; return; }
@@ -180,7 +180,7 @@ export default function TaskComposer({ onGallery, onMapTable, plusEnabled=false,
     observer.observe(input);
     return () => observer.disconnect();
   }, [mobile, text.text, multiline]);
-  const modeControl = isPlus?<WorkspaceSegments className="tw-mode" label={ui("托管模式")} value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:ui('快速')},{value:'balanced',label:ui('均衡')},{value:'extreme',label:ui('极致')}]}/>:<WorkspaceSegments className="tw-mode" label={ui("设置深度")} value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: ui('普通') }, { value: 'advanced', label: ui('专业') }]} />;
+  const modeControl = isPlus?<WorkspaceSegments className="tw-mode" label={ui("托管模式")} value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:ui('快速')},{value:'balanced',label:ui('均衡')},{value:'extreme',label:allowExtreme?ui('极致'):<span style={{lineHeight:1}}>{ui('极致')}<small style={{display:'block',fontSize:10,color:'var(--tw-accent)'}}>Pro</small></span>}]}/>:<WorkspaceSegments className="tw-mode" label={ui("设置深度")} value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: ui('普通') }, { value: 'advanced', label: ui('专业') }]} />;
   const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{sendLabel}</span></button>;
   const statusText = uploadError || (busy ? ui('正在准备提交，请稍候…') : issue && text.text && !t.activeRunId ? issue : saveStatus);
   const gallery = onGallery && <button type="button" className="tw-tool tw-gallery-tool" onClick={event => {local.commit();onGallery(event);}}

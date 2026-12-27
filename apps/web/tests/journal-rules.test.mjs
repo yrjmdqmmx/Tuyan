@@ -13,14 +13,14 @@ function browse(name){const back=screen.queryAllByRole('button',{name:'返回书
 function updateRules(){fireEvent.click(screen.getByRole('button',{name:`采用当前规则 ${JOURNAL_VERSION}`}));}
 function tapJournal(name){if(!screen.queryByRole('dialog')){openShelf();return;}const back=screen.queryAllByRole('button',{name:'返回书架'})[0];if(back)fireEvent.click(back);fireEvent.click(within(screen.getByRole('navigation',{name:'期刊列表'})).getByRole('button',{name}));}
 function closePicker(){const back=screen.queryAllByRole('button',{name:'返回书架'})[0];if(back)fireEvent.click(back);fireEvent.click(screen.getByRole('button',{name:'关闭期刊规则'}));}
-function Picker(){const [value,setValue]=useState(null);return React.createElement(JournalRulePicker,{value,onChange:setValue,figureTypeId:'workflow'});}
+function Picker(){const [value,setValue]=useState(null);return React.createElement(JournalRulePicker,{tier:'pro',value,onChange:setValue,figureTypeId:'workflow'});}
 test('new journal reuses the existing chart category; special content is explicit and cancellation is isolated',()=>{
- let saved=null;const view=render(React.createElement(JournalRulePicker,{value:null,onChange:v=>{saved=v},figureTypeId:'bar'}));
+ let saved=null;const view=render(React.createElement(JournalRulePicker,{tier:'pro',value:null,onChange:v=>{saved=v},figureTypeId:'bar'}));
  tapJournal(/不指定期刊/);tapJournal(/PLOS ONE/);
  assert.ok(screen.getByText(/沿用信息图类别：柱形图/));assert.ok(screen.queryByLabelText('内容类型')===null,'Expected no matching DOM element');
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
  assert.equal(saved.contentType,'data');assert.equal(saved.contentSource,'figure-type');assert.equal(saved.figureTypeId,'bar');
- view.rerender(React.createElement(JournalRulePicker,{value:saved,onChange:v=>{saved=v},figureTypeId:'bar'}));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',value:saved,onChange:v=>{saved=v},figureTypeId:'bar'}));
  tapJournal(/PLOS ONE/);browse('PLOS ONE');
  changeControl(screen.getByLabelText('图像性质'),{target:{value:'primary'}});
  assert.ok(screen.getByText(/当前生成\/精修会改写图像/));
@@ -46,7 +46,7 @@ test('picker search, cancel, confirm and Escape preserve selection transactional
  assert.ok(screen.queryByRole('dialog')===null,'Expected no matching DOM element');assert.ok(screen.getByRole('button',{name:/PLOS ONE/}));
 });
 test('pending scopes, unknown versions, invalid width and no journal remain explicit',()=>{
- render(React.createElement(JournalRulePicker,{value:{...defaultJournalSelection('plos-one'),version:'unknown'},onChange:()=>{}}));
+ render(React.createElement(JournalRulePicker,{tier:'pro',value:{...defaultJournalSelection('plos-one'),version:'unknown'},onChange:()=>{}}));
  tapJournal(/PLOS ONE/);assert.match(screen.getByRole('alert').textContent,/保留原选择/);assert.ok(screen.queryByRole('button',{name:'选择此期刊'})===null,'Expected no matching DOM element');
  tapJournal(/Cell Reports/);assert.match(screen.getAllByRole('status').find(e=>e.textContent.includes('说明图生成式精修')).textContent,/有条件.*忠实改绘.*适用解释/);
  tapJournal(/ACS Omega/);changeControl(screen.getByLabelText('图件用途'),{target:{value:'toc'}});assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('AI 生成图不应用于 TOC')));
@@ -83,7 +83,7 @@ test('export errors never offer an uninspected fallback download',async()=>{
 test('v1 task reopens with its original rules; selecting current journal and cancelling leaves the task intact',()=>{
  const original={...defaultJournalSelection('scientific-reports'),version:'2026-10-13.v1'};
  let saved=original;
- render(React.createElement(JournalRulePicker,{value:original,onChange:v=>{saved=v},figureTypeId:'workflow'}));
+ render(React.createElement(JournalRulePicker,{tier:'pro',value:original,onChange:v=>{saved=v},figureTypeId:'workflow'}));
  tapJournal(/Scientific Reports/);browse('Scientific Reports');
  assert.ok(within(screen.getByRole('dialog')).getByText(/部分技术规则已核验/));
  if(!screen.queryByRole('region',{name:'Scientific Reports 详情'}))browse('Scientific Reports');updateRules();
@@ -113,7 +113,7 @@ test('unknown and conditional operation policies show evidence without claiming 
 });
 
 test('source publication, revision and verification dates stay distinct for historical Cell Reports guidance',()=>{
- render(React.createElement(JournalRulePicker,{value:{...defaultJournalSelection('cell-reports'),version:'2026-10-14.v7'},onChange:()=>{},figureTypeId:'workflow'}));
+ render(React.createElement(JournalRulePicker,{tier:'pro',value:{...defaultJournalSelection('cell-reports'),version:'2026-10-14.v7'},onChange:()=>{},figureTypeId:'workflow'}));
  tapJournal(/Cell Reports/);browse('Cell Reports');
  changeControl(screen.getByLabelText('投稿阶段'),{target:{value:'production'}});
  changeControl(screen.getByLabelText('图件用途'),{target:{value:'graphical_abstract'}});
@@ -127,7 +127,7 @@ test('source publication, revision and verification dates stay distinct for hist
 test('humanities search and new Chinese journals preserve confirmation, settings and historical selection',()=>{
  const original={...defaultJournalSelection('cell-reports'),version:'2026-10-13.v4'};
  let saved=original;
- const view=render(React.createElement(JournalRulePicker,{value:original,onChange:v=>{saved=v},figureTypeId:'bar'}));
+ const view=render(React.createElement(JournalRulePicker,{tier:'pro',value:original,onChange:v=>{saved=v},figureTypeId:'bar'}));
  tapJournal(/Cell Reports/);
  changeControl(screen.getByRole('searchbox',{name:'搜索期刊'}),{target:{value:'人文社科'}});
  const list=within(screen.getByRole('navigation',{name:'期刊列表'}));
@@ -145,7 +145,7 @@ test('humanities search and new Chinese journals preserve confirmation, settings
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
  assert.equal(saved.journalId,'caijing-luncong');assert.equal(saved.version,JOURNAL_VERSION);
  assert.equal(saveJournalSelection(window.localStorage,saved),true);assert.deepEqual(loadJournalSelection(window.localStorage),saved);
- view.rerender(React.createElement(JournalRulePicker,{value:saved,onChange:v=>{saved=v},figureTypeId:'bar'}));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',value:saved,onChange:v=>{saved=v},figureTypeId:'bar'}));
  assert.ok(screen.getByRole('button',{name:/财经论丛/}));
 });
 
@@ -153,7 +153,7 @@ test('Sage Open and HSSC expose scoped rules and preserve line-art settings acro
  let saved={...defaultJournalSelection('cell-reports'),version:'2026-10-13.v5'};
  const original=structuredClone(saved);
  const props=()=>({value:saved,onChange:v=>{saved=v;saveJournalSelection(window.localStorage,v)},figureTypeId:'workflow'});
- const view=render(React.createElement(JournalRulePicker,props()));
+ const view=render(React.createElement(JournalRulePicker,{tier:'pro',...props()}));
  tapJournal(/Cell Reports/);
  changeControl(screen.getByRole('searchbox',{name:'搜索期刊'}),{target:{value:'人文社科'}});
  const list=within(screen.getByRole('navigation',{name:'期刊列表'}));
@@ -171,7 +171,7 @@ test('Sage Open and HSSC expose scoped rules and preserve line-art settings acro
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
  assert.equal(saved.journalId,'sage-open');assert.equal(saved.rasterKind,'lineart');assert.equal(saved.version,JOURNAL_VERSION);
  assert.deepEqual(loadJournalSelection(window.localStorage),saved);
- view.rerender(React.createElement(JournalRulePicker,props()));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',...props()}));
  tapJournal(/Sage Open/);browse('Sage Open');
  assert.equal(screen.getByLabelText('图像构成').value,'lineart');
  changeControl(screen.getByLabelText('图件用途'),{target:{value:'supplementary'}});
@@ -211,7 +211,7 @@ test('domestic journals are searchable and selectable with distinct rules, expli
  let saved={...defaultJournalSelection('hssc'),version:'2026-10-14.v8'};
  const original=structuredClone(saved);
  const props=()=>({value:saved,onChange:v=>{saved=v;saveJournalSelection(window.localStorage,v);},figureTypeId:'workflow'});
- const view=render(React.createElement(JournalRulePicker,props()));
+ const view=render(React.createElement(JournalRulePicker,{tier:'pro',...props()}));
  tapJournal(/Humanities and Social Sciences Communications/);
  changeControl(screen.getByRole('searchbox',{name:'搜索期刊'}),{target:{value:'人文社科'}});
  const list=within(screen.getByRole('navigation',{name:'期刊列表'}));
@@ -229,7 +229,7 @@ test('domestic journals are searchable and selectable with distinct rules, expli
  fireEvent.click(screen.getByRole('button',{name:'选择此期刊'}));
  assert.equal(saved.journalId,'library-information-service');assert.equal(saved.version,JOURNAL_VERSION);
  assert.deepEqual(loadJournalSelection(window.localStorage),saved);
- view.rerender(React.createElement(JournalRulePicker,props()));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',...props()}));
  tapJournal(/图书情报工作/);browse('图书情报工作');
  assert.ok(screen.getByText(new RegExp(`规则版本 ${JOURNAL_VERSION}`)));
  closePicker();
@@ -238,7 +238,7 @@ test('domestic journals are searchable and selectable with distinct rules, expli
 test('HSSC width uncertainty is scoped to the chosen value and cancelling retains the historical version',()=>{
  let saved={...defaultJournalSelection('hssc'),version:'2026-10-14.v6',stage:'production'};
  const original=structuredClone(saved);
- const view=render(React.createElement(JournalRulePicker,{value:saved,onChange:v=>{saved=v},figureTypeId:'workflow'}));
+ const view=render(React.createElement(JournalRulePicker,{tier:'pro',value:saved,onChange:v=>{saved=v},figureTypeId:'workflow'}));
  tapJournal(/Humanities and Social Sciences Communications/);browse('Humanities and Social Sciences Communications');
  assert.ok(screen.getByText(/规则版本 2026-10-14.v6/));
  updateRules();
@@ -249,7 +249,7 @@ test('HSSC width uncertainty is scoped to the chosen value and cancelling retain
  changeControl(screen.getByLabelText('版面宽度（mm）'),{target:{value:'180'}});
  assert.ok(!screen.getAllByRole('status').some(e=>e.textContent.includes('当前排版宽度')));
  closePicker();assert.deepEqual(saved,original);
- view.rerender(React.createElement(JournalRulePicker,{value:saved,onChange:v=>{saved=v},figureTypeId:'workflow'}));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',value:saved,onChange:v=>{saved=v},figureTypeId:'workflow'}));
  tapJournal(/Humanities and Social Sciences Communications/);browse('Humanities and Social Sciences Communications');
  assert.ok(screen.getByText(/规则版本 2026-10-14.v6/));
 });
@@ -258,7 +258,7 @@ test('Cell current evidence is selected explicitly while cancelled history and t
  let saved={...defaultJournalSelection('cell-reports'),version:'2026-10-14.v7'};
  const original=structuredClone(saved);
  const props=()=>({value:saved,onChange:v=>{saved=v;saveJournalSelection(window.localStorage,v)},figureTypeId:'bar'});
- const view=render(React.createElement(JournalRulePicker,props()));
+ const view=render(React.createElement(JournalRulePicker,{tier:'pro',...props()}));
  tapJournal(/Cell Reports/);browse('Cell Reports');
  assert.ok(screen.getByText(/规则版本 2026-10-14.v7/));
  if(!screen.queryByRole('region',{name:'Cell Reports 详情'}))browse('Cell Reports');updateRules();
@@ -271,14 +271,14 @@ test('Cell current evidence is selected explicitly while cancelled history and t
  assert.equal(saved.version,JOURNAL_VERSION);assert.deepEqual(loadJournalSelection(window.localStorage),saved);
  // A confirmed original keeps its data classification; generation and refinement have distinct gates.
  saved={...saved,contentType:'data'};
- view.rerender(React.createElement(JournalRulePicker,{...props(),refineContext:{hasSource:true,contentType:'data',jobId:'recorded-task'}}));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',...props(),refineContext:{hasSource:true,contentType:'data',jobId:'recorded-task'}}));
  tapJournal(/Cell Reports/);browse('Cell Reports');
  assert.equal(screen.getByRole('button',{name:'数据图'}).getAttribute('aria-pressed'),'true');
  assert.ok(screen.getAllByRole('status').some(e=>e.textContent.includes('当前不可执行：本刊不允许')));
  assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,true);
  fireEvent.click(screen.getByRole('button',{name:'示意图'}));assert.equal(screen.getByRole('button',{name:'选择此期刊'}).disabled,false);
  closePicker();
- view.rerender(React.createElement(JournalRulePicker,props()));
+ view.rerender(React.createElement(JournalRulePicker,{tier:'pro',...props()}));
  tapJournal(/Cell Reports/);browse('Cell Reports');
  assert.ok(!screen.getAllByRole('status').some(e=>e.textContent.includes('当前不可执行')));
  changeControl(screen.getByLabelText('图件用途'),{target:{value:'graphical_abstract'}});

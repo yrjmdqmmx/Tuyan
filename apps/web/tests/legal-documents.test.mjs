@@ -34,7 +34,7 @@ test('domestic checkout matches the three paid plans, refund and invoice timelin
   const doc=await page('membership-terms')
   assert.deepEqual([...doc.querySelectorAll('tbody tr')].map(row=>[...row.cells].map(c=>c.textContent)),[
     ['Plus','¥29','2,000','1'],['Pro','¥79','6,000','2'],['Max','¥199','16,000','4']])
-  for (const phrase of ['membership-20261225-v2','30 个自然日','不自动续费','3 个工作日内','5 个工作日内','原路发起退款','红字发票'])
+  for (const phrase of ['membership-20261227-v3','31 枚科研图标','86 枚科研图标','162 枚科研图标','自有 API 密钥','30 个自然日','不自动续费','3 个工作日内','5 个工作日内','原路发起退款','红字发票'])
     assert.ok(doc.body.textContent.includes(phrase),phrase)
   assert.ok(doc.querySelector('#invoice'))
 })
