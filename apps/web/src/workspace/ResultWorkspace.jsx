@@ -78,16 +78,39 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     setExportPreset(null); setProgressOpen(false); dispatch({ type: 'INTERACT' }); setPanel(next);
   }
   function showVersion(id) { dispatch({ type: 'VIEW', versionId: id }); setPanel(null); }
-  const status = latest?.status === 'failed' ? latest.error : running ? `${PATHS[running.path]} · ${running.stage}` : latest ? latest.kind === 'edit' ? latest.stage || ui('手工编辑已保存') : ui('本次执行完成') : '';
+  const status = running ? `${PATHS[running.path]} · ${running.stage}` : latest ? latest.kind === 'edit' ? latest.stage || ui('手工编辑已保存') : ui('本次执行完成') : '';
   const restoreConflict = !canRestoreRun(t, latest);
   const expected = group?.expected || 0;
   const missing = Math.max(0, expected - (group?.candidates.length || 0));
   const availableVersionId=b.unreadVersionId||group?.candidates[0]?.versions.at(-1)?.id;
   // The editor header has its own export while the SVG canvas is open.
   const figureExport = !!renderFigureTool && !!v && (v.format === 'png' || !editableCanvas), figureLayers = !!renderFigureTool && v?.format === 'png';
+  const restoreHintId = useId();
+  const newVersion = b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{ui('有新版本可查看')}<ArrowRight size={14} /></button>;
+  const details = <button type="button" onClick={() => open('execution')}>{ui('执行详情')}</button>;
   return <section className={`tw-results ${editableCanvas ? 'is-editing' : ''}`} aria-label={ui("绘图结果")}>
-    {latest && latest.kind !== 'edit' && <div className={`tw-run-status ${latest.status === 'failed' ? 'is-error' : ''}`} role="status">{running ? <LoaderCircle size={16} className="tw-spin" /> : latest.status === 'failed' ? <AlertCircle size={16} /> : <span className="tw-status-dot" />}<span>{status}</span>{running?.accepted && (running.path !== t.path || running.groupId !== b.groupId) && <button type="button" onClick={() => { dispatch({ type: 'SET_PATH', path: running.path }); dispatch({ type: 'VIEW_GROUP', id: running.groupId }); }}>{ui('查看本次结果')}</button>}{b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{ui('有新版本可查看')}<ArrowRight size={14} /></button>}{running?.execution && !running.accepted && !running.execution.jobId && onCloseUnaccepted && <button type="button" onClick={onCloseUnaccepted}>{ui('取消未接收提交')}</button>}{currentRun && <button type="button" ref={progressTrigger} className="tw-stage-trigger" aria-expanded={progressOpen} aria-controls={progressPanelId} onClick={() => setProgressOpen(value => !value)}>{ui('阶段记录')}</button>}<button type="button" onClick={() => open('execution')}>{ui('执行详情')}</button></div>}
-    {latest?.status === 'failed' && <div className="tw-run-status"><button type="button" disabled={restoreConflict} onClick={() => dispatch({ type: 'RESTORE_RUN', runId: latest.id })}>{ui('恢复本次输入')}</button><span>{restoreConflict ? ui('当前草稿已有新内容；原要求保留在执行详情，不会覆盖。') : ui('先恢复草稿，再由你决定是否重新执行。')}</span></div>}
+    {latest?.status === 'failed' ? <div className="tw-run-status is-error" role="status">
+      <div className="tw-run-message">
+        <AlertCircle size={16} aria-hidden="true" />
+        <div>
+          <div className="tw-run-error">{latest.error}</div>
+          <div className="tw-restore-hint" id={restoreHintId}>{restoreConflict ? ui('当前草稿已有新内容；原要求保留在执行详情，不会覆盖。') : ui('先恢复草稿，再由你决定是否重新执行。')}</div>
+        </div>
+      </div>
+      <div className="tw-run-actions">
+        {newVersion}
+        {details}
+        <button type="button" aria-describedby={restoreHintId} disabled={restoreConflict} onClick={() => dispatch({ type: 'RESTORE_RUN', runId: latest.id })}>{ui('恢复本次输入')}</button>
+      </div>
+    </div> : latest && latest.kind !== 'edit' && <div className="tw-run-status" role="status">
+      {running ? <LoaderCircle size={16} className="tw-spin" /> : <span className="tw-status-dot" />}
+      <span>{status}</span>
+      {running?.accepted && (running.path !== t.path || running.groupId !== b.groupId) && <button type="button" onClick={() => { dispatch({ type: 'SET_PATH', path: running.path }); dispatch({ type: 'VIEW_GROUP', id: running.groupId }); }}>{ui('查看本次结果')}</button>}
+      {newVersion}
+      {running?.execution && !running.accepted && !running.execution.jobId && onCloseUnaccepted && <button type="button" onClick={onCloseUnaccepted}>{ui('取消未接收提交')}</button>}
+      {currentRun && <button type="button" ref={progressTrigger} className="tw-stage-trigger" aria-expanded={progressOpen} aria-controls={progressPanelId} onClick={() => setProgressOpen(value => !value)}>{ui('阶段记录')}</button>}
+      {details}
+    </div>}
     <div className="tw-result-toolbar">
       {!!b.groups.length && <ControlField label={<span className="tw-sr">{ui('生成组')}</span>}><MenuSelect aria-label={ui("生成组")} value={b.groupId || ''} onChange={e => dispatch({ type: 'VIEW_GROUP', id: e.target.value })}>{b.groups.map(g => <option value={g.id} key={g.id}>{groupLabel(t, g)}</option>)}</MenuSelect></ControlField>}
       {v && <span className="tw-version-label">{versionLabel(v)}<small>{v.format.toUpperCase()}</small></span>}
@@ -106,7 +129,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
         {onDownload || !globalSite && v.format!=='svg' ? <button type="button" disabled={downloading || !onDownload} onClick={download}><Download size={16} /><span>{downloading?ui('准备下载…'):`${ui('下载')} ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>{ui('下载')} {v.format.toUpperCase()}</span></a>}
       </div>}
     </div>
-    {!latest && b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{ui('有新版本可查看')}<ArrowRight size={14} /></button>}
+    {!latest && newVersion}
     <div className={`tw-canvas ${v ? 'has-figure' : ''} ${editableCanvas ? 'is-editing' : ''} ${showGeneration ? 'is-generating' : ''}`}>
       {showGeneration ? <GenerationCanvas key={currentRun.id} run={currentRun} taskId={t.id} progress={executionProgress} /> : editableCanvas ? renderSvgEditor(v && { ...v, captionContext: { title:t.title, methodContent:input?.text, existingCaption:input?.caption } }) : v?.loadError ? <div className="tw-preview-failure" role="alert">{v.loadError}</div> : v ? <FigureViewport key={v.id} version={v} requestedVision={vision?.id === v.id ? vision : null} interactionKey={running?.id} onInteract={() => dispatch({ type: 'INTERACT' })} onFullscreen={() => open('fullscreen')} />
         : <RatioCanvas ratio={(running?.path === t.path ? running.input : currentDraft(state)).settings[(running?.path === t.path ? running.input : currentDraft(state)).mode].ratio}><div className="tw-canvas-empty">{running?.path === t.path ? <LoaderCircle className="tw-spin" size={28} /> : <FileImage size={32} />}<h2>{availableVersionId?ui('已有结果可查看'):running?.path === t.path ? ui('图像正在形成') : ui('此路径尚无结果')}</h2>{availableVersionId?<button type="button" onClick={()=>showVersion(availableVersionId)}>{ui('查看已生成版本')}</button>:<p>{running?.path === t.path ? ui('候选返回后会显示在这里。你可以继续准备下一次操作。') : ui('在下方描述绘图目标，开始一个新方案。')}</p>}</div></RatioCanvas>}

@@ -214,6 +214,23 @@ test('Ctrl/Cmd+Enter submits only outside IME composition, ordinary Enter is a n
   fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
   assert.equal(sends, 1);
 });
+test('a failed run keeps both actions with the status and describes a protected draft', async () => {
+  const initial = [
+    { type: 'EDIT_DRAFT', patch: { text: '绘制研究流程' } },
+    { type: 'BEGIN', runId: 'r' },
+    { type: 'ACCEPT', taskId: 'a', runId: 'r' },
+    { type: 'EDIT_DRAFT', patch: { text: '另一份草稿' } },
+    { type: 'FINISH', taskId: 'a', runId: 'r', error: '参考图检索失败' },
+  ].reduce(workspaceReducer, newWorkspace('a'));
+  render(React.createElement(Harness, { initial }));
+  const status = (await screen.findByText('参考图检索失败')).closest('[role="status"]');
+  assert.ok(status);
+  const restore = within(status).getByRole('button', { name: '恢复本次输入', description: /当前草稿已有新内容/ });
+  assert.equal(restore.disabled, true);
+  fireEvent.click(within(status).getByRole('button', { name: '执行详情' }));
+  assert.ok(await screen.findByRole('dialog', { name: '执行详情' }));
+  assert.equal(screen.getByLabelText('绘图要求').value, '另一份草稿');
+});
 test('failed refinement can restore the exact target without starting a new execution', async () => {
   let initial = completed();
   for (const action of [{ type: 'REFINE', versionId: 'B' }, { type: 'EDIT_DRAFT', patch: { text: '修正图例颜色' } }, { type: 'BEGIN', runId: 'failed' }, { type: 'ACCEPT', taskId: 'a', runId: 'failed' }, { type: 'FINISH', taskId: 'a', runId: 'failed', error: '演示失败' }]) initial = workspaceReducer(initial, action);
