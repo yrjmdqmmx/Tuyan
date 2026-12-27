@@ -250,6 +250,8 @@ export async function createRefineRuntime({ octoberTransportReplay = false, port
     oss: { bucket: 'paperbanana-hk', publicEndpoint: 'https://oss-cn-hongkong.aliyuncs.com', allowLegacyExternalRefineUrl: false },
   };
   const auth = {
+    // Integration workflows exercise the full feature set. Explicit store fixtures can override it.
+    resolveUserTier: async userId => userId ? 'pro' : 'free',
     ...authStores,
     async optionalSession(req) { if (req.get('x-test-user')==='anonymous') return null; return { user: { id: req.get('x-test-user') || 'refine-owner', email: 'local@example.invalid', emailVerified: true } }; },
     handler(_req, res) { res.json({ user: { id: 'refine-owner', email: 'local@example.invalid', emailVerified: true }, session: { id: 'local' } }); },

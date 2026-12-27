@@ -1,3 +1,5 @@
+import { assertWorkspaceWriteEntitlement, TIER_ENTITLEMENT_ERROR_CODE } from '../../../packages/api/src/entitlements.mjs';
+import { resolveActiveTier, sendEntitlementError, tierFields } from './entitlements.js';
 import { taskDeletionStore } from './workspace-task-deletion.js';
 import { deletionMarkers } from '../../../packages/api/src/workspace-deletion.mjs';
 import express from 'express';
@@ -9,7 +11,7 @@ import { newWorkspace } from '../../../packages/api/src/workspace-defaults.mjs';
 
 const failure = (status, message) => Object.assign(new Error(message), { status });
 const MAX_ACCOUNT_RESULT_BYTES = 100_000_000;
-export function createWorkspaceStore({ db, assertActive = async () => {}, imageLibrary }) {
+export function createWorkspaceStore({ db, assertActive = async () => {}, imageLibrary, resolveTier = async () => 'free', siteEdition = 'cn' }) {
   const key = userId => createHash('sha256').update(String(userId)).digest('hex');
   const get = async (userId, expectedRevision) => {
     await assertActive(userId);
@@ -56,17 +58,23 @@ export function createWorkspaceStore({ db, assertActive = async () => {}, imageL
         const state = cleanWorkspace(mergeAccountHistory(before, jobs));
         if (current.state && JSON.stringify(state) === JSON.stringify(cleanWorkspace(current.state))) return returnJobs ? jobs : { ...current, imported: 0 };
         try {
-          const saved = await this.put(userId, current.revision, state);
+          const saved = await this.put(userId, current.revision, state, { skipQuotaCheck: true });
           const count = value => value.tasks.reduce((n,t)=>n+t.runs.filter(r=>r.history).length,0);
           return returnJobs ? jobs : { ...saved, state, imported: count(state)-count(before) };
         } catch (error) { if (error.status !== 409 || attempt === 4) throw error; }
       }
     },
-    async put(userId, revision, input) {
+    async put(userId, revision, input, { skipQuotaCheck = false, onTier } = {}) {
       if (!Number.isSafeInteger(revision) || revision < 0) throw failure(400, 'INVALID_REVISION');
       const state = cleanWorkspace(input);
       await assertActive(userId);
       const current=await get(userId);
+      if (current.revision !== revision) throw failure(409, 'WORKSPACE_CONFLICT');
+      if (!skipQuotaCheck) {
+        const tier = await resolveTier(userId);
+        assertWorkspaceWriteEntitlement(tier, current.state, state, { siteEdition });
+        onTier?.(tier);
+      }
       if(JSON.stringify(deletionMarkers(current.state))!==JSON.stringify(deletionMarkers(state)))throw failure(409,'WORKSPACE_CONFLICT');
       const missing=[];
       for(const resultId of resultReferences(state))if(!await db.collection('workspaceResults').findOne({_id:`${key(userId)}:${resultId}`},{projection:{_id:1}}))missing.push(resultId);
@@ -194,11 +202,22 @@ export function createWorkspaceRouter({ auth, store, frontendOrigins, isMaintena
       catch { /* Keep the pending state visible and retry on the next sync. */ }
     }
     const saved = await store.get(req.workspaceUserId, req.query.revision);
-    res.json({ ...saved, ...(remaining ? { deletionPending: true } : {}) });
+    const fields = saved.unchanged ? {} : tierFields(await resolveActiveTier(auth, req.workspaceUserId));
+    res.json({ ...saved, ...fields, ...(remaining ? { deletionPending: true } : {}) });
   }));
-  router.put('/', route(async (req,res) => res.json(await store.put(req.workspaceUserId, req.body?.revision, req.body?.state))));
+  router.put('/', route(async (req,res) => {
+    // Reflect the decision made during this CAS write without a second read after commit.
+    let fields;
+    const saved = await store.put(req.workspaceUserId, req.body?.revision, req.body?.state, {
+      onTier: tier => { fields = tierFields(tier); },
+    });
+    res.json({ ...saved, ...fields });
+  }));
   router.post('/results', route(async (req,res) => res.json(await store.saveResult(req.workspaceUserId, req.body))));
   router.get('/results/:id', route(async (req,res) => res.json(await store.result(req.workspaceUserId, req.params.id, req.query.delivery === 'url' ? 'url' : undefined))));
-  router.use((error, _req, res, _next) => res.status(error.status || 503).json({ code: error.status || 503, error: error.status ? error.message : '工作区同步暂时不可用，草稿仍保留在本机。' }));
+  router.use((error, _req, res, _next) => {
+    if (error.code === TIER_ENTITLEMENT_ERROR_CODE) return sendEntitlementError(res, error);
+    res.status(error.status || 503).json({ code: error.status || 503, error: error.status ? error.message : '工作区同步暂时不可用，草稿仍保留在本机。' });
+  });
   return router;
 }

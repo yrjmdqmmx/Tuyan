@@ -1,3 +1,5 @@
+import { TIER_ENTITLEMENT_ERROR_CODE } from '../../../packages/api/src/entitlements.mjs';
+import { resolveActiveTier, sendEntitlementError } from './entitlements.js';
 import express from 'express';
 import {refundRejection} from './payments/common.js';
 const messages={PLUS_MEMBERSHIP_REQUIRED:'Plus 尚未生效或已到期',PLUS_INSUFFICIENT_CREDITS:'可用积分不足以预留本次调用',PLUS_CONCURRENCY_LIMIT:'已有任务正在执行或核对，请先处理该任务',PLUS_PAYMENT_NOT_CONFIGURED:'支付服务尚未配置',PLUS_PAYMENT_CHECK_UNKNOWN:'支付状态待确认，请稍后重新查询',PLUS_SUBMISSION_UNKNOWN:'提交结果待核对；积分保持预留，不会重复提交',PLUS_PRICING_NOT_VALIDATED:'正式积分规则尚未验证，暂不开放套餐执行',PLUS_QUOTE_EXPIRED:'积分报价已过期，请重新确认',PLUS_RESULT_PENDING:'任务结果待确认，请稍后查询'};
@@ -58,7 +60,7 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
     req.plusAccess={admin,canManage};
     if(req.method==='GET'&&req.path==='/catalog'){
       if(userId&&req.get('X-Workspace-Account')&&req.get('X-Workspace-Account')!==userId)return res.status(409).json({error:'账号已切换，请刷新页面'});
-      return res.json(await service.catalog(req.plusAccess));
+      return res.json(await service.catalog({...req.plusAccess,tier:await resolveActiveTier(auth,userId)}));
     }
     if(!userId)return res.status(401).json({error:'请先登录图研'});
     if(!canManage||(/^\/admin(?:\/|$)/i.test(req.path)&&!admin))return res.status(403).json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'});
@@ -73,6 +75,7 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
       await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');
       res.json(await handler(req));
     } catch(error) {
+      if(error.code===TIER_ENTITLEMENT_ERROR_CODE)return sendEntitlementError(res,error);
       const candidate=error.code||error.message;
       const code=typeof candidate==='string'&&(/^PLUS_[A-Z_]+$/.test(candidate)||Object.hasOwn(messages,candidate))?candidate:'PLUS_REQUEST_FAILED';
       if(path==='/admin/refunds/approve'&&req.plusAccess.admin&&code==='PLUS_REFUND_PROVIDER_REJECTED'&&error.definiteRejection===true){
@@ -98,10 +101,8 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   route('post','/jobs/:key/resume',req=>service.recover(req.plusUserId,req.params.key));
   route('post','/jobs/:key/finalize',req=>service.recover(req.plusUserId,req.params.key,true));
   route('get','/account',req=>service.status(req.plusUserId));
-  if(config?.siteEdition==='cn'){
-    route('get','/plans',req=>service.catalog(req.plusAccess));
-    route('get',['/status','/summary'],req=>service.status(req.plusUserId));
-  }
+  route('get','/plans',async req=>service.catalog({...req.plusAccess,tier:await resolveActiveTier(auth,req.plusUserId)}));
+  route('get',['/status','/summary'],req=>service.status(req.plusUserId));
   route('get','/ledger',req=>service.history(req.plusUserId,req.query.cursor));
   route('post','/membership/check',req=>service.check(req.plusUserId,{planId:req.body?.planId}));
   route('post','/optimize',req=>service.optimize(req.plusUserId,req.body));
