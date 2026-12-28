@@ -19,11 +19,16 @@
         ]
       },
       "title": "统一整篇论文的图件风格",
-      "summary": "在论文项目里选定期刊，让每张图沿用同一套配色和标记。投稿前可拼版、核对中英文图注，也能导出到 PowerPoint 继续编辑。",
+      "summary": "新订阅方案中，Pro 解锁全部工作流。选定期刊后，可统一整篇论文的图件配色与标记，核对双语图注并导出可编辑的 PPTX。",
       "surfaces": [
         "Web"
       ],
       "topics": [
+        {
+          "id": "plans",
+          "title": "订阅方案与自有密钥",
+          "summary": "免费版支持自有密钥，Plus 增加拼版，Pro 解锁全部工作流，Max 提高用量上限。"
+        },
         {
           "id": "journals",
           "title": "期刊风格与论文项目",
@@ -38,11 +43,6 @@
           "id": "infographics",
           "title": "可编辑科研信息图",
           "summary": "用 12 套模板和 162 枚离线矢量图标制作图形摘要、实验流程和研究对照图。"
-        },
-        {
-          "id": "plans",
-          "title": "订阅方案与自有密钥",
-          "summary": "免费版支持自有密钥，Plus 增加拼版，Pro 解锁全部工作流，Max 提高用量上限。"
         },
         {
           "id": "canvas",
@@ -66,6 +66,46 @@
         }
       ],
       "changes": [
+        {
+          "kind": "新增",
+          "text": "免费版使用自有 API 密钥（BYOK）。Plus ¥29、Pro ¥79、Max ¥199，每期 30 个自然日。支付宝和微信支付均为单次直付，不自动续费。",
+          "state": "released",
+          "sourceIds": [
+            "plans",
+            "milestone"
+          ],
+          "topic": "plans"
+        },
+        {
+          "kind": "新增",
+          "text": "Plus 支持 PDF、EPS、TIFF 和多图拼版。推荐选择 Pro，可用全部工作流，每次最多生成 6 个候选、评审 5 轮。Max 与 Pro 功能相同，提供更多积分、更高并发和更大的云端项目与任务配额。",
+          "state": "released",
+          "sourceIds": [
+            "plans",
+            "milestone"
+          ],
+          "topic": "plans"
+        },
+        {
+          "kind": "新增",
+          "text": "国内站可通过阿里云百炼和火山方舟使用通义千问、万相和 Seedream 等合规模型。绘图时可在套餐积分和自有密钥之间切换。",
+          "state": "released",
+          "sourceIds": [
+            "plans",
+            "milestone"
+          ],
+          "topic": "plans"
+        },
+        {
+          "kind": "优化",
+          "text": "会员期内，使用自有密钥也享有当前方案的工作流权益，积分用尽后仍可用到本期结束。降档或到期后，超出新配额的已有项目和任务仍可查看、编辑和删除。",
+          "state": "released",
+          "sourceIds": [
+            "plans",
+            "milestone"
+          ],
+          "topic": "plans"
+        },
         {
           "kind": "优化",
           "text": "期刊书架收录 40 本期刊、7 组会议规范、9 项出版商规范和 4 套场景模板，覆盖基金申请、学位论文、学术海报和预印本。可按学科筛选，分别查看正文图和图形摘要的要求。",
@@ -158,46 +198,6 @@
             "milestone"
           ],
           "topic": "infographics"
-        },
-        {
-          "kind": "新增",
-          "text": "免费版使用自有 API 密钥（BYOK）。Plus ¥29、Pro ¥79、Max ¥199，每期 30 个自然日。支付宝和微信支付均为单次直付，不自动续费。",
-          "state": "released",
-          "sourceIds": [
-            "plans",
-            "milestone"
-          ],
-          "topic": "plans"
-        },
-        {
-          "kind": "新增",
-          "text": "Plus 支持 PDF、EPS、TIFF 和多图拼版。推荐选择 Pro，可用全部工作流，每次最多生成 6 个候选、评审 5 轮。Max 与 Pro 功能相同，提供更多积分、更高并发和更大的云端项目与任务配额。",
-          "state": "released",
-          "sourceIds": [
-            "plans",
-            "milestone"
-          ],
-          "topic": "plans"
-        },
-        {
-          "kind": "新增",
-          "text": "国内站可通过阿里云百炼和火山方舟使用通义千问、万相和 Seedream 等合规模型。绘图时可在套餐积分和自有密钥之间切换。",
-          "state": "released",
-          "sourceIds": [
-            "plans",
-            "milestone"
-          ],
-          "topic": "plans"
-        },
-        {
-          "kind": "优化",
-          "text": "会员期内，使用自有密钥也享有当前方案的工作流权益，积分用尽后仍可用到本期结束。降档或到期后，超出新配额的已有项目和任务仍可查看、编辑和删除。",
-          "state": "released",
-          "sourceIds": [
-            "plans",
-            "milestone"
-          ],
-          "topic": "plans"
         },
         {
           "kind": "新增",

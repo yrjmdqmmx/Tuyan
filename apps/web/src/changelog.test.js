@@ -42,6 +42,14 @@ test('independent product lines contain only published versions with their own n
   assert.ok(compareVersions('4.0', '4.0.0') > 0)
   assert.ok(compareVersions('4.0.0', '4.0') < 0)
 })
+test('Tuyan 4.0 leads with subscription plans in both grouped and flat views', () => {
+  const entry = data.entries.find(item => item.id === 'v4-0')
+  assert.equal(entry.topics[0].id, 'plans')
+  const groups = groupChangesByTopic(entry)
+  assert.deepEqual(groups.map(group => group.id), ['plans', 'journals', 'export', 'infographics', 'canvas', 'workspace', 'library', 'agents'])
+  assert.equal(groups[0].changes.length, 4)
+  assert.deepEqual(entry.changes, groups.flatMap(group => group.changes))
+})
 test('the 4.0 milestone keeps domestic plans when readers switch to English', async () => {
   await loadLocaleMessages('en')
   const entry = data.entries[0]
@@ -49,6 +57,8 @@ test('the 4.0 milestone keeps domestic plans when readers switch to English', as
     ...entry.changes.map(c => c.text), ...entry.sources.map(s => s.label)]
   const cn = lines.join('\n')
   const cnEnglish = lines.map(key => benchmarkText('en', key)).join('\n')
+  assert.match(entry.summary, /订阅方案.*Pro.*全部工作流.*期刊/)
+  assert.match(benchmarkText('en', entry.summary), /plans.*Pro.*every workflow.*journal/i)
   assert.match(cn, /Plus ¥29、Pro ¥79、Max ¥199.*30 个自然日.*支付宝和微信支付.*不自动续费/)
   assert.match(cn, /24 个对象.*颜色、线型和标记/)
   assert.match(cn, /积分用尽.*降档或到期.*查看、编辑和删除/)
