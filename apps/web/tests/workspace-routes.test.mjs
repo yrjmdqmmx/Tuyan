@@ -95,7 +95,10 @@ test('direct changelog link has one new workspace shell, scrolls to the version 
   assert.ok(screen.getByRole('complementary', {name:'任务侧边栏'}));
   assert.equal(document.querySelectorAll('.tw-shell').length, 1);
   assert.equal(document.querySelector('.site-page-shell,.workbench-header'), null);
-  assert.equal(document.getElementById('v4-0-0').dataset.scrolled, 'true');
+  await waitFor(() => assert.equal(document.getElementById('v4-0-0').dataset.scrolled, 'true'));
+  await navigate('/changelog/index.html?keep=1#v4-0');
+  await waitFor(() => assert.equal(screen.getByRole('article', {name:'Tuyan 4.0'}).dataset.scrolled, 'true'));
+  await navigate('/changelog/index.html?keep=1#v4-0-0');
   await navigate('/?view=guide');
   assert.ok(screen.getByRole('heading', {name:'使用教程', level:1}));
   await act(async () => { window.history.back(); });

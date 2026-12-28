@@ -1,6 +1,6 @@
 export const CHANGE_KINDS = ['新增', '优化', '修复']
 export const PRODUCTS = { tuyan: 'Tuyan', benchmark: 'Tuyan Benchmark', openacad: 'OpenAcad' }
-export const CHANGELOG_VIEWS = { all: '更新日志', tuyan: '图研工作台', benchmark: 'Tuyan Benchmark', openacad: 'OpenAcad', ecosystem: '生态事件' }
+export { CHANGELOG_VIEWS } from './data/changelogViews.js'
 const SOURCE_PATHS = {
   'pull-request': /^pull\/\d+$/,
   deployment: /^actions\/runs\/\d+$/,
@@ -10,8 +10,8 @@ const SOURCE_PATHS = {
 const ARCHIVE_SOURCES = ['announcement', 'owner-confirmation', 'archive-record']
 const RELEASE_PROOF = ['deployment', 'release-record', 'owner-confirmation', 'archive-record']
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
-const BENCHMARK_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/
-export function versionLabel(entry) { return `${PRODUCTS[entry.product]} v${entry.version}` }
+const TWO_PART_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+export function versionLabel(entry) { return `${PRODUCTS[entry.product]} ${entry.milestone ? '' : 'v'}${entry.version}` }
 export function groupChangesByTopic(entry) {
   const topics = entry.topics || []
   if (!topics.length) return []
@@ -27,7 +27,8 @@ export function compareVersions(a, b) {
     const difference = (left[i] || 0) - (right[i] || 0)
     if (difference) return difference
   }
-  return 0
+  // A two-part milestone (4.0) precedes the original release (4.0.0) in the archive.
+  return right.length - left.length
 }
 export function isChangelogPath(pathname) { return /^\/changelog(?:\/|\/index\.html)?$/.test(pathname || '') }
 export function publishedVersions(data, product) {
@@ -115,8 +116,10 @@ export function validateChangelog(data) {
   if (!isDate(data?.coverage?.from) || !isDate(data?.coverage?.through) || data.coverage.from > data.coverage.through) errors.push('invalid coverage')
   if (!Array.isArray(data?.entries) || !data.entries.length) return [...errors, 'versions required']
   for (const entry of data.entries) {
-    fields(entry, ['id', 'product', 'version', 'announcementDate', 'release', 'title', 'summary', 'surfaces', 'changes', 'sources', 'notes', 'legacyAnchors', 'topics'], entry.id)
-    const identity = `${entry.product}:${entry.version}`, pattern = entry.product === 'benchmark' ? BENCHMARK_VERSION_PATTERN : VERSION_PATTERN
+    fields(entry, ['id', 'product', 'version', 'milestone', 'announcementDate', 'release', 'title', 'summary', 'surfaces', 'changes', 'sources', 'notes', 'legacyAnchors', 'topics'], entry.id)
+    const milestone = entry.product === 'tuyan' && entry.milestone === true
+    if (entry.milestone !== undefined && !milestone) errors.push(`${entry.id}: invalid milestone`)
+    const identity = `${entry.product}:${entry.version}`, pattern = entry.product === 'benchmark' || milestone ? TWO_PART_VERSION_PATTERN : VERSION_PATTERN
     if (!Object.hasOwn(PRODUCTS, entry.product) || !pattern.test(entry.version || '')) errors.push(`${entry.id}: invalid product version format`)
     if (identities.has(identity) || (previous.has(entry.product) && compareVersions(previous.get(entry.product), entry.version) <= 0)) errors.push(`${entry.id}: product versions must be unique and numerically descending`)
     identities.add(identity); previous.set(entry.product, entry.version)
