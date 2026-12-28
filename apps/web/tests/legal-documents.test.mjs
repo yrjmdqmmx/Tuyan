@@ -20,7 +20,7 @@ for (const name of ['terms-of-service','privacy-policy','membership-terms']) {
 
 test('privacy policy explains domestic processing, deletion exemptions and minors',async()=>{
   const text=(await page('privacy-policy')).body.textContent
-  for(const phrase of ['阿里云杭州','DirectMail','不向中国大陆境外传输或备份','IP 地址','User-Agent','不进行跨网站或跨应用行为追踪','无显式水印','注销账号','6 个月（180 天）','未满 14 周岁','15 个工作日内','微信 / GitHub','不持久保存第三方访问令牌'])
+  for(const phrase of ['托管会员使用以下渠道','自有 API 密钥（BYOK）','模型管理中选择的境内服务商','阿里云杭州','DirectMail','不向中国大陆境外传输或备份','IP 地址','User-Agent','不进行跨网站或跨应用行为追踪','无显式水印','注销账号','6 个月（180 天）','未满 14 周岁','15 个工作日内','微信 / GitHub','不持久保存第三方访问令牌'])
     assert.ok(text.includes(phrase),phrase)
 })
 

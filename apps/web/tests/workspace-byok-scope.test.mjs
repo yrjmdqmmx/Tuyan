@@ -1,7 +1,7 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { STATIC_MODEL_REGISTRY } from '../src/lib/staticModelCatalog.js';
 import useWorkspaceModels from '../src/workspace/useWorkspaceModels.js';
 import { WorkspaceModelManager } from '../src/workspace/WorkspaceModelPanels.jsx';
@@ -12,9 +12,9 @@ import { browserCredentialKey } from '../src/workspace/workspaceModels.js';
 const BASE = 'https://byok.fixture';
 Object.defineProperty(globalThis, 'localStorage', { value: window.localStorage, configurable: true });
 const original = globalThis.fetch;
-let puts, stored;
+let puts, stored, connected;
 beforeEach(() => {
-  window.localStorage.clear(); puts = []; stored = { revision: 1, connections: [], models: [] };
+  window.localStorage.clear(); connected = false; puts = []; stored = { revision: 1, connections: [], models: [] };
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).endsWith('/api/model-library')) {
       if (options.method === 'PUT') {
@@ -26,7 +26,7 @@ beforeEach(() => {
       return Response.json(stored);
     }
     const action = options.body && JSON.parse(options.body).action;
-    return Response.json(action === 'modelRegistry' ? { providers: STATIC_MODEL_REGISTRY } : action === 'tokenDanceStatus' ? { available: false, connected: false } : { runtime: 'gateway' });
+    return Response.json(action === 'modelRegistry' ? { providers: STATIC_MODEL_REGISTRY } : action === 'tokenDanceStatus' ? { available: true, connected } : { runtime: 'gateway' });
   };
 });
 afterEach(() => { cleanup(); globalThis.fetch = original; window.localStorage.clear(); });
@@ -103,4 +103,61 @@ test('moving a browser key to the account requires re-entry and leaves no plaint
   assert.doesNotMatch(JSON.stringify(puts[0]), /sk-old-browser-fixture/);
   await waitFor(() => assert.equal(window.localStorage.getItem(browserKey), null));
   assert.doesNotMatch(storedValues(), /sk-new-account-fixture|sk-old-browser-fixture/);
+});
+
+async function chooseChannel(name) {
+  const form = dialog();
+  // Let the modal's initial focus finish before opening its nested listbox.
+  await act(async()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+  fireEvent.click(within(form).getByRole('button', {name:/^渠道 /}));
+  const list = await within(form).findByRole('listbox', {name:'渠道'});
+  const options = within(list).getAllByRole('option');
+  assert.equal(options.length, 16);
+  assert.doesNotMatch(list.textContent, /OpenAI|OpenRouter|自定义/);
+  const item = within(list).getByRole('option',{name});
+  fireEvent.click(item);
+}
+
+test('CN connection picker locks MiniMax to mainland and retains hidden credentials on save', async () => {
+  const hidden = [
+    {id:'old',provider:'minimax',label:'旧区域',scope:'account',region:'global'},
+    {id:'sg',provider:'bailian',label:'其他地区',scope:'browser',bailian:{region:'ap-southeast-1',workspaceId:'sg'}},
+  ];
+  const restored = ['deepseek','kimi','zhipu'].map(provider=>({id:provider,label:provider,provider,scope:'account'}));
+  stored.connections = [...restored, ...hidden];
+  render(React.createElement(Host, {userId:'owner'}));
+  const form = await openNew();
+  for (const c of restored) assert.ok(screen.getByText(c.label));
+  for (const c of hidden) assert.equal(screen.queryByText(c.label),null);
+  fireEvent.change(within(form).getByLabelText('API 密钥'), {target:{value:'other-channel-fixture'}});
+  await chooseChannel(/稀宇科技/);
+  await waitFor(()=>assert.equal(within(dialog()).getByLabelText('API 密钥').value,''));
+  const region = within(form).getByLabelText('服务区域');
+  assert.equal(region.value,'中国大陆');
+  assert.equal(region.readOnly,true);
+  assert.doesNotMatch(form.textContent,/国际/);
+  fireEvent.change(within(form).getByLabelText('连接名称'),{target:{value:'新连接'}});
+  fireEvent.change(within(form).getByLabelText('API 密钥'),{target:{value:'local-fixture'}});
+  fireEvent.click(within(form).getByRole('button',{name:'保存连接'}));
+  await waitFor(()=>assert.equal(puts.length,1));
+  assert.deepEqual(puts[0].connections.slice(-2),hidden);
+  const saved=puts[0].connections.find(c=>c.label==='新连接');
+  assert.equal(saved.region,'cn');
+  assert.deepEqual(puts[0].credentials,{[saved.id]:'local-fixture'});
+});
+
+test('TokenDance uses an authenticated authorization reference with no pasted key or automatic import', async () => {
+  connected=true;
+  render(React.createElement(Host, {userId:'owner'}));
+  await openNew();
+  await chooseChannel(/观猹 TokenDance/);
+  const td = await screen.findByRole('dialog',{name:'TokenDance 授权与钱包'});
+  assert.equal(within(td).queryByLabelText('API 密钥'),null);
+  assert.equal(puts.length,0);
+  fireEvent.click(await within(td).findByRole('button',{name:'复用已有授权'}));
+  await waitFor(()=>assert.equal(puts.length,1));
+  assert.equal(puts[0].connections[0].scope,'authorization');
+  assert.equal(puts[0].connections[0].provider,'tokendance');
+  assert.equal(puts[0].credentials,undefined);
+  assert.equal(puts[0].models.length,0);
 });

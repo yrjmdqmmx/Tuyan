@@ -4,7 +4,7 @@
   "免费版支持自有密钥，Plus 增加拼版，Pro 解锁全部工作流，Max 提高用量上限。": "The English workspace offers BYOK Free, Plus, Pro (recommended), Max and Ultra.",
   "免费版使用自有 API 密钥（BYOK）。Plus ¥29、Pro ¥79、Max ¥199，每期 30 个自然日。支付宝和微信支付均为单次直付，不自动续费。": "BYOK Free lets you use your own API key. Monthly plans in USD are Plus at $12, Pro at $29, Max at $69 and Ultra at $149. Paid plans renew monthly until canceled.",
   "Plus 支持 PDF、EPS、TIFF 和多图拼版。推荐选择 Pro，可用全部工作流，每次最多生成 6 个候选、评审 5 轮。Max 与 Pro 功能相同，提供更多积分、更高并发和更大的云端项目与任务配额。": "Plus adds PDF, EPS, TIFF and multi-panel figures. We recommend Pro for all workflow features, with up to 6 candidates and 5 review rounds. Max and Ultra offer the same workflows with more credits, concurrent jobs, cloud projects and synced tasks.",
-  "国内站可通过阿里云百炼和火山方舟使用通义千问、万相和 Seedream 等合规模型。绘图时可在套餐积分和自有密钥之间切换。": "Switch between your own API key and hosted models. All paid plans include Qwen and Seedream. Pro and higher tiers also offer selected Gemini, Claude, GPT and FLUX models.",
+  "国内站套餐积分可用于阿里云百炼和火山方舟的托管模型。使用自有密钥时，可在模型管理中选择更多境内渠道。": "Switch between your own API key and hosted models. All paid plans include Qwen and Seedream. Pro and higher tiers also offer selected Gemini, Claude, GPT and FLUX models.",
   "升级": "Upgrade to",
   "解锁": "to unlock",
   "导出": "export",

@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-28 · 国内版自有密钥与会员托管渠道分离
+
+- [x] Shared / Gateway。国内版 BYOK 使用 `CN_BYOK_PROVIDERS` 的 16 条境内渠道，会员托管仍限百炼与方舟。网关校验显式路由、工作区解析结果和密钥渠道，百炼业务空间限北京，稀宇科技执行必须传 `providerRegions.minimax: 'cn'`，账号目录必须传 `region: 'cn'`。禁止自定义 API 与海外透明分层。
+- [x] Core。国内网关对目录读取及原任务恢复标记 `domesticByok: true`。目录仅展示已适配的境内渠道，恢复时复核保存的路由。稀宇科技大陆请求使用 `api.minimaxi.com`。国内版方舟和观猹的已审核 API 主机固定直连，不依赖额外配置。国际版区域及共享模型目录不变。
+- [x] Web。模型管理恢复境内渠道及已有连接，隐藏并保留其他地区的密钥和型号。观猹 TokenDance 复用独立渠道授权，不依赖观猹登录。同步套餐与隐私说明。
+
 ## 2026-12-28 · 模型目录周更新
 
 - [x] Core / Shared。沿用 Chat Completions，新增百灵 `Ling-3.3-flash`、Fireworks `accounts/fireworks/models/hy4p1-flash`、TokenDance `hy4.1-flash` 与 `ling-3.2-flash`。四款均支持文本、图片输入和文本输出，仅 TokenDance 两款的渠道资料还列出视频输入。最大输出均未公布。百灵 3.3 不发送思考控制参数。

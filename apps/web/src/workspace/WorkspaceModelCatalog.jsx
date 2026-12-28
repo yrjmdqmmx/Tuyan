@@ -139,7 +139,7 @@ export default function WorkspaceModelCatalog({ models, onConnection, mode = 'ca
     const saved = await models.save({ ...library, models: [...library.models, { id: crypto.randomUUID(), connectionId: connection.id, modelId: available.id, disabled: false }] }, undefined, { intent: 'add' });
     if (saved) setAdding(null); else setSaveError(ui('添加未完成，请检查连接状态后重试。'));
   }
-  return <section className="tw-catalog" aria-label={saved ? ui('我的模型') : ui('模型目录')}>
+  return <section className="tw-catalog" data-domestic={globalSite ? undefined : true} aria-label={saved ? ui('我的模型') : ui('模型目录')}>
     <aside className="tw-catalog-rail tw-catalog-channels" aria-label={ui("模型渠道筛选")} tabIndex={0}>
       <p>{ui('接入渠道')}</p>
       {providers.map(id => <button key={id} aria-pressed={providerId === id} onClick={() => chooseProvider(id)}><ModelBrandLogo brand={id} channel/><span>{channelName(id, registry)}</span><small>{channelCounts[id] || 0}</small></button>)}

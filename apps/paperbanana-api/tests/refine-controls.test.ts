@@ -149,6 +149,14 @@ for (const [provider,model,scenario,resumable] of [['runware','alibaba:qwen-imag
     const planningCalls = f.providerCalls.filter(call=>call.url.startsWith('https://api.openai.com/')).length
     assert.equal(planningCalls,2,'one observer and one main planner call')
     f.setChannelFailure('')
+    if (resumable && provider === 'tokenhub') {
+      // The image channel is domestic but the saved planner is not.
+      for (const action of ['tokenDanceResume', 'providerResume']) {
+        const blocked = await f.post({action, jobId:submitted.data.jobId, domesticByok:true})
+        assert.equal(blocked.status, 403)
+        assert.equal(submissions(), 1)
+      }
+    }
     const resumed=await f.post({action:'providerResume',jobId:submitted.data.jobId})
     if (resumable) {
       assert.equal(resumed.data.jobId,submitted.data.jobId,JSON.stringify(resumed));await f.legacy.drainJobAdmission()

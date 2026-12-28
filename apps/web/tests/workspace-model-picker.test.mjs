@@ -147,15 +147,16 @@ function hookTransport({failSave=false}={}) {
   }
  };
 }
-test('domestic catalog and refresh ignore restored TokenDance authorization without rewriting the library',async()=>{
+test('domestic catalog recognizes TokenDance authorization without silently rewriting the library',async()=>{
  const original=globalThis.fetch,transport=hookTransport();globalThis.fetch=transport.fetch;
  try {
   const hook=renderHook(()=>useWorkspaceModels('owner','https://fixture.test'));
   await waitFor(()=>assert.equal(hook.result.current.registryStatus,'ready'));
   await waitFor(()=>assert.equal(hook.result.current.ready,true));
-  assert.equal(hook.result.current.registry.providers.tokendance,undefined);
+  assert.ok(hook.result.current.registry.providers.tokendance);
   await act(async()=>{transport.connect();window.dispatchEvent(new window.Event('focus'));});
   hook.rerender();await act(async()=>{await hook.result.current.refresh();});
+  await waitFor(()=>assert.equal(hook.result.current.summary.tokenDance.connected,true));
   assert.equal(transport.puts,0);
   assert.equal(hook.result.current.library.models.length,0);
   assert.equal(hook.result.current.library.revision,0);

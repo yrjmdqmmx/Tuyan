@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import { preserveHidden, siteRegistry, siteLibrary } from '../lib/siteModels.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ const loadModelAudit = () => importWithRetry(() => import('../lib/modelAudit.js'
 
 export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   const catalog = useBackendRegistry(base, { refreshMs: 0, timeoutMs: 60000 });
-  const tokenDance = useTokenDance(base,userId,false);
+  const tokenDance = useTokenDance(base,userId,!globalSite && Boolean(userId));
   const [complete, setLibrary] = useState(emptyLibrary), [summary, setSummary] = useState(null);
   const library = useMemo(()=>siteLibrary(complete),[complete]);
   const registry = useMemo(()=>siteRegistry(catalog.registry),[catalog.registry]);
@@ -64,5 +65,5 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
     } catch (e) { if (live.current) setError(e.message); return false; }
     finally { lock.current = false; if (live.current) setBusy(false); }
   }
-  return { ...catalog, registry, library, summary:summary||{}, tokenDance, busy, ready, error, save, refresh, userId };
+  return { ...catalog, registry, library, summary:globalSite ? summary || {} : {...summary, tokenDance:tokenDance.connection}, tokenDance, busy, ready, error, save, refresh, userId };
 }
