@@ -289,3 +289,40 @@ export interface PreflightFigureResponse extends PreflightSummary {
   appliedFixes?: string[]
   afterSummary?: PreflightSummary
 }
+
+export type SubscriptionTier = 'free' | 'plus' | 'pro' | 'max' | 'ultra'
+export type TierEntitlements = Readonly<{
+  tier: SubscriptionTier
+  managedModes: readonly ('fast' | 'balanced' | 'extreme')[]
+  maxCandidates: number
+  maxReviewRounds: number
+  allowedImageSizes: readonly ('1K' | '2K' | '4K')[]
+  exportFormats: readonly FigureExportFormat[]
+  maxExportDpi: 300 | 600
+  allJournals: boolean
+  allowedJournalIds: readonly string[] | null
+  journalStyleCards: boolean
+  allPublicationPalettes: boolean
+  allowedPublicationPaletteIds: readonly string[] | null
+  allSemanticPalettes: boolean
+  allowedSemanticPaletteIds: readonly string[] | null
+  maxProjects: number
+  maxSyncedTasks: number
+  panelComposer: boolean
+  projectEntityLock: boolean
+  bilingualCaptionCheck: boolean
+  allInfographicTemplates: boolean
+  allowedInfographicTemplateIds: readonly string[] | null
+  scientificIconMode: 'starter' | 'half' | 'all'
+}>
+
+export type TierEntitlementErrorCode = 'TIER_ENTITLEMENT_REQUIRED'
+export interface TierEntitlementError {
+  code: TierEntitlementErrorCode | 403
+  businessCode: TierEntitlementErrorCode
+  error: string
+  feature: string
+  currentTier: SubscriptionTier
+  requiredTier: 'plus' | 'pro' | 'max'
+  requestState: 'not_sent'
+}

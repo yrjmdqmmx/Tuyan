@@ -19,6 +19,10 @@
       "types": "./src/figure-export.d.ts",
       "default": "./src/figure-export.js"
     },
+    "./entitlements": {
+      "types": "./src/entitlements.d.mts",
+      "default": "./src/entitlements.mjs"
+    },
     "./colorblind": {
       "types": "./src/colorblind.d.mts",
       "default": "./src/colorblind.mjs"

@@ -232,7 +232,7 @@ test('Plus real Mongo transactional ledger and authenticated HTTP',{skip:!uri},a
     await t.test('background tick grants a paid checkout and settles an original job without a browser',async()=>{
       const store=accountWorkspaceStore({db,mongoClient:client,factory:opts=>createPlusStore({...opts,namespace:'sandbox:background',now:()=>time}),mutations:PLUS_MUTATIONS});
       const buyer='background-buyer',user='background-job';await db.collection('user').insertOne({_id:buyer});await store.noteCheckout(buyer);await db.collection('user').insertOne({_id:user});await store.reconcile(user,access);
-      const qConfig={environment:'sandbox',executionMode:'simulation',newTasksEnabled:true,newPurchasesEnabled:true},service=createPlusService({config:qConfig,store,payment:{access:async()=>access},secret:'fixture',executor:createPlusSimulationExecutor()}),spec={path:'svg',mode:'fast'};
+      const qConfig={environment:'sandbox',executionMode:'simulation',newTasksEnabled:true,newPurchasesEnabled:true},service=createPlusService({config:qConfig,store,now:()=>time,payment:{access:async()=>access},secret:'fixture',executor:createPlusSimulationExecutor()}),spec={path:'svg',mode:'fast'};
       const quote=await service.quote(user,spec);await service.submit(user,{key:'background-original',quote:quote.token,spec});
       const worker=createPlusReconciler({service,store});await worker.tick();await worker.stop();assert.equal((await store.summary(buyer)).available,2000);assert.equal((await store.summary(user)).spent,60);assert.equal((await store.operation(user,'background-original')).status,'settled');assert.equal(await db.collection('plusLedger').countDocuments({userId:buyer,kind:'grant'}),1);
     });

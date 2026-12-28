@@ -20,6 +20,7 @@ import { createWorkspaceExecutionStore } from './workspace-execution.js';
 import { createWatchaOAuth } from './watcha-oauth.js';
 import { createAdminAccounts } from './admin-accounts.js';
 import { createAccountWriteGuard } from './account-write-guard.js';
+import { createEntitlementResolver } from './entitlements.js';
 import { createWorkspaceStore } from './workspace-sync.js';
 import { createModelLibraryStore } from './model-library.js';
 import { randomBytes } from 'node:crypto';
@@ -251,6 +252,9 @@ export async function createAuthRuntime(
 
   // Server-side revocation must take effect on the next HTTP request.
   const requestSessions = new WeakMap();
+  const plusStore = config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined;
+  const creemCredits = config.plus?.creem?.connect(db);
+  const resolveUserTier = createEntitlementResolver({ plusStore, creemCredits });
   return {
     downloadAudit,
     configureImageLibrary(service) {
@@ -259,13 +263,14 @@ export async function createAuthRuntime(
     },
     accountProfile: createAccountProfile({db,mongoClient,limiter,transport,deliveryEnabled:emailConfig.deliveryEnabled,secret:config.authSecret}),
     deletionStore,
-    creemCredits:config.plus?.creem?.connect(db),
+    creemCredits,
+    resolveUserTier,
     plusOrders:config.plus?.enabled?createOrderService({db,mongoClient,config:config.plus}):undefined,
     plusOps:config.plus?.enabled?createPlusOps({db,mongoClient,environment:config.plus.environment}):undefined,
-    plusStore: config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined,
+    plusStore,
     workspaceExecutionStore: accountWorkspaceStore({ db, mongoClient, factory:createWorkspaceExecutionStore, mutations:['claim','closeUnaccepted','update','adoptHistory'] }),
     modelLibraryStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createModelLibraryStore({...options,secret:config.authSecret}), mutations:['put'] }),
-    workspaceStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createWorkspaceStore({...options,imageLibrary:config.imageLibraryEnabled?{save:(...args)=>imageLibrary.save(...args),read:(...args)=>imageLibrary.read(...args),status:(...args)=>imageLibrary.status(...args)}:undefined}), mutations:['put','saveResult','importHistory','beginDelete','finishDelete'] }),
+    workspaceStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createWorkspaceStore({...options,resolveTier:resolveUserTier,siteEdition:config.siteEdition,imageLibrary:config.imageLibraryEnabled?{save:(...args)=>imageLibrary.save(...args),read:(...args)=>imageLibrary.read(...args),status:(...args)=>imageLibrary.status(...args)}:undefined}), mutations:['put','saveResult','importHistory','beginDelete','finishDelete'] }),
     consumeDeletionConfirmation: async args => await google.consumeDeletionConfirmation(args) || await github.consumeDeletionConfirmation(args) || await wechat.consumeDeletionConfirmation(args) || await phone.consumeDeletionConfirmation(args) || watcha.consumeDeletionConfirmation(args),
     webHandler: createRegistrationPrivacyHandler(
       async (request) => await verification.handler(request) || watcha.handle(request, (input) => auth.handler(input)),
