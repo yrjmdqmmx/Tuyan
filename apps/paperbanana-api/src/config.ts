@@ -1,6 +1,6 @@
 import { REFERENCE_UPLOAD_PLATFORM } from '../../../packages/api/src/reference-upload.js'
 import { createCreemModerator } from '../../../packages/api/src/plus-creem.mjs'
-import { DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS } from './provider-route-policy.js'
+import { CN_DIRECT_HOSTS, DIRECT_ELIGIBLE_HOSTS, HONG_KONG_ELIGIBLE_HOSTS } from './provider-route-policy.js'
 
 export type ServiceConfig = {
   host: string
@@ -131,6 +131,11 @@ function providerEgressConfig(env: Environment): ServiceConfig['providerEgress']
     || parsed.hash
   ) {
     throw new Error('PAPERBANANA_SG_PROXY_URL must be the approved Singapore proxy origin')
+  }
+  // Mainland BYOK must never inherit the Singapore fallback for these two
+  // reviewed origins, even when the optional direct-host setting is absent.
+  if (env.SITE_EDITION?.trim() !== 'global') {
+    routes.directHosts = [...new Set([...CN_DIRECT_HOSTS, ...(directHosts || [])])]
   }
   return { mode, proxyUrl: parsed.origin, ...routes, ...(hongkong ? { hongkong } : {}) }
 }

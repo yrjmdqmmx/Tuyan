@@ -230,11 +230,26 @@ test('submission errors, task failures, missing results, timeout, and URL redire
  await assert.rejects(callExtendedImageChannel({...defaults,provider:'minimax',model:'image-01'},failed.io),/1008/)
 })
 
+test('Global deployment retains both MiniMax regional endpoints', async () => {
+ const previous = process.env.SITE_EDITION
+ process.env.SITE_EDITION = 'global'
+ try {
+  for(const region of ['cn','global'] as const) {
+   const {io,calls}=fixture(()=>Response.json({base_resp:{status_code:0},data:{image_base64:[png]}}))
+   await callExtendedImageChannel({...defaults,provider:'minimax',model:'image-01',region},io)
+   assert.equal(calls[0].url,region==='cn'?'https://api.minimax.cn/v1/image_generation':'https://api.minimax.io/v1/image_generation')
+  }
+ } finally {
+  if (previous === undefined) delete process.env.SITE_EDITION
+  else process.env.SITE_EDITION = previous
+ }
+})
+
 test('MiniMax binds each region to its endpoint and keeps image-01-live fixed and China-only', async()=>{
  for(const region of ['global','cn'] as const) {
   const {io,calls}=fixture(()=>Response.json({base_resp:{status_code:0},data:{image_base64:[png]}}))
   await callExtendedImageChannel({...defaults,provider:'minimax',model:'image-01',region},io)
-  assert.equal(calls[0].url,`https://api.minimax.${region==='cn'?'cn':'io'}/v1/image_generation`)
+  assert.equal(calls[0].url,`https://${region==='cn'?'api.minimaxi.com':'api.minimax.io'}/v1/image_generation`)
   assert.equal(JSON.parse(String(calls[0].init.body)).aspect_ratio,undefined)
  }
  const {io,calls}=fixture(()=>Response.json({base_resp:{status_code:0},data:{image_base64:[png]}}))

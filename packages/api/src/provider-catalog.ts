@@ -1,3 +1,4 @@
+import { minimaxApiBase } from './minimax-endpoint.js'
 import { normalizeBailianWorkspace } from './bailian-workspace.js'
 import { enumerateArkCatalog, arkCatalogProgress, type ArkCatalogProgress, type CatalogCredentials } from './ark-catalog.js'
 import details from './provider-model-details.js'
@@ -282,7 +283,7 @@ export async function readProviderCatalog(provider: string, options: { fetcher?:
   const apiKey=String(options.apiKey || '').trim()
   if ((def.access==='key' || def.access==='workspace' || options.privateModels) && !apiKey) return {...base,state:'needs-key',message:'填写此渠道的 API Key 后读取账户目录'}
   let endpoint=def.url || ''
-  if(provider==='minimax' && options.region==='cn') {endpoint='https://api.minimax.cn/v1/models';base.sourceUrls=['https://platform.minimaxi.com/docs/api-reference/models/openai/list-models']}
+  if(provider==='minimax' && options.region==='cn') {endpoint=minimaxApiBase('cn')+'/models';base.sourceUrls=['https://platform.minimaxi.com/docs/api-reference/models/openai/list-models']}
   if(provider==='bailian') {
     // This directory contract is Beijing-only; never silently send another region's key.
     if(options.region && !['cn','global','cn-beijing'].includes(options.region))return {...base,state:'needs-configuration',message:'当前目录读取仅支持北京；其他地区可使用已核对的静态目录。'}
@@ -360,7 +361,7 @@ export function isCatalogRequestAllowed(value: string, init: RequestInit = {}) {
   if(method!=='GET')return false
   const allowed=Object.values(PROVIDER_CATALOGS).some(def=>def.url && new URL(def.url).origin===url.origin && new URL(def.url).pathname===url.pathname)
     || (url.origin==='https://api.x.ai' && ['/v1/language-models','/v1/image-generation-models','/v1/video-generation-models'].includes(url.pathname))
-    || (url.origin==='https://api.minimax.cn' && url.pathname==='/v1/models')
+    || (url.origin+url.pathname===minimaxApiBase('cn')+'/models')
     || (url.origin==='https://api.novita.ai' && url.pathname==='/v3/model')
     || (url.origin==='https://api.fireworks.ai' && /^\/v1\/accounts\/[a-zA-Z0-9-]{1,64}\/models$/.test(url.pathname))
     || (/^[a-zA-Z0-9-]{1,64}\.cn-beijing\.maas\.aliyuncs\.com$/.test(url.hostname) && url.pathname==='/api/v1/models')

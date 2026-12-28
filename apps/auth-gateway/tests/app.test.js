@@ -349,6 +349,53 @@ test('maintenance blocks optimizeInputs before it reaches the backend', async ()
   });
 });
 
+test('CN checks domestic BYOK routes before forwarding and scopes registry reads on the server', async () => {
+  await withApp({appConfig:config({siteEdition:'cn'})},async({baseUrl,backend})=>{
+    for(const provider of ['openai','anthropic','gemini','xai','openrouter','mistral','together','fireworks','fal',
+      'bfl','stability','ideogram','recraft','replicate','runware','novita','custom']) {
+      assert.equal((await post(baseUrl,{action:'createJob',provider})).status,403,provider);
+      assert.equal((await post(baseUrl,{action:'modelRegistry',provider})).status,403,provider);
+    }
+    for(const body of [
+      {action:'createJob',provider:'minimax'},
+      {action:'createJob',provider:'minimax',providerRegions:{minimax:'global'}},
+      {action:'providerAccountCatalog',provider:'minimax',mode:'catalog',region:'global'},
+      {action:'providerAccountCatalog',provider:'bailian',mode:'catalog',region:'ap-southeast-1'},
+      {action:'optimizeInputs',mainRoute:{accessProvider:'bailian',bailian:{region:'us-east-1'}}},
+      {action:'universalApiCheck'}, {action:'decomposeImageLayers',mode:'ai-rgba-layers'},
+    ]) assert.equal((await post(baseUrl,body,body.action==='decomposeImageLayers'?figureHeaders:{})).status,403,body.action);
+    assert.equal(backend.calls.length,0);
+    for(const provider of ['bailian','ark','deepseek','kimi','zhipu','siliconflow','minimax','stepfun','qianfan',
+      'tokenhub','xiaomi','sensenova','iflytek','longcat','antling','tokendance']) {
+      const region=provider==='minimax'?'cn':provider==='bailian'?'cn-beijing':undefined;
+      assert.equal((await post(baseUrl,{action:'providerAccountCatalog',provider,mode:'catalog',region},{'x-test-session':'owner'})).status,200,provider);
+      const {body}=backend.calls.at(-1);
+      assert.equal(body.domesticByok,true);
+      assert.equal(body.region,region);
+      assert.equal(body.provider,provider);
+    }
+    assert.equal((await post(baseUrl,{action:'createJob',provider:'minimax',providerRegions:{minimax:'cn'}})).status,200);
+    assert.deepEqual(backend.calls.at(-1).body.providerRegions,{minimax:'cn'});
+    assert.equal((await post(baseUrl,{action:'tokenDanceStatus'})).status,401);
+    for (const action of ['tokenDanceStatus','tokenDanceAuthorize','tokenDanceExchange','tokenDanceDisconnect']) {
+      assert.equal((await post(baseUrl,{action},{'x-test-session':'owner'})).status,200);
+      assert.equal(backend.calls.at(-1).options.authUserId,'owner');
+    }
+    for (const action of ['tokenDanceResume','providerResume']) {
+      assert.equal((await post(baseUrl,{action,jobId:'existing',domesticByok:false},{'x-test-session':'owner'})).status,200);
+      assert.equal(backend.calls.at(-1).body.domesticByok,true);
+    }
+    assert.equal((await post(baseUrl,{action:'createJob',provider:'tokendance'},{'x-test-session':'owner'})).status,200);
+    assert.equal(backend.calls.at(-1).options.authUserId,'owner');
+    assert.equal((await post(baseUrl,{action:'modelRegistry',domesticByok:false})).status,200);
+    assert.equal(backend.calls.at(-1).body.domesticByok,true);
+  });
+  await withApp({appConfig:config({siteEdition:'global'})},async({baseUrl,backend})=>{
+    assert.equal((await post(baseUrl,{action:'modelRegistry',provider:'openai'})).status,200);
+    assert.equal(backend.calls.at(-1).body.domesticByok,undefined);
+  });
+});
+
 test('modelRegistry is a public read-only backend action', async () => {
   const backend = fakeBackend(async (body) => ({
     status: 200,

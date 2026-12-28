@@ -57,7 +57,7 @@
   "助手知识库": "Assistant reference library",
   "图研 4.0 里程碑与日期": "Tuyan 4.0 milestone and date",
   "「信息图」模式覆盖图形摘要、实验步骤、方案对比、时间线、层级关系和关键指标 6 类场景，每类 2 套模板。修改文字和数据即可预览排版。": "Infographic mode offers two templates each for graphical abstracts, procedures, comparisons, timelines, hierarchies and key metrics. Change the text or data to preview the layout.",
-  "国内站可通过阿里云百炼和火山方舟使用通义千问、万相和 Seedream 等合规模型。绘图时可在套餐积分和自有密钥之间切换。": "Choose Qwen, Wan or Seedream through Alibaba Cloud Model Studio and Volcengine Ark. Switch between plan credits and your own API key.",
+  "国内站套餐积分可用于阿里云百炼和火山方舟的托管模型。使用自有密钥时，可在模型管理中选择更多境内渠道。": "Choose Qwen, Wan or Seedream through Alibaba Cloud Model Studio and Volcengine Ark. Switch between plan credits and your own API key.",
   "在模型管理中按用途筛选型号，查看输入输出能力、规格来源与停用日期。可保存常用连接，为支持推理的模型单独设置思考强度。": "Filter models by task and inspect supported inputs and outputs, source documentation and retirement dates. Save connections and adjust reasoning effort for supported models.",
   "观猹登录与账户绑定": "Watcha sign-in and account linking",
   "新增观猹身份登录、已有图研账户绑定与解绑，并补齐官方登录标识。": "Sign in with Watcha, link or unlink an existing Tuyan account, and use the official sign-in badge.",

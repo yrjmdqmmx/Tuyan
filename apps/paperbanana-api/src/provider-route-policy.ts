@@ -7,9 +7,9 @@ export const HONG_KONG_ELIGIBLE_HOSTS: readonly string[] = [
   'external.api.recraft.ai', 'api.replicate.com', 'api.minimax.io',
 ]
 
-export const DIRECT_ELIGIBLE_HOSTS: readonly string[] = [
-  'tokendance.space', 'ark.cn-beijing.volces.com', 'api.fireworks.ai',
-]
+// Both are also classified as official egress hosts on Global deployments.
+export const CN_DIRECT_HOSTS = ['tokendance.space', 'ark.cn-beijing.volces.com'] as const
+export const DIRECT_ELIGIBLE_HOSTS: readonly string[] = [...CN_DIRECT_HOSTS, 'api.fireworks.ai']
 
 const targetHosts = new Set([
   'bedrock-runtime.us-east-1.amazonaws.com', 'bedrock-runtime.us-east-2.amazonaws.com', 'bedrock-runtime.us-west-2.amazonaws.com',

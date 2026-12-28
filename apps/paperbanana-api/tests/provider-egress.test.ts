@@ -136,6 +136,17 @@ test('canonical providers use proxy while Bailian, OSS, Plot, signed URLs and lo
     ] as const
     const bypassed = [
       ['https://api.minimax.cn', '/v1/image_generation'],
+      ['https://api.minimaxi.com', '/v1/image_generation'],
+      ['https://api.stepfun.com', '/v1/chat/completions'],
+      ['https://qianfan.baidubce.com', '/v2/chat/completions'],
+      ['https://tokenhub.tencentmaas.com', '/v1/chat/completions'],
+      ['https://tokenhub.tencentcloudmaas.com', '/v1/models'],
+      ['https://api.xiaomimimo.com', '/v1/chat/completions'],
+      ['https://token.sensenova.cn', '/v1/chat/completions'],
+      ['https://maas-api.cn-huabei-1.xf-yun.com', '/v2/chat/completions'],
+      ['https://api.longcat.chat', '/openai/v1/chat/completions'],
+      ['https://api.ant-ling.com', '/v1/chat/completions'],
+      ['https://example.cn-beijing.maas.aliyuncs.com', '/api/v1/models'],
       ['https://dashscope.aliyuncs.com', '/compatible-mode/v1/models'],
       ['https://bucket.oss-cn-hongkong-internal.aliyuncs.com', '/reference.png'],
       ['https://bucket.oss-cn-hongkong.aliyuncs.com', '/result.png?Signature=signed'],

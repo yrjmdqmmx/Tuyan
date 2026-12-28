@@ -1,3 +1,4 @@
+import { cnByokRoutesAllowed } from '../../../packages/api/src/site.mjs'
 import {FIGURE_ACTIONS as figureActions, LOCAL_FIGURE_INPUTS} from '../../../packages/api/src/figure-actions.js'
 import { TOKENDANCE_ACTIONS, TokenDanceError } from '../../../packages/api/src/tokendance.js'
 import type { createTokenDanceService } from './tokendance-service.js'
@@ -320,7 +321,12 @@ export function createApp({
           if (!tokenDance) throw new TokenDanceError(503, '观猹 TokenDance 连接服务尚未配置。')
           if (action === 'tokenDanceResume' || action === 'providerResume') {
             if (!providerWorkflow || !resumeTokenDanceJob) throw new TokenDanceError(503, '任务恢复服务暂不可用。')
-            return response.json(await providerWorkflow.resume(String(body.jobId || ''), userId, resumeTokenDanceJob, typeof (body.apiKeys as any)?.custom === 'string' ? (body.apiKeys as any).custom : undefined))
+            const enqueue = body.domesticByok !== true || process.env.SITE_EDITION?.trim() === 'global' ? resumeTokenDanceJob : async (task: any) => {
+              if (!cnByokRoutesAllowed({...task.body, action:'createJob', apiKeys:task.routeSecrets}))
+                throw new TokenDanceError(403, '原任务包含国内站不支持的渠道或地区。')
+              return resumeTokenDanceJob(task)
+            }
+            return response.json(await providerWorkflow.resume(String(body.jobId || ''), userId, enqueue, typeof (body.apiKeys as any)?.custom === 'string' ? (body.apiKeys as any).custom : undefined))
           }
           return response.json(await tokenDance.handle(body, userId, isAdminTransport && Boolean(config.adminToken)))
         }
