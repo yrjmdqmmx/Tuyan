@@ -5,12 +5,12 @@ import { appRelativePath } from './appPaths.js'
 import { compareVersions, groupChangesByTopic, groupPublishedUpdates, isChangelogPath, publishedVersions, publicEvents, resolveChangelogAnchor, validateChangelog, versionLabel } from './changelog.js'
 import { benchmarkText, loadLocaleMessages } from './components/benchmarkLocale.js'
 const data = JSON.parse(readFileSync(new URL('./data/changelog.json', import.meta.url), 'utf8'))
-test('topic grouping preserves every original update and its evidence exactly once', async () => {
+for (const [id, count] of [['v4-0', 8], ['v4-0-0', 12]]) test(`${id} groups every original update and its evidence exactly once`, async () => {
   await loadLocaleMessages('en')
-  const entry = data.entries[0], before = structuredClone(entry)
+  const entry = data.entries.find(item => item.id === id), before = structuredClone(entry)
   const groups = groupChangesByTopic(entry)
   const changes = groups.flatMap(group => group.changes)
-  assert.equal(groups.length, 12)
+  assert.equal(groups.length, count)
   assert.equal(changes.length, entry.changes.length)
   assert.equal(new Set(changes).size, entry.changes.length)
   for (const change of entry.changes) assert.ok(changes.includes(change))
@@ -19,22 +19,53 @@ test('topic grouping preserves every original update and its evidence exactly on
     assert.doesNotMatch(benchmarkText('en', group.title), /[\u4e00-\u9fff]/)
     assert.doesNotMatch(benchmarkText('en', group.summary), /[\u4e00-\u9fff]/)
   }
-  assert.deepEqual(groupChangesByTopic(data.entries[1]), [])
+  assert.deepEqual(groupChangesByTopic(data.entries.find(item => item.id === 'v3-8-1')), [])
   const extended = structuredClone(entry)
   extended.changes.push({ ...entry.changes[0], topic: 'unassigned', text: 'Future update' })
   assert.equal(groupChangesByTopic(extended).at(-1).changes[0].text, 'Future update')
 })
 test('independent product lines contain only published versions with their own numbering', () => {
   assert.deepEqual(validateChangelog(data), [])
-  assert.equal(publishedVersions(data, 'tuyan').length, 15)
+  assert.equal(publishedVersions(data, 'tuyan').length, 16)
   assert.equal(publishedVersions(data, 'benchmark').length, 5)
   assert.equal(publishedVersions(data, 'openacad').length, 4)
   assert.equal(publicEvents(data).length, 4)
-  assert.equal(versionLabel(data.entries[0]), 'Tuyan v4.0.0')
+  assert.equal(versionLabel(data.entries[0]), 'Tuyan 4.0')
+  assert.equal(versionLabel(data.entries[1]), 'Tuyan v4.0.0')
+  assert.equal(data.entries[1].release.date, '2026-10-21')
+  assert.equal(data.entries[1].changes.length, 71)
   assert.equal(versionLabel(publishedVersions(data, 'benchmark')[0]), 'Tuyan Benchmark v2.5')
   assert.equal(versionLabel(publishedVersions(data, 'openacad')[0]), 'OpenAcad v1.1.0')
   assert.ok(compareVersions('2.10', '2.9') > 0)
   assert.ok(compareVersions('3.10.0', '3.9.0') > 0)
+  assert.ok(compareVersions('4.0.1', '4.0') > 0)
+  assert.ok(compareVersions('4.0', '4.0.0') > 0)
+  assert.ok(compareVersions('4.0.0', '4.0') < 0)
+})
+test('Tuyan 4.0 leads with subscription plans in both grouped and flat views', () => {
+  const entry = data.entries.find(item => item.id === 'v4-0')
+  assert.equal(entry.topics[0].id, 'plans')
+  const groups = groupChangesByTopic(entry)
+  assert.deepEqual(groups.map(group => group.id), ['plans', 'journals', 'export', 'infographics', 'canvas', 'workspace', 'library', 'agents'])
+  assert.equal(groups[0].changes.length, 4)
+  assert.deepEqual(entry.changes, groups.flatMap(group => group.changes))
+})
+test('the 4.0 milestone keeps domestic plans when readers switch to English', async () => {
+  await loadLocaleMessages('en')
+  const entry = data.entries[0]
+  const lines = [entry.title, entry.summary, ...entry.topics.flatMap(t => [t.title, t.summary]),
+    ...entry.changes.map(c => c.text), ...entry.sources.map(s => s.label)]
+  const cn = lines.join('\n')
+  const cnEnglish = lines.map(key => benchmarkText('en', key)).join('\n')
+  assert.match(entry.summary, /免费版.*自有密钥.*Plus.*出版.*拼版.*Pro.*期刊风格.*信息图.*双语图注.*PPTX.*Max.*积分.*并发/)
+  assert.match(benchmarkText('en', entry.summary), /BYOK Free.*Plus.*multi-panel.*Pro.*journal styles.*Max/)
+  assert.match(cn, /Plus ¥29、Pro ¥79、Max ¥199.*30 个自然日.*支付宝和微信支付.*不自动续费/)
+  assert.match(cn, /24 个对象.*颜色、线型和标记/)
+  assert.match(cn, /积分用尽.*降档或到期.*查看、编辑和删除/)
+  assert.doesNotMatch(cn, /306 个|6 套精选|负向提示词|10 种固定|Ultra|\$/)
+  assert.match(cnEnglish, /¥29.*¥79.*¥199.*Alipay.*WeChat Pay/)
+  assert.doesNotMatch(cnEnglish, /\p{Script=Han}|Ultra|\$/u)
+  assert.match(cnEnglish, /20 designed for readers with color vision deficiencies/)
 })
 test('owner-confirmed early versions and announcement-based 3.0.0 date are retained', () => {
   const versions = publishedVersions(data, 'tuyan')
@@ -88,7 +119,10 @@ for (const [name, mutate, expected] of [
   ['invalid date', copy => { copy.entries[0].release.date = '2026-02-30' }, /calendar date/],
   ['future date', copy => { copy.entries[0].release.date = '2027-01-01' }, /calendar date/],
   ['duplicate product version', copy => { copy.entries[1].version = copy.entries[0].version }, /numerically descending/],
-  ['lexical sorting', copy => { copy.entries[0].version = '3.9.0'; copy.entries[1].version = '3.10.0' }, /numerically descending/],
+  ['lexical sorting', copy => { copy.entries[1].version = '3.9.0'; copy.entries[2].version = '3.10.0' }, /numerically descending/],
+  ['two-part release without milestone', copy => { delete copy.entries[0].milestone }, /product version format/],
+  ['three-part milestone', copy => { copy.entries[0].version = '4.0.1' }, /product version format/],
+  ['Benchmark milestone', copy => { copy.entries.find(e => e.product === 'benchmark').milestone = true }, /invalid milestone/],
   ['three-part Benchmark', copy => { copy.entries.find(e => e.product === 'benchmark').version = '2.5.0' }, /product version format/],
   ['two-part OpenAcad', copy => { copy.entries.find(e => e.product === 'openacad').version = '1.1' }, /product version format/],
   ['separate PaperBanana product', copy => { copy.entries[0].product = 'paperbanana' }, /product version format/],
@@ -96,7 +130,7 @@ for (const [name, mutate, expected] of [
   ['event ordering', copy => { copy.events.at(-1).date = '2026-09-22' }, /events must be dated descending/],
   ['pending event', copy => { copy.events[0].status = 'pending' }, /only recorded events/],
   ['duplicate anchor', copy => { copy.entries[1].legacyAnchors.push(copy.entries[0].id) }, /unique and URL-safe/],
-  ['PR without release evidence', copy => { copy.entries[0].sources = copy.entries[0].sources.filter(s => s.kind === 'pull-request') }, /alone does not prove version publication/],
+  ['PR without release evidence', copy => { copy.entries[1].sources = copy.entries[1].sources.filter(s => s.kind === 'pull-request') }, /alone does not prove version publication/],
   ['missing item evidence', copy => { copy.entries[0].changes[0].sourceIds = ['missing'] }, /existing source IDs/],
   ['unsafe link', copy => { copy.entries[0].sources[0].url = 'javascript:alert(1)' }, /safe public URL/],
   ['mislabelled source', copy => { copy.entries[0].sources[0].kind = 'deployment' }, /safe public URL/],
@@ -111,7 +145,7 @@ test('runtime selection and anchors never expose a pending version or event', ()
   const copy = structuredClone(data)
   copy.entries.find(e => e.id === 'v3-7-1').release.status = 'unreleased'
   copy.events[0].status = 'pending'
-  assert.equal(publishedVersions(copy, 'tuyan').length, 14)
+  assert.equal(publishedVersions(copy, 'tuyan').length, 15)
   assert.equal(publicEvents(copy).length, 3)
   assert.equal(resolveChangelogAnchor(copy, 'watcha-login'), undefined)
   assert.equal(resolveChangelogAnchor(data, 'watcha-login'), 'v3-7-1')
@@ -133,10 +167,12 @@ test('direct, trailing-slash, static and base-path routes remain valid', () => {
 test('overview merges every public entry once and groups confirmed dates in descending order', () => {
   const before = structuredClone(data)
   const groups = groupPublishedUpdates(data)
-  assert.equal(groups[0].date, '2026-10-21')
+  assert.equal(groups[0].date, '2026-12-28')
+  assert.equal(groups[0].items[0].entry.id, 'v4-0')
+  assert.equal(groups[1].date, '2026-10-21')
   assert.deepEqual(groups.map(group => group.date), [...new Set(groups.map(group => group.date))].sort().reverse())
   const ids = groups.flatMap(group => group.items.map(item => item.entry.id))
-  assert.equal(new Set(ids).size, 28)
+  assert.equal(new Set(ids).size, 29)
   assert.deepEqual([...ids].sort(), [...data.entries, ...data.events].map(entry => entry.id).sort())
   assert.deepEqual(groups.find(group => group.date === '2026-09-07').items.map(item => item.entry.id), ['v3-5-0', 'openacad-v1-1-0', 'openacad-v1-0-2', 'openacad-v1-0-1', 'openacad-v1-0-0'])
   assert.equal(groups.find(group => group.date === '2026-09-04').items.length, 2)
@@ -145,7 +181,7 @@ test('overview merges every public entry once and groups confirmed dates in desc
 })
 test('new source records automatically appear in both views without dates or publication being inferred', () => {
   const copy = structuredClone(data)
-  const next = { ...structuredClone(copy.entries[0]), id: 'next-release', version: '4.0.1', release: { status: 'released', date: '2026-10-21', surfaces: ['Web'] } }
+  const next = { ...structuredClone(copy.entries[1]), id: 'next-release', version: '4.0.1', release: { status: 'released', date: '2026-12-28', surfaces: ['Web'] } }
   copy.entries.unshift(next)
   assert.equal(groupPublishedUpdates(copy)[0].items[0].entry, next)
   assert.equal(publishedVersions(copy, 'tuyan')[0], next)
