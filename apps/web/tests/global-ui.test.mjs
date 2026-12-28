@@ -20,7 +20,10 @@ test('Global changelog includes English source links and only shows USD plans fo
   const { container } = render(h(AppLocaleProvider, null, h(ChangelogPage)));
   // textContent includes the collapsed topics and historical source links.
   assert.doesNotMatch(container.textContent, /\p{Script=Han}|beian/iu);
-  const current = screen.getByRole('article', { name: 'Tuyan 4.0' }).textContent;
+  const milestone = screen.getByRole('article', { name: 'Tuyan 4.0' });
+  assert.equal(milestone.querySelector('h4').textContent, 'New subscription plans, with Pro unlocking every workflow');
+  assert.match(milestone.querySelector('.changelog-summary').textContent, /BYOK Free.*Plus.*Pro.*Max and Ultra/);
+  const current = milestone.textContent;
   assert.match(current, /BYOK Free, Plus, Pro \(recommended\), Max and Ultra/);
   assert.match(current, /Plus at \$12, Pro at \$29, Max at \$69 and Ultra at \$149/);
   assert.match(current, /email, Google or GitHub/);

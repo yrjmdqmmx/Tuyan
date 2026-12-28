@@ -61,6 +61,7 @@ test('the 4.0 milestone expands independently of the original October release', 
   const current = screen.getByRole('article', { name: 'Tuyan 4.0' })
   const original = screen.getByRole('article', { name: 'Tuyan v4.0.0' })
   assert.equal(within(current).getByRole('link', { name: 'Tuyan 4.0' }).hash, '#v4-0')
+  assert.equal(within(current).getByRole('heading', { level: 4 }).textContent, '全新订阅套餐上线，Pro 解锁全部工作流')
   assert.match(current.textContent, /版本回顾 · Web/)
   assert.match(original.textContent, /已发布 · Web/)
   fireEvent.click(within(current).getByRole('button', { name: '全部展开' }))

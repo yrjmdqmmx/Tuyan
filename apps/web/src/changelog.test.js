@@ -57,8 +57,8 @@ test('the 4.0 milestone keeps domestic plans when readers switch to English', as
     ...entry.changes.map(c => c.text), ...entry.sources.map(s => s.label)]
   const cn = lines.join('\n')
   const cnEnglish = lines.map(key => benchmarkText('en', key)).join('\n')
-  assert.match(entry.summary, /订阅方案.*Pro.*全部工作流.*期刊/)
-  assert.match(benchmarkText('en', entry.summary), /plans.*Pro.*every workflow.*journal/i)
+  assert.match(entry.summary, /免费版.*自有密钥.*Plus.*出版.*拼版.*Pro.*期刊风格.*信息图.*双语图注.*PPTX.*Max.*积分.*并发/)
+  assert.match(benchmarkText('en', entry.summary), /BYOK Free.*Plus.*multi-panel.*Pro.*journal styles.*Max/)
   assert.match(cn, /Plus ¥29、Pro ¥79、Max ¥199.*30 个自然日.*支付宝和微信支付.*不自动续费/)
   assert.match(cn, /24 个对象.*颜色、线型和标记/)
   assert.match(cn, /积分用尽.*降档或到期.*查看、编辑和删除/)

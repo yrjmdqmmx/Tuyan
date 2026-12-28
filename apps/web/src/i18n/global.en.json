@@ -1,4 +1,5 @@
 {
+  "免费版支持自有密钥，Plus 增加出版格式与拼版。Pro 提供全部期刊风格和信息图模板，支持双语图注核对与可编辑 PPTX 导出。Max 提高积分与并发上限。": "Start with BYOK Free, add print formats and multi-panel layouts on Plus, unlock all journal styles, infographics, bilingual caption checks and editable PowerPoint slides on Pro, or scale limits on Max and Ultra.",
   "登录方式增加手机验证码、微信和 GitHub。可以在账户设置里管理关联的登录方式，查看绘图记录和用量。": "Sign in to the English workspace with email, Google or GitHub. Manage linked accounts and check drawing history and usage in your account settings.",
   "免费版支持自有密钥，Plus 增加拼版，Pro 解锁全部工作流，Max 提高用量上限。": "The English workspace offers BYOK Free, Plus, Pro (recommended), Max and Ultra.",
   "免费版使用自有 API 密钥（BYOK）。Plus ¥29、Pro ¥79、Max ¥199，每期 30 个自然日。支付宝和微信支付均为单次直付，不自动续费。": "BYOK Free lets you use your own API key. Monthly plans in USD are Plus at $12, Pro at $29, Max at $69 and Ultra at $149. Paid plans renew monthly until canceled.",
