@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 test('Nature main journal is searchable and the existing reader shows official links, cover and dated rules',()=>{
  assert.deepEqual(filterJournalBooks('自然主刊').map(j=>j.id),['nature']);
- let saved;render(React.createElement(JournalRulePicker,{value:null,onChange:v=>{saved=v},figureTypeId:'workflow'}));
+ let saved;render(React.createElement(JournalRulePicker,{tier:'pro',value:null,onChange:v=>{saved=v},figureTypeId:'workflow'}));
  fireEvent.click(document.querySelector('.journal-entry'));
  fireEvent.change(screen.getByRole('searchbox'),{target:{value:'自然主刊'}});
  fireEvent.click(screen.getByRole('button',{name:/Nature/}));

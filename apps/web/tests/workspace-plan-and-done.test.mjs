@@ -1,5 +1,6 @@
 // Credit source switcher, account plan status, task project filing and the
 // reversible 已搞定 state: reducer, sync merge, search, sidebar and menus.
+import { EntitlementProvider } from '../src/plus/EntitlementContext.jsx';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import React, { useReducer } from 'react';
@@ -248,7 +249,7 @@ test('the title bar files the task in a project in one step and toggles 已搞�
   let latest;
   const s = reduce(newWorkspace('a'), { type: 'EDIT_DRAFT', patch: { text: '图' } },
     { type: 'CREATE_PROJECT', id: 'p1', patch: { title: 'Nature 论文' }, at: 1 }, { type: 'CREATE_PROJECT', id: 'p2', patch: { title: '基金申请' }, at: 1 });
-  render(h(Header, { initial: s, onState: state => { latest = state; } }));
+  render(h(EntitlementProvider,{tier:'plus'},h(Header, { initial: s, onState: state => { latest = state; } })));
   const done = screen.getByRole('button', { name: '已搞定' });
   assert.equal(done.getAttribute('aria-pressed'), 'false');
   fireEvent.click(done);

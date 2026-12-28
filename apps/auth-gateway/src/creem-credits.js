@@ -106,13 +106,25 @@ function createCreditsService({db, request, products, secret, environment, check
     return creating.get(user);
   }
 
+  function subscriptionTier(row, nowMs) {
+    return plans.includes(row?.planId) && Number.isSafeInteger(row.expiresAt) && row.expiresAt * 1000 > nowMs
+      ? row.planId : 'free';
+  }
+
+  async function localTier(user, nowMs = Date.now()) {
+    const row = await accounts.findOne({_id:digest(environment, String(user))}, {projection:{planId:1, expiresAt:1}});
+    return subscriptionTier(row, nowMs);
+  }
+
   async function membership(user) {
     const row = await account(user);
     const {balance} = await request(walletPath(row.creemWalletId) + '/balance');
     ensure(typeof balance === 'string' && /^\d+$/.test(balance) && Number.isSafeInteger(Number(balance)));
     const available = Number(balance);
-    const planId = row.expiresAt * 1000 > Date.now() ? row.planId : 'plus';
-    return {cycleId:row._id, planId, available, status:available ? 'active' : 'inactive', grantSource:'creem',
+    const tier = subscriptionTier(row, Date.now());
+    // Wallet-only credits still permit managed Plus usage. They never create a local subscription.
+    const planId = tier === 'free' && available > 0 ? 'plus' : tier;
+    return {cycleId:row._id, planId, available, status:planId !== 'free' ? 'active' : 'inactive', grantSource:'creem',
       ...(row.expiresAt ? {expiresAt:row.expiresAt} : {})};
   }
 
@@ -198,5 +210,5 @@ function createCreditsService({db, request, products, secret, environment, check
     return ['reverse_pending','reversed'].includes(row?.state);
   }
 
-  return {membership, checkout, debit, reverse, reversalStarted, webhook};
+  return {membership, localTier, checkout, debit, reverse, reversalStarted, webhook};
 }

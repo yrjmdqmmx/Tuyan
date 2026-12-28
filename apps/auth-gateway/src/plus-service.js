@@ -1,3 +1,8 @@
+import {
+  activeSubscriptionTier, assertManagedTaskEntitlement, ENTITLEMENT_CONTRACT_VERSION,
+  ENTITLEMENT_TIERS, RECOMMENDED_SUBSCRIPTION_TIER,
+} from '../../../packages/api/src/entitlements.mjs';
+import { tierFields } from './entitlements.js';
 import {CN_TERMS_VERSION,TERMS_VERSION} from './payments/common.js';
 import {screenRequest,withTemplatePrompt} from './creem-moderation.js';
 import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
@@ -68,8 +73,12 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     const available=config.enabled!==false && config.newTasksEnabled===true && enabled && (simulation||Boolean(config.modelExecutionEnabled && keys[entry.provider]?.trim()));
     return {enabled,available};
   }
-  function checkModels(spec,membership){
-    const tier=membership.planId ?? 'plus',plan=SUBSCRIPTION_PLANS[tier];
+  // Admission only. Polling, replay and settlement must honor already reserved operations.
+  function checkAdmission(spec, membership, workspace) {
+    const tier = activeSubscriptionTier(membership, now());
+    if (tier === 'free') throw fail('PLUS_MEMBERSHIP_REQUIRED', 403);
+    assertManagedTaskEntitlement(tier, spec, workspace?.request, { siteEdition: config.siteEdition });
+    const plan=SUBSCRIPTION_PLANS[tier];
     if(!plan?.managedExecution)throw fail('PLUS_MODEL_NOT_AVAILABLE',403);
     for(const entry of [PLUS_MODEL_POOL.text[spec.mainModel],...(spec.imageModel?[PLUS_MODEL_POOL.image[spec.imageModel]]:[])]){
       if(SUBSCRIPTION_TIER_ORDER.indexOf(tier)<SUBSCRIPTION_TIER_ORDER.indexOf(entry.minTier)||!modelStatus(entry).available)throw fail('PLUS_MODEL_NOT_AVAILABLE');
@@ -95,7 +104,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     const workspace=plusWorkspaceRequest(input.workspace,input,pricingVersion);
     if(!workspace&&(config.executionMode==='managed'||input.plusVectorStrategyVersion!==undefined))throw fail('PLUS_WORKSPACE_REQUIRED',400);
     const price=config.executionMode==='simulation'?plusSimulationQuote(input,pricingVersion):plusPreparedQuote(input,config.pricing);
-    checkModels(price,membership);
+    checkAdmission(price,membership,workspace);
     if(price.credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
     const vector=price.plusVectorStrategyVersion?{plusVectorStrategyHash:plusVectorStrategyHash(workspace.request)}:{};
     const data={user:String(user),environment:config.environment,entitlementId:config.entitlementId,cycleId:membership.cycleId,planId:membership.planId??'plus',...price,...vector,workspaceHash:hash(workspace),pricingHash:price.simulation?null:hash(config.pricing),expiresAt:now()+120000};
@@ -197,7 +206,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     const {membership}=await check(user,{exposePurchase:false});
     if(membership.status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
     const spec=specFor(membership.planId,currentVersion());
-    checkModels(spec,membership);
+    checkAdmission(spec,membership);
     const pricing=simulation?undefined:config.pricing;
     const {credits,limits,maxCostMicros}=simulation?{credits:1}:plusOptimizeQuote(spec,request,pricing);
     if(credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
@@ -230,16 +239,23 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     return singleStepResult(user,request,settled);
   }
   return {
-    catalog({canManage=false,admin=false}={}){
+    catalog({canManage=false,admin=false,tier='free'}={}){
       const enabledProviders=config.enabledProviders||[];
       const capabilities={canView:true,canManage,canInspectAdmin:admin,canPurchase:canManage&&config.newPurchasesEnabled===true&&(enabledProviders.length>0||config.creem?.checkoutEnabled===true),
         canExecute:canManage&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true};
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
       const plans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
-      return {termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
+      return {tier,entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
+        recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
+        termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
-    async status(user){const page=await store.history(user);return {membership:await summary(user),ledger:page.entries,ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};},
+    async status(user){
+      const page=await store.history(user);
+      const membership=await summary(user);
+      return {...tierFields(activeSubscriptionTier(membership, now())),membership,ledger:page.entries,
+        ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};
+    },
     async recover(user,key,finalize=false){
       if(!finalize&&!config.newTasksEnabled)throw fail('PLUS_NEW_TASKS_PAUSED',503);
       const op=await store.execution(user,key);
@@ -287,8 +303,8 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
             plusVectorStrategyHash(workspace.request)!==quoted.plusVectorStrategyHash)throw fail('PLUS_QUOTE_MISMATCH');
         }
         const {membership}=await check(user,{exposePurchase:false});
-        checkModels(normalized,membership);
         if((membership.planId??'plus')!==quoted.planId||membership.cycleId!==quoted.cycleId||membership.status!=='active')throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
+        checkAdmission(normalized,membership,workspace);
         if(globalSite||config.moderatePrompt){
           if(quoted.credits>membership.available)throw fail('PLUS_INSUFFICIENT_CREDITS');
           moderation=await screenRequest(config,user,workspace?.request??{action:'createJob'},key);

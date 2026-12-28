@@ -18,7 +18,7 @@ import { applyFigureCredentials } from './figure-credentials.js';
 import { FIGURE_ACTIONS as figureActions, LOCAL_FIGURE_INPUTS } from '../../../packages/api/src/figure-actions.js';
 import { createFigureLimiter, localFigureBody } from './figure-local.js';
 import {vectorRoleInput} from '../../../packages/api/src/smart-vector.js';
-import {workflowRequiredRoles} from './workflow.js';
+import { validateWorkflowCounts, workflowRequiredRoles } from './workflow.js';
 import cors from 'cors';
 import express from 'express';
 import { createHash } from 'node:crypto';
@@ -33,6 +33,11 @@ import { createOpsRouter } from './ops-router.js';
 import { authorizeJobOwner, normalizeRefineSource } from './ownership.js';
 import { redactErrorForLog } from './redaction.js';
 import { createWorkspaceHistory } from './workspace-history.js';
+import {
+  ENTITLEMENT_CONTRACT_VERSION, RECOMMENDED_SUBSCRIPTION_TIER, TIER_ENTITLEMENT_ERROR_CODE,
+  assertByokJobEntitlement, assertFigureActionEntitlement,
+} from '../../../packages/api/src/entitlements.mjs';
+import { resolveActiveTier, sendEntitlementError, tierFields } from './entitlements.js';
 import { createWorkspaceRouter } from './workspace-sync.js';
 import { createModelLibraryRouter } from './model-library.js';
 import { createAccountProfileRouter } from './account-profile.js';
@@ -122,6 +127,16 @@ export function createApp({
       exposedHeaders: ['ETag'],
     }),
   );
+
+  app.get('/api/entitlements', asyncRoute(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const session = await auth.optionalSession(req);
+    const user = String(session?.user?.id || '');
+    const account = req.get('x-workspace-account');
+    if (user && account && account !== user) return res.status(409).json({code:409,error:'ACCOUNT_CHANGED'});
+    res.json({ code: 0, contractVersion: ENTITLEMENT_CONTRACT_VERSION, recommendedTier: RECOMMENDED_SUBSCRIPTION_TIER,
+      ...tierFields(await resolveActiveTier(auth, user)) });
+  }));
 
   app.get('/api/site', (_request, response) => {
     const { siteEdition, publicSiteOrigin, google, github, sms, wechat, watcha } = config;
@@ -228,6 +243,21 @@ export function createApp({
     if (request.method === 'POST' && config.requireLogin !== false && !PUBLIC_READ_ACTIONS.has(String(request.body?.action || 'health'))) {
       await requireSession(auth, request);
     }
+    next();
+  }));
+  app.post('/paperbanana-api', asyncRoute(async (req, res, next) => {
+    const action = String(req.body?.action || '');
+    if (!['createJob','refineImage','exportFigure','preflightFigure','composeFigurePanels'].includes(action)) return next();
+    if (typeof req.body.action !== 'string') return res.sendStatus(400);
+    // Values outside the workflow contract are invalid on every plan.
+    if (action === 'createJob') {
+      try { validateWorkflowCounts(req.body); }
+      catch (error) { return res.status(400).json({code:400,error:error.message,requestState:'not_sent'}); }
+    }
+    const user = req.figurePrincipal ? req.figurePrincipal.userId : (await auth.optionalSession(req))?.user?.id;
+    const tier = await resolveActiveTier(auth, user);
+    const validate = figureActions.has(action) ? assertFigureActionEntitlement : assertByokJobEntitlement;
+    validate(tier, req.body, { siteEdition: config.siteEdition });
     next();
   }));
   if (config.siteEdition === 'global') app.post('/paperbanana-api', asyncRoute(async (req, res, next) => {
@@ -642,6 +672,7 @@ export function createApp({
   );
 
   app.use((error, _request, response, next) => {
+    if (error.code === TIER_ENTITLEMENT_ERROR_CODE) return sendEntitlementError(response, error, 403);
     if (['PROMPT_MODERATION_BLOCKED','PROMPT_MODERATION_UNAVAILABLE'].includes(error.code))
       return response.status(error.status).json({code:error.status,businessCode:error.code,error:error.code,requestState:'not_sent'});
     // CORS can reject a figure request before its body or principal is available.

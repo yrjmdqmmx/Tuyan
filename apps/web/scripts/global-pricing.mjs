@@ -26,10 +26,20 @@ const renewal = `<p>Hosted subscriptions auto-renew monthly. Creem, our Merchant
 
 export const pricing = `
   ${plans(true)}
+  <h2 id="workflow">Workflow features by tier</h2>
+  <table class="features" aria-labelledby="workflow">
+    <thead><tr><th scope="col">Plan</th><th scope="col">Workflow</th><th scope="col">Projects / tasks</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">BYOK Free</th><td>1 candidate, 1 review round, up to 2K, PNG and SVG at 300 DPI. 6 presets, 2 templates and 31 scientific icons.</td><td>1 / 20</td></tr>
+      <tr><th scope="row">Plus</th><td>Fast and Balanced modes, 2 candidates, 2 rounds, PDF, EPS, TIFF and multi-panel figures. 22 presets, 6 templates and 86 scientific icons.</td><td>5 / 100</td></tr>
+      <tr class="recommended"><th scope="row">Pro</th><td>All workflow features. Extreme reasoning, 6 candidates, 5 rounds, 4K, 600 DPI, editable PPTX, color locks and bilingual caption checks. All 60 presets, 12 templates and 162 scientific icons.</td><td>25 / 300</td></tr>
+      <tr><th scope="row">Max &amp; Ultra</th><td>The same full workflow as Pro with higher limits on monthly credits, concurrent jobs, projects and synced tasks.</td><td>100 / 1,000</td></tr>
+    </tbody>
+  </table>
   <div class="details">
     <section><h2>Model access</h2>
-      <p><b>BYOK Free</b> is free forever. Use your own API keys without a Tuyan usage limit. Your provider bills you directly.</p>
-      <p>All hosted plans include Qwen and Seedream. Pro, Max and Ultra also include Gemini, Claude, GPT and Flux.</p>
+      <p><b>BYOK Free</b> is free forever. Use your own API keys with any model you supply. Paid workflow features stay available with your keys until the plan expires, even at zero hosted credits. Your provider bills you directly.</p>
+      <p>All hosted plans include Qwen and Seedream. Pro, Max and Ultra also include Gemini, Claude, GPT and Flux. Hosted model access follows each plan’s model table. GPT-6.3 Astra and Claude Fable 5.2 require Max or Ultra.</p>
     </section>
     <section><h2>Billing and cancellation</h2>${renewal}
       <a href="/billing-refund-policy.html">Billing &amp; Refund Policy <span aria-hidden="true">→</span></a>
@@ -68,6 +78,10 @@ export const pricingStyles = `
   .recommended{background:#e4f2e9;color:#164d3c}
   .recommended th{box-shadow:inset 3px 0 #28634d}
   .badge{display:inline-block;vertical-align:middle;margin:-2px 0 0 6px;padding:4px 9px;border-radius:16px;font-size:11px;font-weight:600;color:#fff;background:#28634d}
+  .features th,.features td{padding:10px 14px;font-size:14px}
+  .features th:first-child,.features td:last-child{white-space:nowrap}
+  @media(min-width:721px){.features th:last-child{white-space:nowrap}.features+.details{margin-top:24px}}
+  .features :is(th,td):nth-child(2){text-align:left;line-height:1.45}
   .details{display:grid;grid-template-columns:1fr 1.15fr;gap:46px}
   .details p:last-child{margin-bottom:0}
   @media(max-width:720px){
@@ -82,6 +96,8 @@ export const pricingStyles = `
     strong{font-size:16px}
     .unit{display:block;white-space:nowrap;font-size:11px}
     .badge{display:block;width:max-content;margin:4px 0 0;padding:3px 5px;font-size:10px}
+    .features th,.features td{padding:9px 6px;font-size:13px}
+    .features th:first-child{white-space:normal}
     .details{display:block}
   }
   @media(max-width:370px){

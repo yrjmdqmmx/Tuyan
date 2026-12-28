@@ -14,7 +14,7 @@ test('domestic default and explicit CN sell only Plus, Pro, Max for 30 days with
       PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_NEW_TASKS_ENABLED:'true',PLUS_BAILIAN_API_KEY:'fixture',PLUS_ARK_API_KEY:'fixture',
       PLUS_ZENMUX_API_KEY:'unused',PLUS_RUNWARE_API_KEY:'unused'});
     const catalog=createPlusService({config}).catalog();
-    assert.equal(catalog.termsVersion,'membership-20261225-v2');
+    assert.equal(catalog.termsVersion,'membership-20261227-v3');
     assert.deepEqual(catalog.tierOrder,['free','plus','pro','max']);
     assert.equal(catalog.plans.ultra,undefined);
     assert.deepEqual([...Object.keys(catalog.modelPool.text),...Object.keys(catalog.modelPool.image)],models);

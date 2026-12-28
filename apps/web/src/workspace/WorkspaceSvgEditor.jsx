@@ -1,3 +1,5 @@
+import { EntitlementProvider, TierBadge, useEntitlements } from '../plus/EntitlementContext.jsx';
+import { isPublicationPaletteUnlocked } from '@paperbanana/api/entitlements';
 import { ui } from '../lib/siteText.js';
 import {Suspense,useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Captions,Check,ClipboardCheck,Download,FileOutput,LoaderCircle} from 'lucide-react';
@@ -52,7 +54,7 @@ function FigureActions({svg,slots,onError}){
   return <>
     <LayeredAction svg={svg} action={slots.onPreflight} icon={ClipboardCheck} label={ui("投稿预检")} onError={onError}/>
     <LayeredAction svg={svg} action={slots.onExportPublication} icon={FileOutput} label={ui("出版级导出")} onError={onError}/>
-    <button type="button" disabled={!svg} aria-haspopup="dialog" onClick={()=>slots.onCaption(svg)}><Captions size={15}/>{ui('图注与核对')}</button>
+    <button type="button" disabled={!svg} aria-haspopup="dialog" onClick={()=>slots.onCaption(svg)}><Captions size={15}/>{ui('图注与核对')} {!slots.captionAllowed && <TierBadge tier="pro"/>}</button>
   </>;
 }
 const CaptionConsistencyDialog=lazyWithRetry(()=>import('../components/CaptionConsistencyDialog.jsx'));
@@ -68,6 +70,7 @@ const SvgAiPatchDialog=lazyWithRetry(()=>import('../components/SvgAiPatchDialog.
  * A preflight fix is applied only from its confirmation, as one undo step.
  */
 function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometryAllowed,overrides,captionContext}){
+  const {tier,entitlements,onUpgrade}=useEntitlements();
   const patchRetry=useRef(null);
   const [dialog,setDialog]=useState(null),[notice,setNotice]=useState('');
   const [palette,setPalette]=useState(null),[vision,setVision]=useState(null);
@@ -79,7 +82,8 @@ function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometry
   const scope={base:dialog?.base||(dialog?.svg===revision.svg?revision:{svg:dialog?.svg}),ids:dialog?.ids||[]};
   const commit=(next,message)=>{const svg=transaction.commit(next,{...scope,external:true,geometry:dialog.kind==='layer'});setNotice(message);return svg;};
   const slots={
-    onCaption:svg=>setDialog({kind:'caption',svg,captionContext}),
+    captionAllowed:entitlements.bilingualCaptionCheck,
+    onCaption:svg=>entitlements.bilingualCaptionCheck ? setDialog({kind:'caption',svg,captionContext}) : onUpgrade('pro','bilingual_caption_check'),
     onExportPublication:overrides.onExportPublication||(figureTools?(layeredDocument,svg)=>setDialog({kind:'export',layeredDocument,svg}):undefined),
     onPreflight:overrides.onPreflight||(figureTools?(layeredDocument,svg)=>{setNotice('');setDialog({kind:'preflight',layeredDocument,svg,base:revision});}:undefined),
     onAiPatchSelection:overrides.onAiPatchSelection||((ai||tools.plusEnabled&&!readOnly)?(ids,canvas)=>{setNotice('');setDialog({kind:'patch',ids,canvas,svg:revision.svg,base:revision});}:undefined),
@@ -93,14 +97,14 @@ function useFigureTools(figureTools,{transaction,readOnly,dataProtected,geometry
   const node=<>
     {notice&&<p className="tw-editor-notice" role="status">{notice}</p>}
     {dialog&&<Suspense fallback={null}>
-      {dialog.kind==='caption'&&<CaptionConsistencyDialog {...dialog.captionContext} svg={dialog.svg} journalId={defaults?.journalSelection?.journalId}
+      {dialog.kind==='caption'&&entitlements.bilingualCaptionCheck&&<CaptionConsistencyDialog {...dialog.captionContext} svg={dialog.svg} journalId={defaults?.journalSelection?.journalId}
         widthMm={defaults?.widthMm} onClose={close}/>}
       {dialog.kind==='export'&&<PublicationExportDialog target={{layeredDocument:dialog.layeredDocument,svg:dialog.svg}} subject={ui("当前画布")} base={tools.base} userId={tools.userId} defaults={defaults}
         initialFormat={dialog.preset?.format} initialWidthMm={dialog.preset?.widthMm} initialDpi={dialog.preset?.dpi}
         journalSelection={dialog.preset?.journalSelection} preserveNativePixels={dialog.preset?.preserveNativePixels} checkMode={dialog.preset?.checkMode} onClose={close}
         onBack={dialog.preset ? patch=>setDialog({...dialog,kind:'preflight',preset:{...dialog.preset,...patch}}) : undefined}/>}
       {dialog.kind==='preflight'&&<FigurePreflightDialog target={{layeredDocument:dialog.layeredDocument}} subject={ui("当前画布")} defaults={defaults} base={tools.base} userId={tools.userId} onClose={close}
-        preset={dialog.preset} onVision={mode=>setVision({mode})} onPalette={readOnly?undefined:id=>setPalette({id})}
+        preset={dialog.preset} onVision={mode=>setVision({mode})} onPalette={readOnly?undefined:id=>isPublicationPaletteUnlocked(tier,id)?setPalette({id}):onUpgrade('plus','publication_palette')}
         onApply={readOnly?undefined:doc=>{
           // The re-check continues on the fixed copy, bound to the canvas it produced.
           const svg=commit(parseSvg(layeredDocumentToSvg(doc)).svg,ui('已应用投稿预检修复，可撤销'));
@@ -154,7 +158,13 @@ function StandaloneSvgEditor({initialSvg,title=ui('矢量画布'),onClose,closeL
     {history.present&&<SvgEditorCanvas clipboardScope={figureTools?.userId} transaction={transaction} inspectorLayout="side" svg={history.present} readOnly={readOnly} onChange={change} onError={setError} onUndo={()=>step('undo')} onRedo={()=>step('redo')} canUndo={!!history.past.length} canRedo={!!history.future.length} dataProtected={dataProtected} geometryAllowed={geometry} onAllowGeometry={setGeometry} onAiPatchSelection={tools.slots.onAiPatchSelection} onDecomposeRasterLayer={tools.slots.onDecomposeRasterLayer} defaultPaletteId={figureTools?.defaults?.paletteId} defaultWidthMm={figureTools?.defaults?.widthMm||figureTools?.settings?.figureStyle?.widthMm} journalSelection={figureTools?.defaults?.journalSelection} preferredWidth={figureTools?.defaults?.widthMm} requestedPalette={tools.palette} requestedVision={tools.vision}/>}
   </section>;
 }
-export default function WorkspaceSvgEditor(props){return props.standalone?<StandaloneSvgEditor {...props}/>:<TaskSvgEditor {...props}/>;}
+export default function WorkspaceSvgEditor(props){
+  const {tier,entitlements,onUpgrade}=useEntitlements(props.tier,props.onUpgrade);
+  const compose = props.onComposePanels && !entitlements.panelComposer ? ()=>onUpgrade('plus','panel_composer') : props.onComposePanels;
+  return <EntitlementProvider tier={tier} onUpgrade={onUpgrade}>
+    {props.standalone?<StandaloneSvgEditor {...props}/>:<TaskSvgEditor {...props} onComposePanels={compose}/>}
+  </EntitlementProvider>;
+}
 function TaskSvgEditor({onComposePanels,version,versionIds=[],taskId,userId,base,dataProtected=true,ratio,readOnly=false,onSave,onInteract,syncStatus='local',syncError='',onRetrySync,registerFlush,onAiPatchSelection,onExportPublication,onPreflight,onDecomposeRasterLayer,figureTools}){
   const [history,setHistory]=useState(svgHistory('')),[error,setError]=useState('');
   const [geometry,setGeometry]=useState(false),[retry,setRetry]=useState(0),[,refresh]=useState(0);

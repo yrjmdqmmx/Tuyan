@@ -1,3 +1,4 @@
+import { TierBadge, quotaUpgrade, useEntitlements } from '../plus/EntitlementContext.jsx';
 import { ui } from '../lib/siteText.js';
 import { useMemo, useRef, useState } from 'react';
 import { LockKeyhole, ArrowDown, ArrowUp, Check, ChevronRight, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Plus, PanelsTopLeft } from 'lucide-react';
@@ -26,7 +27,9 @@ export function ProjectLockBadge({ profile }) {
  * Figures are numbered in the project's figure order; archived figures are
  * hidden here as in the other task lists. Finished figures keep their number.
  */
-export default function TaskProjectFolders({ projects, tasks, selectedId, actions, onCreate, onEdit, onCompose }) {
+export default function TaskProjectFolders({ tier, onUpgrade, projects, tasks, selectedId, actions, onCreate, onEdit, onCompose }) {
+  const access = useEntitlements(tier,onUpgrade);
+  const canCompose = access.entitlements.panelComposer;
   const [collapsed, setCollapsed] = useState(() => new Set());
   const previous = useRef(new Map());
   const folders = useMemo(() => {
@@ -56,7 +59,7 @@ export default function TaskProjectFolders({ projects, tasks, selectedId, action
       </div>
       {open && <div className="tw-project-figures" role="group" aria-label={project.title}>
         <TaskRows rows={rows} selectedId={selectedId} actions={actions} />
-        {onCompose && <button type="button" className="tw-project-new" onClick={() => onCompose(project.id)}><PanelsTopLeft size={14} aria-hidden="true" />{ui('论文拼版')}</button>}
+        {onCompose && <button type="button" className="tw-project-new" onClick={() => canCompose ? onCompose(project.id) : access.onUpgrade('plus','panel_composer')}><PanelsTopLeft size={14} aria-hidden="true" />{ui('论文拼版')}{!canCompose && <TierBadge tier="plus"/>}</button>}
         <button type="button" className="tw-project-new" aria-label={`${ui('在')} ${project.title} ${ui('中新建图件')}`} onClick={() => onCreate(project.id)}><Plus size={14} aria-hidden="true" />{ui('新建图件')}</button>
       </div>}
     </div>;
@@ -68,7 +71,9 @@ export default function TaskProjectFolders({ projects, tasks, selectedId, action
  * menu reorders and moves a figure; the header `picker` lists every project
  * with the current one checked. `onNewProject` creates one and files the task.
  */
-export function ProjectMenuItems({ task, projects, dispatch, act, onNewProject, picker = false }) {
+export function ProjectMenuItems({ tier, onUpgrade, task, projects, dispatch, act, onNewProject, picker = false }) {
+  const access = useEntitlements(tier,onUpgrade);
+  const required = quotaUpgrade(access.entitlements,'maxProjects',projects.length);
   const assign = projectId => act(() => dispatch({ type: 'ASSIGN_TASK_PROJECT', taskId: task.id, projectId }));
   const move = offset => act(() => dispatch({ type: 'REORDER_PROJECT_FIGURES', id: task.projectId, taskId: task.id, offset }));
   const targets = picker ? projects : projects.filter(p => p.id !== task.projectId);
@@ -84,6 +89,6 @@ export function ProjectMenuItems({ task, projects, dispatch, act, onNewProject, 
       return <button type="button" role="menuitem" tabIndex={-1} key={p.id} aria-current={current || undefined} onClick={() => current ? act(() => {}) : assign(p.id)}><Icon size={15} aria-hidden="true" /><span>{picker ? p.title : `${ui('移入')} ${p.title}`}</span></button>;
     })}</div>}
     {picker && remove}
-    {onNewProject && <button type="button" role="menuitem" tabIndex={-1} onClick={() => act(() => onNewProject(task))}><FolderPlus size={15} aria-hidden="true" />{projects.length && !picker ? ui('新建并移入…') : ui('新建论文项目…')}</button>}
+    {onNewProject && <button type="button" role="menuitem" tabIndex={-1} disabled={!required && projects.length>=access.entitlements.maxProjects} onClick={() => act(() => required ? access.onUpgrade(required,'project_quota') : onNewProject(task))}><FolderPlus size={15} aria-hidden="true" />{projects.length && !picker ? ui('新建并移入…') : ui('新建论文项目…')}<TierBadge tier={required}/></button>}
   </>;
 }

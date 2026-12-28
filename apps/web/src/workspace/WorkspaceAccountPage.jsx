@@ -78,7 +78,7 @@ function PlusEntry({ summary, onOpen }) {
     <span className="tw-plus-entry-icon" aria-hidden="true"><Sparkles size={20}/></span>
     <div className="tw-plus-entry-copy">
       <div className="tw-plus-entry-title"><h3 id="tw-plus-entry-title">{active ? `${summary.planName} ${ui('套餐')}` : ui('订阅套餐')}</h3></div>
-      <p>{active ? `${ui('可用')} ${credits(summary.available)} / ${credits(summary.total)} ${ui('积分')}${summary.held > 0 ? ` ${ui('· 预留')} ${credits(summary.held)}` : ''}` : globalSite ? 'Global subscriptions coming soon' : `¥${CN_PLANS.plus.priceFen / 100} ${'/ 30 个自然日 ·'} ${CN_PLANS.plus.credits} ${ui('积分')}`}</p>
+      <p>{active ? `${ui('可用')} ${credits(summary.available)} / ${credits(summary.total)} ${ui('积分')}${summary.held > 0 ? ` ${ui('· 预留')} ${credits(summary.held)}` : ''}` : globalSite ? 'Global subscriptions coming soon' : `推荐 Pro · ¥${CN_PLANS.pro.priceFen / 100} / 30 个自然日 · ${credits(CN_PLANS.pro.credits)} ${ui('积分')}`}</p>
     </div>
     <button type="button" className="tw-secondary tw-plus-entry-action" onClick={onOpen}>{ui('管理套餐与积分')}<ChevronRight size={16} aria-hidden="true"/></button>
   </section>;

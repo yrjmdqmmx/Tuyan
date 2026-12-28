@@ -59,9 +59,12 @@ test('English public pages link directly to pricing and expose the same USD term
       'Merchant of Record', 'VAT at checkout', 'end of the current billing period', 'bills you directly']) {
       assert.ok(text.includes(phrase), phrase);
     }
-    const rows = Array.from(doc.querySelectorAll('tbody tr'), row =>
+    const rows = Array.from(doc.querySelectorAll('table[aria-label="Monthly plans in USD"] tbody tr'), row =>
       Array.from(row.cells, cell => cell.textContent.trim().replace(/\s+/g, ' ')));
     if (page === 'pricing') {
+      assert.equal(doc.querySelector('#workflow').textContent, 'Workflow features by tier');
+      assert.deepEqual([...doc.querySelectorAll('.features tbody tr')].map(row=>row.cells[2].textContent), ['1 / 20','5 / 100','25 / 300','100 / 1,000']);
+      for (const phrase of ['31 scientific icons', '86 scientific icons', '162 scientific icons', 'zero hosted credits', 'require Max or Ultra']) assert.ok(text.includes(phrase), phrase);
       assert.deepEqual(rows.shift(), ['BYOK Free', '$0 / month', 'Unlimited', 'Standard']);
       assert.deepEqual(rows, hosted.map(([name, ...values]) => [name === 'Pro' ? 'Pro Recommended' : name, ...values]));
       for (const name of ['Gemini', 'Claude', 'GPT', 'Flux', 'Qwen', 'Seedream', 'free forever', 'own API keys']) {

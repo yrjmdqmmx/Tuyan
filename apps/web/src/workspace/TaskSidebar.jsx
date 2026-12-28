@@ -1,7 +1,7 @@
 import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
 import TaskActionMenu from './TaskActionMenu.jsx';
-import { Suspense, memo, useMemo, useRef, useState } from 'react';
+import { Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PanelLeftClose, Plus, Images, Search, Boxes, ChartNoAxesColumn, BookOpen, Check, ChevronDown, LoaderCircle, SquarePen } from 'lucide-react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
@@ -54,11 +54,12 @@ export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   </div>);
 });
 
-export default function TaskSidebar({ onGallery, onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
+export default function TaskSidebar({ projectFull, onGallery, onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
   const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null), [doneOpen, setDoneOpen] = useState(false);
+  useEffect(()=>{setProjectEditor(null);},[page]);
   const { pinned, recent, done, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
-  function create(projectId) { dispatch({ type: 'CREATE_TASK', ...(typeof projectId === 'string' && { projectId }) }); onNavigate('workspace'); if (mobile) onClose(); }
+  function create(projectId) { if (dispatch({ type: 'CREATE_TASK', ...(typeof projectId === 'string' && { projectId }) }) === false) return; onNavigate('workspace'); if (mobile) onClose(); }
   // Stable callbacks let the memoized rows skip renders; they always call the
   // latest handlers. Menus receive the full task so actions see current data.
   const latest = useRef(); latest.current = { select, onRename, onDelete, dispatch, tasks: state.tasks, projects: state.projects || [] };
@@ -93,7 +94,7 @@ export default function TaskSidebar({ onGallery, onComposePanels, state, dispatc
         {resources && <ResourceLinks onNavigate={onNavigate} page={page} />}
       </div>
       <nav className="tw-tasks" aria-label={ui("创作任务")}>
-        <section className="tw-projects"><div className="tw-section-head"><h2>{ui('论文项目')}</h2><button type="button" className="tw-icon" aria-label={ui("新建论文项目")} onClick={() => setProjectEditor({})}><Plus size={15} aria-hidden="true" /></button></div>
+        <section className="tw-projects"><div className="tw-section-head"><h2>{ui('论文项目')}</h2><button type="button" className="tw-icon" aria-label={ui("新建论文项目")} onClick={() => !projectFull?.() && setProjectEditor({})}><Plus size={15} aria-hidden="true" /></button></div>
           {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders onCompose={onComposePanels && (id=>{onNavigate('workspace');onComposePanels(id);})} projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
         </section>
         {pinned.length > 0 && <section><h2>{ui('置顶')}</h2>{rows(pinned)}</section>}

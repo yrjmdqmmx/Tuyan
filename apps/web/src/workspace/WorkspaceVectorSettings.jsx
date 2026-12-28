@@ -1,3 +1,5 @@
+import { isPublicationPaletteUnlocked } from '@paperbanana/api/entitlements';
+import { useEntitlements } from '../plus/EntitlementContext.jsx';
 import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
@@ -37,8 +39,9 @@ function StyleSample({ preset, palette, profile }) {
   </svg>;
 }
 
-export default function WorkspaceVectorSettings({ settings, journalSelection = settings.journalSelection, attachments = [], text, onChange, managed = !!settings.plusMode }) {
-  const profile = settings.visualProfile;
+export default function WorkspaceVectorSettings({ tier, onUpgrade, settings, journalSelection = settings.journalSelection, attachments = [], text, onChange, managed = !!settings.plusMode }) {
+  const access = useEntitlements(tier,onUpgrade);
+  const profile = access.entitlements.projectEntityLock && settings.visualProfile;
   const active = profile && !settings.customVisualProfile;
   const projectPalette = active && semanticPalette(profile.palettes.categorical);
   const engine = settings.vectorEngine==='mermaid'?'elk':settings.vectorEngine || 'auto';
@@ -51,6 +54,8 @@ export default function WorkspaceVectorSettings({ settings, journalSelection = s
   const plot = smartPlot({generationPath:'smart-v2',vectorEngine:engine,figureTypeId:settings.figureTypeId,
     requirements:text,materialFiles:attachments.filter(a=>a.purpose!=='source')});
   const setStyle = (key, value) => {
+    if (key==='palette' && !isPublicationPaletteUnlocked(access.tier,value)) return access.onUpgrade('plus','publication_palette');
+    if (key==='dpi' && value>access.entitlements.maxExportDpi) return access.onUpgrade('pro','export_dpi_600');
     const next = { ...style };
     if (value === '' || value == null) delete next[key]; else next[key] = value;
     // The width is one task-level layout decision shared with the journal rule.
@@ -87,7 +92,7 @@ export default function WorkspaceVectorSettings({ settings, journalSelection = s
     <ControlField className="tw-setting-row" label={<>{ui('出版色板')}</>}>
       <MenuSelect value={active ? 'project' : common.palette} onChange={e => setStyle('palette', e.target.value)}>
         {active && <option value="project">{ui('项目 ·')} {projectPalette.labelZh}</option>}
-        {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}{!isPublicationPaletteUnlocked(access.tier,id) && ' · Plus'}</option>)}
       </MenuSelect>
     </ControlField>
     <PublicationWidthField key={journalSelection?.journalId} validOnly value={common.widthMm} onChange={value => setStyle('widthMm', value)}
@@ -101,7 +106,7 @@ export default function WorkspaceVectorSettings({ settings, journalSelection = s
       </ControlField>}
       <ControlField className="tw-setting-row" label={<>DPI</>}>
         <MenuSelect value={String(style.dpi || '')} onChange={e => setStyle('dpi', e.target.value ? Number(e.target.value) : '')}>
-          <option value="">{ui('默认')}</option><option value="300">300</option><option value="600">600</option>
+          <option value="">{ui('默认')}</option><option value="300">300</option><option value="600">600{access.entitlements.maxExportDpi<600 && ' · Pro'}</option>
         </MenuSelect>
       </ControlField>
       <div className="tw-figure-style-toggles" role="group" aria-label={ui("出版样式开关")}>

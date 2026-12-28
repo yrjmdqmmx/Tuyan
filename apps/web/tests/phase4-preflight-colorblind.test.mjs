@@ -1,6 +1,7 @@
 // Phase 4: color vision simulation on previews and the canvas, submission
 // preflight (report, auto-fix preview, explicit apply / download) and its
 // hand-off to publication export.
+import { EntitlementProvider } from '../src/plus/EntitlementContext.jsx';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import fs from 'node:fs';
@@ -235,13 +236,13 @@ test('PNG results list export fixes only; an export fix hands its format and wid
 
 test('publication export opens with the handed-over TIFF format at 300 DPI and the width', async () => {
   const version = { id: 'p1', format: 'png', resultId: HEX, candidateLabel: 'A', number: 1 };
-  render(React.createElement(WorkspaceFigureTool, { kind: 'publication', version, run: null, base: BASE, userId: USER, exportPreset: { format: 'tiff', widthMm: 175 }, onClose() {} }));
+  render(React.createElement(EntitlementProvider,{tier:'plus'},React.createElement(WorkspaceFigureTool, { kind: 'publication', version, run: null, base: BASE, userId: USER, exportPreset: { format: 'tiff', widthMm: 175 }, onClose() {} })));
   assert.equal((await screen.findByRole('button', { name: /^TIFF/ })).getAttribute('aria-pressed'), 'true');
   assert.ok(screen.getByRole('button', { name: '导出 TIFF' }));
   assert.equal(screen.getByRole('combobox', { name: 'DPI' }).value, '300');
   assert.equal(screen.getByRole('combobox', { name: '版面宽度' }).value, '175');
   cleanup();
-  render(React.createElement(WorkspaceFigureTool, { kind: 'publication', version, run: null, base: BASE, userId: USER, defaults: { widthMm: 120 }, onClose() {} }));
+  render(React.createElement(EntitlementProvider,{tier:'plus'},React.createElement(WorkspaceFigureTool, { kind: 'publication', version, run: null, base: BASE, userId: USER, defaults: { widthMm: 120 }, onClose() {} })));
   assert.equal(screen.getByRole('button', { name: /^PDF/ }).getAttribute('aria-pressed'), 'true');
   assert.equal(screen.getByRole('combobox', { name: '版面宽度' }).value, 'custom', 'a project width preselects the custom width');
   assert.equal(screen.getByRole('spinbutton', { name: '自定义版面宽度（mm）' }).value, '120');

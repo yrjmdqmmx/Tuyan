@@ -13,6 +13,8 @@ import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
 import MenuSelect from './MenuSelect.jsx';
 import JournalSpecs from './JournalSpecs.jsx';
+import { isJournalUnlocked, requiredTierForJournal } from '@paperbanana/api/entitlements';
+import { TierBadge, planName, useEntitlements } from '../plus/EntitlementContext.jsx';
 import JournalBookshelf from './JournalBookshelf.jsx';
 import { JournalTrigger } from './JournalEntry.jsx';
 import './journal-entry.css';
@@ -53,7 +55,7 @@ function ScopeSelect({ label, entries, value, onChange }) {
   </MenuSelect></ControlField>;
 }
 
-function Reader({ value, initialJournalId, inherited, figureTypeId, refineContext, outputFormat = 'png', onChange, onClose, returnFocusRef, backdropClassName = '' }) {
+function Reader({ tier, onUpgrade, value, initialJournalId, inherited, figureTypeId, refineContext, outputFormat = 'png', onChange, onClose, returnFocusRef, backdropClassName = '' }) {
   const shelf = useRef(null), title = useId(), warning = useId();
   const [draft, setDraft] = useState(value || null);
   const [shelfSelection] = useState(value);
@@ -82,6 +84,9 @@ function Reader({ value, initialJournalId, inherited, figureTypeId, refineContex
   }
 
   let snapshot = null, error = '';
+  const access = useEntitlements(tier,onUpgrade);
+  const locked = id => id !== value?.journalId && !isJournalUnlocked(access.tier,id) ? requiredTierForJournal(id) : null;
+  const required = locked(draft?.journalId);
   const invalidWidth = draft && !validWidth(draft.widthMm);
   try {
     // Keep editing controls mounted while the numeric input is empty.
@@ -103,7 +108,7 @@ function Reader({ value, initialJournalId, inherited, figureTypeId, refineContex
   const inheritedLabel = inherited === undefined || !value || value.journalId !== draft?.journalId ? '' : inherited ? ui('继承自项目') : ui('本任务自定义');
   return createPortal(<AccessibleDialog open onClose={back} returnFocusRef={returnFocusRef} labelledBy={title}
     className="journal-dialog journal-bookshelf-dialog" backdropClassName={`journal-backdrop ${backdropClassName}`}>
-    <JournalBookshelf ref={shelf} value={shelfSelection} initialJournalId={initialJournalId} onBrowse={browse} onDismiss={close} onNone={() => { onChange(null); onClose(); }}
+    <JournalBookshelf ref={shelf} badge={(id,pending) => locked(id) && <TierBadge tier={locked(id)} style={{position:'absolute',right:2,bottom:pending?35:9,boxShadow:'0 1px 4px #0002'}}/>} value={shelfSelection} initialJournalId={initialJournalId} onBrowse={browse} onDismiss={close} onNone={() => { onChange(null); onClose(); }}
       header={<div><h2 id={title}>{ui('期刊规则')}</h2>{error && <p className="journal-version-alert" role="alert">{error}</p>}</div>}
       footer={<>
         {disable && <div id={warning} className="journal-blockers">
@@ -117,8 +122,10 @@ function Reader({ value, initialJournalId, inherited, figureTypeId, refineContex
             <span>{ui('规则版本')} {snapshot.version} {ui('· 核验')} {snapshot.verifiedOn}</span>
             <InfoTip label={ui("期刊核验范围")}>{ui('核验日期记录本次查阅时间。请区分官方要求、建议与待核实的工作预设，另行核对科研真实性、AI 使用与披露。')}</InfoTip>
           </div>}
+          {required ? <button type="button" className="journal-confirm" onClick={()=>access.onUpgrade(required,'journal_preset')}>
+            {ui('升级')} {planName(required)} {ui('采用此规范')}</button> :
           <button type="button" className="journal-confirm" disabled={!!disable} aria-describedby={disable ? warning : undefined}
-            onClick={() => { if (!disable) { onChange(snapshot.selection); close(); } }}>{general ? ui('采用此规范') : ui('选择此期刊')}</button>
+            onClick={() => { if (!disable) { onChange(snapshot.selection); close(); } }}>{general ? ui('采用此规范') : ui('选择此期刊')}</button>}
         </div>
       </>}>
       <div className="journal-reader-title"><h3>{ui('图件规格')}</h3>{inheritedLabel && <span>{inheritedLabel}</span>}</div>

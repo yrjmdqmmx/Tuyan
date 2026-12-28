@@ -14,7 +14,7 @@ export async function loadManagedContext(request){
   if(membership?.status!=='active'&&catalog.newPurchasesEnabled!==true){
     membership=(await request('/membership/check',{}))?.membership||membership;
   }
-  if(membership?.status!=='active')throw Error(ui('会员权益尚未生效，请在订阅套餐页核对；草稿已保留。'));
+  if(membership?.status!=='active' || (membership.expiresAt!=null && membership.expiresAt*1000<=Date.now()))throw Error(ui('会员权益尚未生效，请在订阅套餐页核对；草稿已保留。'));
   return {catalog,membership};
 }
 
@@ -37,7 +37,7 @@ export function plusRunSpec({run,body,catalog=null,membership=null}){
   const source=run.input.attachments?.find(a=>a.purpose==='source');
   if(run.path==='png'&&editing&&s.refineMask&&s.refineMask.sourceId!==(run.parentId||source?.id))throw Error(ui('遮罩属于另一张原图，请清除或重新绘制。'));
   const resolved=resolveManagedModels({catalog,tier,mode:s.plusMode,mainModel:vector?undefined:s.plusMainModel,imageModel:vector?undefined:s.plusImageModel});
-  const issue=managedTaskIssue({catalog,tier,path:run.path,editing,imageSize,aspectRatio:body.aspectRatio,mask:run.path==='png'&&editing&&Boolean(s.refineMask),resolved});
+  const issue=managedTaskIssue({catalog,tier,mode:s.plusMode,candidates:body.numCandidates,reviews:body.maxCriticRounds,path:run.path,editing,imageSize,aspectRatio:body.aspectRatio,mask:run.path==='png'&&editing&&Boolean(s.refineMask),resolved});
   if(issue)throw Error(issue);
   try{
     // Keep the gateway's preset during a rolling tariff upgrade, even without a manual override.

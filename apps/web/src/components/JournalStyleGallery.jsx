@@ -1,3 +1,4 @@
+import { TierBadge, useEntitlements } from '../plus/EntitlementContext.jsx'
 import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Download, ExternalLink, Search, X } from 'lucide-react'
@@ -67,7 +68,7 @@ function Anatomy({ anatomy }) {
   </section>
 }
 
-function Details({ card, onClose, onApply, returnFocusRef }) {
+function Details({ locked, card, onClose, onApply, returnFocusRef }) {
   const heading = useId()
   return createPortal(<AccessibleDialog open onClose={onClose} labelledBy={heading}
     className="jsg-detail" backdropClassName="tw-nested-preview jsg-backdrop" returnFocusRef={returnFocusRef}>
@@ -104,12 +105,14 @@ function Details({ card, onClose, onApply, returnFocusRef }) {
     </div>
     <footer>
       <a className="jsg-action" download={card.id + '-synthetic.svg'} href={preview(card)}><Download size={16} />下载示例 SVG</a>
-      <button className="jsg-action jsg-apply" type="button" disabled={!onApply} onClick={() => onApply(card)}>应用到当前图件</button>
+      <button className="jsg-action jsg-apply" type="button" disabled={!onApply} onClick={() => onApply(card)}>应用到当前图件{locked && <TierBadge tier="pro"/>}</button>
     </footer>
   </AccessibleDialog>, document.body)
 }
 
-export default function JournalStyleGallery({ onApplyJournalStyle }) {
+export default function JournalStyleGallery({ tier, onUpgrade, onApplyJournalStyle }) {
+  const access = useEntitlements(tier,onUpgrade)
+  const locked = !access.entitlements.journalStyleCards
   const [discipline, setDiscipline] = useState('all')
   const [query, setQuery] = useState('')
   const [detail, setDetail] = useState(null)
@@ -117,6 +120,7 @@ export default function JournalStyleGallery({ onApplyJournalStyle }) {
   const grid = useRef(null)
   const cards = filterJournalStyleCards({ discipline, query })
   const apply = onApplyJournalStyle && (card => {
+    if (locked) return access.onUpgrade('pro','journal_style_cards')
     const selection = { ...defaultJournalSelection(card.journalId), widthMm: card.applyPreset.widthMm }
     setDetail(null)
     onApplyJournalStyle(card, selection)
@@ -144,13 +148,13 @@ export default function JournalStyleGallery({ onApplyJournalStyle }) {
         <Palette palette={card.palette} />
         <footer>
           <button type="button" className="jsg-action" onClick={event => show(card, event)}>详情</button>
-          <button type="button" className="jsg-action jsg-apply" disabled={!apply} onClick={() => apply(card)}>应用风格</button>
+          <button type="button" className="jsg-action jsg-apply" disabled={!apply} onClick={() => apply(card)}>应用风格{locked && <TierBadge tier="pro"/>}</button>
         </footer>
       </article>)}
       {!cards.length && <div className="jsg-empty" role="status">没有匹配的期刊
         <button type="button" className="jsg-action" onClick={() => { setQuery(''); setDiscipline('all') }}>清除筛选</button>
       </div>}
     </div>
-    {detail && <Details card={detail} onApply={apply} onClose={() => setDetail(null)} returnFocusRef={trigger} />}
+    {detail && <Details locked={locked} card={detail} onApply={apply} onClose={() => setDetail(null)} returnFocusRef={trigger} />}
   </div>
 }

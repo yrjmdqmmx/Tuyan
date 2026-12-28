@@ -1264,7 +1264,7 @@ test('exportFigure binds sessions before large-body parsing and only forwards ex
   const source = {kind:'svg',svg:' '.repeat(1024*1024)};
   const body = {action:'exportFigure',format:'svg',source,userId:'other',isAdmin:true};
   const header = {'x-tuyan-figure-export':'1'};
-  await withApp({appConfig:settings}, async ({baseUrl,backend}) => {
+  await withApp({appConfig:settings,auth:fakeAuth({resolveUserTier:async ()=>'plus'})}, async ({baseUrl,backend}) => {
     const denied = await post(baseUrl,body,header);
     assert.equal(denied.status,401);
     assert.equal(denied.headers.get('cache-control'),'no-store');
@@ -1280,7 +1280,10 @@ test('exportFigure binds sessions before large-body parsing and only forwards ex
     const cookie = settings.guestCookie.name+'='+createGuestToken({random:Buffer.alloc(32,9).toString('base64url'),
       expiresAt:1_800_000_600,secret:settings.guestCookie.secret});
     const saved = {action:'exportFigure',jobId:'job',candidateId:1,format:'pdf'};
-    assert.equal((await post(baseUrl,saved,{cookie})).status,200);
+    const guestPdf = await post(baseUrl,saved,{cookie});
+    assert.equal(guestPdf.status,403);
+    assert.equal((await guestPdf.json()).businessCode,'TIER_ENTITLEMENT_REQUIRED');
+    assert.equal((await post(baseUrl,{...saved,format:'svg'},{cookie})).status,200);
     assert.match(backend.calls.at(-1).options.guestOwner,/^guest:/);
     assert.equal(backend.calls.at(-1).options.authUserId,undefined);
     await post(baseUrl,saved,{'x-test-session':'admin-id'});
@@ -1455,7 +1458,7 @@ test('figure credential gates reject untrusted, stale, disabled and mismatched r
 
 test('workspace result exports use the existing account-scoped reader including legacy inline results', async () => {
   const id = 'd'.repeat(64), svg='<svg/>';
-  const auth = fakeAuth({workspaceStore:{async result(owner, resultId) {
+  const auth = fakeAuth({resolveUserTier:async ()=>'plus',workspaceStore:{async result(owner, resultId) {
     if (owner !== 'owner' || resultId !== id) throw Object.assign(Error('RESULT_NOT_FOUND'),{status:404});
     return {format:'svg',base64:Buffer.from(svg).toString('base64')};
   }}});
@@ -1501,7 +1504,7 @@ test('P2 figure actions bind account or signed guest, enforce no-store, independ
   const settings=config({requireLogin:true});
   const cookie=settings.guestCookie.name+'='+createGuestToken({random:Buffer.alloc(32,9).toString('base64url'),
     expiresAt:now+600,secret:settings.guestCookie.secret});
-  await withApp({appConfig:settings,nowSeconds:()=>now},async({baseUrl,backend})=>{
+  await withApp({appConfig:settings,auth:fakeAuth({resolveUserTier:async ()=>'plus'}),nowSeconds:()=>now},async({baseUrl,backend})=>{
     const dsl={action:'compileVectorDsl',engine:'dot',content:'digraph {A -> B}'};
     const header={'x-tuyan-figure-export':'1'};
     assert.equal((await post(baseUrl,dsl,header)).status,401);
@@ -1529,6 +1532,15 @@ test('P2 figure actions bind account or signed guest, enforce no-store, independ
       assert.equal(blocked.headers.get('retry-after'),'60');
       assert.equal((await blocked.json()).businessCode,'FIGURE_RATE_LIMIT');
       assert.equal(backend.calls.length,before+max);
+      if(input.action==='composeFigurePanels'){
+        const denied=await post(baseUrl,input,{...header,cookie});
+        assert.equal(denied.status,403);
+        const rejection=await denied.json();
+        assert.equal(rejection.businessCode,'TIER_ENTITLEMENT_REQUIRED');
+        assert.equal(rejection.feature,'panel_composer');
+        assert.equal(backend.calls.length,before+max);
+        continue;
+      }
       assert.equal((await post(baseUrl,input,{...header,cookie})).status,200);
       assert.match(backend.calls.at(-1).options.guestOwner,/^guest:/);
       assert.equal(backend.calls.at(-1).options.authUserId,undefined);
@@ -1545,7 +1557,7 @@ test('P2 figure actions bind account or signed guest, enforce no-store, independ
 
 test('P2 panel resolution is owner-only, replaces before lookup, and never trusts admin or nested principal fields',async()=>{
   const id='a'.repeat(64),svg='<svg/>',reads=[];
-  const auth=fakeAuth({workspaceStore:{async result(owner,resultId){
+  const auth=fakeAuth({resolveUserTier:async ()=>'plus',workspaceStore:{async result(owner,resultId){
     reads.push({owner,resultId});
     if(owner!=='owner'||resultId!==id) throw Object.assign(Error('RESULT_NOT_FOUND'),{status:404});
     return {format:'svg',base64:Buffer.from(svg).toString('base64')};
@@ -1596,7 +1608,7 @@ test('P2 HTTP Gateway and Core render mapped data with the real plot worker and 
   const settings=config({requireLogin:true});
   const guest={'x-tuyan-figure-export':'1',cookie:settings.guestCookie.name+'='+createGuestToken({
     random:Buffer.alloc(32,4).toString('base64url'),expiresAt:1_800_000_600,secret:settings.guestCookie.secret})};
-  await withApp({backend,appConfig:settings},async({baseUrl})=>{
+  await withApp({backend,appConfig:settings,auth:fakeAuth({resolveUserTier:async ()=>'plus'})},async({baseUrl})=>{
     const send=async(body,status,headers=figureHeaders)=>{
       const response=await post(baseUrl,body,headers);
       assert.equal(response.headers.get('cache-control'),'no-store');

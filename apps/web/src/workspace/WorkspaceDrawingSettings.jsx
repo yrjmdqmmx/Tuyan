@@ -1,3 +1,4 @@
+import { useEntitlements, planName } from '../plus/EntitlementContext.jsx';
 import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
@@ -36,7 +37,14 @@ function useManagedKit(enabled) {
   return { kit: enabled ? kit : null, failed };
 }
 
-export default function WorkspaceDrawingSettings({ draft, path, editing, journal, onJournalChange, models, target, userId, base, onChange, focusSection, plus: plusContext = null }) {
+export default function WorkspaceDrawingSettings({ tier, onUpgrade, draft, path, editing, journal, onJournalChange, models, target, userId, base, onChange, focusSection, plus: plusContext = null }) {
+  const access = useEntitlements(tier,onUpgrade);
+  const {entitlements} = access;
+  const countPlan = n => n===2 ? 'plus' : 'pro';
+  function countOptions(max,limit) {
+    return Array.from({length:max},(_,i)=>i+1).map(n=>
+      <option key={n} value={n}>{n}{n>limit ? ' · '+planName(countPlan(n)) : ''}</option>);
+  }
   const settings = draft.settings[draft.mode], plus=Boolean(settings.plusMode),advanced=plus||draft.mode === 'advanced';
   const { kit, failed } = useManagedKit(plus);
   if (plus && !kit) return <p className="tw-muted" role={failed ? 'alert' : 'status'}>{failed ? ui('托管模型目录加载失败，请检查网络后重新打开绘图设置。') : ui('正在载入托管模型…')}</p>;
@@ -53,7 +61,12 @@ export default function WorkspaceDrawingSettings({ draft, path, editing, journal
   const origin = target?.id || draft.attachments?.find(a => a.purpose === 'source')?.id;
   const refineContext = journal?.refineContext || (editing ? { hasSource: true, sourceId: origin,
     contentType: origin && settings.sourceDeclaration?.id === origin ? settings.sourceDeclaration.contentType : undefined } : undefined);
-  const update = (key, value) => onChange({ ...settings, [key]: value });
+  function update(key,value) {
+    if (key==='candidates' && value>entitlements.maxCandidates) return access.onUpgrade(countPlan(value),'candidate_count');
+    if (key==='reviews' && value>entitlements.maxReviewRounds) return access.onUpgrade(countPlan(value),'review_rounds');
+    if (key==='imageSize' && value==='4K' && !entitlements.allowedImageSizes.includes(value)) return access.onUpgrade('pro','image_size_4k');
+    onChange({ ...settings, [key]: value });
+  }
   return <>
     <section className="tw-settings-section"><h3>{ui('内容与规范')}</h3>
       <div data-autofocus={focusSection === 'figure-type' ? true : undefined} tabIndex={focusSection === 'figure-type' ? -1 : undefined}><FigureTypePicker value={settings.figureTypeId || ''} onChange={figureTypeId => update('figureTypeId', figureTypeId)}/></div>
@@ -74,16 +87,16 @@ export default function WorkspaceDrawingSettings({ draft, path, editing, journal
             {settings.imageSize && !resolutions.includes(settings.imageSize) && (
               <option value={settings.imageSize} disabled>{resolutionLabel(settings.imageSize)} {ui('· 当前模型不适用')}</option>
             )}
-            {resolutions.map(size => <option key={size} value={size}>{resolutionLabel(size)}</option>)}
+            {resolutions.map(size => <option key={size} value={size}>{resolutionLabel(size)}{size==='4K' && !entitlements.allowedImageSizes.includes(size) ? ' · Pro' : ''}</option>)}
           </MenuSelect>
         </ControlField>
       ) : (
         plus ? null : <p className="tw-muted">{ui('清晰度：')}{resolutionLabel(settings.imageSize) || ui('沿用所选模型默认')}{!model ? ui('，选择绘图模型后显示可用选项。') : '。'}</p>
       ))}
     </section>
-    {vector && <WorkspaceVectorSettings journalSelection={selection} settings={settings} text={draft.text} attachments={draft.attachments} onChange={onChange}/>}
+    {vector && <WorkspaceVectorSettings tier={access.tier} onUpgrade={access.onUpgrade} journalSelection={selection} settings={settings} text={draft.text} attachments={draft.attachments} onChange={onChange}/>}
     {!editing && <section className="tw-settings-section"><h3>{ui('生成方式')}</h3>{advanced ? <><ControlField className="tw-setting-row" label={<>{ui('图库检索')}</>}><MenuSelect value={settings.retrievalSetting || 'auto'} onChange={e => update('retrievalSetting', e.target.value)}><option value="auto">{ui('自动检索')}</option><option value="none">{ui('不检索')}</option><option value="random">{ui('随机参考')}</option><option value="manual">{ui('手动选择参考')}</option></MenuSelect></ControlField>{settings.retrievalSetting==='manual'&&<Suspense fallback={<p className="tw-muted" role="status">{ui('正在载入参考图库…')}</p>}><WorkspaceReferences selectedIds={settings.manualReferenceIds} onChange={value=>update('manualReferenceIds',value)}/></Suspense>}<FigureReferencePreferences mode={settings.retrievalSetting||'auto'} draft={{analysis:{referencePreferences:settings.referencePreferences}}} onChange={value=>update('referencePreferences',value.analysis.referencePreferences)}/>{!plus&&<WorkflowOptions value={settings.pipelineMode || 'full'} onChange={value => update('pipelineMode', value)} body={{generationPath:'model-v1',outputFormat:path,maxCriticRounds:settings.reviews}}/>}</> : <p>{ui('普通预设：')}{{none:ui('不检索'),auto:ui('自动检索'),random:ui('随机参考'),manual:ui('手动参考')}[settings.retrievalSetting || 'auto']} · {settings.pipelineMode === 'planner_critic' ? ui('快速生成') : ui('完整生成')}{ui('。上传材料与图库检索相互独立。')}</p>}</section>}
-    <section className="tw-settings-section"><h3>{ui('候选与评审')}</h3>{editing&&path==='png'?<p>{ui('单张精修并执行结果评审，沿用现有精修流程；生成时的候选数量与评审轮数不应用于本次精修。')}</p>:advanced ? <>{!editing && <ControlField className="tw-setting-row" label={<>{ui('候选数量')}</>}><MenuSelect value={settings.candidates} onChange={e => update('candidates', Number(e.target.value))}>{[1,2,3,4,5,6].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField>}<ControlField className="tw-setting-row" label={<>{ui('评审轮数')}</>}><MenuSelect value={settings.reviews} onChange={e => update('reviews', Number(e.target.value))}>{settings.reviews===0&&<option value={0} disabled>{ui('0 · 当前流程至少需要 1 轮')}</option>}{[1,2,3,4,5].map(n => <option key={n}>{n}</option>)}</MenuSelect></ControlField></> : <p>{editing ? ui('修改所选版本') : `${settings.candidates} ${ui('个候选')}`} · {settings.reviews} {ui('轮评审')}</p>}</section>
+    <section className="tw-settings-section"><h3>{ui('候选与评审')}</h3>{editing&&path==='png'?<p>{ui('单张精修并执行结果评审，沿用现有精修流程；生成时的候选数量与评审轮数不应用于本次精修。')}</p>:advanced ? <>{!editing && <ControlField className="tw-setting-row" label={<>{ui('候选数量')}</>}><MenuSelect value={settings.candidates} onChange={e => update('candidates', Number(e.target.value))}>{countOptions(6,entitlements.maxCandidates)}</MenuSelect></ControlField>}<ControlField className="tw-setting-row" label={<>{ui('评审轮数')}</>}><MenuSelect value={settings.reviews} onChange={e => update('reviews', Number(e.target.value))}>{settings.reviews===0&&<option value={0} disabled>{ui('0 · 当前流程至少需要 1 轮')}</option>}{countOptions(5,entitlements.maxReviewRounds)}</MenuSelect></ControlField></> : <p>{editing ? ui('修改所选版本') : `${settings.candidates} ${ui('个候选')}`} · {settings.reviews} {ui('轮评审')}</p>}</section>
     {editing&&path==='png'&&<WorkspaceRefineControls key={target?.id||draft.attachments.find(a=>a.purpose==='source')?.id} settings={settings} model={model} target={target} source={draft.attachments.find(a=>a.purpose==='source')} userId={userId} base={base} onChange={onChange}/>}
   </>;
 }
@@ -114,6 +127,6 @@ function managedImageSettings(kit, { catalog, membership, settings, path, editin
     ratios: managedAspectRatios(kit.STANDARD_ASPECT_RATIOS, image, { editing: pngEdit, imageSize, registry }),
     // WorkspaceRefineControls reads mask support from this card.
     refineModel: { capabilities: { refineControls: { mask: Boolean(image?.supportsMask), structured: null } } },
-    issue: kit.managedTaskIssue({ catalog, tier, path, editing: pngEdit, imageSize, aspectRatio: settings.ratio, mask: pngEdit && Boolean(settings.refineMask), resolved }),
+    issue: kit.managedTaskIssue({ catalog, tier, mode:settings.plusMode, candidates:editing?1:settings.candidates, reviews:pngEdit?0:settings.reviews, path, editing: pngEdit, imageSize, aspectRatio: settings.ratio, mask: pngEdit && Boolean(settings.refineMask), resolved }),
   };
 }
