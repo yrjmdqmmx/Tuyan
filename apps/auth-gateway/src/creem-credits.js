@@ -1,10 +1,10 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createCreemTransport, creemError } from '../../../packages/api/src/plus-creem.mjs';
+import { creemRedirect, GLOBAL_PAID_TIERS as plans } from '../../../packages/api/src/plus-global.mjs';
 import { siteConfig } from '../../../packages/api/src/site.mjs';
 import { authUserFilter } from './account-verification.js';
 import { assertWorkspaceAccountActive } from './workspace-lifecycle.js';
 
-const plans = ['plus', 'pro', 'max', 'ultra'];
 const digest = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const valid = (value, prefix) => typeof value === 'string' && value.startsWith(prefix) &&
   /^[\w-]{1,160}$/.test(value) && value.length > prefix.length;
@@ -116,28 +116,56 @@ function createCreditsService({db, request, products, secret, environment, check
     return subscriptionTier(row, nowMs);
   }
 
-  async function membership(user) {
-    const row = await account(user);
+  async function existingAccount(user) {
+    await assertWorkspaceAccountActive(db, user);
+    return accounts.findOne({_id:digest(environment, String(user))});
+  }
+
+  async function liveBalance(row) {
     const {balance} = await request(walletPath(row.creemWalletId) + '/balance');
     ensure(typeof balance === 'string' && /^\d+$/.test(balance) && Number.isSafeInteger(Number(balance)));
-    const available = Number(balance);
+    return Number(balance);
+  }
+
+  async function membership(user, {readOnly = false} = {}) {
+    const row = readOnly ? await existingAccount(user) : await account(user);
+    let available = 0;
+    if (row?.creemWalletId) {
+      try { available = await liveBalance(row); }
+      catch (error) {
+        // A failed balance read must not block cancellation or authorize execution.
+        if (!readOnly) throw error;
+        available = null;
+      }
+    }
     const tier = subscriptionTier(row, Date.now());
-    // Wallet-only credits still permit managed Plus usage. They never create a local subscription.
-    const planId = tier === 'free' && available > 0 ? 'plus' : tier;
-    return {cycleId:row._id, planId, available, status:planId !== 'free' ? 'active' : 'inactive', grantSource:'creem',
-      ...(row.expiresAt ? {expiresAt:row.expiresAt} : {})};
+    // Wallet-only credits allow managed Plus usage, never a paid subscription or BYOK upgrade.
+    const planId = !readOnly && tier === 'free' && available > 0 ? 'plus' : tier;
+    const status = planId !== 'free' ? 'active' : row?.expiresAt ? 'expired' : 'inactive';
+    return {cycleId:row?._id, planId, available, status, grantSource:'creem',
+      hasCreemCustomer:valid(row?.creemCustomerId, 'cust_'), cancelAtPeriodEnd:status === 'active' && row?.cancelAtPeriodEnd === true,
+      ...(row?.expiresAt ? {expiresAt:row.expiresAt} : {})};
+  }
+
+  async function portal(user) {
+    const row = await existingAccount(user);
+    if (!valid(row?.creemCustomerId, 'cust_')) throw creemError('CREEM_CUSTOMER_NOT_FOUND', 404);
+    const result = await request('/customers/billing', {customer_id:row.creemCustomerId});
+    const portal_url = creemRedirect(result.customer_portal_link);
+    ensure(portal_url);
+    return {portal_url};
   }
 
   async function checkout(user, plan) {
     if (!checkoutEnabled) throw creemError('PLUS_PURCHASES_PAUSED', 403);
     if (!plans.includes(plan)) throw creemError('PLUS_INVALID_TIER', 400);
-    const {creemCustomerId} = await account(user);
-    const result = await request('/checkouts', {product_id:products[plan], customer:{id:creemCustomerId},
-      success_url:publicSiteOrigin + '/', metadata:{referenceId:String(user)}});
-    const url = URL.parse(result.checkout_url);
-    ensure(url?.protocol === 'https:' && !url.username && !url.password &&
-      (url.hostname === 'creem.io' || url.hostname.endsWith('.creem.io')));
-    return {checkout_url:url.href};
+    const row = await account(user);
+    if (subscriptionTier(row, Date.now()) !== 'free') throw creemError('CREEM_SUBSCRIPTION_ACTIVE', 409);
+    const result = await request('/checkouts', {product_id:products[plan], customer:{id:row.creemCustomerId},
+      success_url:publicSiteOrigin + '/?view=plus&billing=success', metadata:{referenceId:String(user)}});
+    const checkout_url = creemRedirect(result.checkout_url);
+    ensure(checkout_url);
+    return {checkout_url};
   }
 
   async function debit(user, key, cost, moderation) {
@@ -186,17 +214,33 @@ function createCreditsService({db, request, products, secret, environment, check
     const object = event.object;
     // Subscription metadata selects model access only. No event mints credits,
     // and checkout intent alone never upgrades a user.
-    if (event.eventType === 'subscription.paid') {
+    if (['subscription.paid','subscription.canceled','subscription.expired'].includes(event.eventType)) {
       const product = object?.product?.id ?? object?.product;
       const planId = plans.find(plan => product && products[plan] === product);
-      const expiresAt = Math.floor(Date.parse(object?.current_period_end_date) / 1000);
+      const end = object?.current_period_end_date;
+      const expiresAt = typeof end === 'string' ? Math.floor(Date.parse(end) / 1000) : NaN;
       const creemCustomerId = object?.customer?.id ?? object?.customer;
-      if (planId && valid(creemCustomerId,'cust_') && Number.isSafeInteger(expiresAt))
-        await accounts.updateOne({environment,creemCustomerId,$or:[{expiresAt:{$exists:false}},{expiresAt:{$lt:expiresAt}}]},
-          {$set:{planId,expiresAt}});
+      if (!valid(creemCustomerId,'cust_') || !Number.isSafeInteger(expiresAt)) return;
+      const owner = {environment,creemCustomerId};
+      if (event.eventType === 'subscription.paid') {
+        if (planId) await accounts.updateOne({...owner,$or:[{expiresAt:{$exists:false}},{expiresAt:{$lt:expiresAt}}]},
+          {$set:{planId,expiresAt,cancelAtPeriodEnd:false,subscriptionStatus:'active',
+            subscriptionId:valid(object.id,'sub_') ? object.id : null}});
+        return;
+      }
+      // Bind terminal events to the already recorded period. Never shorten or extend it,
+      // and never let a delayed notification overwrite a renewal or another subscription.
+      if (product && !planId) return;
+      const period = {...owner,expiresAt,...(planId ? {planId} : {}),
+        $or:[{subscriptionId:{$exists:false}},{subscriptionId:null},...(valid(object.id,'sub_') ? [{subscriptionId:object.id}] : [])]};
+      if (event.eventType === 'subscription.canceled' && expiresAt * 1000 > Date.now())
+        await accounts.updateOne(period, {$set:{cancelAtPeriodEnd:true}});
+      if (event.eventType === 'subscription.expired' && expiresAt * 1000 <= Date.now())
+        await accounts.updateOne(period, {$set:{subscriptionStatus:'expired',cancelAtPeriodEnd:false}});
+      return;
     }
-    if (event.eventType !== 'credits.granted' || object?.bucket_name !== 'generation') return;
-    if (!valid(object.id, 'cct_') || !valid(object.account_id, 'cca_') || !valid(object.customer_id, 'cust_'))
+    if (event.eventType !== 'credits.granted' || (object?.bucket_name != null && object.bucket_name !== 'generation')) return;
+    if (!valid(object?.id, 'cct_') || !valid(object.account_id, 'cca_') || !valid(object.customer_id, 'cust_'))
       throw creemError('CREEM_WEBHOOK_INVALID', 400);
     const row = await accounts.findOne({environment,creemWalletId:object.account_id,creemCustomerId:object.customer_id});
     if (!row) throw creemError('CREEM_UNKNOWN_ACCOUNT');
@@ -210,5 +254,5 @@ function createCreditsService({db, request, products, secret, environment, check
     return ['reverse_pending','reversed'].includes(row?.state);
   }
 
-  return {membership, localTier, checkout, debit, reverse, reversalStarted, webhook};
+  return {membership, localTier, checkout, portal, debit, reverse, reversalStarted, webhook};
 }

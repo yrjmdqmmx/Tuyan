@@ -9,6 +9,7 @@ map $uri $tuyan_redirectable {
     /health 0;
     /ready 0;
     ~^/api/plus/webhooks/ 0;
+    /api/creem/webhook 0;
 }
 map $http_user_agent $tuyan_crawler {
     default 0;

@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {CN_PLANS,SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
+import {GLOBAL_PLANS} from '../../../packages/api/src/plus-global.mjs';
 import {plusRefundFen} from '../../../packages/api/src/plus-metering.mjs';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const digest=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -173,13 +174,14 @@ export function createPlusStore({db,assertActive,siteEdition,namespace='sandbox:
     async reserve(user,{key,expectedCycleId,planId='plus',fingerprint,credits,pricingVersion,spec,pricing,workspace,moderation}){
       await assertActive(user);
       const plan=managedPlan(planId,siteEdition);
-      if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>plan.credits)throw fail('PLUS_INVALID_RESERVATION',400);
+      const limits=creem?GLOBAL_PLANS[planId]:plan;
+      if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{3,160}$/.test(key)||typeof fingerprint!=='string'||fingerprint.length!==64||!integer(credits)||credits<1||credits>limits.credits)throw fail('PLUS_INVALID_RESERVATION',400);
       const id=operationId(user,key),old=await operations.findOne({_id:id});
       if(old){if(old.fingerprint!==fingerprint||old.credits!==credits||old.pricingVersion!==pricingVersion)throw fail('PLUS_IDEMPOTENCY_CONFLICT');return {created:false,operation:old};}
       // Creem owns the only wallet. Keep concurrency and idempotency in this
       // transaction without creating a local grant or deducting a second balance.
       if(creem&&(!moderation?.moderationId||moderation.moderationDecision!=='allow'))throw fail('PROMPT_MODERATION_UNAVAILABLE',503);
-      const cycle=creem ? {_id:expectedCycleId,planId} : await current(user);
+      const cycle=creem ? {_id:expectedCycleId,planId,maxConcurrent:limits.maxConcurrent} : await current(user);
       if(!cycle||!creem&&publicCycle(cycle).status!=='active')throw fail('PLUS_MEMBERSHIP_REQUIRED',403);
       if(cycle._id!==expectedCycleId||(cycle.planId??'plus')!==planId)throw fail('PLUS_PERIOD_CHANGED_REVIEW_REQUIRED');
       if(await operations.countDocuments({userId:String(user),namespace,status:{$in:['reserved','submitting','running','unknown']}})>=(cycle.maxConcurrent??SUBSCRIPTION_PLANS[planId].maxConcurrent))throw fail('PLUS_CONCURRENCY_LIMIT');
