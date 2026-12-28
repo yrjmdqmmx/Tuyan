@@ -213,7 +213,7 @@ test('email delivery defaults to the Hangzhou DirectMail API and remains bounded
 });
 
 test('domestic login ignores stale Watcha and Google OAuth configuration', () => {
-  for(const env of [{}, {SITE_EDITION:'cn', WATCHA_OAUTH_ENABLED:'true', GOOGLE_OAUTH_ENABLED:'true'}]) {
+  for(const env of [{}, {SITE_EDITION:'cn', WATCHA_OAUTH_ENABLED:'false'}, {SITE_EDITION:'cn', WATCHA_OAUTH_ENABLED:'true', GOOGLE_OAUTH_ENABLED:'true'}]) {
     const config=loadGatewayConfig(validEnv(env));
     assert.deepEqual(config.watcha,{enabled:false,clientId:'',clientSecret:'',scopes:'read email'});
     assert.deepEqual(config.google,{enabled:false});

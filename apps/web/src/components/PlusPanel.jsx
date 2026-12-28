@@ -31,7 +31,7 @@ const planPrice=plan=>formatYuan(plan.priceFen);
 const creditYuan=plan=>((plan.creditCostMicros||10000)/1000000).toFixed(2);
 
 function planFeatures(catalog,tier){
-  if(tier==='free')return ['直连百炼或方舟，零加价','PNG / SVG 绘图、精修与编辑','1 候选 · 1 轮评审 · 6 项规范','2 套模板 · 31 枚科研图标','1 个项目 · 20 个云端任务','图库、排行榜、Skill 与 MCP'];
+  if(tier==='free')return ['直连境内模型渠道，零加价','PNG / SVG 绘图、精修与编辑','1 候选 · 1 轮评审 · 6 项规范','2 套模板 · 31 枚科研图标','1 个项目 · 20 个云端任务','图库、排行榜、Skill 与 MCP'];
   const {text,image}=tierModelHighlights(catalog,tier);
   const models=[`${ui('文本')} ${text.join(' / ')}`,`${ui('绘图')} ${image.join(' / ')}`];
   if(tier==='plus')return [...models,'快速 / 均衡 · 2 候选 · 2 轮评审','PDF / EPS / TIFF · 论文拼版','22 项规范 · 6 套模板 · 86 枚科研图标','5 个项目 · 100 个云端任务'];

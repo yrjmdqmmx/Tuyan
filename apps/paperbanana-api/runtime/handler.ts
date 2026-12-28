@@ -1,3 +1,5 @@
+import { CN_BYOK_PROVIDERS, CN_MINIMAX_API_BASE, cnByokRoutesAllowed } from '../../../packages/api/src/site.mjs'
+import { minimaxApiBase } from '../../../packages/api/src/minimax-endpoint.js'
 import { markRaster } from '../src/figure-export/aigc.cjs'
 import { generationOwner, screenModelPrompt } from '../src/creem-screen.js'
 import { channelImageDefault } from '../../../packages/types/src/aspect-ratios.js'
@@ -1003,6 +1005,7 @@ type ModelCapabilityBody = {
 }
 
 type ModelRegistryBody = {
+  domesticByok?: boolean
   action: 'modelRegistry'
   refreshCatalog?: boolean
   provider?: Provider
@@ -1026,6 +1029,7 @@ type OptimizeInputsBody = {
 }
 
 type ProviderAccountCatalogBody = {
+  domesticByok?: boolean
   action: 'providerAccountCatalog'
   mode?: 'catalog'
   continuation?: CatalogContinuation
@@ -4956,18 +4960,29 @@ export async function readAccountModelCatalog(body: ProviderAccountCatalogBody) 
   const provider = String(body.provider || '')
   if (!PROVIDER_CATALOGS[provider]) return fail('Invalid provider', 400)
   if (body.probes !== undefined || body.confirmPaidImageProbe !== undefined) return fail('Catalog reads cannot include inference probes', 400)
+  const mainland = body.domesticByok === true && process.env.SITE_EDITION?.trim() !== 'global'
+  if (mainland && !cnByokRoutesAllowed(body)) return fail('Invalid provider or region', 403)
   const catalog = await readProviderCatalog(provider, {
     fetcher: runtimeFetch, apiKey: (body.apiKeys as any)?.[provider],
     region: body.region, workspaceId: body.workspaceId, privateModels: body.privateModels, catalogCredentials:body.catalogCredentials, continuation:body.continuation,
   })
   const original = provider === 'openrouter' ? await openRouterProviderRegistry() : publicProviderModelRegistry(staticModelRegistry[provider as Exclude<Provider, 'openrouter'>])
-  const providerRegistry = enrichSpecificPages(provider, mergeDiscoveredCatalog(provider, original, catalog.models))
+  // Account discovery can return unreviewed aggregator models. Only enrich
+  // identities already admitted by the mainland catalog.
+  const admitted = mainland ? new Set(original.models.filter(model =>
+    modelAvailableInRegion(provider, model, {minimax:'cn'})).map(model => model.id)) : null
+  const providerRegistry = enrichSpecificPages(provider, mergeDiscoveredCatalog(provider,
+    admitted ? {...original, models: original.models.filter(model => admitted.has(model.id))} : original,
+    admitted ? catalog.models.filter(model => admitted.has(model.id)) : catalog.models))
   return ok({ provider, verificationMode: 'metadata-only', accountCatalogAvailable: catalog.state === 'ready',
     providerRegistry, catalog: { ...catalog, models: undefined, modelCount: catalog.models.length } })
 }
 
 export async function modelRegistry(body: ModelRegistryBody) {
   const requestedProvider = body.provider
+  const mainland = body.domesticByok === true && process.env.SITE_EDITION?.trim() !== 'global'
+  const include = (id: string) => (!requestedProvider || requestedProvider === id) && (!mainland || CN_BYOK_PROVIDERS.includes(id))
+  if (requestedProvider && !include(requestedProvider)) return fail('Invalid provider', 403)
   if(body.refreshCatalog && requestedProvider){const cached=publicCatalogCache.get(requestedProvider);if(cached)cached.expires=0}
   if(body.refreshCatalog && requestedProvider==='openrouter'){
     if(openRouterModelCache)openRouterModelCache.expiresAt=0
@@ -4982,7 +4997,7 @@ export async function modelRegistry(body: ModelRegistryBody) {
   const catalogHealth: Record<string, unknown> = {}
   const catalogWarnings: Record<string, string> = {}
   for (const provider of Object.keys(staticModelRegistry) as Array<Exclude<Provider, 'openrouter'>>) {
-    if (!requestedProvider || requestedProvider === provider) {
+    if (include(provider)) {
       if (provider === 'tokendance') {
         const snapshot = await tokenDanceCatalogCache.get(false,{forceRefresh:body.refreshCatalog === true})
         const registry = publicProviderModelRegistry(staticModelRegistry[provider])
@@ -5009,7 +5024,7 @@ export async function modelRegistry(body: ModelRegistryBody) {
       } else providers[provider] = publicProviderModelRegistry(staticModelRegistry[provider])
     }
   }
-  if (!requestedProvider || requestedProvider === 'openrouter') {
+  if (include('openrouter')) {
     try {
       providers.openrouter = await openRouterProviderRegistry()
       catalogHealth.openrouter={state:'ready',modelCount:providers.openrouter.models.length,sourceUrls:['https://openrouter.ai/api/v1/models','https://openrouter.ai/api/v1/images/models'],message:`在线目录已读取 ${providers.openrouter.models.length} 个型号（文本与图像目录）`}
@@ -5020,7 +5035,7 @@ export async function modelRegistry(body: ModelRegistryBody) {
       catalogHealth.openrouter={state:'error',message:unavailableProviders.openrouter}
     }
   }
-  await Promise.all(['fal', 'runware', 'novita'].filter(provider => !requestedProvider || provider === requestedProvider).map(async provider => {
+  await Promise.all(['fal', 'runware', 'novita'].filter(include).map(async provider => {
     const catalog = await (requestedProvider ? readPublicCatalog(provider) : browsePublicCatalog(provider))
     const registry = providers[provider as Provider]
     if (registry) providers[provider as Provider] = applyPublicCatalogAvailability(provider,mergeDiscoveredCatalog(provider, registry, mergeCatalogRows([...(catalog.previousModels || []),...catalog.models])),catalog)
@@ -5080,8 +5095,11 @@ export async function modelRegistry(body: ModelRegistryBody) {
         .map(([key, route]) => [key, Math.min(maxReferenceBytes, maxProviderImageBytes, route.editing!.maxSourceBytes!)])),
     },
     supportsModelRoutes: true,
-    catalogHealth, catalogWarnings, catalogContractVersion: 1, catalogProviders: PROVIDER_CATALOGS,
-    providers,
+    catalogHealth, catalogWarnings, catalogContractVersion: 1,
+    catalogProviders: mainland ? Object.fromEntries(Object.entries(PROVIDER_CATALOGS).filter(([id]) => include(id))
+      .map(([id, def]) => [id, id === 'minimax' ? {...def, url: CN_MINIMAX_API_BASE + '/models',
+        source: 'https://platform.minimaxi.com/docs/api-reference/models/openai/list-models'} : def])) : PROVIDER_CATALOGS,
+    providers: mainland ? registryForRegions({providers}, {minimax:'cn'})!.providers : providers,
     ...(Object.keys(unavailableProviders).length ? { unavailableProviders } : {}),
   })
 }
@@ -9478,7 +9496,7 @@ async function callOpenAiImageEdit(
 }
 
 function textApiBaseUrl(provider: Provider, region?: 'cn' | 'global') {
-  if (provider === 'minimax') return MINIMAX_REGIONS[minimaxRegion(region === undefined ? undefined : {minimax: region})].apiBase
+  if (provider === 'minimax') return minimaxApiBase(minimaxRegion(region === undefined ? undefined : {minimax: region}))
   if (extendedModelChannels[provider]?.textBaseUrl) return extendedModelChannels[provider].textBaseUrl
   if (provider === 'openrouter') return 'https://openrouter.ai/api/v1'
   if (provider === 'bailian') return 'https://dashscope.aliyuncs.com/compatible-mode/v1'

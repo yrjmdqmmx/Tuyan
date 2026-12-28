@@ -38,6 +38,7 @@ test('sg-required accepts only the fixed credential-free Singapore proxy origin'
   assert.deepEqual(accepted.providerEgress, {
     mode: 'sg-required',
     proxyUrl: 'http://10.77.0.2:3128',
+    directHosts: ['tokendance.space', 'ark.cn-beijing.volces.com'],
   })
 
   for (const value of [
@@ -60,6 +61,17 @@ test('sg-required accepts only the fixed credential-free Singapore proxy origin'
       }),
       /PAPERBANANA_SG_PROXY_URL must be the approved Singapore proxy origin/,
     )
+  }
+})
+
+test('CN always keeps Ark and TokenDance direct without widening the Global routing policy', () => {
+  const env = { ...validEnv, PAPERBANANA_PROVIDER_EGRESS_MODE: 'sg-required', PAPERBANANA_SG_PROXY_URL: 'http://10.77.0.2:3128' }
+  for (const SITE_EDITION of ['cn', 'global']) {
+    const cn = SITE_EDITION === 'cn'
+    const mandatory = ['tokendance.space', 'ark.cn-beijing.volces.com']
+    assert.deepEqual(loadConfig({...env, SITE_EDITION}).providerEgress.directHosts, cn ? mandatory : undefined)
+    assert.deepEqual(loadConfig({...env, SITE_EDITION, PAPERBANANA_PROVIDER_DIRECT_HOSTS: 'tokendance.space,api.fireworks.ai'}).providerEgress.directHosts,
+      cn ? [...mandatory, 'api.fireworks.ai'] : ['tokendance.space', 'api.fireworks.ai'])
   }
 })
 
@@ -245,7 +257,7 @@ test('startup config requires distinct internal and public OSS endpoints', () =>
 
 test('Hong Kong routing requires the fixed private proxy, reviewed exact hosts and SG mode', () => {
   const env = {...validEnv, PAPERBANANA_PROVIDER_EGRESS_MODE:'sg-required', PAPERBANANA_SG_PROXY_URL:'http://10.77.0.2:3128', PAPERBANANA_HK_PROXY_URL:'http://10.78.0.1:3128', PAPERBANANA_PROVIDER_HK_HOSTS:'openrouter.ai,api.x.ai'}
-  assert.deepEqual(loadConfig(env).providerEgress, {mode:'sg-required',proxyUrl:'http://10.77.0.2:3128',hongkong:{proxyUrl:'http://10.78.0.1:3128',hosts:['openrouter.ai','api.x.ai']}})
+  assert.deepEqual(loadConfig(env).providerEgress, {mode:'sg-required',proxyUrl:'http://10.77.0.2:3128',directHosts:['tokendance.space','ark.cn-beijing.volces.com'],hongkong:{proxyUrl:'http://10.78.0.1:3128',hosts:['openrouter.ai','api.x.ai']}})
   for (const hosts of ['', '*', 'api.openai.com', 'api.anthropic.com', 'generativelanguage.googleapis.com', 'api.bfl.ai.evil.example', 'openrouter.ai,openrouter.ai', 'https://openrouter.ai', 'openrouter.ai:443', ' openrouter.ai', 'api.fireworks.ai']) {
     assert.throws(()=>loadConfig({...env,PAPERBANANA_PROVIDER_HK_HOSTS:hosts}), /PAPERBANANA_PROVIDER_HK_HOSTS/)
   }

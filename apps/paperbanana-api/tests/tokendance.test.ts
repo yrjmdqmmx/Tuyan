@@ -453,7 +453,7 @@ test('real Gateway/Core compose login, authorization, generation, balance failur
     assert.equal(status.data.session.status, 'paid')
     await new Promise(resolve => setTimeout(resolve, 1010))
     assert.equal((await runtime.post({ action: 'tokenDanceResume', jobId: submission.data.jobId }, 'other-owner')).status, 401)
-    const resumed = await runtime.post({ action: 'tokenDanceResume', jobId: submission.data.jobId })
+    const resumed = await runtime.post({ action: 'tokenDanceResume', jobId: submission.data.jobId, domesticByok: true })
     assert.equal(resumed.data.jobId, submission.data.jobId, JSON.stringify(resumed))
     await runtime.legacy.drainJobAdmission()
     const after = await runtime.post({ action: 'getJob', jobId: submission.data.jobId })

@@ -3,7 +3,8 @@ import {afterEach, test} from 'node:test';
 import React from 'react';
 import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {DownloadConfirmation, originalFile} from '../src/components/DownloadConfirmation.jsx';
-import {siteRegistry, siteLibrary, preserveHidden} from '../src/lib/siteModels.js';
+import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
+import {siteRegistry, siteLibrary, preserveHidden, siteProvider} from '../src/lib/siteModels.js';
 import {catalogTierOrder,poolEntries} from '../src/plus/plusCatalog.js';
 import {PLUS_MODEL_POOL,SUBSCRIPTION_TIER_ORDER} from '../../../packages/api/src/plus.mjs';
 
@@ -40,14 +41,30 @@ test('confirmed original uses the account-bound export API and propagates an aud
 });
 
 test('CN restricts BYOK selection while preserving hidden international connections on edits',()=>{
-  const registry={providers:{bailian:{},ark:{},google:{},openai:{},custom:{},tokendance:{}}};
-  const connections=Object.keys(registry.providers).map(provider=>({id:provider,provider}));
-  connections.push({id:'sg',provider:'bailian',bailian:{region:'ap-southeast-1'}});
+  const allowed=['ark','bailian','deepseek','kimi','zhipu','siliconflow','minimax','stepfun','qianfan',
+    'tokenhub','xiaomi','sensenova','iflytek','longcat','antling','tokendance'];
+  const blocked=['openai','anthropic','gemini','xai','openrouter','mistral','together','fireworks',
+    'fal','bfl','stability','ideogram','recraft','replicate','runware','novita','custom'];
+  const registry={providers:{...STATIC_MODEL_REGISTRY,custom:{},openrouter:{}},catalogHealth:{openai:{},deepseek:{}}};
+  const scoped=siteRegistry(registry);
+  assert.deepEqual(Object.keys(scoped.providers).sort(),[...allowed].sort());
+  assert.deepEqual(Object.keys(scoped.catalogHealth),['deepseek']);
+  assert.equal(scoped.providers.minimax.models.length,7);
+  assert.ok(scoped.providers.minimax.models.every(m=>m.regions.includes('cn')));
+  assert.ok(registry.providers.minimax.models.some(m=>!m.regions.includes('cn')));
+  assert.equal(siteProvider('tokendance',true),false);
+  assert.ok(blocked.every(id=>!siteProvider(id,false) && siteProvider(id,true)));
+  const connections=allowed.map(provider=>({id:provider,provider,region:provider==='minimax'?'cn':'global'}));
+  connections.push(...blocked.map(provider=>({id:provider,provider})),
+    {id:'sg',provider:'bailian',bailian:{region:'ap-southeast-1'}},
+    {id:'us',provider:'bailian',bailian:{region:'us-east-1'}},
+    {id:'mm',provider:'minimax',region:'global'}, {id:'legacy-mm',provider:'minimax'});
   const library={connections,models:connections.map(({id})=>({id,connectionId:id}))};
   const visible=siteLibrary(library);
-  assert.deepEqual(Object.keys(siteRegistry(registry).providers),['bailian','ark']);
-  assert.deepEqual(visible.models.map(m=>m.id),['bailian','ark']);
+  assert.deepEqual(visible.models.map(m=>m.id),allowed);
   assert.deepEqual(preserveHidden(library,visible,visible),library);
+  const next={...visible,connections:[...visible.connections,{id:'mm',provider:'minimax',region:'cn'}]};
+  assert.deepEqual(preserveHidden(library,visible,next),library);
   assert.equal(siteLibrary(library,true),library);
   assert.equal(siteRegistry(registry,true),registry);
 });

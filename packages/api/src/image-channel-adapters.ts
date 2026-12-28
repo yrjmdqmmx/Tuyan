@@ -1,3 +1,4 @@
+import { minimaxApiBase } from './minimax-endpoint.js'
 import { assertImageWireSize, musePresets, museWireRatio } from './image-wire-sizes.js'
 import { callNovitaImageChannel } from './novita-image-channel.js'
 import { callOfficialImageChannel } from './official-image-channels.js'
@@ -427,7 +428,7 @@ async function executeImageChannel(input: ImageChannelInput, io: ImageChannelTra
     if (!['cn','global'].includes(region)) throw new Error('Unsupported MiniMax region')
     if (model !== 'image-01' && !(region === 'cn' && model === 'image-01-live')) throw new Error('MiniMax image model is unavailable in this region')
     const dimensions = model === 'image-01-live' ? {aspect_ratio: input.aspectRatio === 'auto' ? '1:1' : input.aspectRatio} : {width:size.width,height:size.height}
-    const data=await submit(`https://${region === 'cn' ? 'api.minimax.cn' : 'api.minimax.io'}/v1/image_generation`,{model,prompt,...dimensions,n:1,response_format:'base64'})
+    const data=await submit(`${minimaxApiBase(region)}/image_generation`,{model,prompt,...dimensions,n:1,response_format:'base64'})
     if (data.base_resp?.status_code !== 0) throw new Error(`MiniMax image error ${data.base_resp?.status_code ?? 'missing status'}`)
     return io.validate(data.data?.image_base64?.[0] || '')
   }

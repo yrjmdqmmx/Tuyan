@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,8 +35,11 @@ export default function WorkspaceChannelPicker({ providers, value, disabled, onC
       const bottom = top + (viewport?.height || window.innerHeight);
       const below = bottom - box.bottom - 12, above = box.top - top - 12;
       const upwards = below < 180 && above > below;
-      const maxHeight = Math.max(0, Math.min(240, upwards ? above : below));
-      const next = { left: box.left, width: box.width, top: upwards ? box.top - maxHeight - 4 : box.bottom + 4, maxHeight };
+      const fields = !globalSite && trigger.current.closest('.tw-connection-basics')?.getBoundingClientRect();
+      const columns = fields && fields.width >= 480 ? 2 : 1;
+      const bounds = columns === 2 ? fields : box;
+      const maxHeight = Math.max(0, Math.min(columns === 2 ? 368 : 240, upwards ? above : below));
+      const next = { left: bounds.left, width: bounds.width, gridTemplateColumns: columns === 2 ? 'repeat(2,minmax(0,1fr))' : '', top: upwards ? box.top - maxHeight - 4 : box.bottom + 4, maxHeight };
       setPosition(previous => previous && Object.keys(next).every(key => previous[key] === next[key]) ? previous : next);
     };
     update();
@@ -77,6 +81,11 @@ export default function WorkspaceChannelPicker({ providers, value, disabled, onC
       close();
     } else if (event.key === 'Tab') {
       close();
+    } else if (position?.gridTemplateColumns && ['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      const step = { ArrowLeft:-1, ArrowRight:1, ArrowDown:2, ArrowUp:-2 }[event.key];
+      const index = providers.indexOf(active);
+      setActive(providers[(index + step + providers.length) % providers.length]);
     } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
       const index = providers.indexOf(active);
@@ -105,7 +114,7 @@ export default function WorkspaceChannelPicker({ providers, value, disabled, onC
     </button>
     {open && position && createPortal(<div ref={list} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`}
       popover={typeof window.HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined}
-      className="tw-channel-options" style={position} onKeyDown={handleKeyDown}
+      className={position.gridTemplateColumns ? 'tw-channel-options is-wide' : 'tw-channel-options'} style={position} onKeyDown={handleKeyDown}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       {providers.map(provider => <button key={provider} type="button" role="option"
         aria-selected={provider === value} tabIndex={provider === active ? 0 : -1}
@@ -113,6 +122,8 @@ export default function WorkspaceChannelPicker({ providers, value, disabled, onC
         onClick={() => { onChange(provider); close(); }}>
         <ModelBrandLogo brand={provider} channel/>
         <span>{channelLabel(provider)}</span>
+        {!globalSite && provider === 'bailian' && <small>北京</small>}
+        {!globalSite && provider === 'minimax' && <small>中国大陆</small>}
         {provider === value && <Check size={16} aria-hidden="true"/>}
       </button>)}
     </div>, root.current.closest('[role="dialog"]'))}

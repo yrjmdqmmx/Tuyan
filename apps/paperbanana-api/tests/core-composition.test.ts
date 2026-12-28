@@ -262,6 +262,38 @@ test('OpenRouter model catalog failures expose only the stable provider egress m
   }
 })
 
+test('CN registry skips foreign directory fetches and account discovery cannot add unaudited models', async () => {
+  const legacy = await loadLegacy()
+  const calls: string[] = []
+  legacy.configureRuntimeFetch(async input => {
+    if (String(input) === 'https://tokendance.space/gateway/v1/models')
+      return Response.json({data:JSON.parse(fs.readFileSync(path.resolve(packageRoot,'../../config/tokendance/catalog.json'),'utf8')).models})
+    calls.push(String(input))
+    return Response.json({data:[{id:'openai/unreviewed'}, {id:'MiniMax-H3-Image'}]})
+  })
+  try {
+    const read = (body: Record<string, unknown>) => invokeTrusted(legacy, {
+      request: {method:'POST'}, body: {...body, domesticByok:true}, headers:{}, response:{setHeader(){}, status(){}},
+    })
+    const registry = await read({action:'modelRegistry'})
+    assert.equal(Object.keys(registry.providers).length, 16)
+    assert.ok(registry.providers.tokendance.models.length > 0)
+    assert.equal(registry.catalogHealth.tokendance.state,'ready')
+    assert.deepEqual(Object.keys(registry.catalogProviders).sort(), Object.keys(registry.providers).sort())
+    assert.equal(registry.catalogProviders.minimax.url, 'https://api.minimaxi.com/v1/models')
+    assert.ok(registry.providers.minimax.models.every((model:any) => model.regions.includes('cn')))
+    assert.equal((await read({action:'modelRegistry', provider:'openrouter'})).code, 403)
+    assert.deepEqual(calls, [])
+    for (const provider of ['siliconflow', 'minimax']) {
+      const result = await read({action:'providerAccountCatalog', mode:'catalog',
+        provider, region:'cn', apiKeys:{[provider]:'fixture'}})
+      assert.equal(result.code, 0)
+      assert.deepEqual(result.providerRegistry.models.map((m:any) => m.id), registry.providers[provider].models.map((m:any) => m.id))
+    }
+    assert.deepEqual(calls, ['https://api.siliconflow.cn/v1/models', 'https://api.minimaxi.com/v1/models'])
+  } finally { legacy.configureRuntimeFetch() }
+})
+
 test('full modelRegistry preserves static providers when OpenRouter discovery is unavailable', async () => {
   const legacy = await loadLegacy()
   legacy.configureRuntimeFetch(async () => {
@@ -6443,7 +6475,7 @@ test('channel extensions: runtime dispatches every new selectable image option u
     if(url.startsWith('https://api.replicate.com/') && body?.input?.max_tokens || url.startsWith('https://api.replicate.com/') && body?.input?.max_output_tokens)return Response.json({id:'fixture-text',version:body.version,status:'succeeded',output:['A scientific diagram.']})
     if(url.startsWith('https://api.replicate.com/'))return Response.json(init?.method==='POST'?{status:'starting',urls:{get:'https://api.replicate.com/v1/predictions/fixture'}}:{status:'succeeded',output:'https://asset.invalid/output.png'})
     if(url.startsWith('https://api.stability.ai/'))return Response.json({finish_reason:'SUCCESS',image:raster})
-    if(/^https:\/\/api\.minimax\.(io|cn)\/v1\/image_generation/.test(url))return Response.json({base_resp:{status_code:0},data:{image_base64:[raster]}})
+    if(/^https:\/\/api\.minimax(\.io|i\.com)\/v1\/image_generation/.test(url))return Response.json({base_resp:{status_code:0},data:{image_base64:[raster]}})
     if(['https://api.minimax.io/v1/images/generations','https://api.minimax.io/v1/images/edits'].includes(url))return Response.json({data:[{url:'https://asset.invalid/output.png'}]})
     if(url.startsWith('https://api.ideogram.ai/'))return Response.json({data:[{url:'https://asset.invalid/output.png',is_image_safe:true}]})
     if(url.startsWith('https://api.together.ai/v1/images'))return Response.json({data:[{b64_json:raster}]})
@@ -6494,7 +6526,7 @@ test('channel extensions: runtime dispatches every new selectable image option u
               assert.equal(api.body.area,resolution)
               assert.equal(api.body.size,undefined)
             } else if (provider==='minimax') {
-              assert.equal(api.url, `https://api.minimax.${region==='cn'?'cn':'io'}/v1/image_generation`)
+              assert.equal(api.url, `https://${region==='cn'?'api.minimaxi.com':'api.minimax.io'}/v1/image_generation`)
               if(model.id==='image-01-live') { assert.equal(api.body.width,undefined); assert.ok(api.body.aspect_ratio) }
               else { assert.ok(api.body.width>=512 && api.body.width<=2048); assert.equal(api.body.width%8,0) }
             }
@@ -6687,7 +6719,7 @@ test('MiniMax regions survive routing and execution snapshots and reject incompa
  const calls:Array<{url:string;key:string}>=[]
  legacy.configureRuntimeFetch(async(input,init)=>{
   const url=String(input),key=new Headers(init?.headers).get('authorization')||'';calls.push({url,key})
-  assert.equal(key,url.includes('minimax.cn')?'Bearer cn-fixture':'Bearer global-fixture')
+  assert.equal(key,url.includes('api.minimaxi.com')?'Bearer cn-fixture':'Bearer global-fixture')
   return url.endsWith('/image_generation')?Response.json({base_resp:{status_code:0},data:{image_base64:[onePixelPngBase64]}}):Response.json({choices:[{message:{content:'Plan'}}]})
  })
  try {
@@ -6696,7 +6728,7 @@ test('MiniMax regions survive routing and execution snapshots and reject incompa
    legacy.callVisionModel('minimax','MiniMax-M3',region+'-fixture','figure','caption',[{url:'data:image/png;base64,'+onePixelPngBase64,mimeType:'image/png'}],region),
    legacy.callImageModel('minimax','image-01',region+'-fixture','figure','16:9','','1K',true,region),
   ]))
-  assert.equal(calls.filter(x=>x.url.includes('minimax.cn')).length,3);assert.equal(calls.filter(x=>x.url.includes('minimax.io')).length,3)
+  assert.equal(calls.filter(x=>x.url.includes('api.minimaxi.com')).length,3);assert.equal(calls.filter(x=>x.url.includes('minimax.io')).length,3)
   const before=calls.length
   await assert.rejects(legacy.callImageModel('minimax','image-01-live','global-fixture','figure','1:1','','1K',true,'global'),/unavailable/)
   await assert.rejects(legacy.callImageModel('minimax','image-01-live','cn-fixture','figure','21:9','','1K',true,'cn'),/Unsupported (image size|aspect ratio)/)

@@ -387,7 +387,7 @@ export function createApp({
       }
 
       if (config.siteEdition === 'cn' && !domesticRouteAllowed(request.body))
-        return response.status(403).json({code:403,error:'国内站仅支持阿里云百炼与火山方舟境内渠道。'});
+        return response.status(403).json({code:403,error:'国内站仅支持模型管理中列出的境内渠道和地区。'});
       const context = requestContext(request);
       if (auth.deletionStore && (MATERIAL_ACTIONS.has(action)||Object.hasOwn(LOCAL_FIGURE_INPUTS,action)||['createJob', 'refineImage', 'prepareReferenceUpload', 'submitFeedback', 'benchmarkPromptSubmission', 'optimizeInputs','decomposeImageLayers','patchSvgElements'].includes(action))) {
         const session = await auth.optionalSession(request);
@@ -433,7 +433,9 @@ export function createApp({
         if (origin && !config.frontendOrigins.includes(origin)) return response.status(403).json({ code: 403, error: '不受信任的请求来源。' });
         if (backend.mode !== 'node') return response.status(503).json({ code: 503, error: '观猹 TokenDance 需要 Node Core 连接服务。' });
         const session = await requireSession(auth, request);
-        return relay(response, await backend.call(request.body, context, { authUserId: String(session.user.id), timeoutMs: 40_000 }));
+        const body = config.siteEdition === 'cn' && ['providerResume','tokenDanceResume'].includes(action)
+          ? { ...request.body, domesticByok:true } : request.body;
+        return relay(response, await backend.call(body, context, { authUserId: String(session.user.id), timeoutMs: 40_000 }));
       }
       if (action === 'adminUsers') {
         await requireAdmin(config, auth, request);
@@ -460,7 +462,8 @@ export function createApp({
         // Evidence reads verify complete OSS bytes, hashes and metadata. Allow
         // their cross-region I/O a separate budget without slowing account checks.
         if (action === 'modelRegistry') {
-          return relayModelRegistry(request, response, registryCache, () => backend.call(request.body, context), nowSeconds);
+          const body = config.siteEdition === 'cn' ? { ...request.body, domesticByok: true } : request.body;
+          return relayModelRegistry(request, response, registryCache, () => backend.call(body, context), nowSeconds);
         }
         const evidenceRead = action === 'benchmarkModelProfile' || action === 'benchmarkCaseEvidence';
         const result = await backend.call(request.body, context, evidenceRead ? { timeoutMs: 60_000 } : undefined);
@@ -525,7 +528,7 @@ export function createApp({
         const body = action === 'createJob'
           ? normalizeCreateJobBody(request.body)
           : action === 'providerAccountCatalog'
-            ? normalizeProviderAccountCatalogBody(request.body)
+            ? { ...normalizeProviderAccountCatalogBody(request.body), ...(config.siteEdition === 'cn' ? { domesticByok: true } : {}) }
             : { ...request.body };
         return relay(
           response,
@@ -599,7 +602,7 @@ export function createApp({
           'format', 'dpi', 'widthMm', 'heightMm', 'background', 'slideLayout', ...(action==='preflightFigure'?['journalSelection','journalId','stage','purpose','contentType','rasterKind','autoFix','checkMode']:action==='exportFigure'?['journalSelection','journalId','preserveNativePixels','stretch']:['mode','num_layers','targetIds','instruction','previewPngBase64','neighborSummaries','mainRoute','modelRoutes','apiKey','apiKeys','providerRegions','credentialSource'])].filter(key => Object.hasOwn(request.body, key)).map(key => [key, request.body[key]]));
         await applyFigureCredentials({ action, body, userId: principal.userId, origin: request.get('origin'), origins, libraryStore: auth.modelLibraryStore });
         if (config.siteEdition === 'cn' && !domesticRouteAllowed({...body,action}))
-          return response.status(403).json({code:403,error:'国内站仅支持阿里云百炼与火山方舟境内渠道。'});
+          return response.status(403).json({code:403,error:'国内站仅支持模型管理中列出的境内渠道和地区。'});
         if (audited && body.format === 'original' && Object.hasOwn(request.body,'stageIndex')) {
           if (!body.jobId || !Number.isSafeInteger(request.body.stageIndex) || request.body.stageIndex < 0) return response.sendStatus(400);
           body.stageIndex = request.body.stageIndex;
