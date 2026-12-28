@@ -31,7 +31,8 @@ test('topics start collapsed, open independently, and bulk controls preserve sou
   fireEvent.click(source.querySelector('summary'))
   fireEvent.click(within(entry).getByRole('button', { name: '全部展开' }))
   assert.ok(topics.every(topic => topic.open))
-  assert.deepEqual([...entry.querySelectorAll('.changelog-changes li')].map(li => li.textContent).sort(), changelog.entries[0].changes.map(c => c.text).sort())
+  const original = changelog.entries.find(item => item.id === entry.id)
+  assert.deepEqual([...entry.querySelectorAll('.changelog-changes li')].map(li => li.textContent).sort(), original.changes.map(c => c.text).sort())
   fireEvent.click(within(entry).getByRole('button', { name: '全部收起' }))
   assert.ok(topics.every(topic => !topic.open))
   assert.equal(source.open, true)
@@ -48,10 +49,26 @@ test('topic controls and summaries switch languages without closing the current 
     fireEvent.click(screen.getByRole('button', { name: 'English', exact: true }))
     assert.ok(topic.open)
     assert.match(topic.querySelector('summary').textContent, /Workspace and task management/)
-    assert.ok(screen.getByRole('button', { name: 'Expand all' }))
-    assert.ok(screen.getByRole('button', { name: 'Collapse all' }))
+    const controls = within(document.getElementById('v4-0-0'))
+    assert.ok(controls.getByRole('button', { name: 'Expand all' }))
+    assert.ok(controls.getByRole('button', { name: 'Collapse all' }))
     assert.match(topic.querySelector('summary').textContent, /12 updates/)
   } finally { fireEvent.click(screen.getByRole('button', { name: '中文', exact: true })) }
+})
+
+test('the 4.0 milestone expands independently of the original October release', () => {
+  render(React.createElement(ChangelogPage))
+  const current = screen.getByRole('article', { name: 'Tuyan 4.0' })
+  const original = screen.getByRole('article', { name: 'Tuyan v4.0.0' })
+  assert.equal(within(current).getByRole('link', { name: 'Tuyan 4.0' }).hash, '#v4-0')
+  assert.match(current.textContent, /版本回顾 · Web/)
+  assert.match(original.textContent, /已发布 · Web/)
+  fireEvent.click(within(current).getByRole('button', { name: '全部展开' }))
+  assert.equal(current.querySelectorAll('.changelog-topic[open]').length, 8)
+  assert.equal(original.querySelectorAll('.changelog-topic[open]').length, 0)
+  assert.equal(current.querySelectorAll('.changelog-changes li').length, changelog.entries[0].changes.length)
+  fireEvent.click(within(current).getByRole('button', { name: '全部收起' }))
+  assert.equal(current.querySelectorAll('.changelog-topic[open]').length, 0)
 })
 
 test('legacy published fragments scroll to the independent product entry', () => {
@@ -71,10 +88,11 @@ test('first load selects the overview and shows every public update in date grou
   assert.deepEqual(nav.getAllByRole('link').map(link => link.textContent), ['更新日志', '图研工作台', 'Tuyan Benchmark', 'OpenAcad', '生态事件'])
   assert.equal(nav.getByRole('link', { name: '更新日志', exact: true }).getAttribute('aria-current'), 'page')
   const overview = screen.getByRole('region', { name: '更新日志', exact: true })
-  assert.equal(within(overview).getAllByRole('article').length, 28)
+  assert.equal(within(overview).getAllByRole('article').length, 29)
   assert.equal(document.querySelectorAll('[id="date-2026-09-07"]').length, 1)
   assert.equal(within(screen.getByRole('region', { name: '2026-09-07' })).getAllByRole('article').length, 5)
-  assert.equal(overview.querySelector('time').dateTime, '2026-10-21')
+  assert.equal(overview.querySelector('time').dateTime, '2026-12-28')
+  assert.equal(overview.querySelector('article').id, 'v4-0')
   assert.ok(screen.getByRole('heading', { name: 'Tuyan v4.0.0' }))
   assert.ok(screen.getByRole('heading', { name: 'Tuyan v3.7.1' }))
   assert.ok(screen.getByRole('heading', { name: 'Tuyan Benchmark v2.5' }))
@@ -94,7 +112,7 @@ test('first load selects the overview and shows every public update in date grou
 test('category selection shows only that category, updates selection and returns to the overview', async () => {
   render(React.createElement(ChangelogPage))
   const nav = within(screen.getByRole('navigation', { name: '更新分类' }))
-  for (const [label, count] of [['图研工作台', 15], ['Tuyan Benchmark', 5], ['OpenAcad', 4], ['生态事件', 4], ['更新日志', 28]]) {
+  for (const [label, count] of [['图研工作台', 16], ['Tuyan Benchmark', 5], ['OpenAcad', 4], ['生态事件', 4], ['更新日志', 29]]) {
     fireEvent.click(nav.getByRole('link', { name: label, exact: true }))
     await waitFor(() => assert.equal(nav.getByRole('link', { name: label, exact: true }).getAttribute('aria-current'), 'page'))
     assert.equal(nav.getAllByRole('link').filter(link => link.hasAttribute('aria-current')).length, 1)

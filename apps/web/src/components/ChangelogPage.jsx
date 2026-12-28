@@ -62,12 +62,15 @@ function EntryDetails({ entry }) {
     <Sources entry={entry}/>
   </>
 }
-function VersionEntry({ entry }) {
+function ReleaseInfo({ entry }) {
   const { t } = useAppLocale()
+  return <>{entry.milestone ? t('版本回顾 · ') : t('已发布 · ')}{entry.release.surfaces.map(surface => t(surface)).join(' / ')}</>
+}
+function VersionEntry({ entry }) {
   return <article className="changelog-day" id={entry.id} aria-labelledby={`version-${entry.id}`}>
     <div className="changelog-version-meta">
       <h3 id={`version-${entry.id}`} className="changelog-version"><a href={`#${entry.id}`}>{versionLabel(entry)}</a></h3>
-      <span className="changelog-release">{t("已发布 · ")}{entry.release.surfaces.map(surface => t(surface)).join(' / ')}</span>
+      <span className="changelog-release"><ReleaseInfo entry={entry}/></span>
       <p className="changelog-date"><time dateTime={entry.release.date}>{entry.release.date}</time></p>
     </div>
     <div className="changelog-day-entries"><div className="changelog-entry"><EntryDetails entry={entry}/></div></div>
@@ -83,7 +86,7 @@ function UpdatesOverview({ data }) {
           <header className="changelog-item-heading">
             <span className="changelog-category">{t(CHANGELOG_VIEWS[category])}</span>
             <h3 className="changelog-version" id={`entry-${entry.id}`}><a href={`#${entry.id}`}>{entry.product ? versionLabel(entry) : t(entry.title)}</a></h3>
-            {entry.product && <p className="changelog-surfaces">{t("已发布 · ")}{entry.release.surfaces.map(surface => t(surface)).join(' / ')}</p>}
+            {entry.product && <p className="changelog-surfaces"><ReleaseInfo entry={entry}/></p>}
           </header>
           {entry.product && <EntryDetails entry={entry}/>}
         </article>)}

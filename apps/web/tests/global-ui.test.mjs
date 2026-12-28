@@ -9,11 +9,23 @@ Object.defineProperty(globalThis, 'location', { configurable: true, value: new U
 const { loadLocaleMessages, readBenchmarkLocale } = await import('../src/components/benchmarkLocale.js');
 await loadLocaleMessages('en');
 const { AppLocaleProvider } = await import('../src/components/BenchmarkLocale.jsx');
+const { ChangelogPage } = await import('../src/components/ChangelogPage.jsx');
 const { default: AuthPanel } = await import('../src/components/AuthPanel.jsx');
 const { default: PlusPanel } = await import('../src/components/PlusPanel.jsx');
 const { accountPageUrl } = await import('../src/lib/runtimePolicy.js');
 const h = React.createElement;
 afterEach(cleanup);
+
+test('Global changelog includes English source links and only shows USD plans for Tuyan 4.0', () => {
+  const { container } = render(h(AppLocaleProvider, null, h(ChangelogPage)));
+  // textContent includes the collapsed topics and historical source links.
+  assert.doesNotMatch(container.textContent, /\p{Script=Han}|beian/iu);
+  const current = screen.getByRole('article', { name: 'Tuyan 4.0' }).textContent;
+  assert.match(current, /BYOK Free, Plus, Pro \(recommended\), Max and Ultra/);
+  assert.match(current, /Plus at \$12, Pro at \$29, Max at \$69 and Ultra at \$149/);
+  assert.match(current, /email, Google or GitHub/);
+  assert.doesNotMatch(current, /[¥￥]|CNY|Alipay|WeChat|30 calendar days/iu);
+});
 
 test('global login defaults to English, even if domestic providers report availability', () => {
   const provider = { status: { available: true, linked: false } };
