@@ -1,17 +1,17 @@
-// Global public offer only. Domestic entitlement amounts and renewal rules differ.
-const hosted = [
-  ['Plus', 12, '2,000', 1],
-  ['Pro', 29, '5,500', 2],
-  ['Max', 69, '14,000', 3],
-  ['Ultra', 149, '32,000', 5],
-];
+import { GLOBAL_PAID_TIERS, GLOBAL_PLANS } from '../../../packages/api/src/plus-global.mjs';
+import { RECOMMENDED_SUBSCRIPTION_TIER } from '../../../packages/api/src/entitlements.mjs';
+
+const hosted = GLOBAL_PAID_TIERS.map(tier => {
+  const {name, priceUsd, credits, maxConcurrent} = GLOBAL_PLANS[tier];
+  return [name, priceUsd, credits.toLocaleString('en-US'), maxConcurrent];
+});
 
 function plans(includeFree = false) {
-  const rows = includeFree ? [['BYOK Free', 0, 'Unlimited', 'Standard'], ...hosted] : hosted;
+  const rows = includeFree ? [['BYOK Free', GLOBAL_PLANS.free.priceUsd, 'Unlimited', 'Standard'], ...hosted] : hosted;
   return `<table aria-label="Monthly plans in USD">
     <thead><tr><th scope="col">Plan</th><th scope="col">Price (USD)</th><th scope="col">Monthly credits</th><th scope="col">Concurrent jobs</th></tr></thead>
     <tbody>${rows.map(([name, price, credits, jobs]) => {
-      const recommended = includeFree && name === 'Pro';
+      const recommended = includeFree && name === GLOBAL_PLANS[RECOMMENDED_SUBSCRIPTION_TIER].name;
       return `<tr${recommended ? ' class="recommended"' : ''}>
         <th scope="row">${name}${recommended ? ' <span class="badge">Recommended</span>' : ''}</th>
         <td><strong>$${price}</strong> <span class="unit">/ month</span></td>

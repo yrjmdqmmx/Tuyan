@@ -1,3 +1,4 @@
+import {createHmac} from 'node:crypto';
 import {createPlusOps} from '../../src/plus-ops.js';
 import {ensurePlusIndexes} from '../../src/plus-indexes.js';
 import {createOrderService} from '../../src/payments/orders.js';
@@ -330,15 +331,24 @@ test('Global wallet IDs survive service restarts and competing Mongo claims neve
   await ensureCreemIndexes(db);
   const requests=[];
   const config=creemCreditsConfig({SITE_EDITION:'global',CREEM_API_KEY:'fixture',CREEM_API_BASE_URL:'https://fixture.invalid',
-    CREEM_MODERATION_ENABLED:'true',CREEM_CUSTOMER_CREDITS_ENABLED:'true'},async(url,init)=>{
+    CREEM_MODERATION_ENABLED:'true',CREEM_CUSTOMER_CREDITS_ENABLED:'true',CREEM_WEBHOOK_SECRET:'fixture',
+    CREEM_PRODUCT_PRO_ID:'prod_test'},async(url,init)=>{
     const path=new URL(url).pathname;
     requests.push(path);
+    if(path==='/v1/customers/billing'){
+      assert.deepEqual(JSON.parse(init.body),{customer_id:'cust_fixture'});
+      return Response.json({customer_portal_link:'https://creem.io/portal'});
+    }
     if(path==='/v1/customers')return Response.json({id:'cust_fixture',...JSON.parse(init.body)});
     if(path==='/v1/customer-credits/accounts')return Response.json({id:'cca_fixture',status:'active',...JSON.parse(init.body)});
     if(path==='/v1/customer-credits/accounts/cca_fixture/balance')return Response.json({balance:'50'});
     throw Error('unexpected request');
   });
-  const check=()=>config.connect(db).membership(owner.toHexString());
+  const user=owner.toHexString();
+  assert.equal((await config.connect(db).membership(user,{readOnly:true})).hasCreemCustomer,false);
+  await assert.rejects(config.connect(db).portal(user),{code:'CREEM_CUSTOMER_NOT_FOUND'});
+  assert.deepEqual(requests,[]);
+  const check=()=>config.connect(db).membership(user);
   const results=await Promise.allSettled([check(),check()]);
   assert.ok(results.some(result=>result.status==='fulfilled'));
   for(const result of results)if(result.status==='rejected')assert.equal(result.reason.code,'CREEM_SETUP_IN_PROGRESS');
@@ -348,4 +358,18 @@ test('Global wallet IDs survive service restarts and competing Mongo claims neve
   assert.equal(account.creemWalletId,'cca_fixture');
   assert.equal(account.creemCustomerId,'cust_fixture');
   assert.equal(account.lease,undefined);
+  assert.deepEqual(await config.connect(db).portal(user),{portal_url:'https://creem.io/portal'});
+  const send=(id,eventType,object)=>{
+    const body=Buffer.from(JSON.stringify({id,eventType,object}));
+    return config.connect(db).webhook(body,createHmac('sha256','fixture').update(body).digest('hex'));
+  };
+  const grant={id:'cct_test',customer_id:'cust_fixture',account_id:'cca_fixture',bucket_name:null};
+  await Promise.all(['evt_first','evt_retry'].map(id=>send(id,'credits.granted',grant)));
+  assert.equal(await db.collection('creemEvents').countDocuments(),1);
+  const sub={id:'sub_test',customer:'cust_fixture',product:'prod_test',current_period_end_date:new Date(Date.now()+86400000).toISOString()};
+  await send('evt_paid','subscription.paid',sub);
+  await send('evt_cancel','subscription.canceled',sub);
+  assert.equal(await config.connect(db).localTier(user),'pro');
+  assert.equal((await config.connect(db).membership(user,{readOnly:true})).cancelAtPeriodEnd,true);
+  assert.equal(await db.collection('plusLedger').countDocuments(),0);
 });

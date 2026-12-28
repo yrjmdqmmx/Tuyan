@@ -52,8 +52,8 @@ test('global account displays credits without rendering domestic checkout even w
       : { membership: { status: 'active', available: 10, held: 1 }, ledger: [] };
   };
   const { container } = render(h(PlusPanel, { userId: 'test-owner', enabled: true, request }));
-  assert.ok(await screen.findByText('Credits and billing period'));
-  assert.ok(screen.getByRole('link', { name: 'Billing & Refund Policy' }));
+  assert.ok(await screen.findByText('My credits & billing'));
+  assert.ok(screen.getByRole('link', { name: '14-day refunds for unused plans' }));
   assert.doesNotMatch(container.innerHTML, /\p{Script=Han}|mps-beian|wechat|alipay|¥/iu);
   assert.deepEqual(calls, ['/catalog', '/account']);
 });

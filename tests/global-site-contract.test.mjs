@@ -9,7 +9,7 @@ test('the global vhost binds only the chosen interface and keeps callback and pr
     ['192.0.2.42:80', '192.0.2.42:443 ssl http2']);
   for (const header of ['Strict-Transport-Security', 'X-Content-Type-Options nosniff', 'X-Frame-Options SAMEORIGIN',
     'Referrer-Policy', 'Permissions-Policy']) assert.ok(rendered.includes('add_header ' + header));
-  assert.match(rendered, /map \$uri \$tuyan_redirectable \{\s+default 1;\s+\/health 0;\s+\/ready 0;\s+~\^\/api\/plus\/webhooks\/ 0;\s+\}/);
+  assert.match(rendered, /map \$uri \$tuyan_redirectable \{\s+default 1;\s+\/health 0;\s+\/ready 0;\s+~\^\/api\/plus\/webhooks\/ 0;\s+\/api\/creem\/webhook 0;\s+\}/);
   assert.ok(rendered.includes('~*(googlebot|bingbot) 1;'));
   assert.match(rendered, /map "\$tuyan_country_code:\$tuyan_redirectable:\$tuyan_crawler:\$tuyan_debug" \$tuyan_redirect_cn \{\s+default 0;[^\n]*\s+"CN:1:0:0" 1;\s+\}/);
   assert.ok(rendered.includes('if ($tuyan_redirect_cn) { return 302 https://tuyansci.cn/; }'));
