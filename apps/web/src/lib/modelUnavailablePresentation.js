@@ -17,5 +17,9 @@ export function unavailableModelHint(provider, id, registry) {
 }
 
 export function modelLifecycleMessage(provider, lifecycle) {
-  return lifecycle?.replacement ? lifecycle.message.replace(lifecycle.replacement, modelDisplayName(provider, lifecycle.replacement)) : lifecycle?.message
+  if (!lifecycle?.replacement) return lifecycle?.message
+  // The VL notice still carries the original hyphenated API ID as its label.
+  const name = modelDisplayName(provider, lifecycle.replacement)
+  const display = provider === 'antling' && name === 'Ling-3.2-flash' ? 'Ling 3.2-flash' : name
+  return lifecycle.message.replace(lifecycle.replacement, display)
 }

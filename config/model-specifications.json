@@ -6526,6 +6526,96 @@
           "image"
         ]
       }
+    },
+    {
+      "provider": "antling",
+      "modelId": "Ling-3.3-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-28",
+        "sourceUrls": [
+          "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+          "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog/",
+          "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+          "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+          "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/hy4p1-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-28",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 524288
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "hy4.1-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-28",
+        "sourceUrls": [
+          "https://tokendance.space/models/hy4.1-flash",
+          "https://tokendance.space/portal/api/models/hy4.1-flash",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "ling-3.2-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-28",
+        "sourceUrls": [
+          "https://tokendance.space/models/ling-3.2-flash",
+          "https://tokendance.space/portal/api/models/ling-3.2-flash",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
     }
   ]
 }

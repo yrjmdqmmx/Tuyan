@@ -1,6 +1,7 @@
 // Package-local data keeps Core's bundle independent of Web/config COPY paths.
 // Evidence remains canonical in config; --check never writes or uses network.
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
@@ -23,7 +24,25 @@ for (const [name, source] of Object.entries({
 const capture = read('config/channel-audit/tokendance-rendered-pages-20261110.json')
 assert.equal(capture.pages.length, 74)
 const novemberPages = read('config/channel-audit/tokendance-rendered-pages-20261130.json').pages
-const pages = [...capture.pages, ...novemberPages]
+// The December detail pages were rendered against the captured public portal JSON.
+// Bind the human page to the exact catalog name, not just an HTTP 200 app shell.
+const tokenDance = read('config/tokendance/catalog.json').models
+const decemberPages = read('config/channel-audit/source-titles-20261228.json').captures
+  .filter(page => page.url.startsWith('https://tokendance.space/models/'))
+  .map(page => {
+    const model = tokenDance.find(row => row.sourceUrl === page.url)
+    assert.ok(model, 'Missing approved TokenDance model for ' + page.url)
+    assert.equal(page.heading, model.name)
+    assert.deepEqual(page.portal.architecture.input_modalities, model.inputModalities)
+    assert.deepEqual(page.portal.architecture.output_modalities, model.outputModalities)
+    assert.equal(page.portal.checkedAt.slice(0, 10), model.reviewedAt)
+    assert.equal(page.checkedAt.slice(0, 10), model.reviewedAt)
+    const hashes = [page.sha256, page.portalSha256, page.renderedSha256]
+    for (const hash of hashes) assert.match(hash, /^[a-f0-9]{64}$/)
+    const evidenceSha256 = createHash('sha256').update(hashes.join('\n')).digest('hex')
+    return { id: model.id, checkedAt: model.reviewedAt, verified: true, evidenceSha256, portal: page.portal }
+  })
+const pages = [...capture.pages, ...novemberPages, ...decemberPages]
 const historical = read('config/channel-audit/tokendance-historical-links-20261110.json')
 write('packages/api/src/card-data/tokendance-pages.json', JSON.stringify(Object.fromEntries(pages.map(row => [row.id, {
   verified: row.verified, checkedAt: row.checkedAt, evidenceSha256: row.evidenceSha256,
@@ -44,7 +63,9 @@ const snapshot = read('config/channel-audit/tokendance-catalog-snapshot-20261109
 const phase2 = read('config/channel-audit/model-modality-phase2-20261109.json')
 const quotes = {}
 for (const row of pages.filter(row => row.verified)) {
-  const portal = snapshot.portal[row.id] || {...row.portal, checkedAt:row.checkedAt, architecture:JSON.parse(row.portal.body).architecture}
+  const portal = snapshot.portal[row.id] || (row.portal.architecture ? row.portal : {
+    ...row.portal, checkedAt: row.checkedAt, architecture: JSON.parse(row.portal.body).architecture,
+  })
   assert.equal(portal.status, 200)
   const architecture = portal.architecture
   assert.equal(architecture.modality, architecture.input_modalities.join(',') + '→' + architecture.output_modalities.join(','))
@@ -105,7 +126,7 @@ for (const url of Object.keys(sourceTitles)) sourceTitles[url] = sourceTitles[ur
 // sibling disambiguation. Existing captured evidence remains unchanged.
 for (const [url, title] of Object.entries(unifiedPageTitles())) sourceTitles[url] = [title]
 for (const page of Object.values(read('packages/api/src/card-data/primary-pages-r31.json'))) sourceTitles[page.url] = [page.title]
-for (const date of ['20261208', '20261214', '20261221', '20261225']) for (const page of read('config/channel-audit/source-titles-' + date + '.json').captures) {
+for (const date of ['20261208', '20261214', '20261221', '20261225', '20261228']) for (const page of read('config/channel-audit/source-titles-' + date + '.json').captures) {
   assert.equal(page.httpStatus, 200)
   assert.match(page.sha256, /^[a-f0-9]{64}$/)
   for (const url of page.aliases) sourceTitles[url] = [page.displayTitle]

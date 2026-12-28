@@ -3391,6 +3391,79 @@
       "verification": "catalog",
       "selectedProtocol": "openai:chat-completions",
       "vendorId": "deepseek"
+    },
+    {
+      "id": "hy4.1-flash",
+      "name": "Tencent: Hy4.1 Flash",
+      "supported_protocols": [
+        "anthropic:messages",
+        "openai:chat-completions",
+        "openai:responses"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/hy4.1-flash",
+      "reviewedAt": "2026-12-28",
+      "verification": "catalog",
+      "vendorId": "tencent",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1798192169,
+      "description": "Hy4 flash 已升级为 Hy4.1 flash，调用方式保持不变。 Hy4.1 flash 进一步扩大了后训练的规模，在日常工作、前端、电脑操作上取得显著进步。参数量约为旗舰的四分之一，在具备更便宜的定价同时，在日常任务上达到旗舰开源模型水平。适合编程辅助、Agent 工作流、文档与图表理解、日常办公等高频、规模化场景。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-12-28",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
+    },
+    {
+      "id": "ling-3.2-flash",
+      "name": "Ling: Ling 3.2 Flash",
+      "supported_protocols": [
+        "anthropic:messages",
+        "openai:chat-completions"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/ling-3.2-flash",
+      "reviewedAt": "2026-12-28",
+      "verification": "catalog",
+      "vendorId": "ant",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1798181940,
+      "description": "Ling-3.2-flash 是百灵最新一代原生多模态模型，拥有 560B 总参数、25B 激活参数。模型面向真实场景中的复杂任务，重点强化复杂视觉理解、多模态长程 Agent、3D 理解与交互、医疗多模态四大能力，将多模态感知、深度推理与自主执行紧密结合。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-12-28",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
     }
   ],
   "directoryCheckedAt": "2026-10-26"

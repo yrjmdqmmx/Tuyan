@@ -72,7 +72,7 @@ export function supplementModelAudit(snapshot, supplement, removed, addendum = {
     for (const [field, evidence] of Object.entries(exclusions)) {
       const fact = data.facts[data.rows[key]?.[data.fields.indexOf(field)]]
       if (!['inputModalities', 'outputModalities'].includes(field) || !fact || fact[1] !== 'known' || fact[2] !== 'channel'
-        || data.sources[fact[3]] !== evidence.sourceUrl || !evidence.quote?.trim() || evidence.verifiedAt !== data.verifiedAt
+        || data.sources[fact[3]] !== evidence.sourceUrl || !evidence.quote?.trim() || evidence.verifiedAt !== (supplement.models[key]?.verifiedAt ?? data.verifiedAt)
         || !Array.isArray(evidence.values) || !evidence.values.length
         || evidence.values.some(value => !['text', 'image', 'audio', 'video'].includes(value) || fact[0].includes(value)))
         throw new Error(`Invalid modality exclusion: ${key}/${field}`)

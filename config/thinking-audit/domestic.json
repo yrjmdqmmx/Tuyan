@@ -15783,6 +15783,98 @@
       ],
       "checkedAt": "2026-12-25",
       "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "domestic:20261228:antling:Ling-3.3-flash",
+      "provider": "antling",
+      "modelIds": [
+        "Ling-3.3-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "The OpenAI-compatible API documents thinking.type only for the 3.0, 3.1 and 3.2 series.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/"
+      ],
+      "checkedAt": "2026-12-28"
+    },
+    {
+      "id": "domestic:20261228:tokendance:hy4.1-flash",
+      "provider": "tokendance",
+      "modelIds": [
+        "hy4.1-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://tokendance.space/models/hy4.1-flash",
+        "https://tokendance.space/portal/api/models/hy4.1-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "checkedAt": "2026-12-28"
+    },
+    {
+      "id": "domestic:20261228:tokendance:ling-3.2-flash",
+      "provider": "tokendance",
+      "modelIds": [
+        "ling-3.2-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://tokendance.space/models/ling-3.2-flash",
+        "https://tokendance.space/portal/api/models/ling-3.2-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "checkedAt": "2026-12-28"
     }
   ],
   "excluded": [
