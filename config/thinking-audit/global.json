@@ -64368,6 +64368,34 @@
       ],
       "checkedAt": "2026-12-25",
       "statusReason": "Channel-specific controls not confirmed. Use provider defaults."
+    },
+    {
+      "id": "global:20261228:fireworks:accounts/fireworks/models/hy4p1-flash",
+      "provider": "fireworks",
+      "modelIds": [
+        "accounts/fireworks/models/hy4p1-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
+      ],
+      "checkedAt": "2026-12-28"
     }
   ],
   "excluded": [

@@ -1,0 +1,90 @@
+{
+  "captures": [
+    {
+      "url": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+      "checkedAt": "2026-12-28T09:33:46+08:00",
+      "httpStatus": 200,
+      "sha256": "fc08e6880829f8c19a0695abcdac6984d58f4780d5128c25965e31e4c252d1c3",
+      "aliases": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling"
+      ],
+      "displayTitle": "Ling"
+    },
+    {
+      "url": "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog/",
+      "checkedAt": "2026-12-28T09:33:56+08:00",
+      "httpStatus": 200,
+      "sha256": "ee9a57b6905cc034ead0defdfd13c52d37aeb4a3e38820c7f619a95a2b1a69de",
+      "aliases": [
+        "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog"
+      ],
+      "displayTitle": "更新日志"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/hy4p1-flash",
+      "checkedAt": "2026-12-28T09:36:17+08:00",
+      "httpStatus": 200,
+      "sha256": "1f90651f45e1893b19ff85e409dc5111ab04fe5445d6638e1eb05b237d3a9a51",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
+      ],
+      "displayTitle": "HY4.1 Flash"
+    },
+    {
+      "url": "https://tokendance.space/models/hy4.1-flash",
+      "checkedAt": "2026-12-28T09:37:21+08:00",
+      "httpStatus": 200,
+      "sha256": "82732573f47f936cd037e09951fc32dd2f55e711da8439cc2773f19d38204164",
+      "aliases": [
+        "https://tokendance.space/models/hy4.1-flash"
+      ],
+      "displayTitle": "Hy4.1 Flash",
+      "portalSha256": "0a0da8b9260a98b88877f52e4a7f2de7639a68ae130d32650dd33752891de8bf",
+      "renderedSha256": "f42b58795fdcc63cb02ccada4afdc110ac70fe2af423b7509e7e3a208dd6b054",
+      "heading": "Tencent: Hy4.1 Flash",
+      "portal": {
+        "status": 200,
+        "checkedAt": "2026-12-28T09:38:04+08:00",
+        "architecture": {
+          "modality": "text,image,video→text",
+          "input_modalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        }
+      }
+    },
+    {
+      "url": "https://tokendance.space/models/ling-3.2-flash",
+      "checkedAt": "2026-12-28T09:37:21+08:00",
+      "httpStatus": 200,
+      "sha256": "82732573f47f936cd037e09951fc32dd2f55e711da8439cc2773f19d38204164",
+      "aliases": [
+        "https://tokendance.space/models/ling-3.2-flash"
+      ],
+      "displayTitle": "Ling 3.2 Flash",
+      "portalSha256": "53965bc245700f910f57af19f71d2228938644cbbd40a3606ef768c604d29683",
+      "renderedSha256": "ac432d1d8e286281976c5fb457ce0a7d259d5e8a8fe316c361acce0450cb026a",
+      "heading": "Ling: Ling 3.2 Flash",
+      "portal": {
+        "status": 200,
+        "checkedAt": "2026-12-28T09:38:04+08:00",
+        "architecture": {
+          "modality": "text,image,video→text",
+          "input_modalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        }
+      }
+    }
+  ]
+}

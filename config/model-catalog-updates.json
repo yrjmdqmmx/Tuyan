@@ -12318,6 +12318,33 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "accounts/fireworks/models/hy4p1-flash",
+        "label": "HY4.1 Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-28 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "tencent",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/hy4p1-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "fal": [
@@ -27449,6 +27476,37 @@
           ]
         },
         "availabilityNotes": "2026-12-08 官方目录核对；账户权限与真实调用未验证。"
+      },
+      {
+        "id": "Ling-3.3-flash",
+        "label": "Ling 3.3-flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-28 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3,
+          "providerMaxReferenceImages": 40
+        },
+        "metadata": {
+          "vendor": "ant",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "account-region"
+          ]
+        }
       }
     ],
     "novita": [
@@ -28034,7 +28092,7 @@
         "expirationDate": "2026-12-31",
         "lifecycleSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
         "expirationAt": "2026-12-31T00:00:00+08:00",
-        "replacementModelId": "Ling-3.2-flash"
+        "replacementModelId": "Ling-3.3-flash"
       },
       "Ling-3.0-flash-VL": {
         "lifecycle": "legacy",

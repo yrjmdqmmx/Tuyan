@@ -20,7 +20,7 @@ export function referenceSubmissionPolicy(provider, model, workflow = 'generatio
         return { ...p, status: 'partial', source: 'https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions',
             note: '已核对精确型号图片能力与Chat Data URL合同；图研采用3张、4MiB/张、12MiB合计、4096边长、8MP、整包20MB。MiniMax官方单图10MB，其余精确图片总量限制未单列；真实调用未验证。' };
     }
-    if (provider === 'antling' && model === 'Ling-3.0-flash-VL') {
+    if (provider === 'antling' && ['Ling-3.0-flash-VL', 'Ling-3.3-flash'].includes(model)) {
         return { ...p, mimeTypes: ['image/png', 'image/jpeg'], status: 'partial', source: 'https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/', note: '官方支持 Base64 PNG/JPEG、40 张、单图 12845056 像素、整包 32MB；图研采用 3 张、4MiB/张、8MP、整包 20MB 的更低额度。' };
     }
     if (provider === 'longcat' && model === 'LongCat-2.5-Preview') {

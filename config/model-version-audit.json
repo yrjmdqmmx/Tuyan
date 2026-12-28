@@ -26627,6 +26627,66 @@
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "antling",
+      "apiModelId": "Ling-3.3-flash",
+      "displayName": "Ling 3.3-flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-28",
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/hy4p1-flash",
+      "displayName": "HY4.1 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-28",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "hy4.1-flash",
+      "displayName": "Hy4.1 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-28",
+      "sourceUrls": [
+        "https://tokendance.space/models/hy4.1-flash",
+        "https://tokendance.space/portal/api/models/hy4.1-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "ling-3.2-flash",
+      "displayName": "Ling 3.2 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-28",
+      "sourceUrls": [
+        "https://tokendance.space/models/ling-3.2-flash",
+        "https://tokendance.space/portal/api/models/ling-3.2-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
     }
   ],
   "baselineCommit": "ec24b730282c820881e206986df1f48b7dd98215",

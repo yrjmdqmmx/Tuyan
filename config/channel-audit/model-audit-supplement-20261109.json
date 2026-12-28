@@ -2642,6 +2642,120 @@
       "note": "",
       "suppressFallback": [],
       "verifiedAt": "2026-12-25"
+    },
+    "antling/Ling-3.3-flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "outputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "totalContextTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+      },
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog/",
+        "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-28"
+    },
+    "fireworks/accounts/fireworks/models/hy4p1-flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 524288,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/hy4p1-flash",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/hy4p1-flash",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/hy4p1-flash",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-28"
+    },
+    "tokendance/hy4.1-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/portal/api/models/hy4.1-flash",
+        "outputModalities": "https://tokendance.space/portal/api/models/hy4.1-flash",
+        "totalContextTokens": "https://tokendance.space/portal/api/models/hy4.1-flash",
+        "maxOutputTokens": "https://tokendance.space/portal/api/models/hy4.1-flash"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/models/hy4.1-flash",
+        "https://tokendance.space/portal/api/models/hy4.1-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-28"
+    },
+    "tokendance/ling-3.2-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/portal/api/models/ling-3.2-flash",
+        "outputModalities": "https://tokendance.space/portal/api/models/ling-3.2-flash",
+        "totalContextTokens": "https://tokendance.space/portal/api/models/ling-3.2-flash",
+        "maxOutputTokens": "https://tokendance.space/portal/api/models/ling-3.2-flash"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/models/ling-3.2-flash",
+        "https://tokendance.space/portal/api/models/ling-3.2-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-28"
     }
   },
   "fireworksServerless": {
@@ -2724,6 +2838,16 @@
         "sourceUrl": "https://help.aliyun.com/zh/model-studio/kimi-k3",
         "verifiedAt": "2026-11-09",
         "quote": "| 输入模态 | Text Image | 输出模态 | Text |"
+      }
+    },
+    "antling/Ling-3.3-flash": {
+      "inputModalities": {
+        "values": [
+          "video"
+        ],
+        "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "verifiedAt": "2026-12-28",
+        "quote": "该模型在百灵平台支持文本和图片输入，不支持视频理解。"
       }
     }
   },

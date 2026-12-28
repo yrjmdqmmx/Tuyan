@@ -1,0 +1,43 @@
+{
+  "antling/Ling-3.3-flash": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "providerMaxImages": 40,
+    "productImageCap": 3,
+    "source": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+    "checkedAt": "2026-12-28",
+    "textEndpoint": "https://api.ant-ling.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "systemMode": "system",
+    "request": {
+      "stream": false
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "Ling-3.3-flash"
+        }
+      },
+      "x-constraints": []
+    },
+    "requireDataUrl": true,
+    "allowedImageMimeTypes": [
+      "image/png",
+      "image/jpeg"
+    ],
+    "requestMaxBytes": 33554432,
+    "generateInputPolicy": false,
+    "realInference": false,
+    "accountEntitlement": false,
+    "billingVerified": false
+  }
+}
