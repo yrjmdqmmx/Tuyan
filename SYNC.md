@@ -28,7 +28,7 @@
 - [x] Shared。独立入口 `@paperbanana/api/entitlements` 无外部依赖。推荐档为 Pro。Free、Plus、Pro 及以上分别支持 1/1、2/2、6/5 个候选与评审轮数。Pro、Max、Ultra 的工作流功能一致，托管模型仍按目录的 `minTier` 与原费率校验。
 - [x] Gateway。两站 `GET /api/entitlements` 返回 `contractVersion`、`recommendedTier`、`tier` 和当前 `entitlements`。访客为 Free。工作区完整读取及保存返回当前档位与权益，未变化的轮询响应不变。`/api/plus/catalog`、`/plans` 返回全档权益表、`entitlementContractVersion`、推荐档和当前档位。`/account`、`/status`、`/summary` 返回会员及当前权益，沿用已有访问控制。
 - [x] Gateway。有效付费周期内积分用尽仍保留 BYOK 权益，管理员身份不授予档位。新托管任务、BYOK 生成与精修、期刊预检、导出、拼版和工作区写入按档位校验。受限请求返回 HTTP 403、`businessCode: TIER_ENTITLEMENT_REQUIRED`、`feature`、`currentTier`、`requiredTier` 及 `requestState: not_sent`。原任务按快照结算，超限项目和任务保留，历史回填不占用新增权限。
-- [ ] Web。仅在工作区按需加载权益，未确认时按 Free 展示。接入升级引导、浏览器本地导出和图注核对、信息图模板及图标限制，保留旧稿并在降档后暂停应用受限配置。同步推荐方案、条款和定价说明。
+- [x] Web。仅在工作区按需加载权益，未确认时按 Free 展示。接入升级引导、浏览器本地导出和图注核对、信息图模板及图标限制，保留旧稿并在降档后暂停应用受限配置。同步推荐方案、条款和定价说明。
 
 ## 2026-12-26 · Global 提示词审核与生成钱包
 

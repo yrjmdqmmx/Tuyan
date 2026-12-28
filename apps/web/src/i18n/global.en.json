@@ -1,4 +1,12 @@
 {
+  "升级": "Upgrade to",
+  "解锁": "to unlock",
+  "导出": "export",
+  "可编辑 PPTX": "editable PPTX",
+  "此功能需开通": "This feature requires",
+  "已达工作区上限，请先删除不需要的项目或任务。": "Workspace full. Remove unused projects or tasks first.",
+  "云端任务已达上限，当前草稿已保留。": "Cloud task limit reached. Your draft is saved.",
+  "修改对象锁需 Pro": "Edit object locks with Pro",
   "操作未完成，请重试": "Please try again",
   "请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片": "Choose a PNG, JPEG or WebP up to 2 MB",
   "头像文件读取失败": "Could not read the image",

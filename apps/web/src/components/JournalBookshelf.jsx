@@ -69,13 +69,14 @@ export const JournalCover = memo(function JournalCover({ id, name, generic = fal
   </span>;
 });
 
-const JournalBookCard = memo(function JournalBookCard({ journal, selected, reading, onSelect }) {
+const JournalBookCard = memo(function JournalBookCard({ badge, journal, selected, reading, onSelect }) {
   return <button type="button" className="journal-book" data-journal={journal.id}
     data-reading={reading || undefined} aria-current={selected || undefined}
     aria-label={[ui(journal.name), selected && ui('已选择'), journal.status === 'pending' && ui('待核实')].filter(Boolean).join(' · ')}
     onClick={e => onSelect(journal, e.currentTarget)}>
     <span className="journal-cover-space">
       <JournalCover id={journal.id} name={ui(journal.name)}/>
+      {!selected && badge?.(journal.id,journal.status==='pending')}
       {selected && <span className="journal-selected"><Check size={13} aria-hidden="true"/>{ui('已选择')}</span>}
       {!selected && journal.status === 'pending' && <span className="journal-pending">{ui('待核实')}</span>}
     </span>
@@ -196,7 +197,7 @@ function JournalLinks({ meta, kind }) {
   </a>)}</div>;
 }
 
-const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJournalId, onBrowse, onNone, onDismiss, header, children, footer }, ref) {
+const JournalBookshelf = forwardRef(function JournalBookshelf({ badge, value, initialJournalId, onBrowse, onNone, onDismiss, header, children, footer }, ref) {
   const [query, setQuery] = useState(''), [category, setCategory] = useState(''), [clearing, setClearing] = useState(false);
   const [kind, setKind] = useState('');
   const [active, setActive] = useState(null), [flight, setFlight] = useState(null), [phase, setPhase] = useState('shelf');
@@ -301,7 +302,7 @@ const JournalBookshelf = forwardRef(function JournalBookshelf({ value, initialJo
     <span className="journal-book-caption">{ui('不指定期刊')}</span>
   </button>;
   const cards = matches.map(j => (
-    <JournalBookCard key={j.id} journal={j} selected={selectedJournalId === j.id} reading={active === j.id} onSelect={browse}/>
+    <JournalBookCard badge={badge} key={j.id} journal={j} selected={selectedJournalId === j.id} reading={active === j.id} onSelect={browse}/>
   ));
   cards.splice(value && matches[0]?.id === value.journalId ? 1 : 0, 0, none);
   return <div ref={body} className={`journal-library phase-${phase}`}>

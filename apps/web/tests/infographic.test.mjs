@@ -1,4 +1,5 @@
 import test, {afterEach} from 'node:test';
+import { EntitlementProvider } from '../src/plus/EntitlementContext.jsx';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
@@ -113,7 +114,7 @@ test('both pickers resolve the same bilingual library including original editor-
 test('workspace entry, hub categories and home showcase open the requested template without submitting',async t=>{
   const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('No requests');});
   const state=newWorkspace('original');
-  render(React.createElement(TaskWorkspace,{state,dispatch:()=>assert.fail('changed draft'),onSubmit:()=>assert.fail('submitted'),onFiles(){}}));
+  render(React.createElement(EntitlementProvider,{tier:'pro'},React.createElement(TaskWorkspace,{state,dispatch:()=>assert.fail('changed draft'),onSubmit:()=>assert.fail('submitted'),onFiles(){}})));
   fireEvent.click(within(screen.getByRole('group',{name:'创作路径'})).getByRole('button',{name:'信息图'}));
   await screen.findByRole('button',{name:'编辑四步实验流程'},{timeout:8000});
   assert.equal(screen.getByRole('tab',{name:'信息图模板'}).getAttribute('aria-selected'),'true');
@@ -139,7 +140,7 @@ test('edit slots, choose a palette and icon, refine a native group and save a se
   currentDraft(stateRef.current).text='原始草稿';
   const store={alive:{current:true},stateRef,dispatch:action=>{stateRef.current=workspaceReducer(stateRef.current,action)},sync:{flush:async()=>{}}};
   let saved;
-  render(React.createElement(InfographicStudio,{templateId:'protocol',drafts:new Map(),onClose(){},onBack(){},
+  render(React.createElement(InfographicStudio,{tier:'pro',templateId:'protocol',drafts:new Map(),onClose(){},onBack(){},
     onSaveSvg:async(svg,identity)=>{await saveWorkspaceSvg(store,svg,identity);saved=svg;}}));
   input('标题','更新后的实验流程');
   input('副标题',mixed);
@@ -193,7 +194,7 @@ test('project infographics use the active categorical palette without storing bi
   ]};
   state.projects=[{id:'paper',title:'Paper',kind:'paper',visualProfile,figureOrder:['original']}];
   state.tasks[0].projectId='paper';
-  render(React.createElement(TaskWorkspace,{state,dispatch(){},onFiles(){}}));
+  render(React.createElement(EntitlementProvider,{tier:'pro'},React.createElement(TaskWorkspace,{state,dispatch(){},onFiles(){}})));
   const open=async()=>{
     fireEvent.click(within(screen.getByRole('group',{name:'创作路径'})).getByRole('button',{name:'信息图'}));
     fireEvent.click(await screen.findByRole('button',{name:'编辑四步实验流程'},{timeout:8000}));

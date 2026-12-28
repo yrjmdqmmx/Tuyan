@@ -1,3 +1,5 @@
+import { isPublicationPaletteUnlocked, isSemanticPaletteUnlocked } from '@paperbanana/api/entitlements';
+import { TierBadge, useEntitlements } from '../plus/EntitlementContext.jsx';
 import {Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowDown, ArrowLeft, ArrowUp, Download, LoaderCircle, Minus, PenTool, Plus, Trash2, X} from 'lucide-react';
@@ -58,10 +60,13 @@ function Preview({source}) {
   </section>;
 }
 
-export default function InfographicStudio({templateId, drafts, projectId, projectVisualProfile, onClose, onBack, userId, onSaveSvg, returnFocusRef}) {
+export default function InfographicStudio({tier,onUpgrade,templateId, drafts, projectId, projectVisualProfile, onClose, onBack, userId, onSaveSvg, returnFocusRef}) {
   const template=templates.find(t=>t.id===templateId);
   const draftKey=projectId ? projectId+':'+templateId : templateId;
-  const projectPalette=categoricalPalette(projectVisualProfile?.palettes?.categorical);
+  const access=useEntitlements(tier,onUpgrade);
+  const {entitlements}=access;
+  const canExport=entitlements.exportFormats.includes('pptx');
+  const projectPalette=entitlements.projectEntityLock && categoricalPalette(projectVisualProfile?.palettes?.categorical);
   const [draft,setDraft]=useState(()=>drafts.get(draftKey) || {
     spec:projectPalette ? {...template.spec,theme:projectPalette.id} : template.spec,
   });
@@ -98,6 +103,7 @@ export default function InfographicStudio({templateId, drafts, projectId, projec
     try { await exportPng(source); } catch(e) { setError(e.message); } finally { setExporting(false); }
   }
   async function pptx() {
+    if (!canExport) return access.onUpgrade('pro','export_format');
     setError('');setNotice('');setExporting('pptx');
     try {
       const {exportSvgToPptx,downloadPptxResult,fidelitySummary}=await import('../lib/svgToPptx.js');
@@ -126,15 +132,15 @@ export default function InfographicStudio({templateId, drafts, projectId, projec
         <div className="ig-actions" style={{flexWrap:'wrap'}}>
           <button type="button" onClick={()=>downloadSvg(source,'Tuyan-infographic.svg')}><Download size={15}/>导出 SVG</button>
           <button type="button" onClick={png} disabled={!!exporting}>导出高清 PNG</button>
-          <button type="button" onClick={pptx} disabled={!!exporting}>{exporting==='pptx'&&<LoaderCircle size={15} className="tw-spin"/>}导出 PPTX</button>
-          <button type="button" aria-haspopup="dialog" onClick={()=>setCaption(true)}>图注与核对</button>
+          <button type="button" onClick={pptx} disabled={!!exporting}>{exporting==='pptx'&&<LoaderCircle size={15} className="tw-spin"/>}导出 PPTX {!canExport && <TierBadge tier="pro"/>}</button>
+          <button type="button" aria-haspopup="dialog" onClick={()=>entitlements.bilingualCaptionCheck ? setCaption(true) : access.onUpgrade('pro','bilingual_caption_check')}>图注与核对 {!entitlements.bilingualCaptionCheck && <TierBadge tier="pro"/>}</button>
           <button type="button" className="ig-primary" onClick={()=>setEditing(true)}><PenTool size={15}/>在矢量编辑器中精修</button>
         </div>
         <button type="button" aria-label="关闭信息图工作室" onClick={onClose}><X size={19}/></button>
       </header>
       {error && <p role="alert">{error}</p>}
       {notice && <div role="status" style={{padding:'10px 20px',color:'var(--ig-green)',background:'#eff5f0'}}>{notice}</div>}
-      {caption && <Suspense fallback={null}><CaptionConsistencyDialog svg={source}
+      {caption && entitlements.bilingualCaptionCheck && <Suspense fallback={null}><CaptionConsistencyDialog svg={source}
         title={vector?undefined:spec.title} subtitle={vector?undefined:spec.subtitle}
         items={vector?undefined:spec.items} onClose={()=>setCaption(false)}/></Suspense>}
       <div className="ig-body">
@@ -142,9 +148,12 @@ export default function InfographicStudio({templateId, drafts, projectId, projec
           <label>标题<input value={spec.title} maxLength={72} onChange={e=>change({title:e.target.value})}/></label>
           <label>副标题<textarea rows={2} value={spec.subtitle} maxLength={140} onChange={e=>change({subtitle:e.target.value.replace(/[\r\n]+/g,' ')})}/></label>
           <div className="ig-palettes" role="group" aria-label="期刊配色">
-            {choices.map(p=><button key={p.id} type="button" aria-pressed={spec.theme===p.id} onClick={()=>{if (spec.theme!==p.id) change({theme:p.id});}}>
-              <span>{p.colors.slice(0,4).map(color=><i key={color} style={{background:color}}/>)}</span>{p.label}
-            </button>)}
+            {choices.map(p=>{
+              const required=categoricalPalette(p.id) ? (!isSemanticPaletteUnlocked(access.tier,p.id) && (isSemanticPaletteUnlocked('plus',p.id)?'plus':'pro'))
+                : (p.id!=='classic' && !isPublicationPaletteUnlocked(access.tier,p.id) && 'plus');
+              return <button key={p.id} type="button" aria-pressed={spec.theme===p.id} onClick={()=>{if (spec.theme!==p.id) required ? access.onUpgrade(required,'palette') : change({theme:p.id});}}>
+              <span>{p.colors.slice(0,4).map(color=><i key={color} style={{background:color}}/>)}</span>{p.label} <TierBadge tier={required}/>
+            </button>;})}
           </div>
           <div className="ig-list-head"><strong>{metric?'指标':template.category==='process-steps'?'实验步骤':'节点'}</strong>
             <button type="button" disabled={spec.items.length>=8} onClick={()=>change({items:[...spec.items,{icon:metric?'chart-bar':'target',label:'',desc:'',value:''}]})}><Plus size={15}/>添加{metric?'指标':'节点'}</button>
@@ -156,7 +165,7 @@ export default function InfographicStudio({templateId, drafts, projectId, projec
         <Preview source={source}/>
       </div>
       {picking!==null && <AccessibleDialog open label="更换科研图标" className="ig-picker svg-workspace" backdropClassName="ig-picker-backdrop" onClose={()=>setPicking(null)}>
-        <SvgIconLibrary embedded onInsert={icon=>{update(picking,{icon:icon.id});setPicking(null);}} onClose={()=>setPicking(null)}/>
+        <SvgIconLibrary tier={access.tier} onUpgrade={access.onUpgrade} embedded onInsert={icon=>{update(picking,{icon:icon.id});setPicking(null);}} onClose={()=>setPicking(null)}/>
       </AccessibleDialog>}
     </>}
   </AccessibleDialog>,document.body);

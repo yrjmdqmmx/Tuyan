@@ -1,3 +1,4 @@
+import { EntitlementProvider } from '../src/plus/EntitlementContext.jsx';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import React, { Suspense } from 'react';
@@ -89,14 +90,14 @@ function intercept(t, answer) {
 test('project entries and canvas open the same composer for the current paper',async()=>{
   const ctx=paper(), opened=[];
   ctx.dispatch({type:'SELECT_TASK',id:'first'});
-  render(h(TaskWorkspace,{state:ctx.state(),dispatch:ctx.dispatch,onComposePanels:id=>opened.push(id)}));
+  render(h(EntitlementProvider,{tier:'plus'},h(TaskWorkspace,{state:ctx.state(),dispatch:ctx.dispatch,onComposePanels:id=>opened.push(id)})));
   const folder = await screen.findByRole('group',{name:'代谢研究'});
   fireEvent.click(within(folder).getByRole('button',{name:'论文拼版'}));
   fireEvent.click(button('论文项目：代谢研究'));
   fireEvent.click(await screen.findByRole('menuitem',{name:'论文拼版'}));
   assert.deepEqual(opened,['paper','paper']);
   cleanup();
-  render(h(WorkspaceSvgEditor,{taskId:'first',version:selectedVersion(ctx.state()),base,userId,onComposePanels:()=>opened.push('canvas')}));
+  render(h(WorkspaceSvgEditor,{tier:'plus',taskId:'first',version:selectedVersion(ctx.state()),base,userId,onComposePanels:()=>opened.push('canvas')}));
   await screen.findByLabelText('SVG 直接编辑画布');
   fireEvent.click(button('画布与拼版'));fireEvent.click(button('论文拼版'));
   assert.equal(opened.at(-1),'canvas');
@@ -183,7 +184,7 @@ test('oversize mixed publication sends the exact PNG separately, keeping fitted 
   t.mock.method(URL,'createObjectURL',()=>'blob:paper');
   t.mock.method(window.HTMLAnchorElement.prototype,'click',()=>{});
   const journalSelection={...defaultJournalSelection('nature'),widthMm:175};
-  render(h(WorkspaceSvgEditor,{version,base,userId,taskId:'paper',figureTools:{defaults:{widthMm:175,journalSelection}}}));
+  render(h(WorkspaceSvgEditor,{tier:'pro',version,base,userId,taskId:'paper',figureTools:{defaults:{widthMm:175,journalSelection}}}));
   await screen.findByRole('region',{name:'出版用 SVG'});
   fireEvent.click(button('出版级导出'));
   const dialog=within(await screen.findByRole('dialog',{name:'出版级导出'}));

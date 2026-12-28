@@ -1,3 +1,4 @@
+import { TierBadge, useEntitlements } from '../plus/EntitlementContext.jsx';
 import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import './workspaceResults.css';
@@ -42,7 +43,7 @@ function taskVersions(task) {
 }
 const figurePanels = ['preflight', 'publication', 'layers', 'caption'];
 
-export default function ResultWorkspace({ state, dispatch, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, userId, renderRecovery, executionProgress }) {
+export default function ResultWorkspace({ tier, onUpgrade, state, dispatch, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, userId, renderRecovery, executionProgress }) {
   const t = currentTask(state), b = currentBranch(state), v = selectedVersion(state), running = activeRun(state);
   const [panel, setPanel] = useState(null), [compareId, setCompareId] = useState(''), [exportPreset, setExportPreset] = useState(null);
   const [vision, setVision] = useState(null);
@@ -84,6 +85,8 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
   const missing = Math.max(0, expected - (group?.candidates.length || 0));
   const availableVersionId=b.unreadVersionId||group?.candidates[0]?.versions.at(-1)?.id;
   // The editor header has its own export while the SVG canvas is open.
+  const access=useEntitlements(tier,onUpgrade);
+  const captionAllowed=access.entitlements.bilingualCaptionCheck;
   const figureExport = !!renderFigureTool && !!v && (v.format === 'png' || !editableCanvas), figureLayers = !!renderFigureTool && v?.format === 'png';
   const restoreHintId = useId();
   const newVersion = b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{ui('有新版本可查看')}<ArrowRight size={14} /></button>;
@@ -125,7 +128,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
         {figureLayers && <button type="button" aria-label={ui("图层编辑")} onClick={() => open('layers')}><Layers size={16} aria-hidden="true" /><span>{ui('图层编辑')}</span></button>}
         {figureExport && <button type="button" aria-label={ui("投稿预检")} onClick={() => open('preflight')}><ClipboardCheck size={16} aria-hidden="true" /><span>{ui('投稿预检')}</span></button>}
         {figureExport && <button type="button" aria-label={ui("出版级导出")} onClick={() => open('publication')}><FileOutput size={16} aria-hidden="true" /><span>{ui('出版级导出')}</span></button>}
-        {figureExport && <button type="button" aria-label={ui("图注与核对")} onClick={() => open('caption')}><Captions size={16} aria-hidden="true"/><span>{ui('图注与核对')}</span></button>}
+        {figureExport && <button type="button" aria-label={ui("图注与核对")} onClick={() => captionAllowed ? open('caption') : access.onUpgrade('pro','bilingual_caption_check')}><Captions size={16} aria-hidden="true"/><span>{ui('图注与核对')}</span>{!captionAllowed && <TierBadge tier="pro"/>}</button>}
         {onDownload || !globalSite && v.format!=='svg' ? <button type="button" disabled={downloading || !onDownload} onClick={download}><Download size={16} /><span>{downloading?ui('准备下载…'):`${ui('下载')} ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>{ui('下载')} {v.format.toUpperCase()}</span></a>}
       </div>}
     </div>
@@ -144,7 +147,7 @@ export default function ResultWorkspace({ state, dispatch, renderSvgEditor, rend
     {panel === 'versions' && v && <WorkspaceDialog title={ui("版本记录")} onClose={() => setPanel(null)}><div className="tw-dialog-lead"><span>{groupLabel(t, group)} {ui('· 候选')} {candidate.label}</span><InfoTip label={ui("版本记录说明")}>{ui('选择版本后，下方输入将基于该版本继续修改。')}</InfoTip></div><div className="tw-version-list">{[...candidate.versions].reverse().map(item => <button type="button" key={item.id} aria-pressed={item.id === v.id} onClick={() => showVersion(item.id)}><strong>v{item.number} · {item.origin}</strong><span>{item.parentId ? `${ui('基于 v')}${versionById.get(item.parentId)?.number}` : ui('初始版本')} · {item.review}</span></button>)}</div></WorkspaceDialog>}
     {panel === 'fullscreen' && v && <WorkspaceDialog fullscreen title={versionLabel(v, true)} onClose={() => setPanel(null)}>{v.loadError?<p role="status">{v.loadError}</p>:<FigureViewport key={v.id} version={v} fullscreen onFullscreen={() => setPanel(null)} />}</WorkspaceDialog>}
     {panel === 'compare' && v && compare && <WorkspaceDialog wide title={ui("版本比较")} onClose={() => setPanel(null)}><div className="tw-compare-head"><ControlField className="tw-compare-picker" label={<>{ui('与哪个版本比较')}</>}><MenuSelect value={compare.id} onChange={e => setCompareId(e.target.value)}>{versions.filter(item => item.id !== v.id).map(item => <option value={item.id} key={item.id}>{versionLabel(item, true)}</option>)}</MenuSelect></ControlField><InfoTip label={ui("版本比较说明")}>{ui('比较仅用于查看，底部输入区的修改对象保持不变。')}</InfoTip></div><div className="tw-compare"><figure className="is-current"><figcaption><span>{ui('当前')}</span>{versionLabel(v, true)}</figcaption><Preview key={v.id} version={v} /></figure><figure><figcaption><span>{ui('对照')}</span>{versionLabel(compare, true)}</figcaption><Preview key={compare.id} version={compare} /></figure></div></WorkspaceDialog>}
-    {figurePanels.includes(panel) && v && toolVersion === v.id && renderFigureTool?.(panel, v, versionRun, () => { setPanel(null); setExportPreset(null); },
+    {(panel!=='caption'||captionAllowed) && figurePanels.includes(panel) && v && toolVersion === v.id && renderFigureTool?.(panel, v, versionRun, () => { setPanel(null); setExportPreset(null); },
       { exportPreset, ...(panel === 'caption' && { taskTitle:t.title }),
         onVision: mode => setVision({ mode, id: v.id }),
         onBack: exportPreset ? patch => { setExportPreset(previous => ({ ...previous, ...patch })); setPanel('preflight'); } : undefined,

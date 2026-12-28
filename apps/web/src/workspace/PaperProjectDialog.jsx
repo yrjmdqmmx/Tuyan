@@ -1,10 +1,12 @@
+import { isPublicationPaletteUnlocked } from '@paperbanana/api/entitlements';
+import { TierBadge, useEntitlements } from '../plus/EntitlementContext.jsx';
 import { ui } from '../lib/siteText.js';
 import { Suspense, useId, useState } from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { normalizePublicationPaletteId } from '@paperbanana/api/publication-palettes';
-import { legacyPaletteForProfile, normalizeProjectVisualProfile, recommendedVisualProfileForJournal } from '@paperbanana/api/semantic-palettes';
+import { legacyPaletteForProfile, normalizeProjectVisualProfile, recommendedVisualProfileForJournal, semanticPalette } from '@paperbanana/api/semantic-palettes';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { PUBLICATION_PALETTES } from './publicationPalettes.js';
 import JournalEntry from '../components/JournalEntry.jsx';
@@ -30,7 +32,10 @@ export const PROJECT_FONTS = Object.freeze(['Noto Sans', 'Arial', 'Helvetica', '
  * Deleting a project keeps its figures as ungrouped tasks. A new project
  * created with `assignTaskId` takes that task as its next figure.
  */
-export default function PaperProjectDialog({ project, assignTaskId = null, tasks = [], dispatch, onClose }) {
+export default function PaperProjectDialog({ tier, onUpgrade, project, assignTaskId = null, tasks = [], dispatch, onClose }) {
+  const access = useEntitlements(tier,onUpgrade);
+  const canLock = access.entitlements.projectEntityLock;
+  const upgradeLock = () => access.onUpgrade('pro','project_entity_lock');
   const [title, setTitle] = useState(project?.title || ''), [kind, setKind] = useState(project?.kind || 'paper');
   const [journalSelection, setJournalSelection] = useState(project?.journalSelection || null);
   const [paletteId, setPaletteId] = useState(normalizePublicationPaletteId(project?.paletteId) || ''), [fontFamily, setFontFamily] = useState(project?.fontFamily || project?.visualProfile?.fontFamily || '');
@@ -45,6 +50,7 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
   const { specs } = usePublicationSpecs(journalSelection, undefined);
   const figures = project ? tasks.filter(t => !t.deleted && t.projectId === project.id).length : 0;
   function fill() {
+    if (!canLock) return upgradeLock();
     const preset = recommendedVisualProfileForJournal(journalSelection?.journalId);
     setFontFamily(preset.fontFamily);
     setWidth(preset.widthMm);
@@ -52,7 +58,8 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
     setExpanded(true);
   }
   let visualProfile = null, invalidProfile = false;
-  if (profile) {
+  if (profile && !canLock) visualProfile = project?.visualProfile;
+  if (profile && canLock) {
     const next = { ...profile };
     if (fontFamily) next.fontFamily = fontFamily; else delete next.fontFamily;
     if (widthMm != null) next.widthMm = widthMm; else delete next.widthMm;
@@ -62,10 +69,10 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
     event.preventDefault();
     if (!title.trim() || widthInvalid || invalidProfile) return;
     const patch = { title: title.trim(), kind, journalSelection: journalSelection && { ...journalSelection, widthMm },
-      paletteId: profile ? legacyPaletteForProfile(profile) || '' : paletteId, fontFamily, widthMm,
+      paletteId: profile && canLock ? legacyPaletteForProfile(profile) || '' : paletteId, fontFamily, widthMm,
       ...((project?.visualProfile || profile) && { visualProfile }) };
     const at = Date.now(), id = project?.id || uid();
-    dispatch({type: !project ? 'CREATE_PROJECT' : sync ? 'SYNC_PROJECT_STYLE' : 'UPDATE_PROJECT', id, patch, at});
+    dispatch({type: !project ? 'CREATE_PROJECT' : sync && canLock ? 'SYNC_PROJECT_STYLE' : 'UPDATE_PROJECT', id, patch, at});
     if (!project && assignTaskId) dispatch({ type: 'ASSIGN_TASK_PROJECT', taskId: assignTaskId, projectId: id, at });
     onClose();
   }
@@ -77,7 +84,7 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
     <div className="tw-delete-actions"><button type="button" data-autofocus onClick={() => setDeleting(false)}>{ui('取消')}</button><button type="button" className="tw-danger" onClick={remove}>{ui('删除项目')}</button></div>
   </WorkspaceDialog>;
 
-  return <WorkspaceDialog key="edit" title={project ? ui('编辑论文项目') : ui('新建论文项目')} className={`tw-figure-dialog tw-project-dialog${expanded && profile ? ' pv-wide' : ''}`} onClose={onClose}>
+  return <WorkspaceDialog key="edit" title={project ? ui('编辑论文项目') : ui('新建论文项目')} className={`tw-figure-dialog tw-project-dialog${expanded && profile && canLock ? ' pv-wide' : ''}`} onClose={onClose}>
     <form className="tw-figure-options" onSubmit={save}>
       <div className="pv-basics">
         <ControlField className="tw-setting-row" label={<>{ui('项目名称')}</>}>
@@ -89,10 +96,10 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
         <div className="pv-journal">
           <JournalEntry value={journalSelection && validWidth(width) ? { ...journalSelection, widthMm } : journalSelection}
             onChange={selection => { setJournalSelection(selection); if (selection) setWidth(selection.widthMm); }} outputFormat={null} backdropClassName="tw-nested-backdrop"/>
-          {journalSelection && <button type="button" onClick={fill}>{ui('按期刊填充视觉样式')}</button>}
+          {journalSelection && <button type="button" onClick={fill}>{ui('按期刊填充视觉样式')} {!canLock && <TierBadge tier="pro"/>}</button>}
         </div>
         {!profile && <ControlField className="tw-setting-row" label={<>{ui('出版色板')}</>}>
-          <MenuSelect value={paletteId} onChange={e => setPaletteId(e.target.value)}><option value="">{ui('不指定')}</option>{PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</MenuSelect>
+          <MenuSelect value={paletteId} onChange={e => !e.target.value || isPublicationPaletteUnlocked(access.tier,e.target.value) ? setPaletteId(e.target.value) : access.onUpgrade('plus','publication_palette')}><option value="">{ui('不指定')}</option>{PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}{!isPublicationPaletteUnlocked(access.tier,id) && ' · Plus'}</option>)}</MenuSelect>
         </ControlField>}
         <ControlField className="tw-setting-row" label={<>{ui('字体')}</>}>
           <MenuSelect value={fontFamily} onChange={e => setFontFamily(e.target.value)}><option value="">{ui('不指定')}</option>{PROJECT_FONTS.map(font => <option key={font} value={font}>{font}</option>)}</MenuSelect>
@@ -102,18 +109,21 @@ export default function PaperProjectDialog({ project, assignTaskId = null, tasks
       <div className="pv-section">
         <div className="pv-heading">
           <button type="button" className="pv-disclosure" aria-controls={editorId} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            <ChevronDown size={16} aria-hidden="true" />{ui('视觉配置与对象配色锁定')}
+            <ChevronDown size={16} aria-hidden="true" />{ui('视觉配置与对象配色锁定')} {!canLock && <TierBadge tier="pro"/>}
           </button>
           {expanded && profile && <button type="button" onClick={() => { setProfile(null); setExpanded(false); }}>{ui('停用')}</button>}
         </div>
         <div id={editorId} hidden={!expanded}>
-          {expanded && (profile ? <Suspense fallback={<span role="status">{ui('正在载入视觉配置…')}</span>}>
+          {expanded && (profile && !canLock ? <div>
+            {semanticPalette(profile.palettes.categorical)?.labelZh} · {profile.entityBindings?.length || 0} {ui('个绑定对象')}
+            <button type="button" className="pv-start" onClick={upgradeLock}>{ui('修改对象锁需 Pro')}</button>
+          </div> : profile ? <Suspense fallback={<span role="status">{ui('正在载入视觉配置…')}</span>}>
             <ProjectVisualProfileEditor value={profile} onChange={setProfile}/>
-          </Suspense> : <button type="button" className="pv-start" onClick={() => setProfile(recommendedVisualProfileForJournal(journalSelection?.journalId))}>{ui('启用视觉配置')}</button>)}
+          </Suspense> : <button type="button" className="pv-start" onClick={() => canLock ? setProfile(recommendedVisualProfileForJournal(journalSelection?.journalId)) : upgradeLock()}>{ui('启用视觉配置')} {!canLock && <TierBadge tier="pro"/>}</button>)}
         </div>
         {invalidProfile && <p className="tw-figure-error" role="alert">{ui('请检查对象名称、字号和线宽。')}</p>}
       </div>
-      {figures > 0 && <div className="pv-sync">
+      {figures > 0 && canLock && <div className="pv-sync">
         <input id={syncId} type="checkbox" checked={sync} onChange={e => setSync(e.target.checked)} />
         <label htmlFor={syncId}>{ui('同步更新项目内未自定义图件')}</label>
       </div>}
