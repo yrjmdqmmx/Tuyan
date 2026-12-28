@@ -5,11 +5,15 @@ import { generateModelAudit } from './generate-model-audit.mjs'
 import { supplementModelAudit } from './lib/model-audit-supplement.mjs'
 
 const sourceUrl = 'https://vendor.example/models/exact'
-test('R10 only Bailian Kimi has reviewed modality exclusions; missing or conflicting evidence fails generation', () => {
+test('R10 Bailian Kimi and AntLing 3.3 have reviewed modality exclusions; missing or conflicting evidence fails generation', () => {
   const read = name => JSON.parse(fs.readFileSync(new URL('../config/' + name, import.meta.url), 'utf8'))
   const snapshot = read('model-audit.generated.json'), supplement = read('channel-audit/model-audit-supplement-20261109.json'), removed = read('removed-models.json')
   const key = 'bailian/kimi-k3'
-  assert.deepEqual(Object.keys(supplement.modalityExclusions), [key])
+  assert.deepEqual(Object.keys(supplement.modalityExclusions), [key, 'antling/Ling-3.3-flash'])
+  assert.deepEqual(supplement.modalityExclusions['antling/Ling-3.3-flash'].inputModalities, {
+    values: ['video'], verifiedAt: '2026-12-28', sourceUrl: 'https://developer.ant-ling.com/zh-CN/docs/models/ling/',
+    quote: '该模型在百灵平台支持文本和图片输入，不支持视频理解。',
+  })
   for (const [field, values] of [['inputModalities', ['audio', 'video']], ['outputModalities', ['image', 'audio', 'video']]]) {
     const evidence = supplement.modalityExclusions[key][field]
     assert.deepEqual(evidence.values, values)

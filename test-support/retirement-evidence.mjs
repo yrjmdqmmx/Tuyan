@@ -82,7 +82,7 @@ export function batchExecutionFixture(includeDecember = true) {
       for (const {provider,index,model} of rows) fixture[name][provider].models.splice(index,0,structuredClone(model))
     } else Object.assign(fixture[name], structuredClone(rows))
   }
-  for (const date of includeDecember ? ['20261207','20261208','20261209','20261214','20261221','20261225'] : []) {
+  for (const date of includeDecember ? ['20261207','20261208','20261209','20261214','20261221','20261225','20261228'] : []) {
     if (date === '20261221') for (const name of ['core', 'web']) {
       assert.equal(fixture[name].together.defaults.image, 'black-forest-labs/FLUX.2-pro')
       fixture[name].together.defaults.image = ''

@@ -37,11 +37,12 @@ test('the pre-phase-2 static baseline still retains every previously supported m
   assert.equal(count,1064)
 })
 
+import december28 from '../../../test-support/fixtures/catalog-20261228.json' with {type:'json'}
 import december21 from '../../../test-support/fixtures/catalog-20261221.json' with {type:'json'}
 import additions from '../../../test-support/fixtures/new-models-20261130.json' with {type:'json'}
 test('every static card retains main supported modalities and all product image-input requirements', () => {
   assert.equal(baseline.commit, 'c7b6a2fc')
-  assert.equal(rows.length, 1009)
+  assert.equal(rows.length, 1013)
   for (const { provider, model } of rows) {
     const key = provider + '/' + model.id, before = structuredClone(model)
     const card = modelCardSpecifications(provider, model), caps = model.capabilities || {}
@@ -49,7 +50,7 @@ test('every static card retains main supported modalities and all product image-
       || caps.referenceImages || caps.requiresSourceImage || caps.imageEditing || caps.imageEditMode === 'direct-edit'
       || model.operations?.some(op => op.requiresSourceImage || op.requiresImageInput)
     if (provider === 'tokendance') {
-      const added = [...additions,...december21.models].find(row => row.provider === provider && row.id === model.id)
+      const added = [...additions,...december21.models, ...december28.models].find(row => row.provider === provider && row.id === model.id)
       const architecture = channelSnapshot.portal[model.id]?.architecture
       for (const [field, wire] of [['inputModalities', 'input_modalities'], ['outputModalities', 'output_modalities']]) {
         const expected = added ? added[field === 'inputModalities' ? 'input' : 'output'] : architecture?.[wire] || null

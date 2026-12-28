@@ -2377,6 +2377,17 @@
       "pattern": "claude-sonnet-4[.-]5(?:-20[0-9]{6})?$",
       "releasedAt": "2025-09-29",
       "source": "https://www.anthropic.com/claude/sonnet"
+    },
+    {
+      "vendorId": "ant",
+      "channels": [
+        "antling"
+      ],
+      "pattern": "^Ling-3\\.3-flash$",
+      "releasedAt": "2026-12-26",
+      "source": "https://developer.ant-ling.com/zh-CN/docs/getting-started/changelog/",
+      "lifecycle": "stable",
+      "releaseKind": "api"
     }
   ]
 }

@@ -1,0 +1,75 @@
+{
+  "models": [
+    {
+      "provider": "antling",
+      "id": "Ling-3.3-flash",
+      "label": "Ling 3.3-flash",
+      "vendor": "ant",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/hy4p1-flash",
+      "label": "HY4.1 Flash",
+      "vendor": "tencent",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 524288,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/hy4p1-flash",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "tokendance",
+      "id": "hy4.1-flash",
+      "label": "Hy4.1 Flash",
+      "vendor": "tencent",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/models/hy4.1-flash",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "tokendance",
+      "id": "ling-3.2-flash",
+      "label": "Ling 3.2 Flash",
+      "vendor": "ant",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/models/ling-3.2-flash",
+      "protocol": "openai-chat-completions"
+    }
+  ],
+  "removed": []
+}

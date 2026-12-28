@@ -754,12 +754,12 @@
       "channel": "antling",
       "apiModelId": "Ling-3.0-flash",
       "stopDate": "2026-12-31T00:00:00+08:00",
-      "replacement": "Ling-3.2-flash",
+      "replacement": "Ling-3.3-flash",
       "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
       "scheduled": true,
       "inTuyanCatalog": true,
       "displayName": "Ling 3.0-flash",
-      "replacementDisplayName": "Ling-3.2-flash"
+      "replacementDisplayName": "Ling 3.3-flash"
     },
     {
       "channel": "antling",

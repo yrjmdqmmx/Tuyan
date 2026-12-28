@@ -219,6 +219,11 @@
   .tw-model-tabs > button { padding-top:6px; padding-bottom:6px; }
   .tw-catalog-caption { margin:4px 1px; }
 }
+.tw-models-topbar:lang(en) h1 { white-space:normal; }
+@media(max-width:479px) {
+  /* Keep the English title beside the menu and wrap both catalog actions together. */
+  .tw-models-topbar:lang(en) h1 { flex-basis:calc(100% - 44px); }
+}
 
 /* Reuse the secondary action in notices and configuration slots at every width. */
 .tw-secondary { font-size:14px; text-decoration:none; }

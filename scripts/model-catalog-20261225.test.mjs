@@ -68,8 +68,8 @@ test('exact hosted TokenHub retirement leaves saved identities resolvable and ma
     assert.notEqual(route.provider + '/' + route.modelId, key)
   }
   const all = Object.values(registry).flatMap(entry => entry.models)
-  assert.equal(all.length, 1009)
-  assert.equal(all.filter(m => m.selectable).length, 1001)
+  assert.equal(all.length, 1013)
+  assert.equal(all.filter(m => m.selectable).length, 1005)
   assert.equal(Object.keys(removed).length, 246)
   assert.equal(Object.keys(MODEL_AUDIT_DATA.notices).length, 70)
 })
@@ -77,7 +77,9 @@ test('exact hosted TokenHub retirement leaves saved identities resolvable and ma
 test('eight new notices and updated Opus guidance remain selectable until the exact channel deadline', () => {
   assert.equal(batch.lifecycle.length, 8)
   const opus = {key:'anthropic/claude-opus-4-5-20251101', date:'2027-01-22', replacement:'claude-opus-5-6', source:'https://platform.claude.com/docs/en/about-claude/model-deprecations'}
-  for (const {key, date, replacement, source} of [...batch.lifecycle, opus]) {
+  for (const {key, date, replacement: original, source} of [...batch.lifecycle, opus]) {
+    const replacement = key === 'antling/Ling-3.0-flash' ? 'Ling-3.3-flash' : original
+    if (key === 'antling/Ling-3.0-flash') assert.equal(original, 'Ling-3.2-flash')
     const [provider, id] = split(key), deadline = Date.parse(date)
     assert.equal(find(provider, id).selectable, true, key)
     const notice = auditedModelLifecycle(provider, id, deadline - 1)

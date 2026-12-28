@@ -23,6 +23,11 @@
 
 ## 条目（最新在上）
 
+## 2026-12-28 · 模型目录周更新
+
+- [x] Core / Shared。沿用 Chat Completions，新增百灵 `Ling-3.3-flash`、Fireworks `accounts/fireworks/models/hy4p1-flash`、TokenDance `hy4.1-flash` 与 `ling-3.2-flash`。四款均支持文本、图片输入和文本输出，仅 TokenDance 两款的渠道资料还列出视频输入。最大输出均未公布。百灵 3.3 不发送思考控制参数。
+- [x] Web / Gateway。同步静态目录 1,013 项（可选 1,005 项），保留 70 条停服预告和 246 条历史移除记录。百灵 `Ling-3.0-flash` 改荐 `Ling-3.3-flash`，`Ling-3.0-flash-VL` 仍荐 `Ling-3.2-flash`，停服时间均为 2026-12-31 00:00（UTC+8）。本周无移除，保留原预设、渠道可见范围及 TokenDance 缺席隔离规则。
+
 ## 2026-12-27 · 订阅工作流权益 v1
 
 - [x] Shared。独立入口 `@paperbanana/api/entitlements` 无外部依赖。推荐档为 Pro。Free、Plus、Pro 及以上分别支持 1/1、2/2、6/5 个候选与评审轮数。Pro、Max、Ultra 的工作流功能一致，托管模型仍按目录的 `minTier` 与原费率校验。
