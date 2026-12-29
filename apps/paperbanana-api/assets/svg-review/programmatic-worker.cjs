@@ -113,7 +113,9 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
     }
   })
   parser.on('opentag', tag => {
-    if (tag.uri !== SVG_NS || !(ELEMENTS.has(tag.local) || embeddedPng && tag.local === 'image')) fail('UNSAFE', `unsupported SVG element ${tag.local}`)
+    const aigc = tag.name==='tuyan:AIGC' && tag.uri==='https://tuyansci.cn/metadata/' && stack.at(-1)?.name==='metadata'
+    if (stack.at(-1)?.name==='AIGC') fail('UNSAFE', 'AIGC metadata must be text')
+    if (!aigc && (tag.uri !== SVG_NS || !(ELEMENTS.has(tag.local) || embeddedPng && tag.local === 'image'))) fail('UNSAFE', `unsupported SVG element ${tag.local}`)
     if (++nodes.length > limits.maxElements || stack.length >= limits.maxDepth) fail('COMPLEXITY', 'element count or nesting limit exceeded')
     if (Object.keys(tag.attributes).length > limits.maxAttributes) fail('COMPLEXITY', 'too many attributes on an element')
     const node = { name: tag.local, attrs: {}, children: [], useTarget: undefined, refs: [], css: '' }
@@ -127,6 +129,8 @@ function validate(svg, limits, {embeddedPng = false} = {}) {
     for (const attribute of Object.values(tag.attributes)) {
       const name = attribute.local
       const value = attribute.value
+      if (aigc && attribute.name==='xmlns:tuyan') continue
+      if (aigc && attribute.name!=='data-tuyan-id') fail('UNSAFE','unsupported AIGC attribute')
       if (attribute.uri === XMLNS_NS) {
         if (![SVG_NS, XLINK_NS, XML_NS].includes(value)) fail('UNSAFE', 'foreign namespaces are unsupported')
         continue

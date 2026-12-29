@@ -3,13 +3,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { globalLinks } from '../src/lib/siteEdition.js';
 
-const forbidden = /浙ICP备|浙公网安备|mps-beian|2026071869|33020302002351/u;
+const forbidden = /浙ICP备|浙公网安备|mps-beian|2026071869|33020302002351|91330212MAK5HGAJ3C|带 AI 标识下载|无显式水印原图/u;
 for (const file of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   const path = join(file.parentPath, file.name);
   const content = file.isFile() ? readFileSync(path, 'utf8') : '';
   if (path.endsWith('.html')) assert.doesNotMatch(content, /\p{Script=Han}|CNY|WeChat|Alipay|[¥￥]/iu, 'Domestic copy in ' + path);
   if (forbidden.test(path) || forbidden.test(content)) {
-    throw Error('Domestic filing leaked into ' + path);
+    throw Error('Domestic filing or download UI leaked into ' + path);
   }
 }
 for (const [path] of [...globalLinks, ['/membership-terms.html']]) {

@@ -22,7 +22,8 @@ function parse(input) {
       attrs[key]=a.value
     }
     if(!stack.length){attrs.xmlns=namespace;attrs['xmlns:xlink']='http://www.w3.org/1999/xlink'}
-    const item=node(tag.local,attrs)
+    if (tag.name==='tuyan:AIGC') attrs['xmlns:tuyan']=tag.uri
+    const item=node(tag.name==='tuyan:AIGC' ? tag.name : tag.local,attrs)
     if(stack.length) stack.at(-1).children.push(item)
     else root=item
     stack.push(item)
@@ -45,10 +46,7 @@ function numeric(n,min,max,label) {
   if(typeof n!=='number'||!Number.isFinite(n)||n<min||n>max)invalid('Invalid '+label)
   return n
 }
-function length(v) {
-  const m=/^\s*([+\-\d.eE]+)\s*(px|mm|cm|in|pc|pt)?\s*$/.exec(v)
-  return m?Number(m[1])*({px:1,mm:96/25.4,cm:96/2.54,in:96,pt:96/72,pc:16}[m[2]||'px']):undefined
-}
+const {length} = require('./viewport.cjs')
 function size(n) {
   const a=n.attrs,v=a.viewBox?.trim().split(/[\s,]+/).map(Number)
   const w=length(a.width),h=length(a.height)

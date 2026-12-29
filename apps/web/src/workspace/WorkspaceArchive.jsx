@@ -11,11 +11,11 @@ export default function WorkspaceArchive({task,userId}){
  async function download(){
   if(busy)return;setBusy(true);setStatus('');
   try{
-   const audit=!globalSite&&versions.some(v=>v.format!=='svg')?await import('../components/DownloadConfirmation.jsx'):null;
+   const audit=!globalSite?await import('../components/DownloadConfirmation.jsx'):null;
    if(audit&&!await audit.confirmDownload())return;
    const {default:Zip}=await import('jszip'),zip=new Zip();let bytes=0;const failed=[];
    for(const [index,version]of versions.entries()){
-    try{const data=audit&&version.format!=='svg'?await audit.versionDownload(version,task,API_BASE_DEFAULT,userId):await workspaceVersionDataUrl(version,API_BASE_DEFAULT,userId),response=await fetch(data,{credentials:'omit'});if(!response.ok)throw Error(ui('原件读取失败'));const buffer=await response.arrayBuffer();bytes+=buffer.byteLength;if(bytes>100_000_000)throw Error(ui('归档超过 100 MB，请按版本分别下载'));zip.file(`results/${index+1}-${version.id}.${version.format}`,buffer);}
+    try{const data=audit?await audit.versionDownload(version,task,API_BASE_DEFAULT,userId):await workspaceVersionDataUrl(version,API_BASE_DEFAULT,userId),response=await fetch(data,{credentials:'omit'});if(!response.ok)throw Error(ui('原件读取失败'));const buffer=await response.arrayBuffer();bytes+=buffer.byteLength;if(bytes>100_000_000)throw Error(ui('归档超过 100 MB，请按版本分别下载'));zip.file(`results/${index+1}-${version.id}.${version.format}`,buffer);}
     catch(error){if(bytes>100_000_000)throw error;failed.push(`${version.id}: ${error.message}`);}
    }
    // The task schema contains only metadata, settings and requirements; never

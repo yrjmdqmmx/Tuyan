@@ -3,6 +3,7 @@ import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import './workspaceResults.css';
 import { journalLabel } from '../lib/journalNames.js';
+import DownloadChoices from '../components/DownloadChoices.jsx';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -67,7 +68,7 @@ export default function ResultWorkspace({ tier, onUpgrade, state, dispatch, rend
   const editableCanvas = !showGeneration && t.path === 'svg' && !!renderSvgEditor && !v?.loadError;
   useEffect(() => setProgressOpen(false), [t.id, t.path, currentRun?.id]);
   function closeProgress(restoreFocus) { setProgressOpen(false); if (restoreFocus) progressTrigger.current?.focus({ preventScroll: true }); }
-  async function download(){if(downloading)return;setDownloading(true);try{await onDownload(v);}finally{setDownloading(false);}}
+  async function download(mode){if(downloading)return;setDownloading(true);try{if(globalSite) await onDownload(v); else await onDownload(v,mode);}finally{setDownloading(false);}}
   const group = b.groups.find(g => g.id === b.groupId);
   const candidate = group?.candidates.find(c => c.id === b.candidateId);
   const latest = running || t.runs.filter(r => r.path === t.path).at(-1);
@@ -117,19 +118,21 @@ export default function ResultWorkspace({ tier, onUpgrade, state, dispatch, rend
     <div className="tw-result-toolbar">
       {!!b.groups.length && <ControlField label={<span className="tw-sr">{ui('生成组')}</span>}><MenuSelect aria-label={ui("生成组")} value={b.groupId || ''} onChange={e => dispatch({ type: 'VIEW_GROUP', id: e.target.value })}>{b.groups.map(g => <option value={g.id} key={g.id}>{groupLabel(t, g)}</option>)}</MenuSelect></ControlField>}
       {v && <span className="tw-version-label">{versionLabel(v)}<small>{v.format.toUpperCase()}</small></span>}
-      {!globalSite && v && v.format!=='svg' && <span className="tw-version-journal">AI 生成</span>}
+      {!globalSite && v && <span className="tw-version-journal">AI 生成</span>}
       {journal && <span className="tw-version-journal" title={journal}>{journal}</span>}
       {v && (v.vectorEngineUsed || v.vectorInputSyntax || v.sourceCode) && <Suspense fallback={null}><VectorSourceActions engine={v.vectorEngineUsed} syntax={v.vectorInputSyntax} source={v.sourceCode} omitted={v.sourceSyncOmitted} stem={`Tuyan-${v.candidateLabel}-v${v.number}`} /></Suspense>}
       <div className="tw-toolbar-spacer" />
       {v && !v.loadError && <div className="tw-result-actions">
         {latest?.kind === 'edit' && <button type="button" onClick={() => open('execution')}><span>{ui('执行详情')}</span></button>}
-        <button type="button" onClick={() => open('versions')}><History size={16} /><span>{ui('版本')}</span></button>
-        <button type="button" onClick={() => open('compare')} disabled={versions.length < 2}><Columns2 size={16} /><span>{ui('比较')}</span></button>
+        <button type="button" aria-label={ui('版本')} title={ui('版本')} onClick={() => open('versions')}><History size={16} /><span>{ui('版本')}</span></button>
+        <button type="button" aria-label={ui('比较')} title={ui('比较')} onClick={() => open('compare')} disabled={versions.length < 2}><Columns2 size={16} /><span>{ui('比较')}</span></button>
         {figureLayers && <button type="button" aria-label={ui("图层编辑")} onClick={() => open('layers')}><Layers size={16} aria-hidden="true" /><span>{ui('图层编辑')}</span></button>}
         {figureExport && <button type="button" aria-label={ui("投稿预检")} onClick={() => open('preflight')}><ClipboardCheck size={16} aria-hidden="true" /><span>{ui('投稿预检')}</span></button>}
-        {figureExport && <button type="button" aria-label={ui("出版级导出")} onClick={() => open('publication')}><FileOutput size={16} aria-hidden="true" /><span>{ui('出版级导出')}</span></button>}
+        {figureExport && <button type="button" aria-label={ui("出版级导出")} className="tw-publication-trigger" onClick={() => open('publication')}><FileOutput size={16} aria-hidden="true" /><span>{ui('出版级导出')}</span></button>}
         {figureExport && <button type="button" aria-label={ui("图注与核对")} onClick={() => captionAllowed ? open('caption') : access.onUpgrade('pro','bilingual_caption_check')}><Captions size={16} aria-hidden="true"/><span>{ui('图注与核对')}</span>{!captionAllowed && <TierBadge tier="pro"/>}</button>}
-        {onDownload || !globalSite && v.format!=='svg' ? <button type="button" disabled={downloading || !onDownload} onClick={download}><Download size={16} /><span>{downloading?ui('准备下载…'):`${ui('下载')} ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>{ui('下载')} {v.format.toUpperCase()}</span></a>}
+        {!globalSite && onDownload
+          ? <DownloadChoices onDownload={download} busy={downloading} groupLabel={`下载 ${v.format.toUpperCase()}`}/>
+          : onDownload || !globalSite ? <button type="button" disabled={downloading || !onDownload} onClick={download}><Download size={16} /><span>{downloading?ui('准备下载…'):`${ui('下载')} ${v.format.toUpperCase()}`}</span></button> : <a href={v.url} download={`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`}><Download size={16} /><span>{ui('下载')} {v.format.toUpperCase()}</span></a>}
       </div>}
     </div>
     {!latest && newVersion}

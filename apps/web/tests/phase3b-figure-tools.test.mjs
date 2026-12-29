@@ -705,6 +705,7 @@ test('native TIFF export exposes pixel facts and a downloadable journal report, 
   }));
   const keep = screen.getByRole('checkbox', { name: /保持原像素/ });
   assert.ok(keep.checked);
+  assert.doesNotMatch(document.body.textContent, /带 AI 标识下载|无显式水印原图|第九条/);
   const submit = screen.getByRole('button', { name: '导出 TIFF' });
   await waitFor(() => assert.equal(submit.disabled, false));
   await act(async () => { fireEvent.click(submit); });

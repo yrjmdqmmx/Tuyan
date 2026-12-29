@@ -5,7 +5,8 @@ const {readFileSync}=require('node:fs')
 const {lockedFonts,rasterTextRuns}=require('../../assets/svg-review/locked-fonts.cjs')
 const {styles}=require('./pptx-objects.cjs')
 const sharp=require('sharp')
-const {withAigcXmp,markRaster}=require('./aigc.cjs')
+const {withAigcXmp,markRaster,markSvg}=require('./aigc.cjs')
+const {rasterBadge}=require('./badge.cjs')
 const pngWithDensity=require('./png-density.cjs')
 const {compose,numeric,stringify,node,parse,walk}=require('./scene.cjs')
 const {svgViewport}=require('./viewport.cjs')
@@ -60,8 +61,31 @@ async function pdf(doc,w,h,notice) {
   page.end()
   return complete
 }
+// One bounded WASM instance per export. The server's sharp allowlist stays
+// raster-only, including when the source and destination are both bitmaps.
+async function loadRenderer() {
+  const {Resvg,initWasm}=require('@resvg/resvg-wasm')
+  const wasm=compileBoundedResvgWasm(readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')),256*1024*1024)
+  await initWasm(wasm.module)
+  return Resvg
+}
+
+async function explicitOriginal(input) {
+  const bytes=Buffer.from(input.pngBase64,'base64')
+  if (bytes.length>40*1024*1024) throw Error('Image exceeds 40 MiB')
+  const pipeline=sharp(bytes,{limitInputPixels:40_000_000,failOn:'warning'})
+  const {width,height,format,pages}=await pipeline.metadata()
+  if (!['png','jpeg'].includes(format) || pages>1) throw Error('Expected static PNG or JPEG')
+  pipeline.composite([rasterBadge(await loadRenderer(),width,height)])
+  const encoded=await (format==='jpeg' ? pipeline.jpeg({quality:95}) : pipeline.png()).toBuffer()
+  const marked=markRaster(encoded,input.produceId)
+  if (marked.length>40*1024*1024) throw Error('Export exceeds 40 MiB')
+  return {file:{filename:'tuyan-original.'+format,mimeType:mime[format],base64:marked.toString('base64')}}
+}
+
 async function encode(input) {
   const format=input.format
+  if (format==='original' && input.produceId && input.explicit) return explicitOriginal(input)
   if(![true,false,undefined].includes(input.stretch)||!Object.hasOwn(mime,format)||![300,600,undefined].includes(input.dpi)||!['white','transparent',undefined].includes(input.background)||!['fit','16:9','4:3',undefined].includes(input.slideLayout))throw Error('Unsupported figure export option')
   const jpeg=format==='jpeg'
   if(jpeg&&!input.produceId)throw Error('Unsupported figure export option')
@@ -102,7 +126,7 @@ async function encode(input) {
       raster?pxW:widthMm,raster?pxH:heightMm,doc.attrs.preserveAspectRatio)
     doc.children.unshift(node('rect',{...frame,'data-tuyan-document-background':'true',fill:'white',stroke:'none','fill-opacity':1}))
   }
-  let bytes, pixelFacts
+  let bytes, pixelFacts, Resvg
   async function encodeRaster(png, direct) {
     checkPixels()
     if(input.produceId)png=markRaster(png,input.produceId)
@@ -116,7 +140,7 @@ async function encode(input) {
     // Do not expand a palette, reduce bit depth or re-encode IDAT just to
     // write a placement density. Explicit white compositing is a pixel edit.
     let data
-    if(direct && input.preserveNativePixels && format==='png' && !white) {
+    if(direct && input.preserveNativePixels && format==='png' && !white && !input.explicit) {
       data=pngWithDensity(png,dpi)
     } else {
       let pipeline=sharp(png,{limitInputPixels:24_000_000,failOn:'warning'})
@@ -124,6 +148,10 @@ async function encode(input) {
         pipeline=pipeline.resize(pxW,pxH,{fit:stretch?'fill':'contain',background:white?'white':'#00000000'})
       }
       if(white)pipeline=pipeline.flatten({background:'white'}).toColourspace('srgb')
+      if(input.explicit) {
+        pipeline.composite([rasterBadge(Resvg ?? await loadRenderer(),pxW,pxH)])
+        if(white) pipeline.removeAlpha()
+      }
       if(format==='tiff')pipeline=withAigcXmp(pipeline,png)
       const encoder=jpeg?pipeline.jpeg({quality:95}):format==='png'?pipeline.png():pipeline.tiff({compression:'lzw',xres:dpi/25.4,yres:dpi/25.4,resolutionUnit:'inch'})
       const output=await encoder.toBuffer({resolveWithObject:true})
@@ -138,15 +166,14 @@ async function encode(input) {
   if(format==='svg'){
     Object.assign(doc.attrs,{width:widthMm+'mm',height:heightMm+'mm'})
     walk(doc,n=>{if(n.tag==='image'&&n.attrs['xlink:href']){n.attrs.href=n.attrs['xlink:href'];delete n.attrs['xlink:href']}})
-    bytes=Buffer.from(stringify(doc))
+    const svg=stringify(doc)
+    bytes=Buffer.from(input.produceId ? markSvg(svg,input.produceId,input.explicit) : svg)
   }else if(format==='pdf'){
     bytes=await pdf(doc,widthMm*72/25.4,heightMm*72/25.4,notice)
   }else if(raster && bitmap){
     bytes=await encodeRaster(Buffer.from(input.pngBase64,'base64'),true)
   }else{
-    const {Resvg,initWasm}=require('@resvg/resvg-wasm')
-    const wasm=compileBoundedResvgWasm(readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')),256*1024*1024)
-    await initWasm(wasm.module)
+    Resvg=await loadRenderer()
     const {buffers}=lockedFonts()
     const opts={font:{fontBuffers:[...buffers,...systemFaces()],defaultFontFamily:'Noto Sans',sansSerifFamily:'Noto Sans'},languages:['zh-CN','en']}
     function render(svg){

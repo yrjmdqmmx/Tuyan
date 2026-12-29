@@ -1,6 +1,6 @@
 import { CN_BYOK_PROVIDERS, CN_MINIMAX_API_BASE, cnByokRoutesAllowed } from '../../../packages/api/src/site.mjs'
 import { minimaxApiBase } from '../../../packages/api/src/minimax-endpoint.js'
-import { markRaster } from '../src/figure-export/aigc.cjs'
+import { markRaster, markSvg } from '../src/figure-export/aigc.cjs'
 import { generationOwner, screenModelPrompt } from '../src/creem-screen.js'
 import { channelImageDefault } from '../../../packages/types/src/aspect-ratios.js'
 import {optimizeInputLimits as inputOptimizationLimits} from '../../../packages/api/src/plus-request.mjs'
@@ -6798,6 +6798,9 @@ async function runJob(
       // Refinement verifies the delivered hash against the final stored bytes.
       if (result.mimeType==='image/png' && result.review?.deliveredPngHash)
         result.review.deliveredPngHash=crypto.createHash('sha256').update(bytes).digest('hex')
+      // Keep the reviewed source hash bound to the version and its evidence.
+      if (result.mimeType==='image/svg+xml' && result.review && process.env.SITE_EDITION?.trim()!=='global')
+        result.review.deliveredSvgFileHash=crypto.createHash('sha256').update(bytes).digest('hex')
       const saved = await saveResultBytes(jobId, i, bytes, result.mimeType)
       const journalCheck=await checkGeneratedJournalFile(body.journalProfile,bytes,'generate')
       results[i] = {...vectorResultMeta(result),journalCheck,candidateId:i,...saved,objectKey:saved.objectKey || saved.filename,mimeType:result.mimeType,description:result.description,review:result.review}
@@ -10005,8 +10008,10 @@ export async function saveResult(
 // Inspection must hash precisely the bytes persisted in the library or bucket.
 function resultBytes(jobId:string,candidateId:number,content:string,mimeType:string,encoding:'base64'|'utf8') {
   const original = Buffer.from(content,encoding)
-  return process.env.SITE_EDITION?.trim() !== 'global' && ['image/png','image/jpeg'].includes(mimeType)
-    ? markRaster(original, jobId + '/' + candidateId) : original
+  if (process.env.SITE_EDITION?.trim() === 'global') return original
+  const id = jobId + '/' + candidateId
+  if (mimeType === 'image/svg+xml') return Buffer.from(markSvg(original.toString('utf8'),id))
+  return ['image/png','image/jpeg'].includes(mimeType) ? markRaster(original,id) : original
 }
 
 async function saveResultBytes(jobId:string,candidateId:number,buffer:Buffer,mimeType:string) {

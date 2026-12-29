@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
+import {checkedSvgSource} from './helpers/expected-delivery.mjs'
 import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
 import {TAXONOMY_VERSION} from '../../../packages/figure-taxonomy/src/index.js'
 
@@ -34,7 +35,7 @@ test('full model-v1 gateway workflow preserves local veto, original model verdic
   assert.match(result.review.note,/模型通过结论未采纳/)
   const assessment=JSON.parse(result.review.history[0].assessment)
   assert.equal(assessment.visual.status,'passed');assert.equal(assessment.localAccepted,false)
-  assert.equal(r.objects.get(result.objectKey)?.bytes.toString(),svg)
+  assert.equal(checkedSvgSource(r.objects.get(result.objectKey)!.bytes,created.data.jobId,result.review).toString(),svg)
   assert.ok(job.stages.some((s:any)=>s.type==='render'&&JSON.parse(s.text).localQuality?.checked===2))
  }finally{await r.close()}
 })
