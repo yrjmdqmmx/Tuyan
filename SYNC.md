@@ -23,6 +23,17 @@
 
 ## 条目（最新在上）
 
+## 2026-12-29 · 国内站图件下载标识
+
+- [x] Shared / Gateway / Core。国内 `exportFigure` 和 `journalFigureExport` 的文件下载支持 `watermarkMode`。仅 PNG、JPEG、TIFF、SVG 及对应原图接受 `explicit`，Core 完成角标后回传同名模式，网关未收到确认则拒绝交付。`none` 或省略模式仍要求 `confirmedNoWatermark === true`，审计写入成功才返回，日志保留 186 天。两种模式均写入隐式标识，来源编号由服务端确定。国内 SVG 的 `review.deliveredSvgFileHash` 校验加标后的交付文件，`deliveredSvgHash` 仍对应版本源码与评审证据。
+- [x] Web。国内结果快捷下载和图像出版导出默认带标识，原图沿用确认弹窗。Global 不发送国内标识参数，继续沿用原下载路径。
+
+## 2026-12-28 · Global 订阅与账单门户
+
+- [x] Shared / Gateway。Global 公开定价与 `/api/plus/catalog` 共用 `plus-global.mjs` 的五档美元月价（`priceUsd`）、额度和并发，返回 `creemCheckout`、`creemPortal`、`currency`、`billingCycle`，不下发国内支付能力。`/api/plus/account` 的 `membership` 提供 `planId`、`status`、`expiresAt`（秒）、`available`、`hasCreemCustomer` 和 `cancelAtPeriodEnd`。浏览不开户，余额暂不可读时为 `null`。
+- [x] Gateway。登录与工作区校验后可 `POST /api/creem/portal` 取得 `portal_url`，暂停购买仍可管理已有账单。有效订阅禁止再次结账。验签后 `credits.granted` 接受 generation、空值或缺省桶名，须匹配同一环境的钱包与客户，仅去重记账通知。取消保留当期权益，过期事件不覆盖新周期。Core 审核及托管扣款契约保持不变。
+- [x] Web / 部署模板。Global 套餐页接入结账、门户、积分余额刷新。回跳 `/?view=plus&billing=success` 只触发查询。Nginx 仅对回调路径新增地域跳转豁免，详见 [Global 配置](deploy/README-global.md)。国内站结账流程不变。
+
 ## 2026-12-28 · 国内版自有密钥与会员托管渠道分离
 
 - [x] Shared / Gateway。国内版 BYOK 使用 `CN_BYOK_PROVIDERS` 的 16 条境内渠道，会员托管仍限百炼与方舟。网关校验显式路由、工作区解析结果和密钥渠道，百炼业务空间限北京，稀宇科技执行必须传 `providerRegions.minimax: 'cn'`，账号目录必须传 `region: 'cn'`。禁止自定义 API 与海外透明分层。

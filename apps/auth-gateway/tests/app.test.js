@@ -1927,3 +1927,46 @@ test('authenticated Global moderation-only verification returns evidence and can
     assert.equal(prompts.length,2);
   });
 });
+
+test('CN explicit image downloads bypass only confirmation, and fail closed on a stale Core',async()=>{
+  const headers={'x-test-session':'owner','x-forwarded-for':'192.0.2.8'};
+  const logs=[];
+  const auth=fakeAuth({downloadAudit:async entry=>logs.push(entry)});
+  let stale=false;
+  const backend=fakeBackend(async body=>body.action==='getJob'
+    ? {status:200,data:{code:0,job:{userId:'owner'}}}
+    : {status:200,data:{code:0,...(!stale && {watermarkMode:body.watermarkMode}),file:{base64:'cG5n'},
+      identity:{jobId:'job',produceId:'job/0',assetId:'asset'}}});
+  const input={action:'exportFigure',format:'svg',jobId:'job',candidateId:0,watermarkMode:'explicit'};
+  await withApp({auth,backend,appConfig:config({siteEdition:'cn',requireLogin:true})},async({baseUrl})=>{
+    for (const watermarkMode of [undefined,'none','other',null]) {
+      const res=await post(baseUrl,{...input,watermarkMode,confirmedNoWatermark:'true'},headers);
+      assert.equal(res.status,400);
+    }
+    assert.equal((await post(baseUrl,{...input,format:'webp'},headers)).status,400);
+    assert.equal((await post(baseUrl,{action:'exportFigure',format:'svg',svg:'<svg/>'},headers)).status,400);
+    assert.equal(backend.calls.length,0);
+    for (const options of [input,{...input,action:'journalFigureExport',format:'original',download:true}]) {
+      const res=await post(baseUrl,options,headers);
+      assert.equal(res.status,200);
+      assert.deepEqual(await res.json(),{code:0,watermarkMode:'explicit',file:{base64:'cG5n'}});
+      assert.equal(backend.calls.at(-1).body.confirmedNoWatermark,undefined);
+    }
+    assert.equal(logs.length,0);
+    stale=true;
+    const failed=await post(baseUrl,input,headers);
+    assert.equal(failed.status,503);
+    assert.doesNotMatch(await failed.text(),/cG5n/);
+    const clean=await post(baseUrl,{...input,watermarkMode:'none',confirmedNoWatermark:true},headers);
+    assert.equal(clean.status,200);
+    assert.equal(logs.length,1);
+    assert.equal(logs[0].watermarkMode,'none');
+    assert.equal(backend.calls.at(-1).body.confirmedNoWatermark,true);
+  });
+  await withApp({auth,backend,appConfig:config({siteEdition:'global'})},async({baseUrl})=>{
+    assert.equal((await post(baseUrl,input,headers)).status,200);
+    assert.equal(backend.calls.at(-1).body.watermarkMode,undefined);
+    assert.equal(backend.calls.at(-1).body.auditedDownload,undefined);
+    assert.equal(logs.length,1);
+  });
+});

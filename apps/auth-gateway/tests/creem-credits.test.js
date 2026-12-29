@@ -8,6 +8,7 @@ import {memoryDb} from '../../../test-support/memory-db.mjs';
 import {fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs';
 import {creemCreditsConfig} from '../src/creem-credits.js';
 import {createCreemModerator} from '../src/creem-moderation.js';
+import {createPlusRouter} from '../src/plus-router.js';
 import {createCreemRouter} from '../src/creem-router.js';
 import {loadPlusConfig} from '../src/plus-config.js';
 import {createPlusStore} from '../src/plus-store.js';
@@ -91,7 +92,7 @@ test('concurrent first use persists one customer and one generation wallet, and 
   assert.deepEqual(calls.map(row=>row.body.product_id).sort(),plans.map(name=>'prod_fixture_'+name).sort());
   for(const {body} of calls){
     assert.deepEqual(body.customer,{id:'cust_fixture'});
-    assert.equal(body.success_url,'https://tuyanlab.com/');
+    assert.equal(body.success_url,'https://tuyanlab.com/?view=plus&billing=success');
     assert.deepEqual(body.metadata,{referenceId:user});
   }
   await assert.rejects(creditsService.checkout(user,'constructor'),{status:400});
@@ -189,6 +190,20 @@ test('signed raw credit notifications deduplicate by wallet movement and never m
   for(const data of [body,body,body.replace('evt_fixture','evt_duplicate'),body.replace('credits.granted','checkout.completed'),
     body.replace('credits.granted','subscription.paid')])assert.equal((await post(data)).status,204);
   assert.equal(await db.collection('creemEvents').countDocuments(),1);
+  const grant = JSON.parse(body);
+  const notify = (fields, id='evt_more') => post(JSON.stringify({...grant,id,object:{...grant.object,...fields}}));
+  for (const bucket_name of [null,undefined]) {
+    const id = bucket_name === null ? 'cct_null' : 'cct_missing';
+    assert.equal((await notify({bucket_name,id})).status,204);
+    assert.equal((await notify({bucket_name,id},'evt_repeat')).status,204);
+  }
+  assert.equal((await notify({bucket_name:'other',id:'cct_ignore'})).status,204);
+  for (const field of ['id','customer_id','account_id'])
+    assert.equal((await notify({bucket_name:null,[field]:'untrusted'})).status,400);
+  assert.equal((await notify({bucket_name:null},'wrong')).status,400);
+  for (const ids of [{account_id:'cca_other'},{customer_id:'cust_other'}])
+    assert.equal((await notify({bucket_name:null,...ids})).status,503);
+  assert.equal(await db.collection('creemEvents').countDocuments(),3);
   assert.equal(calls.length,3);
   assert.equal(await db.collection('plusLedger').countDocuments(),0);
   const disabled=setup({},{...settings,CREEM_WEBHOOK_SECRET:''});
@@ -215,4 +230,154 @@ test('confirmed non-admission can retry its exact reversal without a job ID or m
   await assert.rejects(service.submit(user,request),/CREEM_REVERSAL_PENDING/);
   assert.equal((await service.poll(user,request.key)).operation.status,'released');
   assert.equal(reversals,2);
+});
+
+async function serve(t, fixture) {
+  const {creditsService,config,service,store} = fixture;
+  const guards = {maintenance:false, deleting:false};
+  const auth = {creemCredits:creditsService, plusStore:store, deletionStore:{get:async()=>guards.deleting},
+    optionalSession:async req=>req.get('x-session') ? {user:{id:user}} : null};
+  const isMaintenance = () => guards.maintenance;
+  const app = express();
+  app.use('/api/creem',createCreemRouter({auth,config:{plus:config},isMaintenance}));
+  app.use('/api/plus',createPlusRouter({auth,config,service,isMaintenance}));
+  app.use((error,_req,res,_next)=>res.sendStatus(error.status||500));
+  const server = app.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const request = (path, body, headers={})=>fetch('http://127.0.0.1:'+server.address().port+'/api/'+path,{
+    method:body?'POST':'GET',body:body && JSON.stringify(body),
+    headers:{'content-type':'application/json','x-session':'signed-in','x-workspace-account':user,...headers}});
+  return {request,guards};
+}
+
+test('portal uses only the session customer, including when sales are paused, with every workspace guard',async t=>{
+  const link = 'https://creem.io/portal/fixture';
+  const fixture = setup({'/customers/billing':()=>Response.json({customer_portal_link:link})},
+    {...settings,PLUS_NEW_PURCHASES_ENABLED:'false'});
+  const {request,guards} = await serve(t,fixture);
+  const open = headers=>request('creem/portal',{customer_id:'cust_other'},headers);
+  assert.equal((await open({'x-session':''})).status,401);
+  for (const owner of ['', 'other']) assert.equal((await open({'x-workspace-account':owner})).status,409);
+  guards.maintenance=true;
+  assert.equal((await open()).status,503);
+  guards.maintenance=false;
+  guards.deleting=true;
+  assert.equal((await open()).status,409);
+  guards.deleting=false;
+  const missing=await open();
+  assert.equal(missing.status,404);
+  assert.deepEqual(await missing.json(),{code:'CREEM_CUSTOMER_NOT_FOUND'});
+  assert.equal(fixture.calls.length,0);
+  await fixture.creditsService.membership(user);
+  fixture.config.adminOnly=true;
+  assert.equal((await request('creem/checkout',{plan:'plus'})).status,403);
+  const result = await open();
+  assert.equal(result.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await result.json(),{portal_url:link});
+  assert.deepEqual(fixture.calls.at(-1),{path:'/customers/billing',body:{customer_id:'cust_fixture'}});
+  fixture.config.enabled=false;
+  assert.equal((await open()).status,403);
+});
+
+test('neither checkout nor portal sends an unsafe provider redirect to the browser',async t=>{
+  const unsafe = 'https://creem.io.attacker.invalid/';
+  const fixture = setup({'/customers/billing':()=>Response.json({customer_portal_link:unsafe}),
+    '/checkouts':()=>Response.json({checkout_url:'https://other@creem.io/path'})});
+  const {request} = await serve(t,fixture);
+  await assert.rejects(fixture.creditsService.checkout(user,'max'),{code:'CREEM_RESPONSE_INVALID'});
+  const response = await request('creem/portal',{});
+  assert.equal(response.status,503);
+  assert.ok(!(await response.text()).includes(unsafe));
+});
+
+function deliver(credits, type, end, tier='pro', id='sub_test') {
+  const body=Buffer.from(JSON.stringify({id:'evt_lifecycle',eventType:'subscription.'+type,object:{
+    id,customer:{id:'cust_fixture'},product:{id:'prod_fixture_'+tier},current_period_end_date:new Date(end*1000).toISOString()}}));
+  return credits.webhook(body,signed(body));
+}
+
+test('Global API serves USD offers, no domestic checkout, read-only Free browsing and live paid balance',async t=>{
+  const fixture = setup();
+  const {db,config,calls,creditsService} = fixture;
+  config.newPurchasesEnabled=true;
+  const {request} = await serve(t,fixture);
+  const catalog = await (await request('plus/catalog')).json();
+  assert.equal(catalog.recommendedTier,'pro');
+  assert.deepEqual(catalog.tierOrder,['free',...plans]);
+  assert.deepEqual(catalog.tierOrder.map(id=>{
+    const p=catalog.plans[id];
+    return [p.priceUsd,p.credits,p.maxConcurrent,p.autoRenew];
+  }),[[0,0,0,false],[12,2000,1,true],[29,5500,2,true],[69,14000,3,true],[149,32000,5,true]]);
+  assert.equal(catalog.product.currency,'USD');
+  assert.doesNotMatch(JSON.stringify(catalog),/priceFen|CNY|alipay|wechat|enabledProviders|jsapi/i);
+  assert.deepEqual(catalog.capabilities,{canView:true,canManage:true,canInspectAdmin:false,canPurchase:true,canExecute:true,
+    creemCheckout:true,creemPortal:true,currency:'USD',billingCycle:'monthly_auto_renew'});
+  const account=async()=> (await request('plus/account')).json();
+  const free=await account();
+  assert.equal(free.membership.hasCreemCustomer,false);
+  assert.equal(free.membership.planId,'free');
+  assert.equal(free.membership.available,0);
+  assert.equal(free.membership.status,'inactive');
+  assert.deepEqual(calls,[]);
+  assert.equal(await db.collection('creemAccounts').countDocuments(),0);
+  assert.equal((await request('creem/checkout',{plan:'pro'})).status,200);
+  assert.equal((await account()).tier,'free','wallet balance alone cannot unlock subscription features');
+  const end = Math.floor(Date.now()/1000)+3600;
+  for (const [idx,tier] of plans.entries()) {
+    await deliver(creditsService,'paid',end+idx,tier);
+    const result = await account();
+    assert.equal(result.tier,tier);
+    assert.equal(result.membership.planId,tier);
+    assert.equal(result.membership.status,'active');
+    assert.equal(result.membership.expiresAt,end+idx);
+    assert.equal(result.membership.available,2000);
+    assert.equal(result.membership.hasCreemCustomer,true);
+    assert.doesNotMatch(JSON.stringify(result),/cust_fixture|cca_fixture/);
+  }
+  const conflict = await request('creem/checkout',{plan:'pro'});
+  assert.equal(conflict.status,409);
+  assert.equal((await conflict.json()).code,'CREEM_SUBSCRIPTION_ACTIVE');
+  assert.equal(calls.filter(c=>c.path==='/checkouts').length,1);
+});
+
+test('signed subscription events preserve access through cancellation and reject stale or premature expiry',async()=>{
+  const {creditsService:credits,db,service} = setup();
+  await credits.checkout(user,'pro');
+  const read = ()=>db.collection('creemAccounts').findOne({userId:user});
+  const end = Math.floor(Date.now()/1000);
+  await deliver(credits,'paid',end-10);
+  await deliver(credits,'expired',end-10);
+  assert.equal((await read()).subscriptionStatus,'expired');
+  assert.equal((await service.status(user)).membership.status,'expired');
+  await deliver(credits,'paid',end+600);
+  await deliver(credits,'canceled',end+600,'pro','sub_unrelated');
+  assert.equal((await read()).cancelAtPeriodEnd,false);
+  await deliver(credits,'canceled',end+600);
+  await deliver(credits,'expired',end+600);
+  await deliver(credits,'paid',end+600);
+  const {membership} = await service.status(user);
+  assert.equal(membership.cancelAtPeriodEnd,true);
+  assert.equal(membership.expiresAt,end+600);
+  assert.equal(membership.status,'active');
+  assert.equal(await credits.localTier(user),'pro');
+  await deliver(credits,'paid',end+1200,'max');
+  await deliver(credits,'canceled',end+600);
+  await deliver(credits,'paid',end+600);
+  await deliver(credits,'expired',end-10);
+  const renewed=await read();
+  assert.equal(renewed.cancelAtPeriodEnd,false);
+  assert.equal(renewed.subscriptionStatus,'active');
+  assert.equal(renewed.expiresAt,end+1200);
+  assert.equal(renewed.planId,'max');
+  assert.equal(await db.collection('plusLedger').countDocuments(),0);
+});
+
+test('failed balance reads preserve billing management without inventing credits or authorizing a generation',async()=>{
+  const {creditsService,service} = setup({[wallet+'/balance']:()=>Response.json({balance:'invalid'})});
+  await creditsService.checkout(user,'plus');
+  const {membership} = await service.status(user);
+  assert.equal(membership.available,null);
+  assert.equal(membership.hasCreemCustomer,true);
+  await assert.rejects(creditsService.membership(user),{code:'CREEM_RESPONSE_INVALID'});
 });

@@ -12,7 +12,7 @@ function svgFacts(bytes:Buffer) {
   let root:any=null,embeddedRaster=false,external=false,elements=0,simpleVector=true;
   // Conservative eligibility for a non-bitmap width rule, not an editability certificate.
   // Unknown elements, stylesheets, filters and resource links retain the unresolved scope.
-  const vectorNodes=new Set(['svg','g','defs','path','rect','circle','ellipse','line','polyline','polygon','text','tspan','title','desc','linearGradient','radialGradient','stop','clipPath','mask','marker','symbol','use']);
+  const vectorNodes=new Set(['svg','g','defs','path','rect','circle','ellipse','line','polyline','polygon','text','tspan','title','desc','metadata','tuyan:AIGC','linearGradient','radialGradient','stop','clipPath','mask','marker','symbol','use']);
   const parser=new SaxesParser({xmlns:false});
   parser.on('doctype',()=>issue('SVG 含 DTD，无法安全检查。'));
   parser.on('processinginstruction',()=>{simpleVector=false;});

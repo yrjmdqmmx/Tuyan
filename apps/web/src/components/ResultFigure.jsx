@@ -1,4 +1,5 @@
 import { globalSite } from '../lib/siteEdition.js';
+import DownloadChoices from './DownloadChoices.jsx';
 import JournalExportPanel from './JournalExportPanel.jsx';
 import { useAppLocale } from './BenchmarkLocale.jsx'
 import { reviewStatusText } from '../lib/workflowSettings.js';
@@ -23,15 +24,17 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
   const completedRevision = image.review?.status === 'modified_unreviewed'
     && image.review.limit > 0 && image.review.roundsUsed >= image.review.limit;
 
-  async function downloadImage() {
+  const domestic = !globalSite && filenameKind!=='reference';
+  const label = t("下载{v0} {v1}", {v0:labelPrefix, v1:candidateNumber});
+  async function downloadImage(watermarkMode) {
     if (!url || isDownloading) return;
     setIsDownloading(true);
-    if (!globalSite && format!=='svg' && filenameKind!=='reference') {
+    if (domestic) {
       try {
         setDownloadError('');
         const {confirmDownload,originalFile} = await import('./DownloadConfirmation.jsx');
-        if (!await confirmDownload()) return;
-        const file = await originalFile(apiBase,{jobId,candidateId:image.candidate_id??0});
+        if (watermarkMode!=='explicit' && !await confirmDownload()) return;
+        const file = await originalFile(apiBase,{jobId,candidateId:image.candidate_id??0},undefined,undefined,watermarkMode);
         triggerDownload('data:'+file.mimeType+';base64,'+file.base64, filename, false);
       } catch(error) { setDownloadError(error.message); }
       finally { setIsDownloading(false); }
@@ -52,6 +55,7 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
       <img style={image.review?.displayBackground === '#ffffff' ? { background: '#ffffff' } : undefined} src={thumbnailSrc(image, value => resolveImageUrl(apiBase, value))} alt={`${labelPrefix} ${candidateNumber}`} loading="lazy" decoding="async" onError={thumbnailFallback(image, value => resolveImageUrl(apiBase, value))} />
       <figcaption className="result-caption">
         <span>{labelPrefix} {candidateNumber} · {format.toUpperCase()}</span>
+        {domestic && <span className="tw-version-journal">AI 生成</span>}
         {url ? (
           <span className="result-actions">
             {onUseForRefine ? (
@@ -60,7 +64,9 @@ export default function ResultFigure({ image, apiBase, labelPrefix = '候选图'
               </button>
             ) : null}
             {downloadError&&<span role="alert">{downloadError}</span>}
-            {journalProfile?<JournalExportPanel jobId={jobId} snapshot={journalProfile} candidateId={image.candidate_id??0} apiBase={apiBase} svg={format==='svg'}/>:<button type="button" onClick={downloadImage} disabled={isDownloading} aria-label={t("下载{v0} {v1}", {v0: labelPrefix, v1: candidateNumber})}>
+            {journalProfile?<JournalExportPanel jobId={jobId} snapshot={journalProfile} candidateId={image.candidate_id??0} apiBase={apiBase} svg={format==='svg'}/>
+              :domestic?<DownloadChoices onDownload={downloadImage} busy={isDownloading} label={label}/>
+              :<button type="button" onClick={downloadImage} disabled={isDownloading} aria-label={label}>
               <FileDown size={15} />
               {t(isDownloading ? '准备中' : '下载')}
             </button>}

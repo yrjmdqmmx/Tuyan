@@ -15,16 +15,29 @@ export async function createDownloadAudit(db) {
   };
 }
 
-export function requireDownloadConfirmation(request, principal) {
+export function domesticDownload(request, principal) {
   if (!principal.userId) throw fail(401,'SIGN_IN_REQUIRED');
+  const {watermarkMode = 'none', format} = request.body;
+  if (watermarkMode === 'explicit') {
+    if (!['original','png','jpeg','jpg','tiff','svg'].includes(format)) throw fail(400,'UNSUPPORTED_WATERMARK_FORMAT');
+    return {auditedDownload:true, watermarkMode};
+  }
+  if (watermarkMode !== 'none') throw fail(400,'INVALID_WATERMARK_MODE');
   if (request.body.confirmedNoWatermark !== true) throw fail(400,'DOWNLOAD_CONFIRMATION_REQUIRED');
   // Express applies the deployment's trust proxy policy. Ignore client JSON IPs.
   if (!isIP(request.ip)) throw fail(503,'DOWNLOAD_ADDRESS_UNAVAILABLE');
+  return {auditedDownload:true, watermarkMode, confirmedNoWatermark:true};
 }
 
 export async function recordDownload(auth, request, principal, result) {
   if (result.status < 200 || result.status >= 300 || result.data?.code) return result;
   const { identity, file } = result.data || {};
+  // An older Core may ignore the new option. Never serve its clean file here.
+  if (request.body.watermarkMode === 'explicit') {
+    if (!file?.base64 || result.data.watermarkMode !== 'explicit') throw fail(503,'EXPLICIT_MARK_UNAVAILABLE');
+    delete result.data.identity;
+    return result;
+  }
   if (!file?.base64 || !identity?.jobId || !identity.produceId || !identity.assetId || !auth.downloadAudit)
     throw fail(503,'DOWNLOAD_AUDIT_UNAVAILABLE');
   try {

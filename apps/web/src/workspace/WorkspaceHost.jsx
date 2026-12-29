@@ -221,11 +221,11 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
       if (alive.current) setState(s => ({ ...s, selectedTaskId: example.selectedTaskId, tasks: [...example.tasks, ...s.tasks.filter(t => t.id !== example.selectedTaskId)] }));
     } catch (e) { setUploadError(e.message); } finally { if (alive.current) setStepping(false); }
   }
-  async function downloadVersion(v) {
+  async function downloadVersion(v, watermarkMode) {
     try {
-      const audit = !globalSite && v.format!=='svg' ? await import('../components/DownloadConfirmation.jsx') : null;
-      if (audit && !await audit.confirmDownload()) return;
-      const url = audit ? await audit.versionDownload(v,currentTask(state),API_BASE_DEFAULT,account.user?.id)
+      const audit = !globalSite ? await import('../components/DownloadConfirmation.jsx') : null;
+      if (audit && watermarkMode!=='explicit' && !await audit.confirmDownload()) return;
+      const url = audit ? await audit.versionDownload(v,currentTask(state),API_BASE_DEFAULT,account.user?.id,watermarkMode)
         : await workspaceVersionDataUrl(v,API_BASE_DEFAULT,account.user?.id);
       const a=document.createElement('a');a.href=url;a.download=`Tuyan-${v.candidateLabel}-v${v.number}.${v.format}`;a.click();setUploadError(''); }
     catch(error){setUploadError(error.message);}

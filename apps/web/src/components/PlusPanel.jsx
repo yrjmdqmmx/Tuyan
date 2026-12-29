@@ -1,6 +1,7 @@
 import { resolveEntitlements } from '@paperbanana/api/entitlements';
 import { ui } from '../lib/siteText.js';
-import { globalBuild, globalSite } from '../lib/siteEdition.js';
+import GlobalPlusPanel, { clearBillingReturn } from '../plus/GlobalPlusPanel.jsx';
+import { globalSite } from '../lib/siteEdition.js';
 import {Checkout,PaymentHistory,PendingTasks} from '../plus/Checkout.jsx';
 import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
@@ -46,7 +47,13 @@ function planScrollTarget(track,card){
 }
 
 export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,request:providedRequest,onOpenModels,onMembershipChange}){
+  const [returning]=useState(()=>globalSite && new URLSearchParams(window.location.search).get('billing')==='success');
+  useEffect(()=>{if(returning)clearBillingReturn();},[returning]);
   const request=useCallback((...args)=>providedRequest?providedRequest(...args):createPlusClient(apiBase,userId)(...args),[providedRequest,apiBase,userId]);
+  const activityRequest=globalSite ? async(...args)=>{
+    try { return await request(...args); }
+    catch { throw Error('Could not update credit history. Please try again.'); }
+  } : request;
   const onMembershipRef=useRef(onMembershipChange);onMembershipRef.current=onMembershipChange;
   const [catalog,setCatalog]=useState(null),[account,setAccount]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [purchase,setPurchase]=useState(null),[paymentState,setPaymentState]=useState('idle'),[closed,setClosed]=useState(false);
@@ -64,7 +71,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
       setCatalog(c);setAccount(a);setPaymentState(a?.checkoutPending?'pending':'idle');
       if(a?.membership)onMembershipRef.current?.(a.membership);
       if(cycleStatus(m)==='active'&&catalogTierOrder(c).includes(memberTier(m,c)))setActivePlan(memberTier(m,c));
-    }}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(e.message);}});
+    }}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(globalSite?'Could not load plans. Reload the page to try again.':e.message);}});
     return()=>{++generation.current;controller.abort();};
   },[enabled,userId,request]);
   useEffect(()=>()=>{if(snapFrame.current)window.cancelAnimationFrame?.(snapFrame.current);},[]);
@@ -126,7 +133,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     if(event.target?.closest?.('button,a,summary,input,select'))return;
     selectPlan(plan);
   }
-  async function refresh(){const id=generation.current,a=await request('/account');if(generation.current===id){setAccount(a);if(a?.membership)onMembershipRef.current?.(a.membership);}}
+  async function refresh(){const id=generation.current,a=await activityRequest('/account');if(generation.current===id){setAccount(a);if(a?.membership)onMembershipRef.current?.(a.membership);}}
   async function checkPayment(tier){
     if(busy)return;const id=generation.current;setBusy(true);setError('');setCheckoutTier(tier);setPaymentState('checking');
     // The pilot tier is set by the gateway, so its check names no plan.
@@ -191,12 +198,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
   }
 
   return <section className="tw-plus" aria-label={ui("订阅套餐")}>
-    {globalSite ? <header className="tw-plus-hero">
-      <h2 className="tw-plus-title">Plans &amp; credits</h2>
-      {globalBuild && <a href="/pricing.html">Pricing</a>}
-      <a href="/billing-refund-policy.html">Billing &amp; Refund Policy</a>
-      <button type="button" className="tw-plus-button" onClick={onOpenModels}>Use your own API key</button>
-    </header> : <>
+    {globalSite ? <GlobalPlusPanel key={userId} {...{catalog,member,apiBase,userId,onOpenModels,refresh,returning}}/> : <>
     <header className="tw-plus-hero" style={{marginBlock:'4px 20px'}}>
       {(!live||pilot)&&<span className="tw-plus-env" data-env={live?'live':'sandbox'}>{live?'管理员内测':'沙箱预览'}</span>}
       <h2 className="tw-plus-title">选择你的图研方案 <InfoTip label="已备案国内基座模型公示" title="已备案国内基座模型公示">图研中国大陆站托管推理全量采用已完成国家网信办备案的国内基座大模型，当前由阿里云百炼（通义千问 / 通义万相系列）与火山方舟（豆包系列）提供境内合规算力支持，所有生成内容均带有人工智能生成合成标识。</InfoTip></h2>
@@ -249,7 +251,6 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
       })}
     </div>
 
-    </>}
     <section className="tw-plus-assets" ref={assets} tabIndex={-1} aria-labelledby={`${ids}-assets`}>
       <div className="tw-plus-assets-head">
         <h3 id={`${ids}-assets`}>{ui('我的积分与周期')}</h3>
@@ -266,16 +267,17 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
       {member.lockedCredits>0&&<p role="status" className="tw-plus-note">{ui('待处理积分：')}{formatCredits(member.lockedCredits)}{ui('，记录保留，暂不可用。')}</p>}
       {!globalSite&&status==='refund_requested'&&<p role="status" className="tw-plus-note">退款申请待人工处理：¥{(member.refundFen/100).toFixed(2)}。尚未退款，本期暂停新任务。</p>}
     </section>
+    </>}
 
     {!globalSite&&checkout&&<Checkout key={userId} {...checkout} catalog={catalog} request={request} onClose={()=>{setCheckout(null);refresh().catch(e=>setError(e.message));}} refresh={refresh}/>}
-    {account?.pending?.length>0&&<PendingTasks pending={account.pending} request={request} refresh={refresh} onSelectTask={onSelectTask}/>}
+    {account?.pending?.length>0&&<PendingTasks pending={account.pending} request={activityRequest} refresh={refresh} onSelectTask={onSelectTask}/>}
     {!globalSite&&direct&&<PaymentHistory request={request} account={account} reopen={order=>setCheckout({plan:catalogPlan(catalog,order.planId),initial:order})}/>}
     {active&&member.grantSource==='admin_pilot'&&catalog.capabilities?.canInspectAdmin&&<button type="button" className="tw-plus-button is-danger" disabled={!!member.held} onClick={async()=>{
       if(!window.confirm(ui('结束本期试点将收回剩余积分，本期不可恢复，不涉及现金退款。')))return;
       try{await request('/admin/pilot/end',{});await refresh();}catch(e){setError(e.message);}
     }}>{ui('结束试点')}</button>}
     <div className="tw-plus-records">
-      <PlusLedger key={`ledger:${userId}`} request={request} entries={account?.ledger} nextCursor={account?.ledgerNextCursor}/>
+      <PlusLedger key={`ledger:${userId}`} request={activityRequest} entries={account?.ledger} nextCursor={account?.ledgerNextCursor}/>
       {!globalSite&&active&&member.paidFen>0&&['direct_payment','watcha'].includes(member.grantSource)&&<PlusRefundRequest live={live} request={request} member={member} plan={cyclePlan} hasPending={Boolean(account?.pending?.length)} onChange={refresh}/>}
     </div>
     {catalog.executionMode==='simulation'&&<PlusSimulationTasks key={`simulation:${userId}`} request={request} member={member} catalog={catalog} tier={memberTier(member,catalog)} pending={account?.pending?.[0]} allowStart={catalog.newTasksEnabled===true} onChange={refresh}/>}

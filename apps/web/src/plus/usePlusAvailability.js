@@ -15,7 +15,8 @@ export function usePlusManaged(userId,eligible,base){
         if(catalog.capabilities?.canManage!==true)return;
         const enabled=catalog.capabilities.canExecute===true&&managedTasksOpen(catalog);
         setValue({userId,base,catalog,enabled,membership:null});
-        if(enabled)return request('/account').then(account=>{if(live)setValue(v=>v?.catalog===catalog?{...v,membership:account?.membership||null}:v);});
+        // A later checkout return or manual refresh may already have filled this account.
+        if(enabled)return request('/account').then(account=>{if(live)setValue(v=>v?.catalog===catalog&&!v.membership?{...v,membership:account?.membership||null}:v);});
       }).catch(()=>{});
     }
     return()=>{live=false;scope.current.generation++;};

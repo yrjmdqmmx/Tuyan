@@ -41,5 +41,14 @@ export function createCreemRouter({auth, config, isMaintenance}) {
       return res.sendStatus(403);
     res.json(await credits.checkout(req.userId, req.body?.plan));
   }));
+  router.post('/portal', route(async (req, res) => {
+    if (!credits || !plus?.enabled) return res.sendStatus(403);
+    res.json(await credits.portal(req.userId));
+  }));
+  router.use((error, _req, res, next) => {
+    if (['CREEM_CUSTOMER_NOT_FOUND','CREEM_SUBSCRIPTION_ACTIVE'].includes(error.code))
+      return res.status(error.status).json({code:error.code});
+    next(error);
+  });
   return router;
 }

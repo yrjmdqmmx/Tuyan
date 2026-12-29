@@ -107,3 +107,6 @@
     max-height: 140px;
   }
 }
+
+.result-caption:has(.tw-download-choices),
+.result-caption .result-actions:has(.tw-download-choices) { flex-wrap:wrap; overflow:visible; }

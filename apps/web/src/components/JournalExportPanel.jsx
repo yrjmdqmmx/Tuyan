@@ -6,6 +6,7 @@ import { journalStageLabels, JOURNAL_PURPOSES } from '@paperbanana/api/journal-c
 import { journalFigureExportRequest } from '../../../../packages/api/src/jobs.js';
 import AccessibleDialog from './AccessibleDialog.jsx';
 import InfoTip from './InfoTip.jsx';
+import DownloadChoices from './DownloadChoices.jsx';
 import JournalCheckReport from './JournalCheckReport.jsx';
 
 export function downloadJournalFile(file) {
@@ -41,15 +42,16 @@ export default function JournalExportPanel({ jobId, snapshot, candidateId, apiBa
       if (id === generation.current) setBusy(false);
     }
   }
-  async function download() {
+  async function download(watermarkMode) {
     if (globalSite) return downloadJournalFile(result.file);
     const id = ++generation.current;
     setBusy(true); setError('');
     try {
-      const {confirmDownload} = await import('./DownloadConfirmation.jsx');
-      if (!await confirmDownload() || generation.current!==id) return;
+      const clean = watermarkMode==='none';
+      if (clean && !await (await import('./DownloadConfirmation.jsx')).confirmDownload()) return;
+      if (generation.current!==id) return;
       const {format} = result;
-      const response = await inspectRequest(apiBase,{jobId,candidateId,format,flattenWhite:format==='tiff',download:true,confirmedNoWatermark:true});
+      const response = await inspectRequest(apiBase,{jobId,candidateId,format,flattenWhite:format==='tiff',download:true,watermarkMode,...(clean && {confirmedNoWatermark:true})});
       if (generation.current===id) downloadJournalFile(response.file);
     } catch(e) { if (generation.current===id) setError(e.message); }
     finally { if (generation.current===id) setBusy(false); }
@@ -75,7 +77,9 @@ export default function JournalExportPanel({ jobId, snapshot, candidateId, apiBa
           {report.conversions?.map(text => <p key={text}>{text}</p>)}
           <JournalCheckReport report={report}/>
           <div className="journal-export-actions">
-            <button type="button" className="journal-download" disabled={busy} onClick={download}>下载已检查文件{report.checks?.some(c => c.status === 'unmet') && '（仍有未满足项）'}</button>
+            {globalSite ? <button type="button" className="journal-download" disabled={busy} onClick={download}>下载已检查文件{report.checks?.some(c => c.status === 'unmet') && '（仍有未满足项）'}</button>
+              : <><DownloadChoices label="下载已检查文件" onDownload={download} busy={busy}/>
+                {report.checks?.some(c => c.status === 'unmet') && <span>仍有未满足项</span>}</>}
           </div>
         </>}
       </div>
