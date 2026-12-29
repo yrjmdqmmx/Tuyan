@@ -5,4 +5,4 @@ dataviz-mcp==0.3.1
 # Pin rendering assets and binary readers independently of upstream lower bounds.
 panel==1.9.4
 bokeh==3.9.2
-vtk==9.7.1
+vtk==9.7.2
