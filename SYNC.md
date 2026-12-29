@@ -23,6 +23,11 @@
 
 ## 条目（最新在上）
 
+## 2026-12-29 · 国内站图件下载标识
+
+- [x] Shared / Gateway / Core。国内 `exportFigure` 和 `journalFigureExport` 的文件下载支持 `watermarkMode`。仅 PNG、JPEG、TIFF、SVG 及对应原图接受 `explicit`，Core 完成角标后回传同名模式，网关未收到确认则拒绝交付。`none` 或省略模式仍要求 `confirmedNoWatermark === true`，审计写入成功才返回，日志保留 186 天。两种模式均写入隐式标识，来源编号由服务端确定。国内 SVG 的 `review.deliveredSvgFileHash` 校验加标后的交付文件，`deliveredSvgHash` 仍对应版本源码与评审证据。
+- [x] Web。国内结果快捷下载和图像出版导出默认带标识，原图沿用确认弹窗。Global 不发送国内标识参数，继续沿用原下载路径。
+
 ## 2026-12-28 · Global 订阅与账单门户
 
 - [x] Shared / Gateway。Global 公开定价与 `/api/plus/catalog` 共用 `plus-global.mjs` 的五档美元月价（`priceUsd`）、额度和并发，返回 `creemCheckout`、`creemPortal`、`currency`、`billingCycle`，不下发国内支付能力。`/api/plus/account` 的 `membership` 提供 `planId`、`status`、`expiresAt`（秒）、`available`、`hasCreemCustomer` 和 `cancelAtPeriodEnd`。浏览不开户，余额暂不可读时为 `null`。

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile,mkdir,writeFile} from 'node:fs/promises'
 import {renderPlot} from './helpers/plot-worker.js'
+import {checkedSvgSource} from './helpers/expected-delivery.mjs'
 import {createHash} from 'node:crypto'
 import {createRefineRuntime} from '../../../test-support/refine-runtime.mjs'
 import {TAXONOMY_VERSION} from '../../../packages/figure-taxonomy/src/index.js'
@@ -189,7 +190,7 @@ test('invalid composite renderer audit retains raw critique and exact current ev
   const job=await create(r,{...body,figureTypeId:'multipanel',figurePanels:[panel('A'),panel('B')]}),result=job.resultImages[0],review=result.review
   assert.equal(job.status,'succeeded',job.error);assert.equal(review.status,'review_failed');assert.equal(review.reviewedVersion,undefined);assert.equal(review.rendererAudit,undefined)
   assert.equal(calls.length,7,'no extra model call after invalid final audit');assert.equal(calls.filter(c=>c.kind==='review').length,3)
-  assert.equal(hash(r.objects.get(result.objectKey)!.bytes),review.deliveredSvgHash);assert.equal(review.history.length,1)
+  assert.equal(hash(checkedSvgSource(r.objects.get(result.objectKey)!.bytes,job.id||job._id,review)),review.deliveredSvgHash);assert.equal(review.history.length,1)
   const entry=review.history[0];assert.equal(entry.status,'review_failed');assert.equal(entry.version,review.deliveredVersion);assert.equal(entry.svgHash,review.deliveredSvgHash);assert.equal(entry.pngHash,review.deliveredPngHash)
   assert.match(entry.assessment,/CURRENT_COMPOSITE_CRITIQUE_MUST_SURVIVE/);assert.match(entry.error,/RENDERER_REVIEW_INVALID/);assert.match(review.note,/RENDERER_REVIEW_INVALID/)
   const summaries=job.stages.filter((s:any)=>s.type==='critic'&&s.title==='组合画面与子图检查汇总');assert.equal(summaries.length,1);assert.ok(Buffer.byteLength(summaries[0].text,'utf8')<=256*1024)
@@ -206,7 +207,7 @@ test('invalid composite renderer audit retains raw critique and exact current ev
 test('failed layout-version storage retains original delivered source, topology and exact reviewed hash',async()=>{
  const r=await createRefineRuntime(),bucket=(globalThis as any).__refineTestCloud.storage.bucket(),write=bucket.writeFile.bind(bucket)
  try{const {calls}=install(r,{repair:true});bucket.writeFile=async(key:string,bytes:Buffer,metadata:any)=>{if(key.endsWith('/candidate-0-svg-v2.svg'))throw new Error('fixture topology revision storage unavailable');return write(key,bytes,metadata)}
-  const job=await create(r,{...body,maxCriticRounds:2});assert.equal(job.status,'succeeded',job.error);const result=job.resultImages[0],review=result.review;assert.equal(review.status,'issues_found');assert.equal(review.deliveredVersion,1);assert.equal(review.reviewedVersion,1);assert.equal(hash(r.objects.get(result.objectKey)!.bytes),review.reviewedSvgHash);assert.equal(review.topology.svgHash,review.deliveredSvgHash);assert.equal(review.rendererAudit.svgHash,review.deliveredSvgHash);assert.equal(calls.length,3);assert.match(review.history[0].error,/storage unavailable/)
+  const job=await create(r,{...body,maxCriticRounds:2});assert.equal(job.status,'succeeded',job.error);const result=job.resultImages[0],review=result.review;assert.equal(review.status,'issues_found');assert.equal(review.deliveredVersion,1);assert.equal(review.reviewedVersion,1);assert.equal(hash(checkedSvgSource(r.objects.get(result.objectKey)!.bytes,job.id||job._id,review)),review.reviewedSvgHash);assert.equal(review.topology.svgHash,review.deliveredSvgHash);assert.equal(review.rendererAudit.svgHash,review.deliveredSvgHash);assert.equal(calls.length,3);assert.match(review.history[0].error,/storage unavailable/)
  }finally{bucket.writeFile=write;await r.close()}
 })
 

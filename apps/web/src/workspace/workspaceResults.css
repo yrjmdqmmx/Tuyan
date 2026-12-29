@@ -72,3 +72,17 @@
   .tw-run-status.is-error~.tw-canvas .tw-ratio-paper[data-auto]{max-width:min(100%,192px)}
   .tw-canvas-empty p{margin:6px 0 0}
 }
+
+/* Reserve a full touch row for downloads while keeping publication export named. */
+@media(max-width:540px) {
+  .tw-result-actions:has(.tw-download-choices) { justify-content:space-between; }
+  .tw-result-actions:has(.tw-download-choices) > button:has(svg):not(.tw-publication-trigger) > span:first-of-type {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+  .tw-result-actions:has(.tw-download-choices) > button { justify-content:center; }
+}

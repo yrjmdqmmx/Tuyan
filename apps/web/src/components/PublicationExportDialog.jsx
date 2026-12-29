@@ -10,6 +10,7 @@ import { journalName } from '../lib/journalNames.js';
 import { validWidth } from '../lib/publicationWidths.js';
 import { rasterFormat, recommendedDpi, recommendedFormat } from '../lib/publicationOptions.js';
 import PublicationWidthField, { usePublicationSpecs } from './PublicationWidthField.jsx';
+import DownloadChoices from './DownloadChoices.jsx';
 import JournalCheckReport from './JournalCheckReport.jsx';
 import JournalSpecs from './JournalSpecs.jsx';
 import ControlField from './ControlField.jsx';
@@ -78,7 +79,8 @@ export default function PublicationExportDialog({
   const controller = useRef(null);
   const scope = usePublicationSpecs(journalSelection, undefined, checkMode);
   const recommended = recommendedFormat(scope.specs?.effective, png);
-  const format = chosen || recommended || 'pdf';
+  const format = chosen || recommended || (!globalSite && required('pdf') ? (png ? 'png' : 'svg') : 'pdf');
+  const imageDownload = !globalSite && (rasterFormat(format) || format==='svg');
   const options = usePublicationSpecs(journalSelection, format, checkMode);
   const specs = options.specs?.effective, specError = scope.error || options.error;
   const dpiHint = recommendedDpi(specs?.dpi), dpi = Math.min(density || dpiHint || 300,entitlements.maxExportDpi);
@@ -91,7 +93,7 @@ export default function PublicationExportDialog({
   useEffect(() => () => controller.current?.abort(), []);
   function pick(value, setter) { setter(value); setResult(null); setError(''); }
   function close() { controller.current?.abort(); onClose(); }
-  async function run() {
+  async function run(watermarkMode = 'none') {
     if (locked) return access.onUpgrade(locked,'export_format');
     if (!ready || controller.current) return;
     const abort = controller.current = new AbortController();
@@ -115,9 +117,9 @@ export default function PublicationExportDialog({
       }
       const source = await publicationSource(target, { base, userId, signal: abort.signal });
       if (abort.signal.aborted) return;
-      const audited = !globalSite && (['png','tiff'].includes(format) || source.jobId || source.resultId || source.pngBase64 || source.source?.kind==='png');
+      const audited = !globalSite && watermarkMode!=='explicit' && (imageDownload || source.jobId || source.resultId || source.pngBase64 || source.source?.kind==='png');
       if (audited && !await (await import('./DownloadConfirmation.jsx')).confirmDownload(abort.signal)) return;
-      const response = await (request || exportFigureRequest)(base, { ...source, ...payload, ...(audited && {confirmedNoWatermark:true}) }, { signal: abort.signal, accountId: userId });
+      const response = await (request || exportFigureRequest)(base, { ...source, ...payload, ...(imageDownload && {watermarkMode}), ...(audited && {confirmedNoWatermark:true}) }, { signal: abort.signal, accountId: userId });
       if (abort.signal.aborted) return;
       download(response.file);
       const { widthMm, heightMm, pixelFacts, journalReport, degradations = [] } = response;
@@ -173,7 +175,8 @@ export default function PublicationExportDialog({
     <div className="tw-figure-actions">
       {locked ? <button type="button" className="tw-figure-primary" disabled={busy} onClick={run}>
         {ui('升级')} {planName(locked)} {ui('解锁')} {format==='pptx' ? ui('可编辑 PPTX') : label} {ui('导出')}
-      </button> : <button type="button" className="tw-figure-primary" disabled={!ready} onClick={run}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true"/> : <FileDown size={16} aria-hidden="true"/>}{busy ? '正在导出…' : `导出 ${label}`}</button>}
+      </button> : imageDownload ? <DownloadChoices busy={busy} disabled={!ready} onDownload={run} label={`导出 ${label}`}/>
+        : <button type="button" className="tw-figure-primary" disabled={!ready} onClick={() => run()}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true"/> : <FileDown size={16} aria-hidden="true"/>}{busy ? '正在导出…' : `导出 ${label}`}</button>}
     </div>
     {result && <>
       <div className="tw-figure-result" role="status">

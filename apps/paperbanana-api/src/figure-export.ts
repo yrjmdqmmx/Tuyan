@@ -1,4 +1,4 @@
-import { markRaster } from './figure-export/aigc.cjs'
+import { markRaster, markSvg } from './figure-export/aigc.cjs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { figureJournalSnapshot } from './figure-journal.js'
@@ -112,10 +112,42 @@ export async function exportFigure(input: ExportFigureRequest, principal: JobRea
   return runExport(() => resolveFigureAsset(input, principal, storage), input)
 }
 
+type DownloadOptions = {
+  format?: string
+  auditedDownload?: boolean
+  watermarkMode?: 'explicit' | 'none'
+  confirmedNoWatermark?: boolean
+}
+
+function explicitDownload({watermarkMode = 'none', format, confirmedNoWatermark}: DownloadOptions) {
+  if (watermarkMode === 'explicit') {
+    if (!format || !['original','png','jpeg','jpg','tiff','svg'].includes(format))
+      throw new FigureExportError('Unsupported watermark format')
+    return true
+  }
+  if (watermarkMode !== 'none' || confirmedNoWatermark !== true)
+    throw new FigureExportError('DOWNLOAD_CONFIRMATION_REQUIRED')
+  return false
+}
+
+async function originalFile(source:Record<string,unknown>, produceId:string, explicit:boolean) {
+  if (typeof source.svg==='string') {
+    const svg=markSvg(source.svg,produceId,explicit)
+    return {filename:'tuyan-original.svg',mimeType:'image/svg+xml',base64:Buffer.from(svg).toString('base64')}
+  }
+  if (typeof source.pngBase64!=='string') throw new FigureExportError('Expected a raster or SVG image')
+  if (explicit) return (await runExport(()=>({source}),{format:'original'},produceId,true)).file
+  const raster=Buffer.from(source.pngBase64,'base64')
+  const format=raster[0]===255 ? 'jpeg' : 'png'
+  const base64=markRaster(raster,produceId).toString('base64')
+  return {base64,filename:'tuyan-original.'+format,mimeType:'image/'+format}
+}
+
 // Called only by the authenticated domestic download path. Bind provenance
 // to the resolved job candidate or bytes, never a caller-supplied metadata ID.
 export async function domesticExport(body:any, principal:JobReadPrincipal, storage:FigureStorage) {
   if (!principal.userId) throw new FigureExportError('Sign in required',401)
+  const explicit = explicitDownload(body)
   const original = body.format === 'original'
   const asset = await resolveFigureAsset(body, {userId:principal.userId}, storage, original)
   const source:Record<string,unknown> = asset.source
@@ -126,14 +158,10 @@ export async function domesticExport(body:any, principal:JobReadPrincipal, stora
   const jobId = body.jobId || origin?.jobId || assetId
   const produceId = body.jobId || origin?.jobId ? jobId+'/'+(body.candidateId ?? origin.candidateId)+suffix : assetId
   const identity = {jobId,assetId,produceId}
-  if (original) {
-    if (!raster) throw new FigureExportError('Expected a raster image')
-    const format = raster[0]===255 ? 'jpeg' : 'png'
-    const base64 = markRaster(raster,produceId).toString('base64')
-    return {identity,file:{base64,filename:'tuyan-original.'+format,mimeType:'image/'+format}}
-  }
+  const receipt = explicit ? {watermarkMode:'explicit'} : {identity}
+  if (original) return {...receipt,file:await originalFile(source,produceId,explicit)}
   const options = body.format==='jpg' ? {...body,format:'jpeg'} : body
-  return {...await runExport(()=>asset,options,produceId),identity}
+  return {...await runExport(()=>asset,options,produceId,explicit),...receipt}
 }
 
 // This entry point has no storage or account principal.
@@ -144,7 +172,7 @@ export function exportInlineFigure(source: Record<string,unknown>, input: Export
   return runExport(() => ({source}), input)
 }
 
-async function runExport(loadSource:()=>ExportAsset|Promise<ExportAsset>, input:ExportOptions, produceId?:string):Promise<ExportFigureResponse> {
+async function runExport(loadSource:()=>ExportAsset|Promise<ExportAsset>, input:ExportOptions | (Omit<ExportOptions,'format'> & {format:'original'}), produceId?:string, explicit=false):Promise<ExportFigureResponse> {
   if (active >= 2) throw new FigureExportError('Figure export busy', 429)
   active++
   try {
@@ -152,7 +180,7 @@ async function runExport(loadSource:()=>ExportAsset|Promise<ExportAsset>, input:
     const snapshot = figureJournalSnapshot({journalId, journalSelection, widthMm:input.widthMm})
     const widthMm = input.widthMm ?? snapshot?.selection.widthMm
     const {source, operation} = await loadSource()
-    const worker = new Worker(workerPath(), {workerData:{...source, produceId, format, widthMm, heightMm, dpi, background, slideLayout, stretch, preserveNativePixels},
+    const worker = new Worker(workerPath(), {workerData:{...source, produceId, explicit, format, widthMm, heightMm, dpi, background, slideLayout, stretch, preserveNativePixels},
       execArgv:[], resourceLimits:{maxOldGenerationSizeMb:320, stackSizeMb:4}})
     let result: ExportFigureResponse
     try {
@@ -181,7 +209,7 @@ async function runExport(loadSource:()=>ExportAsset|Promise<ExportAsset>, input:
 // Legacy endpoint: the job, selection and operation must all come from the
 // same owned record. Only the server chooses the larger 40 MiB storage budget.
 export async function exportJournalFigure(
-  body: {jobId:string; candidateId:number; userId?:string; format?:string; flattenWhite?:boolean; download?:boolean; auditedDownload?:boolean},
+  body: DownloadOptions & {jobId:string; candidateId:number; userId?:string; flattenWhite?:boolean; download?:boolean},
   storage: FigureStorage
 ) {
   const jobId = String(body.jobId || '')
@@ -195,12 +223,14 @@ export async function exportJournalFigure(
   const source: Record<string,unknown> = asset.source
   const bytes = typeof source.pngBase64 === 'string' ? Buffer.from(source.pngBase64, 'base64') : Buffer.from(String(source.svg))
   const produceId = jobId+'/'+candidateId
-  const marked = body.auditedDownload && source.pngBase64 ? markRaster(bytes,produceId) : bytes
+  const domestic = body.download === true && body.auditedDownload && process.env.SITE_EDITION?.trim() !== 'global'
+  const explicit = domestic && explicitDownload(body)
+  const marked = domestic ? Buffer.from((await originalFile(source,produceId,!!explicit)).base64,'base64') : bytes
   const {bytes:output,report} = await inspectJournalFile(marked, snapshot, {
     format:body.format, flattenWhite:body.flattenWhite, operation:asset.operation
   })
   const format = report.facts.format
-  return {report, ...(body.auditedDownload && {identity:{jobId,produceId,assetId:createHash('sha256').update(bytes).digest('hex')}}), ...(body.download === true && {file:{
+  return {report, ...(explicit ? {watermarkMode:'explicit'} : domestic && {identity:{jobId,produceId,assetId:createHash('sha256').update(bytes).digest('hex')}}), ...(body.download === true && {file:{
     filename:`tuyan-candidate-${candidateId+1}.${format}`,
     mimeType: format === 'svg' ? 'image/svg+xml' : `image/${format}`, base64:output.toString('base64')
   }})}

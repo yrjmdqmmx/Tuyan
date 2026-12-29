@@ -1,0 +1,33 @@
+.tw-download-choices {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.tw-download-choices[role=group] > button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-height:34px;
+  padding:6px 10px;
+  border:1px solid var(--tuyan-hairline);
+  border-radius:8px;
+  background:var(--tuyan-surface);
+  color:var(--tuyan-ink);
+  font-size:var(--tuyan-text-xs);
+  font-weight:500;
+  white-space:nowrap;
+}
+.tw-download-choices[role=group] > button:first-child {
+  color:white;
+  background:var(--tuyan-sage);
+  border-color:var(--tuyan-sage);
+}
+.tw-download-choices > button:hover:not(:disabled) { filter:brightness(.94); }
+.tw-download-choices > button:disabled { cursor:wait; opacity:.65; }
+@media(max-width:767px) {
+  .tw-download-choices[role=group] > button { min-height:42px; flex:auto; }
+  .tw-result-actions > .tw-download-choices { width:100%; }
+}

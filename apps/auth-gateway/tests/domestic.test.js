@@ -83,7 +83,7 @@ test('download audit is append only, independently retained beyond six months an
   }});
   await log({userId:'owner',jobId:'job',produceId:'job/1',ip:'192.0.2.3'});
   assert.deepEqual(indexes.map(([keys])=>keys),[{createdAt:1},{userId:1}]);
-  assert.ok(indexes[0][1].expireAfterSeconds>=184*86400);
+  assert.equal(indexes[0][1].expireAfterSeconds,186*86400);
   assert.equal(rows[0].timestamp,rows[0].createdAt);
   assert.ok(rows[0].timestamp instanceof Date);
 });

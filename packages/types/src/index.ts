@@ -118,6 +118,7 @@ export type FigureSourceRequest = (
 )
 export type ExportFigureRequest = FigureSourceRequest & {
   format: FigureExportFormat | 'jpeg' | 'jpg'
+  watermarkMode?: 'explicit' | 'none'
   confirmedNoWatermark?: boolean
   widthMm?: number
   heightMm?: number
@@ -164,6 +165,7 @@ export interface JournalExportReport {
   notice: string
 }
 export interface ExportFigureResponse {
+  watermarkMode?: 'explicit'
   file: {filename: string; mimeType: string; base64: string}
   widthMm: number
   heightMm: number

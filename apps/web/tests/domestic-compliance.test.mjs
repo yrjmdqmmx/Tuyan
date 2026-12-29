@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import {afterEach, test} from 'node:test';
 import React from 'react';
-import {cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import ResultFigure from '../src/components/ResultFigure.jsx';
+import PublicationExportDialog from '../src/components/PublicationExportDialog.jsx';
 import {DownloadConfirmation, originalFile} from '../src/components/DownloadConfirmation.jsx';
+import {parseSvg} from '../src/lib/svgDocument.js';
 import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
 import {siteRegistry, siteLibrary, preserveHidden, siteProvider} from '../src/lib/siteModels.js';
 import {catalogTierOrder,poolEntries} from '../src/plus/plusCatalog.js';
@@ -76,4 +79,60 @@ test('CN ignores stale overseas plans and filters all five hosted models by exac
     'bailian:qwen4-max','bailian:qwen3.8-flash','ark:doubao-seedream-5-5-261028',
     'bailian:qwen-image-3.0-pro','bailian:wan2.7-image-pro',
   ]);
+});
+
+test('editor round-trip keeps namespaced AIGC metadata inert and intact',()=>{
+  const ns='https://tuyansci.cn/metadata/';
+  const source='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50"><metadata><tuyan:AIGC xmlns:tuyan="'+ns+'">{"ProduceID":"a&amp;b"}</tuyan:AIGC></metadata><rect width="10" height="20"/></svg>';
+  const {root}=parseSvg(parseSvg(source).svg);
+  const labels=root.getElementsByTagNameNS(ns,'AIGC');
+  assert.equal(labels.length,1);
+  assert.equal(JSON.parse(labels[0].textContent).ProduceID,'a&b');
+  assert.throws(()=>parseSvg(source.replace('{"ProduceID":"a&amp;b"}','<script/>')));
+});
+
+test('CN result SVG has two downloads: explicit immediately, clean only after consent',async t=>{
+  const calls=[],downloads=[];
+  t.mock.method(globalThis,'fetch',async(_,init)=>{
+    calls.push(JSON.parse(init.body));
+    return Response.json({file:{mimeType:'image/svg+xml',base64:'PHN2Zy8+'}});
+  });
+  t.mock.method(window.HTMLAnchorElement.prototype,'click',function(){downloads.push(this.download);});
+  render(React.createElement(ResultFigure,{image:{url:'https://fixture.invalid/image.svg',mime_type:'image/svg+xml'},
+    apiBase:'',jobId:'job'}));
+  assert.ok(screen.getByText('AI 生成'));
+  fireEvent.click(screen.getByText('带 AI 标识下载'));
+  await waitFor(()=>assert.equal(screen.getByRole('button',{name:'无显式水印原图'}).disabled,false));
+  assert.equal(downloads.length,1);
+  assert.deepEqual(calls,[{jobId:'job',candidateId:0,format:'original',watermarkMode:'explicit',action:'exportFigure'}]);
+  assert.equal(screen.queryByRole('dialog'),null);
+  fireEvent.click(screen.getByRole('button',{name:'无显式水印原图'}));
+  const confirm=await screen.findByRole('button',{name:'确认下载原图'});
+  assert.equal(confirm.disabled,true);
+  assert.equal(calls.length,1);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(confirm);
+  await waitFor(()=>assert.equal(downloads.length,2));
+  assert.deepEqual(calls[1],{jobId:'job',candidateId:0,format:'original',watermarkMode:'none',confirmedNoWatermark:true,action:'exportFigure'});
+});
+
+test('CN publication image formats select explicit without a dialog; cancelling a clean export sends nothing',async()=>{
+  const calls=[];
+  const resultId='a'.repeat(64);
+  for(const format of ['png','tiff','svg']){
+    render(React.createElement(PublicationExportDialog,{tier:'pro',target:{version:{format:'png',resultId}},initialFormat:format,
+      base:'',userId:'account',onClose(){},download(){},request:async (_,payload)=>{
+        calls.push(payload);
+        return {file:{filename:'test.'+format}};
+      }}));
+    await act(async()=>fireEvent.click(screen.getByText('带 AI 标识下载')));
+    assert.equal(calls.at(-1).format,format);
+    assert.equal(calls.at(-1).watermarkMode,'explicit');
+    assert.equal(calls.at(-1).confirmedNoWatermark,undefined);
+    fireEvent.click(screen.getByRole('button',{name:'无显式水印原图'}));
+    fireEvent.click(await screen.findByRole('button',{name:'取消'}));
+    await waitFor(()=>assert.equal(screen.getByRole('button',{name:'无显式水印原图'}).disabled,false));
+    cleanup();
+  }
+  assert.equal(calls.length,3);
 });

@@ -2,6 +2,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {checkedSvgSource} from './helpers/expected-delivery.mjs'
 import {createHash} from 'node:crypto'
 import sharp from 'sharp'
 import {CURATED_REFERENCES} from '../../../packages/figure-taxonomy/src/library.js'
@@ -74,7 +75,10 @@ async function create(r:any,payload:any) {
   await r.legacy.drainJobAdmission()
   return (await r.post({action:'getJob',jobId:accepted.data.jobId})).data.job
 }
-function delivered(r:any,job:any) {return r.objects.get(job.resultImages[0].objectKey).bytes}
+function deliveredSource(r:any,job:any) {
+  const result=job.resultImages[0]
+  return checkedSvgSource(r.objects.get(result.objectKey).bytes,job.id||job._id,result.review)
+}
 const galleryReference=CURATED_REFERENCES.find((row:any)=>row.id==='journal_pcbi.1009809.g002')!
 async function galleryBytes() {
   assert.ok(galleryReference, 'the fixture must be in the licensed catalogue')
@@ -117,7 +121,7 @@ test('one SVG round inspects v1 pixels and full code then generates v2, never se
     assert.equal(hash(r.objects.get(render.image.filename)!.bytes),review.history[0].pngHash)
     assert.equal(review.status,'modified_unreviewed');assert.equal(review.roundsUsed,1)
     assert.equal(review.deliveredVersion,2);assert.equal(review.reviewedVersion,1)
-    assert.equal(review.deliveredSvgHash,hash(delivered(r,job)));assert.notEqual(review.deliveredSvgHash,review.reviewedSvgHash)
+    assert.equal(review.deliveredSvgHash,hash(deliveredSource(r,job)));assert.notEqual(review.deliveredSvgHash,review.reviewedSvgHash)
     assert.match(userText(calls[3].wire),/FULL REVISED PLAN/);assert.match(userText(calls[3].wire),/previousSvg/)
   }finally{await r.close()}
 })
@@ -140,7 +144,7 @@ test('two SVG rounds with assistant inspect corresponding revisions; main makes 
     assert.notEqual(images(observers[0].wire)[0],images(observers[1].wire)[0])
     const review=job.resultImages[0].review
     assert.equal(review.status,'passed',JSON.stringify(review));assert.equal(review.deliveredVersion,2);assert.equal(review.reviewedVersion,2)
-    assert.equal(review.reviewedSvgHash,hash(delivered(r,job)))
+    assert.equal(review.reviewedSvgHash,hash(deliveredSource(r,job)))
   }finally{await r.close()}
 })
 
@@ -280,7 +284,7 @@ test('unknown revision submission preserves the inspected SVG in results and sto
     const calls=mock(r,{revisions:1,lostGeneration:2}),job=await create(r,body({maxCriticRounds:3}))
     assert.equal(job.status,'failed');assert.equal(job.resultImages.length,1)
     assert.equal(job.resultImages[0].review.status,'issues_found');assert.equal(job.resultImages[0].review.deliveredVersion,1)
-    assert.equal(hash(delivered(r,job)),hash(svg(1)))
+    assert.equal(hash(deliveredSource(r,job)),hash(svg(1)))
     assert.deepEqual(calls.map(c=>c.kind),['plan','svg','review','svg'])
   }finally{await r.close()}
 })
@@ -300,7 +304,7 @@ test('safe internal xlink references survive generation and actual rendering unc
     const source='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512"><defs><rect id="node" width="100" height="100"/></defs><use xlink:href="#node" x="20" y="20"/></svg>'
     mock(r,{source})
     const job=await create(r,body({maxCriticRounds:0}))
-    assert.equal(job.status,'succeeded',job.error);assert.equal(delivered(r,job).toString('utf8'),source)
+    assert.equal(job.status,'succeeded',job.error);assert.equal(deliveredSource(r,job).toString('utf8'),source)
   }finally{await r.close()}
 })
 
@@ -350,7 +354,7 @@ for (const name of ['restored-svg-1','edit-svg-1']) test('smart-v2 vetoes hidden
     assert.equal(ctx.numericReviewRequired,true)
     assert.equal(ctx.numericReviewContract.applicableRequired,false)
     assert.match(JSON.stringify(calls[2].wire),/You MUST include numericReview/)
-    assert.equal(ctx.fullSvgCode,delivered(r,job).toString())
+    assert.equal(ctx.fullSvgCode,deliveredSource(r,job).toString())
     assert.equal(ctx.localQuality.checks.length,2)
     assert.ok(ctx.localQuality.checks.every((check:any)=>check.changedPixels===0))
     assert.equal(review.status,'issues_found')

@@ -7,7 +7,10 @@ export interface CandidateReview {
   note?: string
   displayBackground?: '#ffffff'
   deliveredVersion?: number
+  /** SVG source for version, review, topology and renderer evidence. */
   deliveredSvgHash?: string
+  /** Final bytes when the delivery step adds an implicit SVG label. */
+  deliveredSvgFileHash?: string
   deliveredPngHash?: string
   reviewedVersion?: number
   reviewedSvgHash?: string
