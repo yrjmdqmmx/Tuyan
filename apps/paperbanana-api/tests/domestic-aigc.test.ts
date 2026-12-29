@@ -9,7 +9,7 @@ import {figureAction} from '../src/figure-actions.js'
 import {defaultJournalSelection,journalSnapshot} from '../../../packages/api/src/journal-rules.js'
 import {domesticExport,exportJournalFigure} from '../src/figure-export.js'
 const pngWithDensity=createRequire(import.meta.url)('../src/figure-export/png-density.cjs')
-const company='001191330212MAK5HGAJ3C'
+const company='001191330212MAK5HGAJ3C00000'
 const metadata={Label:'1',ContentProducer:company,ProduceID:'job/1',ReservedCode1:'',
   ContentPropagator:company,PropagateID:'job/1',ReservedCode2:''}
 const sample=()=>sharp({create:{width:50,height:30,channels:4,background:'#abcdef'}})

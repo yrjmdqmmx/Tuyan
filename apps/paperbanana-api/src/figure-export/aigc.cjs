@@ -3,7 +3,8 @@
 const {crc32, inflateSync} = process.getBuiltinModule?.('zlib') ?? require('node:zlib')
 const {SaxesParser} = require('saxes')
 const {svgBadge} = require('./badge.cjs')
-const producer = '001191330212MAK5HGAJ3C'
+// TC260-PG-20252A §4.3 requires 00000 when no service extension is assigned.
+const producer = '001191330212MAK5HGAJ3C00000'
 const namespace = 'https://tuyansci.cn/metadata/'
 const signature = Buffer.from('89504e470d0a1a0a','hex')
 const keyword = Buffer.from('AIGC\0')

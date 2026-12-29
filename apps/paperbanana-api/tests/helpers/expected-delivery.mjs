@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 function expectedLabel(jobId,candidateId) {
   assert.ok(jobId && Number.isSafeInteger(candidateId))
   const id=jobId+'/'+candidateId
-  const company='001191330212MAK5HGAJ3C'
+  const company='001191330212MAK5HGAJ3C00000'
   return JSON.stringify({
     Label:'1',ContentProducer:company,ProduceID:id,ReservedCode1:'',
     ContentPropagator:company,PropagateID:id,ReservedCode2:'',
