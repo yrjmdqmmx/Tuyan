@@ -2,11 +2,20 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL_ORIGIN, isGlobalOrigin } from '../../../packages/api/src/site.mjs';
 import { globalPages, writeGlobalAccounts, writeGlobalAssets } from './global-pages.mjs';
+import { changelogForEdition, validateChangelog } from '../src/changelog.js';
 import { globalLinks, legalLinks } from '../src/lib/siteEdition.js';
 
 // Only the Global build ships USD plans. The default build retains origin
 // selection for the three legal pages that also have a domestic counterpart.
 const alternateLinks = legalLinks.filter(([path]) => path !== '/billing-refund-policy.html');
+
+function changelogMessages(data) {
+  return new Set([...data.entries, ...data.events].flatMap(entry => [
+    entry.title, entry.summary, ...entry.surfaces, ...(entry.notes ?? []),
+    ...(entry.topics ?? []).flatMap(topic => [topic.title, topic.summary]),
+    ...entry.changes.map(change => change.text), ...entry.sources.map(source => source.label),
+  ]));
+}
 
 export function siteBuild() {
   let global, email;
@@ -16,6 +25,29 @@ export function siteBuild() {
       // Use precisely the same public build values as import.meta.env.
       global = env.VITE_SITE_EDITION === 'global';
       email = env.VITE_SUPPORT_EMAIL?.trim() || undefined;
+    },
+    // Vite's JSON plugin would otherwise ship both editions in the lazy page
+    // and the English dictionary, even when the domestic items never render.
+    transform: {
+      order: 'pre',
+      handler(code, id) {
+        if (!global) return;
+        if (id.endsWith('/src/data/changelog.json')) {
+          const archive = JSON.parse(code);
+          const errors = validateChangelog(archive);
+          if (errors.length) throw Error(errors.join('\n'));
+          return JSON.stringify(changelogForEdition(archive, 'global'));
+        }
+        if (id.endsWith('/src/i18n/changelog.en.json')) {
+          const file = new URL('../src/data/changelog.json', import.meta.url);
+          const archive = JSON.parse(readFileSync(file, 'utf8'));
+          const all = changelogMessages(archive);
+          const visible = changelogMessages(changelogForEdition(archive, 'global'));
+          const dictionary = JSON.parse(code);
+          for (const key of Object.keys(dictionary)) if (all.has(key) && !visible.has(key)) delete dictionary[key];
+          return JSON.stringify(dictionary);
+        }
+      },
     },
     transformIndexHtml(html, { path }) {
       if (!global) return;

@@ -373,7 +373,7 @@ export function PlusSimulationTasks({request,member,pending,onChange,allowStart=
     const issue=managedTaskIssue({catalog,tier,mode:spec.mode,candidates:spec.candidates,reviews:spec.reviews,path:spec.path,imageSize:spec.imageSize,aspectRatio:spec.aspectRatio,resolved});
     if(issue){setError(issue);return;}
     let body;
-    try{body=plusTaskSpec({...spec,tier,mainModel:spec.mainModel||undefined,imageModel:spec.path==='png'&&spec.imageModel||undefined},catalogPricingVersion(catalog));}
+    try{body=plusTaskSpec({...spec,tier,mainModel:resolved.text.key,imageModel:spec.path==='png'?resolved.image.key:undefined},catalogPricingVersion(catalog));}
     catch(e){setError(SPEC_ERRORS[e.code||e.message]||e.message);return;}
     setBusy(true);setError('');
     try{const q=await request('/quote',body);if(live.current)setQuote({...q,spec:q.spec||body});}catch(e){if(live.current)setError(e.message);}finally{if(live.current)setBusy(false);}

@@ -44,3 +44,10 @@ test('workspace routing reads the light index, never the full changelog', () => 
   assert.equal(resolveWorkspaceLocation(new URL('https://paperbanana.asia/#not-a-release')).page, 'workspace');
   assert.equal(resolveWorkspaceLocation(new URL(`https://paperbanana.asia/#${JSON.parse(committed)[0]}`)).page, 'changelog');
 });
+
+test('the retired milestone fragment deep-links to 5.0 without hijacking the October release', () => {
+  for (const [hash, id] of [['v5-0','v5-0'], ['v4-0','v5-0'], ['v4-0-0','v4-0-0']]) {
+    assert.ok(JSON.parse(committed).includes(hash));
+    assert.equal(resolveChangelogAnchor(changelog, hash), id);
+  }
+});

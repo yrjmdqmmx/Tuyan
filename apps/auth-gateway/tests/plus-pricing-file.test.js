@@ -428,3 +428,37 @@ test('CN v7 and v8 both boot, publish and quote their own image key, rejecting c
     assert.throws(()=>loadPlusConfig({...env,PLUS_PRICING_FILE:pricingFile(pricing.version)}),/PLUS_PRICING_EDITION_MISMATCH/);
   }
 });
+
+test('catalog and default quotes agree for every supported tariff, tier and mode', () => {
+  for (const pricing of [v3, v4, v5, v6, globalV7, cnV7, cnV8]) {
+    const domestic = pricing === cnV7 || pricing === cnV8;
+    const current = pricing === globalV7 || pricing === cnV8;
+    const config = loadPlusConfig({
+      SITE_EDITION: domestic ? 'cn' : 'global', PLUS_PRICING_FILE: pricingFile(pricing.version),
+      PLUS_ENABLED:'true', PLUS_EXECUTION_MODE:'managed', PLUS_NEW_TASKS_ENABLED:'true', PLUS_MODEL_EXECUTION_ENABLED:'true',
+      PLUS_BAILIAN_API_KEY:'fixture', PLUS_ARK_API_KEY:'fixture', PLUS_ZENMUX_API_KEY:'fixture', PLUS_RUNWARE_API_KEY:'fixture',
+    });
+    const catalog = createPlusService({config}).catalog();
+    assert.equal(catalog.pricingVersion, pricing.version);
+    assert.equal(catalog.imageModel, current ? 'qwen-image-3.5' : 'doubao-seedream-5-5-261028');
+    assert.deepEqual(Object.keys(catalog.plans), domestic ? ['free','plus','pro','max'] : ['free','plus','pro','max','ultra']);
+    for (const tier of catalog.tierOrder.slice(1)) for (const mode of modes) {
+      const preset = catalog.presets[tier][mode];
+      assert.deepEqual(preset, catalog.plans[tier].presets[mode]);
+      const expected = domestic || tier === 'plus'
+        ? (current ? 'bailian:' : 'ark:') + catalog.imageModel
+        : 'runware:openai:gpt-image@2.6-' + (mode === 'fast' || (tier === 'pro' && mode === 'balanced') ? 'flare' : 'sunburst');
+      assert.equal(preset.imageProvider ? preset.imageProvider + ':' + preset.imageModel : preset.imageModel, expected);
+      assert.equal(catalog.modelPool.image[expected].available, true);
+      const quote = plusPreparedQuote({tier, mode}, config.pricing);
+      assert.equal(quote.imageModel, expected);
+      const caps = pricing.modelTaskCaps?.[quote.mainModel + '|' + expected] ?? pricing.taskCaps.png;
+      assert.equal(quote.credits, caps[mode].generate);
+    }
+    for (const imageModel of ['ark:doubao-seedream-5-5-261028', 'bailian:wan2.7-image-pro']) {
+      assert.equal(catalog.modelPool.image[imageModel].available, true);
+      assert.equal(plusPreparedQuote({imageModel}, pricing).imageModel, imageModel);
+    }
+    if (!current) assert.throws(() => plusPreparedQuote({imageModel:'bailian:qwen-image-3.5'}, pricing), /NOT_AVAILABLE/);
+  }
+});

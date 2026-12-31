@@ -12,6 +12,24 @@ const RELEASE_PROOF = ['deployment', 'release-record', 'owner-confirmation', 'ar
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const TWO_PART_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 export function versionLabel(entry) { return `${PRODUCTS[entry.product]} ${entry.milestone ? '' : 'v'}${entry.version}` }
+// Select the site's content before localization, including collapsed topics and evidence.
+export function changelogForEdition(data, edition) {
+  const visible = item => item.editions === undefined || item.editions.includes(edition)
+  const localize = ({ globalTitle, globalSummary, ...item }) => edition === 'global'
+    ? { ...item, title: globalTitle ?? item.title, summary: globalSummary ?? item.summary }
+    : item
+  function scope(entry) {
+    const changes = entry.changes.filter(visible)
+    const used = new Set(changes.flatMap(change => change.sourceIds))
+    return {
+      ...localize(entry), changes,
+      ...(entry.topics && { topics: entry.topics.map(localize) }),
+      // Older releases include supplementary evidence outside individual changes.
+      sources: changes.length === entry.changes.length ? entry.sources : entry.sources.filter(source => used.has(source.id)),
+    }
+  }
+  return { ...data, entries: data.entries.map(scope), events: data.events.filter(visible).map(scope) }
+}
 export function groupChangesByTopic(entry) {
   const topics = entry.topics || []
   if (!topics.length) return []
@@ -27,8 +45,7 @@ export function compareVersions(a, b) {
     const difference = (left[i] || 0) - (right[i] || 0)
     if (difference) return difference
   }
-  // A two-part milestone (4.0) precedes the original release (4.0.0) in the archive.
-  return right.length - left.length
+  return 0
 }
 export function isChangelogPath(pathname) { return /^\/changelog(?:\/|\/index\.html)?$/.test(pathname || '') }
 export function publishedVersions(data, product) {
@@ -67,6 +84,17 @@ export function validateChangelog(data) {
   const fields = (value, allowed, label) => { if (value && typeof value === 'object' && Object.keys(value).some(key => !allowed.includes(key))) errors.push(`${label}: unsupported field in public data`) }
   const date = (value, label) => { if (!isDate(value) || value < data?.coverage?.from || value > data?.coverage?.through) errors.push(`${label}: invalid or future calendar date`) }
   const anchor = value => { if (!/^[a-z][a-z0-9-]*$/.test(value || '') || anchors.has(value)) errors.push('anchors must be unique and URL-safe'); anchors.add(value) }
+  const editions = ['cn', 'global']
+  const checkScope = (item, label) => {
+    if (item.editions !== undefined && (!Array.isArray(item.editions) || item.editions.length !== 1 || !editions.includes(item.editions[0]))) {
+      errors.push(`${label}: invalid editions (omit for shared content)`)
+    }
+  }
+  const checkGlobalCopy = (item, label) => {
+    for (const key of ['globalTitle', 'globalSummary']) {
+      if (item?.[key] !== undefined && (!text(item[key]) || /\p{Script=Han}|[¥￥]|Alipay|WeChat|GB 45438|ICP/iu.test(item[key]))) errors.push(`${label}: invalid ${key}`)
+    }
+  }
   const sources = entry => {
     const ids = new Set()
     if (!Array.isArray(entry.sources) || !entry.sources.length) { errors.push(`${entry.id}: sources required`); return ids }
@@ -92,14 +120,16 @@ export function validateChangelog(data) {
     if (entry.topics !== undefined) {
       if (!Array.isArray(entry.topics) || !entry.topics.length) errors.push(`${entry.id}: topics must be a nonempty array`)
       else for (const topic of entry.topics) {
-        fields(topic, ['id', 'title', 'summary'], entry.id)
+        fields(topic, ['id', 'title', 'summary', 'globalTitle', 'globalSummary'], entry.id)
+        checkGlobalCopy(topic, entry.id)
         if (!/^[a-z][a-z0-9-]*$/.test(topic?.id || '') || topicIds.has(topic?.id) || !text(topic?.title) || !text(topic?.summary)) errors.push(`${entry.id}: invalid or duplicate topic`)
         topicIds.add(topic?.id)
       }
     }
     if (!Array.isArray(entry.changes) || !entry.changes.length) { errors.push(`${entry.id}: changes required`); return }
     for (const change of entry.changes) {
-      fields(change, ['kind', 'text', 'state', 'surfaces', 'sourceIds', 'topic'], entry.id)
+      fields(change, ['kind', 'text', 'state', 'surfaces', 'sourceIds', 'topic', 'editions'], entry.id)
+      checkScope(change, entry.id)
       if ((entry.topics !== undefined || change.topic !== undefined) && !topicIds.has(change.topic)) errors.push(`${entry.id}: each grouped change needs an existing topic`)
       if (!CHANGE_KINDS.includes(change.kind) || !text(change.text)) errors.push(`${entry.id}: invalid change`)
       if (change.state !== 'released') errors.push(`${entry.id}: unreleased changes cannot enter public history`)
@@ -108,7 +138,12 @@ export function validateChangelog(data) {
       const proof = isEvent ? [...RELEASE_PROOF, 'announcement'] : RELEASE_PROOF
       if (!entry.sources?.some(s => change.sourceIds?.includes(s.id) && proof.includes(s.kind))) errors.push(`${entry.id}: a PR or announcement alone does not prove version publication`)
     }
-    for (const id of topicIds) if (!entry.changes.some(change => change.topic === id)) errors.push(`${entry.id}: empty topic`)
+    for (const edition of editions) {
+      if (isEvent && Array.isArray(entry.editions) && !entry.editions.includes(edition)) continue
+      const visible = entry.changes.filter(change => !change.editions || (Array.isArray(change.editions) && change.editions.includes(edition)))
+      if (!visible.length) errors.push(`${entry.id}: no changes for ${edition}`)
+      for (const id of topicIds) if (!visible.some(change => change.topic === id)) errors.push(`${entry.id}: empty topic for ${edition}`)
+    }
   }
   fields(data, ['schemaVersion', 'coverage', 'entries', 'events'], 'archive')
   fields(data?.coverage, ['from', 'through'], 'coverage')
@@ -116,7 +151,8 @@ export function validateChangelog(data) {
   if (!isDate(data?.coverage?.from) || !isDate(data?.coverage?.through) || data.coverage.from > data.coverage.through) errors.push('invalid coverage')
   if (!Array.isArray(data?.entries) || !data.entries.length) return [...errors, 'versions required']
   for (const entry of data.entries) {
-    fields(entry, ['id', 'product', 'version', 'milestone', 'announcementDate', 'release', 'title', 'summary', 'surfaces', 'changes', 'sources', 'notes', 'legacyAnchors', 'topics'], entry.id)
+    fields(entry, ['id', 'product', 'version', 'milestone', 'announcementDate', 'release', 'title', 'summary', 'surfaces', 'changes', 'sources', 'notes', 'legacyAnchors', 'topics', 'globalTitle', 'globalSummary'], entry.id)
+    checkGlobalCopy(entry, entry.id)
     const milestone = entry.product === 'tuyan' && entry.milestone === true
     if (entry.milestone !== undefined && !milestone) errors.push(`${entry.id}: invalid milestone`)
     const identity = `${entry.product}:${entry.version}`, pattern = entry.product === 'benchmark' || milestone ? TWO_PART_VERSION_PATTERN : VERSION_PATTERN
@@ -136,7 +172,8 @@ export function validateChangelog(data) {
   else {
     let previousDate
     for (const event of data.events) {
-      fields(event, ['id', 'date', 'status', 'title', 'summary', 'surfaces', 'changes', 'sources', 'legacyAnchors'], event.id)
+      fields(event, ['id', 'date', 'status', 'title', 'summary', 'surfaces', 'changes', 'sources', 'legacyAnchors', 'editions'], event.id)
+      checkScope(event, event.id)
       date(event.date, event.id)
       if (previousDate && event.date > previousDate) errors.push(`${event.id}: events must be dated descending`)
       previousDate = event.date
