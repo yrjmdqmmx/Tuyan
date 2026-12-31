@@ -11,7 +11,8 @@ import { CN_PLANS } from '../../../packages/api/src/plus.mjs';
 import { chooseMenuOption, menuOptions } from './menu-helpers.mjs';
 import { plusCatalogFixture } from './plus-catalog-fixture.mjs';
 import { EntitlementProvider, quotaUpgrade } from '../src/plus/EntitlementContext.jsx';
-import { managedTaskIssue } from '../src/plus/plusCatalog.js';
+import { managedTaskIssue, memberTier } from '../src/plus/plusCatalog.js';
+import { hasAdminTier } from '../src/plus/plusGate.js';
 import { plusRunSpec } from '../src/plus/plusWorkspace.js';
 import PlusPanel from '../src/components/PlusPanel.jsx';
 import PublicationExportDialog from '../src/components/PublicationExportDialog.jsx';
@@ -284,6 +285,15 @@ test('locked BYOK settings never patch a draft, Pro can select every limit', () 
   }
 });
 
+test('only the authenticated CN admin catalog unlocks model settings before a monthly grant', () => {
+  const staff = {...catalog,capabilities:{canInspectAdmin:true},tier:'ultra'};
+  const pending = {status:'inactive',planId:'free'};
+  assert.equal(hasAdminTier(staff,true),false);
+  assert.equal(memberTier(pending,staff),'ultra');
+  assert.equal(memberTier(pending,{...staff,capabilities:{}}),'plus');
+  assert.equal(memberTier(pending,{...staff,tier:'free'}),'plus');
+});
+
 test('managed preflight validates the selected tier before a quote, independent of remaining balance', () => {
   const run={input:{settings:{simple:{plusMode:'extreme'}},mode:'simple',attachments:[]},path:'png',kind:'generate'};
   const body={numCandidates:6,maxCriticRounds:5,aspectRatio:'16:9',imageSize:'2K'};
@@ -295,6 +305,7 @@ test('managed preflight validates the selected tier before a quote, independent 
   assert.equal(spec.mode,'extreme');
   assert.equal(spec.candidates,6);
   assert.equal(spec.reviews,5);
+  assert.equal(plusRunSpec({run,body,catalog,membership:cycle('ultra')}).tier,'ultra');
 });
 
 test('downgrade pauses project locks only in the outgoing BYOK request, never in stored data', () => {

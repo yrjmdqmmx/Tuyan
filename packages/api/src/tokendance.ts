@@ -93,12 +93,14 @@ export function tokenDanceModel(model: string, role: 'main' | 'vision' | 'image'
   return entry
 }
 
-export function tokenDanceChatBody(model: string, system: string, user: string, images: { url: string }[] = [], stream = true) {
+export function tokenDanceChatBody(model: string, system: string, user: string, images: { url: string }[] = [], stream = true, svgRender = false) {
   tokenDanceModel(model, images.length ? 'vision' : 'main')
   const limit = referenceSubmissionPolicy('tokendance', model).maxCount
   if (images.length > limit) throw tokenDanceInputError(`当前模型最多接收 ${limit} 张图片，本次合计 ${images.length} 张（含上传和检索图片）。`)
   for (const image of images) if (!/^https:\/\//.test(image.url) && !/^data:image\/(png|jpeg|webp);base64,/.test(image.url)) throw tokenDanceInputError('观猹 TokenDance 视觉输入需要 HTTPS 图片或受支持的图片数据。')
-  return { model, messages: [{ role: 'system', content: system }, { role: 'user', content: images.length ? [{ type: 'text', text: user }, ...images.map(image => ({ type: 'image_url', image_url: { url: image.url } }))] : user }], stream }
+  // A standard Chat output ceiling, never a provider-specific thinking override.
+  const budget = svgRender && ['qwen3.8-flash','qwen3.8-max'].includes(model) ? {max_tokens:8192} : {}
+  return { model, ...budget, messages: [{ role: 'system', content: system }, { role: 'user', content: images.length ? [{ type: 'text', text: user }, ...images.map(image => ({ type: 'image_url', image_url: { url: image.url } }))] : user }], stream }
 }
 
 export type TokenDanceCallInfo = { channel: 'tokendance'; requestedModel: string; actualModel: string | null; requestId: string | null; protocol: string; supplier: null; routing: 'selected-model-auto-provider'; usage?: unknown }
@@ -107,8 +109,36 @@ export function tokenDanceCallInfo(response: Response, requestedModel: string, a
   return { channel: 'tokendance', requestedModel, actualModel: safeId(actual?.model), requestId: safeId(response.headers.get('x-request-id') || response.headers.get('request-id') || actual?.id), protocol, supplier: null, routing: 'selected-model-auto-provider' }
 }
 
-export async function tokenDanceChat(fetcher: typeof fetch, model: string, key: string, system: string, user: string, images: { url: string }[], signal?: AbortSignal) {
-  const response = await tokenDanceResponse(fetcher, '/gateway/v1/chat/completions', key, tokenDanceChatBody(model, system, user, images), signal)
+export async function tokenDanceChat(fetcher: typeof fetch, model: string, key: string, system: string, user: string, images: { url: string }[], signal?: AbortSignal, svgRender = false) {
+  const body = tokenDanceChatBody(model, system, user, images, true, svgRender)
+  if (!svgRender) return chatCompletion(fetcher, key, body, signal)
+  // A live reasoning delta is transport progress, never user output. Heartbeat
+  // comments cannot keep a dead stream alive. Also bound time to visible SVG
+  // and total time independently so continuous reasoning cannot run forever.
+  const controller = new AbortController()
+  const stop = () => controller.abort(new DOMException('SVG stream timeout','TimeoutError'))
+  const deadline = setTimeout(stop, 360_000)
+  const firstContent = setTimeout(stop, 150_000)
+  let idle = setTimeout(stop, 90_000)
+  try {
+    return await chatCompletion(fetcher, key, body, signal ? AbortSignal.any([signal,controller.signal]) : controller.signal, visible => {
+      if (visible) clearTimeout(firstContent)
+      clearTimeout(idle)
+      idle = setTimeout(stop, 90_000)
+    })
+  } catch (error) {
+    if (controller.signal.aborted) throw new TokenDanceError(504, 'SVG 生成等待超时，请核对原调用记录，避免重复扣费。', 'review_request', 0, true)
+    throw error
+  } finally {
+    clearTimeout(idle)
+    clearTimeout(firstContent)
+    clearTimeout(deadline)
+  }
+}
+
+async function chatCompletion(fetcher: typeof fetch, key: string, body: ReturnType<typeof tokenDanceChatBody>, signal?: AbortSignal, progress?: (visible:boolean)=>void) {
+  const {model} = body
+  const response = await tokenDanceResponse(fetcher, '/gateway/v1/chat/completions', key, body, signal)
   const type = response.headers.get('content-type') || ''
   if (!type.includes('text/event-stream')) {
     const data = await tokenDanceJson(response)
@@ -116,10 +146,14 @@ export async function tokenDanceChat(fetcher: typeof fetch, model: string, key: 
     if (typeof content !== 'string' || !content.trim()) throw new TokenDanceError(502, '模型未返回可用文本，请核对调用记录。', 'review_request', 0, true)
     return { text: content, call: tokenDanceCallInfo(response, model, data, 'openai:chat-completions') }
   }
-  const reader = response.body!.getReader(), decoder = new TextDecoder()
+  const reader = response.body?.getReader(), decoder = new TextDecoder()
+  if (!reader) throw new TokenDanceError(502, '模型未返回可用文本，请核对调用记录。', 'review_request', 0, true)
+  const cancel = () => { void reader.cancel().catch(() => {}) }
+  signal?.addEventListener('abort',cancel,{once:true})
   let buffer = '', output = '', bytes = 0, completed = false, actual: any = {}
   try {
     while (true) {
+      signal?.throwIfAborted()
       const chunk = await reader.read()
       if (chunk.done) break
       bytes += chunk.value.byteLength
@@ -135,15 +169,22 @@ export async function tokenDanceChat(fetcher: typeof fetch, model: string, key: 
         if (data.error) throw new Error('upstream stream error')
         if (data.model) actual.model = data.model
         if (data.id) actual.id = data.id
-        const delta = data.choices?.[0]?.delta?.content
-        if (typeof delta === 'string') output += delta
+        const choice = data.choices?.[0], delta = choice?.delta
+        if (typeof delta?.content === 'string') {
+          output += delta.content
+          if (delta.content.trim()) progress?.(true)
+        }
+        if (typeof delta?.reasoning_content === 'string' && delta.reasoning_content.trim()) progress?.(false)
+        // Some compatible upstreams leave the connection open after a terminal
+        // stop chunk. EOF without stop or [DONE] remains uncertain.
+        if (progress && choice?.finish_reason === 'stop' && output.trim()) { completed = true; break }
       }
       if (completed) break
     }
     if (!completed || !output.trim()) throw new Error('incomplete')
   } catch {
     throw new TokenDanceError(502, '模型流式输出中断或为空，请先核对调用记录，避免重复扣费。', 'review_request', 0, true)
-  } finally { await reader.cancel().catch(() => {}) }
+  } finally { signal?.removeEventListener('abort',cancel); cancel() }
   return { text: output, call: tokenDanceCallInfo(response, model, actual, 'openai:chat-completions') }
 }
 

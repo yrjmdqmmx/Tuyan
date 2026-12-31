@@ -10,7 +10,7 @@ import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
 import { createPlusRouter } from './plus-router.js';
 import { createPlusService, createPlusSimulationExecutor } from './plus-service.js';
 import {createWatchaProvider} from './payments/watcha-provider.js';
-import { createAdminPilotPayment } from './plus-admin-pilot.js';
+import { cnAdminExecutionConfig, createAdminPilotPayment } from './plus-admin-pilot.js';
 import { createImageLibraryRouter, createImageLibraryBridge } from './image-library.js';
 import { bailianRouteFields } from './bailian-workspace.js';
 import { workspaceExecutionMiddleware } from './workspace-execution.js';
@@ -157,17 +157,26 @@ export function createApp({
   app.use('/api/workspace', createWorkspaceRouter({ auth, store: auth.workspaceStore, frontendOrigins: config.frontendOrigins, isMaintenance, history:createWorkspaceHistory({backend,auth}), cleanupTask:createTaskDeletionCleanup({backend}) }));
   app.use('/api/model-library', createModelLibraryRouter({ auth, store: auth.modelLibraryStore, frontendOrigins: config.frontendOrigins, isMaintenance }));
   app.use('/api/account/profile', createAccountProfileRouter({ auth, backend, frontendOrigins: config.frontendOrigins, isMaintenance }));
-  const plusConfig = config.plus;
-  let plusService;
-  if (plusConfig?.enabled && auth.plusStore) {
+  const reconcilers = [];
+  function managedService(plusConfig, store, orders) {
+    if (!plusConfig?.enabled || !store) return;
     const payment = plusConfig.adminPilotPlan ? createAdminPilotPayment({config:plusConfig}) : createWatchaProvider({config:plusConfig});
     const executor = plusConfig.executionMode === 'managed'
       ? createPlusCoreExecutor({backend, workspaceStore:auth.workspaceStore, config:plusConfig})
       : plusConfig.executionMode === 'simulation' ? createPlusSimulationExecutor() : undefined;
-    plusService = createPlusService({config:plusConfig, store:auth.plusStore, payment, executor, secret:config.authSecret, creditsService:auth.creemCredits});
+    const service = createPlusService({config:plusConfig, store, payment, executor, secret:config.authSecret, creditsService:auth.creemCredits});
+    if (plusConfig.backgroundReconciliationEnabled || plusConfig.creem)
+      reconcilers.push(createPlusReconciler({service,store,orders,logger}));
+    return service;
   }
-  if(plusService&&(config.plus.backgroundReconciliationEnabled||config.plus.creem))app.locals.plusReconciler=createPlusReconciler({service:plusService,store:auth.plusStore,orders:auth.plusOrders,logger});
-  app.use('/api/plus',createPlusRouter({auth,service:plusService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
+  const service = managedService(config.plus, auth.plusStore, auth.plusOrders);
+  const adminService = managedService(cnAdminExecutionConfig(config), auth.adminPlusStore);
+  if (reconcilers.length) app.locals.plusReconciler = {
+    start: () => reconcilers.forEach(item => item.start()),
+    tick: () => Promise.all(reconcilers.map(item => item.tick())),
+    stop: () => Promise.all(reconcilers.map(item => item.stop())),
+  };
+  app.use('/api/plus',createPlusRouter({auth,service,adminService,config:config.plus,frontendOrigins:config.frontendOrigins,isMaintenance,isAllowed:user=>isAdminUser(config,user)}));
   if (config.siteEdition === 'global') app.use('/api/creem', createCreemRouter({auth, config, isMaintenance}));
   app.use('/api/ecosystem', createEcosystemRouter({ auth, frontendOrigins: config.frontendOrigins, worker: config.ecosystem, isMaintenance }));
   app.get('/api/jobs/:jobId/stream', asyncRoute(async (request,response) => {

@@ -76,7 +76,7 @@ import {topologyProtocolCorrection,reviewProtocolCorrection,type ProtocolCorrect
 import type {DiagramViewport} from '../src/diagram-topology.js'
 import { renderSvgForReview, applyLocalSvgQuality } from '../src/svg-review.js'
 import { svgObservationPrompt, svgDecisionPrompt, svgReviewContext, parseSvgDecision, parseSvgObservation, recraftSvgPrompt, assertRecraftSvgPrompt, recraftSvgRequest, RECRAFT_REFERENCE_NOTICE } from '../../../packages/api/src/svg-workflow.js'
-import { GENERATION_PROMPT_VERSION, COMPACT_PLAN_INSTRUCTION, generationPlanningContext, CONCISE_WORKFLOW_OUTPUT, workflowContext, observerSystemPrompt, mainDecisionSystemPrompt, referenceRegenerationPrompt, SVG_RENDERING_CONSTRAINTS } from '../../../packages/api/src/workflow-prompts.js'
+import { GENERATION_PROMPT_VERSION, COMPACT_PLAN_INSTRUCTION, generationPlanningContext, svgRenderingContext, CONCISE_WORKFLOW_OUTPUT, workflowContext, observerSystemPrompt, mainDecisionSystemPrompt, referenceRegenerationPrompt, SVG_RENDERING_CONSTRAINTS } from '../../../packages/api/src/workflow-prompts.js'
 import { referenceGenerationSupport } from '../../../packages/api/src/reference-generation.js'
 import { WORKFLOW_CONTRACT_VERSION, WORKFLOW_LIMITS, normalizeVisionMode, validateWorkflowCounts, workflowVisionRequirements, workflowVisionError, workflowRequiredRoles, workflowModelVisionStatus } from '../../../packages/api/src/workflow.js'
 import type { VisionMode, CandidateReview, CandidateProgress } from '../../../packages/types/src/workflow.js'
@@ -351,7 +351,7 @@ type ModelRoutingMetadata = {
 
 type CreateExecutionBody = Omit<CreateJobBody, 'apiKeys' | keyof ModelRoutingMetadata> & ModelRoutingMetadata & {
   generationPromptVersion?: 1
-  svgPromptVersion?: 2
+  svgPromptVersion?: 2 | 3
   prevalidatedManualReferences?: RetrievedReference[]
 }
 type RefineExecutionBody = Omit<RefineImageBody, 'apiKeys' | keyof ModelRoutingMetadata> & ModelRoutingMetadata
@@ -1163,6 +1163,7 @@ type VisionImageInput = {
 }
 
 type TextRequestPolicy = {
+  svgRender?: true
   bailian?: BailianWorkspace
   thinkingRole?: 'main' | 'vision'
   region?: 'cn' | 'global'
@@ -5811,7 +5812,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
       : { mode: 'none' as const, reason: 'Image route is not reachable for this job' }
     jobBody = {
       ...roleResolvedBody,
-      ...(roleResolvedBody.plusBilling && roleResolvedBody.outputFormat==='svg'?{svgPromptVersion:2 as const}:{}),
+      ...((roleResolvedBody.outputFormat==='svg' || roleResolvedBody.generationPath==='smart-v2')?{svgPromptVersion:3 as const}:{}),
       generationPromptVersion: roleResolvedBody.generationPath === 'model-v1' ? GENERATION_PROMPT_VERSION : undefined,
       imageRefineMode: imageRefineCapability.mode,
       imageRefineReason: imageRefineCapability.reason,
@@ -6851,7 +6852,7 @@ async function runJob(
   })
   if (failures.length) {
     if (numCandidates === 1) throw firstFailure
-    throw Object.assign(new Error(`部分候选未完成；已完成的 ${results.filter(Boolean).length} 张已保存。${failures.join('；')}`), {failureStage:firstFailure?.failureStage,status:firstFailure?.status,requestState:firstFailure?.requestState})
+    throw Object.assign(new Error(`部分候选未完成；已完成的 ${results.filter(Boolean).length} 张已保存。${failures.join('；')}`), {failureStage:firstFailure?.failureStage,status:firstFailure?.status,requestState:firstFailure?.requestState,...(firstFailure?.name==='SvgRenderValidationError'?{name:firstFailure.name}:{})})
   }
   await jobs.updateOne({_id:jobId}, {$set:{status:'succeeded',completedAt:new Date(),updatedAt:new Date()}})
 }
@@ -7186,6 +7187,7 @@ async function runSvgCandidate(
   jobId:string,candidateId:number,body:CreateExecutionBody,secrets:RouteSecrets,rounds:number,initialPlan:string,
   referenceAnalysis:string,retrievalContext:string,references:VisionImageInput[],logStage:(message:string)=>Promise<void>,
 ) {
+  await recordStage(jobId,{candidateId,type:'svg_rendering',title:'SVG v1 开始绘制'})
   if((!body.generationPath || body.generationPath==='smart-v2' && smartVectorCompiler(body,nativeRecraftVectorRoute(body))==='elk') && isTopologyDiagram(body.figureTypeId)&&!nativeRecraftVectorRoute(body) && !(body.generationPath==='smart-v2' && suppliedDsl('elk',body.methodContent)))return runTopologySvgCandidate(jobId,candidateId,body,secrets,rounds,initialPlan,referenceAnalysis,retrievalContext)
   const review:CandidateReview={limit:rounds,roundsUsed:0,mode:'visual_code',status:'not_requested',history:[]}
   const native = nativeRecraftVectorRoute(body)
@@ -7197,7 +7199,15 @@ async function runSvgCandidate(
   let plan=initialPlan, version=1, previousAssessment=''
   let stopError:any
   const render = async (svg:string, number:number) => atJobStage('rendering',async()=>{
-    try { return await measureGeneration('local:svg-render', () => isDsl(engine)?renderProgrammaticSvg(svg):renderSvgForReview(body.generationPath==='smart-v2'?normalizeSvgLayers(svg):svg,{localQualityChecks:policy.localQualityChecks})) }
+    try {
+      return await measureGeneration('local:svg-render', () => {
+        if (isDsl(engine)) return renderProgrammaticSvg(svg)
+        // The provider step is complete. Parsing, icon expansion and rendering
+        // are local checks and must not turn that receipt into an unknown call.
+        const source = native ? svg : expandScientificIcons(sanitizeSvg(svg))
+        return renderSvgForReview(body.generationPath==='smart-v2'?normalizeSvgLayers(source):source,{localQualityChecks:policy.localQualityChecks})
+      })
+    }
     catch(error:any) {
       error.name='SvgRenderValidationError';error.requestState='not_sent'
       await recordStage(jobId,{candidateId,type:'review_status',title:`SVG v${number} 渲染失败`,text:'SVG 已生成，但未通过本地格式或渲染检查；未认定为评审通过，未追加模型调用。',error:redactSecretText(error?.message || String(error),Object.values(secrets))})
@@ -7205,6 +7215,7 @@ async function runSvgCandidate(
     }
   })
   const generate = async (nextPlan:string, previous?:Awaited<ReturnType<typeof renderSvgForReview>>, revision='') => {
+    if(previous) await recordStage(jobId,{candidateId,type:'svg_rendering',title:`SVG v${version+1} 开始绘制`,round:version})
     const panel=figurePanelScope.getStore()?.viewport
     const context = workflowContext(panel?{...body,figureStyle:figureStyleForRequest(panel)}:body,nextPlan,{referenceAnalysis,retrievalContext,revisionRequirements:revision || 'Initial generation.',previousSvg:previous?.svg || ''})
     if(isDsl(engine)) {
@@ -7218,7 +7229,7 @@ async function runSvgCandidate(
     }
     return atJobStage('rendering',()=>native
       ? callRecraftSvg(generator.model,generator.apiKey,recraftSvgPrompt(body,nextPlan,revision,[retrievalContext,referenceAnalysis].filter(Boolean).join('\n')),body.aspectRatio || 'auto',references,previous ? `data:image/png;base64,${previous.png.toString('base64')}` : '')
-      : callSvgModel(generator.provider,generator.model,generator.apiKey,context,generator.region,generator.custom,body.aspectRatio,generator.bailian,figurePanelScope.getStore()?.viewport||body))
+      : callSvgModel(generator.provider,generator.model,generator.apiKey,context,generator.region,generator.custom,body.aspectRatio,generator.bailian,figurePanelScope.getStore()?.viewport||body,body.svgPromptVersion===3))
   }
   const persistVersion = async (current:Awaited<ReturnType<typeof renderSvgForReview>>, number:number) => {
     const source=await saveStageImage(jobId,candidateId,`svg-v${number}`,current.svg,'image/svg+xml','utf8')
@@ -8469,8 +8480,8 @@ async function callTextModelRaw(
   if (['xiaomi','tokenhub','runware','sensenova','stepfun','qianfan','iflytek','longcat', 'antling','replicate'].includes(provider)) return callAuditedTextChannel(provider,model,apiKey,system,user,images,policy.signal)
   if (provider === 'tokendance') {
     await assertTokenDanceLiveModel(model, 'openai:chat-completions')
-    checkedReferenceRequest(provider, model, tokenDanceChatBody(model, system, user, images))
-    const result = await tokenDanceChat(runtimeFetch, model, apiKey, system, user, images, policy.signal)
+    checkedReferenceRequest(provider, model, tokenDanceChatBody(model, system, user, images, true, policy.svgRender))
+    const result = await tokenDanceChat(runtimeFetch, model, apiKey, system, user, images, policy.signal, policy.svgRender)
     await providerWorkflow.record(result.call)
     return result.text
   }
@@ -8682,7 +8693,7 @@ export async function callRecraftSvg(model: string, apiKey: string, prompt: stri
     const metadata=await sharp(bytes,{limitInputPixels:16_000_000}).metadata()
     if(!metadata.width || !metadata.height || Math.min(metadata.width,metadata.height)<256 || Math.max(metadata.width,metadata.height)>4096 || metadata.width*metadata.height>16_000_000)throw new ReferenceUploadValidationError('Recraft 参考图每边须为 256～4096 像素，合计不超过 16 MP；未忽略或替换图片。')
   }
-  return withPaidModelCall(()=>providerWorkflow.call(['image','recraft',model,'svg',request.endpoint,request.body],async()=>{
+  const rawSvg = await withPaidModelCall(()=>providerWorkflow.call(['image','recraft',model,'svg',request.endpoint,request.body],async()=>{
     const response=await fetchWithRetry(request.endpoint,{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},body:JSON.stringify(request.body)},`Recraft SVG ${model}`)
     const data=await parseBoundedModelResponse(response,maxProviderImageResponseBytes,'Recraft SVG response')
     const output=data.data?.[0]
@@ -8692,8 +8703,10 @@ export async function callRecraftSvg(model: string, apiKey: string, prompt: stri
       if(url.protocol!=='https:' || url.username || url.password)throw new Error('Recraft returned an invalid image URL')
       base64=await fetchImageAsBase64(url.href,'Recraft SVG download',maxProviderImageBytes)
     }
-    return sanitizeSvg(Buffer.from(validateProviderImageBase64(base64 || '',maxProviderImageBytes,'Recraft SVG'),'base64').toString('utf8'))
+    return Buffer.from(validateProviderImageBase64(base64 || '',maxProviderImageBytes,'Recraft SVG'),'base64').toString('utf8')
   }))
+  try { return sanitizeSvg(rawSvg) }
+  catch (error) { throw Object.assign(error as Error,{name:'SvgRenderValidationError',requestState:'not_sent'}) }
 }
 
 function usesOpenAiResponses(model: string) {
@@ -8765,16 +8778,15 @@ async function recordRefreshedModelCall(provider: string, model: string, data: a
   })
 }
 
-async function callSvgModel(provider: Provider, model: string, apiKey: string, description: string, region?: 'cn' | 'global', custom?: UniversalRoute['custom'], aspectRatio = 'auto', bailian?: BailianWorkspace, style:LayoutStyle={}): Promise<string> {
-  const rawSvg = await callTextModel(
+async function callSvgModel(provider: Provider, model: string, apiKey: string, description: string, region?: 'cn' | 'global', custom?: UniversalRoute['custom'], aspectRatio = 'auto', bailian?: BailianWorkspace, style:LayoutStyle={}, compact=false): Promise<string> {
+  return callTextModel(
     provider,
     model,
     apiKey,
     svgSystemPrompt(historicalManagedSvg(style)),
-    svgUserPrompt(description, aspectRatio,style),
-    [], { region, custom, bailian },
+    svgUserPrompt(compact ? svgRenderingContext(description) : description, aspectRatio,style,compact),
+    [], { region, custom, bailian, ...(compact && provider==='tokendance' ? {svgRender:true as const} : {}) },
   )
-  return expandScientificIcons(sanitizeSvg(rawSvg))
 }
 
 export async function callImageModel(...args: Parameters<typeof callImageModelRaw>): Promise<string> {
@@ -11119,7 +11131,7 @@ function svgSystemPrompt(historical=false) {
   ].join('\n')
 }
 
-function svgUserPrompt(description: string, aspectRatio = 'auto', style:LayoutStyle={}) {
+function svgUserPrompt(description: string, aspectRatio = 'auto', style:LayoutStyle={}, compact=false) {
   const [widthRatio,heightRatio] = aspectRatio.split(':').map(Number)
   const hasRatio = widthRatio > 0 && heightRatio > 0
   const width = hasRatio && heightRatio > widthRatio ? Math.round(1600*widthRatio/heightRatio) : 1600
@@ -11130,7 +11142,8 @@ function svgUserPrompt(description: string, aspectRatio = 'auto', style:LayoutSt
     'Create an editable SVG academic diagram from this visual specification.',
     `Use viewBox="0 0 ${width} ${height}" for the requested ${aspectRatio} aspect ratio. Keep all artwork within this viewBox.`,
     ...(historicalManagedSvg(style)?['Prefer simple geometric shapes, arrows, concise labels, and semantic grouping.']:[
-    'Apply the supplied figureStyleToken ('+token.stylePreset+', '+token.palette+', '+token.widthMm+' mm), logicalIdentity and scientificIcons contract. Use its role colors, typography and arrow semantics. Preserve bold headings and Latin italic species, genes and variables.',
+    ...(compact ? ['Use concise geometry and shared group styling. Prefer plain SVG primitives. Icons are optional; use only the exact empty placeholder in scientificIcons.'] : []),
+    'Apply the supplied figureStyleToken ('+token.stylePreset+', '+token.palette+', '+token.widthMm+' mm), logicalIdentity'+(compact ? '.' : ' and scientificIcons contract.')+' Use its role colors, typography and arrow semantics. Preserve bold headings and Latin italic species, genes and variables.',
     'In this viewBox use at least '+Math.ceil(pxPerPt*token.minFontPt)+' units for type and '+(Math.ceil(pxPerPt*token.minStrokePt*100)/100)+' for strokes. Size the body near '+Math.ceil(pxPerPt*token.typography.body.pt)+' units and titles near '+Math.ceil(pxPerPt*token.typography.title.pt)+' units. Wrap long labels or simplify layout to fit.']),
     '',
     description,

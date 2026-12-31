@@ -135,7 +135,7 @@ export function WorkspaceModelConfig({ models, draft, path, editing, onChange, o
   const thinking=workspaceThinking(settings,models,path,editing);
   function applyPreset() {
     const c = library.connections.find(c => c.id === preset); if (!c) return;
-    const defaults = providerDefaultRoutes(c.provider, registry, {}), next = {};
+    const defaults = providerDefaultRoutes(c.provider, registry, {}), next = path === 'svg' && selected.image ? {image:selected.image} : {};
     for (const role of roles) {
       const entry = library.models.find(m => m.connectionId === c.id && m.modelId === defaults?.[role]?.modelId);
       const option = entry && modelOption(entry, library, registry, role, path, editing, summary?.tokenDance);
