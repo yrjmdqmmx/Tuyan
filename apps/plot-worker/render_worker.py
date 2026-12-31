@@ -52,7 +52,9 @@ from __future__ import annotations
 import io
 import collections
 import json
+import logging
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
@@ -63,12 +65,15 @@ import os
 import re
 import threading
 import time
+from pathlib import Path
 from typing import Any, Dict, Literal, get_args
 
 from result_protocol import MAX_ERROR, read_result, write_frame
 
 # Wall-clock timeout the PARENT enforces by killing the child (seconds).
 WALL_CLOCK_TIMEOUT_S = 20
+# Only the background thread gets this longer deadline, per idle child.
+PRELOAD_TIMEOUT_S = 30
 # CPU seconds the CHILD is allowed (RLIMIT_CPU). Lower than wall clock so CPU
 # spins die first; wall clock is the backstop for sleep()/blocking.
 CPU_LIMIT_S = 10
@@ -120,22 +125,26 @@ def _font_stack(family, installed):
 # PATH is resolved from the live env at spawn time (so the container's real
 # PATH is used) but falls back to a safe default.
 # ---------------------------------------------------------------------------
-_TMP_HOME = "/tmp"
-_MPLCONFIGDIR = "/tmp/mpl"
+_MPL_CACHE = Path(__file__).resolve().with_name("mpl-cache")
 
 
-def _build_child_env() -> Dict[str, str]:
+def _build_child_env(home: str) -> Dict[str, str]:
     """Construct the explicit, secret-free environment for the child process.
 
     Built fresh from a tiny allowlist — it never copies the parent's env, so
     no secret can ride along by accident. PATH is taken from the current
     process if present (to respect the container image) but defaults safely.
     """
+    # The image seed is immutable. Never populate it from a previous job or
+    # copy a matplotlibrc, lock file or other configuration from a writable tmpfs.
+    for index in _MPL_CACHE.glob("fontlist-*.json"):
+        shutil.copyfile(index, Path(home) / index.name)
     return {
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
         "MPLBACKEND": "Agg",
-        "HOME": _TMP_HOME,
-        "MPLCONFIGDIR": _MPLCONFIGDIR,
+        "HOME": home,
+        "TMPDIR": home,
+        "MPLCONFIGDIR": home,
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
         # Pin BLAS/OpenMP to a single thread. Without this, OpenBLAS (pulled in by
@@ -372,7 +381,21 @@ def _build_safe_builtins():
     return safe
 
 
-def _apply_resource_limits():
+def _apply_cpu_limit(*, preloaded=False):
+    try:
+        import resource
+    except ImportError:
+        return
+    # RLIMIT_CPU counts lifetime CPU time in whole seconds. A late setrlimit(10)
+    # alone would still charge imports. Round up the absolute hard stop and use
+    # the relative profiling timer for the fractional second on the warm path.
+    limit = CPU_LIMIT_S + (math.ceil(time.process_time()) if preloaded else 0)
+    resource.setrlimit(resource.RLIMIT_CPU, (limit, limit))
+    if preloaded:
+        signal.setitimer(signal.ITIMER_PROF, CPU_LIMIT_S)
+
+
+def _apply_resource_limits(*, defer_cpu=False):
     """Apply POSIX resource limits inside the child. No-op on platforms
     (e.g. Windows) where the resource module is unavailable."""
     try:
@@ -388,7 +411,8 @@ def _apply_resource_limits():
         except (ValueError, OSError):
             pass  # Best effort; some limits may be unsettable in the sandbox.
 
-    _set(resource.RLIMIT_CPU, CPU_LIMIT_S, CPU_LIMIT_S + 2)
+    if not defer_cpu:
+        _apply_cpu_limit()
     # RLIMIT_AS intentionally NOT set — see note by ADDRESS_SPACE_LIMIT_BYTES /
     # the removed constant: it breaks numpy/OpenBLAS. Memory is bounded by the
     # container cgroup limit instead.
@@ -484,7 +508,6 @@ def _semantic_layers(tree):
 
 def _render(code_text: str, vector_output: bool, options=None):
     options = options or {}
-    _apply_resource_limits()
 
     # Force headless backend BEFORE pyplot is configured for display.
     import matplotlib
@@ -495,7 +518,6 @@ def _render(code_text: str, vector_output: bool, options=None):
     plt.rcdefaults()
     # The packaged Noto family keeps Chinese scientific labels readable.
     from matplotlib import font_manager
-    from pathlib import Path
     local_fonts = Path(__file__).resolve().parents[1] / "paperbanana-api/assets/svg-review/fonts"
     for name in ("NotoSansCJKsc-Regular.otf", "NotoSans-Regular.ttf"):
         if (local_fonts / name).is_file():
@@ -623,6 +645,7 @@ def _render(code_text: str, vector_output: bool, options=None):
 def _child_render(code_text, writer, vector_output, options=None):
     with writer:
         try:
+            _apply_resource_limits()
             write_frame(writer.fileno(), *_render(code_text, vector_output, options))
         except BaseException as error:
             detail = _sanitize_error(type(error).__name__, error)[:MAX_ERROR]
@@ -631,7 +654,7 @@ def _child_render(code_text, writer, vector_output, options=None):
 
 def _warm_child():
     """Preload trusted libraries, accept exactly one JSON job, then exit."""
-    _apply_resource_limits()
+    _apply_resource_limits(defer_cpu=True)
     output = os.dup(1)
     with open(os.devnull, "wb") as sink:
         os.dup2(sink.fileno(), 1)
@@ -642,6 +665,7 @@ def _warm_child():
     code, vector, options = json.load(sys.stdin)
     with os.fdopen(output, "wb", buffering=0) as writer:
         try:
+            _apply_cpu_limit(preloaded=True)
             write_frame(writer.fileno(), *_render(code, vector, options))
         except BaseException as error:
             detail = _sanitize_error(type(error).__name__, error)[:MAX_ERROR]
@@ -652,10 +676,9 @@ class _OneShot:
     """The parent never imports plotting libraries or unpickles a worker reply."""
     def __init__(self):
         self.home = tempfile.TemporaryDirectory(prefix="plot-")
-        env = _build_child_env()
-        env.update(PATH="/usr/local/bin:/usr/bin:/bin", HOME=self.home.name,
-                   TMPDIR=self.home.name, MPLCONFIGDIR=self.home.name)
         try:
+            env = _build_child_env(self.home.name)
+            env["PATH"] = "/usr/local/bin:/usr/bin:/bin"
             self.proc = subprocess.Popen(
                 [sys.executable, "-I", "-B", "-c",
                  "import sys; sys.path.insert(0, sys.argv[1]); from render_worker import _warm_child; _warm_child()",
@@ -666,12 +689,23 @@ class _OneShot:
             self.home.cleanup()
             raise
         self.ready = False
+        self._killed = False
 
-    def close(self):
+    def kill(self):
+        if self._killed:
+            return
         try:
             os.killpg(self.proc.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        except PermissionError:
+            # macOS can return EPERM for a group containing only a zombie.
+            if self.proc.poll() is None:
+                raise
+        self._killed = True
+
+    def close(self):
+        self.kill()
         self.proc.wait()
         self.proc.stdin.close()
         self.proc.stdout.close()
@@ -708,51 +742,107 @@ class _OneShot:
 
 
 class RenderPool:
-    """One clean interpreter per slot. Refill only after killing/reaping its previous occupant."""
+    """Bound all children, including those starting up or being reaped."""
     def __init__(self, limit):
-        self.lock = threading.Lock()
+        self.limit = limit
+        self._changed = threading.Condition()
         self.idle = collections.deque()
+        self._live = set()
+        self._reserved = 0
         self.closed = False
+        self._thread = threading.Thread(target=self._refill, name="plot-refill", daemon=True)
+        self._thread.start()
+
+    def _spawn(self):
+        # Reserve under the condition, but never hold it across spawn or I/O.
+        child = _OneShot()
+        with self._changed:
+            self._live.add(child)
+            if self.closed:  # Shutdown raced Popen.
+                child.kill()
+        return child
+
+    def _retire(self, child):
+        with self._changed:
+            self._live.discard(child)
         try:
-            for _ in range(limit):
-                self.idle.append(_OneShot())
-            deadline = time.monotonic() + WALL_CLOCK_TIMEOUT_S
-            for child in self.idle:
-                child.wait_ready(deadline)
-        except BaseException:
-            self.close()
-            raise
+            if child is not None:
+                child.close()
+        finally:
+            with self._changed:
+                self._reserved -= 1
+                self._changed.notify_all()
+
+    def _refill(self):
+        target = min(self.limit, 2)
+        while True:
+            with self._changed:
+                self._changed.wait_for(lambda: self.closed or
+                                       (len(self.idle) < target and self._reserved < self.limit))
+                if self.closed:
+                    return
+                self._reserved += 1
+            child = None
+            try:
+                child = self._spawn()
+                child.wait_ready(time.monotonic() + PRELOAD_TIMEOUT_S)
+                with self._changed:
+                    if not self.closed:
+                        self.idle.append(child)
+                        self._changed.notify_all()
+                        continue
+            except Exception as error:
+                if not self.closed:
+                    logging.warning("Plot preload failed (%s), will retry", type(error).__name__)
+            self._retire(child)
+            with self._changed:
+                if self._changed.wait_for(lambda: self.closed, timeout=1):
+                    return
 
     def close(self):
-        with self.lock:
+        with self._changed:
             self.closed = True
-            while self.idle:
-                child = self.idle.popleft()
-                if child:
-                    child.close()
+            idle = list(self.idle)
+            self.idle.clear()
+            # Wake blocked pipe readers by killing the process group. Only
+            # the thread owning the pipes closes them and removes the home.
+            for child in self._live:
+                child.kill()
+            self._changed.notify_all()
+        for child in idle:
+            self._retire(child)
+        self._thread.join()
+        with self._changed:
+            self._changed.wait_for(lambda: self._reserved == 0)
 
     def run(self, code, vector, options, timeout_s):
         deadline = time.monotonic() + timeout_s
-        with self.lock:
-            if self.closed or not self.idle:
-                return {"ok": False, "error": "render capacity exceeded"}
-            child = self.idle.popleft()
+        with self._changed:
+            # If the last slot is warming, take it when ready or retry its
+            # reservation on failure. Never extend the request's own deadline.
+            available = self._changed.wait_for(
+                lambda: self.closed or self.idle or self._reserved < self.limit,
+                timeout=max(0, deadline - time.monotonic()))
+            if self.closed:
+                return {"ok": False, "error": "render pool closed"}
+            if not available:
+                return {"ok": False, "error": f"render timed out after {timeout_s}s"}
+            if self.idle:
+                child = self.idle.popleft()
+                self._changed.notify_all()
+            else:
+                self._reserved += 1
+                child = None
         try:
-            child = child or _OneShot()
+            if child is None:
+                child = self._spawn()
             return child.run(code, vector, options, deadline)
         except (TimeoutError, subprocess.TimeoutExpired):
             return {"ok": False, "error": f"render timed out after {timeout_s}s"}
         except (RuntimeError, ValueError, RecursionError, OSError, EOFError):
             return {"ok": False, "error": "invalid render result"}
         finally:
-            if child:
-                child.close()
-            with self.lock:
-                if not self.closed:
-                    try:
-                        self.idle.append(_OneShot())
-                    except OSError:
-                        self.idle.append(None)  # Retry on the next admission, never replay a job.
+            self._retire(child)
 
 
 def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_output: bool = False, *, pool: RenderPool | None = None, **options) -> Dict[str, Any]:
@@ -778,10 +868,10 @@ def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_out
     # descriptor to the child. Neither end uses Connection.send/recv.
     reader, writer = ctx.Pipe(duplex=False)
     proc = ctx.Process(target=_child_render, args=(code_text, writer, vector_output) + ((options,) if options else ()), daemon=True)
-    with reader, writer:
+    with reader, writer, tempfile.TemporaryDirectory(prefix="plot-") as home:
+        child_env = _build_child_env(home)
         with _SPAWN_ENV_LOCK:
             saved_env = dict(os.environ)
-            child_env = _build_child_env()
             try:
                 os.environ.clear()
                 os.environ.update(child_env)
