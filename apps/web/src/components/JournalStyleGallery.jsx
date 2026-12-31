@@ -1,3 +1,5 @@
+import { globalSite } from '../lib/siteEdition.js';
+import { sci } from '../i18n/scientificTools.js';
 import { TierBadge, useEntitlements } from '../plus/EntitlementContext.jsx'
 import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,12 +11,12 @@ import AccessibleDialog from './AccessibleDialog.jsx'
 import InfoTip from './InfoTip.jsx'
 import './journalStyleGallery.css'
 
-const filters = [{ id: 'all', label: '全部' }, ...JOURNAL_STYLE_DISCIPLINES]
-const roles = { categorical: '分类', softFill: '浅填充', sequential: '顺序', diverging: '分歧', periodic: '周期' }
+const filters = [{ id: 'all', label: sci("全部") }, ...JOURNAL_STYLE_DISCIPLINES]
+const roles = { categorical: sci("分类"), softFill: sci("浅填充"), sequential: sci("顺序"), diverging: sci("分歧"), periodic: sci("周期") }
 const schemeNames = {
   okabe_ito: 'Okabe–Ito', tol_high_contrast: 'Tol Contrast', tol_muted: 'Tol Muted', tol_bright: 'Tol Bright',
   tol_sunset: 'Tol Sunset', tol_burd: 'Tol BuRd', colorbrewer_rdbu: 'RdBu', colorbrewer_ylgnbu: 'YlGnBu',
-  colorbrewer_set2: 'Set2', colorbrewer_dark2: 'Dark2', colorbrewer_blues: 'Blues', tuyan_academic: '图研学术',
+  colorbrewer_set2: 'Set2', colorbrewer_dark2: 'Dark2', colorbrewer_blues: 'Blues', tuyan_academic: sci("图研学术"),
 }
 const previews = new Map()
 function preview(card) {
@@ -26,7 +28,7 @@ function preview(card) {
 
 function Specimen({ card }) {
   return <img className="jsg-specimen" src={preview(card)} width="420" height="240"
-    alt={card.shortName + ' · ' + card.specimen.captionZh + '（合成示例）'} />
+    alt={card.shortName + ' · ' + (globalSite ? card.specimen.captionEn : card.specimen.captionZh) + sci("（合成示例）")} />
 }
 
 function specs(anatomy) {
@@ -43,7 +45,7 @@ function Palette({ palette, detail = false }) {
       const name = schemeNames[id] || id.replace(/^(matplotlib|crameri)_/, '').replaceAll('_', ' ')
       return <div key={role} className="jsg-role">
         {detail && <span>{label}</span>}
-        <span className={'jsg-swatches jsg-' + role} role="img" aria-label={label + '色阶 ' + colors.join(' ')}>
+        <span className={'jsg-swatches jsg-' + role} role="img" aria-label={label + sci("色阶 ") + colors.join(' ')}>
           {colors.map((color, i) => <i key={i} title={color} style={{ background: color }} />)}
         </span>
         {detail && <><a href={source.sourceUrl} title={source.citation + ' · ' + id} target="_blank" rel="noopener noreferrer">{name}</a>
@@ -56,12 +58,12 @@ function Palette({ palette, detail = false }) {
 function Anatomy({ anatomy }) {
   const [width, labels, font] = specs(anatomy)
   const rows = [
-    ['栏宽', width], ['推荐字体', anatomy.preferredFonts.join(' / ')],
-    ['字号 / 线宽', font + ' / ≥ ' + anatomy.minStrokePt + ' pt'], ['面板编号', labels],
-    ['坐标轴', anatomy.axesNoteZh],
+    [sci("栏宽"), width], [sci("推荐字体"), anatomy.preferredFonts.join(' / ')],
+    [sci("字号 / 线宽"), font + ' / ≥ ' + anatomy.minStrokePt + ' pt'], [sci("面板编号"), labels],
+    [sci("坐标轴"), sci(anatomy.axesNoteZh)],
   ]
   return <section>
-    <h3>版式建议</h3>
+    <h3>{sci("版式建议")}</h3>
     <table className="jsg-anatomy"><tbody>
       {rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}
     </tbody></table>
@@ -74,7 +76,7 @@ function Details({ locked, card, onClose, onApply, returnFocusRef }) {
     className="jsg-detail" backdropClassName="tw-nested-preview jsg-backdrop" returnFocusRef={returnFocusRef}>
     <header>
       <h2 id={heading}>{card.name}</h2>
-      <button type="button" onClick={onClose} aria-label="关闭风格详情"><X size={20} /></button>
+      <button type="button" onClick={onClose} aria-label={sci("关闭风格详情")}><X size={20} /></button>
     </header>
     <div className="jsg-content">
       <div>
@@ -83,29 +85,29 @@ function Details({ locked, card, onClose, onApply, returnFocusRef }) {
       </div>
       <div>
         <section>
-          <h3>科研配色 <InfoTip label="配色与应用范围">{card.visualAnatomy.colorNoteZh} 分歧色阶的竖线标记零点。应用时更新期刊、栏宽、风格和兼容色板，已生成的图件保持原样。</InfoTip></h3>
+          <h3>{sci("科研配色 ")}<InfoTip label={sci("配色与应用范围")}>{sci(card.visualAnatomy.colorNoteZh)}{sci(" 分歧色阶的竖线标记零点。应用时更新期刊、栏宽、风格和兼容色板，已生成的图件保持原样。")}</InfoTip></h3>
           <Palette palette={card.palette} detail />
         </section>
         <section className="jsg-sources">
-          <h3>官方图件指南</h3>
+          <h3>{sci("官方图件指南")}</h3>
           {card.officialGuidelineSourceIds.map(id => {
             const { url, title } = JOURNAL_SOURCES[id]
             return <a key={id} href={url} target="_blank" rel="noopener noreferrer">{title} <ExternalLink size={13} aria-hidden="true" /></a>
           })}
         </section>
         <section className="jsg-papers">
-          <h3>代表论文 DOI 索引</h3>
+          <h3>{sci("代表论文 DOI 索引")}</h3>
           {card.referenceDois.map(paper => <div key={paper.doi}>
             <strong>{paper.citation}</strong>
             <a href={paper.url} target="_blank" rel="noopener noreferrer">{paper.doi} <ExternalLink size={13} aria-hidden="true" /></a>
-            <p>{paper.designTakeawayZh}</p>
+            <p>{sci(paper.designTakeawayZh)}</p>
           </div>)}
         </section>
       </div>
     </div>
     <footer>
-      <a className="jsg-action" download={card.id + '-synthetic.svg'} href={preview(card)}><Download size={16} />下载示例 SVG</a>
-      <button className="jsg-action jsg-apply" type="button" disabled={!onApply} onClick={() => onApply(card)}>应用到当前图件{locked && <TierBadge tier="pro"/>}</button>
+      <a className="jsg-action" download={card.id + '-synthetic.svg'} href={preview(card)}><Download size={16} />{sci("下载示例 SVG")}</a>
+      <button className="jsg-action jsg-apply" type="button" disabled={!onApply} onClick={() => onApply(card)}>{sci("应用到当前图件")}{locked && <TierBadge tier="pro"/>}</button>
     </footer>
   </AccessibleDialog>, document.body)
 }
@@ -131,28 +133,27 @@ export default function JournalStyleGallery({ tier, onUpgrade, onApplyJournalSty
   }
   return <div className="jsg-gallery">
     <div className="jsg-tools">
-      <div role="group" aria-label="按学科筛选">
+      <div role="group" aria-label={sci("按学科筛选")}>
         {filters.map(({ id, label }) => <button type="button" key={id} aria-pressed={discipline === id}
-          onClick={() => { setDiscipline(id); grid.current.scrollTop = 0 }}>{label}</button>)}
+          onClick={() => { setDiscipline(id); grid.current.scrollTop = 0 }}>{sci(label)}</button>)}
       </div>
-      <label><Search size={16} aria-hidden="true" /><input type="search" aria-label="搜索期刊、图型或 DOI"
-        placeholder="搜索期刊、图型或 DOI" value={query} onChange={event => { setQuery(event.target.value); grid.current.scrollTop = 0 }} /></label>
-      <InfoTip label="版权与来源说明">所有示例图均为图研原创程序化合成矢量图，配色采用 MIT / BSD / Apache-2.0 / CC0 开源科研色表，论文链接仅提供 DOI 元数据跳转。</InfoTip>
+      <label><Search size={16} aria-hidden="true" /><input type="search" aria-label={sci("搜索期刊、图型或 DOI")}
+        placeholder={sci("搜索期刊、图型或 DOI")} value={query} onChange={event => { setQuery(event.target.value); grid.current.scrollTop = 0 }} /></label>
+      <InfoTip label={sci("版权与来源说明")}>{sci("所有示例图均为图研原创程序化合成矢量图，配色采用 MIT / BSD / Apache-2.0 / CC0 开源科研色表，论文链接仅提供 DOI 元数据跳转。")}</InfoTip>
     </div>
     <div className="jsg-grid" ref={grid}>
       {cards.map(card => <article className="jsg-card" key={card.id} aria-label={card.shortName}>
         <header><h3>{card.shortName}</h3><span>{card.publisher}</span></header>
-        <button type="button" className="jsg-preview" aria-label={'查看 ' + card.shortName + ' 风格详情'}
+        <button type="button" className="jsg-preview" aria-label={sci("查看 ") + card.shortName + sci(" 风格详情")}
           onClick={event => show(card, event)}><Specimen card={card} /></button>
         <div className="jsg-specs">{specs(card.visualAnatomy).map(value => <span key={value}>{value}</span>)}</div>
         <Palette palette={card.palette} />
         <footer>
-          <button type="button" className="jsg-action" onClick={event => show(card, event)}>详情</button>
-          <button type="button" className="jsg-action jsg-apply" disabled={!apply} onClick={() => apply(card)}>应用风格{locked && <TierBadge tier="pro"/>}</button>
+          <button type="button" className="jsg-action" onClick={event => show(card, event)}>{sci("详情")}</button>
+          <button type="button" className="jsg-action jsg-apply" disabled={!apply} onClick={() => apply(card)}>{sci("应用风格")}{locked && <TierBadge tier="pro"/>}</button>
         </footer>
       </article>)}
-      {!cards.length && <div className="jsg-empty" role="status">没有匹配的期刊
-        <button type="button" className="jsg-action" onClick={() => { setQuery(''); setDiscipline('all') }}>清除筛选</button>
+      {!cards.length && <div className="jsg-empty" role="status">{sci("没有匹配的期刊\n        ")}<button type="button" className="jsg-action" onClick={() => { setQuery(''); setDiscipline('all') }}>{sci("清除筛选")}</button>
       </div>}
     </div>
     {detail && <Details locked={locked} card={detail} onApply={apply} onClose={() => setDetail(null)} returnFocusRef={trigger} />}

@@ -29,7 +29,6 @@ export default function ResearchEcosystem({ account = {}, base = API_BASE_DEFAUL
   const tool = TOOLS.find(item => item.id === selected);
   return <section className="te-root" aria-label={ui("他山科研生态")}>
     {!tool ? <>
-      <div className="te-intro"><h2>{ui('让科研数据，成为看得见的结果')}</h2><p>{ui('精选他山收录的科研工具，在图研中完成可视化与探索。')}</p></div>
       <div className="te-catalog">{TOOLS.map(({ icon: Icon, ...item }) => <article className={`te-tool te-tool-${item.id}`} key={item.id}>
         <div className="te-tool-preview" aria-hidden="true">
           <div className="te-preview-sheet"><img src={PREVIEWS[item.id]} alt="" width="720" height="440" decoding="async" /></div>

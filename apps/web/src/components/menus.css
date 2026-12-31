@@ -20,7 +20,7 @@
     overscroll-behavior:contain;
   }
   .ui-select-menu, .tw-task-menu-popover {
-    position:fixed; z-index:10000; box-sizing:border-box; margin:0; padding:4px; inset:auto;
+    position:fixed; z-index:var(--tuyan-z-dropdown); box-sizing:border-box; margin:0; padding:4px; inset:auto;
     overflow:auto; overscroll-behavior:contain; color:var(--menu-ink);
     font:13px/1.5 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     text-align:left; max-width:calc(100vw - 16px);

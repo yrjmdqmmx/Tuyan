@@ -21,7 +21,6 @@ export default function GuidePanel({onStart, onContact, registryVersion = '等�
     <header className="tuyan-guide-header">
       {!workspace && <p className="tuyan-guide-eyebrow"><BookOpen size={18}/>{t('图研Tuyan 使用手册')}</p>}
       <h2>{t(workspace ? '从任务到图示的创作流程' : '从研究内容到可核对的图示')}</h2>
-      <p>{t('先明确研究结构，再选择模型与流程。这里说明每一步由谁执行、何时读图、如何判断结果，以及设置会带来的调用与等待。')}</p>
       {!workspace && <button type="button" onClick={onStart}>{t('开始生成')}<ArrowRight size={16}/></button>}
     </header>
     <div className="tuyan-guide-layout">

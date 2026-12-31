@@ -135,13 +135,17 @@ test('anonymous public navigation stays accessible, while workbench and administ
   render(React.createElement(Harness,{gated:true}));
   await screen.findByRole('article', {name:'Tuyan v4.0.0'});
   await navigate('/?admin=users&a_id=42');
-  await screen.findByRole('heading', {name:'登录图研'});
+  await screen.findByRole('dialog', {name:'登录图研'});
+  await screen.findByRole('heading', {name:'登录账号'});
+  assert.equal(screen.queryByRole('heading', {name:'登录图研'}), null);
   assert.equal(screen.queryByRole('navigation', {name:'后台导航'}), null);
   assert.equal(screen.queryByRole('textbox', {name:'绘图要求'}), null);
   await navigate('/?view=guide');
   assert.ok(screen.getByRole('heading', {name:'使用教程', level:1}));
   await navigate('/?view=legacy');
-  await screen.findByRole('heading', {name:'登录图研'});
+  await screen.findByRole('dialog', {name:'登录图研'});
+  await screen.findByRole('heading', {name:'登录账号'});
+  assert.equal(screen.queryByRole('heading', {name:'登录图研'}), null);
   assert.equal(screen.queryByRole('textbox', {name:'绘图要求'}), null);
 });
 

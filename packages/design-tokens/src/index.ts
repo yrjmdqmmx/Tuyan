@@ -11,7 +11,7 @@ export const colors = Object.freeze({
   surfaceMuted: "#f3f2ec",
   ink: "#171513",
   inkSoft: "#343230",
-  muted: "#68706d",
+  muted: "#58635e",
   muted2: "#8a9089",
   hairline: "#d9d6cc",
   hairlineStrong: "#c8c2b6",
@@ -28,7 +28,7 @@ export const workspaceColors = Object.freeze({
   bg: "#fff",
   side: "#f5f5f4",
   ink: "#202322",
-  muted: "#696f6b",
+  muted: "#58635e",
   border: "#e4e7e4",
   accent: "#315f51",
   hover: "#eceeeb",
@@ -43,8 +43,8 @@ export const workspaceColors = Object.freeze({
  * stay for icons, borders and decoration only (about 3:1 as text).
  */
 export const semanticColors = Object.freeze({
-  inkMuted: "#646c68",
-  placeholder: "#6f7672",
+  inkMuted: "#58635e",
+  placeholder: "#58635e",
   accentInk: "#825c0e",
   sageHover: "#284f43",
   sageActive: "#203f36",
@@ -101,7 +101,10 @@ export const zIndex = Object.freeze({
   drawer: 3500,
   dialog: 4000,
   popover: 4500,
-  toast: 6500,
+  toast: 3600,
+  nested: 4100,
+  preview: 4200,
+  auth: 6000,
   dropdown: 10000,
   tooltip: 10100,
 });

@@ -18,7 +18,7 @@ function changelogMessages(data) {
 }
 
 export function siteBuild() {
-  let global, email;
+  let global, email, compiled;
   return {
     name: 'site-edition',
     configResolved({ env }) {
@@ -47,6 +47,19 @@ export function siteBuild() {
           for (const key of Object.keys(dictionary)) if (all.has(key) && !visible.has(key)) delete dictionary[key];
           return JSON.stringify(dictionary);
         }
+      },
+    },
+    renderChunk: {
+      order: 'post',
+      async handler(code, chunk) {
+        if (!global || !/\p{Script=Han}/u.test(code)) return;
+        compiled ??= import('./global-ui-literals.mjs').then(({globalMessages, localizeLegacyUi}) => {
+          const messages = globalMessages();
+          const dictionary = JSON.parse(readFileSync(new URL('./global-ui.en.json', import.meta.url),'utf8'));
+          const translations = { ...Object.fromEntries(messages), ...dictionary };
+          return (source, name) => localizeLegacyUi(source, name, messages, translations);
+        });
+        return (await compiled)(code, chunk.fileName);
       },
     },
     transformIndexHtml(html, { path }) {

@@ -76,3 +76,7 @@
 @media(max-width:362px) {
   .ig-actions { flex-wrap:wrap; }
 }
+
+.ig-recovery{max-width:min(460px,90vw);padding:24px;background:white;border-radius:16px;color:var(--tuyan-ink)}
+.ig-recovery button{min-height:44px;padding:8px 12px;margin:4px;border:1px solid var(--tuyan-border);border-radius:8px;background:white;color:var(--tuyan-sage)}
+.ig-recovery button:last-child{color:#92322c}

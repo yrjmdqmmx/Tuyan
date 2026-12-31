@@ -13,8 +13,8 @@ import { File as NodeFile } from 'node:buffer';
 import { saveBrowserMaterial } from '../src/lib/browserMaterials.js';
 import { ORIGINAL_SCOPE } from '../src/workspace/workspaceSync.js';
 window.matchMedia = query => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
-const originalFetch = globalThis.fetch;
-afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
+const originalFetch = globalThis.fetch, originalConfirm = window.confirm;
+afterEach(() => { cleanup(); globalThis.fetch = originalFetch; window.confirm = originalConfirm; });
 const models = { library: { revision: 1, connections: [{ id: 'c', provider: 'channel', hasCredential: true }], models: [{ id: 'm', connectionId: 'c', modelId: 'text' }] }, registry: { providers: { channel: { models: [{ id: 'text', roles: ['main'], selectable: true, inputModalities: ['text'] }] } } } };
 function initial() {
  const s = newWorkspace('optimization'); const d = currentDraft(s); d.text = '原始要求'; d.settings.simple.models = { main: { libraryModelId: 'm' } }; return s;
@@ -78,7 +78,7 @@ function plusInitial({ mode = 'fast', mainModel, attachments } = {}) {
 }
 function PlusHarness({ init = () => plusInitial(), plusEnabled = true, health = { simulation: true }, plusSimulation = false, onPlusMembership, onPlusRefresh }) {
  const [state, dispatch] = useReducer(workspaceReducer, undefined, init), stateRef = useRef(state); stateRef.current = state;
- return React.createElement(TaskWorkspace, { state, dispatch, plusEnabled, renderOptimize: children => React.createElement(WorkspaceOptimize, { stateRef, dispatch, models: {}, userId: 'u', health, plusEnabled, plusSimulation, onPlusMembership, onPlusRefresh, sync: { ensureSynced: async () => { throw Error('托管优化不应同步任务'); } } }, children) });
+ return React.createElement(TaskWorkspace, { state, dispatch, plusEnabled, renderOptimize: children => React.createElement(WorkspaceOptimize, { stateRef, dispatch, models: {}, userId: 'u', health, plusEnabled, plusPlanName: 'Pro', plusSimulation, onPlusMembership, onPlusRefresh, sync: { ensureSynced: async () => { throw Error('托管优化不应同步任务'); } } }, children) });
 }
 function plusFetch(respond) {
  const calls = [];
@@ -139,39 +139,51 @@ test('Plus optimization of an existing version sends the edit instruction target
  assert.equal(body.target, 'editInstruction'); assert.equal(body.inputs.editInstruction, 'change color'); assert.equal(body.inputs.methodContent, 'change color');
 });
 
-test('Plus keeps the operation key across unconfirmed and transient retry outcomes and starts a fresh key after a terminal failure', async () => {
- const replies = [
-  () => Response.json({ code: 'PLUS_SUBMISSION_UNKNOWN', error: '提交结果待核对，请稍后重试。' }, { status: 503 }),
-  () => Response.json({ code: 'PLUS_RATE_LIMIT', error: '操作较频繁，请稍后再试' }, { status: 429 }),
-  () => Response.json({ code: 'PLUS_REQUEST_FAILED', error: '暂时无法完成，请保留当前任务并稍后查询' }, { status: 503 }),
-  () => { throw TypeError('network down'); },
-  () => success(),
-  () => Response.json({ code: 'PLUS_OPTIMIZE_FAILED', error: '优化未完成，积分已按实际用量结算。' }, { status: 422 }),
-  () => success({ actualCredits: 2 }),
- ];
- let refreshes = 0; const calls = plusFetch((call, all) => replies[all.length - 1]());
- render(React.createElement(PlusHarness, { onPlusRefresh: () => refreshes++ }));
- click('优化输入'); await screen.findByText('提交结果待核对，请稍后重试。'); assert.equal(refreshes, 1);
- click('优化输入'); await screen.findByText('操作较频繁，请稍后再试'); assert.equal(refreshes, 2);
- click('优化输入'); await screen.findByText('暂时无法完成，请保留当前任务并稍后查询'); assert.equal(refreshes, 3);
- click('优化输入'); await screen.findByText('优化结果待核对，请稍后重试；积分不会重复扣除。'); assert.equal(refreshes, 4);
- click('优化输入'); await screen.findByText('优化稿 · 3 积分'); assert.equal(refreshes, 4);
- const keys = optimizeCalls(calls).map(c => c.body.key);
- assert.equal(new Set(keys).size, 1); assert.deepEqual(optimizeCalls(calls)[4].body, optimizeCalls(calls)[0].body);
- click('优化输入'); await screen.findByText('优化未完成，积分已按实际用量结算。'); assert.equal(refreshes, 5);
- assert.notEqual(optimizeCalls(calls)[5].body.key, keys[0]);
+function checked(url) {
+ const key=url.split('/').at(-1);
+ return Response.json({operation:{key,spec:{kind:'optimize'},status:'settled',settlement:{kind:'success',actualCredits:3}},
+   job:{target:'methodContent',optimizedText:'托管优化稿'}});
+}
+test('Plus checks transient outcomes with GET and only creates a fresh key after a confirmed result or terminal failure', async () => {
+ let polls=0, submissions=0;
+ const calls = plusFetch(({url}) => {
+   if (url.includes('/api/plus/jobs/')) {
+     polls++;
+     if (polls===1) return Response.json({}, {status:429});
+     if (polls===2) throw TypeError('offline');
+     return checked(url);
+   }
+   submissions++;
+   if (submissions===1) return Response.json({code:'PLUS_SUBMISSION_UNKNOWN'}, {status:503});
+   if (submissions===2) return Response.json({code:'PLUS_OPTIMIZE_FAILED',error:'优化未完成，积分已按实际用量结算。'}, {status:422});
+   return success({actualCredits:2});
+ });
+ render(React.createElement(PlusHarness));
+ for (let i=0;i<3;i++) {
+   click('优化输入'); await screen.findByText('核对结果');
+   assert.equal(submissions,1);
+   assert.equal(polls,i);
+ }
+ click('核对结果'); await screen.findByText('优化稿 · 3 积分');
+ for (const {url,options} of calls.slice(1)) {
+   assert.ok(url.endsWith('/api/plus/jobs/'+calls[0].body.key));
+   assert.equal(options.method || 'GET','GET');
+ }
+ click('优化输入'); await screen.findByText('优化未完成，积分已按实际用量结算。');
  click('优化输入'); await screen.findByText('优化稿 · 2 积分');
- assert.notEqual(optimizeCalls(calls)[6].body.key, optimizeCalls(calls)[5].body.key);
+ assert.equal(new Set(optimizeCalls(calls).map(c=>c.body.key)).size,3);
  assert.equal(calls.some(c => c.url.includes('/paperbanana-api')), false);
 });
 
-test('Plus retry after an unconfirmed outcome replays the uploaded materials without uploading again', async () => {
+test('Plus recovery checks the existing upload without posting the materials again', async t => {
+ t.mock.method(window,'confirm',()=>true);
  const previous = { indexedDB: globalThis.indexedDB, File: globalThis.File };
  Object.assign(globalThis, { indexedDB: new IDBFactory(), File: NodeFile });
  try {
   const material = await saveBrowserMaterial(ORIGINAL_SCOPE, new NodeFile(['private-fixture-original'], 'research.txt', { type: 'text/plain' }));
   let pending = true, refreshes = 0;
   const calls = plusFetch(({ url, body }) => {
+   if (url.includes('/api/plus/jobs/')) return checked(url);
    if (url.endsWith('/api/plus/optimize')) {
     if (pending) { pending = false; return Response.json({ code: 'PLUS_RESULT_PENDING', error: '优化结果尚在核对。' }, { status: 503 }); }
     return success({ materialWarnings: [] });
@@ -182,13 +194,14 @@ test('Plus retry after an unconfirmed outcome replays the uploaded materials wit
    if (body?.action === 'deleteMaterial') return Response.json({ ok: true });
    throw Error('unexpected ' + url);
   });
+  window.confirm = () => true;
   render(React.createElement(PlusHarness, { init: () => plusInitial({ attachments: [{ ...material, purpose: 'research' }] }), health: { inputOptimizationMaterialsVersion: 1 }, onPlusRefresh: () => refreshes++ }));
   const actions = name => calls.filter(c => c.body?.action === name).length;
-  click('优化输入'); await screen.findByText('优化结果尚在核对。');
+  click('优化输入'); await screen.findByText('核对结果');
   assert.equal(actions('prepareMaterialUpload'), 1); assert.equal(actions('deleteMaterial'), 0); assert.equal(refreshes, 1);
   click('优化输入'); await screen.findByText('优化稿 · 3 积分');
-  const [first, retry] = optimizeCalls(calls);
-  assert.deepEqual(first.body.materialFiles, [{ id: 'm1' }]); assert.deepEqual(retry.body, first.body);
+  const [first] = optimizeCalls(calls);
+  assert.deepEqual(first.body.materialFiles, [{ id: 'm1' }]); assert.equal(optimizeCalls(calls).length,1); assert.ok(calls.some(c=>c.url.endsWith('/jobs/'+first.body.key)));
   assert.equal(first.options.signal instanceof AbortSignal, true);
   assert.equal(actions('prepareMaterialUpload'), 1); assert.equal(actions('deleteMaterial'), 1);
  } finally { Object.assign(globalThis, previous); }
@@ -207,4 +220,38 @@ test('ordinary mode never calls the managed endpoint, even when Plus is availabl
   assert.equal(calls[0].body.action, 'optimizeInputs'); assert.equal('key' in calls[0].body, false);
   view.unmount();
  }
+});
+
+test('paid Pro confirmation precedes any request and PNG → SVG → PNG recovers only the original operation after 503', async () => {
+  const confirmations = [];
+  window.confirm = message => { confirmations.push(message); return confirmations.length > 1; };
+  let resolved = false;
+  const calls = plusFetch(({ url }) => resolved ? checked(url) : Response.json({}, { status: 503 }));
+  render(React.createElement(PlusHarness, { health: { executionEnabled: true } }));
+  assert.ok(screen.getByText('优化输入 · Pro 积分'));
+  click('优化输入');
+  await waitFor(() => assert.equal(confirmations.length, 1));
+  assert.match(confirmations[0], /绘图要求.*图注.*消耗 Pro 积分/);
+  assert.equal(calls.length, 0);
+  click('优化输入');
+  await screen.findByText('核对结果');
+  const key = calls[0].body.key;
+  const persisted = JSON.stringify(window.sessionStorage);
+  assert.ok(persisted.includes(key));
+  assert.doesNotMatch(persisted, /原始要求|plus-optimization/);
+  click('矢量绘图');
+  click('图像创作');
+  await screen.findByText('核对结果');
+  assert.equal(calls.length, 2);
+  resolved = true;
+  click('优化输入');
+  await screen.findByText('优化稿 · 3 积分');
+  assert.equal(confirmations.length, 2);
+  assert.equal(optimizeCalls(calls).length, 1);
+  assert.equal(calls.length, 3);
+  for (const { url, options } of calls.slice(1)) {
+    assert.equal(options.method || 'GET', 'GET');
+    assert.ok(url.endsWith('/api/plus/jobs/' + key));
+  }
+  assert.ok(!JSON.stringify(window.sessionStorage).includes(key));
 });

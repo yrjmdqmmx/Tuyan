@@ -1,3 +1,4 @@
+import { globalSite } from '../lib/siteEdition.js';
 import { parsePublicationSvg, serializeSvg, SVG_NS } from './svgDocument.js';
 import { IDENTITY, apply, multiply, parseTransform, translate } from './svgMatrix.js';
 import { layeredDocumentToSvg } from './layeredDocument.js';
@@ -487,6 +488,8 @@ export function downloadPptxResult({blob,filename}) {
 }
 
 export function fidelitySummary({nativeShapes,editableTexts,connectors,customPaths,embeddedImages,rasterFallbacks}) {
+  if (globalSite) return [nativeShapes+' native shapes',editableTexts+' editable text elements',connectors && connectors+' connectors',
+    customPaths && customPaths+' editable paths',embeddedImages && embeddedImages+' embedded images',rasterFallbacks+' rasterized effects'].filter(Boolean).join(' · ');
   return [nativeShapes+' 个原生形状',editableTexts+' 段可编辑文字',connectors && connectors+' 条连接线',
     customPaths && customPaths+' 条可编辑路径',embeddedImages && embeddedImages+' 张内嵌图片',rasterFallbacks+' 处特效高分回退'].filter(Boolean).join(' · ');
 }

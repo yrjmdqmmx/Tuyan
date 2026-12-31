@@ -25,3 +25,10 @@
     }
   }
 }
+
+@media(max-width:767px) {
+  .ui-select [role="option"],.ui-menu [role="menuitem"],.reference-gallery-close,.reference-refresh {
+    min-height:var(--tuyan-touch-size);
+    min-width:var(--tuyan-touch-size);
+  }
+}

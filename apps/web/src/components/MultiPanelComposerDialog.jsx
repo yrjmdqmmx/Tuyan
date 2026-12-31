@@ -1,3 +1,4 @@
+import { sci, reportText } from '../i18n/scientificTools.js';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Image as ImageIcon, LayoutGrid, PanelsTopLeft, TriangleAlert } from 'lucide-react';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.jsx';
@@ -16,15 +17,15 @@ const ControlField = Field;
 /** @type {(props: {value: string, children: unknown, onChange: (e: {target: {value: string}}) => void}) => ReturnType<typeof Select>} */
 const MenuSelect = Select;
 
-const WIDTHS = [[85, '单栏'], [120, '1.5 栏'], [175, '双栏']];
+const WIDTHS = [[85, sci("单栏")], [120, sci("1.5 栏")], [175, sci("双栏")]];
 // The same tracks drive the layout buttons, draft preview and print-width estimate.
 const LAYOUTS = [
   { id: '1x2', name: '1×2', columns: [1, 1], rows: 1 },
   { id: '2x1', name: '2×1', columns: [1], rows: 2 },
   { id: '2x2', name: '2×2', columns: [1, 1], rows: 2 },
   { id: '2x3', name: '2×3', columns: [1, 1, 1], rows: 2 },
-  { id: '1+2', name: '1+2', description: '左主右两小', columns: [2, 1], rows: 2, main: 'left' },
-  { id: '2+1', name: '2+1', description: '上主下两小', columns: [1, 1], rows: 2, main: 'top' },
+  { id: '1+2', name: '1+2', description: sci("左主右两小"), columns: [2, 1], rows: 2, main: 'left' },
+  { id: '2+1', name: '2+1', description: sci("上主下两小"), columns: [1, 1], rows: 2, main: 'top' },
 ];
 const capacity = layout => layout.main ? 3 : layout.rows * layout.columns.length;
 const positive = n => Number.isFinite(Number(n)) && Number(n) > 0;
@@ -56,7 +57,7 @@ function previewSource(value) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parseSvg(xml).svg);
   }
   if (typeof url === 'string' && /^(?:https?:\/\/|blob:|\/(?!\/)|data:image\/(?:png|jpeg|webp)[;,])/i.test(url)) return url;
-  throw Error('未收到可预览的拼版结果。');
+  throw Error(sci("未收到可预览的拼版结果。"));
 }
 
 function figureChoices(items) {
@@ -86,7 +87,7 @@ function PanelGrid({ layout, panels = null }) {
   if (!panels) return <span className="mp-diagram" style={tracks} data-main={layout.main} aria-hidden="true">
     {Array.from({ length: capacity(layout) }, (_, index) => <span key={index} />)}
   </span>;
-  return <div className="mp-sheet" style={tracks} data-main={layout.main} role="group" aria-label="面板排布">
+  return <div className="mp-sheet" style={tracks} data-main={layout.main} role="group" aria-label={sci("面板排布")}>
     {Array.from({ length: capacity(layout) }, (_, index) => {
       const item = panels[index];
       return <div key={index} className={item ? 'mp-filled' : undefined}>
@@ -107,7 +108,7 @@ export default function MultiPanelComposerDialog({ project, items = [], onCompos
   const choices = useMemo(() => figureChoices(items), [items]);
   const width = [project?.widthMm, project?.journalSelection?.widthMm, 175].map(Number).find(validWidth);
   const key = JSON.stringify([project?.id, width, ...Array.from(choices.values(), p => [p.id, p.versionId, p.format])]);
-  return <WorkspaceDialog title="多面板拼版" className="tw-figure-dialog mp-dialog" wide onClose={onClose} returnFocusRef={returnFocusRef}>
+  return <WorkspaceDialog title={sci("多面板拼版")} className="tw-figure-dialog mp-dialog" wide onClose={onClose} returnFocusRef={returnFocusRef}>
     <Composer key={key} project={project} choices={choices} defaultWidth={width}
       onCompose={onCompose} onSaveToWorkspace={onSaveToWorkspace} />
   </WorkspaceDialog>;
@@ -126,17 +127,18 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
   const [error, setError] = useState('');
   const widthMm = Number(width === 'custom' ? customWidth : width);
   const panels = ids.map((id, index) => ({ ...choices.get(id), label: panelLabelText(index, labelStyle) }));
-  const warnings = [...new Set([...(preview?.result?.warnings || []), ...(preview?.result?.degradations || [])])];
+  const warnings = [...new Set([...(preview?.result?.warnings || []), ...(preview?.result?.degradations || [])])]
+    .map(message => reportText(message, 'Check the layout and exported file for conversion changes.'));
   if (preview?.editorLimit) {
-    const notice = preview.editorLimit + '，保存后可直接下载 SVG 或使用出版级导出。';
-    const index = warnings.indexOf(preview.editorLimit + '，可下载 SVG 原件。');
+    const notice = sci(preview.editorLimit) + sci("，保存后可直接下载 SVG 或使用出版级导出。");
+    const index = warnings.indexOf(sci(preview.editorLimit) + sci("，可下载 SVG 原件。"));
     if (index < 0) warnings.push(notice);
     else warnings[index] = notice;
   }
   if (!preview) panels.forEach((panel, index) => {
     if (panel.format !== 'png' || !validWidth(widthMm)) return;
     const dpi = panelDpi(panel, index, layout, widthMm);
-    if (dpi == null || dpi < 300) warnings.push(`${panel.label} · ${panel.title}${dpi == null ? ' 缺少像素宽度，无法估算 DPI' : ` 约 ${dpi} DPI，低于 300 DPI`}`);
+    if (dpi == null || dpi < 300) warnings.push(`${panel.label} · ${panel.title}${dpi == null ? sci(" 缺少像素宽度，无法估算 DPI") : sci(" 约 {0} DPI，低于 300 DPI", dpi)}`);
   });
 
   function change(setter, value) {
@@ -168,7 +170,7 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
       });
       setPreview(compositionPreview(result));
       if (replacementId) setIds(ids.map((id, i) => i === replaceIndex ? replacementId : id));
-    } catch (e) { setError(e?.message || '拼版失败，请重试。'); }
+    } catch (e) { setError(e?.message || sci("拼版失败，请重试。")); }
     finally { setBusy(''); }
   }
   async function save() {
@@ -177,19 +179,19 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
     setBusy('save');
     try {
       if (await onSaveToWorkspace(preview.result) !== false) setPreview({ ...preview, saved: true });
-    } catch (e) { setError(e?.message || '保存失败，请重试。'); }
+    } catch (e) { setError(e?.message || sci("保存失败，请重试。")); }
     finally { setBusy(''); }
   }
 
   const ordered = [...panels, ...Array.from(choices.values()).filter(p => !ids.includes(p.id))];
   return <>
     <fieldset className="mp-body" disabled={!!busy} aria-busy={!!busy}>
-      <section className="mp-choices" aria-label="项目图件">
-        <header><strong>{project?.title || project?.name || '项目图件'}</strong><span aria-live="polite">已选 {ids.length} / 6</span></header>
-        {choices.size < 2 && <p role="status">项目中至少需要两张 SVG 或 PNG 图件。</p>}
+      <section className="mp-choices" aria-label={sci("项目图件")}>
+        <header><strong>{project?.title || project?.name || sci("项目图件")}</strong><span aria-live="polite">{sci("已选 ")}{ids.length} / 6</span></header>
+        {choices.size < 2 && <p role="status">{sci("项目中至少需要两张 SVG 或 PNG 图件。")}</p>}
         <ul>{ordered.map(item => {
           const index = ids.indexOf(item.id), checked = index >= 0;
-          const size = positive(item.widthPx) && positive(item.heightPx) ? `${item.widthPx} × ${item.heightPx} px` : (item.format === 'svg' ? '矢量' : '尺寸未知');
+          const size = positive(item.widthPx) && positive(item.heightPx) ? `${item.widthPx} × ${item.heightPx} px` : (item.format === 'svg' ? sci("矢量") : sci("尺寸未知"));
           return <li key={item.id} className={checked ? 'is-selected' : ''}>
             <label>
               <input type="checkbox" aria-label={item.title} checked={checked} disabled={!checked && ids.length === 6}
@@ -198,39 +200,39 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
               <span><b>{checked && <em>{item.label}</em>}{item.title}</b><small><span>{item.format.toUpperCase()}</span>{size}</small></span>
             </label>
             {checked && <div className="mp-order">
-              <button type="button" aria-label={`上移${item.title}`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" size={15} /></button>
-              <button type="button" aria-label={`下移${item.title}`} disabled={index === ids.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" size={15} /></button>
+              <button type="button" aria-label={sci("上移{0}", item.title)} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" size={15} /></button>
+              <button type="button" aria-label={sci("下移{0}", item.title)} disabled={index === ids.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" size={15} /></button>
             </div>}
           </li>;
         })}</ul>
       </section>
-      <section className="mp-workbench" aria-label="拼版设置">
+      <section className="mp-workbench" aria-label={sci("拼版设置")}>
         <div className="mp-preview">
-          {preview ? <img alt="拼版结果" src={preview.src} /> : <PanelGrid layout={layout} panels={panels} />}
-          {!panels.length && <span>选择 2–6 张图件</span>}
+          {preview ? <img alt={sci("拼版结果")} src={preview.src} /> : <PanelGrid layout={layout} panels={panels} />}
+          {!panels.length && <span>{sci("选择 2–6 张图件")}</span>}
         </div>
-        <div className="mp-layouts" role="group" aria-label="版式">
+        <div className="mp-layouts" role="group" aria-label={sci("版式")}>
           {LAYOUTS.map(l => <button type="button" key={l.id} aria-pressed={layout === l} disabled={capacity(l) < panels.length}
             title={l.description || l.name} aria-label={[l.name, l.description].filter(Boolean).join(' ')}
             onClick={() => change(setLayout, l)}><PanelGrid layout={l} />{l.name}</button>)}
         </div>
         <div className="mp-fields tw-figure-options">
-          <ControlField label="期刊栏宽"><MenuSelect value={width} onChange={e => change(setWidth, e.target.value)}>
+          <ControlField label={sci("期刊栏宽")}><MenuSelect value={width} onChange={e => change(setWidth, e.target.value)}>
             {WIDTHS.map(([n, label]) => <option key={n} value={n}>{label} {n} mm</option>)}
-            <option value="custom">自定义</option>
+            <option value="custom">{sci("自定义")}</option>
           </MenuSelect></ControlField>
-          {width === 'custom' && <ControlField label="自定义栏宽（mm）">
+          {width === 'custom' && <ControlField label={sci("自定义栏宽（mm）")}>
             <input type="number" min="10" max="500" step="any" value={customWidth} aria-invalid={!validWidth(widthMm)}
               onChange={e => change(setCustomWidth, e.target.value)} />
           </ControlField>}
-          <ControlField label="面板标号"><MenuSelect value={labelStyle} onChange={e => change(setLabelStyle, e.target.value)}>
+          <ControlField label={sci("面板标号")}><MenuSelect value={labelStyle} onChange={e => change(setLabelStyle, e.target.value)}>
             <option value="lower">a / b / c</option><option value="upper">A / B / C</option><option value="paren">(a) / (b) / (c)</option>
           </MenuSelect></ControlField>
         </div>
         {preview && <div className="mp-fields tw-figure-options">
           {panels.map(({ label, id, title }, index) => {
             const dpi = preview.result?.composition?.panels?.[index]?.effectiveDpi;
-            return <ControlField key={id} label={'替换面板 ' + label + (Number.isFinite(dpi) ? ' · ' + dpi + ' DPI' : '')}>
+            return <ControlField key={id} label={sci("替换面板 ") + label + (Number.isFinite(dpi) ? ' · ' + dpi + ' DPI' : '')}>
               <MenuSelect value={id} onChange={e => compose(index, e.target.value)}>
                 <option value={id}>{title}</option>
                 {ordered.slice(ids.length).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
@@ -239,22 +241,22 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
           })}
         </div>}
         <div className="mp-flags">
-          <label><input type="checkbox" checked={independentScales} onChange={e => change(setIndependentScales, e.target.checked)} />独立坐标</label>
-          <label><input type="checkbox" checked={sharedLegend} onChange={e => change(setSharedLegend, e.target.checked)} />共享图例</label>
-          <InfoTip label="图例与分辨率说明" title="印刷设置">仅在颜色、分组和单位一致时共享图例。PNG 按面板占栏宽比例估算有效 DPI，未扣除留白。</InfoTip>
+          <label><input type="checkbox" checked={independentScales} onChange={e => change(setIndependentScales, e.target.checked)} />{sci("独立坐标")}</label>
+          <label><input type="checkbox" checked={sharedLegend} onChange={e => change(setSharedLegend, e.target.checked)} />{sci("共享图例")}</label>
+          <InfoTip label={sci("图例与分辨率说明")} title={sci("印刷设置")}>{sci("仅在颜色、分组和单位一致时共享图例。PNG 按面板占栏宽比例估算有效 DPI，未扣除留白。")}</InfoTip>
         </div>
-        {!validWidth(widthMm) && <p className="tw-figure-error" role="alert">栏宽需在 10–500 mm 之间。</p>}
+        {!validWidth(widthMm) && <p className="tw-figure-error" role="alert">{sci("栏宽需在 10–500 mm 之间。")}</p>}
         {!!warnings.length && <div className="mp-warning" role="alert"><TriangleAlert size={16} aria-hidden="true" /><span>{warnings.map(message => message.replace(/。$/, '')).join('。')}</span></div>}
       </section>
     </fieldset>
-    {error && <p className="tw-figure-error" role="alert">{error}</p>}
+    {error && <p className="tw-figure-error" role="alert">{reportText(error,'Could not complete this action. Check your settings and try again.')}</p>}
     <div className="tw-figure-actions mp-actions">
-      {preview && <button type="button" disabled={!!busy} onClick={() => change(setPreview, null)}>返回排版</button>}
+      {preview && <button type="button" disabled={!!busy} onClick={() => change(setPreview, null)}>{sci("返回排版")}</button>}
       {preview
         ? <button type="button" className="tw-figure-primary" disabled={!!busy || !onSaveToWorkspace || preview.saved} onClick={save}>
-          <PanelsTopLeft size={16} aria-hidden="true" />{busy === 'save' ? '正在保存…' : preview.saved ? '已保存至工作区' : preview.editorLimit ? '保存至工作区' : '保存并进入画布'}</button>
+          <PanelsTopLeft size={16} aria-hidden="true" />{busy === 'save' ? sci("正在保存…") : preview.saved ? sci("已保存至工作区") : preview.editorLimit ? sci("保存至工作区") : sci("保存并进入画布")}</button>
         : <button type="button" className="tw-figure-primary" disabled={!!busy || !onCompose || panels.length < 2 || !validWidth(widthMm)} onClick={() => compose()}>
-          <LayoutGrid size={16} aria-hidden="true" />{busy === 'compose' ? '正在拼版…' : '拼版预览'}</button>}
+          <LayoutGrid size={16} aria-hidden="true" />{busy === 'compose' ? sci("正在拼版…") : sci("拼版预览")}</button>}
     </div>
   </>;
 }
