@@ -1,5 +1,6 @@
 import { resolveEntitlements } from '@paperbanana/api/entitlements';
 import { ui } from '../lib/siteText.js';
+import HostedModels from '../plus/HostedModels.jsx';
 import GlobalPlusPanel, { clearBillingReturn } from '../plus/GlobalPlusPanel.jsx';
 import { globalSite } from '../lib/siteEdition.js';
 import {Checkout,PaymentHistory,PendingTasks} from '../plus/Checkout.jsx';
@@ -7,8 +8,8 @@ import ControlField from './ControlField.jsx';
 import InfoTip from './InfoTip.jsx';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Check,Sparkles} from 'lucide-react';
-import {CN_PRICING_VERSION,plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
-import {MANAGED_MODES,MODE_LABELS,catalogPlan,catalogTierOrder,formatCredits,formatYuan,imageSizesFor,managedModelGroups,managedTaskIssue,memberTier,resolveManagedModels,tierModelHighlights} from '../plus/plusCatalog.js';
+import {plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
+import {catalogPricingVersion,MANAGED_MODES,MODE_LABELS,catalogPlan,catalogTierOrder,formatCredits,formatYuan,imageSizesFor,managedModelGroups,managedTaskIssue,memberTier,resolveManagedModels,tierModelHighlights} from '../plus/plusCatalog.js';
 import {managedModelOptions} from '../plus/managedModelOptions.jsx';
 import {createPlusClient} from '../plus/plusClient.js';
 import {adminPilot} from '../plus/plusGate.js';
@@ -201,8 +202,10 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     {globalSite ? <GlobalPlusPanel key={userId} {...{catalog,member,apiBase,userId,onOpenModels,refresh,returning}}/> : <>
     <header className="tw-plus-hero" style={{marginBlock:'4px 20px'}}>
       {(!live||pilot)&&<span className="tw-plus-env" data-env={live?'live':'sandbox'}>{live?'管理员内测':'沙箱预览'}</span>}
-      <h2 className="tw-plus-title">选择你的图研方案 <InfoTip label="已备案国内基座模型公示" title="已备案国内基座模型公示">图研中国大陆站托管推理全量采用已完成国家网信办备案的国内基座大模型，当前由阿里云百炼（通义千问 / 通义万相系列）与火山方舟（豆包系列）提供境内合规算力支持，所有生成内容均带有人工智能生成合成标识。</InfoTip></h2>
-      <p style={{fontSize:'var(--tuyan-text-sm)',color:'var(--tuyan-ink-muted)',wordBreak:'keep-all',textWrap:'balance'}}>会员期内，自有密钥同享套餐功能，积分用完仍可用。降档后，超额项目和任务仍可查看、编辑和删除。</p>
+      <h2 className="tw-plus-title">选择你的图研方案 <InfoTip preferRight label="已备案国内基座模型公示" title="已备案国内基座模型公示">图研中国大陆站托管推理全量采用已完成国家网信办备案的国内基座大模型，{catalogPricingVersion(catalog)==='plus-cn-20261225-v7'
+        ? '当前由阿里云百炼（通义千问 / 通义万相系列）与火山方舟（豆包系列）提供境内合规算力支持'
+        : '当前由阿里云百炼（通义千问 / 通义万相 / DeepSeek 系列）与火山方舟（豆包 / Kimi 系列）提供境内合规算力支持'}，所有生成内容均带有人工智能生成合成标识。</InfoTip></h2>
+      <p style={{fontSize:'var(--tuyan-text-sm)',color:'var(--tuyan-ink-muted)',wordBreak:'keep-all',textWrap:'balance',maxWidth:'24em'}}>会员期内，自有密钥同享套餐功能，积分用完仍可用。降档后，超额项目和任务仍可查看、编辑和删除。</p>
       {SUMMARY_STATES.has(status)&&<p className="tw-plus-summary" data-tone={tone}>
         <span className="tw-plus-summary-dot" aria-hidden="true"/>
         <span>{`${cyclePlan.name} · ${statusLabel}${member.expiresAt?` · ${status==='review_required'?'平台返回到期':'有效期至'} ${date(member.expiresAt)}`:''}`}</span>
@@ -210,6 +213,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
       </p>}
     </header>
 
+    <HostedModels catalog={catalog}/>
     <div className="tw-plus-plan-switch" role="group" aria-label="切换方案">
       {plans.map(plan=><button key={plan.tier} type="button" className="tw-plus-plan-tab" data-plan={plan.tier} aria-pressed={activePlan===plan.tier} onClick={()=>selectPlan(plan.tier)}>{tierTitle(plan)}</button>)}
     </div>
@@ -369,7 +373,7 @@ export function PlusSimulationTasks({request,member,pending,onChange,allowStart=
     const issue=managedTaskIssue({catalog,tier,mode:spec.mode,candidates:spec.candidates,reviews:spec.reviews,path:spec.path,imageSize:spec.imageSize,aspectRatio:spec.aspectRatio,resolved});
     if(issue){setError(issue);return;}
     let body;
-    try{body=plusTaskSpec({...spec,tier,mainModel:spec.mainModel||undefined,imageModel:spec.path==='png'&&spec.imageModel||undefined},globalSite?undefined:CN_PRICING_VERSION);}
+    try{body=plusTaskSpec({...spec,tier,mainModel:spec.mainModel||undefined,imageModel:spec.path==='png'&&spec.imageModel||undefined},catalogPricingVersion(catalog));}
     catch(e){setError(SPEC_ERRORS[e.code||e.message]||e.message);return;}
     setBusy(true);setError('');
     try{const q=await request('/quote',body);if(live.current)setQuote({...q,spec:q.spec||body});}catch(e){if(live.current)setError(e.message);}finally{if(live.current)setBusy(false);}

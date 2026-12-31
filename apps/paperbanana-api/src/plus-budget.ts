@@ -73,7 +73,7 @@ function textBound(request:any,limits:any,plan:Plan):Item[]{
       if(typeof message.content!=='string'&&!(Array.isArray(message.content)&&message.content.every(validPart)))deny('套餐文本输入不匹配。')
     }
   }
-  const responseFormat=!zenmux&&plusResponseFormat(request)
+  const responseFormat=!zenmux&&plan.text.jsonSchema!==false&&plusResponseFormat(request)
   if(responseFormat)request.response_format=responseFormat
   let images=0
   const messages=JSON.stringify(request.messages,(_key,value)=>{
@@ -90,17 +90,26 @@ function textBound(request:any,limits:any,plan:Plan):Item[]{
     return [inputs,item('output_total',request.max_tokens)]
   }
   if(request.stream===true)request.stream_options={...request.stream_options,include_usage:true}
-  const thinking=request.thinking_budget
-  const maxThinking=plan.path==='svg'?Math.max(...Object.values(plan.preset.svgThinkingBudgets)):plan.preset.pngThinkingBudget
-  if(request.enable_thinking===false||!positive(thinking)||thinking>maxThinking||request.reasoning_effort!==undefined)deny('套餐思考用量上限不匹配，未发送。')
+  if(request.enable_thinking===false||request.reasoning_effort!==undefined)deny('套餐思考用量上限不匹配，未发送。')
   const cap=limits.maxOutputTokens
   request.max_tokens=Math.min(positive(request.max_tokens)?request.max_tokens:cap,cap)
   if(request.max_completion_tokens!==undefined)request.max_completion_tokens=Math.min(request.max_tokens,positive(request.max_completion_tokens)?request.max_completion_tokens:cap)
-  return [inputs,item('output_total',request.max_tokens+thinking)]
+  const thinking=request.thinking_budget
+  if(plan.text.thinkingControl==='budget'){
+    const maxThinking=plan.path==='svg'?Math.max(...Object.values(plan.preset.svgThinkingBudgets)):plan.preset.pngThinkingBudget
+    if(!positive(thinking)||thinking>maxThinking)deny('套餐思考用量上限不匹配，未发送。')
+    return [inputs,item('output_total',request.max_tokens+thinking)]
+  }
+  // Ark and DeepSeek share max_tokens between reasoning and the answer.
+  // Remove the BYOK default for Seed Turbo only, before sending or hashing.
+  if(plan.text.key==='ark:doubao-seed-2-2-turbo-261215'&&request.thinking?.type==='disabled')delete request.thinking
+  if(thinking!==undefined||request.thinking?.type==='disabled')deny('套餐思考用量上限不匹配，未发送。')
+  return [inputs,item('output_total',request.max_tokens)]
 }
 function bailianImageBound(request:any,limits:any,body:any,plan:Plan):Item[]{
   if(!plan.image||request.model!==plan.image.modelId||!Array.isArray(request.input?.messages))deny('套餐绘图模型不匹配。')
   const parameters=request.parameters||{}, pixels=plusImagePixels(parameters.size)
+  if(request.model==='qwen-image-3.5'&&Object.hasOwn(parameters,'negative_prompt'))deny('Qwen Image 3.5 套餐调用不支持 negative_prompt。')
   const images=request.input.messages.flatMap((m:any)=>m.content||[]).filter((c:any)=>typeof c.image==='string').length
   if(!integer(limits.maxImages)||images>limits.maxImages)deny('输入图片数量超出本次预算。')
   const qima=plan.image!.billingKind==='bailian_qima'
@@ -180,6 +189,11 @@ export function boundedPlusTransport(url:string,init:RequestInit|undefined,body:
       items=pollOnly?[]:runwareBound(task,body,limits,plan)
       break
     }
+    case 'https://ark.cn-beijing.volces.com/api/v3/chat/completions':
+      selected=plan.text
+      if(selected.provider!=='ark'||init?.method?.toUpperCase()!=='POST')return deny('套餐文本渠道与方舟端点不匹配。')
+      items=textBound(request,limits,plan)
+      break
     case 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions':
       selected=plan.text
       if(selected.provider!=='bailian')deny('套餐文本渠道不匹配。')

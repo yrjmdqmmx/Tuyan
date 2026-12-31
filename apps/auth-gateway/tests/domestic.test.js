@@ -7,13 +7,15 @@ import {domesticRouteAllowed} from '../src/domestic-routes.js';
 import {createDownloadAudit} from '../src/download-audit.js';
 import {WORKSPACE_ACCOUNT_COLLECTIONS} from '../src/workspace-lifecycle.js';
 
-test('domestic default and explicit CN sell only Plus, Pro, Max for 30 days with five eligible models',()=>{
-  const models=['bailian:qwen4-max','bailian:qwen3.8-flash','ark:doubao-seedream-5-5-261028','bailian:qwen-image-3.0-pro','bailian:wan2.7-image-pro'];
+test('domestic default and explicit CN sell only Plus, Pro, Max for 30 days with eight eligible models',()=>{
+  const models=['bailian:qwen4-max','bailian:qwen3.8-flash','bailian:deepseek-v4.1-flash',
+    'ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215','ark:doubao-seedream-5-5-261028','bailian:qwen-image-3.5','bailian:wan2.7-image-pro'];
   for(const SITE_EDITION of [undefined,'cn']) {
     const config=loadPlusConfig({SITE_EDITION,PLUS_ENABLED:'true',PLUS_EXECUTION_MODE:'managed',
       PLUS_MODEL_EXECUTION_ENABLED:'true',PLUS_NEW_TASKS_ENABLED:'true',PLUS_BAILIAN_API_KEY:'fixture',PLUS_ARK_API_KEY:'fixture',
       PLUS_ZENMUX_API_KEY:'unused',PLUS_RUNWARE_API_KEY:'unused'});
     const catalog=createPlusService({config}).catalog();
+    assert.equal(catalog.pricingVersion,'plus-cn-20261231-v8');
     assert.equal(catalog.termsVersion,'membership-20261227-v3');
     assert.deepEqual(catalog.tierOrder,['free','plus','pro','max']);
     assert.equal(catalog.plans.ultra,undefined);

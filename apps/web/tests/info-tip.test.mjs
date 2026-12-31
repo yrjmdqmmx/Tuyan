@@ -153,6 +153,13 @@ test('the note stays below the trigger when there is room and never starts left 
     assert.equal(note.dataset.side, 'bottom')
     assert.equal(parseFloat(note.style.left), 8)
     assert.equal(parseFloat(note.style.top), 74)
+    cleanup()
+    render(tip({ preferRight: true }))
+    fireEvent.click(screen.getByRole('button', { name: '评审轮数说明' }))
+    const beside = screen.getByRole('tooltip')
+    assert.equal(beside.dataset.side, 'right')
+    assert.equal(parseFloat(beside.style.left), 38)
+    assert.equal(parseFloat(beside.style.top), 8)
   } finally {
     window.HTMLElement.prototype.getBoundingClientRect = original
   }

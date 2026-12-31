@@ -78,3 +78,18 @@ test('persisted v1 Plus snapshots remain executable during resume while new v1 a
  const workflow=createProviderWorkflow({db:db as any,service})
  await assert.rejects(workflow.prepare({jobId:'legacy-admission',kind:'create',routeSecrets:{bailian:'fixture'},body:{...v1Body,userId:'plus-fixture-owner'}}),/预算快照/)
 })
+
+test('native managed reasoning rebuilds empty main and vision options at every stage',()=>{
+ for(const modelId of ['kimi-k3-2-flash-261221','doubao-seed-2-2-turbo-261215','deepseek-v4.1-flash']){
+  const provider=modelId.startsWith('deepseek')?'bailian':'ark'
+  const input=body('extreme')
+  input.plusPreset.mainModel=provider+':'+modelId
+  for(const role of ['main','vision'] as const){
+   const original=compileThinkingSelection({provider,modelId,protocol:provider+'-openai-chat',options:{}},role)
+   const snapshot=plusThinking(input,{...original,wire:{thinking_budget:500},options:{budget:500}},role,'review')!
+   assert.deepEqual(snapshot.options,{})
+   assert.deepEqual(snapshot.wire,{})
+   assert.throws(()=>plusThinking(input,{...original,provider:'other'},role),/预算快照/)
+  }
+ }
+})

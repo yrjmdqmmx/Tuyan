@@ -16,12 +16,13 @@ import {fixturePlusPricing as pricing,fixturePlusWorkspace} from '../../../test-
 import {memoryDb} from '../../../test-support/memory-db.mjs';
 
 const flash='bailian:qwen3.8-flash',max='bailian:qwen4-max',seed='ark:doubao-seedream-5-5-261028';
+const qima35='bailian:qwen-image-3.5';
 const wan='bailian:wan2.7-image-pro',qima='bailian:qwen-image-3.0-pro';
 test('model defaults, aliases, dimensions and tier contracts are deterministic',()=>{
   assert.equal(plusTaskSpec().mainModel,flash);
   for(const mode of ['balanced','extreme'])assert.deepEqual([plusTaskSpec({mode}).mainModel,plusTaskSpec({mode}).imageModel],[max,seed]);
   assert.equal(JSON.stringify(plusTaskSpec({mainModel:'qwen4-max',imageModel:'wan2.7-image-pro',imageSize:'4K'})),JSON.stringify(plusTaskSpec({imageSize:'4K',imageModel:wan,mainModel:max})));
-  for(const kind of ['generate','edit'])for(const imageModel of [seed,qima])assert.throws(()=>plusTaskSpec({kind,imageModel,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
+  for(const kind of ['generate','edit'])for(const imageModel of [seed,qima,qima35])assert.throws(()=>plusTaskSpec({kind,imageModel,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
   assert.throws(()=>plusTaskSpec({kind:'edit',imageModel:wan,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
   for(const mainModel of ['bailian:qwen4-35b-a3b','ark:doubao-seed-2-1-pro-260915','ark:doubao-seed-2-1-lite-260915',seed,'constructor',null])assert.throws(()=>plusTaskSpec({mainModel}),/PLUS_UNSUPPORTED_MODEL/);
   assert.throws(()=>plusTaskSpec({imageModel:flash}),/PLUS_UNSUPPORTED_MODEL/);
@@ -79,8 +80,9 @@ test('reviewed prices enforce complete rate ladders, route caps, enablement and 
   const subset={...pricing,enabledModels:[flash,max,seed]};
   assert.throws(()=>plusPreparedQuote({imageModel:wan},subset),/NOT_AVAILABLE/);
   assert.throws(()=>validatePlusPricing({...pricing,enabledModels:[flash,max]}),/NOT_VALIDATED/);
-  for(const [key,field] of [[seed,'seedream_output_hd'],['qwen3.8-flash','input_cached'],['qwen-image-3.0-pro','qima_input_1k']]){
+  for(const [key,field] of [[seed,'seedream_output_hd'],['qwen3.8-flash','input_cached'],['qwen-image-3.0-pro','qima_input_1k'],['qwen-image-3.5','qima_input_1k']]){
     const broken=structuredClone(pricing);
+    if(key==='qwen-image-3.0-pro')broken.version='plus-cn-20261225-v7';
     broken.tariff.rates[key][field].priceMicros=99999999;
     assert.throws(()=>validatePlusPricing(broken),/NOT_VALIDATED/);
   }
@@ -89,7 +91,9 @@ test('reviewed prices enforce complete rate ladders, route caps, enablement and 
   const override={...pricing,modelTaskCaps:{[max+'|'+wan]:caps,[max]:caps}};
   assert.equal(plusPreparedQuote({mainModel:max,imageModel:wan,candidates:2,reviews:3},override).credits,222);
   assert.equal(plusPreparedQuote({path:'svg',mainModel:max},override).credits,37);
-  assert.equal(plusPreparedQuote({mainModel:max,imageModel:qima},override).credits,400);
+  assert.equal(plusPreparedQuote({mainModel:max,imageModel:qima},{...override,version:'plus-cn-20261225-v7'}).credits,400);
+  assert.equal(plusPreparedQuote({mainModel:max,imageModel:qima35},override).credits,400);
+  assert.throws(()=>plusPreparedQuote({mainModel:max,imageModel:qima},override),/NOT_AVAILABLE/);
   caps.fast.generate=Number.MAX_SAFE_INTEGER;
   assert.throws(()=>validatePlusPricing(override),/NOT_VALIDATED/);
 });
@@ -134,7 +138,7 @@ test('optional overseas credentials preserve domestic-only managed startup',asyn
   const withOverseas=loadPlusConfig({...env,...optional});
   assert.deepEqual(withOverseas.providerApiKeys,{...domestic.providerApiKeys,zenmux:optional.PLUS_ZENMUX_API_KEY,runware:optional.PLUS_RUNWARE_API_KEY});
   assert.throws(()=>loadPlusConfig({...env,...optional,PLUS_ARK_API_KEY:''}),/PLUS_MODEL_NOT_CONFIGURED/);
-  assert.deepEqual(DOMESTIC_PLUS_MODEL_KEYS,[max,flash,seed,qima,wan]);
-  assert.equal(Object.values(PLUS_MODEL_POOL.text).filter(model=>!model.retired).length,14);
-  assert.equal(Object.keys(PLUS_MODEL_POOL.image).length,15);
+  assert.deepEqual(DOMESTIC_PLUS_MODEL_KEYS,[max,flash,'bailian:deepseek-v4.1-flash','ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215',seed,qima35,wan]);
+  assert.equal(Object.values(PLUS_MODEL_POOL.text).filter(model=>!model.retired).length,17);
+  assert.equal(Object.values(PLUS_MODEL_POOL.image).filter(model=>!model.retired).length,15);
 });

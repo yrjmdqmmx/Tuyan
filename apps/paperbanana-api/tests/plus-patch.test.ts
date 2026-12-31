@@ -74,7 +74,7 @@ test('managed patch validates v4 limits before claiming, streams once and replay
   } finally {await runtime.close()}
 })
 
-test('Patch binds ZenMux identities to v4, v5 or v6 before dispatch and keeps original receipts',async()=>{
+test('Patch binds ZenMux identities to v4, v5, v6 or v7 before dispatch and keeps original receipts',async()=>{
   const runtime:any=await createRefineRuntime({tokenDance:true})
   try {
     const workflow=createProviderWorkflow({db:runtime.db,service:runtime.tokenDanceService,plusEnabled:true})
@@ -93,7 +93,9 @@ test('Patch binds ZenMux identities to v4, v5 or v6 before dispatch and keeps or
     })
     const current=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261214-v5.json',import.meta.url),'utf8'))
     const v6=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261225-v6.json',import.meta.url),'utf8'))
+    const v7=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/plus-20261231-v7.json',import.meta.url),'utf8'))
     for(const [price,modelId,wrong] of [
+      [v7,'google/gemini-helium','google/gemini-4-hydrogen'],
       [v6,'google/gemini-helium','google/gemini-4-hydrogen'],
       [v6,'anthropic/claude-sonnet-5.6','anthropic/claude-sonnet-5.5'],
       [v6,'anthropic/claude-opus-5.6','anthropic/claude-opus-5.5'],

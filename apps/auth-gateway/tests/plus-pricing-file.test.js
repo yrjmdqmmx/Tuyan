@@ -3,20 +3,21 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, PLUS_PRODUCT, SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
+import {LEGACY_CN_V7_MODEL_KEYS, DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, PLUS_PRODUCT, SUBSCRIPTION_PLANS} from '../../../packages/api/src/plus.mjs';
 import {OVERSEAS_TEXT_MODELS, OVERSEAS_IMAGE_MODELS, OVERSEAS_IMAGE_ENDPOINT, parseRunwareImageReceipt} from '../../../packages/api/src/overseas-channels.mjs';
 import {plusModelRequest} from '../../../packages/api/src/plus-request.mjs';
 import {plusProviderUsage} from '../../../packages/api/src/plus-usage.mjs';
 import {meterPlusUsage} from '../../../packages/api/src/plus-metering.mjs';
 import {memoryDb} from '../../../test-support/memory-db.mjs';
 import {loadPlusConfig} from '../src/plus-config.js';
-import {plusPreparedQuote, validatePlusPricing} from '../src/plus-pricing.js';
+import {isPlusModelEnabled, plusPreparedQuote, validatePlusPricing} from '../src/plus-pricing.js';
 import {createPlusService} from '../src/plus-service.js';
 
 const pricingFile = version => fileURLToPath(new URL('../billing/' + version + '.json', import.meta.url));
 const load = version => JSON.parse(readFileSync(pricingFile(version)));
 const v3 = load('plus-20261211-v3'), v4 = load('plus-20261211-v4'), v5 = load('plus-20261214-v5');
 const v6 = load('plus-20261225-v6');
+const globalV7 = load('plus-20261231-v7'), cnV7 = load('plus-cn-20261225-v7'), cnV8 = load('plus-cn-20261231-v8');
 const replacements = new Map([
   ['zenmux:anthropic/claude-opus-5.5','zenmux:anthropic/claude-opus-5.6'],
   ['zenmux:anthropic/claude-sonnet-5.5','zenmux:anthropic/claude-sonnet-5.6'],
@@ -24,11 +25,12 @@ const replacements = new Map([
 ]);
 const previousAstra = 'zenmux:openai/gpt-6.2-astra', currentAstra = 'zenmux:openai/gpt-6.3-astra';
 const activeTextKeys = Object.values(OVERSEAS_TEXT_MODELS).filter(model => !model.retired).map(model => model.key);
-const pricedTextModels = pricing => Object.values(PLUS_MODEL_POOL.text).filter(model => pricing.enabledModels.includes(model.key));
+const pricedTextModels = pricing => Object.values(PLUS_MODEL_POOL.text).filter(model => isPlusModelEnabled(pricing, model.key));
+const pricedImageModels = pricing => Object.values(PLUS_MODEL_POOL.image).filter(model => isPlusModelEnabled(pricing, model.key));
 const coreRequire = createRequire(new URL('../../paperbanana-api/package.json', import.meta.url));
 const {tsImport} = coreRequire('tsx/esm/api');
 const {boundedPlusTransport, createPlusBudget} = await tsImport('../../paperbanana-api/src/plus-budget.ts', import.meta.url);
-const domestic = new Set(DOMESTIC_PLUS_MODEL_KEYS);
+const domestic = new Set(LEGACY_CN_V7_MODEL_KEYS);
 const modes = Object.keys(PLUS_PRESETS);
 const kinds = ['generate', 'edit'];
 
@@ -165,7 +167,7 @@ test('managed startup follows the loaded tariff and simulation excludes retired 
   const {text, image} = createPlusService({config}).catalog().modelPool;
   assert.equal(text[currentAstra].available, true);
   assert.equal(Object.hasOwn(text, previousAstra), false);
-  assert.deepEqual(new Set([...Object.keys(text), ...Object.keys(image)]), new Set(v6.enabledModels));
+  assert.deepEqual(new Set([...Object.keys(text), ...Object.keys(image)]), new Set(globalV7.enabledModels));
 });
 
 // Mirror Core's request envelope: up to two messages, input bytes plus image tokens.
@@ -194,8 +196,9 @@ function imageCost(pricing, model, size) {
 
 test('v3 legacy routes retain their original reservations', () => {
   const pricing = v3;
+  assert.equal(pricedTextModels(pricing).length * (1 + pricedImageModels(pricing).length), 224);
   for (const text of pricedTextModels(pricing)) {
-    for (const image of [null, ...Object.values(PLUS_MODEL_POOL.image)]) {
+    for (const image of [null, ...pricedImageModels(pricing)]) {
       const route = image ? text.key + '|' + image.key : text.key;
       const path = image ? 'png' : 'svg';
       const domesticRoute = domestic.has(text.key) && (!image || domestic.has(image.key));
@@ -319,7 +322,7 @@ function reviewedTextWorkload(pricing, text, path, mode) {
   const rates = pricing.tariff.rates[text.key], limits = pricing.transportLimits;
   const preset = PLUS_PRESETS[mode];
   const thinking = path === 'png' ? preset.pngThinkingBudget : Math.max(...Object.values(preset.svgThinkingBudgets));
-  const outputTokens = text.provider === 'zenmux' ? 8192 : limits.maxOutputTokens + thinking;
+  const outputTokens = text.provider === 'zenmux' ? 8192 : limits.maxOutputTokens + (text.thinkingControl === 'budget' ? thinking : 0);
   function bound(bytes, refs) {
     const inputTokens = bytes + 2 * 1024 + refs * limits.maxImageInputTokens;
     return Math.ceil(inputTokens * rates.input_non_cached.priceMicros / rates.input_non_cached.perUnits
@@ -328,33 +331,100 @@ function reviewedTextWorkload(pricing, text, path, mode) {
   return bound(65536, 0) + 2 * bound(16384, limits.maxImages) + (path === 'png' ? 5 : 7) * bound(16384, 0);
 }
 
-for (const pricing of [v4, v5, v6]) test(pricing.version + ' covers 224 routes at their entry tier with 12.5% overseas headroom', () => {
-  const routes = new Set();
-  for (const text of pricedTextModels(pricing)) {
-    for (const image of [null, ...Object.values(PLUS_MODEL_POOL.image)]) {
-      const path = image ? 'png' : 'svg';
-      const tier = SUBSCRIPTION_PLANS[image?.minTier]?.credits > SUBSCRIPTION_PLANS[text.minTier].credits ? image.minTier : text.minTier;
-      for (const mode of modes) {
-        for (const kind of kinds) {
-          for (const imageSize of image?.[kind + 'Sizes'] ?? ['2K']) {
-            const input = {tier, path, mode, kind, mainModel:text.key, imageModel:image?.key, imageSize};
-            const {credits, mainModel, imageModel} = plusPreparedQuote(input, pricing);
-            routes.add(imageModel ? mainModel + '|' + imageModel : mainModel);
-            assert.ok(credits <= SUBSCRIPTION_PLANS[tier].credits * 0.8, JSON.stringify(input));
-            if (tier === 'plus') continue;
-            const workload = reviewedTextWorkload(pricing, text, path, mode)
-              + imageCost(pricing, image, imageSize) * (kind === 'generate' ? 2 : 1);
-            assert.ok(credits * pricing.creditCostMicros >= workload * 1.125, JSON.stringify(input));
+for (const [pricing, routeCount] of [[v4,224], [v5,224], [v6,224], [globalV7,272], [cnV7,8], [cnV8,20]]) {
+  test(pricing.version + ' covers ' + routeCount + ' routes at their entry tier with 12.5% overseas headroom', () => {
+    const routes = new Set();
+    for (const text of pricedTextModels(pricing)) {
+      for (const image of [null, ...pricedImageModels(pricing)]) {
+        const path = image ? 'png' : 'svg';
+        const tier = SUBSCRIPTION_PLANS[image?.minTier]?.credits > SUBSCRIPTION_PLANS[text.minTier].credits ? image.minTier : text.minTier;
+        for (const mode of modes) {
+          for (const kind of kinds) {
+            for (const imageSize of image?.[kind + 'Sizes'] ?? ['2K']) {
+              const input = {tier, path, mode, kind, mainModel:text.key, imageModel:image?.key, imageSize};
+              const {credits, mainModel, imageModel} = plusPreparedQuote(input, pricing);
+              routes.add(imageModel ? mainModel + '|' + imageModel : mainModel);
+              assert.ok(credits <= SUBSCRIPTION_PLANS[tier].credits * 0.8, JSON.stringify(input));
+              if (tier === 'plus') continue;
+              const workload = reviewedTextWorkload(pricing, text, path, mode)
+                + imageCost(pricing, image, imageSize) * (kind === 'generate' ? 2 : 1);
+              assert.ok(credits * pricing.creditCostMicros >= workload * 1.125, JSON.stringify(input));
+            }
           }
         }
       }
     }
+    assert.equal(routes.size, routeCount);
+    if (pricing === cnV7 || pricing === cnV8) return;
+    for (const imageSize of ['1K','2K','4K']) {
+      const input = {tier:'pro', mainModel:'zenmux:openai/gpt-6-luna', imageModel:'runware:google:gemini-nano-banana@3', imageSize};
+      const one = plusPreparedQuote(input, pricing);
+      assert.ok(one.credits >= 350 && one.credits <= 550);
+      assert.equal(plusPreparedQuote({...input, candidates:2, reviews:3}, pricing).credits, 6 * one.credits);
+    }
+  });
+}
+
+test('December 31 snapshots share all domestic rates, route caps and unchanged overseas rates', () => {
+  assert.deepEqual(cnV8.enabledModels, DOMESTIC_PLUS_MODEL_KEYS);
+  assert.deepEqual(globalV7.enabledModels, [...DOMESTIC_PLUS_MODEL_KEYS, ...activeTextKeys, ...Object.keys(OVERSEAS_IMAGE_MODELS)]);
+  assert.deepEqual([pricedTextModels(globalV7).length, pricedImageModels(globalV7).length], [17,15]);
+  assert.equal(cnV8.tariff.version, 'domestic-20261231-v8');
+  assert.equal(globalV7.tariff.version, 'overseas-channels-20261231-v7');
+  assert.deepEqual(globalV7.tariff.usdExchangeRates, v6.tariff.usdExchangeRates);
+  for (const key of [...activeTextKeys, ...Object.keys(OVERSEAS_IMAGE_MODELS)]) {
+    assert.deepEqual(globalV7.tariff.rates[key], v6.tariff.rates[key]);
   }
-  assert.equal(routes.size, 224);
-  for (const imageSize of ['1K','2K','4K']) {
-    const input = {tier:'pro', mainModel:'zenmux:openai/gpt-6-luna', imageModel:'runware:google:gemini-nano-banana@3', imageSize};
-    const one = plusPreparedQuote(input, pricing);
-    assert.ok(one.credits >= 350 && one.credits <= 550);
-    assert.equal(plusPreparedQuote({...input, candidates:2, reviews:3}, pricing).credits, 6 * one.credits);
+  for (const [route,caps] of Object.entries(cnV8.modelTaskCaps)) assert.deepEqual(globalV7.modelTaskCaps[route], caps);
+  for (const pricing of [cnV8, globalV7]) {
+    assert.deepEqual(validatePlusPricing(pricing), pricing);
+    assert.equal(pricing.checkedAt, '2026-12-31');
+    assert.equal(pricing.creditCostMicros, 10000);
+    assert.deepEqual(pricing.transportLimits, v6.transportLimits);
+    assert.deepEqual(pricing.taskCaps, v6.taskCaps);
+    assert.deepEqual(new Set(Object.keys(pricing.tariff.rates)), new Set(pricing.enabledModels));
+    assert.equal(pricing.enabledModels.includes('bailian:qwen-image-3.0-pro'), false);
+    for (const key of DOMESTIC_PLUS_MODEL_KEYS) {
+      assert.deepEqual(pricing.tariff.rates[key], cnV8.tariff.rates[key]);
+      assert.equal((PLUS_MODEL_POOL.text[key] ?? PLUS_MODEL_POOL.image[key]).minTier, 'plus');
+    }
+    const rates = pricing.tariff.rates;
+    assert.equal(rates['ark:doubao-seedream-5-5-261028'].seedream_output_uhd.priceMicros, 520000);
+    for (const key of ['bailian:deepseek-v4.1-flash','ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215']) {
+      assert.deepEqual(['input_non_cached','input_cached','output_total'].map(u=>rates[key][u].priceMicros),
+        key.includes('doubao') ? [3000000,150000,15000000] : [2000000,40000,8000000]);
+      for (const rate of Object.values(rates[key])) assert.equal(rate.perUnits, 1000000);
+    }
+    const qima = rates['bailian:qwen-image-3.5'];
+    assert.deepEqual(['qima_input_1k','qima_input_2k','qima_output_1k','qima_output_2k'].map(u=>qima[u].priceMicros),
+      [50000,50000,80000,160000]);
+  }
+});
+
+test('CN v7 and v8 both boot, publish and quote their own image key, rejecting cross-edition tariffs', async () => {
+  const env = {SITE_EDITION:'cn', PLUS_ENABLED:'true', PLUS_NEW_TASKS_ENABLED:'true', PLUS_EXECUTION_MODE:'managed',
+    PLUS_MODEL_EXECUTION_ENABLED:'true', PLUS_BAILIAN_API_KEY:'fixture', PLUS_ARK_API_KEY:'fixture'};
+  assert.equal(loadPlusConfig(env).pricing.version, cnV8.version);
+  for (const pricing of [cnV7,cnV8]) {
+    const config = loadPlusConfig({...env, PLUS_PRICING_FILE:pricingFile(pricing.version)});
+    const membership = {planId:'plus', status:'active', available:2000, cycleId:'test', expiresAt:200000};
+    const service = createPlusService({config, secret:'fixture', now:()=>1000, payment:{access:async()=>({})},
+      store:{summary:async()=>membership,reconcile:async()=>membership}});
+    const {pricingVersion,modelPool} = service.catalog();
+    assert.equal(pricingVersion,pricing.version);
+    assert.deepEqual([...Object.keys(modelPool.text),...Object.keys(modelPool.image)],pricing.enabledModels);
+    const workspace = {taskId:'task',runId:'run',request:{action:'createJob',outputFormat:'png',requirements:'fixture'}};
+    const old='bailian:qwen-image-3.0-pro', current='bailian:qwen-image-3.5';
+    const imageModel=pricing===cnV7?old:current;
+    const quote=await service.quote('owner',{workspace,imageModel});
+    assert.equal(quote.pricingVersion,pricing.version);
+    assert.equal(quote.spec.imageModel,imageModel);
+    await assert.rejects(service.quote('owner',{workspace,imageModel:pricing===cnV7?current:old}),/PLUS_MODEL_NOT_AVAILABLE/);
+    assert.throws(()=>createPlusService({config:{siteEdition:'global',pricing}}),/PLUS_PRICING_EDITION_MISMATCH/);
+    assert.throws(()=>loadPlusConfig({...env,SITE_EDITION:'global',PLUS_PRICING_FILE:pricingFile(pricing.version)}),/PLUS_PRICING_EDITION_MISMATCH/);
+  }
+  for (const pricing of [v3,v4,v5,v6,globalV7]) {
+    assert.throws(()=>createPlusService({config:{siteEdition:'cn',pricing}}),/PLUS_PRICING_EDITION_MISMATCH/);
+    assert.throws(()=>loadPlusConfig({...env,PLUS_PRICING_FILE:pricingFile(pricing.version)}),/PLUS_PRICING_EDITION_MISMATCH/);
   }
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, RefreshCw } from 'lucide-react';
 import { activeSubscriptionTier, ENTITLEMENT_TIER_ORDER, RECOMMENDED_SUBSCRIPTION_TIER, resolveEntitlements } from '@paperbanana/api/entitlements';
 import { creemRedirect, GLOBAL_PLANS } from '../../../../packages/api/src/plus-global.mjs';
+import HostedModels from './HostedModels.jsx';
 import './globalPlus.css';
 
 const count = n => Number(n).toLocaleString('en-US');
@@ -158,6 +159,7 @@ export default function GlobalPlusPanel({catalog, member, apiBase, userId, onOpe
     </section>
     {checking && <p role="status">Waiting for Creem to confirm your plan and credits. {attempt >= 4 && 'Refresh status in a moment.'}</p>}
     {error && <p role="alert">{error}</p>}
+    <HostedModels catalog={catalog}/>
     <div className="gb-grid">
       {ENTITLEMENT_TIER_ORDER.map(id=>{
         const plan = GLOBAL_PLANS[id];

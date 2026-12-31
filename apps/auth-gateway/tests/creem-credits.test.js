@@ -301,8 +301,13 @@ test('Global API serves USD offers, no domestic checkout, read-only Free browsin
   const fixture = setup();
   const {db,config,calls,creditsService} = fixture;
   config.newPurchasesEnabled=true;
+  config.pricing=JSON.parse(readFileSync(new URL('../billing/plus-20261231-v7.json',import.meta.url)));
   const {request} = await serve(t,fixture);
   const catalog = await (await request('plus/catalog')).json();
+  assert.equal(catalog.pricingVersion,'plus-20261231-v7');
+  assert.deepEqual(Object.values(catalog.modelPool).map(pool=>Object.keys(pool).length),[17,15]);
+  assert.equal(catalog.modelPool.image['bailian:qwen-image-3.5'].minTier,'plus');
+  assert.equal(catalog.modelPool.image['bailian:qwen-image-3.0-pro'],undefined);
   assert.equal(catalog.recommendedTier,'pro');
   assert.deepEqual(catalog.tierOrder,['free',...plans]);
   assert.deepEqual(catalog.tierOrder.map(id=>{

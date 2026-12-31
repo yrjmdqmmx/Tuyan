@@ -9,12 +9,13 @@ import {screenRequest,withTemplatePrompt} from './creem-moderation.js';
 import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
-import {CN_TIER_ORDER,CN_PLANS,CN_PRICING_VERSION,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,plusPlansForPricing,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {CN_TIER_ORDER,CN_PLANS,CN_PRICING_VERSION,matchesPlusModelPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,plusPlansForPricing,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {optimizeInputLimits,plusOptimizeRequest,plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
-import {isPlusModelEnabled,plusOptimizeQuote,plusPreparedQuote} from './plus-pricing.js';
+import {assertPlusPricingEdition,isPlusModelEnabled,plusOptimizeQuote,plusPreparedQuote} from './plus-pricing.js';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function createPlusService({config,store,payment,secret,executor,creditsService,now=()=>Date.now()}){
+  assertPlusPricingEdition(config.pricing,config.siteEdition);
   const domestic=config.siteEdition==='cn';
   const globalSite=config.siteEdition==='global';
   const remote=globalSite&&config.creem ? creditsService : undefined;
@@ -39,8 +40,9 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     if(remote&&!error.debitFailed)await remote.reverse(user,spendKey(key));
     await store.settle(user,key,{kind:'unbilled',evidenceId:'core-confirmed-not-sent'});
   }
-  const currentVersion=()=>domestic?CN_PRICING_VERSION:config.pricing?.version;
-  const quoteVersion=quote=>domestic && quote.simulation ? CN_PRICING_VERSION : quote.pricingVersion;
+  const activeCnVersion=()=>config.pricing?.version || CN_PRICING_VERSION;
+  const currentVersion=()=>domestic?activeCnVersion():config.pricing?.version;
+  const quoteVersion=quote=>domestic && quote.simulation ? activeCnVersion() : quote.pricingVersion;
   const sign=value=>createHmac('sha256',secret).update('tuyan-plus-quote-v1\0'+value).digest('base64url');
   async function check(user,{exposePurchase=true,planId:requestedPlan}={}){
     if(config.creem&&!remote)throw fail('CREEM_CREDITS_REQUIRED',503);
@@ -68,8 +70,8 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
   function modelStatus(entry){
     const simulation=config.executionMode==='simulation';
     // During a rolling upgrade the loaded pricing file can still enable a retired model.
-    if(domestic&&!DOMESTIC_PLUS_MODEL_KEYS.includes(entry.key))return {enabled:false,available:false};
-    const enabled=simulation ? entry.retired!==true : Boolean(config.pricing && isPlusModelEnabled(config.pricing,entry.key));
+    if(domestic&&!matchesPlusModelPricing(entry.key,activeCnVersion()))return {enabled:false,available:false};
+    const enabled=simulation ? domestic || entry.retired!==true : Boolean(config.pricing && isPlusModelEnabled(config.pricing,entry.key));
     const keys=config.providerApiKeys ?? {bailian:config.bailianApiKey};
     const available=config.enabled!==false && config.newTasksEnabled===true && enabled && (simulation||Boolean(config.modelExecutionEnabled && keys[entry.provider]?.trim()));
     return {enabled,available};
@@ -89,7 +91,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     return Object.fromEntries(Object.entries(PLUS_MODEL_POOL).map(([role,entries])=>[role,
       Object.fromEntries(Object.entries(entries).flatMap(([key,entry])=>{
         const status=modelStatus(entry);
-        if(domestic&&!DOMESTIC_PLUS_MODEL_KEYS.includes(key))return [];
+        if(domestic&&!matchesPlusModelPricing(key,activeCnVersion()))return [];
         if(entry.retired===true && !status.available)return [];
         return [[key,{...(role==='image'?{generateOnly:false,supportsMask:false}:{}),...entry,...status}]];
       }))]));
@@ -249,7 +251,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
       const tariffPlans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
       const plans=globalSite ? Object.fromEntries(tierOrder.map(id=>[id,{...GLOBAL_PLANS[id],presets:tariffPlans[id].presets}])) : tariffPlans;
-      return {tier,entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
+      return {tier,pricingVersion:currentVersion(),entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
         recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
         termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),

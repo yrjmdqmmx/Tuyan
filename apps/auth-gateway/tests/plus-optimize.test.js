@@ -58,7 +58,9 @@ function fixture({tier='plus',simulation=false,behavior='success',pricing=v6}={}
   return {service,store,config,calls};
 }
 
-for(const pricing of [v4,v5,v6])test(pricing.version+' single-call ceilings are exact across models, modes and attachment limits',()=>{
+const globalV7=JSON.parse(readFileSync(new URL('../billing/plus-20261231-v7.json',import.meta.url)));
+const cnV8=JSON.parse(readFileSync(new URL('../billing/plus-cn-20261231-v8.json',import.meta.url)));
+for(const pricing of [v4,v5,v6,globalV7,cnV8])test(pricing.version+' single-call ceilings are exact across models, modes and attachment limits',()=>{
   const models=Object.values(PLUS_MODEL_POOL.text).filter(model=>pricing.enabledModels.includes(model.key));
   for(const model of models)for(const mode of Object.keys(PLUS_PRESETS))for(const hasMaterials of [true,false]){
     const spec=plusOptimizeSpec({tier:model.minTier,mainModel:model.key,mode});
@@ -69,7 +71,7 @@ for(const pricing of [v4,v5,v6])test(pricing.version+' single-call ceilings are 
     const {modelCostMicros}=meterPlusUsage({tariff:pricing.tariff,creditCostMicros:1,maxCredits:Number.MAX_SAFE_INTEGER,
       calls:[{state:'confirmed',receiptId:'bound',evidence:'provider_usage',modelKey:model.key,items:[
         {unit:'input_non_cached',quantity:limits.maxInputBytes+2048+limits.maxImages*limits.maxImageInputTokens},
-        {unit:'output_total',quantity:4096+(model.provider==='bailian'?1024:0)}]}]});
+        {unit:'output_total',quantity:4096+(model.thinkingControl==='budget'?1024:0)}]}]});
     assert.equal(credits,Math.max(1,Math.ceil(modelCostMicros/pricing.creditCostMicros)));
     // Fill the real Core wire up to the reviewed byte and image limits.
     const images=Array.from({length:limits.maxImages},()=>({type:'image_url',image_url:{url:'data:image/png;base64,AA=='}}));
@@ -77,8 +79,8 @@ for(const pricing of [v4,v5,v6])test(pricing.version+' single-call ceilings are 
     const baseBytes=Buffer.byteLength(JSON.stringify(messages,(_,v)=>v?.type==='image_url'?{type:'image_url',image_url:'[IMAGE]'}:v))+2;
     messages[0].content='x'.repeat(limits.maxInputBytes-baseBytes);
     const overseas=model.provider==='zenmux';
-    const url=overseas?'https://zenmux.ai/api/v1/chat/completions':'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
-    const wire={model:model.modelId,messages,stream:!overseas,max_tokens:8192,...(!overseas?{enable_thinking:true,thinking_budget:1024}:{})};
+    const url=overseas?'https://zenmux.ai/api/v1/chat/completions':model.provider==='ark'?'https://ark.cn-beijing.volces.com/api/v3/chat/completions':'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+    const wire={model:model.modelId,messages,stream:!overseas,max_tokens:8192,...(model.thinkingControl==='budget'?{enable_thinking:true,thinking_budget:1024}:{})};
     const core=boundedPlusTransport(url,{method:'POST',body:JSON.stringify(wire)},{
       action:'optimizeInputs',mainRoute:{accessProvider:model.provider,modelId:model.modelId},
       plusPreset:{...spec,version:PLUS_PRESET_VERSION},plusBilling:{limits,tariff:pricing.tariff,maxCostMicros}});

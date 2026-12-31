@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto'
 import {plusOptimizeRequest} from '../../../packages/api/src/plus-request.mjs'
 import {plusPatchRequest,patchOutput,isPatchPricingVersion} from '../../../packages/api/src/plus-patch.mjs'
-import {matchesPlusModelPricing} from '../../../packages/api/src/plus.mjs'
+import {matchesPlusModelPricing,plusThinkingProtocol} from '../../../packages/api/src/plus.mjs'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import {resolvePlusPlan} from './plus-plan.js'
 import type {createPlusBudget} from './plus-budget.js'
@@ -27,12 +27,12 @@ function optimizeTask(body:any) {
     if (!request.materialFiles.length && limits.maxImages !== 0) throw Error('Invalid optimize image limit')
   } else if (!isPatchPricingVersion(billing.pricingVersion) ||
       !matchesPlusModelPricing(text.key, billing.pricingVersion) ||
-      (text.provider === 'zenmux' && !billing.tariff.rates?.[text.key]) ||
+      !billing.tariff.rates?.[text.key] ||
       limits.maxImages !== Number(Boolean(request.previewPngBase64))) throw Error('Invalid patch budget')
   const apiKey = body.apiKeys?.[text.provider]
   if (typeof apiKey !== 'string' || !apiKey.trim()) throw Error('Missing managed credential')
-  const main = compileThinkingSelection({provider:text.provider, modelId:text.modelId, protocol:text.protocol,
-    options:text.provider==='bailian'?{mode:true,budget:preset.pngThinkingBudget}:{}}, 'main')
+  const main = compileThinkingSelection({provider:text.provider, modelId:text.modelId, protocol:plusThinkingProtocol(text),
+    options:text.thinkingControl==='budget'?{mode:true,budget:preset.pngThinkingBudget}:{}}, 'main')
   const jobId = (patch ? 'patch:' : 'opt:') + createHash('sha256').update(JSON.stringify([body.userId,billing.operationKey])).digest('hex')
   // Rebuild the route and input from the managed contract. No client routing overrides.
   return {jobId, kind:'optimize', routeSecrets:{}, body:{...request, action:patch?'patchSvgElements':'optimizeInputs', userId:body.userId, accountGeneration:body.accountGeneration,

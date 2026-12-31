@@ -1,9 +1,8 @@
 import { ui } from '../lib/siteText.js';
 import {isNewVectorRun,managedVectorFields} from '../workspace/vectorRequest.js';
-import {globalSite} from '../lib/siteEdition.js';
-import {CN_PRICING_VERSION,PLUS_VECTOR_ENGINES,plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
+import {PLUS_VECTOR_ENGINES,plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
 import {managedTasksOpen} from './plusGate.js';
-import {MANAGED_DEFAULT_SIZE,imageSizesFor,managedTaskIssue,memberTier,resolveManagedModels} from './plusCatalog.js';
+import {catalogPricingVersion,MANAGED_DEFAULT_SIZE,imageSizesFor,managedTaskIssue,memberTier,resolveManagedModels} from './plusCatalog.js';
 
 // Keep managed-only admission and confirmation out of the task shell.
 export async function loadManagedContext(request){
@@ -42,7 +41,7 @@ export function plusRunSpec({run,body,catalog=null,membership=null}){
   try{
     // Keep the gateway's preset during a rolling tariff upgrade, even without a manual override.
     const spec=plusTaskSpec({tier,path:run.path,mode:s.plusMode,kind,candidates:body.numCandidates,reviews:body.maxCriticRounds||1,imageSize,aspectRatio:body.aspectRatio,
-      ...(!vector?{mainModel:resolved.text.key}:{}),...(run.path==='png'&&s.plusImageModel?{imageModel:resolved.image.key}:{})},globalSite?undefined:CN_PRICING_VERSION);
+      ...(!vector?{mainModel:resolved.text.key}:{}),...(run.path==='png'&&s.plusImageModel?{imageModel:resolved.image.key}:{})},catalogPricingVersion(catalog));
     // An initial vector quote must not specify a model. Only the canonical
     // server response may include a preset key when we submit that quote.
     if(vector)delete spec.mainModel;

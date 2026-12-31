@@ -1,4 +1,4 @@
-import {PLUS_PRESETS,PLUS_PRESET_VERSION,resolvePlusTextModel,resolvePlusImageModel,plusOptimizeSpec,plusTaskSpec,type ManagedTier,type PlusMode} from '../../../packages/api/src/plus.mjs'
+import {plusThinkingProtocol,PLUS_PRESETS,PLUS_PRESET_VERSION,resolvePlusTextModel,resolvePlusImageModel,plusOptimizeSpec,plusTaskSpec,type ManagedTier,type PlusMode} from '../../../packages/api/src/plus.mjs'
 import {compileThinkingSelection} from '../../../packages/api/src/thinking.js'
 import type {ThinkingSnapshotRole} from '../../../packages/types/src/thinking.js'
 
@@ -6,7 +6,7 @@ export type PlusPresetRequest={version:string;mode:PlusMode;tier?:ManagedTier;ma
 export type PlusPhase='material'|'plan'|'code'|'observation'|'review'
 export const LEGACY_PLUS_PRESET_VERSION='bailian-plus-20261031-v1'
 export const LEGACY_V2_PRESET_VERSION='tuyan-plus-20261209-v2'
-const LEGACY_V1_MAX=Object.freeze({key:'bailian:qwen3.8-max-0902',provider:'bailian',modelId:'qwen3.8-max-0902',label:'Qwen3.8 Max',protocol:'bailian-openai-chat',thinkingControl:'budget',minTier:'plus'})
+const LEGACY_V1_MAX=Object.freeze({key:'bailian:qwen3.8-max-0902',provider:'bailian',modelId:'qwen3.8-max-0902',label:'Qwen3.8 Max',protocol:'bailian-openai-chat',thinkingControl:'budget',jsonSchema:true,minTier:'plus'})
 const LEGACY_V1_IMAGE=resolvePlusImageModel('bailian:qwen-image-3.0-pro')
 function invalid():never {throw Object.assign(new Error('Plus 模型或预算快照不一致，未发送模型请求。'),{name:'ThinkingConfigValidationError',localInputFailure:true,requestState:'not_sent',statusCode:400})}
 export function plusPhase(stage:string):PlusPhase{return stage==='rendering'||stage==='refining'?'code':stage==='review'?'review':stage==='reference_analysis'?'observation':'plan'}
@@ -43,9 +43,10 @@ export function plusThinking(body:any,snapshot:ThinkingSnapshotRole|undefined,ro
   if(!body.plusPreset||!role)return snapshot
   const {preset,path,text,image}=resolvePlusPlan(body)
   const selected=role==='image'?image:text
-  if(!selected||!snapshot||snapshot.provider!==selected.provider||snapshot.modelId!==selected.modelId||snapshot.protocol!==selected.protocol)invalid()
+  if(!selected||!snapshot||snapshot.provider!==selected.provider||snapshot.modelId!==selected.modelId||snapshot.protocol!==plusThinkingProtocol(selected))invalid()
   if(role==='image')return snapshot
-  if(text.provider==='zenmux'){
+  if(text.thinkingControl!=='budget'){
+    if(text.provider!=='zenmux')return compileThinkingSelection({...snapshot,options:{}},role)
     if(Object.keys(snapshot.options).length||Object.keys(snapshot.wire).length)invalid()
     return snapshot
   }
