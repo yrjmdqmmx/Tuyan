@@ -13,6 +13,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(',');
 
 const dialogStack = [];
+export const hasDialogLayer = () => dialogStack.length > 0;
 let scrollLocks = 0, originalBodyOverflow;
 
 // Shared by dialogs with different visual shells, including the legacy model picker.
@@ -50,14 +51,20 @@ export default function AccessibleDialog({ open, onClose, labelledBy, label, des
     if (scrollLocks++ === 0) originalBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusFrame = window.requestAnimationFrame(() => {
+      if (!isTopDialog()) return;
       const preferred = panelRef.current?.querySelector('[data-autofocus]')
         || panelRef.current?.querySelector(FOCUSABLE_SELECTOR);
       (preferred || panelRef.current)?.focus({ preventScroll: true });
     });
 
     const handleKeyDown = (event) => {
-      if (!isTopDialog()) return;
+      if (!isTopDialog() || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        return;
+      }
       if (event.key === 'Escape') {
+        event.stopImmediatePropagation();
         event.preventDefault();
         onCloseRef.current();
         return;

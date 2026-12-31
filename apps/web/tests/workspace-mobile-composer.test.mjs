@@ -271,8 +271,8 @@ test('mobile navigation closes on new task and task selection while preserving e
   await waitFor(() => assert.ok(document.activeElement === screen.getByRole('button', { name:'关闭任务导航' })));
   fireEvent.click(screen.getByRole('button', { name:'新建任务' }));
   assert.equal(screen.queryByRole('dialog'), null);
-  assert.equal(screen.getByRole('textbox', { name:'绘图要求' }).value, '未提交的绘图要求');
-  assert.equal(latest.tasks.length, 1);
+  assert.equal(screen.getByRole('textbox', { name:'绘图要求' }).value, '');
+  assert.equal(latest.tasks.length, 2);
   fireEvent.click(screen.getByRole('button', { name:'打开侧边栏' }));
   fireEvent.click(screen.getByRole('button', { name:'保留草稿', exact:true }));
   assert.equal(screen.queryByRole('dialog'), null);

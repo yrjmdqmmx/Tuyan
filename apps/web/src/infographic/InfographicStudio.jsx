@@ -134,6 +134,14 @@ function StudioEditor({template,tier,onUpgrade,templateId, ownerTaskId, projectI
     await onSaveSvg(svg,{...identity,taskId:taskId.current,origin:sci("信息图"),newTaskTitle:spec.title.trim()||template.name});
     onClose();
   }
+  const direct = useRef(null);
+  async function saveTask() {
+    setExporting('task'); setError('');
+    direct.current ||= {runId:crypto.randomUUID(),versionId:crypto.randomUUID(),projectId};
+    try { await save(source,direct.current); }
+    catch(e) { setError(e.message); }
+    finally { setExporting(false); }
+  }
   const close = () => editing ? setEditing(false) : onClose();
   return createPortal(<AccessibleDialog open label={sci("信息图工作室")} onClose={close} returnFocusRef={returnFocusRef}
     backdropClassName="ig-backdrop" className={'ig-studio'+(editing?' ig-vector':'')}>
@@ -156,6 +164,7 @@ function StudioEditor({template,tier,onUpgrade,templateId, ownerTaskId, projectI
           <button type="button" onClick={png} disabled={!!exporting}>{sci("导出高清 PNG")}</button>
           <button type="button" onClick={pptx} disabled={!!exporting}>{exporting==='pptx'&&<LoaderCircle size={15} className="tw-spin"/>}{sci("导出 PPTX ")}{!canExport && <TierBadge tier="pro"/>}</button>
           <button type="button" aria-haspopup="dialog" onClick={()=>entitlements.bilingualCaptionCheck ? setCaption(true) : upgrade('pro','bilingual_caption_check')}>{sci("图注与核对 ")}{!entitlements.bilingualCaptionCheck && <TierBadge tier="pro"/>}</button>
+          {onSaveSvg && <button type="button" disabled={!!exporting} onClick={saveTask}>{sci("存为矢量任务")}</button>}
           <button type="button" className="ig-primary" onClick={()=>setEditing(true)}><PenTool size={15}/>{sci("在矢量编辑器中精修")}</button>
         </div>
         <button type="button" aria-label={sci("关闭信息图工作室")} onClick={onClose}><X size={19}/></button>

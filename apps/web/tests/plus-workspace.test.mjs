@@ -316,7 +316,8 @@ test('an active cycle is not re-checked before quoting',async t=>{
  await waitFor(()=>assert.ok(result.current.plusConfirmation,result.current.error));
  assert.equal(routes().includes('/membership/check'),false);
  act(()=>result.current.answerPlus(false));
- await waitFor(()=>assert.match(result.current.error,/已取消/));
+ await waitFor(()=>assert.equal(result.current.busy,false));
+ assert.equal(result.current.error,'');
 });
 for(const [name,options,message,checked] of [
  ['new tasks are paused',{catalog:pilotCatalog({newTasksEnabled:false})},/^托管任务暂未开放/,false],

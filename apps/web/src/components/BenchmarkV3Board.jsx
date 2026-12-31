@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { HostedTrial } from '../workspace/workspaceIntent.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Code2, Image, Layers, Loader2, Scan, Search } from 'lucide-react'
 import { appPath } from '../appPaths.js'
@@ -93,6 +95,7 @@ function Overview({ boards, query, open, cards, minHeight }) {
 }
 
 function RankingTable({ models, query, compare, onCompare, open }) {
+  const tryHosted = useContext(HostedTrial)
   const { t } = useBenchmarkLocale()
   const [sort, setSort] = useState(COLUMNS[0])
   const overall = query.track === 'overview'
@@ -126,7 +129,7 @@ function RankingTable({ models, query, compare, onCompare, open }) {
           <td data-label={t('可用率')}><span className={model.usableRate >= .9 ? 'is-high' : model.usableRate < .5 ? 'is-low' : undefined}>{fmtRate(model.usableRate)}</span></td>
           <td data-label={t('单图价格')}>{fmtUsd(v3CostValue(model)) ?? '—'}</td>
           <td data-label={t('耗时')}>{fmtDuration(model.medianElapsedMs)}</td>
-          <td>{workbench && <a className="bench-v3-try" href={workbench} aria-label={t('去工作台试用：{v0}', { v0: name })}>{t('试用')}<ArrowUpRight size={13} aria-hidden="true" /></a>}</td>
+          <td>{workbench && <a className="bench-v3-try" href={workbench} onClick={event=>tryHosted?.(event,model)} aria-label={t('去工作台试用：{v0}', { v0: name })}>{t('试用')}<ArrowUpRight size={13} aria-hidden="true" /></a>}</td>
         </tr>
       })}</tbody>
     </table>

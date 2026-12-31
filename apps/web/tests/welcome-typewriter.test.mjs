@@ -50,8 +50,11 @@ test('IME start stops immediately; clearing typed text does not restart; a new t
   fireEvent.change(input, { target: { value: '' } });
   clock.tick(20000); assert.equal(document.querySelector('.tw-welcome'), null); assert.equal(input.value, '');
   fireEvent.change(input, { target: { value: '新建应继续这份草稿' } });
-  fireEvent.click(screen.getByRole('button', { name: '新建任务' })); assert.equal(document.querySelector('.tw-welcome'), null);
-  assert.equal(input.value, '新建应继续这份草稿');
+  fireEvent.click(screen.getByRole('button', { name: '新建任务' }));
+  assert.equal(screen.getByRole('textbox', { name:'绘图要求' }).value, '');
+  fireEvent.click(screen.getByRole('button', { name: '新建应继续这份草稿' }));
+  assert.equal(document.querySelector('.tw-welcome'), null);
+  assert.equal(screen.getByRole('textbox',{name:'绘图要求'}).value, '新建应继续这份草稿');
   fireEvent.click(screen.getByRole('button', { name: '生成图像' }));
   fireEvent.click(screen.getByRole('button', { name: '新建任务' })); assert.equal(heading().textContent, 'HI！小研，今天想绘制什么？');
 });

@@ -1,3 +1,4 @@
+import { checkSession } from '../lib/sessionExpired.js';
 import { isJournalUnlocked, isPublicationPaletteUnlocked, resolveEntitlements } from '@paperbanana/api/entitlements';
 import { ui } from '../lib/siteText.js';
 import { normalizeProjectVisualProfile } from '@paperbanana/api/semantic-palettes';
@@ -30,7 +31,7 @@ export { vectorResultFields } from './workspaceVector.js';
 import { TAXONOMY_VERSION, getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
 import { journalContext, sourceIssue } from './workspaceJournal.js';
 import { importWithRetry } from '../lib/chunkRecovery.js';
-import { locateVersion } from './workspaceState.js';
+import { locateVersion, submissionReadiness } from './workspaceState.js';
 export const executionEnvelope = (taskId,runId) => ({version:1,taskId,runId});
 export function workspaceExecutionIssue(health,request) {
   if(health?.workspaceExecutionContractVersion!==1 || health.simulation!==true && health.executionEnabled!==true)return ui('当前服务未明确开放工作区执行，草稿已保留。');
@@ -56,8 +57,8 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false,entitl
   if(pngEdit)Object.assign(settings,{maxCriticRounds:0,numCandidates:1,retrievalSetting:'none'});
   if(!pngEdit&&s.retrievalSetting==='manual'&&!s.manualReferenceIds?.length)throw Error(ui('手动参考模式至少选择一个案例。'));
   if(!pngEdit&&s.reviews<1)throw Error(ui('现有 PNG／SVG 生成流程至少需要一轮成图评审，请在绘图设置调整。'));
-  if(!pngEdit&&!s.figureTypeId)throw Error(ui('请在绘图设置选择具体图型。'));
-  if(!input.text.trim()||input.text.length>12000||input.caption.length>1000||input.avoid.length>1000)throw Error(ui('要求须为 1～12000 字符，图注及排除要求各不超过 1000 字符。'));
+  const readiness = submissionReadiness(input,run.path,pngEdit,models?.library);
+  if (readiness.issue || readiness.action) throw Error(readiness.issue || readiness.label);
   if(input.attachments.filter(a=>a.purpose==='source').length>1||target&&source)throw Error(ui('一次修改只能指定一个原图或已保存版本。'));
   if(source&&run.path==='svg'&&source.format!=='svg')throw Error(ui('矢量路径修改原件需要 SVG；不会自动把位图转换成 SVG。'));
   if(source&&run.path==='png'&&!['png','jpg','jpeg','webp'].includes(source.format))throw Error(ui('图像路径的待修改原图需要 PNG、JPEG 或 WebP。'));
@@ -175,7 +176,7 @@ export async function startWorkspaceRun({base,userId,task,run,models,simulation,
     if(error.beforeDispatch===undefined)error.beforeDispatch=!dispatched||error.details?.requestState==='not_sent';error.preparedMaterialIds=uploaded;throw error;
   }
 }
-export async function recoverWorkspaceRun(base,userId,taskId,runId){const res=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceExecutionStatus',workspaceExecution:executionEnvelope(taskId,runId)}),signal:AbortSignal.timeout(15000)});const data=await res.json();if(!res.ok)throw Error(data.error||ui('执行状态暂时无法确认'));return data.execution;}
+export async function recoverWorkspaceRun(base,userId,taskId,runId){const res=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceExecutionStatus',workspaceExecution:executionEnvelope(taskId,runId)}),signal:AbortSignal.timeout(15000)});checkSession(res.status,userId);const data=await res.json();if(!res.ok)throw Error(data.error||ui('执行状态暂时无法确认'));return data.execution;}
 // Managed history is recovered by its existing operation key alone. Never
 // rebuild settings, call the quote route, or infer a new vector strategy.
 export async function recoverManagedOperation(request,runId){
@@ -200,6 +201,7 @@ export async function resumeWorkspaceRun({base,userId,task,run,models,isCurrent=
  if(run.history){
   if(!isCurrent())throw Error(ui('账号已切换，未恢复执行。'));
   const response=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceAdoptHistory',workspaceExecution:executionEnvelope(task.id,run.id)}),signal:AbortSignal.timeout(30000)});
+  checkSession(response.status,userId);
   const data=await response.json();if(!response.ok)throw Error(data.error||ui('无法确认原执行，未重新生成。'));
   const execution={version:1,taskId:task.id,jobId:data.execution.jobId,simulation:false};
   if(!isCurrent())throw Error(ui('账号已切换，未恢复执行。'));
@@ -224,11 +226,13 @@ export async function resumeWorkspaceRun({base,userId,task,run,models,isCurrent=
  if(!simulation&&!run.execution.simulation)for(const ref of Object.values(request.workspaceExecution.models||{})){const c=models.library.connections.find(c=>c.id===ref.connectionId);if(c.scope==='browser')browserCredentials[c.id]=localStorage.getItem(browserCredentialKey(base,userId,c))||'';}
  if(!isCurrent())throw Error(ui('账号已切换，未恢复执行。'));
  const response=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({...request,action:!job.recovery.channel||job.recovery.channel==='tokendance'?'tokenDanceResume':'providerResume',jobId:job.id,workspaceExecution:{...request.workspaceExecution,browserCredentials}}),signal:AbortSignal.timeout(30000)});
- const data=await response.json();if(!response.ok||data.code)throw Error(data.error||ui('恢复状态未确认，请刷新状态；不要重新生成。'));return data;
+ checkSession(response.status,userId);
+  const data=await response.json();if(!response.ok||data.code)throw Error(data.error||ui('恢复状态未确认，请刷新状态；不要重新生成。'));return data;
 }
 
 export async function closeWorkspaceSubmission(base,userId,taskId,runId){
   const response=await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceCloseUnaccepted',workspaceExecution:{version:1,taskId,runId}}),signal:AbortSignal.timeout(15000)});
+  checkSession(response.status,userId);
   const data=await response.json();if(!response.ok)throw Error(data.error||ui('暂时无法确认提交状态'));
 }
 

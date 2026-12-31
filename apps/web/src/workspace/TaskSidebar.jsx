@@ -48,24 +48,24 @@ function TaskTitle({ title }) {
 export const TaskRows = memo(function TaskRows({ rows, selectedId, actions }) {
   return rows.map(t => <div data-task-id={t.id} className={`tw-task-row ${selectedId === t.id ? 'is-selected' : ''}`} key={t.id}>
     <button type="button" className="tw-task-select" onClick={() => actions.select(t.id)} aria-current={selectedId === t.id ? 'page' : undefined} title={t.title}>
-      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<TaskTitle title={t.title}/>{t.pending ? <span className="tw-run-tag">{ui('待核对')}</span> : t.running ? <LoaderCircle size={14} className="tw-spin" aria-label={ui("执行中")} /> : t.failed ? <span className="tw-run-tag failed" aria-label={ui("执行失败")}>{ui('失败')}</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label={ui("已搞定")}><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
+      {t.figure && <span className="tw-fig-badge">Fig. {t.figure}</span>}<TaskTitle title={t.title}/>{actions.pendingQuotes?.[t.id] ? <span className="tw-run-tag">{globalSite?'Confirm quote':ui('待确认')}</span> : t.pending ? <span className="tw-run-tag">{ui('待核对')}</span> : t.running ? <LoaderCircle size={14} className="tw-spin" aria-label={ui("执行中")} /> : t.failed ? <span className="tw-run-tag failed" aria-label={ui("执行失败")}>{ui('失败')}</span> : t.done && t.figure ? <span className="tw-done-mark" role="img" aria-label={ui("已搞定")}><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span> : null}
     </button>
     <TaskActionMenu task={t} onRename={actions.rename} dispatch={actions.dispatch} onDelete={actions.canDelete ? actions.remove : undefined} projects={actions.projects} onNewProject={actions.newProject} />
   </div>);
 });
 
-export default function TaskSidebar({ projectFull, onGallery, onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
+export default function TaskSidebar({ pendingQuotes, onPlans, projectFull, onGallery, onComposePanels, state, dispatch, onClose, onSearch, onNavigate, onRename, onDelete, onSignIn, onSignOut, onAccountSettings, onAdmin, onPlus, plusSummary = null, accountPending = false, user, mobile = false, page = 'workspace' }) {
   const [resources, setResources] = useState(false), [projectEditor, setProjectEditor] = useState(null), [doneOpen, setDoneOpen] = useState(false);
   useEffect(()=>{setProjectEditor(null);},[page]);
   const { pinned, recent, done, drafts } = useTaskRows(state.tasks);
   function select(id) { dispatch({ type: 'SELECT_TASK', id }); onNavigate('workspace'); if (mobile) onClose(); }
-  function create(projectId) { if (dispatch({ type: 'CREATE_TASK', ...(typeof projectId === 'string' && { projectId }) }) === false) return; onNavigate('workspace'); if (mobile) onClose(); }
+  function create(projectId) { if (dispatch({ type: 'CREATE_TASK', fresh:typeof projectId !== 'string', ...(typeof projectId === 'string' && { projectId }) }) === false) return; onNavigate('workspace'); if (mobile) onClose(); }
   // Stable callbacks let the memoized rows skip renders; they always call the
   // latest handlers. Menus receive the full task so actions see current data.
   const latest = useRef(); latest.current = { select, onRename, onDelete, dispatch, tasks: state.tasks, projects: state.projects || [] };
   const canDelete = !!onDelete;
   const actions = useMemo(() => ({
-    canDelete,
+    pendingQuotes, canDelete,
     dispatch: action => latest.current.dispatch(action),
     select: id => latest.current.select(id),
     rename: row => latest.current.onRename(latest.current.tasks.find(t => t.id === row.id) || row),
@@ -73,7 +73,7 @@ export default function TaskSidebar({ projectFull, onGallery, onComposePanels, s
     projects: () => latest.current.projects,
     // Creates a project and files this task in it.
     newProject: row => setProjectEditor({ assignTaskId: row.id }),
-  }), [canDelete]);
+  }), [canDelete,pendingQuotes]);
   const selectedId = page === 'workspace' ? state.selectedTaskId : null;
   const rows = list => <TaskRows rows={list} selectedId={selectedId} actions={actions} />;
   return <aside className="tw-sidebar" aria-label={ui("任务侧边栏")}>
@@ -98,15 +98,18 @@ export default function TaskSidebar({ projectFull, onGallery, onComposePanels, s
           {!!state.projects?.length && <Suspense fallback={null}><TaskProjectFolders onCompose={onComposePanels && (id=>{onNavigate('workspace');onComposePanels(id);})} projects={state.projects} tasks={state.tasks} selectedId={selectedId} actions={actions} onCreate={create} onEdit={project => setProjectEditor({ project })} /></Suspense>}
         </section>
         {pinned.length > 0 && <section><h2>{ui('置顶')}</h2>{rows(pinned)}</section>}
-        <section><h2>{ui('最近任务')}</h2>{rows(recent)}{!pinned.length && !recent.length && !done.length && !state.projects?.length && <p className="tw-tasks-empty">{ui('还没有任务')}</p>}</section>
+        {(!drafts.length || recent.length>0) && <section><h2>{ui('最近任务')}</h2>{rows(recent)}{!pinned.length && !recent.length && !done.length && !state.projects?.length && <p className="tw-tasks-empty">{ui('还没有任务')}</p>}</section>}
         {done.length > 0 && <section className="tw-done-section"><h2><button type="button" className="tw-done-toggle" aria-label={`${ui('已搞定，')}${done.length} ${ui('个任务')}`} aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}><span>{ui('已搞定')}</span><small>{done.length}</small><ChevronDown size={14} aria-hidden="true" /></button></h2>{doneOpen && rows(done)}</section>}
       </nav>
       {drafts.length > 0 && <nav className="tw-tasks tw-drafts" aria-label={ui("草稿")}>
-        <section><h2>{ui('草稿')}</h2>{rows(drafts)}</section>
+        <section><h2>{ui('继续草稿')}</h2>{rows(drafts)}</section>
       </nav>}
     </div>
     <div className={mobile ? "tw-mobile-nav-footer" : "tw-sidebar-account-slot"}>
       {mobile && <button type="button" className="tw-mobile-create" onClick={create}><SquarePen size={22} />{ui('新建任务')}</button>}
+      {onPlans && <button type="button" className="tw-plans-entry" onClick={onPlans} aria-current={page==='plus'?'page':undefined}>
+        <span>{globalSite?'Plans & credits':ui('订阅套餐')}</span><small>{plusSummary?.active ? plusSummary.planName+' · '+plusSummary.available.toLocaleString('en-US')+' '+ui('积分') : ui('升级套餐')}</small>
+      </button>}
       <SidebarAccount mobile={mobile} user={user} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />
     </div>
     {projectEditor && createPortal(<Suspense fallback={null}><PaperProjectDialog project={projectEditor.project} assignTaskId={projectEditor.assignTaskId} tasks={state.tasks} dispatch={dispatch} onClose={() => setProjectEditor(null)} /></Suspense>, document.body)}

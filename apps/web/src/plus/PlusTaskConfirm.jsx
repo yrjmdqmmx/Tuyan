@@ -29,9 +29,10 @@ function Quote({value,onConfirm,onCancel}){
     } catch(e) {if(id===request.current)setError(e.message||ui('重新报价失败，请重试。'));}
     finally {if(id===request.current)setPending(false);}
   }
-  const shape=spec.kind==='edit'?[ui('修改原图')]:[`${spec.candidates} ${ui('个候选')}`,`${spec.reviews} ${ui('轮评审')}`];
+  const shape=spec.kind==='edit'?[ui('修改原图')]:[spec.candidates===1?ui('1 个候选'):`${spec.candidates} ${ui('个候选')}`,spec.reviews===1?ui('1 轮评审'):`${spec.reviews} ${ui('轮评审')}`];
   return <WorkspaceDialog title={quote.simulation?ui('确认模拟任务'):ui('确认积分使用')} onClose={onCancel}>
     <div className="tw-plus-confirm">
+      {value.title && <strong style={{overflowWrap:'anywhere'}}>{value.title}</strong>}
       <ul className="tw-plus-confirm-spec" aria-label={ui("任务规格")}>
         <li data-kind="tier">{summary.plan}</li><li>{spec.path.toUpperCase()}</li><li>{summary.mode}</li>
         {shape.map(item=><li key={item}>{item}</li>)}

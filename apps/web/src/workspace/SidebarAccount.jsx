@@ -110,10 +110,11 @@ export default function SidebarAccount({ compact = false, mobile = false, user, 
     if (restoreFocus) trigger.current?.focus({ preventScroll: true, focusVisible: !pointer });
   }
   const button = <button type="button" ref={trigger} className={mobile ? 'tw-mobile-account' : compact ? 'tw-rail-control tw-rail-account' : 'tw-account'} onClick={event => {
+    if (!user && onSignIn && !accountPending) return onSignIn();
     if (open && event.detail > 0) event.currentTarget.blur();
     setOpen(value => !value);
-  }} aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}>
-    {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('登录图研')))}</strong></span><MoreHorizontal size={19} aria-hidden="true" /></>}
+  }} aria-label={label} aria-haspopup={!user && onSignIn ? 'dialog' : 'menu'} aria-expanded={open} aria-controls={open ? id : undefined}>
+    {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('登录图研')))}</strong></span>{user && <MoreHorizontal size={19} aria-hidden="true" />}</>}
   </button>;
   return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />}</>;
 }

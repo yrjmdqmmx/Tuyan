@@ -1,3 +1,6 @@
+import { withSimpleModels } from './simpleRouting.js';
+import { hasDialogLayer } from '../components/AccessibleDialog.jsx';
+import { workspaceIntent, matchesIntent } from './workspaceIntent.js';
 import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import { JournalRulePicker } from '../components/JournalEntry.jsx';
@@ -31,7 +34,7 @@ const WorkspacePromptGuide = lazyWithRetry(() => import('./WorkspacePromptGuide.
 // Project category and 已搞定 controls render beside the title once they load.
 const TaskHeaderMeta = lazyWithRetry(() => import('./TaskHeaderMeta.jsx'));
 
-export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpgrade, projectFull, onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
+export default function TaskWorkspace({ simpleDefaults, library, availability, recovery, pendingQuotes, projectLock, refreshEntitlements, allowExtreme, onUpgrade, projectFull, onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
   const task = currentTask(state), branch = currentBranch(state);
   const nickname = user?.name?.trim();
   const [welcomeStoppedTasks, setWelcomeStoppedTasks] = useState(() => new Set());
@@ -53,6 +56,25 @@ export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpg
   const [accountSection, setAccountSection] = useState(navigation?.route.accountSection || null);
   const accountHeadingRef = useRef(null);
   const [modelView, setModelView] = useState(null), [settingsTarget, setSettingsTarget] = useState(null);
+  const [modelIntent,setModelIntent] = useState(null);
+  const [modelRole,setModelRole] = useState(null);
+  const canReturn = modelIntent?.taskId===task.id && matchesIntent({...modelIntent,draftRevision:draft.revision},state,user?.id);
+  function manageModels(role, connect=false) {
+    setModelIntent({...workspaceIntent(state,user?.id),role:role || modelRole});
+    setPanel(null);
+    setPage('models');
+    if (connect) setModelView('connect');
+  }
+  function backToTask() {
+    setPage('workspace');
+    if (page==='models' && canReturn) {
+      setModelRole(modelIntent.role);
+      setPanel('models');
+    }
+    setModelIntent(null);
+  }
+  const profile=taskProject(state,task)?.visualProfile;
+  const styleLock=profile && (task.customVisualProfile ? ui('本图自定义') : projectLock ? ui('继承项目') : ui('本次暂停'));
   const journal = panel === 'settings' && settingsTarget?.journalId && currentJournal(state);
   const [modelVisit, setModelVisit] = useState(0);
   const [pageTool, setPageTool] = useState(null);
@@ -111,7 +133,7 @@ export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpg
     const key = e => {
       if (e.defaultPrevented || e.isComposing || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
       e.preventDefault();
-      if (!panel && !document.querySelector('[role="dialog"][aria-modal="true"]')) openSearch();
+      if (!panel && !hasDialogLayer() && !document.querySelector('[role="dialog"][aria-modal="true"]')) openSearch();
     };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
   }, [presentationOnly,panel]);
@@ -130,6 +152,7 @@ export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpg
     });
   }
   const accountActions = {
+    onPlans: (plusAccess || !user || availability?.status === 'error') && renderPage ? () => { setMobileOpen(false); setPage('plus'); } : undefined,
     onAdmin: isAdmin ? () => { setMobileOpen(false); setPage('admin'); } : undefined,
     onPlus: plusAccess ? () => { setMobileOpen(false); setPage('plus'); } : undefined,
     plusSummary: plusAccess ? plusSummary : null,
@@ -192,19 +215,18 @@ export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpg
     if (target.panel) composerDialogTriggerRef.current = shellRef.current?.querySelector('.tw-topbar [data-sidebar-toggle="open"], .tw-brand [data-workspace-search], .tw-rail [data-workspace-search]');
     if (workspacePageId(target.page) === 'account' && !renderAccount) onAccountSettings?.();
   }
-  const sidebar = <TaskSidebar projectFull={projectFull} onGallery={openTemplates} onComposePanels={onComposePanels} page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
+  const sidebar = <TaskSidebar pendingQuotes={pendingQuotes} projectFull={projectFull} onGallery={openTemplates} onComposePanels={onComposePanels} page={page} state={state} dispatch={dispatch} onClose={() => mobile ? setMobileOpen(false) : toggleSidebar(true)} onSearch={openSearch} onNavigate={next => { setPage(next); setMobileOpen(false); }} onDelete={askDelete} onRename={t => { setRename(t); setTitle(t.title); }} {...accountActions} accountPending={accountPending} user={user} mobile={mobile} />;
   // Figure tools open the model dialog over the result instead of leaving the page.
   const figureContext = { onOpenModels: renderModels ? () => { composerDialogTriggerRef.current = null; setSettingsTarget(null); setPanel('models'); } : undefined };
-  const renderComposer = (optimization = {}) => <TaskComposer allowExtreme={allowExtreme} onUpgrade={onUpgrade} onGallery={canReference ? event=>openGallery('papers',event) : undefined} onMapTable={onMapTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide' || panel === 'papers'} key={`${task.id}:${task.path}`} state={state} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={event => openComposerPanel('models', event)} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
+  const renderComposer = (optimization = {}) => <TaskComposer availability={availability} recovery={recovery} styleLock={styleLock} library={library} guest={!user && !!onSignIn} allowExtreme={allowExtreme} onUpgrade={onUpgrade} onGallery={canReference ? event=>openGallery('papers',event) : undefined} onMapTable={onMapTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusAccess ? plusSummary : null} onOpenPlus={plusAccess ? () => setPage('plus') : undefined} onInputStart={stopWelcome} mobile={mobile} toolDialogOpen={panel === 'models' || panel === 'settings' || panel === 'prompt-guide' || panel === 'papers'} key={`${task.id}:${task.path}`} state={withSimpleModels(state,simpleDefaults)} dispatch={dispatch} onSubmit={onSubmit} onFiles={onFiles} busy={busy} uploadError={uploadError} missingOriginal={missingOriginal} onRestoreOriginal={onRestoreOriginal} saveStatus={saveStatus} onModels={(event,role) => { setModelRole(role); openComposerPanel('models', event); }} onSettings={event => openComposerPanel('settings', event)} onPromptGuide={event => openComposerPanel('prompt-guide', event)} onOptimize={optimization.start} optimizing={optimization.optimizing} optimizationContent={optimization.content} />;
   const composer = renderOptimize ? <div className="tw-optimization-host" key={`${task.id}:${task.path}`}>{renderOptimize(renderComposer)}</div> : renderComposer();
   function navigate(path) {
-    if (path === 'infographics') return openGallery(path);
     dispatch({ type: 'SET_PATH', path });
   }
   return <div ref={shellRef} className={`tw-shell ${collapsed ? 'tw-collapsed' : ''} ${mobile && mobileOpen ? 'tw-mobile-nav-open' : ''}`}>
     {!mobile && (!collapsed ? sidebar : <TaskSidebarRail
       onGallery={openTemplates} onExpand={() => toggleSidebar(false)} onSearch={openSearch}
-      onCreate={() => { if (dispatch({ type: 'CREATE_TASK' }) !== false) setPage('workspace'); }}
+      onCreate={() => { if (dispatch({ type: 'CREATE_TASK', fresh:true }) !== false) setPage('workspace'); }}
       onModels={() => setPage('models')} onNavigate={setPage}
       {...accountActions} accountPending={accountPending} user={user} page={page}
     />)}
@@ -214,13 +236,13 @@ export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpg
         <h1 ref={accountHeadingRef} tabIndex={-1}>{accountSectionTitle || ui('账户设置')}</h1>
         {!accountSection ? <button type="button" className="tw-settings-header-button" aria-label={ui("关闭账户设置，返回任务")} onClick={() => setPage('workspace')}><X size={22} aria-hidden="true"/></button> : <span aria-hidden="true"/>}
       </header> : <header className={`tw-topbar ${page !== 'workspace' ? 'tw-management-topbar' : ''} ${page === 'models' ? 'tw-models-topbar' : ''}`}>{mobile && <button type="button" className="tw-icon" aria-label={ui("打开侧边栏")} data-sidebar-toggle="open" onClick={() => setMobileOpen(true)}><PanelLeft size={21} /></button>}
-        {page === 'workspace' ? <div className="tw-title"><h1>{task.automaticTitle && task.title === '新任务' ? ui(task.title) : task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta canFinish={task.runs.some(run => run.status === 'succeeded')} onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{ui(workspacePageLabel(page))}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>{ui('恢复已归档任务')}</button>}
-        {page !== 'workspace' && page !== 'models' && <button type="button" className="tw-text-button" onClick={() => setPage('workspace')}><ArrowLeft size={16} />{ui('返回任务')}</button>}
-        {page === 'workspace' && <WorkspaceSegments className="tw-paths" label={ui("创作路径")} value={task.path} onChange={navigate} options={Object.entries({...PATHS,infographics:ui('信息图')}).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label={ui("执行中")} /> : null }))} />}
+        {page === 'workspace' ? <div className="tw-title"><h1>{task.automaticTitle && task.title === '新任务' ? ui(task.title) : task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta styleLock={styleLock} locked={projectLock && !task.customVisualProfile} canFinish={task.runs.some(run => run.status === 'succeeded')} onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{ui(workspacePageLabel(page))}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>{ui('恢复已归档任务')}</button>}
+        {page !== 'workspace' && <button type="button" className="tw-text-button" onClick={backToTask}><ArrowLeft size={16} />{page==='models' && canReturn ? ui('返回任务配置') : ui('返回任务')}</button>}
+        {page === 'workspace' && <WorkspaceSegments className="tw-paths" label={ui("创作路径")} value={task.path} onChange={navigate} options={Object.entries(PATHS).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label={ui("执行中")} /> : null }))} />}
         {page === 'models' && <div className="tw-model-header-actions" ref={setModelHeaderTarget} />}
         {headerTools && <div className="tw-header-tools">{headerTools}</div>}
       </header>}
-      {page !== 'workspace' ? <div key={`${page}:${modelView || ""}:${modelVisit}:${pageTool || ""}`} data-settings-view={page === 'account' ? (accountSection ? 'detail' : 'index') : undefined} className={`tw-page ${WIDE_WORKSPACE_PAGES.has(page) ? 'tw-page-wide' : ''} ${page === 'account' ? 'tw-settings-page' : ''}`}><div className="tw-page-body">{page === 'models' ? renderModels?.({ management: true, headerTarget: modelHeaderTarget, initialView: modelView, onClose: () => setPage('workspace') }) : page === 'account' && renderAccount ? renderAccount({mobile,section:accountSection,onSectionChange:changeAccountSection,onOpenPlus:plusAccess?()=>setPage('plus'):undefined,onOpenTask:id=>{if(state.tasks.some(t=>t.id===id&&!t.deleted)){dispatch({type:'SELECT_TASK',id});setPage('workspace');}}}) : renderPage?.(workspacePageLabel(page), () => setPage('workspace'), setPage, {pageId:page, initialTool:pageTool, navigation, tasks:state.tasks, onSelectTask:id=>selectSearchResult({taskId:id})})}</div></div>
+      {page !== 'workspace' ? <div key={`${page}:${modelView || ""}:${modelVisit}:${pageTool || ""}`} data-settings-view={page === 'account' ? (accountSection ? 'detail' : 'index') : undefined} className={`tw-page ${WIDE_WORKSPACE_PAGES.has(page) ? 'tw-page-wide' : ''} ${page === 'account' ? 'tw-settings-page' : ''}`}><div className="tw-page-body">{page === 'models' ? renderModels?.({ management: true, intent:canReturn ? {...modelIntent,draftRevision:draft.revision} : null, headerTarget: modelHeaderTarget, initialView: modelView, onClose: () => setPage('workspace') }) : page === 'account' && renderAccount ? renderAccount({mobile,section:accountSection,onSectionChange:changeAccountSection,onOpenPlus:plusAccess?()=>setPage('plus'):undefined,onOpenTask:id=>{if(state.tasks.some(t=>t.id===id&&!t.deleted)){dispatch({type:'SELECT_TASK',id});setPage('workspace');}}}) : renderPage?.(workspacePageLabel(page), () => setPage('workspace'), setPage, {pageId:page, initialTool:pageTool, navigation, tasks:state.tasks, onSelectTask:id=>selectSearchResult({taskId:id})})}</div></div>
         : task.deleted ? <div className="tw-empty-body"><p role="status">{ui('此任务由旧版本移除，内容仍保留。')}</p><button type="button" onClick={()=>dispatch({type:'RESTORE_TASK'})}>{ui('恢复任务')}</button><button type="button" disabled={!askDelete} onClick={()=>askDelete(task)}>{ui('彻底删除')}</button></div> : !hasStarted ? <div className="tw-empty-body"> {showWelcome && <>
           <div className="tw-welcome"><WelcomeTypewriter key={task.id} nickname={nickname} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} /></div>
           <Suspense fallback={<div className="tw-template-deck" aria-busy="true" />}><HomeTemplateCarousel key={task.id} mobile={mobile} stopped={presentationOnly} paused={Boolean(panel || mobileOpen)} {...galleryProps} onGallery={openTemplates} /></Suspense>
@@ -251,7 +273,9 @@ export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpg
       <div className="tw-delete-actions"><button type="button" data-autofocus disabled={deleting} onClick={()=>setDeletion(null)}>{ui('取消')}</button><button type="button" className="tw-danger" disabled={deleting} onClick={confirmDelete}>{deleting?ui('正在彻底删除…'):ui('彻底删除')}</button></div>
     </WorkspaceDialog>}
     {rename && <WorkspaceDialog title={ui("重命名任务")} onClose={() => setRename(null)}><form onSubmit={e => { e.preventDefault(); dispatch({ type: 'RENAME', taskId: rename.id, title, baseTitle: rename.title }); setRename(null); }}><ControlField className="tw-field" label={<>{ui('任务名称')}</>}><input data-autofocus value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></ControlField><button type="submit" className="tw-primary">{ui('保存名称')}</button></form></WorkspaceDialog>}
-    {panel === 'models' && <WorkspaceDialog title={ui("模型配置")} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, onClose: () => setPanel(null), onManage: () => { setPanel(null); setPage('models'); } })}</WorkspaceDialog>}
+    {panel === 'models' && <WorkspaceDialog title={ui("模型配置")} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderModels?.({ management: false, focusRole:modelRole, onClose: () => setPanel(null), onManage:manageModels,
+      onHosted:()=>{setPanel(null); if (!user) return onSignIn?.(); if (!plusEnabled || !plusSummary?.active) return setPage('plus');
+        dispatch({type:'EDIT_DRAFT',patch:{settings:{...draft.settings,[draft.mode]:{...settings,plusMode:'fast'}}}});} })}</WorkspaceDialog>}
     {panel === 'settings' && (journal
       ? <Suspense fallback={<span role="status">{ui('正在打开期刊书架…')}</span>}>
           <JournalRulePicker initialJournalId={settingsTarget.journalId} value={journal.selection}
