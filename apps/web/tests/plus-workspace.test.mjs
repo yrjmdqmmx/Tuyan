@@ -54,7 +54,7 @@ const proMember={status:'active',planId:'pro',cycleId:'c-pro'};
 test('managed tasks send the member tier and normalized preset or override keys to quote and jobs',async()=>{
  const catalog=plusCatalogFixture();
  for(const [membership,patch,expected] of [
-  [{status:'active'},{},{tier:'plus',mainModel:'bailian:qwen4-max',imageModel:'ark:doubao-seedream-5-5-261028'}],
+  [{status:'active'},{},{tier:'plus',mainModel:'bailian:qwen4-max',imageModel:'bailian:qwen-image-3.5'}],
   [proMember,{},{tier:'pro',mainModel:'zenmux:anthropic/claude-sonnet-5.6',imageModel:'runware:openai:gpt-image@2.6-flare'}],
   [{status:'active',planId:'max',cycleId:'c-max'},{plusMainModel:'zenmux:openai/gpt-6.3-astra',plusImageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'},{tier:'max',mainModel:'zenmux:openai/gpt-6.3-astra',imageModel:'runware:google:gemini-nano-banana@3',imageSize:'4K'}],
  ]){
@@ -179,7 +179,7 @@ test('drawing settings read sizes, ratios and edit limits from the selected mana
   else assert.deepEqual(ratioList,ratios,model);
   view.unmount();
  }
- // Seedream preset (Plus) uses Ark's card, never a generic list.
+ // Qwen Image 3.5 preset (Plus) uses Bailian's card, never a generic list.
  const {view}=renderManagedSettings();
  assert.ok(optionValues('比例').includes('21:9'));assert.deepEqual(optionValues('清晰度'),['','1K','2K']);
  view.unmount();
@@ -201,7 +201,8 @@ test('drawing settings pick models from the tier pool grouped by vendor, with lo
  const textOptions=menuOptions(text);
  assert.equal(textOptions[0].textContent,'按模式自动 · Qwen3.8 Flash');
  assert.deepEqual(textOptions.find(o=>o.value==='zenmux:anthropic/claude-opus-5.6'),{value:'zenmux:anthropic/claude-opus-5.6',textContent:'Claude Opus 5.6 · 需 Pro',disabled:true});
- assert.equal(menuOptions(image)[0].textContent,'按模式自动 · Seedream 5.5');
+ assert.equal(menuOptions(image)[0].textContent,'按模式自动 · Qwen Image 3.5');
+ for(const key of ['ark:doubao-seedream-5-5-261028','bailian:wan2.7-image-pro'])assert.equal(menuOptions(image).find(o=>o.value===key).disabled,false);
  chooseMenuOption(image,'bailian:wan2.7-image-pro');assert.equal(draft.settings.simple.plusImageModel,'bailian:wan2.7-image-pro');
  rerender();assert.deepEqual(optionValues('清晰度'),['','1K','2K','4K']);
  chooseMenuOption(screen.getByRole('combobox',{name:'绘图模型'}),'');assert.equal(draft.settings.simple.plusImageModel,undefined);
@@ -334,14 +335,14 @@ for(const [name,options,message,checked] of [
  assert.equal(currentTask(stateRef.current).runs.length,0);assert.equal(currentTask(stateRef.current).activeRunId,null);
  assert.equal(currentDraft(stateRef.current).text,'绘制管理员试点流程');
 });
-test('a pilot without the Ark key names the unavailable preset and accepts an available pick',async()=>{
- const catalog=pilotCatalog({available:entry=>entry.provider==='bailian'});
+test('a pilot without Ark or Qwen Image 3.5 names the unavailable preset and accepts an available pick',async()=>{
+ const catalog=pilotCatalog({available:entry=>entry.provider==='bailian'&&entry.modelId!=='qwen-image-3.5'});
  const {run,prepared}=pngFixture({plusMode:'fast'});
- assert.throws(()=>plusRunSpec({run,body:prepared,catalog,membership:{status:'active',planId:'plus'}}),/Seedream 5\.5 暂不可用，请在绘图设置改选绘图模型/);
+ assert.throws(()=>plusRunSpec({run,body:prepared,catalog,membership:{status:'active',planId:'plus'}}),/Qwen Image 3\.5 暂不可用，请在绘图设置改选绘图模型/);
  const picked=pngFixture({plusMode:'fast',plusImageModel:'bailian:wan2.7-image-pro'});
  assert.equal(plusRunSpec({run:picked.run,body:picked.prepared,catalog,membership:{status:'active',planId:'plus'}}).imageModel,'bailian:wan2.7-image-pro');
  renderManagedSettings({catalog});
- assert.match(screen.getByRole('status').textContent,/Seedream 5\.5 暂不可用/);
+ assert.match(screen.getByRole('status').textContent,/Qwen Image 3\.5 暂不可用/);
  assert.deepEqual(menuOptions(screen.getByRole('combobox',{name:'绘图模型'})).find(o=>o.value==='ark:doubao-seedream-5-5-261028'),{value:'ark:doubao-seedream-5-5-261028',textContent:'Seedream 5.5 · 暂不可用',disabled:true});
  assert.equal(menuOptions(screen.getByRole('combobox',{name:'绘图模型'})).find(o=>o.value==='bailian:wan2.7-image-pro').disabled,false);
 });
@@ -497,4 +498,21 @@ test('credit confirmation disables submission during reprice and on failure, the
  await userEvent.click(screen.getByRole('button',{name:'重新报价'}));
  assert.ok(screen.getByText('最多预留 39 积分'));assert.equal(button.disabled,false);
  await userEvent.click(button);assert.equal(confirmed,1);
+});
+
+test('a rolling Global upgrade quotes exactly the image displayed, including an older versionless catalog',()=>{
+ const seed='ark:doubao-seedream-5-5-261028';
+ for(const pricingVersion of ['plus-20261225-v6',undefined]){
+  const plans=plusPlansForPricing('plus-20261225-v6');
+  const catalog=plusCatalogFixture({pricingVersion,plans,presets:{plus:plans.plus.presets}});
+  const {view}=renderManagedSettings({catalog});
+  assert.equal(menuOptions(screen.getByRole('combobox',{name:'绘图模型'}))[0].textContent,'按模式自动 · Seedream 5.5');
+  const {run,prepared}=pngFixture();
+  assert.equal(plusRunSpec({run,body:prepared,catalog}).imageModel,seed);
+  view.unmount();
+ }
+ for(const plusImageModel of [seed,'bailian:wan2.7-image-pro']){
+  const {run,prepared}=pngFixture({plusImageModel});
+  assert.equal(plusRunSpec({run,body:prepared,catalog:plusCatalogFixture()}).imageModel,plusImageModel);
+ }
 });

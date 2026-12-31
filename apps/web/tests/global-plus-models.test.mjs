@@ -19,6 +19,8 @@ test('Global subscription lists each available hosted model once under its first
  const plus=view.container.querySelector('dd');
  assert.equal(plus.children.length,8);
  assert.ok(plus.contains(screen.getByText('Qwen Image 3.5')));
+ assert.ok(plus.contains(screen.getByText('Seedream 5.5')));
+ assert.ok(plus.contains(screen.getByText('Wan 2.7 Image Pro')));
  catalog.modelPool.image['bailian:qwen-image-3.5'].available=false;
  view.rerender(React.createElement(HostedModels,{catalog}));
  assert.ok(screen.getByText('Hosted models (31)'));
@@ -36,6 +38,9 @@ test('drill model overrides follow the tier pool: locked models are disabled and
  for(const key of ['bailian:deepseek-v4.1-flash','ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215']){
   assert.equal(option('文本模型',key).disabled,false);
  }
+ assert.equal(option('绘图模型','').textContent,'按模式自动 · Qwen Image 3.5');
+ assert.equal(option('绘图模型','ark:doubao-seedream-5-5-261028').disabled,false);
+ assert.equal(option('绘图模型','bailian:wan2.7-image-pro').disabled,false);
  assert.equal(option('绘图模型','bailian:qwen-image-3.5').disabled,false);
  assert.equal(option('绘图模型','bailian:qwen-image-3.0-pro'),undefined);
  assert.equal(option('绘图模型','runware:alibaba:qwen-image@3.5'),undefined);
@@ -67,4 +72,19 @@ test('drill blocks a preset model the service has not enabled before any quote',
  render(React.createElement(PlusSimulationTasks,{request:async path=>{calls.push(path);return {token:'x',credits:1};},member:{status:'active'},catalog:plusCatalogFixture({available:domesticOnly}),tier:'pro',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
  await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));
  assert.match((await screen.findByRole('alert')).textContent,/Gemini Helium 暂不可用/);assert.deepEqual(calls,[]);
+});
+
+test('Global English auto labels and fallback presets follow the gateway tariff and paid tier',async()=>{
+ const {loadLocaleMessages}=await import('../src/components/benchmarkLocale.js');
+ await loadLocaleMessages('en');
+ const {resolveManagedModels}=await import('../src/plus/plusCatalog.js');
+ for(const tier of ['plus','pro','max','ultra'])for(const mode of ['fast','balanced','extreme']){
+  const catalog={pricingVersion:'plus-20261231-v7'};
+  const expected=tier==='plus'?'Qwen Image 3.5':mode==='fast'||(tier==='pro'&&mode==='balanced')?'GPT Image 2.6 Flare':'GPT Image 2.6 Sunburst';
+  assert.equal(resolveManagedModels({catalog,tier,mode}).presetImage.label,expected);
+  assert.equal(resolveManagedModels({catalog:{pricingVersion:'plus-20261225-v6'},tier,mode}).presetImage.label,tier==='plus'?'Seedream 5.5':expected);
+ }
+ render(React.createElement(PlusSimulationTasks,{member:{status:'active'},catalog:plusCatalogFixture(),tier:'plus'}));
+ fireEvent.click(document.querySelector('.tw-plus-simulation summary'));
+ assert.ok(screen.getByRole('option',{name:'Auto by mode · Qwen Image 3.5',selected:true}));
 });

@@ -1,7 +1,7 @@
 import { ui } from '../lib/siteText.js';
 import { hasAdminTier } from './plusGate.js';
 import { globalSite } from '../lib/siteEdition.js';
-import {CN_PLANS,CN_TIER_ORDER,CN_PRICING_VERSION,domesticKeysForPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
+import {CN_PLANS,CN_TIER_ORDER,CN_PRICING_VERSION,isCnPricingVersion,plusPlansForPricing,domesticKeysForPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
 
 // Managed subscription view model. Every figure is read from the gateway
 // catalog; the shared contract only fills fields an older response lacks.
@@ -30,8 +30,8 @@ export function catalogTierOrder(catalog) {
 }
 
 export function catalogPlan(catalog, tier) {
-  if (!globalSite && Object.hasOwn(CN_PLANS,tier)) return CN_PLANS[tier];
-  const fallback = Object.hasOwn(SUBSCRIPTION_PLANS, tier) ? SUBSCRIPTION_PLANS[tier] : null;
+  if (!globalSite && Object.hasOwn(CN_PLANS,tier)) return plusPlansForPricing(catalogPricingVersion(catalog))[tier];
+  const fallback = Object.hasOwn(SUBSCRIPTION_PLANS, tier) ? plusPlansForPricing(catalogPricingVersion(catalog))[tier] : null;
   const live = catalog?.plans && Object.hasOwn(catalog.plans, tier) ? catalog.plans[tier] : null;
   return fallback || live ? {...fallback, ...live, tier} : null;
 }
@@ -50,13 +50,13 @@ export function tierAllows(catalog, tier, minTier = 'plus') {
 }
 
 export function tierPreset(catalog, tier, mode) {
-  if (!globalSite) return CN_PLANS.plus.presets[mode];
+  if (!globalSite) return plusPlansForPricing(catalogPricingVersion(catalog))[tier]?.presets?.[mode] ?? null;
   return catalog?.presets?.[tier]?.[mode] ?? catalogPlan(catalog, tier)?.presets?.[mode] ?? null;
 }
 
 export function catalogPricingVersion(catalog) {
-  if (globalSite) return undefined;
-  if (catalog?.pricingVersion) return catalog.pricingVersion;
+  if (globalSite) return isCnPricingVersion(catalog?.pricingVersion) ? undefined : catalog?.pricingVersion;
+  if (isCnPricingVersion(catalog?.pricingVersion)) return catalog.pricingVersion;
   // Older gateways predate catalog.pricingVersion. Only their live image
   // pool distinguishes v7 from the new default when the field is absent.
   const images = catalog?.modelPool?.image;

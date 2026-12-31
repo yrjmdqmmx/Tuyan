@@ -2,134 +2,203 @@
   "schemaVersion": 3,
   "coverage": {
     "from": "2026-05-14",
-    "through": "2026-12-28"
+    "through": "2026-12-31"
   },
   "entries": [
     {
-      "id": "v4-0",
+      "id": "v5-0",
+      "legacyAnchors": [
+        "v4-0"
+      ],
       "product": "tuyan",
-      "version": "4.0",
+      "version": "5.0",
       "milestone": true,
       "announcementDate": null,
       "release": {
         "status": "released",
-        "date": "2026-12-28",
+        "date": "2026-12-31",
         "surfaces": [
           "Web"
         ]
       },
-      "title": "全新订阅套餐上线，Pro 解锁全部工作流",
-      "summary": "免费版支持自有密钥，Plus 增加出版格式与拼版。Pro 提供全部期刊风格和信息图模板，支持双语图注核对与可编辑 PPTX 导出。Max 提高积分与并发上限。",
+      "title": "国内会员套餐上线，论文图件可统一风格并导出可编辑 PPTX",
+      "summary": "免费版支持自有密钥，Plus 增加出版格式与多图拼版。Pro 解锁全部期刊风格、信息图模板、双语图注核对和可编辑 PPTX 导出。Max 提高积分、并发和云端存储上限。",
+      "globalTitle": "Tuyan Global launches with five plans and editable PowerPoint export",
+      "globalSummary": "Start with BYOK Free or choose Plus, Pro, Max or Ultra. Apply journal styles across a paper, check bilingual captions and export editable slides.",
       "surfaces": [
         "Web"
       ],
       "topics": [
         {
           "id": "plans",
-          "title": "订阅方案与自有密钥",
-          "summary": "免费版支持自有密钥，Plus 增加拼版，Pro 解锁全部工作流，Max 提高用量上限。"
+          "title": "订阅套餐与托管模型",
+          "summary": "国内站提供 8 款托管模型，默认用 Qwen Image 3.5 绘图。",
+          "globalSummary": "Plus includes 8 core models. The full catalog covers 32 text and image models."
         },
         {
           "id": "journals",
           "title": "期刊风格与论文项目",
-          "summary": "60 项投稿规范、28 套色板和 12 张风格参考卡，整篇论文共用一套样式。"
+          "summary": "按期刊设置整篇论文的配色和线型，单张图仍可独立调整。"
         },
         {
           "id": "export",
-          "title": "可编辑 PPTX 与双语图注",
-          "summary": "直接在 PowerPoint 中编辑文字、形状和连线，在本机核对图注和正文。"
+          "title": "可编辑 PPTX、双语图注与出版导出",
+          "summary": "在浏览器里核对图注，在 PowerPoint 里继续编辑图件。"
         },
         {
           "id": "infographics",
           "title": "可编辑科研信息图",
-          "summary": "用 12 套模板和 162 枚离线矢量图标制作图形摘要、实验流程和研究对照图。"
+          "summary": "修改文字和数据，实时预览版式。"
         },
         {
-          "id": "canvas",
-          "title": "从原始材料到分层画布",
-          "summary": "用论文和表格生成候选图，在同一画布里精修 PNG 和 SVG。"
+          "id": "vector",
+          "title": "表格绘图与多引擎矢量图",
+          "summary": "选列绘制统计图，按图的结构选择绘图引擎。"
         },
         {
           "id": "workspace",
-          "title": "工作台与任务恢复",
-          "summary": "按项目管理任务，恢复中断的进度，保留未提交的草稿。"
-        },
-        {
-          "id": "library",
-          "title": "参考图库与科研绘图排行榜",
-          "summary": "按研究领域和图型找参考图，按绘图任务比较模型表现。"
+          "title": "账号、项目、参考图库与评测",
+          "summary": "按项目整理任务，查找论文图例，并排比较模型。"
         },
         {
           "id": "agents",
-          "title": "科研绘图 Skill v2 与只读 MCP",
-          "summary": "让编程和科研助手直接查阅期刊规范、风格卡和色板。"
+          "title": "Skill v2 与 MCP 1.3.0",
+          "summary": "助手可以查询风格卡和色板，授权后还可执行绘图工具。"
         }
       ],
       "changes": [
         {
           "kind": "新增",
-          "text": "免费版使用自有 API 密钥（BYOK）。Plus ¥29、Pro ¥79、Max ¥199，每期 30 个自然日。支付宝和微信支付均为单次直付，不自动续费。",
+          "text": "免费版可用自有密钥（BYOK）接入 16 条境内渠道。Plus ¥29、Pro ¥79、Max ¥199，每期 30 个自然日。支付宝和微信支付均为单次直付，不自动续费。",
           "state": "released",
           "sourceIds": [
             "plans",
+            "pay",
+            "byok",
             "milestone"
           ],
-          "topic": "plans"
+          "topic": "plans",
+          "editions": [
+            "cn"
+          ]
         },
         {
           "kind": "新增",
-          "text": "Plus 支持 PDF、EPS、TIFF 和多图拼版。推荐选择 Pro，可用全部工作流，每次最多生成 6 个候选、评审 5 轮。Max 与 Pro 功能相同，提供更多积分、更高并发和更大的云端项目与任务配额。",
+          "text": "推荐选择 Pro，可用全部工作流，每次最多生成 6 个候选、评审 5 轮。Max 与 Pro 的工作流相同，提供更多积分、更高并发和更大的云端存储配额。",
           "state": "released",
           "sourceIds": [
             "plans",
+            "tiers",
             "milestone"
           ],
-          "topic": "plans"
+          "topic": "plans",
+          "editions": [
+            "cn"
+          ]
         },
         {
           "kind": "新增",
-          "text": "国内站套餐积分可用于阿里云百炼和火山方舟的托管模型。使用自有密钥时，可在模型管理中选择更多境内渠道。",
+          "text": "阿里云百炼和火山方舟提供 5 款文本模型，包括 Qwen4 Max、Qwen3.8 Flash、DeepSeek V4.1 Flash、Kimi K3.2 Flash 和 Doubao Seed 2.2 Turbo。绘图默认用 Qwen Image 3.5，也可选 Seedream 5.5 或 Wan 2.7 Image Pro。",
           "state": "released",
           "sourceIds": [
-            "plans",
+            "pool",
+            "milestone"
+          ],
+          "topic": "plans",
+          "editions": [
+            "cn"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "The English edition at tuyanlab.com offers Free ($0, BYOK), Plus ($12/mo), Pro ($29/mo), Max ($69/mo) and Ultra ($149/mo). Check out with Creem and manage your subscription in the billing portal.",
+          "state": "released",
+          "sourceIds": [
+            "global",
+            "billing",
+            "milestone"
+          ],
+          "topic": "plans",
+          "editions": [
+            "global"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "Pro (recommended) unlocks every workflow, with up to 6 candidates and 5 review rounds per task. Max and Ultra raise usage limits.",
+          "state": "released",
+          "sourceIds": [
+            "tiers",
+            "billing",
+            "milestone"
+          ],
+          "topic": "plans",
+          "editions": [
+            "global"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "The 32 hosted models include 17 text and 15 image models from Alibaba Cloud Model Studio, Volcengine Ark, ZenMux and Runware. Plus includes 8 core models and defaults to Qwen Image 3.5 for images.",
+          "state": "released",
+          "sourceIds": [
+            "pool",
+            "milestone"
+          ],
+          "topic": "plans",
+          "editions": [
+            "global"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "Pro, Max and Ultra add flagship models including Claude, GPT-6, Gemini 4, GPT Image 2.6, Nano Banana 2.1, FLUX 3.1, Recraft V4 and Ideogram 4.6.",
+          "state": "released",
+          "sourceIds": [
+            "pool",
+            "milestone"
+          ],
+          "topic": "plans",
+          "editions": [
+            "global"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "使用自有密钥时，积分用尽后仍可使用当前套餐的工作流，直至本期结束。降档或到期后，超出新配额的已有项目和任务仍可查看、编辑和删除。",
+          "state": "released",
+          "sourceIds": [
+            "tiers",
             "milestone"
           ],
           "topic": "plans"
         },
         {
           "kind": "优化",
-          "text": "会员期内，使用自有密钥也享有当前方案的工作流权益，积分用尽后仍可用到本期结束。降档或到期后，超出新配额的已有项目和任务仍可查看、编辑和删除。",
-          "state": "released",
-          "sourceIds": [
-            "plans",
-            "milestone"
-          ],
-          "topic": "plans"
-        },
-        {
-          "kind": "优化",
-          "text": "期刊书架收录 40 本期刊、7 组会议规范、9 项出版商规范和 4 套场景模板，覆盖基金申请、学位论文、学术海报和预印本。可按学科筛选，分别查看正文图和图形摘要的要求。",
+          "text": "书架从 18 本期刊扩展到 60 项投稿规范，涵盖 40 本期刊、7 场会议、9 家出版商和 4 套模板（基金申请、学位论文、海报、预印本）。按学科筛选后，点开精装书封面，分别查看正文图和图形摘要要求。",
           "state": "released",
           "sourceIds": [
             "journals",
+            "books",
             "milestone"
           ],
           "topic": "journals"
         },
         {
           "kind": "新增",
-          "text": "12 张原创期刊风格卡附有矢量示例、版式建议和论文 DOI 索引。28 套出版色板按用途分组，其中 20 套适合色觉障碍读者。",
+          "text": "12 张原创期刊风格卡附矢量示例、版式建议和论文 DOI 链接。28 套出版色板中有 20 套适合色觉障碍读者。",
           "state": "released",
           "sourceIds": [
             "cards",
             "profiles",
+            "agents",
             "milestone"
           ],
           "topic": "journals"
         },
         {
           "kind": "新增",
-          "text": "按期刊一键填充项目样式，为最多 24 个对象锁定颜色、线型和标记。同步时可保留单独设置过样式的图件。",
+          "text": "一键将期刊风格应用到论文项目，为最多 24 个命名对象跨图锁定颜色、线型和标记，保留单图自定义样式。",
           "state": "released",
           "sourceIds": [
             "profiles",
@@ -139,7 +208,7 @@
         },
         {
           "kind": "新增",
-          "text": "从 1×2 到 2×3，共有 6 种拼版布局。可以并排比较实验组与对照组，也可以用一张主图搭配两张小图。",
+          "text": "6 种拼版布局覆盖 1×2 至 2×3，支持并排对照和主图配小图。",
           "state": "released",
           "sourceIds": [
             "panels",
@@ -149,7 +218,7 @@
         },
         {
           "kind": "新增",
-          "text": "将 SVG 导出为 PPTX，文字、常用图形和连线会转成 PowerPoint 原生对象。选择带图注导出时，两版图注写入幻灯片备注，正文片段留在本机。",
+          "text": "SVG 可直接导出为 PPTX，文字、形状和连线在 PowerPoint 中仍是可编辑的原生对象。可选将双语图注写入幻灯片备注，正文片段留在本机。",
           "state": "released",
           "sourceIds": [
             "captions",
@@ -159,7 +228,7 @@
         },
         {
           "kind": "新增",
-          "text": "在浏览器里起草中英文图注，对照图中文字和正文片段，找出分图编号、术语缩写、符号、单位和统计值的差异。",
+          "text": "在浏览器里起草中英文图注，对照正文片段核对图中标签、缩写、符号、单位和统计值。",
           "state": "released",
           "sourceIds": [
             "captions",
@@ -169,10 +238,10 @@
         },
         {
           "kind": "新增",
-          "text": "投稿前可预检栏宽、字号、线宽和分辨率，模拟不同色觉下的效果。支持导出 PDF、EPS 和 TIFF，位图输出最高达 600 DPI。",
+          "text": "模拟不同色觉下的图件效果，导出 PDF、EPS 或最高 600 DPI 的 TIFF。",
           "state": "released",
           "sourceIds": [
-            "preflight",
+            "vision",
             "export",
             "milestone"
           ],
@@ -180,7 +249,20 @@
         },
         {
           "kind": "新增",
-          "text": "「信息图」模式覆盖图形摘要、实验步骤、方案对比、时间线、层级关系和关键指标 6 类场景，每类 2 套模板。修改文字和数据即可预览排版。",
+          "text": "国内站按 GB 45438-2025 为下载图件添加 AI 生成角标。确认后可下载不带角标的原图，两种文件都保留 AIGC 隐式标识。",
+          "state": "released",
+          "sourceIds": [
+            "badge",
+            "milestone"
+          ],
+          "topic": "export",
+          "editions": [
+            "cn"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "「信息图」模式为图形摘要、实验流程、对比、时间线、层级关系和关键指标 6 类场景提供 12 套结构化模板。",
           "state": "released",
           "sourceIds": [
             "studio",
@@ -190,130 +272,98 @@
         },
         {
           "kind": "新增",
-          "text": "在画布上替换图标、调整配色或继续矢量精修。162 枚开源科研图标可离线搜索，成图可导出为 SVG、高清 PNG 或 PPTX。",
+          "text": "在画布上离线搜索 162 枚开源科研矢量图标，替换图标、调整色板和矢量元素，导出 SVG、高清 PNG 或 PPTX。",
           "state": "released",
           "sourceIds": [
             "studio",
-            "profiles",
             "milestone"
           ],
           "topic": "infographics"
         },
         {
           "kind": "新增",
-          "text": "导入论文、演示文稿或数据表，先预览优化后的绘图要求，再选择快速或完整生成。可以逐轮查看候选图、评审意见和修改结果。",
-          "state": "released",
-          "sourceIds": [
-            "workflow",
-            "milestone"
-          ],
-          "topic": "canvas"
-        },
-        {
-          "kind": "新增",
-          "text": "他山科研生态提供三种工具。用 Semiotic 制作矢量图表，用 VizNoir 渲染三维科研数据，用 DataViz 导出可交互的 HTML 看板。",
-          "state": "released",
-          "sourceIds": [
-            "workflow",
-            "milestone"
-          ],
-          "topic": "canvas"
-        },
-        {
-          "kind": "新增",
-          "text": "从 CSV、TSV 或 Excel 表格中选列绘制统计图。绘制拓扑图、分子结构或其他矢量图时，可以让图研自动选择引擎，也可以自己指定。",
+          "text": "从 CSV、TSV 或 Excel 表格中选择并映射数据列，直接绘制统计图。",
           "state": "released",
           "sourceIds": [
             "panels",
             "milestone"
           ],
-          "topic": "canvas"
-        },
-        {
-          "kind": "优化",
-          "text": "上传原图后，可用遮罩标出要改的区域，也可附上参考图。分层画布支持对齐、锁定和重排对象，移动节点时连线随之调整。",
-          "state": "released",
-          "sourceIds": [
-            "canvas",
-            "panels",
-            "milestone"
-          ],
-          "topic": "canvas"
+          "topic": "vector"
         },
         {
           "kind": "新增",
-          "text": "从侧栏搜索项目、任务和草稿，给完成的任务做标记。可把结果存入个人图片库，随时取用。",
+          "text": "绘制拓扑图、分子结构和结构化矢量图时，可自动匹配引擎或手动指定。移动节点时，连线会跟随调整。",
           "state": "released",
           "sourceIds": [
-            "workflow",
+            "engines",
+            "links",
             "milestone"
           ],
-          "topic": "workspace"
+          "topic": "vector"
         },
         {
           "kind": "新增",
-          "text": "登录方式增加手机验证码、微信和 GitHub。可以在账户设置里管理关联的登录方式，查看绘图记录和用量。",
+          "text": "支持手机短信验证码、微信和 GitHub 登录，可在账号设置中管理关联的登录方式。",
           "state": "released",
           "sourceIds": [
-            "workflow",
+            "auth",
+            "sms",
             "milestone"
           ],
-          "topic": "workspace"
+          "topic": "workspace",
+          "editions": [
+            "cn"
+          ]
+        },
+        {
+          "kind": "新增",
+          "text": "Sign in with email, Google or GitHub and manage linked sign-in methods in your account settings.",
+          "state": "released",
+          "sourceIds": [
+            "global",
+            "auth",
+            "milestone"
+          ],
+          "topic": "workspace",
+          "editions": [
+            "global"
+          ]
         },
         {
           "kind": "优化",
-          "text": "顶栏和失败提示随窗口宽度重新排布，手机上可从抽屉切换任务，窄屏也能看到恢复操作。",
+          "text": "侧栏支持按项目分组和标记已完成的任务。顶栏和恢复操作会随屏幕宽度重新排布。",
           "state": "released",
           "sourceIds": [
+            "tasks",
             "workspace",
             "milestone"
           ],
           "topic": "workspace"
         },
         {
-          "kind": "修复",
-          "text": "断线后可从原任务接着处理，保留已完成的步骤和结果。翻看历史记录或在多个标签页工作时，新草稿不会被旧内容覆盖。",
+          "kind": "优化",
+          "text": "参考图库支持完整分页和 480 px WebP 缩略图。按领域或图型筛选时，另一组的数量同步更新。搜索可匹配主图和子图。",
           "state": "released",
           "sourceIds": [
-            "workspace",
             "gallery",
+            "thumbs",
             "milestone"
           ],
           "topic": "workspace"
         },
         {
           "kind": "优化",
-          "text": "在模型管理中按用途筛选型号，查看输入输出能力、规格来源与停用日期。可保存常用连接，为支持推理的模型单独设置思考强度。",
-          "state": "released",
-          "sourceIds": [
-            "workflow",
-            "milestone"
-          ],
-          "topic": "workspace"
-        },
-        {
-          "kind": "优化",
-          "text": "参考图库可逐页浏览全部论文案例。按领域或图型筛选时，另一组的案例数同步更新，搜索也能匹配主图和子图。",
-          "state": "released",
-          "sourceIds": [
-            "gallery",
-            "milestone"
-          ],
-          "topic": "library"
-        },
-        {
-          "kind": "优化",
-          "text": "科研绘图排行榜按图像生成、图像编辑、图像综合、矢量与代码分榜。可并排比较 2 至 4 个模型，查看公开题目的输出、盲评得分、耗时和成本。",
+          "text": "Tuyan Benchmark 第三版将图像生成、图像编辑、图像综合、矢量和代码分为 5 个榜单。可并排比较 2 至 4 个模型，在帕累托视图中权衡成本与质量。",
           "state": "released",
           "sourceIds": [
             "ranking",
             "milestone"
           ],
-          "topic": "library"
+          "topic": "workspace"
         },
         {
           "kind": "新增",
-          "text": "官方 Skill v2 为跨图配色、双语图注核对和可编辑 PPTX 导出提供操作指南，离线时可查阅随包附带的知识库。",
+          "text": "官方 Skill v2 随附 1.3.0 知识库，新增跨图锁定配色、核对双语图注和导出可编辑 PPTX 的指南。",
           "state": "released",
           "sourceIds": [
             "agents",
@@ -322,11 +372,12 @@
           "topic": "agents"
         },
         {
-          "kind": "优化",
-          "text": "助手可通过只读 MCP 按需查询期刊要求、风格示例和配色方案，无需上传论文、图片或密钥。",
+          "kind": "新增",
+          "text": "只读 MCP 新增风格卡和 28 套出版色板查询。通过身份验证后，还可调用可执行的 MCP 工具。",
           "state": "released",
           "sourceIds": [
             "agents",
+            "tools",
             "milestone"
           ],
           "topic": "agents"
@@ -334,99 +385,177 @@
       ],
       "sources": [
         {
-          "id": "workflow",
+          "id": "pool",
           "kind": "commit",
-          "label": "图研工作台",
-          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/ffadb622ed6dfd753f5c7286ff2a1448b791890a"
+          "label": "会员托管模型",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/69c8762ad904aaf6fd9066c4616b2fa1c7610525"
+        },
+        {
+          "id": "plans",
+          "kind": "commit",
+          "label": "国内会员套餐",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/fdd9e078c7d4122d0b796bc23af1e2680b110f96"
+        },
+        {
+          "id": "pay",
+          "kind": "commit",
+          "label": "单次支付",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/cf885a878f0daf6d4487812359da6f9751150da3"
+        },
+        {
+          "id": "byok",
+          "kind": "commit",
+          "label": "自有密钥渠道",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/f14c9cabe6127e76f83b7a0dbefb50b8213cd5fc"
+        },
+        {
+          "id": "global",
+          "kind": "commit",
+          "label": "英文工作台",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/d891c1654095116104b6ad1b3bae6cca8b29eb06"
+        },
+        {
+          "id": "billing",
+          "kind": "commit",
+          "label": "美元订阅与账单管理",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/4a5d50c4ee31700bac34b94677841d3a40875595"
+        },
+        {
+          "id": "tiers",
+          "kind": "commit",
+          "label": "工作流权益与配额",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/055147bc9391c2a44808508d2b0afd6413802f5b"
         },
         {
           "id": "journals",
           "kind": "commit",
-          "label": "期刊规范书架",
+          "label": "60 项投稿规范",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/007dc08d158140d1fceb5213a45f3a521e8f2988"
+        },
+        {
+          "id": "books",
+          "kind": "commit",
+          "label": "期刊书架与翻页",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/a94d66bcc9fb52e52c3b2d317635542c2a5f0301"
         },
         {
           "id": "cards",
           "kind": "commit",
-          "label": "原创风格卡",
+          "label": "期刊风格卡",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/e960ad0a6d7f2ea5cc7a1a9c1ca204a1cc9e654f"
         },
         {
           "id": "profiles",
           "kind": "commit",
-          "label": "项目配色",
+          "label": "跨图配色与对象样式",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/40f8442250dcc57468e4b624e3e13d5309cc8040"
         },
         {
           "id": "panels",
           "kind": "commit",
-          "label": "拼版与表格绘图",
+          "label": "多图拼版与表格绘图",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/70cbf7c5a3112404d315943770f5868271af128a"
         },
         {
           "id": "captions",
           "kind": "commit",
-          "label": "图注与可编辑导出",
+          "label": "双语图注与 PPTX 导出",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/a83fbe20d1b8e9ebe50d229338aad97be3ccb090"
         },
         {
-          "id": "preflight",
+          "id": "vision",
           "kind": "commit",
-          "label": "投稿预检",
+          "label": "色觉模拟",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/c11600dd3861dde05446426f12afddc8801db802"
         },
         {
           "id": "export",
           "kind": "commit",
-          "label": "出版导出",
+          "label": "出版格式导出",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/b2ef81f69f34a4aee14a9ab9b06a2ece0699c65e"
+        },
+        {
+          "id": "badge",
+          "kind": "commit",
+          "label": "下载标识与原图确认",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/5caa7c1312138bcb108cb70686552bab559e914c"
         },
         {
           "id": "studio",
           "kind": "commit",
-          "label": "信息图模板",
+          "label": "信息图模板与图标",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/57f88f0e3d83ac424dd7e75b0cd6b3581cfd972f"
         },
         {
-          "id": "plans",
+          "id": "engines",
           "kind": "commit",
-          "label": "方案对比",
-          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/861c6c8f524cf40500f80d97d3b7b640f1417593"
+          "label": "多引擎矢量绘图",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/6a5b5a30e9d557b184cac4ebec2d6506218ae395"
         },
         {
-          "id": "canvas",
+          "id": "links",
           "kind": "commit",
-          "label": "对象与连线",
+          "label": "联动连线",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/9df30bf6c7e505fdc1506566b8296d5da7fffa47"
+        },
+        {
+          "id": "auth",
+          "kind": "commit",
+          "label": "登录与账号关联",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/ae7083ca4016981f0ea73fd7c819d3e98792cd54"
+        },
+        {
+          "id": "sms",
+          "kind": "commit",
+          "label": "手机验证码登录",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/0e614331c42fbc582e4819ad8cb2c26b1eb03768"
+        },
+        {
+          "id": "tasks",
+          "kind": "commit",
+          "label": "项目分组与完成标记",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/5b8c1294027eab0c5a9ee51cfd2fcaa065270c21"
         },
         {
           "id": "workspace",
           "kind": "commit",
-          "label": "任务恢复入口",
+          "label": "窄屏恢复操作",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/480ee0fe8593aeb1c1ee3e3e4ef5040885cd49f0"
         },
         {
           "id": "gallery",
           "kind": "commit",
-          "label": "图库筛选",
+          "label": "参考图库筛选",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/8c9e086b1ddfa04a8fa53900a87d40ee44af7777"
+        },
+        {
+          "id": "thumbs",
+          "kind": "commit",
+          "label": "图库缩略图",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/ea6633c436e972fedfc9cf9e927b409869ca08b9"
         },
         {
           "id": "ranking",
           "kind": "commit",
-          "label": "科研绘图评测",
+          "label": "科研绘图评测第三版",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/98e23926ad154e8a7e7ab92e863cf5a30b11ef50"
         },
         {
           "id": "agents",
           "kind": "commit",
-          "label": "助手知识库",
+          "label": "Skill v2 与知识库 1.3.0",
           "url": "https://github.com/yrjmdqmmx/Tuyan/commit/977ba53573c84970448b29db4d0ed11cd7af95fd"
+        },
+        {
+          "id": "tools",
+          "kind": "commit",
+          "label": "认证 MCP 工具",
+          "url": "https://github.com/yrjmdqmmx/Tuyan/commit/2f013c14316aa62f7cad8ac6c0396a200f773f3f"
         },
         {
           "id": "milestone",
           "kind": "owner-confirmation",
-          "label": "图研 4.0 里程碑与日期"
+          "label": "图研 5.0 里程碑与日期"
         }
       ],
       "notes": []
@@ -4007,6 +4136,9 @@
       ],
       "legacyAnchors": [
         "early-miniprogram"
+      ],
+      "editions": [
+        "cn"
       ]
     }
   ]

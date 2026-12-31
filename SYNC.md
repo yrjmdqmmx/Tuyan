@@ -28,6 +28,11 @@
 - [x] Gateway。两站仅凭服务端 `ADMIN_USER_IDS` 赋予 Ultra，移出名单后按真实订阅解析。Global 开启 Creem 时，管理员托管使用独立的 `admin-pilot:<environment>:ultra` 自然月账本、本站费率与审核流程。既有操作按原账本查询，顾客钱包、门户和回调保持独立。国内模型范围不变。
 - [x] Web。Global 依据目录中的 `canInspectAdmin` 与 `tier` 解锁设置。目录和账户均确认试点后才补领月额度，管理员不进入结账流程。
 
+## 2026-12-31 · 会员默认绘图模型按费率选择
+
+- [x] packages/api 与网关。国内 v8 的 Plus、Pro、Max 和 Global v7 的 Plus 在快速、均衡、极致模式默认使用 `bailian:qwen-image-3.5`。目录的 `imageModel` 返回当前 Plus 预设的裸型号。国内 v7 和 Global v3–v6 的对应预设仍为 Seedream 5.5。
+- [x] Web 与 Core。工作区按目录显示并提交预设。Seedream 5.5、Wan 2.7 Image Pro 仍可手选，Global 高阶方案保留 GPT Image 2.6。显式选择、已签报价及操作重放保留原型号，费率文件和预设版本不变。
+
 ## 2026-12-31 · 国内管理员权益、矢量绘制进度与普通模式选型
 
 - [x] Gateway。国内站仅按已验证会话的服务端管理员名单解析 Ultra 权益，供工作区配额、BYOK、导出及托管使用。直付开放时，管理员托管执行复用隔离的 Ultra 月度试点账本和操作编号，保留预留、核销、并发、暂停及对账约束。顾客订单和退款仍归直付账本，Global 继续按原会员与钱包校验。
