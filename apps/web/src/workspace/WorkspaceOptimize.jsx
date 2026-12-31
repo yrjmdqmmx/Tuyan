@@ -5,66 +5,102 @@ import { browserCredentialKey } from './workspaceModelKeys.js';
 import { importWithRetry } from '../lib/chunkRecovery.js';
 import { API_BASE_DEFAULT } from '../config.js';
 import { uid, currentTask, currentBranch, currentDraft, draftOf } from './workspaceState.js';
-import { withOptimizationMaterials } from './workspaceOptimization.js';
+import { checkOptimization, optimizationScope, pendingOptimization, rememberOptimization, withOptimizationMaterials } from './workspaceOptimization.js';
 
 const TERMINAL_PLUS_OPTIMIZE_CODES = new Set([
-  'PLUS_OPTIMIZE_INVALID_INPUT', 'PLUS_OPTIMIZE_FAILED', 'PLUS_OPTIMIZE_RESULT_UNAVAILABLE',
-  'MATERIAL_READ_ERROR', 'PLUS_IDEMPOTENCY_CONFLICT', 'PLUS_OPERATION_CLOSED',
+  'PLUS_OPTIMIZE_INVALID_INPUT', 'PLUS_OPTIMIZE_FAILED',
+  'MATERIAL_READ_ERROR',
   'PLUS_INSUFFICIENT_CREDITS', 'PLUS_CONCURRENCY_LIMIT', 'PLUS_MEMBERSHIP_REQUIRED',
   'PLUS_NEW_TASKS_PAUSED', 'PLUS_EXECUTION_DISABLED', 'PLUS_CORE_NOT_PREPARED',
   'PLUS_UNSUPPORTED_MODEL', 'PLUS_MODEL_NOT_AVAILABLE', 'PLUS_MODEL_NOT_CONFIGURED', 'PLUS_DISABLED',
 ]);
 
-export default function WorkspaceOptimize({ stateRef, models, userId, health, sync, dispatch, plusEnabled = false, plusSimulation = false, onPlusMembership, onPlusRefresh, children }) {
+export default function WorkspaceOptimize({ stateRef, models, userId, health, sync, dispatch, plusPlanName = 'Plus', plusEnabled = false, plusSimulation = false, onPlusMembership, onPlusRefresh, children }) {
   const pending = useRef(false), alive = useRef(true), request = useRef(null);
   const [result, setResult] = useState(null), [progress, setProgress] = useState(''), [error, setError] = useState('');
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const sourceId=currentBranch(stateRef.current).versionId;
   useEffect(()=>{setResult(null);setError('');setProgress('');},[sourceId]);
+  const activeDraft = currentDraft(stateRef.current);
+  const managed = plusEnabled && activeDraft.settings[activeDraft.mode].plusMode;
+  const paid = managed && !plusSimulation && !health?.simulation;
+  const credits = plusPlanName + ' ' + ui('积分').trim();
+  const [unknown, setUnknown] = useState(false);
+  // Returning to a path or restoring the previous input can only issue a GET.
+  useEffect(() => {
+    setUnknown(false);
+    if (!managed || !userId) return;
+    void optimize(true);
+  }, [userId, managed, sourceId, activeDraft.text, activeDraft.caption, activeDraft.avoid,
+      activeDraft.attachments, activeDraft.settings[activeDraft.mode].plusMainModel]);
   function addressedDraft(address) {
     const task = stateRef.current.tasks.find(t => t.id === address.taskId), branch = task?.branches[address.path];
     return address.draftTargetId ? branch?.refinements[address.draftTargetId] || (branch?.versionId===address.draftTargetId ? draftOf(branch) : undefined) : branch?.draft;
   }
-  async function optimize() {
+  async function optimize(checkOnly = false) {
     if (pending.current) return;
     const s = stateRef.current, address = { taskId: currentTask(s).id, path: currentTask(s).path, draftTargetId: currentBranch(s).versionId };
     const draft = structuredClone(currentDraft(s));
     const isCurrent = () => alive.current && currentTask(stateRef.current).id === address.taskId && currentTask(stateRef.current).path === address.path && currentBranch(stateRef.current).versionId === address.draftTargetId && !currentTask(stateRef.current).activeRunId;
     const settings = draft.settings[draft.mode], isPlus = Boolean(plusEnabled && settings.plusMode), sim = Boolean(health?.simulation || isPlus && plusSimulation);
     const onProgress = value => { if (isCurrent()) setProgress(value); };
+    let scope;
+    if (isPlus) {
+      try { scope = await optimizationScope(userId, address, draft); }
+      catch {
+        if (!checkOnly && isCurrent()) setError(ui('无法核对上次操作，已暂停优化。请使用安全连接重试。'));
+        return;
+      }
+      if (pending.current || !isCurrent() || draftOf(currentBranch(stateRef.current)) !== draftOf(currentBranch(s))) return;
+    }
+    const existing = scope && pendingOptimization(scope);
+    if (checkOnly && !existing) return;
     pending.current = true; setError(''); setResult(null); setProgress(ui('正在准备优化…'));
     try {
       if (!draft.text.trim() && !draft.attachments.length) throw Error(ui('请先填写绘图要求或添加附件。'));
       if (address.draftTargetId && !draft.text.trim()) throw Error(ui('请先填写希望修改的内容。'));
-      if (draft.attachments.length && !sim && health?.inputOptimizationMaterialsVersion !== 1) throw Error(ui('当前服务尚未支持附件优化，请更新服务后再试。'));
+      if (!existing && draft.attachments.length && !sim && health?.inputOptimizationMaterialsVersion !== 1) throw Error(ui('当前服务尚未支持附件优化，请更新服务后再试。'));
       if (!userId) throw Error(isPlus ? ui('请先登录。') : ui('请先登录并配置主模型。'));
       if (!isCurrent()) throw Error(ui('本任务已有活动执行，请完成后再优化输入。'));
       const target = address.draftTargetId ? 'editInstruction' : 'methodContent';
       const inputs = { methodContent: draft.text, caption: draft.caption, negativePrompt: draft.avoid, ...(address.draftTargetId ? { editInstruction: draft.text } : {}) };
       if (isPlus) {
-        // Managed credits: the server picks routes and keys. An unconfirmed
-        // outcome keeps the key and sent materials so a retry replays the
-        // identical request and recovers it instead of charging again.
-        const fingerprint = JSON.stringify({ isPlus: true, address, draft, plusMode: settings.plusMode, plusMainModel: settings.plusMainModel || '' });
-        if (request.current?.fingerprint !== fingerprint) request.current = { fingerprint, runId: uid(), materialFiles: null };
-        const attempt = request.current;
-        const data = await withOptimizationMaterials({ base: API_BASE_DEFAULT, attachments: draft.attachments, simulation: sim, isCurrent, onProgress, reuse: attempt.materialFiles }, async materialFiles => {
-          if (!isCurrent()) throw Error(ui('任务已切换，未开始优化。'));
-          attempt.materialFiles = materialFiles;
-          let response, data = null;
-          try {
-            response = await fetch(API_BASE_DEFAULT + '/api/plus/optimize', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Workspace-Account': userId }, body: JSON.stringify({
-              key: 'opt-' + attempt.runId, mode: settings.plusMode, ...(settings.plusMainModel ? { mainModel: settings.plusMainModel } : {}), target, inputs, ...(materialFiles.length ? { materialFiles } : {}),
-            }), signal: AbortSignal.timeout(materialFiles.length ? 135000 : 85000) });
-            data = await response.json();
-          } catch { data = null; }
-          if (!response?.ok || data?.target !== target || typeof data.optimizedText !== 'string' || !data.optimizedText.trim()) {
-            onPlusRefresh?.();
-            if (!response?.ok && TERMINAL_PLUS_OPTIMIZE_CODES.has(data?.code) && request.current === attempt) request.current = null;
-            throw Error(data?.error || ui('优化结果待核对，请稍后重试；积分不会重复扣除。'));
-          }
-          return data;
-        });
+        let data;
+        if (existing) {
+          setProgress(ui('正在核对优化结果…'));
+          data = await checkOptimization(API_BASE_DEFAULT, userId, existing);
+        } else {
+          if (paid && !window.confirm(ui('将发送绘图要求、图注、排除项和所附材料给模型，消耗 {credits}。继续优化？').replace('{credits}', credits))) return;
+          data = await withOptimizationMaterials({ base: API_BASE_DEFAULT, attachments: draft.attachments, simulation: sim, isCurrent, onProgress }, async materialFiles => {
+            if (!isCurrent()) throw Error(ui('任务已切换，未开始优化。'));
+            if (pendingOptimization(scope)) return;
+            const key = 'opt-' + uid();
+            rememberOptimization(scope, key, materialFiles);
+            try {
+              const response = await fetch(API_BASE_DEFAULT + '/api/plus/optimize', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Workspace-Account': userId }, body: JSON.stringify({
+                key, mode: settings.plusMode, ...(settings.plusMainModel ? { mainModel: settings.plusMainModel } : {}), target, inputs, ...(materialFiles.length ? { materialFiles } : {}),
+              }), signal: AbortSignal.timeout(materialFiles.length ? 135000 : 85000) });
+              const reply = await response.json();
+              if (response.ok) return reply;
+              if (response.status < 500 && TERMINAL_PLUS_OPTIMIZE_CODES.has(reply?.code)) return { failed: true, error: reply.error };
+            } catch { /* a timeout does not establish non-delivery */ }
+            return null;
+          });
+        }
+        if (data?.failed) {
+          rememberOptimization(scope, null);
+          onPlusRefresh?.();
+          setUnknown(false);
+          throw Error(data.error || ui('优化未完成，请查看积分记录。'));
+        }
+        if (data?.target !== target || typeof data.optimizedText !== 'string' || !data.optimizedText.trim()) {
+          if (!existing) onPlusRefresh?.();
+          if (isCurrent()) setUnknown(true);
+          return;
+        }
+        if (!isCurrent()) return; // recover the result when its owner returns
+        rememberOptimization(scope, null);
+        setUnknown(false);
         if (data.membership) onPlusMembership?.(userId, data.membership); else onPlusRefresh?.();
         request.current = null;
         if (isCurrent()) setResult({ address, original: draft.text, candidate: data.optimizedText, applied: false, warnings: data.materialWarnings || [], actualCredits: Number.isSafeInteger(data.actualCredits) ? data.actualCredits : null });
@@ -108,7 +144,8 @@ export default function WorkspaceOptimize({ stateRef, models, userId, health, sy
     dispatch({ type: 'EDIT_DRAFT', ...result.address, patch: { text: undo ? result.original : result.candidate } });
     setResult({ ...result, applied: !undo }); setError('');
   }
-  const content = (progress || error || result) && <section className="tw-optimization" aria-label={ui("输入优化结果")} aria-busy={!!progress}>
+  const content = <>{paid && <small className="tw-optimize-cost">{ui('优化输入')} · {credits}</small>}{(unknown || progress || error || result) && <section className="tw-optimization" aria-label={ui("输入优化结果")} aria-busy={!!progress}>
+    {unknown && !progress && <p role="status">{ui('待核对 · 请检查原操作的积分结算。')} <button type="button" className="tw-tool" onClick={() => optimize(true)}>{ui('核对结果')}</button></p>}
     {progress && <p role="status">{progress}</p>}
     {error && <p role="alert">{error}</p>}
     {result && <><header><strong>{result.applied ? ui('已采用优化稿') : ui('优化稿')}{Number.isSafeInteger(result.actualCredits) ? ` · ${result.actualCredits} ${ui('积分')}` : ''}</strong><button type="button" className="tw-icon" aria-label={ui("收起优化结果")} onClick={() => { setResult(null); setError(''); }}><X size={16}/></button></header>
@@ -116,6 +153,6 @@ export default function WorkspaceOptimize({ stateRef, models, userId, health, sy
       {!!result.warnings.length && <details><summary>{ui('附件读取说明')}</summary>{result.warnings.map((warning, i) => <p key={i}>{warning}</p>)}</details>}
       <div className="tw-optimization-actions">{result.applied ? <button type="button" className="tw-tool" onClick={() => apply(true)}><Undo2 size={16}/>{ui('撤销采用')}</button> : <button type="button" className="tw-tool" onClick={() => apply()}><Check size={16}/>{ui('采用优化稿')}</button>}</div>
     </>}
-  </section>;
-  return children({ start: optimize, optimizing: !!progress, content });
+  </section>}</>;
+  return children({ start: () => optimize(), optimizing: !!progress, content });
 }

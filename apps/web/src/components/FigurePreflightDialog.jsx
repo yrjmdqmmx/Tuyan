@@ -1,3 +1,4 @@
+import { sci, reportText } from '../i18n/scientificTools.js';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download, FileOutput, LoaderCircle, RefreshCw, Wand2 } from 'lucide-react';
 import { preflightFigureRequest } from '@paperbanana/api/figure-preflight';
@@ -22,7 +23,7 @@ import './figureDialogs.css';
 import './figurePreflight.css';
 
 const CHECK_ORDER = Object.keys(CHECK_STATUS);
-const PALETTE_STATUS = { pass: ['达标', 'pass'], warn: ['待确认', 'warn'], fail: ['未满足', 'fail'] };
+const PALETTE_STATUS = { pass: [sci("达标"), 'pass'], warn: [sci("待确认"), 'warn'], fail: [sci("未满足"), 'fail'] };
 const VECTOR_FIXES = ['scale-min-font', 'widen-thin-strokes', 'flatten-white-background'];
 const EXPORT_FIXES = { 'export-tiff-300dpi': 'tiff', 'export-pdf-vector': 'pdf' };
 const OKABE_ITO = paletteById('okabe_ito').colors;
@@ -30,15 +31,15 @@ const MAX_PAIRS = 6;
 
 const round = v => Number.isFinite(v) ? String(Math.round(v * 10) / 10) : '—';
 const pt = v => Number.isFinite(v) ? `${round(v)} pt` : '—';
-const yesNo = v => v == null ? '—' : v ? '是' : '否';
+const yesNo = v => v == null ? '—' : v ? sci("是") : sci("否");
 const fontRange = t => !Number.isFinite(t.minFontPt) ? '—' : t.minFontPt === t.maxFontPt ? pt(t.minFontPt) : `${round(t.minFontPt)}–${pt(t.maxFontPt)}`;
 // Before / after rows for an auto-fix preview.
 const COMPARE = [
-  ['最小字号', s => pt(s.typography.minFontPt)],
-  ['偏小文字', s => String(s.typography.smallTextCount)],
-  ['最细线宽', s => pt(s.strokes.minStrokePt)],
-  ['过细线条', s => String(s.strokes.thinStrokeCount)],
-  ['白色背景', s => yesNo(s.hasWhiteBackground)],
+  [sci("最小字号"), s => pt(s.typography.minFontPt)],
+  [sci("偏小文字"), s => String(s.typography.smallTextCount)],
+  [sci("最细线宽"), s => pt(s.strokes.minStrokePt)],
+  [sci("过细线条"), s => String(s.strokes.thinStrokeCount)],
+  [sci("白色背景"), s => yesNo(s.hasWhiteBackground)],
 ];
 
 /**
@@ -62,7 +63,7 @@ export function autoFixOptions(report, kinds) {
     ...(kinds.includes('flatten-white-background') && { whiteBackground: true }),
   };
 }
-const errorMessage = e => e.status === 401 || e.status === 403 ? '请先登录后再检查。' : e.status === 429 ? '预检服务繁忙，请稍后再试。' : e.message || '预检失败，原图保持不变。';
+const errorMessage = e => e.status === 401 || e.status === 403 ? sci("请先登录后再检查。") : e.status === 429 ? sci("预检服务繁忙，请稍后再试。") : e.message || sci("预检失败，原图保持不变。");
 
 function Pill({ tone, children }) { return <span className={`tw-preflight-pill is-${tone}`}>{children}</span>; }
 function Metric({ label, value, warn, note }) {
@@ -80,25 +81,25 @@ function journalScope(selection, journalId, widthMm) {
 const countUnmet = summary => summary.checks.filter(c => c.status === 'unmet' && !c.advisoryInCurrentStage).length;
 function verdict(report) {
   const unmet = countUnmet(report);
-  if (report.policy.some(p => p.blocking)) return '存在期刊政策限制，请先核对。';
-  if (unmet) return `有 ${unmet} 项未满足，请先处理。`;
+  if (report.policy.some(p => p.blocking)) return sci("存在期刊政策限制，请先核对。");
+  if (unmet) return sci("有 {0} 项未满足，请先处理。", unmet);
   const current = report.checks.filter(c => !c.advisoryInCurrentStage);
-  if (!current.some(c => c.status === 'checked')) return current.length ? '本次尚无已达标项，请核对待确认项目。' : '当前范围没有可自动核验的项目。';
-  return current.some(c => c.status !== 'checked') ? '可自动核验的项目已通过，仍有项目需核对。' : '已核验项目均达标。';
+  if (!current.some(c => c.status === 'checked')) return current.length ? sci("本次尚无已达标项，请核对待确认项目。") : sci("当前范围没有可自动核验的项目。");
+  return current.some(c => c.status !== 'checked') ? sci("可自动核验的项目已通过，仍有项目需核对。") : sci("已核验项目均达标。");
 }
 
 function CheckList({ checks, report }) {
   const item = c => <li key={c.id}><Pill tone={CHECK_STATUS[c.status][1]}>{CHECK_STATUS[c.status][0]}</Pill>
-    <span>{c.advisoryInCurrentStage && <small>终稿参考 · </small>}{c.text}</span></li>;
-  return <section className="tw-preflight-section" aria-label="规范检查">
-    <h3>规范检查{report.notice && <InfoTip label="检查范围">{report.notice}</InfoTip>}</h3>
+    <span>{c.advisoryInCurrentStage && <small>{sci("终稿参考 · ")}</small>}{reportText(c.text,'Review the journal’s '+(c.field || 'artwork')+' requirements.')}</span></li>;
+  return <section className="tw-preflight-section" aria-label={sci("规范检查")}>
+    <h3>{sci("规范检查")}{report.notice && <InfoTip label={sci("检查范围")}>{reportText(report.notice,'Verify fonts, image quality, AI permissions and scientific accuracy with the journal.')}</InfoTip>}</h3>
     <ul className="tw-preflight-checks">{checks.filter(c => !['checked', 'uncheckable'].includes(c.status) && !c.advisoryInCurrentStage).map(item)}
-      {report.policy.map(p => <li key={p.code}><Pill tone={p.blocking ? 'fail' : 'muted'}>{p.blocking ? '限制' : '提示'}</Pill><span>{p.text}</span></li>)}
+      {report.policy.map(p => <li key={p.code}><Pill tone={p.blocking ? 'fail' : 'muted'}>{p.blocking ? sci("限制") : sci("提示")}</Pill><span>{reportText(p.text,'Verify journal restrictions and disclosure requirements before submission.')}</span></li>)}
     </ul>
     {['uncheckable', 'checked', 'advisory'].map(status => {
       const group = checks.filter(c => status === 'advisory' ? c.advisoryInCurrentStage : !c.advisoryInCurrentStage && c.status === status);
       if (!group.length) return null;
-      return <details key={status}><summary>{status === 'advisory' ? '终稿参考' : CHECK_STATUS[status][0]}（{group.length}）</summary>
+      return <details key={status}><summary>{status === 'advisory' ? sci("终稿参考") : CHECK_STATUS[status][0]} ({group.length})</summary>
         <ul className="tw-preflight-checks">{group.map(item)}</ul>
       </details>;
     })}
@@ -108,7 +109,7 @@ function CheckList({ checks, report }) {
 function ScopeControl({ label, value, options, onChange }) {
   return <ControlField className="tw-setting-row" label={label}>
     <MenuSelect value={value} onChange={e => onChange(e.target.value)}>
-      {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{reportText(name,id)}</option>)}
     </MenuSelect>
   </ControlField>;
 }
@@ -118,23 +119,23 @@ function ColorAudit({ palette, onVision, onPalette }) {
   const pairs = palette.confusablePairs || [];
   function simulate(mode) {
     onVision?.(mode);
-    setFeedback(onVision ? `已切换到${COLORBLIND_LABELS[mode]}模拟，关闭预检后可查看。` : `可在预览的「色觉模拟」中选择${COLORBLIND_LABELS[mode]}。`);
+    setFeedback(onVision ? sci("已切换到{0}模拟，关闭预检后可查看。", COLORBLIND_LABELS[mode]) : sci("可在预览的「色觉模拟」中选择{0}。", COLORBLIND_LABELS[mode]));
   }
-  return <section className="tw-preflight-section" aria-label="色觉审计">
-    <h3>色觉审计<Pill tone={PALETTE_STATUS[palette.status][1]}>{PALETTE_STATUS[palette.status][0]}</Pill></h3>
-    {palette.sampledColors.length > 0 && <Swatches colors={palette.sampledColors} label="抽样颜色" />}
-    {pairs.length > 0 && <ul className="tw-preflight-pairs" aria-label="易混淆颜色">
+  return <section className="tw-preflight-section" aria-label={sci("色觉审计")}>
+    <h3>{sci("色觉审计")}<Pill tone={PALETTE_STATUS[palette.status][1]}>{PALETTE_STATUS[palette.status][0]}</Pill></h3>
+    {palette.sampledColors.length > 0 && <Swatches colors={palette.sampledColors} label={sci("抽样颜色")} />}
+    {pairs.length > 0 && <ul className="tw-preflight-pairs" aria-label={sci("易混淆颜色")}>
       {pairs.slice(0, MAX_PAIRS).map(p => <li key={`${p.a}-${p.b}-${p.cvd}`}>
-        <button type="button" aria-label={`模拟${COLORBLIND_LABELS[p.cvd]} · ${p.a} 与 ${p.b}`} onClick={() => simulate(p.cvd)}>
-          <Swatches colors={[p.a, p.b]} label="原色" /><span aria-hidden="true">→</span>
+        <button type="button" aria-label={sci("模拟{0} · {1} 与 {2}", COLORBLIND_LABELS[p.cvd], p.a, p.b)} onClick={() => simulate(p.cvd)}>
+          <Swatches colors={[p.a, p.b]} label={sci("原色")} /><span aria-hidden="true">→</span>
           <Swatches colors={[simulateHex(p.a, p.cvd), simulateHex(p.b, p.cvd)]} label={COLORBLIND_LABELS[p.cvd]} />
           <span>{COLORBLIND_LABELS[p.cvd]}</span><span className="tw-preflight-delta">ΔE {round(p.normalDeltaE)} → {round(p.simulatedDeltaE)}</span>
         </button>
       </li>)}
     </ul>}
-    {pairs.length > MAX_PAIRS && <p className="tw-muted">另有 {pairs.length - MAX_PAIRS} 组</p>}
-    {palette.status !== 'pass' && <div className="tw-preflight-hint"><Swatches colors={OKABE_ITO} label="Okabe–Ito 色板"/>
-      {onPalette ? <button type="button" onClick={() => { onPalette('okabe_ito'); setFeedback('已切换画布色板，已有图形颜色保持不变。'); }}>一键换色板 · Okabe–Ito</button> : '推荐 Okabe–Ito'}
+    {pairs.length > MAX_PAIRS && <p className="tw-muted">{sci("另有 ")}{pairs.length - MAX_PAIRS}{sci(" 组")}</p>}
+    {palette.status !== 'pass' && <div className="tw-preflight-hint"><Swatches colors={OKABE_ITO} label={sci("Okabe–Ito 色板")}/>
+      {onPalette ? <button type="button" onClick={() => { onPalette('okabe_ito'); setFeedback(sci("已切换画布色板，已有图形颜色保持不变。")); }}>{sci("一键换色板 · Okabe–Ito")}</button> : sci("推荐 Okabe–Ito")}
     </div>}
     {feedback && <p role="status" className="tw-preflight-notice">{feedback}</p>}
   </section>;
@@ -227,7 +228,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
     });
   }
 
-  const fixes = report?.fixes || [];
+  const fixes = (report?.fixes || []).map(f => ({...f, label:reportText(f.label,f.kind.replaceAll('-',' ')), description:reportText(f.description)}));
   const autoFixes = vector ? fixes.filter(f => VECTOR_FIXES.includes(f.kind) && f.autoApplicable) : [];
   const manualFixes = fixes.filter(f => VECTOR_FIXES.includes(f.kind) && !autoFixes.includes(f));
   const exportFixes = fixes.filter(f => EXPORT_FIXES[f.kind]);
@@ -244,92 +245,92 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
   const checks = [...(report?.checks || [])].sort((a, b) => CHECK_ORDER.indexOf(a.status) - CHECK_ORDER.indexOf(b.status));
   const canConfirm = preview?.appliedFixes?.length > 0 && (target.layeredDocument ? !!onApply && !!preview.fixedLayeredDocument : !!preview.fixedSvg);
 
-  const journal = journalName(journalId) || '通用出版规范';
+  const journal = journalName(journalId) || sci("通用出版规范");
   const resolved = report?.resolvedSpecs;
   const stageLabels = journalStageLabels(journalId);
-  const header = [journal, selection && stageLabels.stages[selection.stage], selection && JOURNAL_PURPOSES[selection.purpose],
+  const header = [journal, selection && sci(stageLabels.stages[selection.stage]), selection && sci(JOURNAL_PURPOSES[selection.purpose]),
     `${round(report?.widthMm ?? widthMm)} mm`].filter(Boolean).join(' · ');
-  return <WorkspaceDialog title="投稿预检" className="tw-figure-dialog tw-preflight-dialog" onClose={close}>
+  return <WorkspaceDialog title={sci("投稿预检")} className="tw-figure-dialog tw-preflight-dialog" onClose={close}>
     <div className="tw-preflight-scope">
       <strong>{journal}</strong>
       {selection && <small>{selection.version}</small>}
-      <button type="button" aria-expanded={trial} onClick={() => setTrial(!trial)}>换期刊试检</button>
+      <button type="button" aria-expanded={trial} onClick={() => setTrial(!trial)}>{sci("换期刊试检")}</button>
     </div>
-    {trial && <ScopeControl label="期刊规则" value={journalId} onChange={pickJournal}
-      options={{ '': '通用出版规范', ...Object.fromEntries(JOURNALS.map(j => [j.id, j.name])) }}/>}
-    {selection && <div role="group" aria-label="检查标准" className="tw-preflight-mode">
-      {[['stage', '按当前阶段'], ['production-target', '按终稿制作标准']].map(([id, label]) =>
+    {trial && <ScopeControl label={sci("期刊规则")} value={journalId} onChange={pickJournal}
+      options={{ '': sci("通用出版规范"), ...Object.fromEntries(JOURNALS.map(j => [j.id, j.name])) }}/>}
+    {selection && <div role="group" aria-label={sci("检查标准")} className="tw-preflight-mode">
+      {[['stage', sci("按当前阶段")], ['production-target', sci("按终稿制作标准")]].map(([id, label]) =>
         <button key={id} type="button" aria-pressed={mode === id} onClick={() => { if (mode !== id) { invalidate(); setMode(id); } }}>{label}</button>)}
     </div>}
     <div className="tw-figure-options tw-preflight-options">
       {selection && <>
-        <ScopeControl label={stageLabels.label} value={selection.stage} options={stageLabels.stages} onChange={stage => { invalidate(); setSelection({ ...selection, stage }); }}/>
-        <ScopeControl label="图件用途" value={selection.purpose} options={JOURNAL_PURPOSES} onChange={purpose => { invalidate(); setSelection({ ...selection, purpose }); }}/>
+        <ScopeControl label={sci(stageLabels.label)} value={selection.stage} options={stageLabels.stages} onChange={stage => { invalidate(); setSelection({ ...selection, stage }); }}/>
+        <ScopeControl label={sci("图件用途")} value={selection.purpose} options={JOURNAL_PURPOSES} onChange={purpose => { invalidate(); setSelection({ ...selection, purpose }); }}/>
       </>}
       <PublicationWidthField key={journalId} value={width} onChange={value => { invalidate(); setWidth(value); }} specs={specs?.effective}/>
     </div>
     <div className="tw-figure-actions">
-      {dirty && <span role="status" className="tw-preflight-dirty">条件已变更，报告已过期</span>}
-      <InfoTip label="投稿预检说明">{subject && `${subject}。`}按版面宽度测量图件。换期刊试检不会更改任务设置。</InfoTip>
+      {dirty && <span role="status" className="tw-preflight-dirty">{sci("条件已变更，报告已过期")}</span>}
+      <InfoTip label={sci("投稿预检说明")}>{subject && `${subject}。`}{sci("按版面宽度测量图件。换期刊试检不会更改任务设置。")}</InfoTip>
       <button type="button" className={dirty ? 'tw-figure-primary' : undefined} disabled={!!busy || widthInvalid || !!specError} onClick={() => check()}>
-        {busy === 'check' ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}{busy === 'check' ? '正在检查…' : '重新检查'}
+        {busy === 'check' ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}{busy === 'check' ? sci("正在检查…") : sci("重新检查")}
       </button>
     </div>
-    <span className="tw-sr" role="status">{busy === 'check' ? '正在检查' : busy === 'fix' ? '正在生成修复预览' : ''}</span>
-    {(specError || error) && <p className="tw-figure-error" role="alert">{specError || error}</p>}
-    {before != null && !report && <p role="status" className="tw-preflight-notice">修复已应用，可撤销。{busy ? '正在复检…' : '请重新检查。'}</p>}
+    <span className="tw-sr" role="status">{busy === 'check' ? sci("正在检查") : busy === 'fix' ? sci("正在生成修复预览") : ''}</span>
+    {(specError || error) && <p className="tw-figure-error" role="alert">{reportText(specError || error,'Could not run preflight. Check the format and settings. The original is unchanged.')}</p>}
+    {before != null && !report && <p role="status" className="tw-preflight-notice">{sci("修复已应用，可撤销。")}{busy ? sci("正在复检…") : sci("请重新检查。")}</p>}
     {report && <div className="tw-preflight-report" aria-busy={busy === 'check' || undefined}>
       <div className="tw-preflight-summary" ref={heading} tabIndex={-1}>
         <h3>{header}</h3>
-        {before != null && <p role="status">已应用修复，可撤销 · 未满足 {before} → {countUnmet(report)}</p>}
+        {before != null && <p role="status">{sci("已应用修复，可撤销 · 未满足 ")}{before} → {countUnmet(report)}</p>}
         <strong>{verdict(report)}</strong>
       </div>
       {resolved && <JournalSpecs specs={resolved} rules={specs?.rules} sourceStages={resolved.sourceStages} stage={selection?.stage} checkMode={checkMode}/>}
-      <dl className="tw-preflight-metrics" aria-label="关键指标">
-        <Metric label="排版尺寸" value={`${round(report.widthMm)} × ${round(report.heightMm)} mm`} />
-        <Metric label="字号" value={fontRange(report.typography)} warn={report.typography.smallTextCount > 0} note={report.typography.smallTextCount > 0 ? `${report.typography.smallTextCount} 处 < ${report.typography.minRequiredPt} pt` : ''} />
-        <Metric label="最细线宽" value={pt(report.strokes.minStrokePt)} warn={report.strokes.thinStrokeCount > 0} note={report.strokes.thinStrokeCount > 0 ? `${report.strokes.thinStrokeCount} 处 < ${report.strokes.minRequiredPt} pt` : ''} />
-        <Metric label="嵌入位图" value={report.embeddedRasterMinDpi == null ? '—' : `${Math.round(report.embeddedRasterMinDpi)} ppi`} warn={report.embeddedRasterMinDpi != null && report.embeddedRasterMinDpi < (resolved?.dpi?.min ?? 300)} />
-        <Metric label="白色背景" value={yesNo(report.hasWhiteBackground)} warn={report.hasWhiteBackground === false} />
-        <Metric label="面板标签" value={report.panelLabels.labels.length ? report.panelLabels.labels.join(' ') : '—'} warn={!report.panelLabels.consistent} note={report.panelLabels.consistent ? '' : '大小写不一'} />
+      <dl className="tw-preflight-metrics" aria-label={sci("关键指标")}>
+        <Metric label={sci("排版尺寸")} value={`${round(report.widthMm)} × ${round(report.heightMm)} mm`} />
+        <Metric label={sci("字号")} value={fontRange(report.typography)} warn={report.typography.smallTextCount > 0} note={report.typography.smallTextCount > 0 ? sci("{0} 处 < {1} pt", report.typography.smallTextCount, report.typography.minRequiredPt) : ''} />
+        <Metric label={sci("最细线宽")} value={pt(report.strokes.minStrokePt)} warn={report.strokes.thinStrokeCount > 0} note={report.strokes.thinStrokeCount > 0 ? sci("{0} 处 < {1} pt", report.strokes.thinStrokeCount, report.strokes.minRequiredPt) : ''} />
+        <Metric label={sci("嵌入位图")} value={report.embeddedRasterMinDpi == null ? '—' : `${Math.round(report.embeddedRasterMinDpi)} ppi`} warn={report.embeddedRasterMinDpi != null && report.embeddedRasterMinDpi < (resolved?.dpi?.min ?? 300)} />
+        <Metric label={sci("白色背景")} value={yesNo(report.hasWhiteBackground)} warn={report.hasWhiteBackground === false} />
+        <Metric label={sci("面板标签")} value={report.panelLabels.labels.length ? report.panelLabels.labels.join(' ') : '—'} warn={!report.panelLabels.consistent} note={report.panelLabels.consistent ? '' : sci("大小写不一")} />
       </dl>
 
       <CheckList checks={checks} report={report}/>
       <ColorAudit palette={palette} onVision={onVision} onPalette={onPalette}/>
 
-      {(autoFixes.length > 0 || manualFixes.length > 0 || exportFixes.length > 0) && <section className="tw-preflight-section" aria-label="修复">
-        <h3>修复</h3>
-        {autoFixes.length > 0 && <div className="tw-preflight-fixes" role="group" aria-label="自动修复项目">
+      {(autoFixes.length > 0 || manualFixes.length > 0 || exportFixes.length > 0) && <section className="tw-preflight-section" aria-label={sci("修复")}>
+        <h3>{sci("修复")}</h3>
+        {autoFixes.length > 0 && <div className="tw-preflight-fixes" role="group" aria-label={sci("自动修复项目")}>
           {autoFixes.map(f => <span key={f.id}><label><input type="checkbox" checked={selected.includes(f.kind)} disabled={!!busy}
-            onChange={e => { setChosen(e.target.checked ? [...selected, f.kind] : selected.filter(k => k !== f.kind)); setPreview(null); }} />{f.label}</label><InfoTip label={`${f.label}说明`}>{f.description}</InfoTip></span>)}
+            onChange={e => { setChosen(e.target.checked ? [...selected, f.kind] : selected.filter(k => k !== f.kind)); setPreview(null); }} />{f.label}</label><InfoTip label={sci("{0}说明", f.label)}>{f.description}</InfoTip></span>)}
         </div>}
-        {manualFixes.length > 0 && <ul className="tw-preflight-checks">{manualFixes.map(f => <li key={f.id}><Pill tone="muted">人工调整</Pill><span>{f.label}</span></li>)}</ul>}
+        {manualFixes.length > 0 && <ul className="tw-preflight-checks">{manualFixes.map(f => <li key={f.id}><Pill tone="muted">{sci("人工调整")}</Pill><span>{f.label}</span></li>)}</ul>}
         <div className="tw-figure-actions">
           {exportFixes.map(f => <button type="button" key={f.id} disabled={!onExport || !!busy} onClick={() => exportAs(EXPORT_FIXES[f.kind])}><FileOutput size={16} aria-hidden="true" />{f.label}</button>)}
-          {autoFixes.length > 0 && <button type="button" className="tw-figure-primary" disabled={!!busy || !selected.length} onClick={() => check(autoFixOptions(report, selected))}>{busy === 'fix' ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true" /> : <Wand2 size={16} aria-hidden="true" />}{busy === 'fix' ? '正在生成预览…' : '预览修复'}</button>}
+          {autoFixes.length > 0 && <button type="button" className="tw-figure-primary" disabled={!!busy || !selected.length} onClick={() => check(autoFixOptions(report, selected))}>{busy === 'fix' ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true" /> : <Wand2 size={16} aria-hidden="true" />}{busy === 'fix' ? sci("正在生成预览…") : sci("预览修复")}</button>}
         </div>
       </section>}
 
-      {preview && <section className="tw-preflight-section tw-preflight-preview" aria-label="修复预览">
+      {preview && <section className="tw-preflight-section tw-preflight-preview" aria-label={sci("修复预览")}>
         {preview.appliedFixes?.length ? <>
-          <p>修复副本：{preview.appliedFixes.map(fixLabel).join('、')}</p>
+          <p>{sci("修复副本：")}{preview.appliedFixes.map(fixLabel).join('、')}</p>
           {preview.afterSummary && <table className="tw-preflight-compare">
-            <thead><tr><th scope="col">指标</th><th scope="col">当前</th><th scope="col">修复后</th></tr></thead>
+            <thead><tr><th scope="col">{sci("指标")}</th><th scope="col">{sci("当前")}</th><th scope="col">{sci("修复后")}</th></tr></thead>
             <tbody>{COMPARE.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value(preview)}</td><td>{value(preview.afterSummary)}</td></tr>)}</tbody>
           </table>}
           {overlaps.length > 0 && <div className="tw-preflight-hint" role="alert">
-            <strong>放大字号后可能出现文字重叠</strong>
-            <ul>{overlaps.map(text => <li key={text}>{text}</li>)}</ul>
+            <strong>{sci("放大字号后可能出现文字重叠")}</strong>
+            <ul>{overlaps.map(text => <li key={text}>{reportText(text,'Check for overlapping labels after enlarging text.')}</li>)}</ul>
           </div>}
           {canConfirm && <div className="tw-figure-actions">
-            {target.layeredDocument ? <button type="button" className="tw-figure-primary" onClick={confirm}><Check size={16} aria-hidden="true" />应用到画布</button>
-              : <button type="button" className="tw-figure-primary" onClick={confirm}><Download size={16} aria-hidden="true" />下载修复后 SVG</button>}
-            {preview.fixedSvg && onApplySvg && <button type="button" onClick={() => onApplySvg(preview.fixedSvg)}>在画布中应用</button>}
+            {target.layeredDocument ? <button type="button" className="tw-figure-primary" onClick={confirm}><Check size={16} aria-hidden="true" />{sci("应用到画布")}</button>
+              : <button type="button" className="tw-figure-primary" onClick={confirm}><Download size={16} aria-hidden="true" />{sci("下载修复后 SVG")}</button>}
+            {preview.fixedSvg && onApplySvg && <button type="button" onClick={() => onApplySvg(preview.fixedSvg)}>{sci("在画布中应用")}</button>}
           </div>}
-        </> : <p role="status">没有可自动修复的内容。</p>}
+        </> : <p role="status">{sci("没有可自动修复的内容。")}</p>}
       </section>}
       {onExport && <div className="tw-figure-actions">
-        <button type="button" disabled={!!busy} className="tw-figure-primary" onClick={() => exportAs()}><FileOutput size={16}/>出版级导出</button>
+        <button type="button" disabled={!!busy} className="tw-figure-primary" onClick={() => exportAs()}><FileOutput size={16}/>{sci("出版级导出")}</button>
       </div>}
     </div>}
   </WorkspaceDialog>;

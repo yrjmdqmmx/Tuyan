@@ -21,11 +21,11 @@ function featureList(tier) {
 }
 
 function Offer({plan, current, recommended, children}) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(recommended);
   return <article className="gb-offer" data-tier={plan.tier} data-recommended={recommended} aria-label={plan.name}>
     <div className="gb-name">
       <h3>{plan.name}</h3>
-      <button className="gb-details" type="button" aria-label={plan.name+' features'} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
+      <button className="gb-details" type="button" aria-label={plan.name+' features'} aria-controls={'features-'+plan.tier} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
         <ChevronDown size={16} aria-hidden="true"/>
       </button>
       {recommended && <span className="gb-badge">Recommended</span>}
@@ -39,7 +39,7 @@ function Offer({plan, current, recommended, children}) {
       {current && <span className="gb-current"><Check size={14} aria-hidden="true"/>Current plan</span>}
       {children}
     </div>
-    <ul className="gb-features" data-expanded={expanded}>
+    <ul id={'features-'+plan.tier} className="gb-features"  data-expanded={expanded}>
       {featureList(plan.tier).map(item=><li key={item}><Check size={14} aria-hidden="true"/>{item}</li>)}
     </ul>
   </article>;

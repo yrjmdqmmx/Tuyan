@@ -154,7 +154,7 @@ export default function DrawingActivity({ userId, request }) {
             </div>
           </div>
         </div>
-        {data.total === 0 && <p className="tw-muted">{ui('还没有成功交付的绘图记录。完成第一张图后，这里会亮起。')}</p>}
+        {data.total === 0 && <p className="tw-muted">{ui('暂无已交付记录')}</p>}
       </>}
     {tooltip && <ActivityTooltip id={tooltipId} target={tooltip} onDismiss={dismissTooltip} />}
   </section>;

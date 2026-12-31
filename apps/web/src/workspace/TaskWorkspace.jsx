@@ -1,6 +1,7 @@
 import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import { JournalRulePicker } from '../components/JournalEntry.jsx';
+import { clearStudioReturn, studioReturn } from '../infographic/studioDrafts.js';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { PanelLeft, ArrowLeft, ChevronLeft, X } from 'lucide-react';
 import TaskSidebarRail from './TaskSidebarRail.jsx';
@@ -30,7 +31,7 @@ const WorkspacePromptGuide = lazyWithRetry(() => import('./WorkspacePromptGuide.
 // Project category and 已搞定 controls render beside the title once they load.
 const TaskHeaderMeta = lazyWithRetry(() => import('./TaskHeaderMeta.jsx'));
 
-export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
+export default function TaskWorkspace({ refreshEntitlements, allowExtreme, onUpgrade, projectFull, onSaveSvg, onComposePanels, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, navigation, state, dispatch, onDeleteTask, onSubmit, onFiles, busy = false, uploadError = '', missingOriginal, onRestoreOriginal, saveStatus = '', user = null, onSignIn, onSignOut, onAccountSettings, accountPending = false, renderModels, renderRecovery, renderSettings, renderOptimize, renderPage, renderAccount, isAdmin = false, plusAccess = isAdmin, renderSvgEditor, renderFigureTool, onDownload, onCloseUnaccepted, headerTools, executionProgress, presentationOnly = false }) {
   const task = currentTask(state), branch = currentBranch(state);
   const nickname = user?.name?.trim();
   const [welcomeStoppedTasks, setWelcomeStoppedTasks] = useState(() => new Set());
@@ -44,7 +45,6 @@ export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, on
   const searchTriggerRef = useRef(null);
   const searchStateRef = useRef({query:'', archived:false});
   const [panel, setPanel] = useState(null), [localPage, setPageState] = useState('workspace');
-  const infographicDrafts = useRef(new Map());
   function openInfographic(template) {
     if (!panel) composerDialogTriggerRef.current = document.activeElement;
     setPanel({template});
@@ -75,6 +75,25 @@ export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, on
     setMobileOpen(false);
     if (navigation.route.composerAction) setComposerFocus({action:navigation.route.composerAction});
   }, [navigation?.route.href]);
+  // Clear the previous task's dialog before applying any saved return intent.
+  useEffect(() => { setPanel(null); }, [state.selectedTaskId]);
+  useEffect(() => {
+    if (presentationOnly || page !== 'workspace') return;
+    function restoreStudio() {
+      const intent = studioReturn(user?.id);
+      if (!intent || !state.tasks.some(t => !t.deleted && t.id === intent.taskId && (t.projectId || null) === intent.projectId)) return;
+      if (intent.taskId !== task.id) {
+        dispatch({type:'SELECT_TASK', id:intent.taskId});
+        return;
+      }
+      clearStudioReturn(user?.id);
+      refreshEntitlements?.();
+      setPanel({template:intent.templateId});
+    }
+    restoreStudio();
+    window.addEventListener('pageshow', restoreStudio);
+    return () => window.removeEventListener('pageshow', restoreStudio);
+  }, [presentationOnly, page, user?.id, task.id, task.projectId, state.tasks]);
   const mobileSettings = mobile && page === 'account';
   const accountSectionTitle = ACCOUNT_SETTINGS_SECTIONS.find(section => section.id === accountSection)?.label;
   const deleteTriggerRef=useRef(null);
@@ -88,11 +107,14 @@ export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, on
     update(); media.addEventListener('change', update); return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    if (presentationOnly || panel?.template) return;
-    const key = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.isComposing) { e.preventDefault(); openSearch(); } };
+    if (presentationOnly) return;
+    const key = e => {
+      if (e.defaultPrevented || e.isComposing || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (!panel && !document.querySelector('[role="dialog"][aria-modal="true"]')) openSearch();
+    };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
   }, [presentationOnly,panel]);
-  useEffect(() => { setPanel(null); }, [state.selectedTaskId]);
   useEffect(() => {
     if (!composerFocus) return;
     // Reveal the existing controls, then focus one. Never click an action.
@@ -192,7 +214,7 @@ export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, on
         <h1 ref={accountHeadingRef} tabIndex={-1}>{accountSectionTitle || ui('账户设置')}</h1>
         {!accountSection ? <button type="button" className="tw-settings-header-button" aria-label={ui("关闭账户设置，返回任务")} onClick={() => setPage('workspace')}><X size={22} aria-hidden="true"/></button> : <span aria-hidden="true"/>}
       </header> : <header className={`tw-topbar ${page !== 'workspace' ? 'tw-management-topbar' : ''} ${page === 'models' ? 'tw-models-topbar' : ''}`}>{mobile && <button type="button" className="tw-icon" aria-label={ui("打开侧边栏")} data-sidebar-toggle="open" onClick={() => setMobileOpen(true)}><PanelLeft size={21} /></button>}
-        {page === 'workspace' ? <div className="tw-title"><h1>{task.automaticTitle && task.title === '新任务' ? ui(task.title) : task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{ui(workspacePageLabel(page))}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>{ui('恢复已归档任务')}</button>}
+        {page === 'workspace' ? <div className="tw-title"><h1>{task.automaticTitle && task.title === '新任务' ? ui(task.title) : task.title}</h1>{!presentationOnly && !task.deleted && taskHasContent(task) && <Suspense fallback={null}><TaskHeaderMeta canFinish={task.runs.some(run => run.status === 'succeeded')} onComposePanels={onComposePanels} taskId={task.id} projectId={task.projectId || null} done={!!task.done} projects={state.projects} dispatch={dispatch} /></Suspense>}</div> : <h1>{ui(workspacePageLabel(page))}</h1>}{task.archived && page === 'workspace' && <button type="button" className="tw-text-button" onClick={() => dispatch({ type: 'ARCHIVE' })}>{ui('恢复已归档任务')}</button>}
         {page !== 'workspace' && page !== 'models' && <button type="button" className="tw-text-button" onClick={() => setPage('workspace')}><ArrowLeft size={16} />{ui('返回任务')}</button>}
         {page === 'workspace' && <WorkspaceSegments className="tw-paths" label={ui("创作路径")} value={task.path} onChange={navigate} options={Object.entries({...PATHS,infographics:ui('信息图')}).map(([path, label]) => ({ value: path, label, suffix: task.activeRunId && task.runs.find(r => r.id === task.activeRunId)?.path === path ? <span className="tw-path-running" aria-label={ui("执行中")} /> : null }))} />}
         {page === 'models' && <div className="tw-model-header-actions" ref={setModelHeaderTarget} />}
@@ -207,7 +229,7 @@ export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, on
       {!presentationOnly && <WorkspaceFooterSlot />}
     </main>
     {panel?.template && <Suspense fallback={null}>
-      <InfographicStudio templateId={panel.template} drafts={infographicDrafts.current} returnFocusRef={composerDialogTriggerRef}
+      <InfographicStudio key={JSON.stringify([user?.id,task.id,task.projectId,panel.template])} templateId={panel.template} ownerTaskId={task.id} returnFocusRef={composerDialogTriggerRef}
         projectId={task.projectId} projectVisualProfile={task.customVisualProfile ? undefined : taskProject(state,task)?.visualProfile}
         onBack={()=>setPanel('infographics')} onClose={()=>setPanel(null)} userId={user?.id}
         onSaveSvg={onSaveSvg && (async (svg,identity)=>{
@@ -238,6 +260,9 @@ export default function TaskWorkspace({ allowExtreme, onUpgrade, projectFull, on
             onChange={selection => dispatch({type:'SET_JOURNAL',taskId:task.id,path:task.path,selection,sourceId:journal.refineContext?.sourceId})}/>
         </Suspense>
       : <WorkspaceDialog title={ui("绘图设置")} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)}>{renderSettings?.({focusSection:settingsTarget?.section})}</WorkspaceDialog>)}
-    {panel === 'prompt-guide' && <Suspense fallback={null}><WorkspacePromptGuide path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} /></Suspense>}
+    {panel === 'prompt-guide' && <Suspense fallback={null}><WorkspacePromptGuide onInsert={example => {
+      dispatch({ type:'EDIT_DRAFT', patch:{ text:[draft.text, example].filter(Boolean).join('\n\n') } });
+      setPanel(null);
+    }} path={task.path} returnFocusRef={composerDialogTriggerRef} onClose={() => setPanel(null)} /></Suspense>}
   </div>;
 }

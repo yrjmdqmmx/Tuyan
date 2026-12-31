@@ -172,8 +172,8 @@ test('reselecting the same model search destination resets its tab and reopens t
       assert.equal(screen.getByRole('button',{name:/我的模型/}).getAttribute('aria-pressed'),'true');
       fireEvent.click(screen.getByRole('button',{name:/渠道连接/}));
     } else {
-      assert.ok(screen.getByRole('dialog',{name:'自定义 API 高级配置'}));
-      fireEvent.click(screen.getByRole('button',{name:'关闭自定义 API 高级配置'}));
+      const editor = screen.getByRole('dialog',{name:'自定义 API 高级配置'});
+      fireEvent.click(within(editor).getByRole('button',{name:'Close '+editor.querySelector('h2').textContent}));
     }
   }
   assert.deepEqual(effects,[]);assert.deepEqual(actions,[]);assert.equal(JSON.stringify(latest),before);

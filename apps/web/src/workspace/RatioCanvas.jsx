@@ -1,6 +1,7 @@
 import { ui } from '../lib/siteText.js';
 // A draft's planned canvas is separate from the intrinsic size of saved results.
 export default function RatioCanvas({ ratio, compact = false, children }) {
+  if (ratio === 'auto' && !children) return null;
   const match = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(ratio || '');
   const aspect = match ? Number(match[1]) / Number(match[2]) : 4 / 3;
   return <div className={`tw-ratio-preview ${compact ? 'is-compact' : ''}`} aria-label={`${ui('画布比例预览：')}${match ? ratio : ui('自动')}`}>

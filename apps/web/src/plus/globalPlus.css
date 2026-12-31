@@ -113,17 +113,28 @@
   .gb-account-actions .gb-button { padding-inline: 7px; }
   .gb-plans .gb-account-actions .gb-button:only-child { width: 100%; background: #eff4ef; }
   .gb-grid { gap: 8px; }
-  .gb-offer { grid-template: "name price" auto "volume action" auto "features features" auto / 1fr auto; gap: 0 6px; padding: 8px 14px 11px; }
+  .gb-offer { position:relative; grid-template: "name price" minmax(44px,auto) "volume action" auto "features features" auto / 1fr auto; gap: 0 6px; padding: 8px 14px 11px; }
   .gb-name h3 { font-size: 18px; }
   .gb-name { gap: 2px; }
   .gb-name .gb-badge { margin-left: 4px; }
-  .gb-price { text-align: right; font-size: 13px; }
+  .gb-price { text-align: right; font-size: 13px; padding-right: 24px; }
   .gb-volume { gap: 0; margin-top: 3px; }
   .gb-volume span:first-child { font-size: 14px; }
   .gb-action { align-self: center; justify-items: end; max-width: 150px; gap: 4px; }
   .gb-action .gb-button { width: auto; min-width: 108px; padding-inline: 9px; }
   .gb-offer[data-tier=free] .gb-button { font-size: 12px; }
-  .gb-plans .gb-details { display: flex; padding: 0; border: 0; min-height: 32px; width: 26px; background: none; }
+  .gb-plans .gb-details {
+    position: absolute;
+    inset: 8px 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 14px;
+    border: 0;
+    min-height: 44px;
+    width: 100%;
+    background: none;
+  }
+  .gb-details:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
   .gb-details[aria-expanded=true] svg { transform: rotate(180deg); }
   .gb-offer .gb-features[data-expanded=false] { display: none; }
   .gb-offer .gb-features { display: grid; margin: 6px 0; }

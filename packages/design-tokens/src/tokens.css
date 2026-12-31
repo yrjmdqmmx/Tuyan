@@ -9,7 +9,7 @@
   --tuyan-surface-muted: #f3f2ec;
   --tuyan-ink: #171513;
   --tuyan-ink-soft: #343230;
-  --tuyan-muted: #68706d;
+  --tuyan-muted: #58635e;
   --tuyan-muted-2: #8a9089;
   --tuyan-hairline: #d9d6cc;
   --tuyan-hairline-strong: #c8c2b6;
@@ -22,13 +22,13 @@
   --tuyan-workspace-bg: #fff;
   --tuyan-workspace-side: #f5f5f4;
   --tuyan-workspace-ink: #202322;
-  --tuyan-workspace-muted: #696f6b;
+  --tuyan-workspace-muted: #58635e;
   --tuyan-workspace-border: #e4e7e4;
   --tuyan-workspace-accent: #315f51;
   --tuyan-workspace-hover: #eceeeb;
   --tuyan-workspace-selected: #e7ebe5;
-  --tuyan-ink-muted: #646c68;
-  --tuyan-placeholder: #6f7672;
+  --tuyan-ink-muted: #58635e;
+  --tuyan-placeholder: #58635e;
   --tuyan-accent-ink: #825c0e;
   --tuyan-sage-hover: #284f43;
   --tuyan-sage-active: #203f36;
@@ -67,7 +67,11 @@
   --tuyan-z-drawer: 3500;
   --tuyan-z-dialog: 4000;
   --tuyan-z-popover: 4500;
-  --tuyan-z-toast: 6500;
+  --tuyan-z-toast: 3600;
+  --tuyan-z-nested: 4100;
+  --tuyan-z-preview: 4200;
+  --tuyan-z-auth: 6000;
+  --tuyan-touch-size: 44px;
   --tuyan-z-dropdown: 10000;
   --tuyan-z-tooltip: 10100;
   --tuyan-ease: cubic-bezier(0.2, 0, 0, 1);

@@ -26,13 +26,18 @@ const withoutId = (set, id) => {
   return next
 }
 
-const localize = references => localizeReferences(references).map((item) => {
+const cleanTitle = text => text?.replace(/^(?:历史参考\s*[|｜]\s*)+/, '')
+const localize = references => localizeReferences(references).map((record) => {
+    const item = {...record, titleZh:cleanTitle(record.titleZh), title:cleanTitle(record.title)}
+    if (/这是一则跨模态检索案例/.test(item.shortIntroZh || item.introZh)) {
+      item.shortIntroZh = item.introZh = item.originalCaption || ''
+    }
     const description = item.shortIntroZh || item.introZh
     const type = getFigureType(item.figureTypeId || item.visualCategory)
     if (globalSite) {
       // Prefer the original paper metadata over generated Chinese summaries.
       const title = item.title || item.paper?.title || [type?.en, item.figureNumber].filter(Boolean).join(' · ') || 'Figure'
-      const summary = item.summary || item.originalCaption || ui(type?.definition) || ''
+      const summary = item.originalCaption || item.summary || ui(type?.definition) || ''
       return { ...item, titleZh: title, introZh: summary, shortIntroZh: summary, detailZh: item.originalCaption || summary }
     }
     // Some curated records reuse the design note as their title. Give the UI a
@@ -43,7 +48,7 @@ const localize = references => localizeReferences(references).map((item) => {
     return item
   })
 
-export default function ReferenceLibraryPanel({ references, selectedIds, pageInfo, isLoading, error, onToggle, onClear, onRequest, backdropClassName,
+export default function ReferenceLibraryPanel({ references, selectedIds, pageInfo, isLoading, error, onRetryPage, storageWarning, onToggle, onClear, onRequest, backdropClassName,
   tab = 'papers', readOnly, onTab, templates, infographics, journalStyles, favorites = [], onFavorite, onClose, returnFocusRef, restored, lookupError, onRetry }) {
   const [showGallery, setShowGallery] = useState(Boolean(templates))
   const close = onClose || (() => setShowGallery(false))
@@ -59,11 +64,14 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
   const requestRef = useRef(onRequest)
   const searchKey = JSON.stringify([query, visualCategory, figureGroup, researchDomain])
   const lastSearch = useRef(searchKey)
+  const searching = papers && searchKey !== lastSearch.current
+  if (!papers || searching) error = ''
+  isLoading ||= searching
   const gridRef = useRef(null)
   requestRef.current = onRequest
   const galleryTitleId = useId()
   const selected = useMemo(() => new Set(selectedIds), [selectedIds])
-  const localizedReferences = useMemo(() => localize(references), [references])
+  const localizedReferences = useMemo(() => (papers && (error || isLoading)) ? [] : localize(references), [papers, error, isLoading, references])
   const resultKey = references.map((item) => item.id).join('|')
 
   useLayoutEffect(() => {
@@ -140,9 +148,10 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
           <ControlField className="reference-facet" label={<span>{ui('研究领域')}</span>}><MenuSelect value={researchDomain} onChange={(event) => setResearchDomain(event.target.value)}><option value="">{ui('全部')}</option>{(pageInfo?.facets?.researchDomains || []).map((facet) => <option key={facet.value} value={facet.value}>{ui(facet.value)}（{facet.count}）</option>)}</MenuSelect></ControlField>
           <button type="button" className="reference-refresh" aria-label={ui("刷新图库")} onClick={() => requestPage(pageInfo?.page || 1)} disabled={isLoading}>{isLoading ? <Loader2 className="spin" size={16} /> : <RefreshCcw size={16} />}</button>
         </div>
-        <div className="reference-gallery-results" aria-live="polite"><span>{ui('总计')} <strong>{pageInfo?.totalItems || 0}</strong> {ui('个案例 · 第')} {pageInfo?.page || 1}/{pageInfo?.totalPages || 1} {ui('页 · 每页 12 个')}</span>{query || visualCategory || figureGroup || researchDomain ? <button type="button" onClick={() => { setQuery(''); setVisualCategory(''); setFigureGroup(''); setResearchDomain('') }}>{ui('清除筛选')}</button> : null}</div>
+        <div className="reference-gallery-results" aria-live="polite">{!error && !isLoading && pageInfo && <span>{ui('总计')} <strong>{pageInfo?.totalItems || 0}</strong> {ui('个案例 · 第')} {pageInfo?.page || 1}/{pageInfo?.totalPages || 1} {ui('页 · 每页 12 个')}</span>}{query || visualCategory || figureGroup || researchDomain ? <button type="button" onClick={() => { setQuery(''); setVisualCategory(''); setFigureGroup(''); setResearchDomain('') }}>{ui('清除筛选')}</button> : null}</div>
         </>}
-        {error ? <p className="reference-upload-error">{error}</p> : null}
+        {storageWarning && <p role="status">{storageWarning}</p>}
+        {error && <p role="alert" className="reference-upload-error">{error} <button type="button" onClick={onRetryPage}>{ui('重试读取')}</button></p>}
         {lookupError && <p role="alert">{lookupError} <button type="button" onClick={onRetry}>{ui('重试读取')}</button></p>}
         <div ref={gridRef} className="reference-library-grid" aria-busy={isLoading}>
           {isLoading && !localizedReferences.length ? Array.from({ length: 6 }, (_, index) => <div key={index} className="reference-card-skeleton" aria-hidden="true" />) : null}
@@ -164,15 +173,15 @@ export default function ReferenceLibraryPanel({ references, selectedIds, pageInf
             return (
               <article key={item.id} className={isSelected ? 'reference-library-card active' : 'reference-library-card'}>
                 {imageUrl && !imageFailed ? <button type="button" className="reference-card-image-button" aria-label={`${ui('预览')} ${item.titleZh} ${ui('大图')}`} onClick={() => setPreviewIndex(index)}><img src={thumbnailUrl || imageUrl} alt={item.titleZh} loading="lazy" decoding="async" onError={handleImageError} /><span className="sr-only">{ui('预览大图')}</span></button> : <button type="button" className="reference-card-placeholder" onClick={retryImage}><RefreshCcw size={17} /> {ui('图片加载失败，重试')}</button>}
-                <div className="reference-card-copy"><strong>{item.titleZh}</strong>{(item.shortIntroZh || item.introZh) !== item.titleZh ? <p>{item.shortIntroZh || item.introZh}</p> : null}{item.paper?.journal ? <small className="reference-card-source">{[item.paper.journal, item.paper.year].filter(Boolean).join(' · ')}</small> : null}<div className="reference-card-tags"><span>{ui(figureTypePath(item.figureTypeId || item.visualCategory)) || ui('未分类')}</span><span>{ui(item.researchDomain) || ui('通用研究')}</span></div>{item.license?.status === 'verified' ? <p className="reference-license-tag">{item.license.id} {ui('· 逐图许可已核验')}</p> : null}</div>
+                <div className="reference-card-copy"><strong>{item.titleZh}</strong>{(item.originalCaption || item.shortIntroZh || item.introZh) !== item.titleZh ? <p className="tw-reference-caption">{item.originalCaption || item.shortIntroZh || item.introZh}</p> : null}{item.paper?.journal ? <small className="reference-card-source">{[item.paper.journal, item.paper.year].filter(Boolean).join(' · ')}</small> : null}<div className="reference-card-tags"><span>{ui(figureTypePath(item.figureTypeId || item.visualCategory)) || ui('未分类')}</span><span>{ui(item.researchDomain) || ui('通用研究')}</span></div>{item.license?.status === 'verified' ? <p className="reference-license-tag">{item.license.id} {ui('· 逐图许可已核验')}</p> : null}</div>
                 <button type="button" className="reference-card-select" aria-pressed={isSelected} disabled={readOnly || (!isSelected && selected.size >= 10)} onClick={() => toggleItem(item)}>{isSelected ? <><Check size={16} /> {ui('已选用，点击取消')}</> : globalSite ? 'Use' : <>选用</>}</button>
                 {onFavorite && <button type="button" className="reference-favorite" aria-label={(favorites.includes(item.id) ? ui('取消收藏 ') : ui('收藏 ')) + item.titleZh} aria-pressed={favorites.includes(item.id)} onClick={() => onFavorite(item.id)}><Heart size={17} fill={favorites.includes(item.id)?'currentColor':'none'} /></button>}
               </article>
             )
           })}
         </div>
-        {!isLoading && !localizedReferences.length ? <p className="reference-empty">{papers ? ui('暂无匹配的参考图') : ui('还没有收藏的参考图')}</p> : null}
-        {papers && <nav className="reference-pagination" aria-label={ui("参考图库分页")}>
+        {!error && !lookupError && !isLoading && !localizedReferences.length ? <p className="reference-empty">{papers ? ui('暂无匹配的参考图') : ui('还没有收藏的参考图')}</p> : null}
+        {papers && !error && pageInfo && <nav className="reference-pagination" aria-label={ui("参考图库分页")}>
           <button type="button" aria-label={ui("上一页")} onClick={() => requestPage((pageInfo?.page || 1) - 1)} disabled={(pageInfo?.page || 1) <= 1}><ChevronLeft size={17} /></button>
           {paginationItems(pageInfo?.page, pageInfo?.totalPages).map((page, index, pages) => <span key={page} className="pagination-fragment">{index > 0 && page - pages[index - 1] > 1 ? <i>…</i> : null}<button type="button" aria-current={page === pageInfo?.page ? 'page' : undefined} onClick={() => requestPage(page)}>{page}</button></span>)}
           <button type="button" aria-label={ui("下一页")} onClick={() => requestPage((pageInfo?.page || 1) + 1)} disabled={(pageInfo?.page || 1) >= (pageInfo?.totalPages || 1)}><ChevronRight size={17} /></button>
