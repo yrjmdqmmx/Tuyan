@@ -109,11 +109,16 @@ test('ordinary PNG omits default resolution but preserves an explicit native tie
  assert.equal(defaultRequest.pipelineMode,'full');assert.equal(defaultRequest.maxCriticRounds,1);
  for(const imageSize of ['2K','auto']){run.input.settings.simple.imageSize=imageSize;assert.equal(buildWorkspaceRequest({task,run,models}).imageSize,imageSize);}
 });
-test('ordinary duplicate visual preset reuses capable main; advanced assistant stays explicit',()=>{
+test('same verified vision route reuses main in both modes and a distinct advanced assistant stays explicit',()=>{
  const state=setup(),task=state.tasks[0],run=task.runs[0];run.input.settings.simple.models.vision=ref('main','text');
  const request=buildWorkspaceRequest({task,run,models});assert.equal(request.visionMode,'none');assert.deepEqual(Object.keys(request.modelRoutes),['main','image']);
  run.input.mode='advanced';run.input.settings.advanced=structuredClone(run.input.settings.simple);
- const advanced=buildWorkspaceRequest({task,run,models});assert.equal(advanced.visionMode,'assist');assert.ok(advanced.modelRoutes.vision);
+ assert.equal(buildWorkspaceRequest({task,run,models}).visionMode,'none');
+ const distinct=structuredClone(models);
+ distinct.library.models.push({id:'observer',connectionId:'c',modelId:'vision'});
+ distinct.registry.providers.openai.models.push({id:'vision',roles:['vision'],capabilities:{referenceImages:true},selectable:true});
+ run.input.settings.advanced.models.vision=ref('observer','vision');
+ const advanced=buildWorkspaceRequest({task,run,models:distinct});assert.equal(advanced.visionMode,'assist');assert.equal(advanced.modelRoutes.vision.modelId,'vision');
 });
 
 test('continuous PNG and SVG rounds use existing execution contracts and transmit exactly the selected source',async()=>{
@@ -125,7 +130,7 @@ test('continuous PNG and SVG rounds use existing execution contracts and transmi
    const task=s.tasks[0],run=task.runs.at(-1);
    await startWorkspaceRun({base:'http://localhost',userId:'isolated',task,run,models,simulation:true});
    const wire=wires.at(-1);assert.equal(wire.workspaceExecution.taskId,'task');assert.equal(wire.workspaceExecution.simulation.sourceCount,i?1:0);assert.equal(wire.workspaceExecution.simulation.sourceVersionId,i?'result-'+(i-1):null);
-   assert.equal(wire.action,path==='png'&&i?'refineImage':'createJob');assert.equal(buildWorkspaceRequest({task,run,models}).numCandidates,1);
+   assert.equal(wire.action,path==='png'&&i?'refineImage':'createJob');if(wire.action==='refineImage')assert.equal(wire.maxCriticRounds,0);assert.equal(buildWorkspaceRequest({task,run,models}).numCandidates,1);
    send('ACCEPT',{runId:run.id});send('RESULT',{runId:run.id,candidateId:'candidate',version:{id:'result-'+i,format:path,url:path==='svg'?'data:image/svg+xml,<svg/>':'data:image/png;base64,iVBORw0KGgo='}});send('FINISH',{runId:run.id});
   }
   assert.equal(s.tasks.length,1);assert.equal(s.tasks[0].branches[path].groups[0].candidates[0].versions.length,3);

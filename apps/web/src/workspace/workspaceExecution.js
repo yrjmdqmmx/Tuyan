@@ -6,6 +6,7 @@ import { historyJob } from '../../../../packages/api/src/workspace-history.mjs';
 import { mergeAccountHistory } from './workspaceHistory.js';
 import {workspaceImageResolution} from './workspaceImageSize.js';
 import {workspaceThinkingSubmission} from './workspaceThinking.js';
+import {dataUrlBytes,sha256} from './workspaceAssets.js';
 import {workspaceVersionBlob,workspaceResultDataUrl,workspaceAccountResultDataUrl} from './workspaceResultAsset.js';
 import { createJobRequest, refineImageRequest, getJobRequest, materialFileRequest, uploadMaterialFileRequest, prepareReferenceUploadRequest, finalizeReferenceUploadRequest, abortReferenceUploadRequest, normalizeJob } from '@paperbanana/api';
 // The SSE reader comes straight from its module so it ships with this lazy
@@ -83,10 +84,9 @@ export function buildWorkspaceRequest({task,run,models,project,plus=false,entitl
     return {...settings,...content,visionMode:'assist',pipelineMode:'full',imageSize:s.imageSize||'2K',workspaceExecution:{...executionEnvelope(task.id,run.id),models:{}}};
   }
 
-  // Older ordinary presets saved the same connection/model twice. Reuse a
-  // confirmed multimodal main model; an explicit advanced assistant is retained.
+  // Only collapse identical verified routes. A distinct assistant stays active.
   const mainRef=s.models?.main,visionRef=s.models?.vision;
-  if(input.mode==='simple' && mainRef && visionRef && mainRef.connectionId===visionRef.connectionId && mainRef.modelId===visionRef.modelId){
+  if(mainRef && mainRef.accessProvider!=='custom' && visionRef && mainRef.connectionId===visionRef.connectionId && mainRef.modelId===visionRef.modelId){
     const entry=models.library.models.find(m=>m.id===mainRef.libraryModelId);
     const option=entry&&modelOption(entry,models.library,models.registry,'vision',run.path,pngEdit,models.summary?.tokenDance);
     if(option&&!option.reason && workflowModelVisionStatus(option.model)==='supported')settings.visionMode='none';
@@ -186,7 +186,7 @@ export async function recoverManagedOperation(request,runId){
       remote.settlement?.kind==='not_sent'?ui('本次未调用模型，预留积分已释放。'):ui('已确认未产生模型计费，预留积分已释放。');
     return {remote,error};
   }
-  const waiting=job&&['completed','failed','cancelled'].includes(job.status)&&!settled;
+  const waiting=job&&['completed','succeeded','failed','cancelled'].includes(job.status)&&!settled;
   return {remote,job:waiting?{...job,status:'awaiting_provider'}:job};
 }
 export const pollWorkspaceRun=(base,userId,taskId,runId,jobId)=>getJobRequest(base,{runtime:'gateway',backendMode:'gateway'},jobId,{workspaceAccount:userId,workspaceExecution:executionEnvelope(taskId,runId)});
@@ -237,6 +237,25 @@ function reviewSummary(review,simulation){
   if(typeof review==='string')return review.slice(0,1000);
   return ({passed:ui('模型评审通过'),issues_found:ui('模型评审发现问题'),modified_unreviewed:ui('修改后的版本尚未复审'),review_failed:ui('模型评审未完成')})[review?.status]||ui('未提供评审结论');
 }
+// The managed polling endpoint uses snake case, the SSE reader camel case.
+// The first artifact keeps its identity across promotion, including on a
+// reconnect where only the terminal snapshot is available.
+function deliveryImages(job){
+  const results=job.result_images||[];
+  const drafts=new Map((job.candidateProgress||job.candidate_progress||[])
+    .filter(row=>row.draft?.version===1&&row.draft.sha256).map(row=>[row.candidateId,row.draft]));
+  const images=[];
+  for(const [id,draft] of drafts){
+    if(!draft.provisional||draft.storageError)continue;
+    images.push({...draft,candidate_id:id,mime_type:draft.mimeType,library_id:draft.libraryId,provisional:true});
+  }
+  for(const image of results){
+    const draft=drafts.get(image.candidate_id);
+    images.push(draft&&!draft.provisional?{...image,sha256:draft.sha256}:image);
+  }
+  return images;
+}
+
 // Result decoding and metadata projection load with the executor, not the shell.
 export async function applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId,dispatch,terminal}){
   if(run.history){
@@ -244,14 +263,13 @@ export async function applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId
     return;
   }
   const activeTask=()=>live.current&&stateRef.current.tasks.find(item=>item.id===t.id&&item.activeRunId===run.id);
-  for(const [i,image] of (job.result_images||[]).entries()){
+  for(const [i,image] of deliveryImages(job).entries()){
     const format=image.mime_type==='image/svg+xml'||/\.svg(?:$|\?)/i.test(image.filename)?'svg':'png';
     if(format!==run.path)throw Error(ui('返回格式与此执行不一致，未替换已有版本。'));
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(run.id+':'+image.candidate_id+':'+image.filename));
-    const versionId=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    const versionId=await sha256(new TextEncoder().encode(run.id+':'+image.candidate_id+':'+(image.sha256||image.filename)));
     const task=activeTask();
     if(!task)return;
-    const metadata=vectorResultFields({
+    const metadata=image.provisional?{}:vectorResultFields({
       vectorEngineUsed:image.vectorEngineUsed??job.vectorEngineUsed,
       vectorInputSyntax:image.vectorInputSyntax??job.vectorInputSyntax,
       sourceCode:image.sourceCode??job.sourceCode,
@@ -259,31 +277,43 @@ export async function applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId
     });
     const prior=locateVersion(task,versionId);
     const notes=readabilityNotes(image,job);
-    const review=[reviewSummary(image.review,run.execution.simulation),...notes].join(' · ').slice(0,1000);
+    const review=image.provisional?ui('首版'):[reviewSummary(image.review,run.execution.simulation),...notes].join(' · ').slice(0,1000);
     // SSE can deliver the asset before its compiler evidence. Enrich exactly
     // that version when polling reconciles it, without downloading it again.
     if(prior){
+      if(!image.provisional&&prior.provisional){
+        dispatch({type:'PROMOTE',taskId:t.id,runId:run.id,versionId,review,metadata});
+        continue;
+      }
       if(notes.length && prior.review!==review)metadata.review=review;
       if(metadata.review||Object.keys(metadata).some(key=>!prior[key])){
         dispatch({type:'VECTOR_METADATA',taskId:t.id,runId:run.id,versionId,metadata});
       }
       continue;
     }
-    if(!image.url&&!image.storage_error)continue;
+    if(!image.url&&!image.library_id&&!image.storage_error)continue;
     const candidate=Number(image.candidate_id);
-    const url=image.storage_error?'':image.library_id
-      ?await workspaceAccountResultDataUrl(image.library_id,format,base,userId)
-      :await workspaceResultDataUrl(image.url,format,base);
+    let url;
+    try{
+      url=image.storage_error?'':image.library_id
+        ?await workspaceAccountResultDataUrl(image.library_id,format,base,userId)
+        :await workspaceResultDataUrl(image.url,format,base);
+      if(url&&image.sha256&&await sha256(dataUrlBytes(url).bytes)!==image.sha256)throw Error(ui('结果读取失败，执行记录已保留，可重新读取。'));
+    }catch(error){
+      // A transient/missing draft must not block final delivery or settlement.
+      if(image.provisional)continue;
+      throw error;
+    }
     if(!activeTask())return;
     const version={
       id:versionId,format,url,
       ...(image.library_id?{resultId:image.library_id}:{}),
       ...(image.storage_error?{loadError:image.storage_error}:{}),
       review,
-      ...(Number.isSafeInteger(candidate)&&candidate>=0?{jobCandidateId:candidate}:{}),
+      ...(image.provisional?{provisional:true}:Number.isSafeInteger(candidate)&&candidate>=0?{jobCandidateId:candidate}:{}),
       ...metadata,
     };
-    dispatch({type:'RESULT',taskId:t.id,runId:run.id,candidateId:run.id+'-'+image.candidate_id,label:String.fromCharCode(65+i),version});
+    dispatch({type:'RESULT',taskId:t.id,runId:run.id,candidateId:run.id+'-'+image.candidate_id,label:String.fromCharCode(65+(Number.isSafeInteger(candidate)?candidate:i)),version});
   }
   if(!activeTask())return;
   if(terminal.includes(job.status)){

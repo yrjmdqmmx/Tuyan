@@ -147,7 +147,7 @@ for (const [provider,model,scenario,resumable] of [['runware','alibaba:qwen-imag
     const submissions=()=>f.providerCalls.filter(call=>call.options.method==='POST'&&!call.url.startsWith('https://api.openai.com/')&&(provider!=='runware'||JSON.parse(String(call.options.body))[0].taskType==='imageInference')).length
     assert.equal(submissions(),1)
     const planningCalls = f.providerCalls.filter(call=>call.url.startsWith('https://api.openai.com/')).length
-    assert.equal(planningCalls,2,'one observer and one main planner call')
+    assert.equal(planningCalls,1,'same-model multimodal planning reads the original directly')
     f.setChannelFailure('')
     if (resumable && provider === 'tokenhub') {
       // The image channel is domestic but the saved planner is not.
@@ -164,7 +164,7 @@ for (const [provider,model,scenario,resumable] of [['runware','alibaba:qwen-imag
       assert.equal(done.status,'succeeded',JSON.stringify(done));assert.equal(done.providerCalls.length,1)
     } else assert.notEqual(resumed.data.code,0)
     assert.equal(submissions(),1);assert.equal(f.tokenDanceCalls.length,0)
-    assert.equal(f.providerCalls.filter(call=>call.url.startsWith('https://api.openai.com/')).length,planningCalls,'resume reuses observer and planner work')
+    assert.equal(f.providerCalls.filter(call=>call.url.startsWith('https://api.openai.com/')).length,planningCalls,'resume reuses multimodal planning work')
   } finally {await f.close()}
 })
 

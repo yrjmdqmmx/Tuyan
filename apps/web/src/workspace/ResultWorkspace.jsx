@@ -90,7 +90,10 @@ export default function ResultWorkspace({ tier, onUpgrade, state, dispatch, rend
   const captionAllowed=access.entitlements.bilingualCaptionCheck;
   const figureExport = !!renderFigureTool && !!v && (v.format === 'png' || !editableCanvas), figureLayers = !!renderFigureTool && v?.format === 'png';
   const restoreHintId = useId();
-  const newVersion = b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{ui('有新版本可查看')}<ArrowRight size={14} /></button>;
+  const ready = currentRun && v?.provisional && v.runId === currentRun.id;
+  const unread = versionById.get(b.unreadVersionId);
+  const refined = unread?.number === 2 && versionById.get(unread.parentId)?.provisional;
+  const newVersion = b.unreadVersionId && <button type="button" className="tw-new-version" onClick={() => showVersion(b.unreadVersionId)}>{refined ? ui('评审优化版 v2 已就绪') : ui('有新版本可查看')}<ArrowRight size={14} /></button>;
   const details = <button type="button" onClick={() => open('execution')}>{ui('执行详情')}</button>;
   return <section className={`tw-results ${editableCanvas ? 'is-editing' : ''}`} aria-label={ui("绘图结果")}>
     {latest?.status === 'failed' ? <div className="tw-run-status is-error" role="status">
@@ -107,8 +110,8 @@ export default function ResultWorkspace({ tier, onUpgrade, state, dispatch, rend
         <button type="button" aria-describedby={restoreHintId} disabled={restoreConflict} onClick={() => dispatch({ type: 'RESTORE_RUN', runId: latest.id })}>{ui('恢复本次输入')}</button>
       </div>
     </div> : latest && latest.kind !== 'edit' && <div className="tw-run-status" role="status">
-      {running ? <LoaderCircle size={16} className="tw-spin" /> : <span className="tw-status-dot" />}
-      <span>{status}</span>
+      {ready ? <span className="tw-draft-ready">{ui('首版已就绪 · 后台自动评审优化中…')}</span> : <>{running ? <LoaderCircle size={16} className="tw-spin" /> : <span className="tw-status-dot" />}
+      <span>{status}</span></>}
       {running?.accepted && (running.path !== t.path || running.groupId !== b.groupId) && <button type="button" onClick={() => { dispatch({ type: 'SET_PATH', path: running.path }); dispatch({ type: 'VIEW_GROUP', id: running.groupId }); }}>{ui('查看本次结果')}</button>}
       {newVersion}
       {running?.execution && !running.accepted && !running.execution.jobId && onCloseUnaccepted && <button type="button" onClick={onCloseUnaccepted}>{ui('取消未接收提交')}</button>}

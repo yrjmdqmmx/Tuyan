@@ -28,7 +28,7 @@ export function dataUrlBytes(url) {
   const bytes = header.endsWith(';base64') ? base64ToBytes(body) : new TextEncoder().encode(decodeURIComponent(body));
   return { type, bytes };
 }
-async function sha256(bytes) {
+export async function sha256(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
 }
 // Replace result URLs immutably; unaffected tasks keep their identity.

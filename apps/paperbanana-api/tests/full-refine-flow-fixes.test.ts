@@ -33,6 +33,8 @@ function respond(w:any,url:string){
   kind='observation';if(behavior.failBatch&&text.includes('original_material')&&JSON.parse(text).pages?.includes(3))throw Error('Simulated second material batch failure');content=behavior.invalidPlanningObserver&&text.includes('refine_input_understanding')?'Legacy unstructured observation':JSON.stringify({content:'Input and Output',actual_text:['Input','Output'],layout:'left to right',connections:['Input to Output'],problems:[],suggestions:[],uncertainties:behavior.batchUncertainty&&text.includes('refine_review_evidence')?['Mask comparison not resolved in this separate batch']:[]});
  }else if(sys.includes('SVG Diagram Agent')){
   kind='svg';generated++;content=`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="white"/><text x="20" y="${50+generated*10}">Input to Output v${generated}</text></svg>`;
+ }else if(sys.includes('few-shot learning approach')){
+  kind='selection';content=JSON.stringify({selections:[]});
  }else if(sys.includes('Lead Visual Designer')){
   kind='style';content=behavior.emptyStyle?'':behavior.badStyle?JSON.stringify({status:'needs_input',missingInputs:['Explicit missing fixture data'],plan:''}):behavior.malformedStyle?'No changes needed.':JSON.stringify({status:'ready',missingInputs:[],plan:'Styled complete plan: Input → Check → Output; preserve labels and apply clear blue boxes.'});
  }else if(sys.includes('material-aware scientific figure planner')){
@@ -95,9 +97,30 @@ try{
  for(const c of mixed.calls.filter((c:any)=>['plan','style'].includes(c.kind))){
   assert.match(c.user,/Curated metadata only/);assert.match(c.user,/Input and Output/)
  }
+ for(const mode of ['simple','advanced']){
+  const x=await run('direct-'+mode,{configurationMode:mode,visionMode:'assist',modelRoutes:{...roles,vision:roles.main},retrievalSetting:'auto'});
+  assert.equal(x.status,'succeeded',x.error||x.taskError);assert.equal(x.job.visionMode,'none')
+  assert.deepEqual(x.callKinds,mode==='simple'?['plan','image','review']:['selection','plan','style','image','review'])
+  assert.ok(x.calls.at(-1).images>0)
+  if(mode==='simple'){
+   assert.equal(x.job.referenceSelection.strategy,'deterministic_top_k')
+   assert.equal(x.job.referenceSelection.selectedCount,2)
+   assert.ok(x.job.stages.some((s:any)=>s.type==='reference_selection'))
+   assert.ok(x.calls[0].images>0);assert.match(x.calls[0].user,/journal_/)
+   assert.match(JSON.stringify(x.calls[0].wire),/Style the complete plan/)
+  }
+  const first=x.job.candidateProgress[0].draft
+  assert.equal(first.provisional,false)
+  assert.equal(first.sha256,hash(r.objects.get(x.job.resultImages[0].objectKey)!.bytes))
+ }
  const source=await uploadReference(r.image),reference=await uploadReference(await sharp(r.image).negate().png().toBuffer(),'reference.png');
  const mask=await uploadReference(await sharp({create:{width:120,height:80,channels:3,background:'#000'}}).composite([{input:await sharp({create:{width:60,height:80,channels:3,background:'#fff'}}).png().toBuffer(),left:60,top:0}]).png().toBuffer(),'mask.png');
  const refine={action:'refineImage',sourceImageUpload:{objectKey:source.objectKey},materialFiles:[],editInstruction:'CURRENT_EDIT_ONLY: move Output right; preserve Input.',modelRoutes:{...roles,image:{accessProvider:'fal',modelId:'bria/fibo-edit-1.5/edit'}},imageSize:'auto',aspectRatio:'auto'};
+ const immediate=await run('zero-round',{...refine,maxCriticRounds:0})
+ assert.equal(immediate.status,'succeeded',immediate.error||immediate.taskError)
+ assert.deepEqual(immediate.callKinds,['refine-plan','image'])
+ assert.equal(immediate.review.status,'not_requested');assert.equal(immediate.review.roundsUsed,0)
+ assert.equal(immediate.review.deliveredPngHash,hash(r.objects.get(immediate.job.resultImages[0].objectKey)!.bytes))
  const edits={version:1,mask:{objectKey:mask.objectKey},structured:{object:'STRUCTURED_ONLY_TARGET',attributes:'STRUCTURED_ONLY_PURPLE_BORDER',relationship:'STRUCTURED_ONLY_KEEP_ARROW',preserve:'STRUCTURED_ONLY_KEEP_INPUT'}};
  for(const visionMode of ['none','assist'])for(const controls of ['reference','mask']){
   const refineInputs=controls==='mask'?edits:{version:1,references:[{objectKey:reference.objectKey,purpose:'color',note:'REFERENCE_ONLY_CYAN'}]};
