@@ -1,6 +1,7 @@
 import { isPublicationPaletteUnlocked } from '@paperbanana/api/entitlements';
 import { useEntitlements } from '../plus/EntitlementContext.jsx';
 import { ui } from '../lib/siteText.js';
+import { globalSite } from '../lib/siteEdition.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import InfoTip from '../components/InfoTip.jsx';
@@ -91,8 +92,11 @@ export default function WorkspaceVectorSettings({ tier, onUpgrade, settings, jou
     </div>
     <ControlField className="tw-setting-row" label={<>{ui('出版色板')}</>}>
       <MenuSelect value={active ? 'project' : common.palette} onChange={e => setStyle('palette', e.target.value)}>
-        {active && <option value="project">{ui('项目 ·')} {projectPalette.labelZh}</option>}
-        {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>{label}{!isPublicationPaletteUnlocked(access.tier,id) && ' · Plus'}</option>)}
+        {active && <option value="project">{ui('项目 ·')} {globalSite ? projectPalette.label : projectPalette.labelZh}</option>}
+        {PUBLICATION_PALETTES.map(([id, label]) => <option key={id} value={id}>
+          {globalSite && id==='okabe_ito' ? 'Okabe-Ito (colorblind friendly)' : ui(label)}
+          {!isPublicationPaletteUnlocked(access.tier,id) && ' · Plus'}
+        </option>)}
       </MenuSelect>
     </ControlField>
     <PublicationWidthField key={journalSelection?.journalId} validOnly value={common.widthMm} onChange={value => setStyle('widthMm', value)}

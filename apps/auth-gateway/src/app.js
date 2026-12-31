@@ -10,7 +10,7 @@ import { createTaskDeletionCleanup } from './workspace-task-deletion.js';
 import { createPlusRouter } from './plus-router.js';
 import { createPlusService, createPlusSimulationExecutor } from './plus-service.js';
 import {createWatchaProvider} from './payments/watcha-provider.js';
-import { cnAdminExecutionConfig, createAdminPilotPayment } from './plus-admin-pilot.js';
+import { adminExecutionConfig, createAdminPilotPayment } from './plus-admin-pilot.js';
 import { createImageLibraryRouter, createImageLibraryBridge } from './image-library.js';
 import { bailianRouteFields } from './bailian-workspace.js';
 import { workspaceExecutionMiddleware } from './workspace-execution.js';
@@ -164,13 +164,14 @@ export function createApp({
     const executor = plusConfig.executionMode === 'managed'
       ? createPlusCoreExecutor({backend, workspaceStore:auth.workspaceStore, config:plusConfig})
       : plusConfig.executionMode === 'simulation' ? createPlusSimulationExecutor() : undefined;
-    const service = createPlusService({config:plusConfig, store, payment, executor, secret:config.authSecret, creditsService:auth.creemCredits});
+    const service = createPlusService({config:plusConfig, store, payment, executor, secret:config.authSecret,
+      creditsService:plusConfig.creem ? auth.creemCredits : undefined});
     if (plusConfig.backgroundReconciliationEnabled || plusConfig.creem)
       reconcilers.push(createPlusReconciler({service,store,orders,logger}));
     return service;
   }
   const service = managedService(config.plus, auth.plusStore, auth.plusOrders);
-  const adminService = managedService(cnAdminExecutionConfig(config), auth.adminPlusStore);
+  const adminService = managedService(adminExecutionConfig(config), auth.adminPlusStore);
   if (reconcilers.length) app.locals.plusReconciler = {
     start: () => reconcilers.forEach(item => item.start()),
     tick: () => Promise.all(reconcilers.map(item => item.tick())),

@@ -12,7 +12,7 @@ import {plusTaskSpec} from '../../../../packages/api/src/plus.mjs';
 import {catalogPricingVersion,MANAGED_MODES,MODE_LABELS,catalogPlan,catalogTierOrder,formatCredits,formatYuan,imageSizesFor,managedModelGroups,managedTaskIssue,memberTier,resolveManagedModels,tierModelHighlights} from '../plus/plusCatalog.js';
 import {managedModelOptions} from '../plus/managedModelOptions.jsx';
 import {createPlusClient} from '../plus/plusClient.js';
-import {adminPilot} from '../plus/plusGate.js';
+import {adminPilot,withAdminGrant} from '../plus/plusGate.js';
 import './plus.css';
 export {createPlusClient} from '../plus/plusClient.js';
 
@@ -67,12 +67,15 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     const id=++generation.current,controller=new AbortController();setCatalog(null);setAccount(null);setPurchase(null);setPaymentState('idle');setError('');setBusy(false);setClosed(false);setCheckoutTier(null);
     setCheckout(null);wasScrollable.current=false;scrollTarget.current=null;setActivePlan('pro');
     if(!enabled||!userId)return()=>controller.abort();
-    Promise.all([request('/catalog',undefined,controller.signal),request('/account',undefined,controller.signal)]).then(([c,a])=>{if(generation.current===id){
+    Promise.all([request('/catalog',undefined,controller.signal),request('/account',undefined,controller.signal)]).then(async ([c,account])=>{
+      if(generation.current!==id)return;
+      const a=await withAdminGrant(request,c,account,globalSite,controller.signal);
+      if(generation.current!==id)return;
       const m=a?.membership||{};
       setCatalog(c);setAccount(a);setPaymentState(a?.checkoutPending?'pending':'idle');
       if(a?.membership)onMembershipRef.current?.(a.membership);
       if(cycleStatus(m)==='active'&&catalogTierOrder(c).includes(memberTier(m,c)))setActivePlan(memberTier(m,c));
-    }}).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(globalSite?'Could not load plans. Reload the page to try again.':e.message);}});
+    }).catch(e=>{if(!controller.signal.aborted&&generation.current===id){if(e.status===404)setClosed(true);else setError(globalSite?'Could not load plans. Reload the page to try again.':e.message);}});
     return()=>{++generation.current;controller.abort();};
   },[enabled,userId,request]);
   useEffect(()=>()=>{if(snapFrame.current)window.cancelAnimationFrame?.(snapFrame.current);},[]);
@@ -134,7 +137,12 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     if(event.target?.closest?.('button,a,summary,input,select'))return;
     selectPlan(plan);
   }
-  async function refresh(){const id=generation.current,a=await activityRequest('/account');if(generation.current===id){setAccount(a);if(a?.membership)onMembershipRef.current?.(a.membership);}}
+  async function refresh(){
+    const id=generation.current,account=await activityRequest('/account');
+    if(generation.current!==id)return;
+    const a=await withAdminGrant(activityRequest,catalog,account,globalSite);
+    if(generation.current===id){setAccount(a);if(a?.membership)onMembershipRef.current?.(a.membership);}
+  }
   async function checkPayment(tier){
     if(busy)return;const id=generation.current;setBusy(true);setError('');setCheckoutTier(tier);setPaymentState('checking');
     // The pilot tier is set by the gateway, so its check names no plan.
@@ -276,7 +284,7 @@ export default function PlusPanel({userId,onSelectTask,apiBase='',enabled=false,
     {!globalSite&&checkout&&<Checkout key={userId} {...checkout} catalog={catalog} request={request} onClose={()=>{setCheckout(null);refresh().catch(e=>setError(e.message));}} refresh={refresh}/>}
     {account?.pending?.length>0&&<PendingTasks pending={account.pending} request={activityRequest} refresh={refresh} onSelectTask={onSelectTask}/>}
     {!globalSite&&direct&&<PaymentHistory request={request} account={account} reopen={order=>setCheckout({plan:catalogPlan(catalog,order.planId),initial:order})}/>}
-    {active&&member.grantSource==='admin_pilot'&&catalog.capabilities?.canInspectAdmin&&<button type="button" className="tw-plus-button is-danger" disabled={!!member.held} onClick={async()=>{
+    {!globalSite&&active&&member.grantSource==='admin_pilot'&&catalog.capabilities?.canInspectAdmin&&<button type="button" className="tw-plus-button is-danger" disabled={!!member.held} onClick={async()=>{
       if(!window.confirm(ui('结束本期试点将收回剩余积分，本期不可恢复，不涉及现金退款。')))return;
       try{await request('/admin/pilot/end',{});await refresh();}catch(e){setError(e.message);}
     }}>{ui('结束试点')}</button>}

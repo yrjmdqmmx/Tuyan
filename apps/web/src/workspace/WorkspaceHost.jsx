@@ -127,7 +127,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const owner = !preview && account.user?.id;
   const plus=usePlusManaged(account.user?.id,Boolean(owner),API_BASE_DEFAULT),plusEnabled=plus.enabled;
   const subscriptionTier=useWorkspaceTier(owner,plus.membership);
-  // A pending monthly grant must not mask the server's CN role entitlement.
+  // A pending monthly grant must not mask the server's role entitlement.
   const adminTier=hasAdminTier(plus.catalog,globalSite);
   const tier=adminTier ? 'ultra' : subscriptionTier;
   const dispatch = useCallback(action => setState(s => {
@@ -145,10 +145,11 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const [notice,setNotice] = useState('');
   const onUpgrade = useCallback(required => {
     if (!account.user) return account.onSignIn?.();
+    if (adminTier) return;
     if (globalSite) return window.location.assign('/pricing.html');
     if (plusAccess) return navigation.navigate('plus');
     setNotice(`${ui('此功能需开通')} ${planName(required)}`);
-  }, [account.user,account.onSignIn,navigation,plusAccess]);
+  }, [account.user,account.onSignIn,adminTier,navigation,plusAccess]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(()=>setNotice(''),3500);

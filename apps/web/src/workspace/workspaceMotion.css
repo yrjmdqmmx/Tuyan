@@ -63,6 +63,13 @@
 .tw-shell .tw-paths { min-width: 238px; }
 .tw-shell .tw-mode { --tw-segment-inset: 3px; width: 116px; }
 .tw-shell .tw-mode > button { padding: 5px 10px; min-height: 30px; font-size: var(--tuyan-text-xs); }
+.tw-shell .tw-mode.tw-hosted-mode { width: 222px; }
+.tw-shell .tw-mobile-composer-toolbar .tw-hosted-mode { flex: 1 1 0; min-width: 0; max-width: 222px; }
+.tw-shell .tw-mobile-composer-toolbar .tw-hosted-mode > button { padding-inline: 0; }
+.tw-mobile-composer-options > .tw-hosted-mode + .tw-toolbar-spacer { flex: 0 0 0; margin-right: auto; }
+@media (max-width: 374px) {
+  .tw-shell .tw-mobile-composer-toolbar .tw-hosted-mode > button { font-size: 11px; }
+}
 @media (max-width: 767px) {
   .tw-shell .tw-paths { min-width: 0; }
   .tw-shell .tw-mode { width: 100px; }

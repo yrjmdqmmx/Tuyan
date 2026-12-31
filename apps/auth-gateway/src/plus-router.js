@@ -55,6 +55,9 @@ export function createPlusRouter({auth,service,adminService,config,frontendOrigi
     if(req.get('origin')&&!frontendOrigins.includes(req.get('origin')))return res.status(403).json({error:'请求来源不匹配'});
     const session=await auth.optionalSession(req),userId=String(session?.user?.id||'');
     const admin=Boolean(userId&&isAllowed(session.user));
+    // Never fall back to charging a customer's wallet if the staff ledger is unavailable.
+    if(admin && config.siteEdition==='global' && config.creem && !config.adminPilotPlan && !adminService)
+      return res.status(503).json({code:'PLUS_EXECUTION_DISABLED',error:'Staff credits unavailable.'});
     const isPlusBetaUser=config.plusBetaUserIds?.has(userId)===true;
     const canManage=Boolean(userId&&(!config.adminOnly||admin||isPlusBetaUser));
     req.plusAccess={admin,canManage};
@@ -73,8 +76,8 @@ export function createPlusRouter({auth,service,adminService,config,frontendOrigi
   router.use(express.json({limit:'160kb'}));
   const route=(method,path,handler)=>router[method](path,async(req,res)=>{
     try {
-      await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');
-      // A promotion must not dispatch an already admitted direct operation again.
+      await req.managed.rateLimit?.(req.plusUserId,method==='post'?'write':'read');
+      // A promotion must not dispatch an already admitted direct or Creem operation again.
       if (req.managed !== service && ['/jobs','/optimize','/patch','/jobs/:key','/jobs/:key/cancel','/jobs/:key/resume','/jobs/:key/finalize'].includes(path)) {
         const key = req.params.key ?? req.body?.key;
         if (typeof key === 'string' && await auth.plusStore.operation(req.plusUserId,key)) req.managed = service;

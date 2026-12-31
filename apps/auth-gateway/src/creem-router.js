@@ -20,7 +20,10 @@ export function createCreemRouter({auth, config, isMaintenance}) {
     if (req.get('X-Workspace-Account') !== user) return res.sendStatus(409);
     if (isMaintenance()) return res.sendStatus(503);
     if (await auth.deletionStore?.get(user)) return res.sendStatus(409);
-    await auth.plusStore?.consumeRequest(user, req.method === 'GET' ? 'read' : 'write');
+    // Keep staff requests out of customer wallets, including their rate counters.
+    req.staff = Boolean(plus?.creem && !plus.adminPilotPlan && config.adminUserIds?.has(String(user)));
+    const limiter = req.staff && auth.adminPlusStore ? auth.adminPlusStore : auth.plusStore;
+    await limiter?.consumeRequest(user, req.method === 'GET' ? 'read' : 'write');
     req.userId = user;
     next();
   }));
@@ -32,12 +35,12 @@ export function createCreemRouter({auth, config, isMaintenance}) {
     res.json({decision:'allow', moderation_id:result.moderationId});
   }));
   router.get('/balance', route(async (req, res) => {
-    if (!credits || !plus?.enabled || plus.adminOnly) return res.sendStatus(403);
+    if (!credits || !plus?.enabled || plus.adminOnly || req.staff) return res.sendStatus(403);
     const {available} = await credits.membership(req.userId);
     res.json({balance:String(available)});
   }));
   router.post('/checkout', route(async (req, res) => {
-    if (!credits || !plus?.enabled || plus.adminOnly || !plus.newPurchasesEnabled || !plus.creem?.checkoutEnabled)
+    if (!credits || !plus?.enabled || plus.adminOnly || req.staff || !plus.newPurchasesEnabled || !plus.creem?.checkoutEnabled)
       return res.sendStatus(403);
     res.json(await credits.checkout(req.userId, req.body?.plan));
   }));

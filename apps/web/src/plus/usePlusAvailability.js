@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPlusClient} from './plusClient.js';
-import {managedTasksOpen} from './plusGate.js';
+import {managedTasksOpen,withAdminGrant} from './plusGate.js';
+import {globalSite} from '../lib/siteEdition.js';
 export function usePlusManaged(userId,eligible,base){
   const [value,setValue]=useState(null);
   const scope=useRef({userId:'',eligible:false,base:'',generation:0});
@@ -16,7 +17,11 @@ export function usePlusManaged(userId,eligible,base){
         const enabled=catalog.capabilities.canExecute===true&&managedTasksOpen(catalog);
         setValue({userId,base,catalog,enabled,membership:null});
         // A later checkout return or manual refresh may already have filled this account.
-        if(enabled)return request('/account').then(account=>{if(live)setValue(v=>v?.catalog===catalog&&!v.membership?{...v,membership:account?.membership||null}:v);});
+        if(enabled)return request('/account').then(async account=>{
+          if(!live)return;
+          const current=await withAdminGrant(request,catalog,account,globalSite);
+          if(live)setValue(v=>v?.catalog===catalog&&!v.membership?{...v,membership:current?.membership||null}:v);
+        });
       }).catch(()=>{});
     }
     return()=>{live=false;scope.current.generation++;};

@@ -285,10 +285,17 @@ test('locked BYOK settings never patch a draft, Pro can select every limit', () 
   }
 });
 
-test('only the authenticated CN admin catalog unlocks model settings before a monthly grant', () => {
+test('only authenticated CN and Global admin catalogs unlock model settings before a monthly grant', () => {
   const staff = {...catalog,capabilities:{canInspectAdmin:true},tier:'ultra'};
   const pending = {status:'inactive',planId:'free'};
-  assert.equal(hasAdminTier(staff,true),false);
+  for(const globalSite of [false,true]){
+    assert.equal(hasAdminTier(staff,globalSite),true);
+    assert.equal(hasAdminTier({...staff,tier:'max'},globalSite),false);
+    assert.equal(hasAdminTier({...staff,capabilities:{canInspectAdmin:false}},globalSite),false);
+    assert.equal(hasAdminTier({...staff,capabilities:{canInspectAdmin:'true'}},globalSite),false);
+    assert.equal(hasAdminTier({isAdmin:true,tier:'ultra'},globalSite),false);
+    assert.equal(hasAdminTier(null,globalSite),false);
+  }
   assert.equal(memberTier(pending,staff),'ultra');
   assert.equal(memberTier(pending,{...staff,capabilities:{}}),'plus');
   assert.equal(memberTier(pending,{...staff,tier:'free'}),'plus');

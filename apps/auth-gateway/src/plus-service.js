@@ -18,12 +18,16 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
   assertPlusPricingEdition(config.pricing,config.siteEdition);
   const domestic=config.siteEdition==='cn';
   const globalSite=config.siteEdition==='global';
+  // Only the derived, server-routed staff service uses local credits on Global.
+  // A missing wallet or an explicitly configured pilot is not an exemption.
+  const globalAdmin=globalSite && config.isolatedAdminExecution===true && !config.creem &&
+    config.adminOnly===true && config.adminPilotPlan==='ultra' && config.newPurchasesEnabled===false;
   const remote=globalSite&&config.creem ? creditsService : undefined;
   const walletOnly=remote&&!config.adminPilotPlan;
   const spendKey=key=>config.adminPilotPlan?'pilot:'+config.adminPilotPlan+':'+key:key;
   const summary=user=>walletOnly?remote.membership(user):store.summary(user);
   async function debit(user,key,amount,moderation){
-    if(!globalSite||config.executionMode==='simulation')return;
+    if(!globalSite||globalAdmin||config.executionMode==='simulation')return;
     try{
       if(!remote)throw fail('CREEM_CREDITS_REQUIRED',503);
       await remote.debit(user,spendKey(key),amount,moderation);
@@ -57,7 +61,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     let access;try{access={eventAt,...await payment.access(user,{planId}),...(config.adminPilotPlan?{grantSource:'admin_pilot',paidFen:0}:{})};}catch(error){if(!differentCyclePlan&&error.code==='PLUS_PAYMENT_PERIOD_REVIEW'&&error.observedPeriod)await store.flagPeriodReview(user,error.observedPeriod);throw error;}
     // A negative SKU-specific response cannot revoke a different cycle.
     const membership=differentCyclePlan&&access.access==='purchase_required'?current:await store.reconcile(user,access);
-    // An internal pilot quota is an extra spending cap, never a source of Creem credits.
+    // Explicit Creem-backed pilots also enforce the remote spending cap.
     if(remote)membership.available=Math.min(membership.available,(await remote.membership(user)).available);
     // Never offer another payment while the previous local cycle is unresolved.
     // Watcha entitlements still require an independent billing period.
@@ -241,25 +245,31 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     const settled=await settleJob(user,key,await store.operation(user,key),job);
     return singleStepResult(user,request,settled);
   }
+  function catalog({canManage=false,admin=false,tier='free'}={}){
+    if(globalAdmin && admin) tier='ultra';
+    const enabledProviders=config.enabledProviders||[];
+    const capabilities={canView:true,canManage,canInspectAdmin:admin,canPurchase:canManage&&config.newPurchasesEnabled===true&&(globalSite?config.creem?.checkoutEnabled===true:enabledProviders.length>0),
+      canExecute:canManage&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),
+      ...(globalSite ? {creemCheckout:Boolean(config.creem?.checkoutEnabled),creemPortal:Boolean(config.creem),
+        currency:'USD',billingCycle:'monthly_auto_renew'} : {enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true})};
+    const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
+    const tariffPlans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
+    const plans=domestic && config.adminPilotPlan==='ultra' ? plusPlansForPricing(activeCnVersion()) : globalSite ? Object.fromEntries(tierOrder.map(id=>[id,{...GLOBAL_PLANS[id],presets:tariffPlans[id].presets}])) : tariffPlans;
+    return {tier,pricingVersion:currentVersion(),entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
+      recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
+      termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};
+  }
   return {
-    catalog({canManage=false,admin=false,tier='free'}={}){
-      const enabledProviders=config.enabledProviders||[];
-      const capabilities={canView:true,canManage,canInspectAdmin:admin,canPurchase:canManage&&config.newPurchasesEnabled===true&&(globalSite?config.creem?.checkoutEnabled===true:enabledProviders.length>0),
-        canExecute:canManage&&config.newTasksEnabled===true&&(config.modelExecutionEnabled===true||config.executionMode==='simulation'),
-        ...(globalSite ? {creemCheckout:Boolean(config.creem?.checkoutEnabled),creemPortal:Boolean(config.creem),
-          currency:'USD',billingCycle:'monthly_auto_renew'} : {enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true})};
-      const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
-      const tariffPlans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
-      const plans=domestic && config.adminPilotPlan==='ultra' ? plusPlansForPricing(activeCnVersion()) : globalSite ? Object.fromEntries(tierOrder.map(id=>[id,{...GLOBAL_PLANS[id],presets:tariffPlans[id].presets}])) : tariffPlans;
-      return {tier,pricingVersion:currentVersion(),entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
-        recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
-        termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
+    catalog,
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
     async status(user){
       const page=await store.history(user);
       const membership=walletOnly ? await remote.membership(user,{readOnly:true}) : await summary(user);
-      return {...tierFields(domestic && config.adminPilotPlan==='ultra' ? 'ultra' : activeSubscriptionTier(membership, now())),membership,ledger:page.entries,
+      const staff=globalAdmin && catalog({admin:true,canManage:true});
+      return {...tierFields(globalAdmin || (domestic && config.adminPilotPlan==='ultra') ? 'ultra' : activeSubscriptionTier(membership, now())),
+        ...(staff && {adminPilot:staff.adminPilot,capabilities:staff.capabilities,modelPool:staff.modelPool}),
+        membership,ledger:page.entries,
         ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};
     },
     async recover(user,key,finalize=false){
@@ -270,7 +280,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
       if(!finalize&&(globalSite||config.moderatePrompt)&&config.executionMode==='managed'&&
         (!op.moderationId||op.moderationDecision!=='allow'))throw fail('PROMPT_MODERATION_UNAVAILABLE',503);
       if(!finalize&&globalSite){
-        if(!remote)throw fail('CREEM_CREDITS_REQUIRED',503);
+        if(!remote && !globalAdmin)throw fail('CREEM_CREDITS_REQUIRED',503);
         await screenRequest(config,user,{action:'providerResume'},key);
       }
       await executor.recover({userId:String(user),operationKey:key,jobId:op.jobId,finalize});
