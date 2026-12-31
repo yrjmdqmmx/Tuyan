@@ -9,7 +9,7 @@ Object.defineProperty(globalThis, 'location', { configurable: true, value: new U
 Object.assign(globalThis, { DOMParser: window.DOMParser, XMLSerializer: window.XMLSerializer });
 window.matchMedia = media => ({ media, matches: false, addEventListener() {}, removeEventListener() {} });
 await (await import('../src/components/benchmarkLocale.js')).loadLocaleMessages('en');
-const { newWorkspace, currentDraft } = await import('../src/workspace/workspaceState.js');
+const { newWorkspace, currentDraft, versionLabel } = await import('../src/workspace/workspaceState.js');
 const { default: TaskWorkspace } = await import('../src/workspace/TaskWorkspace.jsx');
 const { default: Studio } = await import('../src/infographic/InfographicStudio.jsx');
 const { templates } = await import('../src/infographic/templates.js');
@@ -121,7 +121,13 @@ test('Global build rejects raw React text, accessible labels, confirmations and 
   assert.deepEqual(inspect('jsx("p",{children:"中",title:"\\u56fe","aria-label":ok?"文":"OK"});confirm("扣款")'), ['中','图','文','扣款']);
   assert.deepEqual(inspect('jsx("p",{children:tx("已用 {size}")})'), []);
   assert.deepEqual(inspect('jsx("p",{children:"中文"})'), []);
+  assert.deepEqual(inspect('jsx("p",{children:["第",n,"次生成","候选"]})'), ['第','次生成','候选']);
   assert.deepEqual(inspect('const a="漏翻译";jsx("p",{children:a});el.setAttribute("title","标签")'), ['漏翻译','标签']);
+});
+
+test('Global version metadata translates generation and candidate labels', () => {
+  assert.equal(versionLabel({ ...version, groupNumber:1, candidateLabel:'A', number:2 }, true),
+    'PNG · Generation 1 · Candidate A · v2');
 });
 
 test('Global close button separates the verb and the dialog title', async () => {

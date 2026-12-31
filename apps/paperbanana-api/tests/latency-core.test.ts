@@ -7,6 +7,8 @@ import { applyThinkingTransport, normalizeThinkingConfiguration } from '../../..
 import { stageThinking, stageDefaults, withExecutionDefaults, withTextThinking, activeStageThinking, inThinkingStage } from '../src/stage-thinking.js'
 import { canReuseMaterialRead } from '../src/material-reuse.js'
 import { referenceReport } from '../src/reference-cache.js'
+import { plannerStyle, topReferences } from '../src/fast-reference.js'
+import { workflowContext } from '../../../packages/api/src/workflow-prompts.js'
 import { candidateConcurrency } from '../src/execution-concurrency.js'
 import { bailianInterval, visionPng } from '../src/vision-image.js'
 
@@ -188,4 +190,29 @@ test('out-of-order completion commits candidate progress and results in input or
     assert.deepEqual(job.resultImages.map((item:any)=>item.candidateId),[0,1,2])
     assert.deepEqual(job.candidateProgress.map((item:any)=>item.status),['succeeded','succeeded','succeeded'])
   } finally {await r.close()}
+})
+
+test('fast policy requires an exact structural match and a new admission, even with Phase 1 defaults',()=>{
+  const request={configurationMode:'simple',retrievalSetting:'auto',figureTypeId:'workflow',workflowRevision:2}
+  const exact={match:{level:'exact',requestedTypeId:'workflow'}}
+  const compatible={match:{...exact.match,level:'compatible'}}
+  const ranked=[exact,exact,exact]
+  assert.equal(topReferences(request,ranked,8).length,2)
+  assert.equal(topReferences(request,ranked,1).length,1)
+  assert.deepEqual(topReferences(request,[compatible],8),[])
+  for(const change of [{referenceImages:[{}]},{figureTypeId:undefined},{retrievalSetting:'manual'},{retrievalSetting:'random'},
+    {configurationMode:'advanced'},{plusPreset:{mode:'balanced'}},{plusPreset:{mode:'extreme'}}])
+    assert.deepEqual(topReferences({...request,...change},ranked,8),[])
+  for(const engine of ['plot','elk','smiles','graphviz'])
+    assert.match(plannerStyle({...request,configurationMode:'advanced'},engine),/journalRules/)
+  for(const mode of ['balanced','extreme'])
+    assert.equal(plannerStyle({...request,plusPreset:{mode}},'llm-svg'),'')
+  const old={...request,workflowRevision:undefined}
+  for(const defaults of [undefined,{}])withExecutionDefaults(defaults,()=>{
+    assert.equal(plannerStyle(old,'plot'),'')
+    assert.deepEqual(topReferences(old,ranked,8),[])
+  })
+  const prior=workflowContext(old), compact=workflowContext(request)
+  assert.match(prior,/\n  "/);assert.ok(compact.length<prior.length)
+  assert.deepEqual(JSON.parse(compact),JSON.parse(prior))
 })

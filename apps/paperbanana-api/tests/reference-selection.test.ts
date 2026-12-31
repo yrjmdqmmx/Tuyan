@@ -32,7 +32,7 @@ async function seed(r: any, count: number) {
 }
 
 test('production regression: 10 auto results fit the actual main or observer budget, then reach generation', async () => {
-  for (const [model, limit, uploadedCount, visionMode] of [['qwen3.8-flash', 8, 0, 'none'], ['seed-evolving', 3, 0, 'none'], ['seed-evolving', 8, 0, 'assist'], ['qwen3.8-flash', 0, 2, 'assist']] as const) {
+  for (const [model, limit, uploadedCount, visionMode] of [['qwen3.8-flash', 8, 0, 'none'], ['seed-evolving', 3, 0, 'none'], ['seed-evolving', 8, 0, 'assist'], ['seed-evolving', 0, 2, 'assist']] as const) {
     const r = await createRefineRuntime({ tokenDance: true, retrievalResponse: licensedSelections(10) })
     try {
       await seed(r, 10)

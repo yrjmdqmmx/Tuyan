@@ -23,6 +23,12 @@
 
 ## 条目（最新在上）
 
+## 2026-12-31 · 首版交付与托管任务进度
+
+- [x] Core / Shared。新任务在入队快照中保存 `workflowRevision: 2`。已确认视觉能力的同渠道同型号主模型直接带图评审，快速和普通模式按明确图型优先匹配最多两张精确参考图，并与确定性编译器共用单次风格规划。旧任务按原快照恢复，预留上限、费率和核销规则保持不变。
+- [x] Core / Web。需要评审的新生成任务可在 `candidateProgress[].draft` 提供 `version: 1`、`provisional`、文件 SHA-256、类型和文件引用。最终 `resultImages` 及评审记录保持原契约。同一文件转正，内容变化则保留首版与最终版。PNG 精修透传 `maxCriticRounds`，显式零轮直接交付。
+- [x] Web / Gateway。复用已有任务归属校验与 SSE，断流恢复轮询，托管任务终态仍经原操作查询核销。工作区同步保留首版标志，版本切换由用户控制。
+
 ## 2026-12-31 · Global 管理员 Ultra 权益
 
 - [x] Gateway。两站仅凭服务端 `ADMIN_USER_IDS` 赋予 Ultra，移出名单后按真实订阅解析。Global 开启 Creem 时，管理员托管使用独立的 `admin-pilot:<environment>:ultra` 自然月账本、本站费率与审核流程。既有操作按原账本查询，顾客钱包、门户和回调保持独立。国内模型范围不变。

@@ -1,6 +1,7 @@
 // Phase 3B: SSE job stream with polling fallback, smart-v2 vector routing and
 // the local-only fields that must not disturb account sync.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { afterEach, test } from 'node:test';
 import React from 'react';
 import { cleanup, render, waitFor, act } from '@testing-library/react';
@@ -31,9 +32,16 @@ function sse() {
   };
 }
 /** Mounts the execution hook against a fetch mock; `stream` decides the SSE response. */
-function mount(t, { stream, job = doneJob, onGetJob } = {}) {
+function mount(t, { stream, job = doneJob, onGetJob, managed } = {}) {
   const stateRef = { current: running() }, calls = [], streams = [];
+  if(managed)stateRef.current.tasks[0].runs[0].execution.billing='plus';
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    if(String(url).endsWith('/api/plus/jobs/run')){
+      calls.push('managed');
+      assert.equal(options.method,'GET');
+      assert.equal(options.headers['X-Workspace-Account'],'owner');
+      return Response.json(managed(calls.length));
+    }
     if (String(url).endsWith('/api/jobs/job/stream')) {
       const entry = { url: String(url), options, ...stream() };
       options.signal?.addEventListener('abort', () => entry.fail?.());
@@ -348,4 +356,70 @@ test('readability warnings arriving after a streamed SVG attach to the existing 
   assert.equal(versions.length,1);assert.equal(versions[0].id,first.id);assert.equal(versions[0].url,first.url);
   assert.equal(versions[0].review.split(warning).length,2);
   assert.match(versions[0].review,/请检查分面 B 的标注/);
+});
+
+const sha = value => createHash('sha256').update(Buffer.from(value.split(',')[1],'base64')).digest('hex');
+const draftJob = {
+  id:'job',status:'running',stages:[{type:'render',title:'Draft'}],
+  candidateProgress:[{candidateId:0,status:'running',draft:{
+    version:1,provisional:true,sha256:sha(SVG_URL),filename:'draft.svg',url:SVG_URL,mimeType:'image/svg+xml',
+  }}],
+};
+test('Plus shows a verified draft, keeps it selected on v2 and waits for settlement after the terminal stream', async t=>{
+  const result={...doneJob,candidate_progress:draftJob.candidateProgress,result_images:[{
+    ...doneJob.result_images[0],url:'data:image/svg+xml;base64,'+Buffer.from('<svg width="21"/>').toString('base64'),
+    review:{status:'modified_unreviewed',deliveredVersion:2},
+  }]};
+  let settled=false;
+  const h=mount(t,{stream:sse,managed:()=>({operation:{jobId:'job',status:settled?'settled':'running'},job:result})});
+  await waitFor(()=>assert.equal(h.streams.length,1));
+  assert.deepEqual(h.calls,[]);
+  const [stream]=h.streams;
+  await act(async()=>stream.send('snapshot',draftJob));
+  await waitFor(()=>assert.equal(versionsOf(h.stateRef.current)[0]?.provisional,true));
+  const first=versionsOf(h.stateRef.current)[0];
+  assert.equal(first.url,SVG_URL);
+  assert.equal(first.jobCandidateId,undefined);
+  await act(async()=>stream.send('stage',draftJob));
+  await act(async()=>{stream.send('update',doneJob);stream.send('done',doneJob);});
+  await waitFor(()=>assert.equal(versionsOf(h.stateRef.current).length,2));
+  assert.equal(h.stateRef.current.tasks[0].activeRunId,'run');
+  assert.ok(h.calls.length>0&&h.calls.every(c=>c==='managed'));
+  settled=true;
+  await act(()=>h.execution.refresh());
+  await waitFor(()=>assert.equal(h.stateRef.current.tasks[0].activeRunId,null));
+  const branch=h.stateRef.current.tasks[0].branches.svg;
+  assert.equal(branch.versionId,first.id);
+  assert.equal(branch.unreadVersionId,versionsOf(h.stateRef.current)[1].id);
+  assert.equal(versionsOf(h.stateRef.current)[1].parentId,first.id);
+  assert.equal(versionsOf(h.stateRef.current).length,2);
+});
+test('Plus stream disconnect falls back to managed polling, promotes v1 in place, never trusts damaged draft bytes',async t=>{
+  const draft=draftJob.candidateProgress[0].draft;
+  const h=mount(t,{stream:sse,managed:()=>({operation:{jobId:'job',status:'settled'},job:{
+    ...doneJob,candidate_progress:[{candidateId:0,draft:{...draft,provisional:false}}],
+    result_images:[{...doneJob.result_images[0],review:{status:'passed'}}],
+  }})});
+  await waitFor(()=>assert.equal(h.streams.length,1));
+  const [stream]=h.streams;
+  await act(async()=>stream.send('snapshot',{...draftJob,candidateProgress:[{candidateId:0,draft:{...draft,sha256:'0'.repeat(64)}}]}));
+  await waitFor(()=>assert.equal(h.execution.progressByRunId.run?.stages[0].title,'Draft'));
+  assert.equal(versionsOf(h.stateRef.current).length,0);
+  await act(async()=>stream.send('update',draftJob));
+  await waitFor(()=>assert.equal(versionsOf(h.stateRef.current).length,1));
+  const id=versionsOf(h.stateRef.current)[0].id;
+  await act(async()=>stream.fail());
+  await waitFor(()=>assert.equal(h.stateRef.current.tasks[0].activeRunId,null));
+  const versions=versionsOf(h.stateRef.current);
+  assert.equal(versions.length,1);assert.equal(versions[0].id,id);assert.equal(versions[0].provisional,undefined);
+  assert.match(versions[0].review,/通过/);assert.equal(versions[0].vectorEngineUsed,'graphviz');
+  assert.deepEqual(h.calls,['managed']);
+});
+for(const status of ['completed','failed','cancelled'])test('Plus reconciles '+status+' through the operation exactly once',async t=>{
+  const h=mount(t,{stream:sse,managed:()=>({operation:{jobId:'job',status:'settled'},job:{...doneJob,status}})});
+  await waitFor(()=>assert.equal(h.streams.length,1));
+  await act(async()=>{h.streams[0].send('update',{id:'job',status});h.streams[0].send('done',{id:'job',status});});
+  await waitFor(()=>assert.equal(h.stateRef.current.tasks[0].activeRunId,null));
+  assert.deepEqual(h.calls,['managed']);
+  assert.equal(h.stateRef.current.tasks[0].runs[0].status,status==='completed'?'succeeded':'failed');
 });

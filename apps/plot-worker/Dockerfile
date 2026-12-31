@@ -4,8 +4,7 @@ FROM python:3.12-slim
 ENV MPLBACKEND=Agg \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    MPLCONFIGDIR=/tmp/mpl
+    PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 
@@ -24,15 +23,19 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py production_auth.py render_worker.py result_protocol.py ./
 
+# Keep the font index in the image, outside the runtime /tmp mount. Children
+# copy only the JSON index into their own writable matplotlib directories.
+RUN --network=none MPLCONFIGDIR=/app/mpl-cache python -c "import matplotlib.font_manager" \
+    && test -s /app/mpl-cache/fontlist-*.json \
+    && chmod -R a-w /app/mpl-cache
+
 # Non-root user. The child render process inherits this uid; combined with the
 # RLIMIT_* caps and a deployment-level no-egress boundary this is the intended
 # posture (the single-host Compose firewall and gVisor runtime).
-RUN useradd --create-home --uid 10001 plot \
-    && mkdir -p /tmp/mpl \
-    && chown -R plot:plot /app /tmp/mpl
+RUN useradd --create-home --uid 10001 plot
 USER plot
 
-# Warm the font cache and exercise the packaged spawn/pipe path without egress.
+# Exercise the packaged spawn/pipe path without egress.
 RUN --network=none python -c "from render_worker import run_render; result = run_render('import matplotlib.pyplot as plt\nplt.plot([0,1])', vector_output=True); assert result['ok'], result.get('error')"
 
 EXPOSE 8000

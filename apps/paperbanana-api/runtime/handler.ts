@@ -100,6 +100,8 @@ import { referenceConcurrency, candidateConcurrency } from '../src/execution-con
 import { understandingEdge, visionPng, waitForImagePoll, bailianInterval, type ImagePollPolicy } from '../src/vision-image.js'
 import { normalizeSvg } from '../src/svg-normalize.js'
 import { canReuseMaterialRead } from '../src/material-reuse.js'
+import { draftPublisher, fileHash, publishDraft, withDraft } from '../src/progressive-draft.js'
+import { plannerStyle, progressiveWorkflow, topReferences } from '../src/fast-reference.js'
 import { type StageDefaults, stageDefaults, withExecutionDefaults, currentExecution, inThinkingStage, withTextThinking, activeStageThinking } from '../src/stage-thinking.js'
 import { ThinkingOptions, ThinkingSelection, ThinkingConfiguration, ThinkingSnapshotRole, ThinkingSnapshot } from '../../../packages/types/src/thinking.js'
 export * from '../../../packages/types/src/thinking.js'
@@ -305,6 +307,7 @@ type CreateJobBody = {
 }
 
 type RefineImageBody = {
+  maxCriticRounds?: number
   journalSelection?: any
   journalProfile?: any
   action: 'refineImage'
@@ -340,6 +343,7 @@ type RefineImageBody = {
 }
 
 type ModelRoutingMetadata = {
+  workflowRevision?: 2
   plusPreset?: import('../src/plus-plan.js').PlusPresetRequest
   plusBilling?: any
   visionMode: VisionMode
@@ -433,6 +437,7 @@ export function toRefineExecutionBody(body: RefineImageBody): RefineExecutionBod
   const routed = body as RefineImageBody & ModelRoutingMetadata
   return definedExecutionFields({
     action: 'refineImage',
+    maxCriticRounds: routed.maxCriticRounds,
     plusPreset: routed.plusPreset,
     plusBilling: routed.plusBilling,
     provider: routed.provider,
@@ -5694,6 +5699,7 @@ async function createJob(body: CreateJobBody, ctx: CoreContext) {
   let routing: ModelRoutingMetadata
   try {
     routing = await resolveCreateModelRouting(body as any)
+    await preferDirectReview(routing)
   } catch (error: any) {
     return {
       ...fail(error?.message || 'Invalid model routes', Number(error?.statusCode || 400)),
@@ -5991,6 +5997,7 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
   let routing: ModelRoutingMetadata
   try {
     routing = resolveModelRouting(routingInput as any)
+    await preferDirectReview(routing)
   } catch (error: any) {
     return {
       ...fail(error?.message || 'Invalid model routes', Number(error?.statusCode || 400)),
@@ -6181,7 +6188,7 @@ async function refineImage(body: RefineImageBody, ctx: CoreContext) {
     aspectRatio: normalizedBody.aspectRatio,
     imageSize: normalizedBody.imageSize,
     numCandidates: 1,
-    maxCriticRounds: 0,
+    maxCriticRounds: normalizedBody.generationContext?.generationPath === 'model-v1' ? Math.min(normalizedBody.maxCriticRounds ?? 1, 1) : 0,
     promptCharCount: normalizedBody.editInstruction.length,
     sourceImageUrl: limitText(normalizedBody.sourceImageUrl, 1200),
     sourceImageObjectKey: limitText(normalizedBody.sourceImageObjectKey, 300),
@@ -6541,6 +6548,7 @@ function storedObjectKeysForJob(job: any): string[] {
   }
 
   for (const image of job?.resultImages || job?.result_images || []) addImage(image)
+  for (const item of job?.candidateProgress || []) if (!item.draft?.libraryId) addImage(item.draft)
   for (const image of job?.referenceImages || job?.reference_images || []) addImage(image)
   for (const stage of job?.stages || []) addImage(stage?.image)
   const sourceKey = String(job?.sourceImageObjectKey || job?.source_image_object_key || '').trim()
@@ -6651,6 +6659,16 @@ function configuredWorkflowLimits() {
   }
 }
 
+// Resolve once at admission. Keep the quoted Plus routes and thinking
+// snapshots intact, including the unused role, for billing and recovery.
+async function preferDirectReview(routing: ModelRoutingMetadata) {
+  const { main, vision } = routing.modelRoutes
+  if (routing.visionMode !== 'assist' || main.accessProvider === 'custom' ||
+      main.accessProvider !== vision.accessProvider || main.modelId !== vision.modelId) return
+  if ((await referenceModelCapability(main.accessProvider, main.modelId)).status === 'supported')
+    routing.visionMode = 'none'
+}
+
 async function executionVisionIssue(body: Record<string, any>) {
   if (!workflowVisionRequirements(body).length) return ''
   const main = body.modelRoutes.main
@@ -6680,6 +6698,7 @@ async function prepareAndCommitJob(reservation: { ok: true; id: number }, task: 
     const image = task.body.modelRoutes?.image
     if (image?.accessProvider === 'bailian' && staticModelRegistry.bailian.models.find(model => model.id === image.modelId)?.protocol === 'bailian-async-images') task.bailianAsync = true
     const {main, vision} = task.body.modelRoutes
+    task.body.workflowRevision = 2
     task.stageDefaults = task.body.plusPreset ? {} : stageDefaults(task.body, resolvedThinkingIdentities(task.body,
       task.body.visionMode === 'assist' ? {main, vision} : {main}))
     await providerWorkflow.prepare?.(task)
@@ -6791,7 +6810,7 @@ async function runJob(
       return Promise.all(inputs.map(async image => ({ ...image, url: `data:${image.mimeType};base64,${await visionImageBase64(image, 'uploaded reference')}` })))
     }))
     if (body.referenceImageMode === 'main_model') uploadedVisionInputs = actualReferenceInputs
-    if (body.generationPath==='model-v1' || body.referenceImageMode !== 'main_model') {
+    if ((body.generationPath==='model-v1' && !progressiveWorkflow(body)) || body.referenceImageMode !== 'main_model') {
       const observer = modelRouteAccess(body,routeSecrets,body.referenceImageMode==='main_model'?'main':'vision')
       referenceAnalysis = await atJobStage('reference_analysis', () => callTextModel(observer.provider,observer.model,observer.apiKey,observerSystemPrompt(),workflowContext(body,'',{purpose:body.generationPath==='model-v1'?'user_material':'style_reference'}),actualReferenceInputs,{region:observer.region,custom:observer.custom, bailian: observer.bailian,thinkingRole:currentExecution() && !body.plusPreset && body.referenceImageMode==='main_model' ? 'main' : 'vision'}))
       if (!referenceAnalysis.trim()) throw new Error('参考图片观察报告为空，未开始候选生成。')
@@ -6800,6 +6819,8 @@ async function runJob(
   }
   await readTaskMaterials(jobId,body,routeSecrets,'input-understanding')
   const proposed = await atJobStage('reference_selection', () => providerWorkflow.call(['reference-selection'], () => resolveRetrievedReferences(body, routeSecrets)))
+  const deterministic = proposed[0]?.match?.selection === 'deterministic_top_k'
+  if (deterministic) await recordStage(jobId,{candidateId:0,type:'reference_selection',title:'按图型自动匹配参考图',text:JSON.stringify({selection:'deterministic_top_k',ids:proposed.map(item=>item.id)})})
   // Freeze prepared bytes so expiring URLs/library edits cannot change paid
   // request descriptors during recovery. Revalidate the cached inputs below.
   if (proposed.length) selectFigureReferences(proposed.map(item=>item.id)) // Recheck recovered caches against current per-figure rights.
@@ -6821,7 +6842,7 @@ async function runJob(
   await atJobStage('reference_preparation', async () => assertVisionInputBudget(body.modelRoutes.main.accessProvider, body.modelRoutes.main.modelId, referenceVisionInputs, body.modelRoutes.main.custom))
   await jobs.updateOne({ _id: jobId }, { $set: {
     retrievedReferenceIds: retrievedReferences.map(item => item.id), retrievedReferences,
-    referenceSelection: { proposedCount: proposed.length, selectedCount: retrievedReferences.length,
+    referenceSelection: { ...(deterministic ? {strategy:'deterministic_top_k'} : {}), proposedCount: proposed.length, selectedCount: retrievedReferences.length,
       requestedTypeId:body.figureTypeId || null,exactCount:retrievedReferences.filter(item=>item.match?.level==='exact').length,compatibleCount:retrievedReferences.filter(item=>item.match?.level==='compatible').length,manualUnmatchedCount:retrievedReferences.filter(item=>item.match?.level==='manual_unmatched').length,matchStatus:retrievedReferences.length ? 'matched' : 'no_suitable_reference',
       skippedCount: proposed.length - retrievedReferences.length, imageCount: (body.referenceImages || []).length + prepared.images.length,
       mode: (body.referenceImages || []).length + prepared.images.length > 0 ? 'images' : 'text', limit: prepared.limit, omitted: prepared.omitted,
@@ -6845,7 +6866,17 @@ async function runJob(
     progress[i] = {candidateId:i,status:'running'}
     await persist()
     try {
-      const result = await atJobStage('planning', () => providerWorkflow.scope(`candidate-${i}`, () => runCandidate(jobId, i, {...body}, routeSecrets, maxCriticRounds, referenceAnalysis, retrievalContext, referenceVisionInputs, message => appendLog(jobId, `Candidate ${i+1}: ${message}`), actualReferenceInputs)))
+      const publish = progressiveWorkflow(body) && maxCriticRounds > 0 && body.pipelineMode !== 'vanilla'
+        ? draftPublisher(body.outputFormat, async (content, mimeType, encoding) => {
+            const bytes = resultBytes(jobId, i, content, mimeType, encoding)
+            const saved = await saveResultBytes(jobId, i, bytes, mimeType, true)
+            return {...saved, mimeType, version:1, provisional:true, sha256:fileHash(bytes)}
+          }, draft => {
+            progress[i] = {...progress[i], draft}
+            return persist()
+          })
+        : undefined
+      const result = await withDraft(publish, () => atJobStage('planning', () => providerWorkflow.scope(`candidate-${i}`, () => runCandidate(jobId, i, {...body}, routeSecrets, maxCriticRounds, referenceAnalysis, retrievalContext, referenceVisionInputs, message => appendLog(jobId, `Candidate ${i+1}: ${message}`), actualReferenceInputs))))
       const bytes = resultBytes(jobId, i, result.content, result.mimeType, result.encoding)
       // Preserve review history for the exact images sent to the reviewer.
       // Refinement verifies the delivered hash against the final stored bytes.
@@ -6857,12 +6888,14 @@ async function runJob(
       const saved = await saveResultBytes(jobId, i, bytes, result.mimeType)
       const journalCheck=await checkGeneratedJournalFile(body.journalProfile,bytes,'generate')
       results[i] = {...vectorResultMeta(result),journalCheck,candidateId:i,...saved,objectKey:saved.objectKey || saved.filename,mimeType:result.mimeType,description:result.description,review:result.review}
-      progress[i] = {candidateId:i,status:'succeeded',review:result.review}
+      const draft = progress[i].draft
+      progress[i] = {candidateId:i,status:'succeeded',review:result.review,
+        ...(draft ? {draft:{...draft, provisional:draft.sha256 !== fileHash(bytes)}} : {})}
       await persist()
       if ('stopError' in result && result.stopError) throw result.stopError
     } catch (error: any) {
       const message = redactSecretText(error?.message || String(error),Object.values(routeSecrets))
-      progress[i] = {candidateId:i,status:'failed',error:message,...(progress[i].review?{review:progress[i].review}:{})}
+      progress[i] = {...progress[i],status:'failed',error:message}
       failures.push(`候选 ${i+1}：${message}`)
       firstFailure ||= error
       await persist()
@@ -6913,6 +6946,7 @@ async function runCandidate(
     return saved
   }
   let image=await persistVersion(base64,version,imagePrompt)
+  await publishDraft({png:base64},figurePanelScope.getStore())
   // Each round reviews once and may regenerate once, including the final round.
   // A regenerated version needs a remaining round to be reviewed.
   for(let round=1;round<=rounds;round++) {
@@ -7041,6 +7075,7 @@ async function runCompositeCandidate(
  const raster=await saveStageImage(jobId,candidateId,'composition-render',current.png.toString('base64'),'image/png','base64')
  await saveStageImage(jobId,candidateId,'composition-vector',current.svg,'image/svg+xml','utf8')
  await recordStage(jobId,{candidateId,type:'composition',title:'独立子图矢量编排',text:JSON.stringify({svgHash:current.svgHash,pngHash:current.pngHash,...current.composition}),image:raster})
+ await publishDraft(current,figurePanelScope.getStore())
  const rounds=body.pipelineMode==='vanilla'?0:maxCriticRounds
  const review:CandidateReview={limit:rounds,roundsUsed:0,mode:'visual_code',status:'not_requested',deliveredVersion:1,deliveredSvgHash:current.svgHash,deliveredPngHash:current.pngHash}
  if(rounds){
@@ -7148,6 +7183,7 @@ async function runTopologySvgCandidate(jobId:string,candidateId:number,body:Crea
   return raster
  }
  let raster=await persist()
+ await publishDraft(current,figurePanelScope.getStore())
  let retryProtocol:Record<string,any>|undefined
  for(let round=1;round<=rounds;round++){
   review.roundsUsed=round
@@ -7270,6 +7306,7 @@ async function runSvgCandidate(
   }
   let current=await render(await generate(plan),version)
   let raster=await persistVersion(current,version)
+  await publishDraft(current,figurePanelScope.getStore())
   for(let round=1;round<=rounds;round++) {
     if(workflowExecution.getStore()?.fatal) {review.status='review_failed';review.note='任务已暂停，当前 SVG 未完成检查。';break}
     review.roundsUsed=round
@@ -7375,6 +7412,7 @@ async function runPlotCandidate(
   let image=rendered.base64?await saveStageImage(jobId,candidateId,'plot-render-0',rendered.base64,'image/png','base64'):null
   await recordStage(jobId,{candidateId,type:'render',title:'统计图初次渲染',text:code,image,error:rendered.error})
   const review:CandidateReview={limit:maxCriticRounds,roundsUsed:0,mode:'visual',status:'not_requested'}
+  if (rendered.base64) await publishDraft({png:rendered.base64,svg:rendered.svg},figurePanelScope.getStore())
   const numericAudit=!free && body.figureTypeId ? {...validateFigureRequest(body),renderer:'deterministic-v1',dataHash:crypto.createHash('sha256').update(JSON.stringify(body.figureData)).digest('hex'),limitations:['程序检查不证明数据来源真实或统计研究设计有效；视觉模型不能签署数值正确性。']} : null
   if(numericAudit)await recordStage(jobId,{candidateId,type:'data_validation',title:'原始数据与程序绘制核查',text:JSON.stringify({...numericAudit,renderSucceeded:Boolean(rendered.base64)})})
   const rendererContract=free?null:deterministicPlotRendererContract(body,figurePanelScope.getStore()?.viewport)
@@ -7527,8 +7565,9 @@ async function buildPlotDescription(
   const mainRoute = modelRouteAccess(body, routeSecrets, 'main')
   const hasReferenceImages = referenceImages.length > 0
   const contract=materialPlot(body)?null:deterministicPlotRendererContract(body,figurePanelScope.getStore()?.viewport)
+  const style = plannerStyle(body, 'plot')
   const plannerStartedAt = new Date()
-  const planner = await atJobStage('planning', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (contract?rendererPlanningPrompt('program','planning'):plotPlannerSystemPrompt())+figureStagePrompt(body,'planning'), plotPlannerUserPrompt(body.methodContent, body.caption, referenceAnalysis, retrievalContext, hasReferenceImages, body.negativePrompt)+'\n'+(contract?rendererTaskContext(jobId,body,'',contract,{referenceAnalysis,retrievalContext,outputViewport:figurePanelScope.getStore()?.viewport}):workflowContext(body,'',{referenceAnalysis,retrievalContext,outputViewport:figurePanelScope.getStore()?.viewport})), referenceImages, { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
+  const planner = await atJobStage('planning', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (contract?rendererPlanningPrompt('program','planning'):plotPlannerSystemPrompt())+figureStagePrompt(body,'planning')+style, plotPlannerUserPrompt(body.methodContent, body.caption, referenceAnalysis, retrievalContext, hasReferenceImages, body.negativePrompt)+'\n'+(contract?rendererTaskContext(jobId,body,'',contract,{referenceAnalysis,retrievalContext,outputViewport:figurePanelScope.getStore()?.viewport}):workflowContext(body,'',{referenceAnalysis,retrievalContext,outputViewport:figurePanelScope.getStore()?.viewport})), referenceImages, { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
   await recordStage(jobId, {
     candidateId,
     type: 'planner',
@@ -7541,7 +7580,7 @@ async function buildPlotDescription(
   if(!planner.trim())throw new Error('主模型未返回完整规划，未发起图像生成。')
   let description = planner
 
-  if ((body.pipelineMode || 'planner_critic') === 'full') {
+  if (!style && (body.pipelineMode || 'planner_critic') === 'full') {
     const stylistStartedAt = new Date()
     description = await atJobStage('styling', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, contract?rendererPlanningPrompt('program','styling'):plotStylistSystemPrompt(), plotStylistUserPrompt(body.methodContent, body.caption, currentExecution() && contract ? 'See advisoryPlan below.' : planner, referenceAnalysis, retrievalContext, false, body.negativePrompt)+figureStagePrompt(body,'styling')+(contract?'\n'+rendererTaskContext(jobId,body,planner,contract,{referenceAnalysis,retrievalContext,outputViewport:figurePanelScope.getStore()?.viewport}):''), [], { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
     await recordStage(jobId, {
@@ -7672,9 +7711,10 @@ async function buildVisualDescription(
   let planningConstraint=''
   try {planningConstraint=pngPlanningConstraint(body,{referenceAnalysis,retrievalContext})}
   catch(error:any){throw new ReferenceUploadValidationError(error.message)}
+  const style = plannerStyle(body, contract ? 'elk' : smartVectorCompiler(body,nativeRecraftVectorRoute(body)))
   const compactPlanning = body.generationPath === 'model-v1' && body.generationPromptVersion === GENERATION_PROMPT_VERSION
   const plannerStartedAt = new Date()
-  const planner = await atJobStage('planning', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (body.generationPath==='model-v1'?modelMaterialPlannerPrompt()+(compactPlanning?'\n'+COMPACT_PLAN_INSTRUCTION:''):contract?rendererPlanningPrompt('topology','planning'):plannerSystemPrompt())+(planningConstraint?'\nMandatory output budget:\n'+planningConstraint:''), compactPlanning ? withReferenceImageInstruction(generationPlanningContext(body, '', {referenceAnalysis,retrievalContext,planningMode:body.pipelineMode,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport,referencePolicy:'Retrieved examples and reference appearances inform style only; preserve the requested scientific facts and type conventions.'}),hasReferenceImages) : (plannerUserPrompt(body.methodContent, body.caption, referenceAnalysis, retrievalContext, infographicCategory, hasReferenceImages, body.negativePrompt)+'\nComplete task context:\n'+(contract?rendererTaskContext(jobId,body,'',contract,{referenceAnalysis,retrievalContext,planningMode:body.pipelineMode,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport||figureOutputViewport(body)}):workflowContext(body, '', {referenceAnalysis,retrievalContext,planningMode:body.pipelineMode,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport}))), referenceImages, { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
+  const planner = await atJobStage('planning', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (body.generationPath==='model-v1'?modelMaterialPlannerPrompt()+(compactPlanning?'\n'+COMPACT_PLAN_INSTRUCTION:''):contract?rendererPlanningPrompt('topology','planning'):plannerSystemPrompt())+style+(planningConstraint?'\nMandatory output budget:\n'+planningConstraint:''), compactPlanning ? withReferenceImageInstruction(generationPlanningContext(body, '', {referenceAnalysis,retrievalContext,planningMode:body.pipelineMode,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport,referencePolicy:'Retrieved examples and reference appearances inform style only; preserve the requested scientific facts and type conventions.'}),hasReferenceImages) : (plannerUserPrompt(body.methodContent, body.caption, referenceAnalysis, retrievalContext, infographicCategory, hasReferenceImages, body.negativePrompt)+'\nComplete task context:\n'+(contract?rendererTaskContext(jobId,body,'',contract,{referenceAnalysis,retrievalContext,planningMode:body.pipelineMode,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport||figureOutputViewport(body)}):workflowContext(body, '', {referenceAnalysis,retrievalContext,planningMode:body.pipelineMode,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport}))), referenceImages, { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
   await recordStage(jobId, {
     candidateId,
     type: 'planner',
@@ -7687,7 +7727,7 @@ async function buildVisualDescription(
   let description = body.generationPath==='model-v1' ? parseMaterialPlan(planner) : planner
   if(!description.trim())throw new Error('主模型未返回完整规划，未发起图像生成。')
 
-  if ((body.pipelineMode || 'planner_critic') === 'full') {
+  if (!style && (body.pipelineMode || 'planner_critic') === 'full') {
     const stylistStartedAt = new Date()
     const styled = await atJobStage('styling', () => callTextModel(mainRoute.provider, mainRoute.model, mainRoute.apiKey, (contract?rendererPlanningPrompt('topology','styling'):stylistSystemPrompt(body.generationPath==='model-v1',body.outputFormat==='svg'&&!historicalManagedSvg(body)))+(compactPlanning?'\n'+COMPACT_PLAN_INSTRUCTION:'')+(planningConstraint?'\n'+planningConstraint:''), compactPlanning ? generationPlanningContext(body,description,{referenceAnalysis,retrievalContext,planningConstraint,referencePolicy:'Reference appearances come from the complete plan and observation report. No reference images are attached at this stage; do not invent unseen details.'}) : (stylistUserPrompt(body.methodContent, body.caption, currentExecution() ? (contract ? 'See advisoryPlan below.' : 'See completePlan below.') : description, referenceAnalysis, retrievalContext, infographicCategory, false, body.negativePrompt)+'\nComplete task context (reference appearances come from the plan/observation report; no reference images are attached at this stage):\n'+(contract?rendererTaskContext(jobId,body,description,contract,{referenceAnalysis,retrievalContext,planningConstraint,outputViewport:figurePanelScope.getStore()?.viewport||figureOutputViewport(body)}):workflowContext(body,description,{referenceAnalysis,retrievalContext,planningConstraint}))+(body.outputFormat==='svg'?'\nRequired SVG rendering constraints:\n'+(historicalManagedSvg(body)?HISTORICAL_SVG_CONSTRAINTS:SVG_RENDERING_CONSTRAINTS):'')), [], { region: mainRoute.region, custom: mainRoute.custom, bailian: mainRoute.bailian }))
     await recordStage(jobId, {
@@ -7818,7 +7858,9 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
   await recordStage(jobId,{candidateId:0,type:'render',title:'精修渲染',text:prompt,image})
   const review:CandidateReview={limit:0,roundsUsed:0,mode:'visual',status:'not_requested',note:'精修依据主模型方案执行；未额外调用付费评审。'}
   if(sourceDisplay)review.displayBackground='#ffffff'
-  if(body.generationContext?.generationPath==='model-v1') {
+  const skipReview = progressiveWorkflow(body) && body.maxCriticRounds === 0
+  if (skipReview) review.deliveredVersion = 1
+  if(!skipReview && body.generationContext?.generationPath==='model-v1') {
     const pngHash=crypto.createHash('sha256').update(Buffer.from(base64,'base64')).digest('hex')
     Object.assign(review,{limit:1,roundsUsed:1,deliveredVersion:1,deliveredPngHash:pngHash,status:'review_failed'})
     try {
@@ -7869,7 +7911,7 @@ async function runRefineJob(jobId:string,body:RefineExecutionBody,routeSecrets:R
   }
 
   const outputBytes=resultBytes(jobId,0,base64,'image/png','base64')
-  if (review?.deliveredPngHash) review.deliveredPngHash=crypto.createHash('sha256').update(outputBytes).digest('hex')
+  if (skipReview || review?.deliveredPngHash) review.deliveredPngHash=crypto.createHash('sha256').update(outputBytes).digest('hex')
   const saved=await saveResultBytes(jobId,0,outputBytes,'image/png')
   const journalCheck=await checkGeneratedJournalFile(body.journalProfile,outputBytes,'generative-refine')
   await jobs.updateOne({_id:jobId},{$set:{status:'succeeded',resultImages:[{journalCheck,candidateId:0,...saved,objectKey:saved.objectKey || saved.filename,mimeType:'image/png',description,review}],candidateProgress:[{candidateId:0,status:'succeeded',review}],completedAt:new Date(),updatedAt:new Date()}})
@@ -7901,6 +7943,11 @@ export async function resolveRetrievedReferences(body: CreateExecutionBody, secr
   // Only offer the best structural tier. A topic match cannot displace an exact type.
   const library = rankedLibrary.filter(item=>item.match.level===rankedLibrary[0]?.match.level)
   if (!library.length) return []
+  const top = topReferences(body, library, budget.limit)
+  if (top.length) {
+    const selected = await normalizeSelectedReferenceRows(top)
+    if (selected.length) return selected
+  }
   if (setting === 'random') return normalizeSelectedReferenceRows(shuffle(library.filter(item=>item.match.level===library[0].match.level)).slice(0,budget.limit))
   const routeSecrets: RouteSecrets = typeof secrets === 'string' ? { [body.provider]: secrets } : secrets
   const mainRoute = modelRouteAccess(body, routeSecrets, 'main')
@@ -10086,9 +10133,9 @@ function resultBytes(jobId:string,candidateId:number,content:string,mimeType:str
   return ['image/png','image/jpeg'].includes(mimeType) ? markRaster(original,id) : original
 }
 
-async function saveResultBytes(jobId:string,candidateId:number,buffer:Buffer,mimeType:string) {
+async function saveResultBytes(jobId:string,candidateId:number,buffer:Buffer,mimeType:string,draft=false) {
   await assertJobOwnerAcceptingWork(jobId)
-  const filename = `${jobId}/candidate-${candidateId}.${resultExtension(mimeType)}`
+  const filename = `${jobId}/candidate-${candidateId}${draft ? '-draft-v1' : ''}.${resultExtension(mimeType)}`
   if (imageLibraryEnabled && imageLibrary && ['image/png','image/svg+xml'].includes(mimeType)) {
     const job = await jobs.findOne({_id:jobId})
     const userId = String(job?.userId || job?.user_id || '')
@@ -11849,6 +11896,7 @@ function normalizeNegativePrompt(body: Pick<CreateJobBody, 'negativePrompt' | 'n
 }
 
 function validateRefineBody(body: RefineImageBody) {
+  if (body.maxCriticRounds !== undefined) validateWorkflowCounts({maxCriticRounds:body.maxCriticRounds})
   normalizeVisionMode(body.visionMode)
   if (!recognizedRouteProviders.has(body.provider)) throw new Error('Invalid provider')
   if (body.clientPlatform && !normalizeClientPlatform(body.clientPlatform)) throw new Error('Invalid clientPlatform')
@@ -11899,7 +11947,11 @@ async function publicJob(job: any) {
     failure,
     referenceSelection: job.referenceSelection || null,
     visionMode: job.visionMode || 'assist',
-    candidateProgress: job.candidateProgress || [],
+    candidateProgress: await Promise.all((job.candidateProgress || []).map(async (item: CandidateProgress) => {
+      if (!item.draft) return item
+      const [draft] = await refreshStoredImageUrls([item.draft],String(job.userId || job.user_id || ''),false)
+      return {...item,draft:redactMediaValue(draft)}
+    })),
     id: job._id,
     status: job.status,
     provider: historicalModelRoutes?.main.accessProvider || job.provider,

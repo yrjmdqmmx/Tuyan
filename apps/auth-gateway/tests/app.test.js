@@ -1518,8 +1518,8 @@ test('workspace result exports use the existing account-scoped reader including 
   });
 });
 
-test('job SSE checks the signed principal and cancels its upstream when the reader leaves', async () => {
-  const backend=fakeBackend(async()=>({status:200,data:{code:0,job:{id:'stream-job',userId:'owner'}}}));
+for(const managed of [false,true])test((managed?'Plus':'BYOK')+' job SSE checks the signed principal and cancels its upstream when the reader leaves', async () => {
+  const backend=fakeBackend(async()=>({status:200,data:{code:0,job:{id:'stream-job',userId:'owner',...(managed?{plusUsage:{operationKey:'fixture-operation',complete:false}}:{})}}}));
   let opened=0;
   const closed=Promise.withResolvers();
   backend.stream=async(id,options,signal)=>{

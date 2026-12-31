@@ -189,6 +189,7 @@ export async function refineImageRequest(apiBase, health, payload = {}) {
     headers: { 'Content-Type': 'application/json', ...(payload.workspaceAccount ? { 'X-Workspace-Account': payload.workspaceAccount } : {}) },
     body: JSON.stringify({
       action: 'refineImage',
+      maxCriticRounds: payload.maxCriticRounds,
       clientPlatform: CLIENT_PLATFORM,
       workspaceExecution: payload.workspaceExecution,
       ...(payload.requirements !== undefined ? { requirements: payload.requirements } : {}),

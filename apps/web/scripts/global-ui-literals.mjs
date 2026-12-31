@@ -5,9 +5,8 @@ import ts from 'typescript';
 // including conditional branches, arrays, interpolations and concatenation.
 // Catalogs (e.g. journal rules), regexes, object keys and translator arguments
 // are data, not React text. Never exempt a whole chunk or vendor by filename.
-// workspaceState's Wave 2 generation / candidate names (第 … 次生成,
-// 候选 …) currently live in version metadata. Do not exclude arbitrary
-// labels containing either word, or waive checks for the workspace chunk.
+// Version metadata now translates 第, 次生成 and 候选 via ui(). None of
+// these are allowed as raw display text, even in the workspace chunk.
 const props = new Set(['children','title','label','placeholder','alt','aria-label','aria-description',
   'aria-valuetext','aria-placeholder','aria-roledescription','closeLabel','tooltip']);
 const allowed = new Set(['中文','简体中文','繁體中文','日本語','宋体','黑体','微软雅黑','苹方','思源黑体']);
