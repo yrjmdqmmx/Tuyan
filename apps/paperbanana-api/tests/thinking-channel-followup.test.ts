@@ -1,3 +1,4 @@
+import './helpers/december28-contracts.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyThinkingSnapshot, applyThinkingTransport, compileThinkingSelection, thinkingProfile, validateThinkingOptions } from '../../../packages/api/src/thinking.js'

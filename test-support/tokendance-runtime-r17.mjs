@@ -1,8 +1,9 @@
 import additions from './fixtures/new-models-20261130.json' with {type:'json'}
 import december from './fixtures/catalog-20261207.json' with {type:'json'}
+import december31 from './fixtures/catalog-20261231.json' with {type:'json'}
 import december28 from './fixtures/catalog-20261228.json' with {type:'json'}
 import december21 from './fixtures/catalog-20261221.json' with {type:'json'}
-const laterIds = [...additions, ...december.models, ...december21.models, ...december28.models].filter(row => row.provider === 'tokendance').map(row => row.id).sort()
+const laterIds = [...additions, ...december.models, ...december21.models, ...december28.models, ...december31.models].filter(row => row.provider === 'tokendance').map(row => row.id).sort()
 export function priorTokenDanceModels(models) {
   return models.filter(model => !laterIds.includes(model.id))
 }

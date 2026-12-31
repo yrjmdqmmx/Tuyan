@@ -84,6 +84,34 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "kimi-k3.2-flash",
+        "label": "Kimi K3.2 Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "moonshot",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://platform.kimi.com/docs/models",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "zhipu": [
@@ -1911,6 +1939,33 @@
           ],
           "outputModalities": [
             "image"
+          ]
+        }
+      },
+      {
+        "id": "tencent/Hy4.1-flash",
+        "label": "Hy4.1-flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "tencent",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
           ]
         }
       }
@@ -7426,6 +7481,39 @@
           ],
           "releasedAt": "2026-12-16"
         }
+      },
+      {
+        "id": "qwen-image-3.5",
+        "label": "Qwen Image 3.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "bailian-multimodal-generation",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "alibaba",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
       }
     ],
     "openai": [
@@ -8790,6 +8878,38 @@
         },
         "metadata": {
           "vendor": "bytedance",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "cn-beijing"
+          ],
+          "requiresEntitlement": true,
+          "entitlement": "需要在火山方舟控制台开通对应模型服务；以当前账号权限为准"
+        }
+      },
+      {
+        "id": "kimi-k3-2-flash-261221",
+        "label": "Kimi K3.2 Flash (261221)",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "ark-openai-chat",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "moonshot",
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://www.volcengine.com/docs/82379/1330310",
@@ -12345,6 +12465,61 @@
             "text"
           ]
         }
+      },
+      {
+        "id": "accounts/fireworks/models/kimi-k3p2-flash",
+        "label": "Kimi K3.2 Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "moonshot",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
+      },
+      {
+        "id": "accounts/fireworks/models/nemotron-3p5-super-vl",
+        "label": "NVIDIA Nemotron 3.5 Super VL",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "nvidia",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "fal": [
@@ -14162,6 +14337,71 @@
           "verified": false,
           "verificationState": "catalog",
           "officialSourceUrl": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "alibaba/qwen-image-3.5/text-to-image",
+        "label": "Qwen Image 3.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0,
+          "imageGeneration": true,
+          "imageEditing": false,
+          "imageEditMode": "analyze-redraw",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "alibaba",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "image"
+          ]
+        }
+      },
+      {
+        "id": "alibaba/qwen-image-3.5/edit",
+        "label": "Qwen Image 3.5 Edit",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3,
+          "imageGeneration": false,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "alibaba",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
           "inputModalities": [
             "text",
             "image"
@@ -23021,6 +23261,168 @@
           ],
           "releasedAt": "2026-12-22"
         }
+      },
+      {
+        "id": "minimax:m4@0",
+        "label": "MiniMax M4",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/minimax-m4",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "minimax:m4@highspeed",
+        "label": "MiniMax M4 Highspeed",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "minimax",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/minimax-m4-highspeed",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "amazon:ergo@0",
+        "label": "Amazon Ergo",
+        "roles": [
+          "main"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": false,
+          "maxReferenceImages": 0
+        },
+        "metadata": {
+          "vendor": "amazon",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+          "inputModalities": [
+            "text"
+          ],
+          "outputModalities": [
+            "text"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "alibaba:qwen-image@3.5",
+        "label": "Qwen-Image-3.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 10
+        },
+        "metadata": {
+          "vendor": "alibaba",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
+      },
+      {
+        "id": "tencent:hy-image@3.5",
+        "label": "Hy Image 3.5",
+        "roles": [
+          "image"
+        ],
+        "protocol": "provider-images",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3,
+          "imageGeneration": true,
+          "imageEditing": true,
+          "imageEditMode": "direct-edit",
+          "outputFormats": [
+            "png"
+          ],
+          "providerMaxReferenceImages": 5
+        },
+        "metadata": {
+          "vendor": "tencent",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "outputModalities": [
+            "image"
+          ],
+          "regions": [
+            "global-endpoint"
+          ]
+        }
       }
     ],
     "tokenhub": [
@@ -24593,6 +24995,34 @@
             "cn-endpoint"
           ]
         }
+      },
+      {
+        "id": "kimi-k3.2-flash",
+        "label": "Kimi K3.2 Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 3
+        },
+        "metadata": {
+          "vendor": "moonshot",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://cloud.tencent.com/document/product/1823/130051",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "xiaomi": [
@@ -25407,150 +25837,6 @@
         }
       },
       {
-        "id": "qwen3.5-397b-a17b",
-        "label": "Qwen3.5-397B-A17B",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "providerMaxReferenceImages": 10,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "alibaba",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "qwen3.5-122b-a10b",
-        "label": "Qwen3.5-122B-A10B",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "providerMaxReferenceImages": 10,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "alibaba",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "qwen3.5-27b",
-        "label": "Qwen3.5-27B",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "providerMaxReferenceImages": 10,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "alibaba",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "qwen3.5-35b-a3b",
-        "label": "Qwen3.5-35B-A3B",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "providerMaxReferenceImages": 10,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "alibaba",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text",
-            "image"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
         "id": "glm-5.3-flash",
         "label": "GLM-5.3-Flash",
         "roles": [
@@ -25589,74 +25875,6 @@
       {
         "id": "glm-5.3",
         "label": "GLM-5.3",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "providerMaxReferenceImages": 0,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "zhipu",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "glm-5.2",
-        "label": "GLM-5.2",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录及协议已核对；账号权限、真实调用和账单未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "providerMaxReferenceImages": 0,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "zhipu",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "cn-account-global-endpoint"
-          ]
-        }
-      },
-      {
-        "id": "glm-5.1",
-        "label": "GLM-5.1",
         "roles": [
           "main"
         ],
@@ -27167,6 +27385,34 @@
             "cn-huabei-1"
           ]
         }
+      },
+      {
+        "id": "xopkimik32flash",
+        "label": "Kimi-K3.2-Flash",
+        "roles": [
+          "main",
+          "vision"
+        ],
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
+        "capabilities": {
+          "referenceImages": true,
+          "maxReferenceImages": 1
+        },
+        "metadata": {
+          "vendor": "moonshot",
+          "verified": false,
+          "verificationState": "catalog",
+          "officialSourceUrl": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+          "inputModalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "outputModalities": [
+            "text"
+          ]
+        }
       }
     ],
     "longcat": [
@@ -27346,77 +27592,6 @@
         }
       },
       {
-        "id": "Ling-3.0-flash-VL",
-        "label": "Ling 3.0-flash-VL",
-        "roles": [
-          "main",
-          "vision"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录与协议已核对；账号权限、真实调用及账单未验证。",
-        "capabilities": {
-          "referenceImages": true,
-          "maxReferenceImages": 3,
-          "providerMaxReferenceImages": 40,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "ant",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/",
-          "inputModalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "account-region"
-          ]
-        }
-      },
-      {
-        "id": "Ling-3.0-flash",
-        "label": "Ling 3.0-flash",
-        "roles": [
-          "main"
-        ],
-        "protocol": "openai-chat-completions",
-        "availabilityNotes": "官方目录与协议已核对；账号权限、真实调用及账单未验证。",
-        "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "providerMaxReferenceImages": 0,
-          "imageGeneration": false,
-          "imageEditing": false,
-          "imageEditMode": "none",
-          "outputFormats": []
-        },
-        "metadata": {
-          "vendor": "ant",
-          "verified": false,
-          "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/",
-          "inputModalities": [
-            "text"
-          ],
-          "outputModalities": [
-            "text"
-          ],
-          "regions": [
-            "account-region"
-          ]
-        }
-      },
-      {
         "id": "Ling-3.0-tiny",
         "label": "Ling 3.0-tiny",
         "roles": [
@@ -27511,35 +27686,30 @@
     ],
     "novita": [
       {
-        "id": "ming-image-0.1-design",
-        "label": "Ming Image 0.1 Design",
+        "id": "inclusionai/ling-3.3-flash",
+        "label": "Ling 3.3 Flash",
         "roles": [
-          "image"
+          "main",
+          "vision"
         ],
-        "protocol": "novita-images-json",
-        "availabilityNotes": "Novita 托管 API，使用独立密钥；已适配文生图，账号权限、真实调用和账单未验证。暂按官方明确示例开放 1:1 的 1K / 2K；未接入分层模型。",
+        "protocol": "openai-chat-completions",
+        "availabilityNotes": "2026-12-31 官方目录核对，账户权限与真实调用未验证。",
         "capabilities": {
-          "referenceImages": false,
-          "maxReferenceImages": 0,
-          "providerMaxReferenceImages": 0,
-          "imageGeneration": true,
-          "imageEditing": false,
-          "imageEditMode": "analyze-redraw",
-          "outputFormats": [
-            "png"
-          ]
+          "referenceImages": true,
+          "maxReferenceImages": 3
         },
         "metadata": {
           "vendor": "ant",
           "verified": false,
           "verificationState": "catalog",
-          "lifecycle": "stable",
-          "officialSourceUrl": "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img",
+          "officialSourceUrl": "https://api.novita.ai/v3/openai/models",
           "inputModalities": [
-            "text"
+            "text",
+            "image",
+            "video"
           ],
           "outputModalities": [
-            "image"
+            "text"
           ],
           "regions": [
             "global-endpoint"
@@ -27753,6 +27923,33 @@
         "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation.md",
         "lifecycle": "legacy",
         "availabilityNotes": "2026-12-30 停止新购，计划 2027-03-01 下线，以实际变更时间为准。"
+      },
+      "kimi/kimi-k2.6": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+      },
+      "kimi/kimi-k2.7-code": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+      },
+      "kimi/kimi-k2.7-code-highspeed": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation"
+      },
+      "MiniMax/MiniMax-M2.7": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+        "replacementModelId": "MiniMax/MiniMax-M4"
+      },
+      "MiniMax/MiniMax-M2.5": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-01",
+        "lifecycleSourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+        "replacementModelId": "MiniMax/MiniMax-M4"
       }
     },
     "openai": {
@@ -27900,6 +28097,23 @@
         "lifecycle": "legacy",
         "expirationDate": "2027-01-08",
         "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "Pro/moonshotai/Kimi-K2.6": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview"
+      },
+      "Pro/deepseek-ai/DeepSeek-V3.2": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+        "replacementModelId": "deepseek-ai/DeepSeek-V3.2"
+      },
+      "Pro/Qwen/Qwen2.5-7B-Instruct": {
+        "lifecycle": "legacy",
+        "expirationDate": "2027-01-08",
+        "lifecycleSourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+        "replacementModelId": "Qwen/Qwen2.5-7B-Instruct"
       }
     },
     "together": {},
@@ -28016,20 +28230,7 @@
         }
       }
     },
-    "novita": {
-      "ming-image-0.1-design": {
-        "catalogReview": {
-          "status": "pending",
-          "checkedAt": "2026-10-28",
-          "reason": "已确认专用文生图 JSON 协议与 image 角色；待确认仅限通用目录的 chat 分类、模态及限额字段，不据此扩展角色或能力。账户权限与真实调用未验证。",
-          "sourceUrls": [
-            "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img",
-            "https://api.novita.ai/v3/openai/models",
-            "https://novita.ai/models/model-detail/ming-image-0.1-design"
-          ]
-        }
-      }
-    },
+    "novita": {},
     "stability": {
       "sd3.5-flash": {
         "catalogReview": {
@@ -28052,56 +28253,8 @@
         }
       }
     },
-    "qianfan": {
-      "glm-5.2": {
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy",
-        "replacementModelId": "glm-5.4"
-      },
-      "glm-5.1": {
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy",
-        "replacementModelId": "glm-5.4"
-      },
-      "qwen3.5-397b-a17b": {
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy"
-      },
-      "qwen3.5-122b-a10b": {
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy"
-      },
-      "qwen3.5-27b": {
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy"
-      },
-      "qwen3.5-35b-a3b": {
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "lifecycle": "legacy"
-      }
-    },
-    "antling": {
-      "Ling-3.0-flash": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
-        "expirationAt": "2026-12-31T00:00:00+08:00",
-        "replacementModelId": "Ling-3.3-flash"
-      },
-      "Ling-3.0-flash-VL": {
-        "lifecycle": "legacy",
-        "expirationDate": "2026-12-31",
-        "lifecycleSourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
-        "expirationAt": "2026-12-31T00:00:00+08:00",
-        "replacementModelId": "Ling-3.2-flash"
-      }
-    }
+    "qianfan": {},
+    "antling": {}
   },
   "regions": {
     "bailian": [
@@ -28514,38 +28667,38 @@
       "regions": [
         "account-region"
       ],
-      "reviewedAt": "2026-09-27",
+      "reviewedAt": "2026-12-31",
       "defaults": {
-        "main": "Ling-3.0-flash",
-        "vision": "Ling-3.0-flash-VL",
+        "main": "Ling-3.3-flash",
+        "vision": "Ling-3.3-flash",
         "image": ""
       },
       "keyPlaceholder": "百灵 API Key",
       "guideSteps": [
         "在百灵 API 控制台绑定个人支付宝并开通模型服务；地域与账号权限以控制台为准。 使用 api.ant-ling.com 的令牌；蚂蚁数科企业平台是独立服务，不能混用地址和密钥。",
-        "Ling / Ring 已接入文本，Ling-3.0-flash-VL 已接入图片理解；Ming 图像权重及 Novita 服务与百灵直连接口分别核对，不混用密钥。",
+        "Ling / Ring 已接入文本，Ling-3.2-flash 已接入图片理解；Ming 图像权重及 Novita 服务与百灵直连接口分别核对，不混用密钥。",
         "目录与代码已适配；真实调用、额度和账单未验证。同步请求官方限时 90 秒、QPS 2，失败不自动重发。"
       ]
     },
     "novita": {
       "label": "Novita AI",
       "accessKind": "aggregator",
-      "guideUrl": "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img",
-      "textBaseUrl": "",
+      "guideUrl": "https://api.novita.ai/v3/openai/models",
+      "textBaseUrl": "https://api.novita.ai/v3/openai",
       "regions": [
         "global-endpoint"
       ],
-      "reviewedAt": "2026-09-27",
+      "reviewedAt": "2026-12-31",
       "defaults": {
-        "main": "",
-        "image": "ming-image-0.1-design",
-        "vision": ""
+        "main": "inclusionai/ling-3.3-flash",
+        "image": "",
+        "vision": "inclusionai/ling-3.3-flash"
       },
       "keyPlaceholder": "Novita API Key",
       "guideSteps": [
-        "在 Novita 控制台创建独立 API Key，并确认 Ming 型号的权限与额度。",
-        "本次接入 Ming 0.1 Design 文生图；百灵原厂密钥与 Novita 密钥不能混用。",
-        "支持 1:1 的 1K / 2K 输出，不接收参考图、遮罩或直接编辑；真实调用与账单未验证。"
+        "在 Novita 控制台创建独立 API Key，确认 Ling 3.3 Flash 的权限与额度。",
+        "可用于主模型和识图模型。百灵原厂密钥与 Novita 密钥不能混用。",
+        "已核对公开目录，账号权限、真实调用与账单未验证。"
       ]
     }
   },

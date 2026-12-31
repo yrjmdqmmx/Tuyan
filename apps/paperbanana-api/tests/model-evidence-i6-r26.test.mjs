@@ -1,3 +1,4 @@
+import removed from '../../../config/removed-models.json' with {type:'json'}
 import {modalityIconStates} from '../../../packages/api/src/modality-presentation.mjs'
 import {evidenceStatusLines,numericStatus} from '../../../packages/api/src/card-presentation.mjs'
 import {assertDialogDates,assertUnknownIconDates} from '../../../test-support/dialog-dates-r26.mjs'
@@ -14,7 +15,8 @@ test('R26 I6 Core projects the model-specific 397b retirement citation and exclu
  assert.ok(card.excludedSources.includes('https://help.aliyun.com/zh/model-studio/model-depreciation'))
  verifiedRetirement('bailian/qwen3.5-397b-a17b',card.lifecycleSourceUrl,'2027-01-19')
  // The later Qianfan retirement has its own channel-specific notice.
- assert.equal(registry.providers.qianfan.models.find(m=>m.id==='qwen3.5-397b-a17b').cardSpecifications.lifecycleSourceUrl,'https://cloud.baidu.com/doc/qianfan/s/zmh4stou3')
+ assert.equal(registry.providers.qianfan.models.find(m=>m.id==='qwen3.5-397b-a17b'),undefined)
+ assert.equal(removed['qianfan/qwen3.5-397b-a17b'].sourceUrl,'https://cloud.baidu.com/doc/qianfan/s/zmh4stou3')
  let cards=0
  for(const [provider,entry]of Object.entries(registry.providers))for(const model of entry.models){
   const key=provider+'/'+model.id,audit=model.cardSpecifications
@@ -25,5 +27,5 @@ test('R26 I6 Core projects the model-specific 397b retirement citation and exclu
   assert.doesNotMatch(message,/图研之前记录|核实日期|渠道公布/,key)
   cards++
  }
- assert.equal(cards,990)
+ assert.equal(cards,1018)
 })

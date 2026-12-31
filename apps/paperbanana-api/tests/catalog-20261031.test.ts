@@ -1,3 +1,5 @@
+// @ts-ignore frozen Web projection
+import { december31Projection } from '../../../test-support/retirement-projections.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -69,10 +71,10 @@ test('audited fal removal survives cold failure and stale discovery, and saved r
    assert.equal(publicResult.providers.fal.models.some((m:any)=>m.id===id),false)
    assert.equal(accountResult.providerRegistry.models.some((m:any)=>m.id===id),false)
    const retained=catalog.fal.models.filter((m:any)=>m.id!==id).map((m:any)=>m.id).sort()
-   assert.equal(retained.length,55)
+   assert.equal(retained.length,57)
    assert.deepEqual(publicResult.providers.fal.models.map((m:any)=>m.id).sort(),retained)
    assert.deepEqual(accountResult.providerRegistry.models.map((m:any)=>m.id).sort(),retained)
-   assert.equal(catalog.fal.models.length,56,'the removed exact identity remains in history')
+   assert.equal(catalog.fal.models.length,58,'the removed exact identity remains in history')
    assert.deepEqual(publicResult.providers.fal.defaults,catalog.fal.defaults)
    const count=requests
    await assert.rejects(r.legacy.callImageModel('fal',saved.modelRoutes.image.modelId,'fixture','prompt','1:1'),
@@ -91,11 +93,13 @@ test('Novita narrows pending metadata without importing generic chat modalities;
    return Response.json({data:[{id,type:'chat',context_length:0,input_modalities:['text','image','video','audio'],output_modalities:['text','image','video','audio']}]})
   })
   const account=await r.legacy.readAccountModelCatalog({provider:'novita'})
-  const m=account.providerRegistry.models.find((m:any)=>m.id===id),historical=catalog.novita.models.find((m:any)=>m.id===id)
+  assert.equal(account.providerRegistry.models.find((m:any)=>m.id===id),undefined)
+  assert.equal(catalog.novita.models.find((m:any)=>m.id===id),undefined)
+  const m=december31Projection('catalog','novita/'+id).before
   assert.deepEqual(m.roles,['image']);assert.deepEqual(m.roleProtocols,{image:'novita-images-json'})
   assert.deepEqual(m.inputModalities,['text']);assert.deepEqual(m.outputModalities,['image'])
   assert.equal(m.selectable,true);assert.equal(m.verified,false);assert.equal(m.capabilities.imageEditing,false)
-  assert.deepEqual(m.capabilities.resolutions,historical.capabilities.resolutions);assert.deepEqual(m.capabilities.aspectRatios,['1:1'])
+  assert.deepEqual(m.capabilities.resolutions,['1K','2K']);assert.deepEqual(m.capabilities.aspectRatios,['1:1'])
   assert.match(m.catalogReview.reason,/已确认专用文生图 JSON 协议/);assert.match(m.catalogReview.reason,/待确认仅限通用目录/)
   assert.ok(m.catalogReview.sourceUrls.includes('https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img'))
   const stability=(await r.legacy.modelRegistry({provider:'stability'})).providers.stability.models.find((m:any)=>m.id==='sd3.5-flash')

@@ -1,3 +1,4 @@
+import { replayDecember28Notices } from '../../../test-support/catalog-history-20261231.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test, {afterEach} from 'node:test'
@@ -136,6 +137,7 @@ test('December 8 Qwen4-35B-A3B replaces its release-summary unknowns with the de
 })
 
 test('December 8 Qianfan GLM-5.1 and GLM-5.2 keep the December 31 cutoff and suggest same-channel GLM-5.4', t => {
+  replayDecember28Notices(t, 'qianfan')
   const cutoff = Date.parse('2026-12-31')
   const clock = t.mock.method(Date, 'now', () => noon)
   assert.equal(find('qianfan', 'glm-5.4').selectable, true)

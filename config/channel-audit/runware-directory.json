@@ -19801,5 +19801,61 @@
       ]
     },
     "limitations": "可选高级参数未全部开放；本轮不调用真实服务。"
+  },
+  {
+    "channel": "runware",
+    "directoryId": "alibaba-qwen-image-3-5",
+    "apiModelId": "alibaba:qwen-image@3.5",
+    "name": "Qwen-Image-3.5",
+    "source": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+    "checkedAt": "2026-12-31",
+    "before": "尚未登记",
+    "after": "适配链路已完成但真实调用未验证",
+    "decision": "已适配文生图与直接编辑。",
+    "roles": [
+      "image"
+    ],
+    "schemaSource": "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json",
+    "schemaSha256": "824ad77b22b38acbd24820221376d04c3aef313fb339899448580553253c741e",
+    "officialCapabilities": [
+      "text-to-image",
+      "image-to-image",
+      "edit",
+      "checkpoint"
+    ],
+    "officialStatus": "live",
+    "deactivatesAt": null,
+    "replacement": null,
+    "releasedAt": null,
+    "developer": "Alibaba",
+    "limitations": "未核验账号权限与实际费用。"
+  },
+  {
+    "channel": "runware",
+    "directoryId": "tencent-hy-image-3-5",
+    "apiModelId": "tencent:hy-image@3.5",
+    "name": "Hy Image 3.5",
+    "source": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+    "checkedAt": "2026-12-31",
+    "before": "尚未登记",
+    "after": "适配链路已完成但真实调用未验证",
+    "decision": "已适配文生图与直接编辑。",
+    "roles": [
+      "image"
+    ],
+    "schemaSource": "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json",
+    "schemaSha256": "6302e8e55f147e17ca57231f27a38961ab0901a7fd5393a5255deb9a6b2e21d0",
+    "officialCapabilities": [
+      "text-to-image",
+      "image-to-image",
+      "edit",
+      "checkpoint"
+    ],
+    "officialStatus": "live",
+    "deactivatesAt": null,
+    "replacement": null,
+    "releasedAt": null,
+    "developer": "Tencent",
+    "limitations": "未核验账号权限与实际费用。"
   }
 ]

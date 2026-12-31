@@ -1,0 +1,512 @@
+{
+  "models": [
+    {
+      "provider": "kimi",
+      "id": "kimi-k3.2-flash",
+      "label": "Kimi K3.2 Flash",
+      "vendor": "moonshot",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://platform.kimi.com/docs/models",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "tokendance",
+      "id": "kimi-k3.2-flash",
+      "label": "Kimi K3.2 Flash",
+      "vendor": "moonshot",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://tokendance.space/models/kimi-k3.2-flash",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "tokenhub",
+      "id": "kimi-k3.2-flash",
+      "label": "Kimi K3.2 Flash",
+      "vendor": "moonshot",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 1048576,
+      "source": "https://cloud.tencent.com/document/product/1823/130051",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "ark",
+      "id": "kimi-k3-2-flash-261221",
+      "label": "Kimi K3.2 Flash (261221)",
+      "vendor": "moonshot",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": 1048576,
+      "source": "https://www.volcengine.com/docs/82379/1330310",
+      "protocol": "ark-openai-chat"
+    },
+    {
+      "provider": "iflytek",
+      "id": "xopkimik32flash",
+      "label": "Kimi-K3.2-Flash",
+      "vendor": "moonshot",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/kimi-k3p2-flash",
+      "label": "Kimi K3.2 Flash",
+      "vendor": "moonshot",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "fireworks",
+      "id": "accounts/fireworks/models/nemotron-3p5-super-vl",
+      "label": "NVIDIA Nemotron 3.5 Super VL",
+      "vendor": "nvidia",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "siliconflow",
+      "id": "tencent/Hy4.1-flash",
+      "label": "Hy4.1-flash",
+      "vendor": "tencent",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1048576,
+      "maxOutput": null,
+      "source": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "novita",
+      "id": "inclusionai/ling-3.3-flash",
+      "label": "Ling 3.3 Flash",
+      "vendor": "ant",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": 262144,
+      "source": "https://api.novita.ai/v3/openai/models",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "minimax:m4@0",
+      "label": "MiniMax M4",
+      "vendor": "minimax",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/minimax-m4",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "minimax:m4@highspeed",
+      "label": "MiniMax M4 Highspeed",
+      "vendor": "minimax",
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/minimax-m4-highspeed",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "runware",
+      "id": "amazon:ergo@0",
+      "label": "Amazon Ergo",
+      "vendor": "amazon",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ],
+      "context": 1000000,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+      "protocol": "openai-chat-completions"
+    },
+    {
+      "provider": "bailian",
+      "id": "qwen-image-3.5",
+      "label": "Qwen Image 3.5",
+      "vendor": "alibaba",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+      "protocol": "bailian-multimodal-generation"
+    },
+    {
+      "provider": "fal",
+      "id": "alibaba/qwen-image-3.5/text-to-image",
+      "label": "Qwen Image 3.5",
+      "vendor": "alibaba",
+      "input": [
+        "text"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "fal",
+      "id": "alibaba/qwen-image-3.5/edit",
+      "label": "Qwen Image 3.5 Edit",
+      "vendor": "alibaba",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "runware",
+      "id": "alibaba:qwen-image@3.5",
+      "label": "Qwen-Image-3.5",
+      "vendor": "alibaba",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+      "protocol": "provider-images"
+    },
+    {
+      "provider": "runware",
+      "id": "tencent:hy-image@3.5",
+      "label": "Hy Image 3.5",
+      "vendor": "tencent",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ],
+      "context": null,
+      "maxOutput": null,
+      "source": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+      "protocol": "provider-images"
+    }
+  ],
+  "removed": [
+    {
+      "key": "antling/Ling-3.0-flash",
+      "date": "2026-12-31T00:00:00+08:00",
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "replacement": "Ling-3.3-flash",
+      "image": false
+    },
+    {
+      "key": "antling/Ling-3.0-flash-VL",
+      "date": "2026-12-31T00:00:00+08:00",
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "replacement": "Ling-3.2-flash",
+      "image": false
+    },
+    {
+      "key": "novita/ming-image-0.1-design",
+      "date": "2026-12-31",
+      "source": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "replacement": null,
+      "image": true
+    },
+    {
+      "key": "qianfan/glm-5.2",
+      "date": "2026-12-31",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": "glm-5.4",
+      "image": false
+    },
+    {
+      "key": "qianfan/glm-5.1",
+      "date": "2026-12-31",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": "glm-5.4",
+      "image": false
+    },
+    {
+      "key": "qianfan/qwen3.5-397b-a17b",
+      "date": "2026-12-31",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "qianfan/qwen3.5-122b-a10b",
+      "date": "2026-12-31",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "qianfan/qwen3.5-27b",
+      "date": "2026-12-31",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": null,
+      "image": false
+    },
+    {
+      "key": "qianfan/qwen3.5-35b-a3b",
+      "date": "2026-12-31",
+      "source": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "replacement": null,
+      "image": false
+    }
+  ],
+  "lifecycle": [
+    {
+      "key": "bailian/kimi/kimi-k2.6",
+      "date": "2027-01-01",
+      "source": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "replacement": null
+    },
+    {
+      "key": "bailian/kimi/kimi-k2.7-code",
+      "date": "2027-01-01",
+      "source": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "replacement": null
+    },
+    {
+      "key": "bailian/kimi/kimi-k2.7-code-highspeed",
+      "date": "2027-01-01",
+      "source": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "replacement": null
+    },
+    {
+      "key": "bailian/MiniMax/MiniMax-M2.7",
+      "date": "2027-01-01",
+      "source": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "replacement": "MiniMax/MiniMax-M4"
+    },
+    {
+      "key": "bailian/MiniMax/MiniMax-M2.5",
+      "date": "2027-01-01",
+      "source": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "displaySource": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "replacement": "MiniMax/MiniMax-M4"
+    },
+    {
+      "key": "siliconflow/Pro/moonshotai/Kimi-K2.6",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": null
+    },
+    {
+      "key": "siliconflow/Pro/deepseek-ai/DeepSeek-V3.2",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": "deepseek-ai/DeepSeek-V3.2"
+    },
+    {
+      "key": "siliconflow/Pro/Qwen/Qwen2.5-7B-Instruct",
+      "date": "2027-01-08",
+      "source": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "displaySource": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "replacement": "Qwen/Qwen2.5-7B-Instruct"
+    }
+  ],
+  "previousNotices": [
+    {
+      "channel": "antling",
+      "apiModelId": "Ling-3.0-flash",
+      "stopDate": "2026-12-31T00:00:00+08:00",
+      "replacement": "Ling-3.3-flash",
+      "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Ling 3.0-flash",
+      "replacementDisplayName": "Ling 3.3-flash"
+    },
+    {
+      "channel": "antling",
+      "apiModelId": "Ling-3.0-flash-VL",
+      "stopDate": "2026-12-31T00:00:00+08:00",
+      "replacement": "Ling-3.2-flash",
+      "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Ling 3.0-flash-VL",
+      "replacementDisplayName": "Ling-3.2-flash"
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "glm-5.2",
+      "stopDate": "2026-12-31",
+      "replacement": "glm-5.4",
+      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "GLM-5.2",
+      "replacementDisplayName": "GLM-5.4"
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "glm-5.1",
+      "stopDate": "2026-12-31",
+      "replacement": "glm-5.4",
+      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "GLM-5.1",
+      "replacementDisplayName": "GLM-5.4"
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "qwen3.5-397b-a17b",
+      "stopDate": "2026-12-31",
+      "replacement": null,
+      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Qwen3.5-397B-A17B",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "qwen3.5-122b-a10b",
+      "stopDate": "2026-12-31",
+      "replacement": null,
+      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Qwen3.5-122B-A10B",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "qwen3.5-27b",
+      "stopDate": "2026-12-31",
+      "replacement": null,
+      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Qwen3.5-27B",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "qianfan",
+      "apiModelId": "qwen3.5-35b-a3b",
+      "stopDate": "2026-12-31",
+      "replacement": null,
+      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Qwen3.5-35B-A3B",
+      "replacementDisplayName": null
+    }
+  ]
+}

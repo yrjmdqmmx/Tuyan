@@ -18,6 +18,8 @@ const noon = Date.parse('2026-12-07T12:00:00+08:00')
 const limits = new Map([[262144,'≈ 262K tokens'],[524288,'≈ 524K tokens'],[1048576,'≈ 1M tokens'],[1024000,'≈ 1M tokens'],[1000000,'1M tokens'],[128000,'128K tokens'],[64000,'64K tokens'],[256000,'256K tokens'],[131072,'≈ 131K tokens']])
 // December 8 deliberately advanced these December 7 identities; every other row keeps its December 7 facts.
 const december8Replacements = new Map([['qianfan/glm-5.1','glm-5.4'],['qianfan/glm-5.2','glm-5.4']])
+import december31 from '../../../test-support/fixtures/catalog-20261231.json' with {type:'json'}
+const december31Retired = new Map(december31.removed.map(row => [row.key, row]))
 const december8Retired = new Map(december8.removed.map(row => [row.key, row]))
 // December 14 retired eight OpenAI and three Together identities that December 7 had scheduled.
 const december21Retired = new Map(december21.removed.map(row => [row.key, row]))
@@ -42,7 +44,7 @@ test('December 7 removed pairs retain exact saved identities, guidance and repla
     assert.equal(catalog[provider].models.some(model=>model.id===id),false,key)
     const tombstone = removedModel(provider,id)
     assert.equal(tombstone.sourceUrl,source,key)
-    assert.equal(tombstone.replacementApiId ?? null,replacement,key)
+    assert.equal(tombstone.replacementApiId ?? null,december8Replacements.get(key) ?? replacement,key)
     const entry = {id:'saved',connectionId:'connection',modelId:id}
     const library = {connections:[{provider,id:'connection',hasCredential:true}],models:[entry]}
     const original = structuredClone(library)
@@ -57,13 +59,13 @@ test('December 7 cutoffs keep their timezone and exact replacement identity', ()
     const [provider,id] = parts(key)
     const model = catalog[provider].models.find(row=>row.id===id)
     const cutoff = Date.parse(date)
-    if (december21Retired.has(key) || december8Retired.has(key) || december14Retired.has(key)) {
+    if (december31Retired.has(key) || december21Retired.has(key) || december8Retired.has(key) || december14Retired.has(key)) {
       // The passed cutoff moved this identity to the removed table with the same reviewed date and source.
-      const retired = december21Retired.get(key) || december8Retired.get(key) || december14Retired.get(key), tombstone = removedModel(provider,id)
+      const retired = december31Retired.get(key) || december21Retired.get(key) || december8Retired.get(key) || december14Retired.get(key), tombstone = removedModel(provider,id)
       assert.equal(model,undefined,key)
       assert.equal(retired.date,date.slice(0,10),key)
       assert.equal(tombstone.stopDate,date.slice(0,10),key)
-      assert.equal(tombstone.replacementApiId ?? null,replacement,key)
+      assert.equal(tombstone.replacementApiId ?? null,december8Replacements.get(key) ?? replacement,key)
       assert.equal(auditedModelLifecycle(provider,id,cutoff-1),null,key)
       continue
     }

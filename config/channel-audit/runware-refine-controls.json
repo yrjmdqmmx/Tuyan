@@ -1188,5 +1188,33 @@
     "autoAspectRatio": "1:1",
     "checkedAt": "2026-11-30",
     "source": "https://runware.ai/docs/models/klingai-image-4-0"
+  },
+  "runware/alibaba:qwen-image@3.5": {
+    "version": 1,
+    "maxImages": 10,
+    "minImages": 1,
+    "sourceCounts": true,
+    "mask": false,
+    "maskRequired": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "singleImageInheritsSize": false,
+    "autoAspectRatio": "1:1",
+    "checkedAt": "2026-12-31",
+    "source": "https://runware.ai/docs/models/alibaba-qwen-image-3-5"
+  },
+  "runware/tencent:hy-image@3.5": {
+    "version": 1,
+    "maxImages": 5,
+    "minImages": 1,
+    "sourceCounts": true,
+    "mask": false,
+    "maskRequired": false,
+    "maskWithReferences": false,
+    "structured": null,
+    "singleImageInheritsSize": false,
+    "autoAspectRatio": "1:1",
+    "checkedAt": "2026-12-31",
+    "source": "https://runware.ai/docs/models/tencent-hy-image-3-5"
   }
 }

@@ -100,7 +100,7 @@ for (const stage of ['critic','rerender']) test(`custom ${stage} failure cannot 
 for (const customRole of ['main','vision','image']) test(`professional role mixing: custom ${customRole} with native Ant Ling / LongCat / OpenAI routes`, async()=>{
  const f=await fixture()
  try {
-  const routes:any={main:{accessProvider:'antling',modelId:'Ling-3.0-flash'},vision:{accessProvider:'antling',modelId:'Ling-3.0-flash-VL'},image:{accessProvider:'openai',modelId:'gpt-image-2'}}
+  const routes:any={main:{accessProvider:'antling',modelId:'Ling-3.0-tiny'},vision:{accessProvider:'antling',modelId:'Ling-3.3-flash'},image:{accessProvider:'openai',modelId:'gpt-image-2'}}
   if(customRole==='vision')routes.main={accessProvider:'longcat',modelId:'LongCat-2.5-Preview'}
   routes[customRole]=route(customRole)
   const input={...body(routes),provider:routes.main.accessProvider,maxCriticRounds:1,apiKeys:{custom:envelope(routes),antling:'fixture-ant',openai:'fixture-openai',longcat:'fixture-longcat'}}
@@ -113,17 +113,17 @@ for (const customRole of ['main','vision','image']) test(`professional role mixi
   assert.equal(JSON.stringify(job).includes('fixture-custom-key'),false)
   if(customRole!=='vision') {
     const sent=f.providerCalls.filter((c:any)=>c.url==='https://api.ant-ling.com/v1/chat/completions').map((c:any)=>JSON.parse(c.options.body))
-    const vision=sent.find((b:any)=>b.model==='Ling-3.0-flash-VL');assert.ok(vision,'critic reaches the independent Ant vision adapter')
+    const vision=sent.find((b:any)=>b.model==='Ling-3.3-flash');assert.ok(vision,'critic reaches the independent Ant vision adapter')
     assert.ok(vision.messages.at(-1).content.some((c:any)=>c.type==='image_url'&&c.image_url.url.startsWith('data:image/png;base64,')))
   }
  }finally{await f.close()}
 })
 
-for(const main of ['antling','custom']) test(`existing vision route mixes LongCat 2.5 with ${main} planning and Novita Ming rendering`,async()=>{
+for(const main of ['antling','custom']) test(`existing vision route mixes LongCat 2.5 with ${main} planning and OpenAI rendering`,async()=>{
  const f=await fixture()
  try {
-  const routes:any={main:main==='custom'?route('main'):{accessProvider:'antling',modelId:'Ling-3.0-flash'},vision:{accessProvider:'longcat',modelId:'LongCat-2.5-Preview'},image:{accessProvider:'novita',modelId:'ming-image-0.1-design'}}
-  const request={...body(routes),provider:main,maxCriticRounds:1,apiKeys:{custom:envelope(routes),antling:'fixture-ant-only',novita:'fixture-novita-only',longcat:'fixture-longcat-only'}}
+  const routes:any={main:main==='custom'?route('main'):{accessProvider:'antling',modelId:'Ling-3.0-tiny'},vision:{accessProvider:'longcat',modelId:'LongCat-2.5-Preview'},image:{accessProvider:'openai',modelId:'gpt-image-2'}}
+  const request={...body(routes),provider:main,maxCriticRounds:1,apiKeys:{custom:envelope(routes),antling:'fixture-ant-only',openai:'fixture-openai-only',longcat:'fixture-longcat-only'}}
   const created=await f.post(request);assert.equal(created.data.code,0,JSON.stringify(created.data));await f.legacy.drainJobAdmission()
   const job=(await f.post({action:'getJob',jobId:created.data.jobId})).data.job
   assert.equal(job.status,'succeeded',JSON.stringify(job).slice(0,4000));assert.deepEqual(job.modelRoutes,routes)
@@ -134,9 +134,9 @@ for(const main of ['antling','custom']) test(`existing vision route mixes LongCa
    assert.equal(new Headers(call.options.headers).get('Authorization'),'Bearer fixture-longcat-only')
    const b=JSON.parse(String(call.options.body));assert.equal(b.model,'LongCat-2.5-Preview');assert.ok(b.messages.at(-1).content.some((c:any)=>c.type==='image_url'&&c.image_url.url.startsWith('data:image/png;base64,')))
   }
-  const rendered=f.providerCalls.filter((c:any)=>c.url==='https://api.novita.ai/openai/v1/images/generations');assert.ok(rendered.length)
-  for(const call of rendered){assert.equal(new Headers(call.options.headers).get('Authorization'),'Bearer fixture-novita-only');const b=JSON.parse(String(call.options.body));assert.equal(b.model,'ming-image-0.1-design');assert.equal(b.image,undefined);assert.equal(b.images,undefined);assert.equal(b.n,undefined)}
-  assert.equal(JSON.stringify(job).includes('fixture-novita-only'),false);assert.equal(f.tokenDanceCalls.length,0)
+  const rendered=f.providerCalls.filter((c:any)=>c.url==='https://api.openai.com/v1/images/generations');assert.ok(rendered.length)
+  for(const call of rendered){assert.equal(new Headers(call.options.headers).get('Authorization'),'Bearer fixture-openai-only');const b=JSON.parse(String(call.options.body));assert.equal(b.model,'gpt-image-2');assert.equal(b.image,undefined);assert.equal(b.images,undefined);assert.equal(b.n,undefined)}
+  assert.equal(JSON.stringify(job).includes('fixture-openai-only'),false);assert.equal(f.tokenDanceCalls.length,0)
  }finally{await f.close()}
 })
 

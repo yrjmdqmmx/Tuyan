@@ -40,7 +40,10 @@ export function historicalCardRows(scope, rows) {
     ]) added.set(url, specificity)
     // December 7 retired the two remaining Runware OpenAI image routes and the
     // three MiniMax M2 variants. The frozen OpenAI image pages are visible again.
-    for (const id of ['122B-A10B', '27B', '35B-A3B']) added.set('https://huggingface.co/Qwen/Qwen3.5-' + id, 2)
+    // The remaining Qianfan 3.5 entries retired on December 31.
+    for (const id of ['122B-A10B', '27B', '35B-A3B']) {
+      assert.equal(rows.some(row => row.key === 'https://huggingface.co/Qwen/Qwen3.5-' + id), false)
+    }
     added.set('https://platform.minimax.io/docs/api-reference/text-openai-api', 2)
     added.set('https://runware.ai/docs/changelog/models', 1)
     assert.equal(rows.length, review.rows + added.size, scope + ' historical identity count drift')

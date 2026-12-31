@@ -1,11 +1,12 @@
+import './fixtures/december28-qianfan.mjs'
 import { changeControl } from './menu-helpers.mjs';
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import React, { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import ThinkingSettings from '../src/components/ThinkingSettings.jsx'
-import { compileThinkingSelection } from '../src/lib/thinking.js'
-import { reconcileThinkingSettings, buildThinkingSubmission, saveThinkingSettings, readThinkingSettings } from '../src/lib/thinkingSettings.js'
+const {default: ThinkingSettings} = await import('../src/components/ThinkingSettings.jsx')
+const { compileThinkingSelection } = await import('../src/lib/thinking.js')
+const { reconcileThinkingSettings, buildThinkingSubmission, saveThinkingSettings, readThinkingSettings } = await import('../src/lib/thinkingSettings.js')
 
 afterEach(() => { cleanup(); window.localStorage.clear() })
 const identities = id => Object.fromEntries(['main', 'vision', 'image'].map(role => [role, { provider: 'qianfan', modelId: role === 'image' ? '' : id, protocol: 'openai-chat-completions' }]))

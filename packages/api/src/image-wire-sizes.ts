@@ -53,6 +53,11 @@ export function assertImageWireSize(provider: string, model: string, body: Recor
     if (![w,h].every(v=>Number.isInteger(v) && v>0 && v<=14142)) invalid()
     if (w*h<921600 || w*h>8294400 || Math.max(w,h)>16*Math.min(w,h)) invalid()
   }
+  if (provider === 'fal' && ['alibaba/qwen-image-3.5/text-to-image', 'alibaba/qwen-image-3.5/edit'].includes(model)) {
+    const {width, height} = body.image_size || {}
+    if (ratio !== undefined || body.resolution !== undefined || ![width, height].every(v => Number.isSafeInteger(v) && v > 0)) invalid()
+    if (width * height < 262144 || width * height > 4194304 || Math.max(width, height) > 8 * Math.min(width, height)) invalid()
+  }
   if (provider === 'fal' && model === 'meta/muse-image-2') {
     if (body.image_size === undefined) {
       if (ratio !== undefined) {

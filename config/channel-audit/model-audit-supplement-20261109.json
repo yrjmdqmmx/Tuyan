@@ -58,62 +58,6 @@
       },
       "note": ""
     },
-    "antling/Ling-3.0-flash-VL": {
-      "inputModalities": [
-        "text",
-        "image",
-        "video"
-      ],
-      "unknownInputModalities": [
-        "audio"
-      ],
-      "outputModalities": [
-        "text"
-      ],
-      "totalContextTokens": "256K",
-      "maxOutputTokens": null,
-      "sourceUrls": [
-        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
-        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/",
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/"
-      ],
-      "fieldSources": {
-        "inputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
-        "outputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
-        "totalContextTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
-        "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
-      },
-      "note": "官方接入文档明确支持文本、图片和视频；图片使用 image_url，视频使用 video_url。"
-    },
-    "antling/Ling-3.0-flash": {
-      "inputModalities": [
-        "text"
-      ],
-      "unknownInputModalities": [
-        "image",
-        "audio",
-        "video"
-      ],
-      "outputModalities": [
-        "text"
-      ],
-      "totalContextTokens": "256K",
-      "maxOutputTokens": null,
-      "sourceUrls": [
-        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
-        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/",
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/"
-      ],
-      "fieldSources": {
-        "inputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
-        "outputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
-        "totalContextTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
-        "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
-      },
-      "note": "原生上下文窗口 256K，官方另列最高可扩展至 1M。"
-    },
     "antling/Ling-3.0-tiny": {
       "inputModalities": [
         "text"
@@ -2756,6 +2700,453 @@
         "maxOutputTokens"
       ],
       "verifiedAt": "2026-12-28"
+    },
+    "kimi/kimi-k3.2-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://platform.kimi.com/docs/models",
+        "outputModalities": "https://platform.kimi.com/docs/models",
+        "totalContextTokens": "https://platform.kimi.com/docs/models",
+        "maxOutputTokens": "https://platform.kimi.com/docs/models"
+      },
+      "sourceUrls": [
+        "https://platform.kimi.com/docs/models",
+        "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart",
+        "https://platform.kimi.com/docs/pricing/chat"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "tokendance/kimi-k3.2-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+        "outputModalities": "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+        "totalContextTokens": "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+        "maxOutputTokens": "https://tokendance.space/portal/api/models/kimi-k3.2-flash"
+      },
+      "sourceUrls": [
+        "https://tokendance.space/models/kimi-k3.2-flash",
+        "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "tokenhub/kimi-k3.2-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 1048576,
+      "fieldSources": {
+        "inputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "outputModalities": "https://cloud.tencent.com/document/product/1823/130051",
+        "totalContextTokens": "https://cloud.tencent.com/document/product/1823/130051",
+        "maxOutputTokens": "https://cloud.tencent.com/document/product/1823/130051"
+      },
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "ark/kimi-k3-2-flash-261221": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": 1048576,
+      "fieldSources": {
+        "inputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "outputModalities": "https://www.volcengine.com/docs/82379/1330310",
+        "totalContextTokens": "https://www.volcengine.com/docs/82379/1330310",
+        "maxOutputTokens": "https://www.volcengine.com/docs/82379/1330310"
+      },
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310",
+        "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "iflytek/xopkimik32flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "outputModalities": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "totalContextTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "maxOutputTokens": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      },
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+        "https://www.xfyun.cn/doc/spark/HTTP调用文档.html"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "fireworks/accounts/fireworks/models/kimi-k3p2-flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+        "https://docs.fireworks.ai/serverless/pricing.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "fireworks/accounts/fireworks/models/nemotron-3p5-super-vl": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+        "outputModalities": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+        "totalContextTokens": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+        "maxOutputTokens": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl"
+      },
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+        "https://docs.fireworks.ai/serverless/pricing.md"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "siliconflow/tencent/Hy4.1-flash": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1048576,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+        "outputModalities": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+        "totalContextTokens": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+        "maxOutputTokens": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash"
+      },
+      "sourceUrls": [
+        "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+        "https://www.siliconflow.cn/models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "novita/inclusionai/ling-3.3-flash": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": 262144,
+      "fieldSources": {
+        "inputModalities": "https://api.novita.ai/v3/openai/models",
+        "outputModalities": "https://api.novita.ai/v3/openai/models",
+        "totalContextTokens": "https://api.novita.ai/v3/openai/models",
+        "maxOutputTokens": "https://api.novita.ai/v3/openai/models"
+      },
+      "sourceUrls": [
+        "https://api.novita.ai/v3/openai/models",
+        "https://docs.novita.ai/api-reference/model-apis-llm-list-models"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "runware/minimax:m4@0": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/minimax-m4",
+        "outputModalities": "https://runware.ai/docs/models/minimax-m4",
+        "totalContextTokens": "https://runware.ai/docs/models/minimax-m4",
+        "maxOutputTokens": "https://runware.ai/docs/models/minimax-m4"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/minimax-m4"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "runware/minimax:m4@highspeed": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/minimax-m4-highspeed",
+        "outputModalities": "https://runware.ai/docs/models/minimax-m4-highspeed",
+        "totalContextTokens": "https://runware.ai/docs/models/minimax-m4-highspeed",
+        "maxOutputTokens": "https://runware.ai/docs/models/minimax-m4-highspeed"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/minimax-m4-highspeed"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "runware/amazon:ergo@0": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": 1000000,
+      "maxOutputTokens": null,
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+        "outputModalities": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+        "totalContextTokens": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+        "maxOutputTokens": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [
+        "maxOutputTokens"
+      ],
+      "verifiedAt": "2026-12-31"
+    },
+    "bailian/qwen-image-3.5": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "outputModalities": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "totalContextTokens": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "maxOutputTokens": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5"
+      },
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "fal/alibaba/qwen-image-3.5/text-to-image": {
+      "inputModalities": [
+        "text"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "outputModalities": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "totalContextTokens": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "maxOutputTokens": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/text-to-image"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "fal/alibaba/qwen-image-3.5/edit": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "outputModalities": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "totalContextTokens": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "maxOutputTokens": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api"
+      },
+      "sourceUrls": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/edit"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "runware/alibaba:qwen-image@3.5": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "outputModalities": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "totalContextTokens": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "maxOutputTokens": "https://runware.ai/docs/models/alibaba-qwen-image-3-5"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
+    },
+    "runware/tencent:hy-image@3.5": {
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "outputModalities": [
+        "image"
+      ],
+      "totalContextTokens": "N/A",
+      "maxOutputTokens": "N/A",
+      "fieldSources": {
+        "inputModalities": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "outputModalities": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "totalContextTokens": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "maxOutputTokens": "https://runware.ai/docs/models/tencent-hy-image-3-5"
+      },
+      "sourceUrls": [
+        "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json"
+      ],
+      "unknownInputModalities": [],
+      "note": "",
+      "suppressFallback": [],
+      "verifiedAt": "2026-12-31"
     }
   },
   "fireworksServerless": {
@@ -3940,12 +4331,6 @@
     }
   },
   "lifecycleSourceUrls": {
-    "qianfan/glm-5.2": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-    "qianfan/glm-5.1": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-    "qianfan/qwen3.5-397b-a17b": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-    "qianfan/qwen3.5-122b-a10b": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-    "qianfan/qwen3.5-27b": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-    "qianfan/qwen3.5-35b-a3b": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
     "runware/alibaba:wan@2.6-image": "https://runware.ai/docs/changelog/models",
     "runware/runware:201@10": "https://runware.ai/docs/changelog/models",
     "runware/openai:gpt@5.4-nano": "https://runware.ai/docs/changelog/models",
@@ -3988,6 +4373,14 @@
     "openai/gpt-4o": "https://developers.openai.com/api/docs/deprecations",
     "openai/gpt-4o-mini": "https://developers.openai.com/api/docs/deprecations",
     "openai/gpt-4.1": "https://developers.openai.com/api/docs/deprecations",
-    "openai/gpt-4.1-mini": "https://developers.openai.com/api/docs/deprecations"
+    "openai/gpt-4.1-mini": "https://developers.openai.com/api/docs/deprecations",
+    "bailian/kimi/kimi-k2.6": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+    "bailian/kimi/kimi-k2.7-code": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+    "bailian/kimi/kimi-k2.7-code-highspeed": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+    "bailian/MiniMax/MiniMax-M2.7": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+    "bailian/MiniMax/MiniMax-M2.5": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+    "siliconflow/Pro/moonshotai/Kimi-K2.6": "https://docs.siliconflow.cn/cn/release-notes/overview",
+    "siliconflow/Pro/deepseek-ai/DeepSeek-V3.2": "https://docs.siliconflow.cn/cn/release-notes/overview",
+    "siliconflow/Pro/Qwen/Qwen2.5-7B-Instruct": "https://docs.siliconflow.cn/cn/release-notes/overview"
   }
 }

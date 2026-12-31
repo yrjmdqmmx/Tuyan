@@ -4852,5 +4852,61 @@
       "sourceField": "image_urls",
       "sourceArray": true
     }
+  },
+  "fal/alibaba/qwen-image-3.5/text-to-image": {
+    "generation": {
+      "endpoint": "alibaba/qwen-image-3.5/text-to-image",
+      "promptField": "prompt",
+      "sizeMode": "object",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      },
+      "sizeField": "image_size",
+      "maxPromptLength": 5000
+    }
+  },
+  "fal/alibaba/qwen-image-3.5/edit": {
+    "editing": {
+      "endpoint": "alibaba/qwen-image-3.5/edit",
+      "promptField": "prompt",
+      "sizeMode": "object",
+      "constants": {
+        "output_format": "png",
+        "num_images": 1
+      },
+      "sizeField": "image_size",
+      "maxPromptLength": 5000,
+      "sourceField": "image_urls",
+      "sourceArray": true
+    }
+  },
+  "runware/alibaba:qwen-image@3.5": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 7500
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 7500,
+      "sourceArray": true,
+      "sourceField": "referenceImages"
+    }
+  },
+  "runware/tencent:hy-image@3.5": {
+    "generation": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 10000
+    },
+    "editing": {
+      "endpoint": "/v1",
+      "sizeMode": "dimensions",
+      "maxPromptLength": 10000,
+      "sourceArray": true,
+      "sourceField": "referenceImages"
+    }
   }
 }

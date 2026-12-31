@@ -71272,5 +71272,906 @@
     "roles": [
       "image"
     ]
+  },
+  "runware/alibaba:qwen-image@3.5": {
+    "source": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+    "schemaSource": "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json",
+    "schemaSha256": "824ad77b22b38acbd24820221376d04c3aef313fb339899448580553253c741e",
+    "taskType": "imageInference",
+    "schema": {
+      "type": "object",
+      "x-constraints": [
+        {
+          "operation": "area",
+          "parameters": [
+            "width",
+            "height"
+          ],
+          "minimum": 262144,
+          "maximum": 6553600
+        },
+        {
+          "operation": "ratio",
+          "parameters": [
+            "width",
+            "height"
+          ],
+          "minimum": 0.125,
+          "maximum": 8
+        },
+        {
+          "operation": "width",
+          "parameters": [
+            "inputs.referenceImages"
+          ],
+          "maximum": 8000,
+          "scope": "each"
+        },
+        {
+          "operation": "height",
+          "parameters": [
+            "inputs.referenceImages"
+          ],
+          "maximum": 8000,
+          "scope": "each"
+        },
+        {
+          "operation": "ratio",
+          "parameters": [
+            "inputs.referenceImages"
+          ],
+          "minimum": 0.1,
+          "maximum": 10,
+          "scope": "each"
+        },
+        {
+          "operation": "fileSize",
+          "parameters": [
+            "inputs.referenceImages"
+          ],
+          "maximum": 10485760,
+          "scope": "each"
+        }
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "const": "alibaba:qwen-image@3.5"
+        },
+        "inputs": {
+          "type": "object",
+          "properties": {
+            "referenceImages": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "format": "uuid"
+                  },
+                  {
+                    "format": "uri"
+                  },
+                  {
+                    "pattern": "^data:image\\/[a-zA-Z]+;base64,[a-zA-Z0-9+/=]+$"
+                  },
+                  {
+                    "pattern": "^[a-zA-Z0-9+/=]+$"
+                  }
+                ]
+              },
+              "maxItems": 10
+            }
+          },
+          "additionalProperties": false
+        },
+        "positivePrompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 7500
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 182,
+          "maximum": 7240
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 182,
+          "maximum": 7240
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "oneOf": [
+                {
+                  "const": "opaque"
+                },
+                {
+                  "const": "transparent"
+                }
+              ]
+            },
+            "consistentEdit": {
+              "type": "boolean"
+            },
+            "promptExtend": {
+              "type": "boolean"
+            },
+            "promptExtendMode": {
+              "type": "string",
+              "oneOf": [
+                {
+                  "const": "direct"
+                },
+                {
+                  "const": "agent"
+                }
+              ]
+            },
+            "thinking": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "taskType": {
+          "type": "string",
+          "const": "imageInference"
+        },
+        "taskUUID": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "webhookURL": {
+          "type": "string",
+          "format": "uri"
+        },
+        "includeCost": {
+          "type": "boolean"
+        },
+        "contentMarking": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "none"
+            },
+            {
+              "const": "c2pa"
+            },
+            {
+              "const": "watermark"
+            },
+            {
+              "const": "full"
+            }
+          ]
+        },
+        "numberResults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "uploadEndpoint": {
+          "type": "string",
+          "format": "uri"
+        },
+        "ttl": {
+          "type": "integer",
+          "minimum": 60
+        },
+        "outputType": {
+          "type": "string",
+          "enum": [
+            "URL",
+            "base64Data",
+            "dataURI"
+          ]
+        },
+        "outputFormat": {
+          "type": "string",
+          "enum": [
+            "JPG",
+            "PNG",
+            "WEBP"
+          ]
+        },
+        "outputQuality": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 99
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "sync"
+            },
+            {
+              "const": "async"
+            }
+          ]
+        },
+        "safety": {
+          "type": "object",
+          "properties": {
+            "checkContent": {
+              "type": "boolean"
+            },
+            "blockContent": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "advancedFeatures": {
+          "type": "object",
+          "properties": {
+            "watermark": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 32
+                },
+                "image": {
+                  "type": "string",
+                  "anyOf": [
+                    {
+                      "format": "uuid"
+                    },
+                    {
+                      "format": "uri"
+                    },
+                    {
+                      "pattern": "^data:image\\/[a-zA-Z]+;base64,[a-zA-Z0-9+/=]+$"
+                    },
+                    {
+                      "pattern": "^[a-zA-Z0-9+/=]+$"
+                    }
+                  ]
+                },
+                "displayPosition": {
+                  "type": "string",
+                  "enum": [
+                    "top-left",
+                    "top-center",
+                    "top-right",
+                    "center-left",
+                    "center-center",
+                    "center-right",
+                    "bottom-left",
+                    "bottom-center",
+                    "bottom-right",
+                    "tiled"
+                  ]
+                },
+                "opacity": {
+                  "type": "number",
+                  "multipleOf": 0.01,
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "fontColor": {
+                  "type": "string",
+                  "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                },
+                "bgColor": {
+                  "type": "string",
+                  "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "text"
+                  ]
+                },
+                {
+                  "required": [
+                    "image"
+                  ]
+                }
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "positivePrompt",
+        "taskType",
+        "model"
+      ],
+      "allOf": [
+        {
+          "dependentRequired": {
+            "width": [
+              "height"
+            ],
+            "height": [
+              "width"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "inputs": {
+                  "required": [
+                    "referenceImages"
+                  ]
+                }
+              },
+              "required": [
+                "inputs"
+              ]
+            }
+          },
+          "then": {
+            "required": [
+              "width",
+              "height"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "settings": {
+                "properties": {
+                  "promptExtend": {
+                    "const": false
+                  }
+                },
+                "required": [
+                  "promptExtend"
+                ]
+              }
+            },
+            "required": [
+              "settings"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "settings": {
+                      "required": [
+                        "promptExtendMode"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "settings"
+                  ]
+                },
+                {
+                  "properties": {
+                    "settings": {
+                      "required": [
+                        "thinking"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "settings"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "settings": {
+                "properties": {
+                  "consistentEdit": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "consistentEdit"
+                ]
+              }
+            },
+            "required": [
+              "settings"
+            ]
+          },
+          "then": {
+            "properties": {
+              "inputs": {
+                "required": [
+                  "referenceImages"
+                ]
+              }
+            },
+            "required": [
+              "inputs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "settings": {
+                "properties": {
+                  "background": {
+                    "const": "transparent"
+                  }
+                },
+                "required": [
+                  "background"
+                ]
+              }
+            },
+            "required": [
+              "settings"
+            ]
+          },
+          "then": {
+            "properties": {
+              "outputFormat": {
+                "enum": [
+                  "PNG",
+                  "WEBP"
+                ]
+              },
+              "settings": {
+                "properties": {
+                  "consistentEdit": {
+                    "const": false
+                  }
+                }
+              }
+            },
+            "required": [
+              "outputFormat"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "price": {
+      "source": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+      "checkedAt": "2026-12-31",
+      "amount": null,
+      "accountTariffConfirmed": false
+    },
+    "sourceField": "referenceImages",
+    "maskField": null,
+    "maxImages": 10,
+    "minImages": 1,
+    "maskRequired": false,
+    "generation": true,
+    "editing": true,
+    "roles": [
+      "image"
+    ],
+    "productImageCap": 10
+  },
+  "runware/tencent:hy-image@3.5": {
+    "source": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+    "schemaSource": "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json",
+    "schemaSha256": "6302e8e55f147e17ca57231f27a38961ab0901a7fd5393a5255deb9a6b2e21d0",
+    "taskType": "imageInference",
+    "schema": {
+      "type": "object",
+      "x-constraints": [
+        {
+          "operation": "area",
+          "parameters": [
+            "width",
+            "height"
+          ],
+          "maximum": 4194304
+        },
+        {
+          "operation": "ratio",
+          "parameters": [
+            "width",
+            "height"
+          ],
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        {
+          "operation": "fileSize",
+          "parameters": [
+            "inputs.referenceImages"
+          ],
+          "maximum": 20971520,
+          "scope": "each"
+        }
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "const": "tencent:hy-image@3.5"
+        },
+        "inputs": {
+          "type": "object",
+          "properties": {
+            "referenceImages": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "format": "uuid"
+                  },
+                  {
+                    "format": "uri"
+                  },
+                  {
+                    "pattern": "^data:image\\/[a-zA-Z]+;base64,[a-zA-Z0-9+/=]+$"
+                  },
+                  {
+                    "pattern": "^[a-zA-Z0-9+/=]+$"
+                  }
+                ]
+              },
+              "maxItems": 5
+            }
+          },
+          "additionalProperties": false
+        },
+        "positivePrompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 4096,
+          "multipleOf": 16
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 4096,
+          "multipleOf": 16
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "1K",
+            "2K"
+          ]
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "oneOf": [
+                {
+                  "const": "auto"
+                },
+                {
+                  "const": "transparent"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "taskType": {
+          "type": "string",
+          "const": "imageInference"
+        },
+        "taskUUID": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "webhookURL": {
+          "type": "string",
+          "format": "uri"
+        },
+        "includeCost": {
+          "type": "boolean"
+        },
+        "contentMarking": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "none"
+            },
+            {
+              "const": "c2pa"
+            },
+            {
+              "const": "watermark"
+            },
+            {
+              "const": "full"
+            }
+          ]
+        },
+        "numberResults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "uploadEndpoint": {
+          "type": "string",
+          "format": "uri"
+        },
+        "ttl": {
+          "type": "integer",
+          "minimum": 60
+        },
+        "outputType": {
+          "type": "string",
+          "enum": [
+            "URL",
+            "base64Data",
+            "dataURI"
+          ]
+        },
+        "outputFormat": {
+          "type": "string",
+          "enum": [
+            "JPG",
+            "PNG",
+            "WEBP"
+          ]
+        },
+        "outputQuality": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 99
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "sync"
+            },
+            {
+              "const": "async"
+            }
+          ]
+        },
+        "safety": {
+          "type": "object",
+          "properties": {
+            "checkContent": {
+              "type": "boolean"
+            },
+            "blockContent": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "advancedFeatures": {
+          "type": "object",
+          "properties": {
+            "watermark": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 32
+                },
+                "image": {
+                  "type": "string",
+                  "anyOf": [
+                    {
+                      "format": "uuid"
+                    },
+                    {
+                      "format": "uri"
+                    },
+                    {
+                      "pattern": "^data:image\\/[a-zA-Z]+;base64,[a-zA-Z0-9+/=]+$"
+                    },
+                    {
+                      "pattern": "^[a-zA-Z0-9+/=]+$"
+                    }
+                  ]
+                },
+                "displayPosition": {
+                  "type": "string",
+                  "enum": [
+                    "top-left",
+                    "top-center",
+                    "top-right",
+                    "center-left",
+                    "center-center",
+                    "center-right",
+                    "bottom-left",
+                    "bottom-center",
+                    "bottom-right",
+                    "tiled"
+                  ]
+                },
+                "opacity": {
+                  "type": "number",
+                  "multipleOf": 0.01,
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "fontColor": {
+                  "type": "string",
+                  "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                },
+                "bgColor": {
+                  "type": "string",
+                  "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "text"
+                  ]
+                },
+                {
+                  "required": [
+                    "image"
+                  ]
+                }
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "positivePrompt",
+        "taskType",
+        "model"
+      ],
+      "allOf": [
+        {
+          "dependentRequired": {
+            "width": [
+              "height"
+            ],
+            "height": [
+              "width"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "inputs": {
+                  "required": [
+                    "referenceImages"
+                  ]
+                }
+              },
+              "required": [
+                "inputs"
+              ]
+            }
+          },
+          "then": {
+            "required": [
+              "width",
+              "height"
+            ]
+          }
+        },
+        {
+          "not": {
+            "allOf": [
+              {
+                "required": [
+                  "resolution"
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "required": [
+                      "width"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "height"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "resolution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "inputs": {
+                "required": [
+                  "referenceImages"
+                ]
+              }
+            },
+            "required": [
+              "inputs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "settings": {
+                "properties": {
+                  "background": {
+                    "const": "transparent"
+                  }
+                },
+                "required": [
+                  "background"
+                ]
+              }
+            },
+            "required": [
+              "settings"
+            ]
+          },
+          "then": {
+            "properties": {
+              "outputFormat": {
+                "enum": [
+                  "PNG",
+                  "WEBP"
+                ]
+              }
+            },
+            "required": [
+              "outputFormat"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "price": {
+      "source": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+      "checkedAt": "2026-12-31",
+      "amount": null,
+      "accountTariffConfirmed": false
+    },
+    "sourceField": "referenceImages",
+    "maskField": null,
+    "maxImages": 5,
+    "minImages": 1,
+    "maskRequired": false,
+    "generation": true,
+    "editing": true,
+    "roles": [
+      "image"
+    ],
+    "productImageCap": 5
   }
 }

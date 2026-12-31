@@ -62,7 +62,8 @@ export function packThinkingProfiles(profiles) {
   }
   return {
     fragments: fragments.values, templates: templates.values,
-    idPatterns: idPatterns.values, urls: urls.values, sources: sources.values,
-    ids, models, sourceLists, profileTemplates,
+    // Keep identifiers and model names adjacent within the gzip window.
+    ids, idPatterns: idPatterns.values, models,
+    urls: urls.values, sources: sources.values, sourceLists, profileTemplates,
   }
 }

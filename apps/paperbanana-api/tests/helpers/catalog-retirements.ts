@@ -138,11 +138,12 @@ retirementGroups.push(...read('channel-audit/retirements-20261117').remove.map((
 retirementGroups.push(...['20261124', '20261130'].flatMap(date => read('channel-audit/retirements-' + date).remove).map((row: any) => ({stopDate:row.time || row.date,sourceUrl:row.source,keys:[row.provider+'/'+row.id]})))
 const december = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261207.json',import.meta.url),'utf8'))
 const december8 = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261208.json',import.meta.url),'utf8'))
+const december31 = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261231.json',import.meta.url),'utf8'))
 const december28 = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261228.json',import.meta.url),'utf8'))
 const december25 = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261225.json',import.meta.url),'utf8'))
 const december21 = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261221.json',import.meta.url),'utf8'))
 const december14 = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/catalog-20261214.json',import.meta.url),'utf8'))
-retirementGroups.push(...[...december25.removed, ...december21.removed, ...december14.removed, ...december8.removed, ...december.removed].map((row:any) => ({stopDate:row.date,sourceUrl:row.source,keys:[row.key]})))
+retirementGroups.push(...[...december31.removed, ...december25.removed, ...december21.removed, ...december14.removed, ...december8.removed, ...december.removed].map((row:any) => ({stopDate:row.date,sourceUrl:row.source,keys:[row.key]})))
 export const removedKeys = retirementGroups.flatMap(group => group.keys)
 export function assertRemoved(provider: string, id: string) {
   const key = provider + '/' + id
@@ -184,11 +185,12 @@ export function assertCatalogDelta() {
   for(const id of arkAdditions)assert.equal(catalog.ark.models.find((row:any)=>row.id===id)?.verified,false,id)
   const november = JSON.parse(readFileSync(new URL('../../../../test-support/fixtures/new-models-20261130.json', import.meta.url),'utf8'))
   for (const {provider,id,selectable} of november) assert.equal(catalog[provider].models.find((m:any)=>m.id===id)?.selectable,selectable,provider+'/'+id)
-  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length + december.models.length + december8.models.length + december25.models.length + december28.models.length + december21.models.length + december14.models.length + arkAdditions.length)
+  assert.equal(Object.values(catalog).reduce((n: number, p: any) => n + p.models.length, 0), 1125 - removedKeys.length + addedKeys.length + 3 + november.length + december.models.length + december8.models.length + december25.models.length + december28.models.length + december31.models.length + december21.models.length + december14.models.length + arkAdditions.length)
 }
 
 export function assertSurvivingDefaults(provider: string, defaults: any) {
   const expected = { ...defaults }
+  if (provider === 'novita') expected.main = expected.vision = 'inclusionai/ling-3.3-flash'
   for (const [role, id] of Object.entries(defaults)) {
     if (!removedKeys.includes(provider + '/' + id)) continue
     assertRemoved(provider, String(id))
@@ -197,7 +199,12 @@ export function assertSurvivingDefaults(provider: string, defaults: any) {
       expected[role] = 'seedream-5.0-pro'
       continue
     }
-    assert.ok(['stepfun/image', 'together/image', 'tokenhub/image', 'qianfan/vision'].includes(provider + '/' + role))
+    if (provider === 'antling') {
+      assert.ok(['main','vision'].includes(role))
+      expected[role] = 'Ling-3.3-flash'
+      continue
+    }
+    assert.ok(['novita/image','stepfun/image', 'together/image', 'tokenhub/image', 'qianfan/vision'].includes(provider + '/' + role))
     expected[role] = ''
   }
   assert.deepEqual(catalog[provider].defaults, expected)

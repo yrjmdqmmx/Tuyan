@@ -15,6 +15,8 @@ const additions = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/cata
 const december7 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261207.json.gz', import.meta.url))))
 const december8 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261208.json.gz', import.meta.url))))
 const december9 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261209.json.gz', import.meta.url))))
+const december31 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261231.json.gz', import.meta.url))))
+export const december31Projection = (scope, key) => december31[scope].find(row => row.key === key)
 const december28 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261228.json.gz', import.meta.url))))
 export const december28Projection = (scope, key) => december28[scope].find(row => row.key === key)
 const december25 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/catalog-projections-20261225.json.gz', import.meta.url))))
@@ -24,9 +26,10 @@ const december14 = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/cat
 export const december21Projection = (scope, key) => december21[scope].find(row => row.key === key)
 export const december14Projection = (scope, key) => december14[scope].find(row => row.key === key)
 export const december9Projection = (scope, key) => december9[scope].find(row => row.key === key)
-export const recentCatalogProjection = (scope, key) => december28Projection(scope,key) || december25Projection(scope,key) || december21Projection(scope,key) || december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key)
+export const firstDecemberUpdate = (scope, key) => december8Projection(scope,key) || december9Projection(scope,key) || december14Projection(scope,key) || december21Projection(scope,key) || december25Projection(scope,key) || december28Projection(scope,key) || december31Projection(scope,key)
+export const recentCatalogProjection = (scope, key) => december31Projection(scope,key) || december28Projection(scope,key) || december25Projection(scope,key) || december21Projection(scope,key) || december14Projection(scope,key) || december9Projection(scope,key) || december8Projection(scope,key)
 export const december8Projection = (scope, key) => december8[scope].find(row => row.key === key)
-export const beforeDecember21 = (scope, rows) => restoreBatch(restoreBatch(restoreBatch({...rows}, december28[scope]), december25[scope]), december21[scope])
+export const beforeDecember21 = (scope, rows) => restoreBatch(restoreBatch(restoreBatch(restoreBatch({...rows}, december31[scope]), december28[scope]), december25[scope]), december21[scope])
 export function december14Registry(registry) {
   const current = Object.fromEntries(Object.entries(registry).flatMap(([p,v]) => v.models.map(m => [p+'/'+m.id, m])))
   const rows = Object.entries(beforeDecember21('catalog', current))
@@ -72,7 +75,12 @@ export function catalogBeforeNovember24(catalog) {
   assert.equal(catalog.qianfan.defaults.vision, '')
   assert.equal(catalog.tokendance.defaults.image, 'seedream-5.0-pro')
   assert.equal(catalog.together.defaults.image, '')
-  catalog = {...catalog, together:{...catalog.together, defaults:{...catalog.together.defaults,image:'black-forest-labs/FLUX.2-pro'}}, tokendance:{...catalog.tokendance, defaults:{...catalog.tokendance.defaults,image:'seedream-5.0-lite'}}, qianfan:{...catalog.qianfan, defaults:{...catalog.qianfan.defaults,vision:'ernie-5.0'}}, tokenhub:{...catalog.tokenhub, defaults:{...catalog.tokenhub.defaults,image:'hy-image-v3'}}}
+  assert.deepEqual(catalog.antling.defaults, {main:'Ling-3.3-flash', vision:'Ling-3.3-flash', image:''})
+  assert.deepEqual(catalog.novita.defaults, {main:'inclusionai/ling-3.3-flash', vision:'inclusionai/ling-3.3-flash', image:''})
+  catalog = {...catalog,
+    antling:{...catalog.antling, defaults:{main:'Ling-3.0-flash', vision:'Ling-3.0-flash-VL', image:''}},
+    novita:{...catalog.novita, defaults:{main:'', image:'ming-image-0.1-design', vision:''}},
+    together:{...catalog.together, defaults:{...catalog.together.defaults,image:'black-forest-labs/FLUX.2-pro'}}, tokendance:{...catalog.tokendance, defaults:{...catalog.tokendance.defaults,image:'seedream-5.0-lite'}}, qianfan:{...catalog.qianfan, defaults:{...catalog.qianfan.defaults,vision:'ernie-5.0'}}, tokenhub:{...catalog.tokenhub, defaults:{...catalog.tokenhub.defaults,image:'hy-image-v3'}}}
   const before = Object.entries(beforeNovember24('catalog',models))
   return Object.fromEntries(Object.entries(catalog).map(([provider,entry]) =>
     [provider, {...entry, models:before.filter(([key]) => key.startsWith(provider+'/')).map(([,model]) => model)}]))
