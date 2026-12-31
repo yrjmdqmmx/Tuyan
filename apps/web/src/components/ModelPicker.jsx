@@ -160,7 +160,11 @@ export default function ModelPicker({
     previousFocusRef.current = document.activeElement
     const frame = window.requestAnimationFrame(() => panelRef.current?.querySelector(FOCUSABLE)?.focus())
     const handleKeyDown = (event) => {
-      if (!isTopDialog()) return
+      if (!isTopDialog() || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        return
+      }
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
@@ -410,6 +414,7 @@ export default function ModelPicker({
           <aside ref={panelRef} className="model-route-drawer" role="dialog" aria-modal="true" aria-labelledby={dialogTitleId}>
             <header className="model-route-head">
               <div><span>{t(showVisionNone ? '视觉模型 → 无' : selectedProvider === 'custom' && !savedOnly ? "API 接入渠道 → 通用 API 配置" : (savedOnly ? "API 接入渠道 → 模型厂商 → 已添加模型" : "API 接入渠道 → 模型厂商 → 服务端模型目录"))}</span><h2 id={dialogTitleId}>{t(label)}{t(" · API 渠道与模型")}</h2></div>
+              {savedSelection?.onManage && <button type="button" className="tw-manage-role" onClick={savedSelection.onManage}>{ui('管理连接')}</button>}
               <button type="button" aria-label={t("关闭模型选择")} onClick={() => closePicker()}><X size={20} /></button>
             </header>
             {compact ? (

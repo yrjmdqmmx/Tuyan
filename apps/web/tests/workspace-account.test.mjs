@@ -51,7 +51,7 @@ test('signed-out account delegates login without assuming authentication success
   let logins = 0; const user = userEvent.setup();
   render(React.createElement(Harness, { onSignIn: () => logins++ }));
   await user.click(screen.getByRole('button', { name: '登录图研', exact: true }));
-  await user.click(screen.getByRole('menuitem', { name: '登录 / 注册' }));
+  assert.equal(screen.queryByRole('menu'),null);
   assert.equal(logins, 1); assert.equal(screen.queryByRole('menu'), null);
   assert.ok(screen.getByRole('button', { name: '登录图研', exact: true }));
 });

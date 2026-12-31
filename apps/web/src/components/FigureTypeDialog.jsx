@@ -1,6 +1,7 @@
 import englishInputs from '../i18n/figure-inputs.en.json'
 import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
+import './figureTypePicker.css'
 import ControlField from './ControlField.jsx';
 import {useId, useMemo, useState, useEffect, useRef, useLayoutEffect} from 'react'
 import {createPortal} from 'react-dom'
@@ -41,7 +42,7 @@ export default function FigureTypeDialog({value, onChange, onClose, returnFocusR
  const [page,setPage]=useState(1)
  const [previewTypeId,setPreviewTypeId]=useState(null)
  const [showOriginal,setShowOriginal]=useState(false)
- const title=useId(), description=useId()
+ const title=useId()
  const previewTitle=useId(), previewDescription=useId()
  const navRef=useRef(null)
  const resultsRef=useRef(null)
@@ -52,17 +53,18 @@ export default function FigureTypeDialog({value, onChange, onClose, returnFocusR
  const matches=useMemo(()=>searchFigureTypes(query,query?'':group),[query,group])
  const pageCount=Math.max(1,Math.ceil(matches.length/PAGE_SIZE))
  return createPortal(<>
-  <AccessibleDialog open onClose={onClose} labelledBy={title} describedBy={description} returnFocusRef={returnFocusRef} className="figure-type-dialog" backdropClassName="figure-picker-backdrop tw-nested-backdrop">
-   <header className="figure-picker-head"><div><h2 id={title}>{ui('选择科研图型')}</h2><p id={description}>{ui('点击图片预览，点击名称选择。')}</p></div><button type="button" className="figure-dialog-close" aria-label={ui("关闭图类选择")} onClick={onClose}><X size={20}/></button></header>
+  <AccessibleDialog open onClose={onClose} labelledBy={title} returnFocusRef={returnFocusRef} className="figure-type-dialog" backdropClassName="figure-picker-backdrop tw-nested-backdrop">
+   <header className="figure-picker-head"><div><h2 id={title}>{ui('选择科研图型')}</h2></div><button type="button" className="figure-dialog-close" aria-label={ui("关闭图类选择")} onClick={onClose}><X size={20}/></button></header>
    <ControlField className="figure-picker-search" label={<Search size={18}/>}><input data-autofocus aria-label={ui("搜索图类")} type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder={ui("搜索中文、英文或别名，例如：箱线 / box / PCA")}/></ControlField>
    <div className="figure-picker-body">
     <nav ref={navRef} className="figure-group-nav" aria-label={ui("图类大类")}>{FIGURE_GROUPS.map(g=><button key={g.id} type="button" aria-pressed={!query&&group===g.id} onClick={()=>{setGroup(g.id);setQuery('');setPage(1)}}><span>{nameOf(g)}</span><small>{GROUP_COUNTS[g.id]}</small></button>)}</nav>
     <div ref={resultsRef} className="figure-picker-results"><div className="figure-picker-count" aria-live="polite">{query?`“${query}${ui('” 的搜索结果')}`:nameOf(FIGURE_GROUPS.find(g=>g.id===group))} · {matches.length} {ui('种')}</div>
      <div className="figure-type-grid">{matches.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE).map(type=>{const typePreview=FIGURE_TYPE_PREVIEWS[type.id], journal=typePreview?.source==='journal';return <article key={type.id} className={`figure-type-card ${value===type.id?'selected':''}`}>
-      <button type="button" className="figure-type-preview" aria-label={globalSite ? `Preview ${type.en}` : `查看${type.label}预览`} aria-haspopup="dialog" onClick={()=>{setPreviewTypeId(type.id);setShowOriginal(false)}}>
+      <button type="button" className="figure-type-preview" aria-label={ui("选择图型")+" · "+nameOf(type)} onClick={()=>{onChange(type.id);onClose()}}>
        <span className="figure-preview-frame"><FigurePreviewImage preview={typePreview} lazy/></span>
-       <span className="figure-preview-label"><span>{journal?ui('论文插图'):ui('结构示例')}</span><span><Expand size={13}/> {ui('放大查看')}</span></span>
+       <span className="figure-preview-label"><span>{journal?ui('论文插图'):ui('结构示例')}</span></span>
       </button>
+      <button type="button" className="figure-type-zoom" aria-label={globalSite ? `Preview ${type.en}` : `查看${type.label}预览`} aria-haspopup="dialog" onClick={()=>{setPreviewTypeId(type.id);setShowOriginal(false)}}><Expand size={16}/></button>
       {journal?<p className="figure-preview-source"><span title={typePreview.paper.title}>{typePreview.paper.authors[0]} {ui('等 ·')} {typePreview.paper.journal} · {typePreview.paper.year}</span><a href={typePreview.license.url} target="_blank" rel="noreferrer">{typePreview.license.id}</a></p>:null}
       <button type="button" className="figure-type-choice" aria-pressed={value===type.id} onClick={()=>{onChange(type.id);onClose()}}>
        <div><strong>{nameOf(type)}</strong>{value===type.id?<Check size={17}/>:null}</div>{!globalSite&&<small lang="en">{type.en}</small>}

@@ -1,3 +1,4 @@
+import { checkSession } from '../lib/sessionExpired.js';
 import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
 import GithubIdentityPanel from '../components/GithubIdentityPanel.jsx';
@@ -31,6 +32,7 @@ export default function WorkspaceAccountPage({ plusAccess = false, plusSummary =
   useEffect(() => { account.requestIdentityStatus?.(); }, [account.requestIdentityStatus]);
   const request = useCallback(async(path,body,signal)=>{
     const response=await fetch(`${apiBase}/api/account/profile${path}`,{method:body===undefined?'GET':'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});
+    checkSession(response.status,userId);
     const result=await response.json().catch(()=>({}));
     if(!response.ok||result.error)throw Error(typeof result.error==='string'?result.error:ui('个人资料服务暂时不可用'));
     return result;
@@ -38,6 +40,7 @@ export default function WorkspaceAccountPage({ plusAccess = false, plusSummary =
   const versions = state.tasks.flatMap(t => Object.values(t.branches).flatMap(b => b.groups.flatMap(g => g.candidates.flatMap(c => c.versions))));
   async function saveName(name) {
       const response = await fetch(`${apiBase}/api/auth/update-user`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Workspace-Account': account.user.id }, body: JSON.stringify({ name }), signal: AbortSignal.timeout(20000) });
+      checkSession(response.status,account.user.id);
       const result = await response.json(); if (!response.ok || result.error) throw Error(result.message || result.error?.message || ui('保存失败'));
   }
   return <div className="tw-account-page tw-settings-layout">

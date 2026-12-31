@@ -1,3 +1,4 @@
+import { checkSession } from '../lib/sessionExpired.js';
 import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import { preserveHidden, siteRegistry, siteLibrary } from '../lib/siteModels.js';
@@ -22,6 +23,7 @@ export default function useWorkspaceModels(userId, base = API_BASE_DEFAULT) {
   const guestKey = `tuyan.workspace-models.v1:${base}:guest`;
   const request = useCallback(async (path, body) => {
     const res = await fetch(base + path, { method: body ? 'PUT' : 'GET', credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Workspace-Account': userId || '' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) });
+    checkSession(res.status,userId);
     const data = await res.json();
     if (!res.ok) throw Error(data.error || data.message || ui('账号数据读取失败'));
     return data;

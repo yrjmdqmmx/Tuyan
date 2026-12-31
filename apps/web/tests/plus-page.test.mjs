@@ -33,12 +33,12 @@ function recordFetch(){
   return {calls,plus:()=>calls.filter(path=>path.includes('/api/plus'))};
 }
 
-test('?view=plus routes to a wide, private page whose chunk is lazy and never preloaded publicly',()=>{
+test('?view=plus permits a public preview and keeps the management chunk lazy',()=>{
   const route=resolveWorkspaceLocation(new URL('https://paperbanana.asia/?view=plus'));
-  assert.equal(route.page,'plus');assert.equal(route.publicPage,false);
+  assert.equal(route.page,'plus');assert.equal(route.publicPage,true);
   assert.equal(workspacePageHref('plus',new URL('https://paperbanana.asia/?keep=1')),'/?keep=1&view=plus');
   assert.equal(workspacePageLabel('plus'),'订阅套餐');
-  assert.ok(WIDE_WORKSPACE_PAGES.has('plus'));assert.equal(PUBLIC_WORKSPACE_PAGES.has('plus'),false);
+  assert.ok(WIDE_WORKSPACE_PAGES.has('plus'));assert.equal(PUBLIC_WORKSPACE_PAGES.has('plus'),true);
   assert.equal(typeof WORKSPACE_PAGE_LOADERS.plus,'function');
   for(const path of ['/','/?view=plus','/plus','/leaderboard/','/changelog/'])assert.notEqual(publicPageForPath(path),'plus',path);
 });

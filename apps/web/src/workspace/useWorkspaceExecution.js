@@ -1,3 +1,5 @@
+import { matchesIntent, workspaceIntent, quotaProblem } from './workspaceIntent.js';
+import { checkSession, sessionExpired } from '../lib/sessionExpired.js';
 import { ui } from '../lib/siteText.js';
 import {createPlusClient} from '../plus/plusClient.js';
 import {importWithRetry} from '../lib/chunkRecovery.js';
@@ -10,16 +12,68 @@ import { journalIssue, taskProject } from './workspaceJournal.js';
 import {currentTask,currentDraft,currentJournal,workspaceReducer,uid} from './workspaceState.js';
 const terminal=['completed','succeeded','failed','cancelled'];
 const EXECUTOR_UNAVAILABLE=ui('执行模块加载失败，请检查网络后重试；草稿已保留。');
-// Managed (admin-only) submission and its confirmation dialog load on first use,
+// Managed submission and its confirmation dialog load on first use,
 // so ordinary task shells never download the subscription catalog.
 const loadPlusWorkspace=()=>Promise.all([importWithRetry(()=>import('../plus/plusWorkspace.js')),importWithRetry(()=>import('../plus/PlusTaskConfirm.jsx'))]).then(([module])=>module);
 // A dropped stream is retried at most this many times per run, after a pause.
 const STREAM_ATTEMPTS=3,STREAM_RETRY_MS=30000;
-export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership,onPlusRefresh}){
-  const {health,healthError,healthStatus,retryHealth}=useBackendHealth(base);
-  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[plusConfirmation,setPlusConfirmation]=useState(null);
-  const plusAnswer=useRef(null);
-  const answerPlus=accepted=>{const done=plusAnswer.current;plusAnswer.current=null;setPlusConfirmation(null);done?.(accepted);};
+export default function useWorkspaceExecution({stateRef,dispatch,sync,models,userId,base=API_BASE_DEFAULT,onPlusMembership,onPlusRefresh,onSignIn,workspaceVisible=true}){
+  const {health,healthError,healthStatus,retryHealth,lastVerified}=useBackendHealth(base);
+  const [problems,setProblems]=useState({}), [pending,setPending]=useState({});
+  const [preparing,setPreparing]=useState({});
+  const selectedTaskId=stateRef.current?.selectedTaskId;
+  const problem=problems[selectedTaskId], busy=!!preparing[selectedTaskId];
+  const setError=(error,id=selectedTaskId)=>{
+    checkSession(error?.status,userId);
+    if (error && (navigator.onLine===false || error.name==='TypeError' && /fetch|network/i.test(error.message))) {
+      error={message:error.message || String(error),transient:true};
+      void retryHealth();
+    }
+    setProblems(previous=>({...previous,[id]:error || null}));
+  };
+  const error=problem?.message || problem || '';
+  const recovery=problem && quotaProblem(problem) ? {code:problem.code,
+    message:problem.code==='PLUS_INSUFFICIENT_CREDITS' ? ui('积分不足，无法预留本次用量。')
+      : problem.code==='PLUS_CONCURRENCY_LIMIT' ? ui('已达到并发上限，请稍后再试。')
+      : ['PLUS_MEMBERSHIP_REQUIRED','PLUS_MEMBERSHIP_EXPIRED'].includes(problem.code)
+        ? ui('会员权益尚未生效，请在订阅套餐页核对；草稿已保留。') : ui('请核对当前套餐和积分。'),
+    clear:()=>setError(null),refresh:()=>onPlusRefresh?.()} : null;
+  const answers=useRef(new Map()), awaitingApproval=useRef(new Map());
+  // Clear unapproved runs from this owner's local snapshot before re-auth.
+  // A request already sent to /jobs must retain its original operation key.
+  useEffect(()=>{
+    const expire=event=>{
+      if (event.detail!==userId) return;
+      for(const [runId,taskId] of awaitingApproval.current) {
+        dispatch({type:'WITHDRAW_QUOTE',taskId,runId});
+        answers.current.get(runId)?.(false);
+        answers.current.delete(runId);
+      }
+      awaitingApproval.current.clear();
+    };
+    window.addEventListener(sessionExpired,expire);
+    return ()=>window.removeEventListener(sessionExpired,expire);
+  },[userId,dispatch]);
+  const valid=quote=>matchesIntent(quote,stateRef.current,userId) &&
+    stateRef.current.tasks.find(t=>t.id===quote.taskId)?.activeRunId===quote.runId;
+  const candidate=pending[selectedTaskId];
+  const plusConfirmation=workspaceVisible && candidate && valid(candidate) ? candidate : null;
+  function answerPlus(accepted,quote=plusConfirmation) {
+    const done=answers.current.get(quote?.runId);
+    if (!done) return;
+    answers.current.delete(quote.runId);
+    setPending(previous=>{
+      const next={...previous}; delete next[quote.taskId]; return next;
+    });
+    const approved=accepted && workspaceVisible && stateRef.current?.selectedTaskId===quote.taskId && valid(quote);
+    done(approved ? quote.quote.token : false);
+  }
+  useEffect(()=>{
+    for (const quote of Object.values(pending)) if (!valid(quote)) answerPlus(false,quote);
+  },[pending,stateRef.current,userId]);
+  useEffect(()=>{
+    if (health) setProblems(previous=>Object.fromEntries(Object.entries(previous).filter(([,e])=>!e?.transient)));
+  },[health]);
   const plusRequest=createPlusClient(base,userId);
   const [waitingForConnection,setWaitingForConnection]=useState(false);
   const [progressByRunId,setProgressByRunId]=useState({});
@@ -27,7 +81,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   // Live job events per run: {controller, open, done, attempts, retryAt}. Only
   // the selected task's active run streams; everything else keeps polling.
   const streams=useRef(new Map());
-  useEffect(()=>{live.current=true;return()=>{live.current=false;plusAnswer.current?.(false);plusAnswer.current=null;};},[base]);
+  useEffect(()=>{live.current=true;return()=>{live.current=false;for(const done of answers.current.values())done(false);answers.current.clear();};},[base,userId]);
   const activeId=taskId=>stateRef.current.tasks.find(t=>t.id===taskId)?.activeRunId;
   function closeStream(runId){const entry=streams.current.get(runId);entry?.controller.abort();streams.current.delete(runId);}
   function pruneStreams(){
@@ -48,7 +102,7 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     setProgressByRunId(current=>({...current,[run.id]:generationProgressSnapshot(job,{taskId:t.id,runId:run.id,base})}));
     return executor.applyJobSnapshot(t,run,job,{live,stateRef,sync,base,userId,dispatch,terminal});
   }
-  function reportFailure(t,run,e){setProgressByRunId(current=>current[run.id]?{...current,[run.id]:{...current[run.id],refreshFailed:true}}:current);dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:e.message+ui('；保留当前执行并稍后查询。')});}
+  function reportFailure(t,run,e){checkSession(e.status,userId);setProgressByRunId(current=>current[run.id]?{...current,[run.id]:{...current[run.id],refreshFailed:true}}:current);dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:e.message+ui('；保留当前执行并稍后查询。')});}
   // Server-sent snapshots replace the 5 s poll while the stream is healthy. Any
   // disconnect, non-SSE response or early end falls back to polling at once.
   function openStream(t,run,jobId,executor){
@@ -160,16 +214,23 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   // Switching account, gateway or unmounting releases every open stream.
   useEffect(()=>()=>{for(const runId of [...streams.current.keys()])closeStream(runId);},[userId,base]);
   // Switching task releases the previous stream and lets the newly selected run stream.
-  const selectedTaskId=stateRef.current?.selectedTaskId;
   useEffect(()=>{if(!selectedTaskId)return;pruneStreams();const t=stateRef.current?.tasks.find(task=>task.id===selectedTaskId);if(t?.activeRunId&&!streams.current.has(t.activeRunId))void refreshRef.current();},[selectedTaskId]);
+  const validating=useRef(new Set());
   async function submit(){
-    if(submitting.current.size)return;setError('');if(!userId){setError(ui('请先登录图研，任务执行需要账号归属。草稿已保留。'));return;}
+    const id=stateRef.current?.selectedTaskId;
+    if (!id || validating.current.has(id)) return;
+    validating.current.add(id);
+    try { await submitTask(); } finally { validating.current.delete(id); }
+  }
+  async function submitTask(){
+    if(!stateRef.current || busy || navigator.onLine===false)return;setError('');if(!userId){if(onSignIn)return onSignIn();setError(ui('请先登录图研，任务执行需要账号归属。草稿已保留。'));return;}
     if(!health){setWaitingForConnection(true);void retryHealth();return;}
     setWaitingForConnection(false);
     const initial = stateRef.current, draft = currentDraft(initial);
+    const intent=workspaceIntent(initial,userId);
     const unchanged = () => {
       const state = stateRef.current;
-      return live.current && currentTask(state).id === currentTask(initial).id &&
+      return live.current && matchesIntent(intent,state,userId) && currentTask(state).id === currentTask(initial).id &&
         currentDraft(state).revision === draft.revision && currentDraft(state).mode === draft.mode &&
         JSON.stringify(currentJournal(state)) === JSON.stringify(currentJournal(initial));
     };
@@ -190,26 +251,59 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
       if(!live.current)return;
       onPlusMembership?.(userId,plusContext.membership);
       simulation=plusContext.catalog.executionMode==='simulation';
-    }catch(e){if(live.current)setError(e.message);return;}}
-    if (submitting.current.size) return;
+    }catch(e){if(live.current)setError(e);return;}}
+    if (currentTask(stateRef.current)?.activeRunId) return;
     if (!unchanged()) { if (live.current) setError(ui('输入已变化，请确认后再次提交。')); return; }
     const execution={version:1,simulation,...(plus?{billing:'plus'}:{})};
-    setBusy(true);const original=stateRef.current,task=currentTask(original),runId=uid();submitting.current.add(runId);
+    setPreparing(v=>({...v,[intent.taskId]:true}));const original=stateRef.current,task=currentTask(original),runId=uid();submitting.current.add(runId);
     let begun=false,requestStarted=false;
     try{
       const started=workspaceReducer(original,{type:'BEGIN',runId,execution}),run=started.tasks.find(t=>t.id===task.id).runs.find(r=>r.id===runId);if(!run)throw Error(ui('请先完成当前任务的输入检查。'));
       const request=buildWorkspaceRequest({task,run,models,project:taskProject(original,task),plus:Boolean(plusContext)});
       if(plusContext)plusModule.plusRunSpec({run,body:request,...plusContext}); // Tier, model, size and mask checks precede any upload.
       const issue=plus?'':workspaceExecutionIssue(health,request);if(issue)throw Error(issue);
+      if (plus) awaitingApproval.current.set(runId,task.id);
       dispatch({type:'BEGIN',taskId:task.id,runId,execution});begun=true;
       await sync.ensureSynced();if(!live.current)return;
       if(activeId(task.id)!==runId)throw Error(ui('另一标签页已更新本任务的执行，请查看当前进度。'));
       requestStarted=true;
-      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>plusModule.submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,dispatch,...plusContext,isCurrent:()=>live.current&&activeId(task.id)===run.id,confirm:value=>new Promise(resolve=>{plusAnswer.current=resolve;setPlusConfirmation(value);})})}:{})});if(!live.current)return;
+      const current=()=>live.current && activeId(task.id)===run.id && matchesIntent(intent,stateRef.current,userId);
+      const confirm=value=>new Promise(resolve=>{
+        if (!current()) return resolve(false);
+        answers.current.set(run.id,resolve);
+        // The dialog can unmount during a vector re-quote. Returning to this
+        // task must show exactly the price and settings awaiting approval.
+        const publish=(result,settings)=>{
+          if (!current() || !answers.current.has(run.id)) return;
+          const vector=value.vector && {...value.vector,settings,requote:async next=>{
+            const revised=await value.vector.requote(next);
+            if (revised) publish(revised,next);
+            return revised;
+          }};
+          setPending(previous=>({...previous,[task.id]:{...intent,...value,...result,vector}}));
+        };
+        publish(value,value.vector?.settings);
+      });
+      const result=await startWorkspaceRun({base,userId,task,run,models,simulation,request,...(plus?{dispatchPrepared:prepared=>plusModule.submitPlusWorkspace({request:plusRequest,taskId:task.id,run,prepared,dispatch,...plusContext,title:task.automaticTitle ? undefined : task.title,isCurrent:current,confirm,onDispatch:()=>awaitingApproval.current.delete(runId)})}:{})});if(!live.current)return;
       dispatch({type:'EXECUTION',taskId:task.id,runId,execution:{jobId:result.id}});dispatch({type:'ACCEPT',taskId:task.id,runId});
       if(plus)void onPlusRefresh?.();
-    }catch(e){if(live.current){if(begun&&(!requestStarted||e.beforeDispatch||!plus&&e.status>=400&&e.status<500))dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});else if(begun)dispatch({type:'EXECUTION',taskId:task.id,runId,stage:ui('提交状态待核对；不重复发送。')});if(plus&&requestStarted&&!e.beforeDispatch)void onPlusRefresh?.();setError(e.message);}}
-    finally{submitting.current.delete(runId);if(live.current)setBusy(false);void refreshRef.current();}
+    } catch(e) {
+      if(!live.current)return;
+      if(begun && plus && (e.beforeDispatch || !requestStarted)) {
+        dispatch({type:'WITHDRAW_QUOTE',taskId:task.id,runId});
+      } else if(begun && (!requestStarted || e.beforeDispatch || (!plus && e.status>=400 && e.status<500))) {
+        dispatch({type:'FINISH',taskId:task.id,runId,error:e.message});
+      } else if(begun) {
+        dispatch({type:'EXECUTION',taskId:task.id,runId,stage:ui('提交状态待核对；不重复发送。')});
+      }
+      if(plus && requestStarted && !e.beforeDispatch)void onPlusRefresh?.();
+      if(!e.cancelled)setError(e,task.id);
+    } finally {
+      awaitingApproval.current.delete(runId);
+      submitting.current.delete(runId);
+      if(live.current)setPreparing(v=>({...v,[task.id]:false}));
+      void refreshRef.current();
+    }
   }
   async function closeUnaccepted(){
     const t=currentTask(stateRef.current),run=t.runs.find(r=>r.id===t.activeRunId);
@@ -223,5 +317,5 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
   }
   async function simulateFailure(){const t=currentTask(stateRef.current),run=t.runs.find(r=>r.id===t.activeRunId);if(!run?.execution||!health?.simulation)return;await fetch(base+'/paperbanana-api',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-Workspace-Account':userId},body:JSON.stringify({action:'workspaceSimulationFail',runId:run.id,jobId:run.execution.jobId})});await refresh();}
   const connectionNotice=!health&&waitingForConnection?ui('正在检查服务连接，恢复后请再次提交。'):'';
-  return {plusConfirmation,answerPlus,submit,refresh,simulateFailure,closeUnaccepted,busy,error:error||healthError||connectionNotice,health,healthError,healthStatus,retryHealth,progressByRunId};
+  return {plusConfirmation,pendingQuotes:pending,recovery,lastVerified,answerPlus,submit,refresh,simulateFailure,closeUnaccepted,busy,error:error||healthError||connectionNotice,health,healthError,healthStatus,retryHealth,progressByRunId};
 }

@@ -1,4 +1,9 @@
-import { FIGURE_TYPES } from '../../../../packages/figure-taxonomy/src/index.js';
+import { types as FIGURE_TYPES, legacy } from './figureTypeIndex.js';
+
+export function figureTypeSummary(id) {
+  const key = Object.hasOwn(legacy,id) ? legacy[id] || id : id;
+  return FIGURE_TYPES.find(type => type.id === id) || FIGURE_TYPES.find(type => type.id === key);
+}
 
 /** @type {Map<string, { kind?: string }> | null} */
 let byId = null;

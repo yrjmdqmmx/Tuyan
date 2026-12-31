@@ -158,6 +158,7 @@ export default function HomeTemplateCarousel({ onApply, onGallery, onInfographic
       onKeyDown={event => { ignoreClick.current = false; if (!grid && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { event.preventDefault(); move(event.key === 'ArrowRight' ? 1 : -1, true); } }}>
       <div className="tw-template-nav">
         <div role="group" aria-label={ui("模板分类")}>{Object.keys(filters).filter(label => label!=='信息图' || (!all && onInfographic)).map(label =>
+          label==='信息图' && onGallery ? <button key={label} type="button" aria-haspopup="dialog" onClick={e=>onGallery(e,true)}>{ui('信息图模板')}</button> :
           <button key={label} type="button" aria-pressed={category === label} onClick={() => {ignoreClick.current=false;setCategory(label);}}>{all && label === '热门' ? ui('全部') : ui(label)}</button>)}</div>
         {onGallery && <button type="button" onClick={event=>onGallery(event,Boolean(showcase))} aria-haspopup="dialog">{ui('全部模板与参考')} <ArrowRight size={15} aria-hidden="true"/></button>}
       </div>

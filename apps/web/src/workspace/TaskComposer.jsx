@@ -2,16 +2,19 @@ import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, Images, Plus, SlidersHorizontal, Boxes, Sparkles, Lightbulb, X, FileText, ChevronDown } from 'lucide-react';
-import { getFigureType } from '../../../../packages/figure-taxonomy/src/index.js';
+import { lazyWithRetry } from '../lib/chunkRecovery.js';
+import { figureTypeSummary } from '../lib/journalFigureContent.js';
 import JournalEntry from '../components/JournalEntry.jsx';
 import { journalIssue, sourceIssue } from './workspaceJournal.js';
 import { thumbnailSrc, thumbnailFallback } from '../lib/thumbnailSource.js';
 import { resolutionLabel } from '../lib/aspectRatios.js';
 import { MATERIAL_ACCEPT } from '../lib/materials.js';
 import WorkspaceSegments from './WorkspaceSegments.jsx';
-import { currentTask, currentBranch, currentDraft, refinementTarget, locateVersion, activeRun, versionLabel, PATHS, submitIssue, currentJournal } from './workspaceState.js';
+import { currentTask, currentBranch, currentDraft, refinementTarget, locateVersion, activeRun, versionLabel, PATHS, submissionReadiness, submitIssue, currentJournal } from './workspaceState.js';
+
+const FigureTypeDialog = lazyWithRetry(() => import('../components/FigureTypeDialog.jsx'));
 
 // When the expanded toolbar exposes 绘图设置, the summary becomes plain text.
 function SettingsSummary({mobile, onSettings, children}) {
@@ -126,7 +129,7 @@ function useJournalGate(context) {
   return { pending, warning: sourceIssue(context) || (key && !pending ? verdict.issue : '') };
 }
 
-export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ availability, recovery, styleLock, library, guest, allowExtreme=false, onUpgrade, onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
@@ -152,13 +155,21 @@ export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery,
   }, [mobile, expanded, toolDialogOpen]);
   const source=d.attachments.find(a=>a.purpose==='source'), editing=!!(target||source), pngEditing=editing&&t.path==='png';
   const targets = b.groups.flatMap(g => g.candidates.flatMap(c => [...c.versions].reverse().map(v => locateVersion(t, v.id))));
+  const [figureOpen,setFigureOpen] = useState(false), trigger = useRef(null);
+  const [supplements,setSupplements] = useState(null);
+  const showSupplements = supplements ?? Boolean(text.caption || text.avoid);
+  const settings = d.settings[d.mode], figure = figureTypeSummary(settings.figureTypeId);
+  const ready = submissionReadiness({...d,...text}, t.path, pngEditing, library);
+  const guide = !guest && library && ready.action;
+  const checking = ['unknown','loading'].includes(availability?.status);
+  const failed = availability?.status === 'error';
   const blockedMode=Boolean(d.settings[d.mode].plusMode)&&!(plusEnabled||(import.meta.env?.DEV&&import.meta.env?.VITE_PLUS_PREPARATION_UI==='true'));
   const journal = currentJournal(state), { pending, warning } = useJournalGate(journal);
-  const issue = blockedMode ? ui('此任务使用的模式暂不可用') : busy ? ui('正在准备提交，请稍候') : warning || (pending ? ui('正在核对期刊规则…') : submitIssue(withLocalText(state, text)));
-  const sendLabel = target ? `${ui('修改')} ${target.candidateLabel} · v${target.number}` : source ? ui('修改原图') : t.path === 'png' ? ui('生成图像') : ui('生成矢量图');
+  const issue = blockedMode && !guest ? (checking ? ui('正在加载订阅套餐…') : failed ? ui('无法读取托管模型') : ui('此任务使用的模式暂不可用')) : busy ? ui('正在准备提交，请稍候') : warning || (pending ? ui('正在核对期刊规则…') : submitIssue(withLocalText(state, text)) || ready.issue);
+  const sendLabel = guide && !issue ? ready.label : target ? `${ui('修改')} ${target.candidateLabel} · v${target.number}` : source ? ui('修改原图') : t.path === 'png' ? ui('生成图像') : ui('生成矢量图');
   const edit = patch => dispatch({ type: 'EDIT_DRAFT', patch });
   const editText = (field, event) => { onInputStart?.(); local.change(field, event.target.value, document.activeElement === event.target); };
-  const settings = d.settings[d.mode],plusUi=plusEnabled||(import.meta.env?.DEV&&import.meta.env?.VITE_PLUS_PREPARATION_UI==='true'),isPlus=plusUi&&Boolean(settings.plusMode);
+  const plusUi=plusEnabled || failed || (checking && !!settings.plusMode)||(import.meta.env?.DEV&&import.meta.env?.VITE_PLUS_PREPARATION_UI==='true'),isPlus=plusUi&&Boolean(settings.plusMode);
   const setPlus=plusMode=>plusMode==='extreme'&&!allowExtreme ? onUpgrade?.('pro','managed_mode_extreme') : edit({settings:{...d.settings,[d.mode]:{...settings,plusMode:plusMode||undefined}}});
   useLayoutEffect(() => {
     const input = textRef.current;
@@ -181,6 +192,11 @@ export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery,
     return () => observer.disconnect();
   }, [mobile, text.text, multiline]);
   const modeControl = isPlus?<WorkspaceSegments className={globalSite ? "tw-mode tw-hosted-mode" : "tw-mode"} label={ui("托管模式")} value={settings.plusMode} onChange={setPlus} options={[{value:'fast',label:ui('快速')},{value:'balanced',label:ui('均衡')},{value:'extreme',label:allowExtreme?ui('极致'):<span style={{lineHeight:1}}>{ui('极致')}<small style={{display:'block',fontSize:10,color:'var(--tw-accent)'}}>Pro</small></span>}]}/>:<WorkspaceSegments className="tw-mode" label={ui("设置深度")} value={d.mode} onChange={mode => edit({ mode })} options={[{ value: 'simple', label: ui('普通') }, { value: 'advanced', label: ui('专业') }]} />;
+  function openFigure(event) {
+    local.commit();
+    trigger.current = event.currentTarget;
+    setFigureOpen(true);
+  }
   const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{sendLabel}</span></button>;
   const statusText = uploadError || (busy ? ui('正在准备提交，请稍候…') : issue && text.text && !t.activeRunId ? issue : saveStatus);
   const gallery = onGallery && <button type="button" className="tw-tool tw-gallery-tool" onClick={event => {local.commit();onGallery(event);}}
@@ -190,9 +206,22 @@ export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery,
     <JournalEntry compact key={`${t.id}:${t.path}:${journal.refineContext?.sourceId || ''}`} value={journal.selection}
       inherited={journal.inherited} issue={warning} disabled={busy} figureTypeId={journal.figureTypeId} outputFormat={t.path}
       refineContext={journal.refineContext} onChange={selection => dispatch({ type: 'SET_JOURNAL', taskId: t.id, path: t.path, selection, sourceId: journal.refineContext?.sourceId })} />
+    {!pngEditing && <button type="button" className="tw-journal-chip tw-type-chip" aria-haspopup="dialog" disabled={busy}
+      title={figure?.[globalSite ? 'en' : 'label'] || ui('选择图型')} onClick={openFigure}>
+      <span aria-hidden="true">❖</span><span>{!globalSite && ui('图型：')}{figure?.[globalSite ? 'en' : 'label'] || settings.figureTypeId || (globalSite?'Figure type':ui('选择图型'))}</span><ChevronDown size={13} aria-hidden="true"/>
+    </button>}
     {mobile && gallery}
-    <SettingsSummary mobile={mobile && !expanded} onSettings={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? ui('专业') : ui('普通')} · </span>}{settings.figureTypeId && <span className="tw-figure-tag">{getFigureType(settings.figureTypeId)?.[globalSite ? 'en' : 'label'] || settings.figureTypeId}</span>}{!globalSite && ui('比例 ')}{settings.ratio === 'auto' ? ui('自动') : settings.ratio} · {pngEditing ? ui('单张精修') : <>{editing ? ui('版本修改') : `${settings.candidates} ${globalSite && settings.candidates === 1 ? 'candidate' : ui('个候选')}`} · {settings.reviews} {globalSite && settings.reviews === 1 ? 'review' : ui('轮评审')}</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ui(' · 不检索') : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ui(' · 快速生成') : ''}</span>{mobile && !expanded && <ChevronDown size={12} />}</SettingsSummary></div>;
-  function submit(e) { e.preventDefault(); local.commit(); if (!issue) onSubmit(); }
+    {styleLock && <span className="tw-style-state">{styleLock}</span>}
+    <SettingsSummary mobile={mobile && !expanded} onSettings={onSettings}><span className="tw-composer-summary-label">{mobile && !isPlus && <span>{d.mode === 'advanced' ? ui('专业') : ui('普通')} · </span>}{!globalSite && ui('比例 ')}{settings.ratio === 'auto' ? ui('自动') : settings.ratio} · {pngEditing ? ui('单张精修') : <>{editing ? ui('版本修改') : `${settings.candidates} ${globalSite && settings.candidates === 1 ? 'candidate' : ui('个候选')}`} · {settings.reviews} {globalSite && settings.reviews === 1 ? 'review' : ui('轮评审')}</>}{t.path === 'png' && settings.imageSize ? ` · ${resolutionLabel(settings.imageSize)}` : ''}{!target && settings.retrievalSetting === 'none' ? ui(' · 不检索') : ''}{!isPlus && !target && settings.pipelineMode === 'planner_critic' ? ui(' · 快速生成') : ''}</span>{mobile && !expanded && <ChevronDown size={12} />}</SettingsSummary></div>;
+  function submit(e) {
+    e.preventDefault();
+    local.commit();
+    if (issue) return;
+    const currentTarget = e.nativeEvent.submitter || textRef.current;
+    if (guide === 'figure') return openFigure({currentTarget});
+    if (guide) return onModels({currentTarget}, guide);
+    onSubmit();
+  }
   function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label={ui("任务输入区")}>
     {target ? <div className="tw-target">
@@ -210,6 +239,13 @@ export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery,
           title={plusSummary.held > 0 ? `${ui('预留')} ${credits(plusSummary.held)} ${ui('积分')}` : undefined}>{credits(plusSummary.available)} {ui('积分')}</button>}
       </div>}
     </div>
+    {blockedMode && !plusUi && availability && <div className="tw-recovery"><button type="button" onClick={()=>setPlus(null)}>{ui('改用我的模型')}</button></div>}
+    {failed && <div className="tw-recovery" role="status">{ui('无法读取托管模型')}<button type="button" onClick={availability.retry}>{ui('重试')}</button></div>}
+    {recovery && isPlus && <div className="tw-recovery" role="alert"><strong>{recovery.message}</strong>
+      <button type="button" onClick={recovery.refresh}>{ui('刷新余额')}</button>
+      {onOpenPlus && <button type="button" onClick={onOpenPlus}>{ui('查看套餐')}</button>}
+      <button type="button" disabled={!!run} onClick={()=>{recovery.clear(); setPlus(null);}}>{ui('改用我的模型')}</button>
+    </div>}
     <form className="tw-composer" onSubmit={submit}>
       <label className="tw-sr" htmlFor={inputId}>{target ? ui('修改要求') : ui('绘图要求')}</label>
       <input className="tw-sr" type="file" tabIndex={-1} ref={fileRef} accept={MATERIAL_ACCEPT} multiple onChange={e => { const files = [...e.target.files]; e.target.value = ''; onFiles(files); }} />
@@ -217,12 +253,12 @@ export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery,
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && e.keyCode !== 229) submit(e);
       }} />
       {!!d.attachments.length && <div className="tw-attachments">
-        {onMapTable && (t.path === 'svg' || getFigureType(settings.figureTypeId)?.kind === 'data') && d.attachments.some(a => /^(csv|tsv|xlsx)$/i.test(a.format)) &&
+        {onMapTable && (t.path === 'svg' || figure?.kind === 'data') && d.attachments.some(a => /^(csv|tsv|xlsx)$/i.test(a.format)) &&
         <button type="button" className="tw-text-button" disabled={busy || !!t.activeRunId} onClick={() => { local.commit(); onMapTable(); }}>{ui('表格快速绘图（零模型费）')}</button>}
         {d.attachments.map(a => <div className="tw-attachment" key={a.id}><FileText size={17} /><span title={a.filename}>{a.filename}</span><MenuSelect aria-label={`${a.filename} ${ui('的用途')}`} value={a.purpose || ''} onChange={e => edit({ attachments: d.attachments.map(item => item.id === a.id ? { ...item, purpose: e.target.value } : item) })}>
         <option value="">{ui('确认用途')}</option><option value="research">{ui('研究材料')}</option><option value="reference">{ui('参考图片')}</option><option value="source">{ui('待修改原图')}</option>
       </MenuSelect>{pngEditing && a.purpose === 'reference' && <MenuSelect aria-label={`${a.filename} ${ui('的参考目的')}`} value={a.referencePurpose || ''} onChange={e => edit({attachments:d.attachments.map(item => item.id===a.id ? {...item,referencePurpose:e.target.value} : item)})}><option value="">{ui('确认参考目的')}</option><option value="content">{ui('内容')}</option><option value="layout">{ui('布局')}</option><option value="color">{ui('配色')}</option><option value="style">{ui('风格')}</option></MenuSelect>}<button type="button" className="tw-icon" aria-label={`${ui('移除')} ${a.filename}`} onClick={() => edit({ attachments: d.attachments.filter(item => item.id !== a.id) })}><X size={15} /></button></div>)}</div>}
-      {(text.caption || text.avoid) && <div className="tw-supplements"><ControlField label={<>{ui('指定图注')}</>}><input value={text.caption} onBlur={local.commit} onChange={e => editText('caption', e)} /></ControlField><ControlField label={<>{ui('避免出现')}</>}><input value={text.avoid} onBlur={local.commit} onChange={e => editText('avoid', e)} /></ControlField></div>}
+      {showSupplements && <div className="tw-supplements"><ControlField label={<>{ui('指定图注')}</>}><input value={text.caption} onBlur={local.commit} onChange={e => editText('caption', e)} /></ControlField><ControlField label={<>{ui('避免出现')}</>}><input value={text.avoid} onBlur={local.commit} onChange={e => editText('avoid', e)} /></ControlField></div>}
       {mobile ? <div className="tw-mobile-composer-toolbar" role="group" aria-label={ui("绘图工具")} onPointerDown={e => {
         // Keep the keyboard and toolbar still until the button's click fires.
         if (e.target.closest('button') && document.activeElement === textRef.current) e.preventDefault();
@@ -252,7 +288,13 @@ export default function TaskComposer({ allowExtreme=false, onUpgrade, onGallery,
     </form>
     <div className="tw-composer-foot" id={`${inputId}-status`}><span role="status">{statusText}</span>
       {missingOriginal && <><input ref={restoreRef} className="tw-sr" type="file" tabIndex={-1} aria-label={ui("选择补传原件")} accept={MATERIAL_ACCEPT} onChange={e=>{const file=e.target.files[0];e.target.value='';onRestoreOriginal?.(file);}}/><button type="button" disabled={busy} onClick={()=>restoreRef.current?.click()}>{ui('补传')} {missingOriginal.filename}</button></>}
+      <button type="button" className="tw-extra-toggle" aria-expanded={showSupplements} onClick={()=>setSupplements(!showSupplements)}>{ui('图注与排除')} <ChevronDown size={13}/></button>
+      {!!text.text && <span className="tw-length" data-warning={text.text.length>=10800 || undefined} role={text.text.length>=10800?'status':undefined}>{credits(text.text.length)} / 12,000</span>}
     </div>
+    {figureOpen && <Suspense fallback={<span role="status">{ui('正在载入图型…')}</span>}>
+      <FigureTypeDialog value={settings.figureTypeId} onClose={()=>setFigureOpen(false)} returnFocusRef={trigger}
+        onChange={figureTypeId=>edit({settings:{...d.settings,[d.mode]:{...d.settings[d.mode],figureTypeId}}})}/>
+    </Suspense>}
     {optimizationContent}
   </section>;
 }
