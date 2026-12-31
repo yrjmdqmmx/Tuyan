@@ -67,6 +67,8 @@ for(const journalOperation of ['read','write'])test(`journal ${journalOperation}
   assert.equal((await db.collection('paperbanana_provider_executions').findOne({_id:task.jobId})).recovery.canResume,false)
 })
 
+// Keep serial stop-before-next assertions distinct from parallel in-flight cases below.
+process.env.PAPERBANANA_CANDIDATE_CONCURRENCY = '1'
 const body=(extra:Record<string,any>={})=>({action:'createJob',provider:'openai',configurationMode:'advanced',apiKeys:{openai:'fixture-unused'},modelRoutes:{main:{accessProvider:'openai',modelId:'gpt-5.6-sol'},image:{accessProvider:'openai',modelId:'gpt-image-2'},vision:{accessProvider:'openai',modelId:'gpt-4.1'}},visionMode:'assist',methodContent:'Module A sends measured data to module B.',caption:'Two modules and an arrow.',outputFormat:'png',imageSize:'1K',aspectRatio:'1:1',pipelineMode:'planner_critic',retrievalSetting:'none',numCandidates:3,maxCriticRounds:1,...extra})
 
 test('uncertain redraw stops later candidates and retains completed results and recovery',async()=>{

@@ -53,11 +53,19 @@ test('production regression: 10 auto results fit the actual main or observer bud
       assert.equal(job.referenceSelection.imageCount, limit + uploadedCount)
       const chats = r.tokenDanceCalls.filter((c: any) => c.url.endsWith('/chat/completions')).map((c: any) => JSON.parse(c.options.body))
       const reader = chats.find((c: any) => Array.isArray(c.messages[1].content))
-      assert.equal(reader.messages[1].content.filter((c: any) => c.type === 'image_url').length, limit + uploadedCount)
+      const cached = visionMode === 'assist' && !uploadedCount
+      if (cached) {
+        assert.equal(reader, undefined, 'curated references require no live vision transport')
+        assert.ok(!chats.some((c:any) => /visual observer/.test(c.messages[0].content)))
+      } else assert.equal(reader.messages[1].content.filter((c: any) => c.type === 'image_url').length, limit + uploadedCount)
       if (visionMode === 'assist') {
-        assert.match(reader.messages[0].content, /visual observer/)
-        const planner = chats.find((c: any) => /illustrative diagram|planning decisions/.test(c.messages[0].content) && !Array.isArray(c.messages[1].content))
+        if (uploadedCount) assert.match(reader.messages[0].content, /visual observer/)
+        const planner = chats.find((c: any) => !/Retrieval Agent|ZERO|NEVER a target/.test(c.messages[0].content) && /illustrative diagram|planning decisions/.test(c.messages[0].content) && !Array.isArray(c.messages[1].content))
         assert.ok(planner, 'main receives the observation report as text')
+        if (cached) {
+          assert.match(planner.messages[1].content, /Curated metadata only/)
+          for (const id of job.retrievedReferenceIds) assert.ok(planner.messages[1].content.includes(id))
+        }
       }
       if (!uploadedCount) assert.match(chats[0].messages[0].content, /ZERO|NEVER a target/)
       else assert.equal(job.retrievalSetting, 'none', 'existing upload/retrieval UI exclusivity stays authoritative')

@@ -107,9 +107,10 @@ class RenderAdmissionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_configuration_clamps_and_defaults(self):
         for limit, timeout, expected in [("0", "-1", (1, 0)), ("20", "200", (8, 30)),
-                                         ("bad", "nan", (2, 1))]:
-            with patch.dict(os.environ, PLOT_WORKER_MAX_CONCURRENCY=limit, PLOT_WORKER_QUEUE_TIMEOUT_SECONDS=timeout):
+                                         ("bad", "nan", (4, 3))]:
+            with patch.dict(os.environ, PLOT_WORKER_MAX_CONCURRENCY=limit, PLOT_WORKER_QUEUE_TIMEOUT_SECONDS=timeout), patch.object(worker_app, "RenderPool") as pool:
                 async with worker_app.lifespan(worker_app.app):
+                    pool.assert_called_once_with(expected[0])
                     gate = worker_app.app.state.admission
                     self.assertEqual((gate.max_waiting, gate.timeout), expected)
 

@@ -42,7 +42,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from production_auth import load_worker_token
-from render_worker import FontFamily, run_render, WALL_CLOCK_TIMEOUT_S
+from render_worker import RenderPool, FontFamily, run_render, WALL_CLOCK_TIMEOUT_S
 
 
 def _bounded_setting(name, default, minimum, maximum, parse):
@@ -98,10 +98,15 @@ class RenderAdmission:
 
 @asynccontextmanager
 async def lifespan(app):
-    limit = _bounded_setting("PLOT_WORKER_MAX_CONCURRENCY", 2, 1, 8, int)
-    timeout = _bounded_setting("PLOT_WORKER_QUEUE_TIMEOUT_SECONDS", 1.0, 0.0, 30.0, float)
+    limit = _bounded_setting("PLOT_WORKER_MAX_CONCURRENCY", 4, 1, 8, int)
+    timeout = _bounded_setting("PLOT_WORKER_QUEUE_TIMEOUT_SECONDS", 3.0, 0.0, 30.0, float)
     app.state.admission = RenderAdmission(limit, timeout)
-    yield
+    app.state.pool = await asyncio.to_thread(RenderPool, limit)
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(app.state.pool.close)
+        del app.state.pool
 
 
 app = FastAPI(title="plot-worker", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -169,7 +174,7 @@ async def render(
     if not await admission.acquire():
         return JSONResponse(status_code=503, headers={"Retry-After": "1"},
                             content={"ok": False, "error": "render capacity exceeded"})
-    return await admission.run(partial(run_render, req.code, timeout_s=WALL_CLOCK_TIMEOUT_S,
+    return await admission.run(partial(run_render, req.code, pool=getattr(app.state, "pool", None), timeout_s=WALL_CLOCK_TIMEOUT_S,
                                        vector_output=req.vector_output, **{k: getattr(req, k) for k in
                                        ("dpi", "width_mm", "height_mm", "transparent", "export_formats",
                                         "font_family", "min_font_pt", "min_line_width_pt") if getattr(req,k) is not None}))

@@ -41,7 +41,7 @@ by name. These RAISE THE COST of a casual escape and stop accidental imports,
 but they are explicitly NOT relied on to contain a hostile attacker — layers
 1–4 are. Do not re-document these as the boundary.
 
-'spawn' (not fork) is used so the child gets a clean interpreter with none of
+HTTP jobs use isolated single-use subprocesses. Direct calls use spawn so the child gets a clean interpreter with none of
 the parent's open sockets / DB handles / file descriptors.
 
 Residual risk and the full deploy checklist are documented in README.md.
@@ -50,6 +50,13 @@ Residual risk and the full deploy checklist are documented in README.md.
 from __future__ import annotations
 
 import io
+import collections
+import json
+import selectors
+import signal
+import subprocess
+import sys
+import tempfile
 import math
 import multiprocessing as mp
 import os
@@ -622,7 +629,133 @@ def _child_render(code_text, writer, vector_output, options=None):
             write_frame(writer.fileno(), {"ok": False, "error": detail})
 
 
-def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_output: bool = False, **options) -> Dict[str, Any]:
+def _warm_child():
+    """Preload trusted libraries, accept exactly one JSON job, then exit."""
+    _apply_resource_limits()
+    output = os.dup(1)
+    with open(os.devnull, "wb") as sink:
+        os.dup2(sink.fileno(), 1)
+    import matplotlib.pyplot  # noqa: F401
+    import numpy, pandas, seaborn, scipy  # noqa: F401
+
+    os.write(output, b"R")
+    code, vector, options = json.load(sys.stdin)
+    with os.fdopen(output, "wb", buffering=0) as writer:
+        try:
+            write_frame(writer.fileno(), *_render(code, vector, options))
+        except BaseException as error:
+            detail = _sanitize_error(type(error).__name__, error)[:MAX_ERROR]
+            write_frame(writer.fileno(), {"ok": False, "error": detail})
+
+
+class _OneShot:
+    """The parent never imports plotting libraries or unpickles a worker reply."""
+    def __init__(self):
+        self.home = tempfile.TemporaryDirectory(prefix="plot-")
+        env = _build_child_env()
+        env.update(PATH="/usr/local/bin:/usr/bin:/bin", HOME=self.home.name,
+                   TMPDIR=self.home.name, MPLCONFIGDIR=self.home.name)
+        try:
+            self.proc = subprocess.Popen(
+                [sys.executable, "-I", "-B", "-c",
+                 "import sys; sys.path.insert(0, sys.argv[1]); from render_worker import _warm_child; _warm_child()",
+                 os.path.dirname(os.path.abspath(__file__))],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                cwd=self.home.name, env=env, bufsize=0, close_fds=True, start_new_session=True)
+        except BaseException:
+            self.home.cleanup()
+            raise
+        self.ready = False
+
+    def close(self):
+        try:
+            os.killpg(self.proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        self.proc.wait()
+        self.proc.stdin.close()
+        self.proc.stdout.close()
+        self.home.cleanup()
+
+    def wait_ready(self, deadline):
+        if not self.ready:
+            with selectors.DefaultSelector() as selector:
+                selector.register(self.proc.stdout, selectors.EVENT_READ)
+                if not selector.select(max(0, deadline - time.monotonic())):
+                    raise TimeoutError
+                if self.proc.stdout.read(1) != b"R":
+                    raise RuntimeError("plot worker preload failed")
+            self.ready = True
+
+    def run(self, code, vector, options, deadline):
+        self.wait_ready(deadline)
+        data = memoryview(json.dumps([code, vector, options], allow_nan=False).encode())
+        fd = self.proc.stdin.fileno()
+        os.set_blocking(fd, False)
+        with selectors.DefaultSelector() as selector:
+            selector.register(fd, selectors.EVENT_WRITE)
+            while data:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise TimeoutError
+                data = data[os.write(fd, data):]
+        self.proc.stdin.close()
+        result = read_result(self.proc.stdout.fileno(), deadline, vector,
+                             set(options.get("export_formats", [])) & {"pdf", "eps"})
+        if self.proc.wait(max(0, deadline - time.monotonic())) != 0:
+            raise ValueError("abnormal exit")
+        return result
+
+
+class RenderPool:
+    """One clean interpreter per slot. Refill only after killing/reaping its previous occupant."""
+    def __init__(self, limit):
+        self.lock = threading.Lock()
+        self.idle = collections.deque()
+        self.closed = False
+        try:
+            for _ in range(limit):
+                self.idle.append(_OneShot())
+            deadline = time.monotonic() + WALL_CLOCK_TIMEOUT_S
+            for child in self.idle:
+                child.wait_ready(deadline)
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            while self.idle:
+                child = self.idle.popleft()
+                if child:
+                    child.close()
+
+    def run(self, code, vector, options, timeout_s):
+        deadline = time.monotonic() + timeout_s
+        with self.lock:
+            if self.closed or not self.idle:
+                return {"ok": False, "error": "render capacity exceeded"}
+            child = self.idle.popleft()
+        try:
+            child = child or _OneShot()
+            return child.run(code, vector, options, deadline)
+        except (TimeoutError, subprocess.TimeoutExpired):
+            return {"ok": False, "error": f"render timed out after {timeout_s}s"}
+        except (RuntimeError, ValueError, RecursionError, OSError, EOFError):
+            return {"ok": False, "error": "invalid render result"}
+        finally:
+            if child:
+                child.close()
+            with self.lock:
+                if not self.closed:
+                    try:
+                        self.idle.append(_OneShot())
+                    except OSError:
+                        self.idle.append(None)  # Retry on the next admission, never replay a job.
+
+
+def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_output: bool = False, *, pool: RenderPool | None = None, **options) -> Dict[str, Any]:
     """Spawn a secret-free interpreter and accept one bounded byte frame."""
     if not isinstance(code_text, str) or not code_text.strip():
         return {"ok": False, "error": "empty code"}
@@ -638,6 +771,8 @@ def run_render(code_text: str, timeout_s: int = WALL_CLOCK_TIMEOUT_S, vector_out
             or any(type(options[k]) not in (float,int) or not 0 < options[k] <= 2000 for k in ("width_mm","height_mm") if k in options)):
         return {"ok": False, "error": "invalid render options"}
     vector_output = vector_output or "svg" in formats
+    if pool is not None:
+        return pool.run(code_text, vector_output, options, timeout_s)
     ctx = mp.get_context("spawn")
     # On POSIX a simplex Pipe is os.pipe(). Spawn transfers only the write
     # descriptor to the child. Neither end uses Connection.send/recv.
