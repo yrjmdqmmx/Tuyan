@@ -1,4 +1,5 @@
 import { ui } from '../lib/siteText.js';
+import { hasAdminTier } from './plusGate.js';
 import { globalSite } from '../lib/siteEdition.js';
 import {CN_PLANS,CN_TIER_ORDER,CN_PRICING_VERSION,domesticKeysForPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
 
@@ -37,6 +38,7 @@ export function catalogPlan(catalog, tier) {
 
 /** Active cycle tier; legacy cycles without `planId` are Plus. */
 export function memberTier(membership, catalog) {
+  if (hasAdminTier(catalog,globalSite)) return 'ultra';
   const tier = membership?.planId;
   return typeof tier === 'string' && catalogPlan(catalog, tier)?.managedExecution ? tier : 'plus';
 }

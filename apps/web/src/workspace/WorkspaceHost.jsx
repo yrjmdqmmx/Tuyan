@@ -1,5 +1,6 @@
 import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
+import { hasAdminTier } from '../plus/plusGate.js';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activeSubscriptionTier, ENTITLEMENT_CONTRACT_VERSION, isJournalUnlocked, normalizeSubscriptionTier, resolveEntitlements } from '@paperbanana/api/entitlements';
 import { EntitlementProvider, planName, quotaUpgrade } from '../plus/EntitlementContext.jsx';
@@ -127,7 +128,8 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const plus=usePlusManaged(account.user?.id,Boolean(owner),API_BASE_DEFAULT),plusEnabled=plus.enabled;
   const subscriptionTier=useWorkspaceTier(owner,plus.membership);
   // A pending monthly grant must not mask the server's CN role entitlement.
-  const tier=!globalSite && plus.catalog?.capabilities?.canInspectAdmin && plus.catalog.tier==='ultra' ? 'ultra' : subscriptionTier;
+  const adminTier=hasAdminTier(plus.catalog,globalSite);
+  const tier=adminTier ? 'ultra' : subscriptionTier;
   const dispatch = useCallback(action => setState(s => {
     const next=reduceWorkspaceWithTier(action.type==='BEGIN' ? withSimpleModels(s,defaults) : s,action,tier);
     stateRef.current=withSimpleModels(next,defaults);
@@ -137,7 +139,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const execution=useWorkspaceExecution({stateRef,dispatch,sync,models:{...models,entitlements},userId:account.user?.id,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership});
   const displayState=useWorkspaceAssetUrls(useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT));
   const isAdmin=useWorkspaceAdmin(account.user?.id,execution.health);
-  const plusPlanName=plus.catalog?.plans?.[plus.membership?.planId]?.name||'Plus';
+  const plusPlanName=plus.catalog?.plans?.[adminTier ? tier : plus.membership?.planId]?.name||'Plus';
   // Gate every Plus entry on the capability for the current account.
   const plusAccess=Boolean(plus.catalog?.capabilities?.canManage&&!preview&&account.user);
   const [notice,setNotice] = useState('');
