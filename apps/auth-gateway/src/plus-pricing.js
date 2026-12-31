@@ -86,7 +86,7 @@ export function validatePlusPricing(value) {
 
   const enabled = enabledPlusModels(value);
   if (!Array.isArray(enabled) || new Set(enabled).size !== enabled.length) invalid();
-  for (const preset of Object.values(PLUS_PRESETS)) {
+  for (const preset of Object.values(plusPlansForPricing(value.version).plus.presets)) {
     if (!enabled.includes(preset.mainProvider + ':' + preset.mainModel) ||
         !enabled.includes(preset.imageProvider + ':' + preset.imageModel)) invalid();
   }

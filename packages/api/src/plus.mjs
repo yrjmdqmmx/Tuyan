@@ -9,8 +9,9 @@ export const PLUS_PRESET_VERSION = 'tuyan-sub-20261210-v3';
 export const PLUS_CONTRACT_VERSION = 3;
 export const PLUS_VECTOR_STRATEGY_VERSION = 1;
 export const PLUS_VECTOR_ENGINES = Object.freeze(['auto','plot','elk','smiles','llm-svg','graphviz']);
-export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
-export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
+export const PLUS_DEFAULT_IMAGE_PROVIDER = 'bailian';
+export const PLUS_IMAGE_MODEL = 'qwen-image-3.5';
+const seedream = 'doubao-seedream-5-5-261028';
 const sizes = Object.freeze(['1K', '2K']);
 function textModel(provider, modelId, label, {
   protocol = provider === 'bailian' ? 'bailian-openai-chat' : 'openai-chat-completions',
@@ -41,8 +42,8 @@ const domestic = {
     textModel('ark','doubao-seed-2-2-turbo-261215','Doubao Seed 2.2 Turbo',{thinkingControl:'none',jsonSchema:false}),
   ]),
   image: pool([
-    imageModel('ark',PLUS_IMAGE_MODEL,'Seedream 5.5','ark_seedream_55'),
-    imageModel('bailian','qwen-image-3.5','Qwen Image 3.5','bailian_qima'),
+    imageModel('ark',seedream,'Seedream 5.5','ark_seedream_55'),
+    imageModel(PLUS_DEFAULT_IMAGE_PROVIDER,PLUS_IMAGE_MODEL,'Qwen Image 3.5','bailian_qima'),
     imageModel('bailian','qwen-image-3.0-pro','Qwen Image 3.0 Pro','bailian_qima',{retired:true}),
     imageModel('bailian','wan2.7-image-pro','Wan 2.7 Image Pro','bailian_charged_images',{generateSizes:Object.freeze([...sizes,'4K'])}),
   ]),
@@ -125,18 +126,31 @@ export const CN_PLANS = Object.freeze({
   pro: domesticPlan('pro', 7900, 6000, 2),
   max: domesticPlan('max', 19900, 16000, 4),
 });
-const domesticReplay = Object.freeze({...CN_PLANS,
-  ultra:Object.freeze({...SUBSCRIPTION_PLANS.ultra, sellable:false, presets:PLUS_PRESETS})});
 // Only omitted choices follow the loaded tariff. Never translate an explicit model
 // key on a signed quote, a stored operation or an idempotent retry.
-const previousPlans = Object.freeze(Object.fromEntries(Object.entries(SUBSCRIPTION_PLANS).map(([tier, plan]) => {
+const seedreamPresets = Object.freeze(Object.fromEntries(Object.entries(PLUS_PRESETS).map(([mode, preset]) =>
+  [mode, Object.freeze({...preset, imageProvider:'ark', imageModel:seedream})])));
+const domesticReplay = Object.freeze({...CN_PLANS,
+  ultra:Object.freeze({...SUBSCRIPTION_PLANS.ultra, sellable:false, presets:seedreamPresets})});
+function withSeedream(plans) {
+  return Object.freeze(Object.fromEntries(Object.entries(plans).map(([tier, plan]) =>
+    [tier, plan.presets === PLUS_PRESETS ? Object.freeze({...plan, presets:seedreamPresets}) : plan])));
+}
+const domesticV7 = withSeedream(domesticReplay);
+const globalV6 = withSeedream(SUBSCRIPTION_PLANS);
+const previousPlans = Object.freeze(Object.fromEntries(Object.entries(globalV6).map(([tier, plan]) => {
   if (!Object.hasOwn(OVERSEAS_TIER_PLANS, tier)) return [tier, plan];
   const presets = Object.fromEntries(Object.entries(plan.presets).map(([mode, preset]) => [
     mode, Object.freeze({...preset, mainModel:previousFlagships.get(preset.mainModel) ?? preset.mainModel}),
   ]));
   return [tier, Object.freeze({...plan, presets:Object.freeze(presets)})];
 })));
-export const plusPlansForPricing = version => isCnPricingVersion(version) ? domesticReplay : preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
+export function plusPlansForPricing(version) {
+  if (version === 'plus-cn-20261225-v7') return domesticV7;
+  if (version === CN_PRICING_VERSION) return domesticReplay;
+  if (version === v6) return globalV6;
+  return preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
+}
 export function plusOptimizeSpec(input = {}, pricingVersion) {
   const {tier = 'plus', mode = 'fast'} = input;
   if (typeof tier !== 'string' || !Object.hasOwn(SUBSCRIPTION_PLANS, tier) || !SUBSCRIPTION_PLANS[tier].managedExecution)

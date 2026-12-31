@@ -1,8 +1,9 @@
 import { useAppLocale } from './BenchmarkLocale.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
+import { siteEdition } from '../lib/siteEdition.js'
 import changelog from '../data/changelog.json'
-import { CHANGE_KINDS, CHANGELOG_VIEWS, groupChangesByTopic, groupPublishedUpdates, publishedVersions, publicEvents, resolveChangelogAnchor, versionLabel } from '../changelog.js'
+import { CHANGE_KINDS, CHANGELOG_VIEWS, changelogForEdition, groupChangesByTopic, groupPublishedUpdates, publishedVersions, publicEvents, resolveChangelogAnchor, versionLabel } from '../changelog.js'
 import './changelog.css'
 
 function Sources({ entry }) {
@@ -18,7 +19,7 @@ function ChangeSections({ changes, label }) {
   return CHANGE_KINDS.map(kind => {
     const items = changes.filter(change => change.kind === kind)
     return items.length ? <section className="changelog-change-group" aria-label={`${label} ${t(kind === '优化' ? '更新类型：优化' : kind)}`} key={kind}>
-      <h5><span className={`changelog-kind changelog-kind-${kind}`}>{t(kind === '优化' ? '更新类型：优化' : kind)}</span></h5>
+      <h5><span className={`changelog-kind changelog-kind-${kind === '新增' ? 'added' : kind === '修复' ? 'fixed' : 'improved'}`}>{t(kind === '优化' ? '更新类型：优化' : kind)}</span></h5>
       <ul className="changelog-changes">{items.map((change, index) => <li key={index}>{t(change.text)}</li>)}</ul>
     </section> : null
   })
@@ -103,7 +104,8 @@ function selectionForHash(data, hash, currentView = 'all') {
   const visible = currentView === 'all' || (currentView === 'ecosystem' ? publicEvents(data) : publishedVersions(data, currentView)).some(entry => entry.id === anchor)
   return { view: visible ? currentView : 'all', anchor }
 }
-export function ChangelogPage({ data = changelog, embedded = false }) {
+export function ChangelogPage({ data: archive = changelog, embedded = false }) {
+  const data = useMemo(() => changelogForEdition(archive, siteEdition), [archive])
   const { t } = useAppLocale()
   const [selection, setSelection] = useState(() => selectionForHash(data, window.location.hash))
   const { view, anchor } = selection

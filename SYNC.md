@@ -23,6 +23,11 @@
 
 ## 条目（最新在上）
 
+## 2026-12-31 · 会员默认绘图模型按费率选择
+
+- [x] packages/api 与网关。国内 v8 的 Plus、Pro、Max 和 Global v7 的 Plus 在快速、均衡、极致模式默认使用 `bailian:qwen-image-3.5`。目录的 `imageModel` 返回当前 Plus 预设的裸型号。国内 v7 和 Global v3–v6 的对应预设仍为 Seedream 5.5。
+- [x] Web 与 Core。工作区按目录显示并提交预设。Seedream 5.5、Wan 2.7 Image Pro 仍可手选，Global 高阶方案保留 GPT Image 2.6。显式选择、已签报价及操作重放保留原型号，费率文件和预设版本不变。
+
 ## 2026-12-31 · 会员托管模型池与费率
 
 - [x] packages/api。国内 `plus-cn-20261231-v8.json` 启用 5 款文本、3 款绘图模型。新增 `bailian:deepseek-v4.1-flash`、`ark:kimi-k3-2-flash-261221`、`ark:doubao-seed-2-2-turbo-261215`，绘图改用 `bailian:qwen-image-3.5`。旧 `bailian:qwen-image-3.0-pro` 仅随历史费率开放和回放。三套预设及版本不变。

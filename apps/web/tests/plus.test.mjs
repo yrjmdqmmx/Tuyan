@@ -153,7 +153,7 @@ test('drill quotes normalized preset keys and reserves the server-normalized spe
  render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog:plusCatalogFixture(),tier:'plus',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
  await userEvent.click(screen.getByRole('button',{name:'查看本次预留积分'}));await screen.findByText('本次预留 80 积分（模拟）');
  const quote=calls.find(c=>c.path==='/quote').body;
- assert.deepEqual(quote,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'bailian:qwen3.8-flash',imageModel:'ark:doubao-seedream-5-5-261028'});
+ assert.deepEqual(quote,{tier:'plus',path:'png',mode:'fast',kind:'generate',candidates:1,reviews:1,imageSize:'2K',aspectRatio:'landscape',mainModel:'bailian:qwen3.8-flash',imageModel:'bailian:qwen-image-3.5'});
  await userEvent.click(screen.getByRole('button',{name:'确认并开始演练'}));
  await waitFor(()=>assert.ok(calls.some(c=>c.path==='/jobs')));
  assert.deepEqual(calls.find(c=>c.path==='/jobs').body.spec,{...quote,serverNormalized:true});

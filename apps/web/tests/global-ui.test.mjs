@@ -16,16 +16,26 @@ const { accountPageUrl } = await import('../src/lib/runtimePolicy.js');
 const h = React.createElement;
 afterEach(cleanup);
 
-test('Global changelog includes English source links and only shows USD plans for Tuyan 4.0', () => {
+test('Global changelog includes English source links and only shows USD plans for Tuyan 5.0', () => {
   const { container } = render(h(AppLocaleProvider, null, h(ChangelogPage)));
   // textContent includes the collapsed topics and historical source links.
   assert.doesNotMatch(container.textContent, /\p{Script=Han}|beian/iu);
-  const milestone = screen.getByRole('article', { name: 'Tuyan 4.0' });
-  assert.equal(milestone.querySelector('h4').textContent, 'New subscription plans, with Pro unlocking every workflow');
-  assert.match(milestone.querySelector('.changelog-summary').textContent, /BYOK Free.*Plus.*Pro.*Max and Ultra/);
+  const milestone = screen.getByRole('article', { name: 'Tuyan 5.0' });
+  assert.equal(milestone.querySelector('h4').textContent, 'Tuyan Global launches with five plans and editable PowerPoint export');
+  assert.match(milestone.querySelector('.changelog-summary').textContent, /BYOK Free.*Plus.*Pro.*Max or Ultra/);
   const current = milestone.textContent;
-  assert.match(current, /BYOK Free, Plus, Pro \(recommended\), Max and Ultra/);
-  assert.match(current, /Plus at \$12, Pro at \$29, Max at \$69 and Ultra at \$149/);
+  assert.match(current, /Free \(\$0, BYOK\)/);
+  assert.match(current, /Pro \(recommended\).*6 candidates and 5 review rounds/);
+  assert.match(current, /Plus \(\$12\/mo\), Pro \(\$29\/mo\), Max \(\$69\/mo\) and Ultra \(\$149\/mo\)/);
+  assert.match(current, /Creem.*billing portal/);
+  assert.match(current, /32 hosted models.*17 text and 15 image.*ZenMux and Runware.*8 core models.*Qwen Image 3\.5/);
+  assert.match(current, /Claude.*GPT-6.*Gemini 4.*GPT Image 2\.6.*Nano Banana 2\.1.*FLUX 3\.1.*Recraft V4.*Ideogram 4\.6/);
+  assert.match(current, /credits run out.*downgrade or expiry.*view, edit and delete/);
+  assert.equal(milestone.querySelectorAll('.changelog-topic').length, 7);
+  assert.equal(milestone.querySelectorAll('.changelog-changes li').length, 22);
+  assert.ok(milestone.querySelector('a[href*="/commit/4a5d50c4"]'));
+  assert.doesNotMatch(container.innerHTML, /\p{Script=Han}|[¥￥]|CNY|Alipay|WeChat|GB 45438|ICP|beian|AIGC|30 calendar days/iu);
+  assert.equal(container.querySelector('#miniprogram-launch'), null);
   assert.match(current, /email, Google or GitHub/);
   assert.doesNotMatch(current, /[¥￥]|CNY|Alipay|WeChat|30 calendar days/iu);
 });
@@ -111,4 +121,23 @@ test('search keeps drafts, submitted tasks, features and tools under translated 
     assert.ok(screen.getByText(text));
   }
   assert.doesNotMatch(document.body.textContent, /\p{Script=Han}/u);
+});
+
+test('Global build omits domestic archive entries and their translations before bundling', async () => {
+  const { siteBuild } = await import('../scripts/site-build.mjs');
+  const { readFileSync } = await import('node:fs');
+  const plugin = siteBuild();
+  plugin.configResolved({ env: { VITE_SITE_EDITION: 'global' } });
+  for (const path of ['/src/data/changelog.json', '/src/i18n/changelog.en.json']) {
+    const source = readFileSync(new URL('..' + path, import.meta.url), 'utf8');
+    const built = plugin.transform.handler(source, path);
+    assert.match(source, /GB 45438/);
+    assert.doesNotMatch(built, /[¥￥]|Alipay|WeChat|GB 45438|微信|支付宝|AIGC|国内会员套餐/iu);
+    if (path.includes('/data/')) {
+      const archive = JSON.parse(built);
+      assert.equal(archive.entries[0].id, 'v5-0');
+      assert.match(built, /Creem/);
+      assert.equal(archive.events.length, 3);
+    }
+  }
 });

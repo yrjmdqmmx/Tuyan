@@ -32,8 +32,8 @@
 .changelog-notes { padding: 12px 14px 12px 28px; margin: 0 0 18px; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1.85; }
 .changelog-change-group h5 { margin: 18px 0 10px; font-size: inherit; }
 .changelog-kind { display: inline-block; min-width: 40px; padding: 0 5px; text-align: center; border-radius: 4px; font-size: 12px; line-height: 23px; background: var(--tuyan-workspace-selected); color: var(--tuyan-sage); }
-.changelog-kind-修复 { background: var(--tuyan-accent-wash); color: var(--tuyan-warning-ink); }
-.changelog-kind-新增 { background: var(--tuyan-info-soft); color: var(--tuyan-blue-slate); }
+.changelog-kind-fixed { background: var(--tuyan-accent-wash); color: var(--tuyan-warning-ink); }
+.changelog-kind-added { background: var(--tuyan-info-soft); color: var(--tuyan-blue-slate); }
 .changelog-changes { display: grid; gap: 12px; list-style: disc; padding-left: 19px; margin: 0; }
 .changelog-changes li { font-size: 14px; color: var(--ink-soft); line-height: 1.9; }
 .changelog-topic-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 24px; color: var(--muted); font-size: 12px; }

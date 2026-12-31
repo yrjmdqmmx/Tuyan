@@ -9,7 +9,7 @@ import {parseSvg} from '../src/lib/svgDocument.js';
 import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
 import {siteRegistry, siteLibrary, preserveHidden, siteProvider} from '../src/lib/siteModels.js';
 import HostedModels from '../src/plus/HostedModels.jsx';
-import {catalogPricingVersion,catalogTierOrder,poolEntries} from '../src/plus/plusCatalog.js';
+import {resolveManagedModels,catalogPricingVersion,catalogTierOrder,poolEntries} from '../src/plus/plusCatalog.js';
 import {PLUS_MODEL_POOL,SUBSCRIPTION_TIER_ORDER} from '../../../packages/api/src/plus.mjs';
 
 afterEach(cleanup);
@@ -85,11 +85,19 @@ test('CN ignores stale overseas plans and filters all eight hosted models by exa
   const view=render(React.createElement(HostedModels,{catalog:legacy}));
   assert.equal(view.container.querySelectorAll('dd span').length,8);
   assert.ok(screen.getByText('Qwen Image 3.5'));
+  assert.ok(screen.getByText('Seedream 5.5'));
+  assert.ok(screen.getByText('Wan 2.7 Image Pro'));
+  for(const tier of ['plus','pro','max'])for(const mode of ['fast','balanced','extreme']){
+    assert.equal(resolveManagedModels({catalog:legacy,tier,mode}).image.key,'bailian:qwen-image-3.5');
+  }
   const image={...PLUS_MODEL_POOL.image};
   delete image['bailian:qwen-image-3.5'];
   for(const pricingVersion of [undefined,'plus-cn-20261225-v7']){
     const catalog={pricingVersion,modelPool:{text:PLUS_MODEL_POOL.text,image}};
     assert.equal(catalogPricingVersion(catalog),'plus-cn-20261225-v7');
+    for(const tier of ['plus','pro','max'])for(const mode of ['fast','balanced','extreme']){
+      assert.equal(resolveManagedModels({catalog,tier,mode}).image.key,'ark:doubao-seedream-5-5-261028');
+    }
     view.rerender(React.createElement(HostedModels,{catalog}));
     assert.equal(view.container.querySelectorAll('dd span').length,5);
     assert.equal(screen.queryByText('Qwen Image 3.5'),null);

@@ -184,7 +184,7 @@ test('free BYOK and three domestic tiers show price, credits and concurrency; on
     assert.ok(within(free).getByText('自有 API'));assert.equal(within(free).getAllByRole('listitem').length,6);
     await userEvent.click(within(free).getByRole('button',{name:'前往模型管理'}));assert.equal(opened,1);
     assert.ok(within(screen.getByRole('article',{name:'Pro'})).getByText('推荐'));assert.ok(within(plus).getByText('日常制图与论文拼版'));
-    assert.ok(within(plus).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));assert.ok(within(plus).getByText('绘图 Seedream 5.5'));
+    assert.ok(within(plus).getByText('文本 Qwen3.8 Flash / Qwen4 Max'));assert.ok(within(plus).getByText('绘图 Qwen Image 3.5'));
     assert.ok(within(plus).getByText('快速 / 均衡 · 2 候选 · 2 轮评审'));
     assert.ok(within(plus).getByText('不自动续费 · 到期清零不结转'));assert.ok(within(plus).getByText('积分与退款规则'));
     // Unsold tiers: a status, never a purchase or rules block.
