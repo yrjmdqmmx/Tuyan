@@ -260,16 +260,18 @@ test('smart SVG keeps a signed v5 default across v6 and never redispatches the o
   }
 })
 
-test('CN Pro and Max smart vectors bind domestic pricing from signed quote to Core dispatch',async()=>{
-  for(const version of ['plus-cn-20261225-v7','plus-cn-20261231-v8'])for(const plan of ['pro','max']){
+test('CN Pro, Max and historical Ultra smart vectors bind domestic pricing from signed quote to Core dispatch',async()=>{
+  for(const version of ['plus-cn-20261225-v7','plus-cn-20261231-v8'])for(const plan of ['pro','max','ultra']){
     const {service,calls,config}=fixture(1,plan,'cn')
     config.pricing=JSON.parse(readFileSync(new URL('../billing/'+version+'.json',import.meta.url)))
-    const w=workspace()
-    const q=await service.quote('owner',{...spec,mode:'extreme',workspace:w})
+    const w=workspace({vectorEngine:'auto',figureTypeId:'method_framework'})
+    const q=await service.quote('owner',{...spec,mode:'extreme',candidates:3,workspace:w})
     assert.equal(q.spec.mainModel,'bailian:qwen4-max')
     await service.submit('owner',{key:w.runId,quote:q.token,spec:q.spec,workspace:w})
     assert.equal(calls.length,1)
     assert.equal(calls[0].plusBilling.pricingVersion,version)
+    assert.equal(calls[0].numCandidates,3)
+    assert.equal(calls[0].plusPreset.tier,plan)
     assert.equal(calls[0].modelRoutes.main.accessProvider,'bailian')
   }
 })

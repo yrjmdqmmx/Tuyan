@@ -583,14 +583,25 @@ test('publication workflow advertises only an expandable, closed set of static s
     SCIENTIFIC_ICON_IDS.length
   )
   await renderProgrammaticSvg(expanded)
+  const art = '<path d="M0 0L100 100" stroke="#222"/>'
+  const recovered = expandScientificIcons(root(
+    '<g data-tuyan-icon-ref="dna" id="custom">' + art +
+    '<g data-tuyan-icon-ref="unknown"><text x="12" y="60">Input</text></g></g>' +
+    '<g data-tuyan-icon-ref="unknown"/><g data-tuyan-icon-ref="dna" transform="scale(900)"/>' +
+    '<g data-tuyan-icon-ref="dna" transform="translate(x 1)"/>' +
+    '<g data-tuyan-icon-ref="dna" stroke="url(#bad)" style="stroke:red" opacity="0.9" transform="translate(20 30)"/>'
+  ))
+  assert.ok(recovered.includes(art))
+  assert.match(recovered, /id="custom"/)
+  assert.match(recovered, />Input</)
+  assert.doesNotMatch(recovered, /icon-ref|url\(|scale\(900\)|translate\(x|style=|opacity=/)
+  assert.equal(svgElements(recovered).filter(el => el.attributes['data-tuyan-icon']).length, 1)
+  await renderProgrammaticSvg(recovered)
   for (const invalid of [
     '<g data-tuyan-icon-ref="constructor"/>',
     '<g data-tuyan-icon-ref="unknown"/>',
-    '<g data-tuyan-icon-ref="dna"><path d="M0 0"/></g>',
-    '<g data-tuyan-icon-ref="dna" style="stroke:red"/>',
     '<g data-tuyan-icon-ref="dna" onclick="bad()"/>',
     '<g data-tuyan-icon-ref="dna" transform="scale(900)"/>',
-    '<g data-tuyan-icon-ref="dna" stroke="url(#bad)"/>',
     '<use data-tuyan-icon-ref="dna" href="https://example.invalid/icon"/>',
     '<g data-tuyan-icon-ref="dna"/>'.repeat(129)
   ])

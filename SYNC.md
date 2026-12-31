@@ -28,6 +28,12 @@
 - [x] packages/api 与网关。国内 v8 的 Plus、Pro、Max 和 Global v7 的 Plus 在快速、均衡、极致模式默认使用 `bailian:qwen-image-3.5`。目录的 `imageModel` 返回当前 Plus 预设的裸型号。国内 v7 和 Global v3–v6 的对应预设仍为 Seedream 5.5。
 - [x] Web 与 Core。工作区按目录显示并提交预设。Seedream 5.5、Wan 2.7 Image Pro 仍可手选，Global 高阶方案保留 GPT Image 2.6。显式选择、已签报价及操作重放保留原型号，费率文件和预设版本不变。
 
+## 2026-12-31 · 国内管理员权益、矢量绘制进度与普通模式选型
+
+- [x] Gateway。国内站仅按已验证会话的服务端管理员名单解析 Ultra 权益，供工作区配额、BYOK、导出及托管使用。直付开放时，管理员托管执行复用隔离的 Ultra 月度试点账本和操作编号，保留预留、核销、并发、暂停及对账约束。顾客订单和退款仍归直付账本，Global 继续按原会员与钱包校验。
+- [x] Core / Shared。新 SVG 任务采用服务端提示版本 3，旧任务保留原调用标识。绘制前写入 `svg_rendering`，静态图标提示可降级，本地解析与渲染错误归为 `SVG_RENDER_FAILED`。TokenDance 对新版 SVG 请求设置进度和总时限，推理增量不进入成图，超时不重发。
+- [x] Web。工作区识别管理员目录权益与历史 Ultra 的国内模型池，显示矢量绘制进度。普通模式按账号保存模型引用，旧选择仅在当前站点与模型库唯一匹配时恢复。
+
 ## 2026-12-31 · 会员托管模型池与费率
 
 - [x] packages/api。国内 `plus-cn-20261231-v8.json` 启用 5 款文本、3 款绘图模型。新增 `bailian:deepseek-v4.1-flash`、`ark:kimi-k3-2-flash-261221`、`ark:doubao-seed-2-2-turbo-261215`，绘图改用 `bailian:qwen-image-3.5`。旧 `bailian:qwen-image-3.0-pro` 仅随历史费率开放和回放。三套预设及版本不变。

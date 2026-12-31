@@ -5,7 +5,7 @@ import { createWechatOAuth, isWechatEmail } from './wechat-oauth.js';
 import {createOrderService} from './payments/orders.js';
 import {createPlusOps} from './plus-ops.js';
 import { createPlusStore, PLUS_MUTATIONS } from './plus-store.js';
-import { plusStoreNamespace } from './plus-admin-pilot.js';
+import { cnAdminExecutionConfig, plusStoreNamespace } from './plus-admin-pilot.js';
 import { createDownloadAudit } from './download-audit.js';
 import { ensurePlusIndexes } from './plus-indexes.js';
 import { ensureCreemIndexes } from './creem-credits.js';
@@ -252,9 +252,11 @@ export async function createAuthRuntime(
 
   // Server-side revocation must take effect on the next HTTP request.
   const requestSessions = new WeakMap();
-  const plusStore = config.plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(config.plus)}),mutations:PLUS_MUTATIONS}) : undefined;
+  const ledger = plus => plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(plus)}),mutations:PLUS_MUTATIONS}) : undefined;
+  const plusStore = ledger(config.plus);
+  const adminPlusStore = ledger(cnAdminExecutionConfig(config));
   const creemCredits = config.plus?.creem?.connect(db);
-  const resolveUserTier = createEntitlementResolver({ plusStore, creemCredits });
+  const resolveUserTier = createEntitlementResolver({ plusStore, creemCredits, siteEdition:config.siteEdition, adminUserIds:config.adminUserIds });
   return {
     downloadAudit,
     configureImageLibrary(service) {
@@ -267,7 +269,7 @@ export async function createAuthRuntime(
     resolveUserTier,
     plusOrders:config.plus?.enabled?createOrderService({db,mongoClient,config:config.plus}):undefined,
     plusOps:config.plus?.enabled?createPlusOps({db,mongoClient,environment:config.plus.environment}):undefined,
-    plusStore,
+    plusStore, adminPlusStore,
     workspaceExecutionStore: accountWorkspaceStore({ db, mongoClient, factory:createWorkspaceExecutionStore, mutations:['claim','closeUnaccepted','update','adoptHistory'] }),
     modelLibraryStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createModelLibraryStore({...options,secret:config.authSecret}), mutations:['put'] }),
     workspaceStore: accountWorkspaceStore({ db, mongoClient, factory:options=>createWorkspaceStore({...options,resolveTier:resolveUserTier,siteEdition:config.siteEdition,imageLibrary:config.imageLibraryEnabled?{save:(...args)=>imageLibrary.save(...args),read:(...args)=>imageLibrary.read(...args),status:(...args)=>imageLibrary.status(...args)}:undefined}), mutations:['put','saveResult','importHistory','beginDelete','finishDelete'] }),

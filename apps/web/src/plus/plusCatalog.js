@@ -1,4 +1,5 @@
 import { ui } from '../lib/siteText.js';
+import { hasAdminTier } from './plusGate.js';
 import { globalSite } from '../lib/siteEdition.js';
 import {CN_PLANS,CN_TIER_ORDER,CN_PRICING_VERSION,isCnPricingVersion,plusPlansForPricing,domesticKeysForPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
 
@@ -37,12 +38,14 @@ export function catalogPlan(catalog, tier) {
 
 /** Active cycle tier; legacy cycles without `planId` are Plus. */
 export function memberTier(membership, catalog) {
+  if (hasAdminTier(catalog,globalSite)) return 'ultra';
   const tier = membership?.planId;
   return typeof tier === 'string' && catalogPlan(catalog, tier)?.managedExecution ? tier : 'plus';
 }
 
 export function tierAllows(catalog, tier, minTier = 'plus') {
-  const order = catalogTierOrder(catalog), have = order.indexOf(tier), need = order.indexOf(minTier);
+  // A domestic Ultra grant is executable but is never a storefront SKU.
+  const order = catalogTierOrder(catalog), have = order.indexOf(!globalSite && tier === 'ultra' ? 'max' : tier), need = order.indexOf(minTier);
   return have >= 0 && need >= 0 && need <= have;
 }
 

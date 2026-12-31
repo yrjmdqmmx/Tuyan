@@ -8,6 +8,7 @@ const stageNames = {
 };
 
 export function generationStageTitle(stage) {
+  if (stage.type === 'svg_rendering') return ui('矢量绘制') + ' · SVG v' + (Number(stage.round || 0) + 1);
   return String(stage.title || stageNames[stage.type] || ui('阶段记录'))
     .replace(/\s*[·・]\s*input-understanding/g, '')
     .replace(/^input-understanding$/, ui('原文件读取'));

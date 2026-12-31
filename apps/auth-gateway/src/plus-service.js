@@ -255,9 +255,10 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
       const pricingVersion=currentVersion();
       const tariffPlans=plusPlansForPricing(pricingVersion);
-      // The domestic replay-only Ultra tier must never enter the public catalog.
-      const plans=Object.fromEntries(tierOrder.map(id=>[id,globalSite
-        ? {...GLOBAL_PLANS[id],presets:tariffPlans[id].presets} : tariffPlans[id]]));
+      // The CN pilot needs its non-sellable Ultra plan, but never a storefront entry.
+      const plans=domestic && admin && config.adminPilotPlan==='ultra' ? tariffPlans
+        : Object.fromEntries(tierOrder.map(id=>[id,globalSite
+          ? {...GLOBAL_PLANS[id],presets:tariffPlans[id].presets} : tariffPlans[id]]));
       return {tier,pricingVersion,entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
         recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
         termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:plans.plus.presets.fast.imageModel,paidExecutionEnabled:config.modelExecutionEnabled===true};},
@@ -266,7 +267,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     async status(user){
       const page=await store.history(user);
       const membership=walletOnly ? await remote.membership(user,{readOnly:true}) : await summary(user);
-      return {...tierFields(activeSubscriptionTier(membership, now())),membership,ledger:page.entries,
+      return {...tierFields(domestic && config.adminPilotPlan==='ultra' ? 'ultra' : activeSubscriptionTier(membership, now())),membership,ledger:page.entries,
         ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};
     },
     async recover(user,key,finalize=false){
