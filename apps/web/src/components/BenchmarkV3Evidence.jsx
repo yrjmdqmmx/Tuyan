@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { HostedTrial } from '../workspace/workspaceIntent.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowUpRight, Columns3, Image as ImageIcon, Loader2, X, ZoomIn } from 'lucide-react'
@@ -76,6 +78,7 @@ function PublicCase({ benchmarkCase, item, profile, query }) {
 }
 
 export function V3ModelProfile({ profile, query, nav = null }) {
+  const tryHosted = useContext(HostedTrial)
   const { t } = useBenchmarkLocale()
   const evidence = useMemo(() => new Map((profile.evidence || []).filter((item) => item.imageUrl && !item.redacted && item.visibility !== 'private_holdout').map((item) => [item.caseId, item])), [profile.evidence])
   const cases = profile.cases || []
@@ -92,7 +95,7 @@ export function V3ModelProfile({ profile, query, nav = null }) {
         <div><h1><V3OrgLogo model={profile} />{v3ModelName(profile)}</h1><p>{t(v3Org(profile))}
           <span className="bench-v3-badge">{[t(track?.label), t(lane?.label)].filter(Boolean).join(' · ')}</span>
           {profile.lifecycle === 'retired' && <span className="bench-v3-badge is-retired">{t('已退市')}</span>}</p></div>
-        {workbench && <a className="bench-v3-primary" href={workbench}>{t('去工作台试用')}<ArrowUpRight size={15} aria-hidden="true" /></a>}
+        {workbench && <a className="bench-v3-primary" href={workbench} onClick={event=>tryHosted?.(event,profile)}>{t('去工作台试用')}<ArrowUpRight size={15} aria-hidden="true" /></a>}
       </div>
       <dl className="bench-v3-kpis">
         <div><dt>{t('排名')}</dt><dd>#{profile.overallRank ?? '—'}</dd></div>

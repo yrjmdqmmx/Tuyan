@@ -34,7 +34,7 @@ test('existing login form refreshes authoritative identity, settings open in pla
   const client = clientFixture(); const user = userEvent.setup(); const { container } = render(React.createElement(Harness, { client }));
   const trigger = await screen.findByRole('button', { name: '登录图研', exact: true });
   await user.type(screen.getByLabelText('绘图要求'), '保留这份任务草稿');
-  await user.click(trigger); await user.click(screen.getByRole('menuitem', { name: '登录 / 注册' }));
+  await user.click(trigger); assert.equal(screen.queryByRole('menu'),null);
   const login = screen.getByRole('dialog', { name: '登录图研' });
   await waitFor(() => assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭登录' }), true));
   // The login panel is a lazy chunk; the dialog frame and close control render first.
@@ -65,8 +65,9 @@ test('existing login form refreshes authoritative identity, settings open in pla
 });
 test('settings requested while signed out resumes after login without navigating away', async () => {
   const user = userEvent.setup(); render(React.createElement(Harness, { client: clientFixture() }));
-  await user.click(await screen.findByRole('button', { name: '登录图研', exact: true }));
-  await user.click(screen.getByRole('menuitem', { name: '账户设置' }));
+  await screen.findByRole('button', { name: '登录图研', exact: true });
+  await user.keyboard('{Control>}k{/Control}');
+  await user.type(await screen.findByLabelText('搜索任务、功能和工具'),'账户设置{Enter}');
   await waitFor(() => assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭登录' }), true));
   await user.type(await screen.findByLabelText('邮箱'), identity.user.email);
   await user.type(screen.getByLabelText('密码'), 'fixture-password');
@@ -108,7 +109,7 @@ test('mobile account login replaces navigation dialog and Escape returns to the 
   await user.click(screen.getByRole('button', { name: '打开侧边栏' }));
   await waitFor(() => assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭任务导航' }), true));
   await user.click(await screen.findByRole('button', { name: '登录图研', exact: true }));
-  await user.click(screen.getByRole('menuitem', { name: '登录 / 注册' }));
+  assert.equal(screen.queryByRole('menu'),null);
   assert.equal(screen.queryByRole('dialog', { name: '任务导航' }), null);
   assert.equal(screen.getAllByRole('dialog').length, 1);
   await waitFor(() => assert.equal(document.activeElement === screen.getByRole('button', { name: '关闭登录' }), true));

@@ -1,3 +1,4 @@
+import { checkSession } from '../lib/sessionExpired.js';
 import { ui } from '../lib/siteText.js';
 import { workspaceDatabase } from './workspaceDatabase.js';
 import { applyTaskDeletions, deletionMarkers, permanentlyRemoveTask, taskMaterialIds } from '../../../../packages/api/src/workspace-deletion.mjs';
@@ -265,6 +266,7 @@ export function createWorkspaceClient({ baseUrl = '', userId, fetcher = fetch, a
   const base = baseUrl.replace(/\/$/,'') + '/api/workspace';
   const request = async (path, method = 'GET', body, signal) => {
     const response = await fetcher(base+path, { method, credentials:'include', cache:'no-store', headers: { 'X-Workspace-Account': userId, ...(body ? {'Content-Type':'application/json'} : {}) }, ...(body ? {body:JSON.stringify(body)} : {}), signal: signal || AbortSignal.timeout(20000) });
+    checkSession(response.status,userId);
     const data = await response.json().catch(()=>null);
     const message=data?.error==='ACCOUNT_CHANGED'?ui('登录账号已变化，请刷新账号状态；当前草稿仍保留在本机。'):data?.error;
     if (!response.ok) throw Object.assign(Error(message || ui('同步暂时不可用，草稿仍保留在本机。')), {status:response.status});

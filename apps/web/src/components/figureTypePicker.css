@@ -145,3 +145,7 @@
 @media(prefers-reduced-motion:reduce){
  .figure-type-setting .figure-type-trigger,.figure-dialog-close,.figure-picker-search,.figure-group-nav button,.figure-type-card,.figure-type-preview>.figure-preview-label,.figure-type-choice,.figure-type-card summary>svg,.figure-preview-dialog>footer button{transition:none}
 }
+
+.figure-type-card{position:relative}
+.figure-type-preview{cursor:pointer}
+.figure-type-card .figure-type-zoom{position:absolute;right:8px;top:8px;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--tw-border);border-radius:50%;background:#fff;color:var(--tw-accent);cursor:zoom-in}

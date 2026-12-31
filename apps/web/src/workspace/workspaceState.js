@@ -120,6 +120,23 @@ export function taskMatches(t, query) {
   const text = [t.title, ...t.runs.map(r => r.input.text), ...Object.values(t.branches).flatMap(b => [b.draft.text, ...Object.values(b.refinements).map(d => d.text)])].join('\n').toLocaleLowerCase();
   return terms.every(term => text.includes(term));
 }
+// Shared by the live composer and the frozen request. Reducer admission
+// stays independent of the user's model library (history and local previews).
+export function submissionReadiness(input, path, pngEdit, library) {
+  const settings = input.settings[input.mode];
+  if (!input.text.trim() || input.text.length > 12000 || input.caption.length > 1000 || input.avoid.length > 1000)
+    return {issue:ui('要求须为 1～12000 字符，图注及排除要求各不超过 1000 字符。')};
+  if (!pngEdit && !settings.figureTypeId) return {action:'figure', label:ui('选择图型')};
+  if (!settings.plusMode) {
+    for (const role of path === 'png' ? ['main','image'] : ['main']) {
+      const ref = settings.models?.[role];
+      if (!ref?.libraryModelId || (library && !library.models.some(m => m.id === ref.libraryModelId && m.connectionId === ref.connectionId && m.modelId === ref.modelId)))
+        return {action:role, label:role === 'main' ? ui('选择主模型') : ui('选择绘图模型')};
+    }
+  }
+  return {};
+}
+
 export function submitIssue(s) {
   const t = currentTask(s), b = currentBranch(s), d = currentDraft(s);
   if(t.deleted)return ui('任务已删除，可恢复后继续编辑');
@@ -190,7 +207,7 @@ export function workspaceReducer(state, action) {
     // Ungrouped: reuse an unfinished saved draft. In a project: reuse a still-blank, unfinished figure only.
     const drafts = project ? s.tasks.filter(t => !t.deleted && !t.archived && !t.done && t.projectId === project.id && !isFormalTask(t) && t.automaticTitle && !t.runs.length && !Object.values(t.branches).some(b => hasRequirements(b.draft)))
       : savedTaskDrafts(s.tasks).filter(t => !t.projectId && !t.done);
-    const draft = drafts.find(t => t.id === s.selectedTaskId) || drafts[0];
+    const draft = !action.fresh && (drafts.find(t => t.id === s.selectedTaskId) || drafts[0]);
     if (draft) { s.selectedTaskId = draft.id; return s; }
     let task = s.tasks.find(t => !t.deleted && !t.archived && !t.done && !taskHasContent(t));
     if (task) task.path = currentTask(s)?.path || task.path;
@@ -424,6 +441,14 @@ export function workspaceReducer(state, action) {
       }
       // The editor waits for durable local storage before selecting the child.
       if(action.select!==false){t.path='svg';view(t,rb,action.versionId);}break;
+    }
+    case 'WITHDRAW_QUOTE': {
+      const run = t.runs.find(r => r.id === action.runId);
+      if (!run || t.activeRunId !== run.id || run.accepted || run.execution?.jobId || run.execution?.billing !== 'plus') return state;
+      // Before ACCEPT the editor still owns its input, including newer edits.
+      t.runs = t.runs.filter(r => r !== run);
+      t.activeRunId = null;
+      break;
     }
     case 'ACCEPT': {
       const r = t.runs.find(r => r.id === action.runId);

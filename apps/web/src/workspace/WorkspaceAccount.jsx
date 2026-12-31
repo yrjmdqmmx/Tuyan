@@ -1,3 +1,4 @@
+import { sessionExpired } from '../lib/sessionExpired.js';
 import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
 import { useGoogle } from '../hooks/useGoogle.js';
@@ -25,6 +26,26 @@ export default function WorkspaceAccount({ children, beforeSignOut, loginRequest
   useEffect(() => { if (loginRequested) setPanel('login'); }, [loginRequested]);
   const action = useRef(0), logoutLock = useRef(false), afterLogin = useRef(null);
   const user = auth.session?.user || null;
+  const expiredOwner = useRef(null);
+  useEffect(() => {
+    function expire(event) {
+      if (!user?.id || event.detail !== user.id || expiredOwner.current) return;
+      expiredOwner.current = user.id;
+      // Blur flushes the addressed text buffer. Host teardown drains local
+      // writes under the old ID. Only a verified session can remount its key.
+      document.activeElement?.blur?.();
+      auth.clear();
+      login();
+    }
+    window.addEventListener(sessionExpired, expire);
+    return () => window.removeEventListener(sessionExpired, expire);
+  }, [user?.id,auth.clear]);
+  useEffect(() => {
+    if (!user || !expiredOwner.current) return;
+    if (user.id !== expiredOwner.current) setError(ui('已切换账号，原草稿保留在原账号。'));
+    expiredOwner.current = null;
+    setPanel(null);
+  }, [user]);
   const authenticated = useCallback(async () => {
     const operation = ++action.current;
     const session = await auth.refresh();

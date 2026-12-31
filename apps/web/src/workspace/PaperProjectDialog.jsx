@@ -48,6 +48,7 @@ export default function PaperProjectDialog({ tier, onUpgrade, project, assignTas
   const widthMm = width == null ? null : Number(width);
   const widthInvalid = width != null && !validWidth(widthMm);
   const { specs } = usePublicationSpecs(journalSelection, undefined);
+  const skipped = project ? tasks.filter(t => !t.deleted && t.projectId === project.id && t.customVisualProfile).length : 0;
   const figures = project ? tasks.filter(t => !t.deleted && t.projectId === project.id).length : 0;
   function fill() {
     if (!canLock) return upgradeLock();
@@ -124,8 +125,9 @@ export default function PaperProjectDialog({ tier, onUpgrade, project, assignTas
         {invalidProfile && <p className="tw-figure-error" role="alert">{ui('请检查对象名称、字号和线宽。')}</p>}
       </div>
       {figures > 0 && canLock && <div className="pv-sync">
-        <input id={syncId} type="checkbox" checked={sync} onChange={e => setSync(e.target.checked)} />
+        <input id={syncId} aria-describedby={syncId+'-scope'} type="checkbox" checked={sync} onChange={e => setSync(e.target.checked)} />
         <label htmlFor={syncId}>{ui('同步更新项目内未自定义图件')}</label>
+        <small id={syncId+'-scope'}>{ui('同步更新')} {figures-skipped} · {ui('跳过')} {skipped}</small>
       </div>}
       <div className="tw-figure-actions">
         {project && <button type="button" className="tw-project-delete" onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" />{ui('删除项目')}</button>}

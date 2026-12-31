@@ -71,7 +71,7 @@
 .tw-model-tabs > button > span { padding:1px 7px; border-radius:var(--tuyan-radius-pill); background:var(--tw-hover); color:var(--tuyan-ink-muted); font-size:var(--tuyan-text-xs); font-weight:500; font-variant-numeric:tabular-nums; }
 .tw-model-tabs > button[aria-pressed=true] > span { background:var(--tuyan-sage-soft); color:var(--tuyan-sage-active); }
 .tw-model-tabs .tw-model-custom-link { margin-left:auto; font-size:var(--tuyan-text-xs); color:var(--tw-accent); }
-.tw-catalog { display:grid; grid-template-columns:160px 148px minmax(0,1fr); gap:16px; align-items:stretch; min-height:0; flex:1; overflow:hidden; }
+.tw-catalog { display:grid; grid-template-columns:160px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:12px 18px; align-items:stretch; min-height:0; flex:1; overflow:hidden; }
 .tw-catalog-rail { position:relative; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding-right:6px; }
 .tw-catalog-rail > p { position:sticky; top:0; z-index:1; background:var(--tuyan-workspace-bg); padding:2px 0 8px; color:var(--tuyan-ink-muted); font-size:var(--tuyan-text-xs); margin:0 10px 10px; }
 .tw-catalog-rail > button { display:flex; width:100%; justify-content:flex-start; text-align:left; gap:9px; min-height:37px; padding:8px 10px; margin-bottom:2px; border-radius:8px; }
@@ -98,7 +98,7 @@
 .tw-catalog-caption { display:flex; justify-content:space-between; gap:12px; font-size:var(--tuyan-text-xs); color:var(--tuyan-ink-muted); margin:6px 1px; min-height:26px; align-items:center; line-height:1.6; }
 .tw-catalog-caption > span:first-child { color:var(--tuyan-ink-soft); }
 .tw-catalog-caption strong { margin:0 3px; font-weight:500; }
-.tw-catalog-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-content:start; align-items:start; }
+.tw-catalog-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; align-content:start; align-items:start; }
 .tw-catalog-card { border:1px solid var(--tw-border); border-radius:var(--tuyan-radius-panel); padding:12px; background:var(--tuyan-workspace-bg); min-width:0; box-sizing:border-box; display:flex; flex-direction:column; gap:6px; transition:border-color var(--tuyan-duration-fast) var(--tuyan-ease),box-shadow var(--tuyan-duration-fast) var(--tuyan-ease); }
 .tw-catalog-card:hover { border-color:var(--tuyan-hairline-strong); box-shadow:var(--tuyan-shadow-sm); }
 .tw-catalog-card-head { display:flex; align-items:flex-start; gap:10px; }
@@ -117,7 +117,7 @@
 .tw-catalog-title h3 { flex:1 1 auto; }
 .tw-catalog-tags [role=button] { cursor:pointer; }
 .tw-catalog-card-meta { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-width:0; }
-.tw-catalog-card-meta > code { flex:1 1 0; min-width:0; max-width:100%; margin:0; display:block; white-space:normal; font-size:11px; color:var(--tuyan-ink-muted); overflow-wrap:anywhere; line-height:1.5; }
+.tw-catalog-card-meta > code { flex:1 1 145px; min-width:0; max-width:100%; margin:0; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; color:var(--tuyan-ink-muted); overflow-wrap:anywhere; line-height:1.5; }
 .tw-catalog-tags { display:flex; flex:none; align-items:center; gap:5px; margin:0; min-width:0; overflow:hidden; }
 .tw-catalog-tags > span { border-radius:var(--tuyan-radius-sm); padding:1px 7px; background:var(--tuyan-sage-wash); font-size:var(--tuyan-text-xs); color:var(--tuyan-sage); line-height:1.5; white-space:nowrap; }
 .tw-catalog-tags > .is-unavailable { color:var(--tuyan-warning-ink); background:var(--tuyan-warning-soft); }
@@ -165,18 +165,17 @@
   .tw-catalog-grid { gap:18px; }
 }
 @media(min-width:1251px) {
-  .tw-catalog[data-domestic] { grid-template-columns:192px 148px minmax(0,1fr); }
+  .tw-catalog[data-domestic] { grid-template-columns:192px minmax(0,1fr); }
   .tw-catalog[data-domestic] .tw-catalog-channels > button { gap:7px; padding:7px 8px; }
 }
-@media(min-width:1280px) { .tw-catalog-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:1250px) {
-  .tw-catalog { grid-template-columns:145px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:12px 18px; }
+  .tw-catalog { grid-template-columns:145px minmax(0,1fr); }
+}
   .tw-catalog-channels { grid-row:1 / span 2; }
   .tw-catalog-developers { position:static; overflow-y:hidden; grid-column:2; display:flex; align-items:center; gap:4px; max-height:none; overflow-x:auto; padding:0 0 6px; }
   .tw-catalog-developers > p { flex:none; margin:0 6px 0 0; white-space:nowrap; }
   .tw-catalog-developers > button { flex:none; width:auto; min-height:34px; padding:7px 9px; white-space:nowrap; margin:0; }
   .tw-catalog-content { grid-column:2; }
-}
 @media(max-width:1100px) {.tw-catalog-card { padding:12px; } }
 @media(max-width:767px) {
   .tw-model-management { padding:0 0 32px; }
@@ -248,3 +247,12 @@
 .tw-panel-loading { display:flex; align-items:center; justify-content:center; gap:10px; min-height:160px; padding:24px 16px; color:var(--tuyan-ink-muted); font-size:var(--tuyan-text-sm); }
 /* Legacy import is a secondary action, sized to its label rather than stretched. */
 .tw-api-setup > .tw-api-legacy { justify-self:start; align-self:flex-start; width:fit-content; max-width:100%; min-height:40px; font-size:var(--tuyan-text-sm); }
+
+.tw-catalog-developers > button { border-radius:999px; border:1px solid var(--tw-border); }
+.tw-catalog-card-head p { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tw-connection-form .tw-autopair { display:flex; align-items:flex-start; gap:10px; line-height:1.55; padding:12px; background:var(--tuyan-sage-wash); border-radius:12px; }
+.tw-connection-form .tw-autopair input { width:18px; min-height:18px; flex:none; margin:2px 0 0; accent-color:var(--tw-accent); }
+.tw-autopair small { display:block; overflow-wrap:anywhere; color:var(--tw-muted); }
+.tw-model-choices { display:grid; gap:10px; }
+.tw-model-choices button { justify-content:flex-start; gap:12px; padding:18px; border:1px solid var(--tw-border); border-radius:12px; }
+.model-route-head button.tw-manage-role{width:auto;white-space:nowrap;font-size:13px;padding:4px 8px;margin-left:auto}

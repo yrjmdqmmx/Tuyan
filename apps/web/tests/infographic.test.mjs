@@ -115,7 +115,7 @@ test('workspace entry, hub categories and home showcase open the requested templ
   const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('No requests');});
   const state=newWorkspace('original');
   render(React.createElement(EntitlementProvider,{tier:'pro'},React.createElement(TaskWorkspace,{state,dispatch:()=>assert.fail('changed draft'),onSubmit:()=>assert.fail('submitted'),onFiles(){}})));
-  fireEvent.click(within(screen.getByRole('group',{name:'创作路径'})).getByRole('button',{name:'信息图'}));
+  fireEvent.click(await screen.findByRole('button',{name:'信息图模板'}));
   await screen.findByRole('button',{name:'编辑四步实验流程'},{timeout:8000});
   assert.equal(screen.getByRole('tab',{name:'信息图模板'}).getAttribute('aria-selected'),'true');
   assert.equal(screen.getAllByRole('button',{name:/^编辑/}).length,12);
@@ -127,10 +127,30 @@ test('workspace entry, hub categories and home showcase open the requested templ
   input('指标数值 1','');
   assert.doesNotMatch(canvas().textContent,/51/);
   click('关闭信息图工作室');
-  fireEvent.click(within(screen.getByRole('group',{name:'模板分类'})).getByRole('button',{name:'信息图'}));
+  click('参考图库');
+  fireEvent.click(await screen.findByRole('tab',{name:'信息图模板'}));
   fireEvent.click(await screen.findByRole('button',{name:'编辑四步实验流程'},{timeout:8000}));
   await screen.findByLabelText('标题',{},{timeout:8000});
   assert.equal(metadata(canvas()).template,'protocol');
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('direct Save as vector task creates a separate SVG task without entering refinement or changing the source',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('No requests');});
+  const stateRef={current:newWorkspace('origin')};
+  currentDraft(stateRef.current).text='My original';
+  const store={alive:{current:true},stateRef,dispatch:a=>{stateRef.current=workspaceReducer(stateRef.current,a)},sync:{flush:async()=>{}}};
+  const onClose=t.mock.fn();
+  render(React.createElement(InfographicStudio,{tier:'pro',templateId:'protocol',ownerTaskId:'origin',onClose,onBack(){},
+    onSaveSvg:(svg,identity)=>saveWorkspaceSvg(store,svg,identity)}));
+  input('标题','实验流程');
+  click('存为矢量任务');
+  await waitFor(()=>assert.equal(onClose.mock.callCount(),1));
+  const {tasks,selectedTaskId}=stateRef.current;
+  assert.equal(tasks.length,2);
+  assert.equal(tasks.find(t=>t.id==='origin').branches.png.draft.text,'My original');
+  assert.equal(tasks.find(t=>t.id===selectedTaskId).path,'svg');
+  assert.equal(selectedVersion(stateRef.current).format,'svg');
   assert.equal(fetch.mock.callCount(),0);
 });
 
@@ -196,7 +216,7 @@ test('project infographics use the active categorical palette without storing bi
   state.tasks[0].projectId='paper';
   render(React.createElement(EntitlementProvider,{tier:'pro'},React.createElement(TaskWorkspace,{state,dispatch(){},onFiles(){}})));
   const open=async()=>{
-    fireEvent.click(within(screen.getByRole('group',{name:'创作路径'})).getByRole('button',{name:'信息图'}));
+    fireEvent.click(await screen.findByRole('button',{name:'信息图模板'}));
     fireEvent.click(await screen.findByRole('button',{name:'编辑四步实验流程'},{timeout:8000}));
     await screen.findByAltText('信息图预览',{},{timeout:8000});
   };

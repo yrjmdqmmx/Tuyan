@@ -1,3 +1,4 @@
+import { FIGURE_TYPES, LEGACY_CATEGORIES } from '../../packages/figure-taxonomy/src/catalog.js';
 import { siteBuild } from './scripts/site-build.mjs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -7,6 +8,16 @@ import { readFileSync } from 'node:fs';
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [siteBuild(), react(), {
+    // First paint needs names and kinds only. Derive them from the canonical
+    // taxonomy on every build. Full schemas and examples stay with the picker.
+    name: 'figure-type-display-fields',
+    apply: 'build',
+    load(id) {
+      if (id !== resolve(import.meta.dirname, 'src/lib/figureTypeIndex.js')) return;
+      const types=FIGURE_TYPES.map(({id,kind,label,en})=>({id,kind,label,en}));
+      return `export const types=${JSON.stringify(types)}, legacy=${JSON.stringify(LEGACY_CATEGORIES)};`;
+    },
+  }, {
     name: 'scientific-vector-licenses',
     apply: 'build',
     generateBundle() {

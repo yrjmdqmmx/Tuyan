@@ -160,7 +160,11 @@ test('Plus checks transient outcomes with GET and only creates a fresh key after
  });
  render(React.createElement(PlusHarness));
  for (let i=0;i<3;i++) {
-   click('优化输入'); await screen.findByText('核对结果');
+   click('优化输入');
+   // The previous recovery button remains visible during the async scope digest.
+   // Wait for this iteration's GET before observing its settled UI.
+   await waitFor(()=>assert.equal(polls,i));
+   await screen.findByText('核对结果');
    assert.equal(submissions,1);
    assert.equal(polls,i);
  }

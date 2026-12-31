@@ -35,8 +35,8 @@ export function workspacePageId(value) {
 
 export const workspacePageLabel = value => WORKSPACE_PAGES[workspacePageId(value)] || '';
 
-export const PUBLIC_WORKSPACE_PAGES = new Set(['changelog', 'leaderboard', 'guide', 'agents', 'contact', 'not-found']);
-// Plus is admin-only: wide, routable by `?view=plus`, and never a public page.
+export const PUBLIC_WORKSPACE_PAGES = new Set(['plus', 'changelog', 'leaderboard', 'guide', 'agents', 'contact', 'not-found']);
+// Only the read-only offer list is public. The management page checks capabilities.
 export const WIDE_WORKSPACE_PAGES = new Set(['models', 'leaderboard', 'ecosystem', 'admin', 'prompt-review', 'account', 'plus']);
 // Only pages whose interface is fully translated follow the English preference.
 export const TRANSLATED_WORKSPACE_PAGES = new Set(['leaderboard']);

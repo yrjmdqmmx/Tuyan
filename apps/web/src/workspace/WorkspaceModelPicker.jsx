@@ -7,7 +7,7 @@ import { ROLE_NAMES, modelOption, selectedModelReference, libraryModelMissingFro
 
 // Adapt the saved library to the existing picker; its layout, cards, search,
 // pagination and mobile navigation remain shared with the original workbench.
-export default function WorkspaceModelPicker({ models, role, path, editing, current, onChange }) {
+export default function WorkspaceModelPicker({ models, role, path, editing, current, onManage, onChange }) {
   const registry = useMemo(() => {
     const providers = {};
     const connectionProviders = new Map(models.library.connections.map(c => [c.id, c.provider]));
@@ -45,7 +45,7 @@ export default function WorkspaceModelPicker({ models, role, path, editing, curr
   return <ModelPicker label={ROLE_NAMES[role]} role={role} registry={registry}
     route={current ? { accessProvider: selectedProvider, ...current } : { accessProvider: '', modelId: '' }} outputFormat={path} operation={editing ? 'editing' : 'generation'}
     removedAction={current && <ModelReplacement provider={selectedProvider || current.accessProvider} modelId={current.modelId} models={models} entry={currentEntry} role={role} path={path} editing={editing} onReplace={onChange}/>}
-    savedSelection={{ id: current?.libraryModelId, onChange }}
+    savedSelection={{ id: current?.libraryModelId, onChange, onManage:onManage && (()=>onManage(role)) }}
     visionMode={role === 'vision' ? (current ? 'assist' : 'none') : undefined}
     onVisionModeChange={role === 'vision' ? mode => { if (mode === 'none') onChange(null); } : undefined}
   />;
