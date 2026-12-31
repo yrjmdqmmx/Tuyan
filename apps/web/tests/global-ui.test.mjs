@@ -17,7 +17,7 @@ const h = React.createElement;
 afterEach(cleanup);
 
 test('Global changelog includes English source links and only shows USD plans for Tuyan 5.0', () => {
-  const { container } = render(h(AppLocaleProvider, null, h(ChangelogPage)));
+  const { container, rerender } = render(h(AppLocaleProvider, null, h(ChangelogPage)));
   // textContent includes the collapsed topics and historical source links.
   assert.doesNotMatch(container.textContent, /\p{Script=Han}|beian/iu);
   const milestone = screen.getByRole('article', { name: 'Tuyan 5.0' });
@@ -37,6 +37,10 @@ test('Global changelog includes English source links and only shows USD plans fo
   assert.doesNotMatch(container.innerHTML, /\p{Script=Han}|[¥￥]|CNY|Alipay|WeChat|GB 45438|ICP|beian|AIGC|30 calendar days/iu);
   assert.equal(container.querySelector('#miniprogram-launch'), null);
   assert.match(current, /email, Google or GitHub/);
+  rerender(h(AppLocaleProvider, { translated: true }, h(ChangelogPage, { embedded: true })));
+  assert.equal(container.querySelector('[data-site-language]'), null);
+  assert.equal(container.querySelector('#changelog-content').lang, 'en');
+  assert.doesNotMatch(container.innerHTML, /\p{Script=Han}|[¥￥]|CNY|Alipay|WeChat|GB 45438|ICP|beian|AIGC/iu);
   assert.doesNotMatch(current, /[¥￥]|CNY|Alipay|WeChat|30 calendar days/iu);
 });
 

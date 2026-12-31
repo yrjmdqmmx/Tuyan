@@ -1,4 +1,5 @@
-import { useAppLocale } from './BenchmarkLocale.jsx'
+import { TranslatedRegion, useAppLocale } from './BenchmarkLocale.jsx'
+import LanguageSwitch from './LanguageSwitch.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { siteEdition } from '../lib/siteEdition.js'
@@ -104,9 +105,14 @@ function selectionForHash(data, hash, currentView = 'all') {
   const visible = currentView === 'all' || (currentView === 'ecosystem' ? publicEvents(data) : publishedVersions(data, currentView)).some(entry => entry.id === anchor)
   return { view: visible ? currentView : 'all', anchor }
 }
-export function ChangelogPage({ data: archive = changelog, embedded = false }) {
+// The domestic workspace shell stays in Chinese. Its changelog can follow
+// the reader's language without changing which site's plans are displayed.
+export function ChangelogPage(props) {
+  return <TranslatedRegion><ChangelogContent {...props}/></TranslatedRegion>
+}
+function ChangelogContent({ data: archive = changelog, embedded = false }) {
   const data = useMemo(() => changelogForEdition(archive, siteEdition), [archive])
-  const { t } = useAppLocale()
+  const { t, locale } = useAppLocale()
   const [selection, setSelection] = useState(() => selectionForHash(data, window.location.hash))
   const { view, anchor } = selection
   useEffect(() => {
@@ -116,10 +122,11 @@ export function ChangelogPage({ data: archive = changelog, embedded = false }) {
     return () => { window.removeEventListener('hashchange', syncSelection); window.removeEventListener('popstate', syncSelection) }
   }, [data])
   useEffect(() => { if (anchor) document.getElementById(anchor)?.scrollIntoView?.({ block: 'start' }) }, [anchor, view, data])
-  return <main className="changelog-page" id="changelog-content">
+  return <main className="changelog-page" id="changelog-content" lang={locale}>
     {!embedded && <header className="changelog-intro"><span className="changelog-eyebrow">TUYAN · CHANGELOG</span><h1>{t("更新日志")}</h1></header>}
     <nav className="changelog-products" aria-label={t("更新分类")}>
       {Object.entries(CHANGELOG_VIEWS).map(([id, label]) => <a href={`#${id}`} key={id} aria-current={view === id ? 'page' : undefined}>{t(label)}</a>)}
+      {embedded && siteEdition === 'cn' && <LanguageSwitch compact/>}
     </nav>
     {view === 'all' ? <UpdatesOverview data={data}/> : view === 'ecosystem' ? <section className="changelog-timeline" aria-label={t("生态事件")}>
       <h2 className="changelog-group-title">{t("生态事件")}</h2>

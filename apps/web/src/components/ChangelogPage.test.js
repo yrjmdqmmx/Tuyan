@@ -184,3 +184,22 @@ test('confirmed early releases show published status and 3.0.0 uses its announce
   for (const id of ['v1-0-0', 'v1-1-0', 'v1-3-0']) assert.match(document.getElementById(id).textContent, /已发布 · Web/)
   assert.equal(document.getElementById('v3-0-0').closest('.changelog-date-group').querySelector('time').dateTime, '2026-08-24')
 })
+
+test('an embedded domestic changelog can switch languages inside the Chinese workspace shell', async () => {
+  await loadLocaleMessages('en')
+  render(React.createElement(BenchmarkLocaleProvider, { translated: false }, React.createElement(ChangelogPage, { embedded: true })))
+  const entry = document.getElementById('v5-0')
+  const plans = entry.querySelector('.changelog-topic')
+  fireEvent.click(plans.querySelector('summary'))
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }))
+  try {
+    assert.equal(document.documentElement.lang, 'zh-CN')
+    assert.equal(document.getElementById('changelog-content').lang, 'en')
+    assert.ok(plans.open)
+    assert.match(entry.textContent, /¥29.*¥79.*¥199.*Alipay.*WeChat Pay/)
+    assert.doesNotMatch(entry.textContent, /\p{Script=Han}|Creem|Ultra|Runware|ZenMux|\$/u)
+  } finally { fireEvent.click(screen.getByRole('button', { name: '切换到中文' })) }
+  assert.equal(document.getElementById('changelog-content').lang, 'zh-CN')
+  assert.match(entry.textContent, /支付宝和微信支付/)
+  assert.ok(plans.open)
+})

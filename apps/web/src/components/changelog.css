@@ -2,6 +2,7 @@
 .changelog-eyebrow { color: var(--sage); font-size: 12px; font-weight: 750; letter-spacing: .12em; }
 .changelog-intro h1 { margin: 12px 0; font-size: clamp(30px, 4vw, 42px); font-weight: 760; letter-spacing: -.04em; }
 .changelog-products { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 24px; border-bottom: 1px solid var(--hairline); }
+.changelog-products .site-language-switch { margin-inline-start: auto; min-height: 44px; }
 .changelog-products a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; color: var(--sage); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-control); font-size: 13px; font-weight: 650; text-decoration: none; }
 .changelog-products a:hover { border-color: var(--sage); }
 .changelog-products a[aria-current="page"] { background: var(--sage); border-color: var(--sage); color: var(--tuyan-surface); }
