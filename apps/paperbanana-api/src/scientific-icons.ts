@@ -2,11 +2,11 @@ import { SCIENTIFIC_ICON_PATHS } from '../../../packages/figure-taxonomy/src/sci
 import { svgElements, escapeXml } from './svg-semantic-layers.js'
 
 function invalid(): never {
-  throw Error('INVALID_SCIENTIFIC_ICON: use an empty g, a registered icon and numeric transforms only')
+  throw Error('SVG_ICON_VALIDATION: unsafe or oversized SVG icon markup')
 }
 function safeTransform(value: string) {
   if (value.length > 180) return false
-  let count = 0
+  let count = 0, valid = true
   const rest = value.replace(/(translate|scale|rotate)\s*\(([^()]*)\)/g, (_, name, args) => {
     const values = args.trim().split(/[\s,]+/)
     if (
@@ -19,61 +19,57 @@ function safeTransform(value: string) {
           (name === 'scale' && (Number(v) === 0 || Math.abs(Number(v)) > 128))
       )
     )
-      invalid()
+      valid = false
     return ''
   })
-  return count > 0 && !rest.replace(/[,\s]/g, '')
+  return valid && count > 0 && !rest.replace(/[,\s]/g, '')
 }
 
-/** Replace only an empty, closed placeholder. This never serializes arbitrary
- * attributes into new elements, resolves URLs, or bypasses the SVG allowlist. */
+/** Operates between SVG sanitization and the renderer's strict allowlist.
+ * An icon hint on existing art must never replace the art. Rewrite only the
+ * opening tag so nested groups still go through this same pass. */
 export function expandScientificIcons(svg: string) {
   if (!svg.includes('data-tuyan-icon-ref')) return svg
-  if (Buffer.byteLength(svg) > 2 * 1024 * 1024) invalid()
+  const limit = 2 * 1024 * 1024
+  if (Buffer.byteLength(svg) > limit) invalid()
   const out: string[] = []
-  let cursor = 0,
-    count = 0
+  let cursor = 0, count = 0
   for (const el of svgElements(svg)) {
-    const a = el.attributes,
-      id = a['data-tuyan-icon-ref']
+    const a = el.attributes, id = a['data-tuyan-icon-ref']
     if (id === undefined) continue
-    if (
-      el.name !== 'g' ||
-      !Object.hasOwn(SCIENTIFIC_ICON_PATHS, id) ||
-      ++count > 128 ||
-      (el.openEnd !== el.end && svg.slice(el.openEnd, svg.lastIndexOf('</', el.end - 1)).trim())
-    )
-      invalid()
-    const attrs: string[] = []
-    for (const [name, value] of Object.entries(a)) {
-      if (name === 'data-tuyan-icon-ref') continue
-      if (name === 'color' || name === 'stroke') {
-        if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) invalid()
-        continue
-      }
-      if (name === 'transform') {
-        if (!safeTransform(value)) invalid()
-      } else if (['id', 'data-tuyan-id', 'data-tuyan-node'].includes(name)) {
-        if (!/^[\w-]{1,80}$/.test(value)) invalid()
-      } else if (name !== 'data-tuyan-part' || value !== 'shape') invalid()
-      attrs.push(name + '="' + escapeXml(value) + '"')
+    if (Object.keys(a).some(name => /^(?:on|(?:xlink:)?href$)/i.test(name))) invalid()
+    const empty = el.openEnd === el.end || !svg.slice(el.openEnd, svg.lastIndexOf('</', el.end - 1)).trim()
+    out.push(svg.slice(cursor, el.start))
+    if (el.name !== 'g' || !empty) {
+      const attrs = Object.entries(a).filter(([name]) => name !== 'data-tuyan-icon-ref')
+        .map(([name,value]) => ' ' + name + '="' + escapeXml(value) + '"')
+      out.push('<' + el.name + attrs.join('') + (el.openEnd === el.end ? '/>' : '>'))
+      cursor = el.openEnd
+      continue
     }
-    const color = a.color || a.stroke || '#263746'
+    cursor = el.end
+    // Omit unusable empty hints instead of drawing a symbol in the wrong place.
+    if (!Object.hasOwn(SCIENTIFIC_ICON_PATHS,id) || (a.transform !== undefined && !safeTransform(a.transform))) continue
+    if (++count > 128) invalid()
+    const attrs: string[] = []
+    for (const name of ['id','data-tuyan-id','data-tuyan-node','data-tuyan-part','transform']) {
+      const value = a[name]
+      if (value === undefined) continue
+      if (name === 'transform' || (name === 'data-tuyan-part' ? value === 'shape' : /^[\w-]{1,80}$/.test(value)))
+        attrs.push(name + '="' + escapeXml(value) + '"')
+    }
+    const color = [a.color,a.stroke].find(v => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) || '#263746'
     out.push(
-      svg.slice(cursor, el.start),
-      '<g data-tuyan-icon="' +
-        id +
-        '" fill="none" stroke="' +
-        color +
-        '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"' +
-        (attrs.length ? ' ' + attrs.join(' ') : '') +
-        '>',
+      '<g data-tuyan-icon="' + id + '" fill="none" stroke="' + color +
+      '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"' +
+      (attrs.length ? ' ' + attrs.join(' ') : '') + '>',
       SCIENTIFIC_ICON_PATHS[id].replaceAll('currentColor', color),
       '</g>'
     )
-    cursor = el.end
   }
   const expanded = out.join('') + svg.slice(cursor)
-  if (Buffer.byteLength(expanded) > 2 * 1024 * 1024) invalid()
+  if (Buffer.byteLength(expanded) > limit) invalid()
+  if (!/<(?:path|rect|line|polyline|polygon|ellipse|circle|text|use)\b/.test(expanded))
+    throw Error('SVG_EMPTY: no drawable elements after icon expansion')
   return expanded
 }

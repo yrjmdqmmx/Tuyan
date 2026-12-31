@@ -2,11 +2,12 @@ import {
   activeSubscriptionTier, normalizeSubscriptionTier, resolveEntitlements, tierMeets,
 } from '../../../packages/api/src/entitlements.mjs';
 
-// Local ledgers only. Neither a wallet provision/balance call nor an admin role grants BYOK access.
-export function createEntitlementResolver({ plusStore, creemCredits, now = Date.now }) {
+// Only the CN server allowlist grants a role-based tier. No client claims or wallet calls.
+export function createEntitlementResolver({ plusStore, creemCredits, siteEdition, adminUserIds, now = Date.now }) {
   return async function resolveTier(userId) {
     if (!userId) return 'free';
     const user = String(userId);
+    if (siteEdition === 'cn' && adminUserIds?.has(user)) return 'ultra';
     const cycle = await plusStore?.summary?.(user);
     const time = now();
     const local = activeSubscriptionTier(cycle, time);

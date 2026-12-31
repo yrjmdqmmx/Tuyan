@@ -31,13 +31,15 @@ const profile = count => ({version:1, lockMode:'strict', palettes:{categorical:'
 async function gateway(t, {siteEdition='cn', db=memoryDb(), plus={}, creemCredits, now=Date.now} = {}) {
   const calls = [];
   const plusStore = createPlusStore({db, siteEdition, now, assertActive:async () => {}});
-  const resolveUserTier = createEntitlementResolver({plusStore, creemCredits, now});
+  const adminUserIds = new Set(['admin']);
+  const adminPlusStore = createPlusStore({db, siteEdition, now, namespace:'admin-pilot:sandbox:ultra',assertActive:async()=>{}});
+  const resolveUserTier = createEntitlementResolver({plusStore, creemCredits, now, siteEdition, adminUserIds});
   const workspaceStore = createWorkspaceStore({db, siteEdition, resolveTier:resolveUserTier});
-  const auth = {plusStore, workspaceStore, creemCredits, resolveUserTier,
+  const auth = {plusStore, adminPlusStore, workspaceStore, creemCredits, resolveUserTier,
     webHandler:async () => Response.json({}),
     optionalSession:async req => req.get('x-test-user') ? {user:{id:req.get('x-test-user')}} : null};
   const config = {
-    siteEdition, trustProxy:1, frontendOrigins:[origin], adminUserIds:new Set(['admin']),
+    siteEdition, trustProxy:1, frontendOrigins:[origin], adminUserIds,
     authSecret:'test-signing-key', backend:{mode:'node'}, requireLogin:false,
     guestCookie:{name:'fixture',secret:'local-only-guest-cookie-secret-for-test',ttlSeconds:3600,secure:false},
     plus:{siteEdition, enabled:true, newTasksEnabled:true, executionMode:'simulation',
@@ -59,7 +61,7 @@ async function gateway(t, {siteEdition='cn', db=memoryDb(), plus={}, creemCredit
   }
   const post = (body,user) => request('/paperbanana-api',{body,user});
   const save = (revision,state,extra) => request('/api/workspace',{method:'PUT',body:{revision,state,...extra}});
-  return {request,post,save,calls,plusStore,workspaceStore,resolveUserTier,config,db};
+  return {request,post,save,calls,plusStore,adminPlusStore,workspaceStore,resolveUserTier,config,db};
 }
 
 function denied({status,data}, feature, currentTier, requiredTier, code=403) {
@@ -329,4 +331,41 @@ test('historical extreme operation recovers and meters its stored tariff after e
   assert.equal(operation.settlement.actualCredits,1);
   assert.equal((await service.poll('owner',key)).operation.settlement.actualCredits,1);
   assert.deepEqual(calls,['resumePlusJob','getJob','getJob']);
+});
+
+test('CN server admins alone get Ultra workspace and managed execution outside direct checkout',async t => {
+  const {request,post,plusStore,adminPlusStore,config} = await gateway(t,{plus:{environment:'sandbox',newPurchasesEnabled:true}});
+  const user='admin';
+  const api=(path,body)=>request('/api/plus/'+path,{user,body});
+  assert.equal((await request('/api/entitlements',{user})).data.entitlements.bilingualCaptionCheck,true);
+  assert.equal((await post({...job,outputFormat:'svg',numCandidates:3},user)).status,200);
+  denied(await post({...job,numCandidates:3,isAdmin:true,userId:user,tier:'ultra'},'owner'),'candidate_count','free','pro');
+  const catalog=(await api('catalog')).data;
+  assert.equal(catalog.tier,'ultra');
+  assert.equal(catalog.capabilities.canPurchase,false);
+  assert.equal(catalog.adminPilot,true);
+  assert.equal((await api('account')).data.tier,'ultra');
+  const before=(await api('membership/check',{})).data.membership;
+  assert.equal(before.grantSource,'admin_pilot');
+  const input={mode:'extreme',path:'svg',candidates:3};
+  const {data:quote}=await api('quote',input);
+  assert.equal(quote.spec.tier,'ultra');
+  const key='admin-vector';
+  const payload={key,quote:quote.token,spec:quote.spec};
+  assert.equal((await api('jobs',payload)).status,200);
+  assert.equal((await api('jobs/'+key)).data.operation.status,'settled');
+  assert.equal((await api('jobs',payload)).status,200);
+  const after=(await api('account')).data.membership;
+  assert.equal(after.cycleId,before.cycleId);
+  assert.ok(after.spent>0);
+  assert.equal(after.held,0);
+  assert.equal((await plusStore.summary(user)).available,0);
+  assert.equal(await plusStore.operation(user,key),null);
+  assert.equal((await adminPlusStore.operation(user,key)).status,'settled');
+  assert.equal((await request('/api/plus/quote',{body:{...input,isAdmin:true,tier:'ultra'}})).status,403);
+  config.adminUserIds.delete(user);
+  assert.equal((await request('/api/entitlements',{user})).data.tier,'free');
+  assert.equal((await api('quote',input)).status,403);
+  assert.notEqual((await api('jobs',payload)).status,200);
+  assert.equal((await adminPlusStore.summary(user)).spent,after.spent);
 });

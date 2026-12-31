@@ -250,7 +250,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
           currency:'USD',billingCycle:'monthly_auto_renew'} : {enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true})};
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
       const tariffPlans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
-      const plans=globalSite ? Object.fromEntries(tierOrder.map(id=>[id,{...GLOBAL_PLANS[id],presets:tariffPlans[id].presets}])) : tariffPlans;
+      const plans=domestic && config.adminPilotPlan==='ultra' ? plusPlansForPricing(activeCnVersion()) : globalSite ? Object.fromEntries(tierOrder.map(id=>[id,{...GLOBAL_PLANS[id],presets:tariffPlans[id].presets}])) : tariffPlans;
       return {tier,pricingVersion:currentVersion(),entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
         recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
         termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
@@ -259,7 +259,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     async status(user){
       const page=await store.history(user);
       const membership=walletOnly ? await remote.membership(user,{readOnly:true}) : await summary(user);
-      return {...tierFields(activeSubscriptionTier(membership, now())),membership,ledger:page.entries,
+      return {...tierFields(domestic && config.adminPilotPlan==='ultra' ? 'ultra' : activeSubscriptionTier(membership, now())),membership,ledger:page.entries,
         ledgerNextCursor:page.nextCursor,checkoutPending:await store.checkoutPending(user),pending:await store.pending(user)};
     },
     async recover(user,key,finalize=false){

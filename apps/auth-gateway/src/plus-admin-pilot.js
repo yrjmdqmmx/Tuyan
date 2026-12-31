@@ -4,6 +4,16 @@ export function assertAdminPilotConfig({enabled, adminOnly, newPurchasesEnabled,
   if (newPurchasesEnabled !== false) throw Error('PLUS_ADMIN_PILOT_FORBIDS_PURCHASES');
 }
 
+// Keep CN staff execution out of the customer ledger, including after
+// public checkout opens. Reuse its existing monthly grant and operation keys.
+export function cnAdminExecutionConfig(config) {
+  const plus = config.plus;
+  if (config.siteEdition !== 'cn' || plus?.siteEdition !== 'cn' || !plus.enabled ||
+      plus.creem || plus.adminPilotPlan || !plus.enabledProviders?.length) return;
+  return {...plus, adminOnly:true, adminPilotPlan:'ultra', newPurchasesEnabled:false,
+    paymentConfigured:false, direct:{}, enabledProviders:[], plusBetaUserIds:new Set()};
+}
+
 export function plusStoreNamespace(config) {
   if(config.creem&&!config.adminPilotPlan)return 'creem:'+config.environment+':v1';
   if(config.enabledProviders?.length)return 'direct:'+config.environment+':v1';
