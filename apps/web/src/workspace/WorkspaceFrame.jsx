@@ -4,9 +4,9 @@ import { createPortal } from 'react-dom';
 
 const FooterTarget = createContext(null);
 
-export function WorkspaceFooterSlot() {
-  const target = useContext(FooterTarget);
-  return target && <div className="tw-footer-slot" ref={target} />;
+export function WorkspaceFooterSlot({ activeCanvas = false }) {
+  const frame = useContext(FooterTarget);
+  return frame && <div className="tw-footer-slot" data-canvas={activeCanvas || undefined} hidden={frame.globalSite && activeCanvas} ref={frame.setTarget} />;
 }
 
 export default function WorkspaceFrame({ children, origin = globalThis.location?.origin }) {
@@ -34,7 +34,7 @@ export default function WorkspaceFrame({ children, origin = globalThis.location?
     </footer>;
   const enabled = international || origin === 'https://tuyansci.cn';
   return <div className="tw-app-frame">
-    <div className="tw-app-content"><FooterTarget.Provider value={enabled ? setTarget : null}>{children}</FooterTarget.Provider></div>
+    <div className="tw-app-content"><FooterTarget.Provider value={enabled ? { setTarget, globalSite:international } : null}>{children}</FooterTarget.Provider></div>
     {enabled && (target ? createPortal(footer, target) : footer)}
   </div>;
 }

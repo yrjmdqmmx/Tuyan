@@ -181,7 +181,20 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
     } catch (e) { if (!abort.signal.aborted) setError(vectorErrorMessage(e) || errorMessage(e)); }
     finally { if (controller.current === abort) { controller.current = null; setBusy(''); } }
   }
-  useEffect(() => { void check(); return () => controller.current?.abort(); }, []);
+  // The accepted fix sets source.current before rechecking its own document.
+  // Other replacements invalidate both the cached bytes and any in-flight report.
+  const applied = useRef(null);
+  useEffect(() => {
+    if (applied.current && applied.current === target.layeredDocument) {
+      applied.current = null;
+    } else {
+      source.current = null;
+      invalidate();
+      void check();
+    }
+  }, [target.layeredDocument, target.version?.id, target.version?.url, target.version?.assetRef, target.version?.resultId,
+    target.version?.jobCandidateId, target.run?.execution?.jobId, target.version?.format, userId]);
+  useEffect(() => () => controller.current?.abort(), []);
 
   useEffect(() => {
     if (before != null && report) heading.current?.focus();
@@ -208,6 +221,7 @@ export default function FigurePreflightDialog({ target, subject, defaults, prese
       if (target.layeredDocument) {
         const doc = preview.fixedLayeredDocument;
         onApply(doc, preview.appliedFixes);
+        applied.current = doc;
         source.current = exportSource({ layeredDocument: doc });
         setBefore(countUnmet(report)); setReport(null); setPreview(null);
         await check();

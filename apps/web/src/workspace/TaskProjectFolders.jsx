@@ -59,7 +59,7 @@ export default function TaskProjectFolders({ tier, onUpgrade, projects, tasks, s
       </div>
       {open && <div className="tw-project-figures" role="group" aria-label={project.title}>
         <TaskRows rows={rows} selectedId={selectedId} actions={actions} />
-        {onCompose && <button type="button" className="tw-project-new" onClick={() => canCompose ? onCompose(project.id) : access.onUpgrade('plus','panel_composer')}><PanelsTopLeft size={14} aria-hidden="true" />{ui('论文拼版')}{!canCompose && <TierBadge tier="plus"/>}</button>}
+        {onCompose && <button type="button" className="tw-project-new" onClick={() => canCompose ? onCompose(project.id) : access.onUpgrade('plus','panel_composer')}><PanelsTopLeft size={14} aria-hidden="true" />{ui('多图拼版')}{!canCompose && <TierBadge tier="plus"/>}</button>}
         <button type="button" className="tw-project-new" aria-label={`${ui('在')} ${project.title} ${ui('中新建图件')}`} onClick={() => onCreate(project.id)}><Plus size={14} aria-hidden="true" />{ui('新建图件')}</button>
       </div>}
     </div>;
