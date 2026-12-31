@@ -86,6 +86,8 @@ export function packModelCatalog(value) {
     const group = node[0] === 1 ? `array:${node.length}` : `object:${node[1]}`
     const candidates = groups.get(group) || []
     let best = packed[index], depth = 0
+    // Compare emitted strings. The intermediate [5, payload] array never ships.
+    let bestLength = JSON.stringify(best[0] === 4 ? '~' + best[1] : best).length
     for (const base of candidates) {
       if (depths[base] >= 8) continue
       const positions = [], values = []
@@ -94,7 +96,9 @@ export function packModelCatalog(value) {
         values.push(node[i])
       }
       const delta = [5, `${base.toString(36)}:${positions.map(i => i.toString(36)).join('.')}:${values.map(i => i.toString(36)).join('.')}`]
-      if (JSON.stringify(delta).length < JSON.stringify(Array.isArray(best) && best[0] === 4 ? '~' + best[1] : best).length) {
+      const length = delta[1].length + 3 // caret and quotes around base36 indices and separators
+      if (length < bestLength) {
+        bestLength = length
         best = delta
         depth = depths[base] + 1
       }

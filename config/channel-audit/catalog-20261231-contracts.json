@@ -1,0 +1,285 @@
+{
+  "tokenhub/kimi-k3.2-flash": {
+    "taskType": "chat",
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "productImageCap": 3,
+    "source": "https://cloud.tencent.com/document/product/1823/130051",
+    "checkedAt": "2026-12-31",
+    "textEndpoint": "https://tokenhub.tencentmaas.com/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "systemMode": "system",
+    "request": {
+      "max_completion_tokens": 16384
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "kimi-k3.2-flash"
+        }
+      }
+    },
+    "requireDataUrl": true
+  },
+  "iflytek/xopkimik32flash": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 1,
+    "minImages": 0,
+    "productImageCap": 1,
+    "source": "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999",
+    "checkedAt": "2026-12-31",
+    "textEndpoint": "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "max_tokens": 2048
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "xopkimik32flash"
+        }
+      }
+    }
+  },
+  "runware/minimax:m4@0": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "productImageCap": 3,
+    "source": "https://runware.ai/docs/models/minimax-m4",
+    "checkedAt": "2026-12-31",
+    "textEndpoint": "https://api.runware.ai/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": true
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "minimax:m4@0"
+        }
+      }
+    }
+  },
+  "runware/minimax:m4@highspeed": {
+    "roles": [
+      "main",
+      "vision"
+    ],
+    "maxImages": 3,
+    "minImages": 0,
+    "productImageCap": 3,
+    "source": "https://runware.ai/docs/models/minimax-m4-highspeed",
+    "checkedAt": "2026-12-31",
+    "textEndpoint": "https://api.runware.ai/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": true
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "minimax:m4@highspeed"
+        }
+      }
+    }
+  },
+  "runware/amazon:ergo@0": {
+    "roles": [
+      "main"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "productImageCap": 0,
+    "source": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+    "checkedAt": "2026-12-31",
+    "textEndpoint": "https://api.runware.ai/v1/chat/completions",
+    "textProtocol": "openai-chat",
+    "request": {
+      "stream": true
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "const": "amazon:ergo@0"
+        }
+      }
+    }
+  },
+  "fal/alibaba/qwen-image-3.5/text-to-image": {
+    "provider": "fal",
+    "model": "alibaba/qwen-image-3.5/text-to-image",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 0,
+    "minImages": 0,
+    "productImageCap": 0,
+    "source": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+    "checkedAt": "2026-12-31",
+    "generation": true,
+    "editing": false,
+    "realInference": false,
+    "schema": {
+      "x-constraints": [],
+      "type": "object",
+      "required": [
+        "image_size",
+        "prompt",
+        "num_images",
+        "output_format"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "image_size": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "num_images": {
+          "const": 1
+        },
+        "output_format": {
+          "const": "png"
+        }
+      }
+    }
+  },
+  "fal/alibaba/qwen-image-3.5/edit": {
+    "provider": "fal",
+    "model": "alibaba/qwen-image-3.5/edit",
+    "roles": [
+      "image"
+    ],
+    "maxImages": 10,
+    "minImages": 1,
+    "productImageCap": 10,
+    "source": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+    "checkedAt": "2026-12-31",
+    "generation": false,
+    "editing": true,
+    "realInference": false,
+    "schema": {
+      "x-constraints": [
+        {
+          "operation": "width",
+          "scope": "each",
+          "minimum": 384,
+          "maximum": 2048
+        },
+        {
+          "operation": "height",
+          "scope": "each",
+          "minimum": 384,
+          "maximum": 2048
+        },
+        {
+          "operation": "fileSize",
+          "scope": "each",
+          "maximum": 10485760
+        }
+      ],
+      "type": "object",
+      "required": [
+        "image_size",
+        "prompt",
+        "num_images",
+        "output_format",
+        "image_urls"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "image_size": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "num_images": {
+          "const": 1
+        },
+        "output_format": {
+          "const": "png"
+        },
+        "image_urls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -64,7 +64,7 @@ test('role changes update channel, manufacturer and catalog counts and resolve i
 test('reviewed catalog restores Together, hides fal from current choices and preserves saved entries without writes',t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-10-28T12:00:00+08:00'));
  // DeepSeek-V4-Pro-0813 retired on 2026-12-09; Together's named replacement stands in as the current card.
- const ids={together:'deepseek-ai/DeepSeek-V4.1-Flash-1017',fal:'imagineart/imagineart-2.0-preview/text-to-image',novita:'ming-image-0.1-design',stability:'sd3.5-flash'};
+ const ids={together:'deepseek-ai/DeepSeek-V4.1-Flash-1017',fal:'imagineart/imagineart-2.0-preview/text-to-image',novita:'inclusionai/ling-3.3-flash',stability:'sd3.5-flash'};
  const source={providers:Object.fromEntries(Object.entries(ids).map(([p,id])=>[p,{...STATIC_MODEL_REGISTRY[p],models:STATIC_MODEL_REGISTRY[p].models.filter(m=>m.id===id)}]))};
  assert.deepEqual(new Set(catalogRows(source).map(row=>row.provider)),new Set(['together','novita']));
  assert.equal(filterRegistryModels(source.providers.fal.models,{role:'image'}).length,0);

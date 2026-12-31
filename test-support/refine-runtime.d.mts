@@ -1,7 +1,7 @@
 import type { memoryDb } from './memory-db.mjs';
 import type { ReferenceSubmissionPolicy } from '../packages/api/src/reference-upload.js';
 
-export function createRefineRuntime(options?: { octoberTransportReplay?: boolean; port?: number; startServer?: boolean; providerDelay?: number; tokenDance?: boolean; tokenDanceCatalogMode?: 'snapshot' | 'empty' | 'timeout' | '2026-11-30'; frontendOrigin?: string; retrievalResponse?: unknown }): Promise<{
+export function createRefineRuntime(options?: { decemberTransportReplay?: boolean; octoberTransportReplay?: boolean; port?: number; startServer?: boolean; providerDelay?: number; tokenDance?: boolean; tokenDanceCatalogMode?: 'snapshot' | 'empty' | 'timeout' | '2026-11-30'; frontendOrigin?: string; retrievalResponse?: unknown }): Promise<{
   baseUrl: string;
   db: ReturnType<typeof memoryDb>;
   objects: Map<string, { bytes: Buffer; mimeType: string }>;
@@ -22,6 +22,7 @@ export function createRefineRuntime(options?: { octoberTransportReplay?: boolean
     configureUniversalRuntime(runtime: ReturnType<typeof import('../apps/paperbanana-api/src/universal-adapters.js').createUniversalRuntime>): void;
     configureRuntimeFetch(fetcher: (...args: any[]) => Promise<Response>): void;
     configureProviderWorkflow(workflow: ReturnType<typeof import('../apps/paperbanana-api/src/provider-workflow.js').createProviderWorkflow>): void;
+    normalizeModelName(provider:string, modelId:string): string;
     callTextModel(...args: any[]): Promise<string>;
     callVisionModel(...args: any[]): Promise<string>;
     callImageModel(...args: any[]): Promise<string>;

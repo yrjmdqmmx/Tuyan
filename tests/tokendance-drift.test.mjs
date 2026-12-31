@@ -180,9 +180,9 @@ test('CLI produces JSON, summary, warnings and nonzero failure codes with local 
   } finally { await fs.rm(temp, { recursive: true, force: true }) }
 })
 
-test('114 approved models pass; only unapproved missing or empty protocol lists are quarantined', async () => {
+test('115 approved models pass; only unapproved missing or empty protocol lists are quarantined', async () => {
   const catalog = JSON.parse(await fs.readFile(path.join(root, 'config/tokendance/catalog.json'), 'utf8'))
-  assert.equal(catalog.models.length, 114)
+  assert.equal(catalog.models.length, 115)
   assert.equal(catalog.appUrl, 'https://tuyansci.cn/')
   assert.equal(buildTokenDanceDriftReport(catalog, { data: catalog.models }).status, 'ok')
   const row = { id: 'seed-2.2-turbo', description: 'private upstream text' }

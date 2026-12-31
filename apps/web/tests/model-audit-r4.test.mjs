@@ -36,7 +36,7 @@ test('audit disagreements are recorded, and the unverified Kimi output cannot fa
 })
 
 test('same-channel saved cards show both connection label and connection ID',()=>{
-  const provider='antling',modelId='Ling-3.0-flash-VL'
+  const provider='antling',modelId='Ling-3.3-flash'
   const library={connections:['first','second'].map(id=>({id,provider,label:'团队连接'})),models:['first','second'].map(connectionId=>({id:connectionId,connectionId,modelId}))}
   const models={library,registry:{providers:STATIC_MODEL_REGISTRY},ready:true,registryStatus:'ready',busy:false}
   const {container}=render(React.createElement(WorkspaceModelCatalog,{models,mode:'library'}))

@@ -26590,5 +26590,451 @@
       }
     },
     "sourceUrl": "https://fal.ai/models/bytedance/seedream/v5.5/edit/api"
+  },
+  "fal/alibaba/qwen-image-3.5/text-to-image": {
+    "input": {
+      "type": "object",
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "enable_prompt_expansion": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enable_thinking": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enable_safety_checker": {
+          "type": "boolean",
+          "default": true
+        },
+        "image_size": {
+          "default": "square_hd",
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImageSize"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sync_mode": {
+          "type": "boolean",
+          "default": false
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 5000,
+          "minLength": 1
+        },
+        "output_format": {
+          "type": "string",
+          "default": "png",
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "transparent"
+          ]
+        },
+        "num_images": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 6
+        },
+        "prompt_expansion_mode": {
+          "type": "string",
+          "default": "agent",
+          "enum": [
+            "direct",
+            "agent"
+          ]
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "images"
+      ],
+      "properties": {
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Image"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Image": {
+        "type": "object",
+        "ui": {
+          "field": "image"
+        },
+        "properties": {
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "ImageSize": {
+        "type": "object",
+        "properties": {
+          "height": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 14142,
+            "default": 512
+          },
+          "width": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 14142,
+            "default": 512
+          }
+        }
+      }
+    },
+    "version": null,
+    "official": true,
+    "sourceUrl": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api"
+  },
+  "fal/alibaba/qwen-image-3.5/edit": {
+    "input": {
+      "type": "object",
+      "properties": {
+        "enable_prompt_expansion": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "consistent_edit": {
+          "type": "boolean",
+          "default": false
+        },
+        "enable_thinking": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enable_safety_checker": {
+          "type": "boolean",
+          "default": true
+        },
+        "image_size": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImageSize"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sync_mode": {
+          "type": "boolean",
+          "default": false
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 5000,
+          "minLength": 1
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_format": {
+          "type": "string",
+          "default": "png",
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "transparent"
+          ]
+        },
+        "num_images": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 6
+        },
+        "prompt_expansion_mode": {
+          "type": "string",
+          "default": "agent",
+          "enum": [
+            "direct",
+            "agent"
+          ]
+        }
+      },
+      "required": [
+        "prompt",
+        "image_urls"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "images"
+      ],
+      "properties": {
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Image"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Image": {
+        "type": "object",
+        "ui": {
+          "field": "image"
+        },
+        "properties": {
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "ImageSize": {
+        "type": "object",
+        "properties": {
+          "height": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 14142,
+            "default": 512
+          },
+          "width": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 14142,
+            "default": 512
+          }
+        }
+      }
+    },
+    "version": null,
+    "official": true,
+    "sourceUrl": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api"
   }
 }

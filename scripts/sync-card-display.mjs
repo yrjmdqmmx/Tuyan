@@ -27,7 +27,7 @@ const novemberPages = read('config/channel-audit/tokendance-rendered-pages-20261
 // The December detail pages were rendered against the captured public portal JSON.
 // Bind the human page to the exact catalog name, not just an HTTP 200 app shell.
 const tokenDance = read('config/tokendance/catalog.json').models
-const decemberPages = read('config/channel-audit/source-titles-20261228.json').captures
+const decemberPages = ['20261228', '20261231'].flatMap(date => read('config/channel-audit/source-titles-' + date + '.json').captures)
   .filter(page => page.url.startsWith('https://tokendance.space/models/'))
   .map(page => {
     const model = tokenDance.find(row => row.sourceUrl === page.url)
@@ -126,7 +126,7 @@ for (const url of Object.keys(sourceTitles)) sourceTitles[url] = sourceTitles[ur
 // sibling disambiguation. Existing captured evidence remains unchanged.
 for (const [url, title] of Object.entries(unifiedPageTitles())) sourceTitles[url] = [title]
 for (const page of Object.values(read('packages/api/src/card-data/primary-pages-r31.json'))) sourceTitles[page.url] = [page.title]
-for (const date of ['20261208', '20261214', '20261221', '20261225', '20261228']) for (const page of read('config/channel-audit/source-titles-' + date + '.json').captures) {
+for (const date of ['20261208', '20261214', '20261221', '20261225', '20261228', '20261231']) for (const page of read('config/channel-audit/source-titles-' + date + '.json').captures) {
   assert.equal(page.httpStatus, 200)
   assert.match(page.sha256, /^[a-f0-9]{64}$/)
   for (const url of page.aliases) sourceTitles[url] = [page.displayTitle]

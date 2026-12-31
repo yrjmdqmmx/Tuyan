@@ -37,7 +37,7 @@ function workflowTextResponse(body) {
   return 'Create a clear scientific workflow diagram with readable labels and directional arrows. Preserve all reference labels, values, colors and connections.';
 }
 
-export async function createRefineRuntime({ octoberTransportReplay = false, port = 0, startServer = true, providerDelay = 0, tokenDance = false, tokenDanceCatalogMode = process.env.TUYAN_PREVIEW_TOKENDANCE_CATALOG || 'snapshot', retrievalResponse = null, frontendOrigin = 'http://127.0.0.1:5173', database, authStores = {}, secondFrontendOrigin, secondaryAuthStores = {} } = {}) {
+export async function createRefineRuntime({ decemberTransportReplay = false, octoberTransportReplay = false, port = 0, startServer = true, providerDelay = 0, tokenDance = false, tokenDanceCatalogMode = process.env.TUYAN_PREVIEW_TOKENDANCE_CATALOG || 'snapshot', retrievalResponse = null, frontendOrigin = 'http://127.0.0.1:5173', database, authStores = {}, secondFrontendOrigin, secondaryAuthStores = {} } = {}) {
   if (!['snapshot', 'empty', 'timeout'].includes(tokenDanceCatalogMode)) throw new Error('Invalid TUYAN_PREVIEW_TOKENDANCE_CATALOG mode');
   if (!startServer && (tokenDance || secondFrontendOrigin)) throw new Error('HTTP fixture features require startServer');
   const db = database || memoryDb();
@@ -66,7 +66,23 @@ export async function createRefineRuntime({ octoberTransportReplay = false, port
     bundle: true, format: 'cjs', platform: 'node', write: false,
     define: { 'import.meta.url': JSON.stringify('data:text/javascript,isolated-test-runtime') },
     nodePaths: [fileURLToPath(new URL('../apps/paperbanana-api/node_modules', import.meta.url))],
-    plugins: [{ name: 'local-infrastructure', setup(builder) {
+    plugins: [{ name: 'local-infrastructure', async setup(builder) {
+      // Replay only the prior Qianfan console adapters in the historical fixture.
+      if (decemberTransportReplay) {
+        const { december31Projection } = await import('./retirement-projections.mjs')
+        const { contracts } = JSON.parse(readFileSync(new URL('./fixtures/catalog-history-20261231.json', import.meta.url)))
+        const keys = Object.keys(contracts).filter(key => key.startsWith('qianfan/'))
+        const rows = keys.map(key => [key, december31Projection('catalog', key).before, contracts[key]])
+        builder.onLoad({filter: /runtime\/handler\.ts$/}, args => ({
+          loader:'ts', contents:readFileSync(args.path,'utf8') + `
+            for (const [key, model, contract] of ${JSON.stringify(rows)}) {
+              delete MODEL_AUDIT_DATA.removed[key]
+              staticModelRegistry.qianfan.models.push(model)
+              AUDITED_CHANNEL_CONTRACTS[key] = contract
+            }
+          `,
+        }))
+      }
       // Opt-in October transport regressions use the exact pre-retirement inputs.
       // The server and all normal runtime fixtures continue to reject these IDs.
       if (octoberTransportReplay) {

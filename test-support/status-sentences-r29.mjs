@@ -54,7 +54,7 @@ export function assertSentence(icon, fact, direction, terms = []) {
   for (const term of terms) assert.ok(!icon.tooltip.toLowerCase().includes(term.toLowerCase()), 'Attribution leaked: ' + term)
 }
 export function assertAllSentences(rows) {
-  assert.equal(Object.keys(rows).length, 1013)
+  assert.equal(Object.keys(rows).length, 1021)
   checkSentences(beforeDecember21('cards', rows), true)
   return checkSentences(rows, false)
 }
@@ -72,7 +72,7 @@ function checkSentences(rows, archived) {
       if (icon.state === 'conditional') qualifiers.add(icon.detail)
     }
   }
-  assert.deepEqual(counts, archived ? {supported:2711, unknown:4708, 'channel-unsupported':524, conditional:1} : {supported:2798, unknown:4780, 'channel-unsupported':525, conditional:1})
+  assert.deepEqual(counts, archived ? {supported:2711, unknown:4708, 'channel-unsupported':524, conditional:1} : {supported:2831, unknown:4811, 'channel-unsupported':525, conditional:1})
   assert.deepEqual([...qualifiers], ['图像（需视觉组件）'])
   return counts
 }

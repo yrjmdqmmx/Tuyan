@@ -7663,25 +7663,6 @@
         }
       }
     },
-    "novita-ming-design": {
-      "mode": "table",
-      "ratios": [
-        "1:1"
-      ],
-      "tiers": {
-        "1K": {
-          "sizes": {
-            "1:1": "1024x1024"
-          }
-        },
-        "2K": {
-          "sizes": {
-            "1:1": "2048x2048"
-          }
-        }
-      },
-      "auto": "square"
-    },
     "runware:alibaba-qwen-image-2-1-pro": {
       "mode": "pixels",
       "tiers": {
@@ -9155,6 +9136,56 @@
       "maxPixels": 8294400,
       "maxRatio": 16,
       "maxSide": 14142
+    },
+    "runware:alibaba-qwen-image-3-5": {
+      "mode": "pixels",
+      "tiers": {
+        "512": {
+          "targetPixels": 262144
+        },
+        "1K": {
+          "targetPixels": 1048576
+        },
+        "1.5K": {
+          "targetPixels": 2359296
+        },
+        "2K": {
+          "targetPixels": 4194304
+        },
+        "auto": {}
+      },
+      "minSide": 182,
+      "maxSide": 7240,
+      "minPixels": 262144,
+      "maxPixels": 6553600,
+      "maxRatio": 8,
+      "alignment": 1,
+      "auto": "square"
+    },
+    "runware:tencent-hy-image-3-5": {
+      "mode": "pixels",
+      "tiers": {
+        "512": {
+          "targetPixels": 262144
+        },
+        "1K": {
+          "targetPixels": 1048576
+        },
+        "1.5K": {
+          "targetPixels": 2359296
+        },
+        "2K": {
+          "targetPixels": 4194304
+        },
+        "auto": {}
+      },
+      "minSide": 256,
+      "maxSide": 4096,
+      "minPixels": 65536,
+      "maxPixels": 4194304,
+      "maxRatio": 4,
+      "alignment": 16,
+      "auto": "square"
     }
   },
   "routes": {
@@ -12512,15 +12543,6 @@
         "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya"
       ]
     },
-    "novita/ming-image-0.1-design": {
-      "generation": "novita-ming-design",
-      "editing": null,
-      "reviewedAt": "2026-09-27",
-      "sources": [
-        "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img"
-      ],
-      "notes": "Product subset: documented square 1K and 2K examples. No claim that other provider sizes are unsupported; no image inputs or layer decomposition."
-    },
     "runware/alibaba:qwen-image@2.1-pro": {
       "generation": "runware:alibaba-qwen-image-2-1-pro",
       "editing": "runware:alibaba-qwen-image-2-1-pro",
@@ -13152,6 +13174,56 @@
         "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api",
         "https://fal.ai/models/bytedance/seedream/v5.5/edit/api"
       ]
+    },
+    "bailian/qwen-image-3.5": {
+      "generation": "qwen",
+      "editing": "qwen",
+      "reviewedAt": "2026-12-31",
+      "sources": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference"
+      ],
+      "notes": "按渠道像素面积与宽高比限制选择尺寸。"
+    },
+    "fal/alibaba/qwen-image-3.5/text-to-image": {
+      "generation": "qwen",
+      "editing": "qwen",
+      "reviewedAt": "2026-12-31",
+      "sources": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/text-to-image"
+      ],
+      "notes": "识图后重绘，生成接口不接收原图。"
+    },
+    "fal/alibaba/qwen-image-3.5/edit": {
+      "generation": null,
+      "editing": "qwen",
+      "reviewedAt": "2026-12-31",
+      "sources": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/edit"
+      ],
+      "notes": "按渠道像素面积与宽高比限制选择尺寸。"
+    },
+    "runware/alibaba:qwen-image@3.5": {
+      "generation": "runware:alibaba-qwen-image-3-5",
+      "editing": "runware:alibaba-qwen-image-3-5",
+      "reviewedAt": "2026-12-31",
+      "sources": [
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json"
+      ],
+      "notes": "按渠道像素面积与宽高比限制选择尺寸。"
+    },
+    "runware/tencent:hy-image@3.5": {
+      "generation": "runware:tencent-hy-image-3-5",
+      "editing": "runware:tencent-hy-image-3-5",
+      "reviewedAt": "2026-12-31",
+      "sources": [
+        "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json"
+      ],
+      "notes": "按渠道像素面积与宽高比限制选择尺寸。"
     }
   }
 }

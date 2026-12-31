@@ -14,7 +14,7 @@ test('journaled Qwen and Wan bind, checkpoint, poll, record usage and download t
   try {
     const bytes = await sharp({create:{width:512,height:512,channels:3,background:'white'}}).png().toBuffer()
     const input = 'data:image/png;base64,' + bytes.toString('base64')
-    for (const model of ['qwen-image-3.0','qwen-image-3.0-pro','wan2.7-image','wan2.7-image-pro']) {
+    for (const model of ['qwen-image-3.0','qwen-image-3.0-pro','qwen-image-3.5','wan2.7-image','wan2.7-image-pro']) {
       const events: string[] = []
       let saved: ImageChannelCheckpoint | undefined
       let binding: string | undefined
@@ -44,7 +44,7 @@ test('journaled Qwen and Wan bind, checkpoint, poll, record usage and download t
           assert.equal(new Headers(init.headers).get('x-dashscope-async'),'enable')
           const body=JSON.parse(init.body)
           assert.deepEqual(body.input.messages,[{role:'user',content:[{image:input},{text:'Keep the labels'}]}])
-          assert.deepEqual(body.parameters,{size:'1024*1024',n:1,watermark:false,...(model.startsWith('wan')?{thinking_mode:true}:{prompt_extend:true})})
+          assert.deepEqual(body.parameters,{size:'1024*1024',n:1,watermark:false,...(model.startsWith('wan')?{thinking_mode:true}:model==='qwen-image-3.5'?{}:{prompt_extend:true})})
           return Response.json({output:{task_id:taskId}})
         }
         if(url===BAILIAN_TASK_PREFIX+taskId){

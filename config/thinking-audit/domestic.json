@@ -6781,8 +6781,7 @@
       "id": "domestic-qianfan-108",
       "provider": "qianfan",
       "modelIds": [
-        "deepseek-v4.1-flash",
-        "qwen3.5-397b-a17b"
+        "deepseek-v4.1-flash"
       ],
       "roles": [
         "main",
@@ -6912,56 +6911,6 @@
           ]
         }
       ],
-      "notes": [],
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb"
-      ]
-    },
-    {
-      "id": "domestic-qianfan-111",
-      "provider": "qianfan",
-      "modelIds": [
-        "glm-5.1"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "mode",
-          "label": "思考模式",
-          "type": "enum",
-          "values": [
-            "enabled",
-            "disabled"
-          ],
-          "field": "thinking.type",
-          "default": "disabled"
-        }
-      ],
-      "clearFields": [
-        "thinking.type"
-      ],
-      "requestMappings": [
-        {
-          "key": "mode",
-          "field": "thinking.type",
-          "encoding": "identity",
-          "wireValues": [
-            "enabled",
-            "disabled"
-          ]
-        }
-      ],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
       "notes": [],
       "sourceUrls": [
         "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv",
@@ -10509,58 +10458,6 @@
       "checkedAt": "2026-09-27"
     },
     {
-      "id": "v381-antling-ling-3.0-flash",
-      "provider": "antling",
-      "modelIds": [
-        "Ling-3.0-flash"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "mode",
-          "label": "思考模式",
-          "type": "enum",
-          "values": [
-            "enabled",
-            "disabled"
-          ],
-          "field": "thinking.type",
-          "default": "enabled"
-        }
-      ],
-      "clearFields": [
-        "thinking.type"
-      ],
-      "requestMappings": [
-        {
-          "key": "mode",
-          "field": "thinking.type",
-          "encoding": "identity",
-          "wireValues": [
-            "enabled",
-            "disabled"
-          ]
-        }
-      ],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "notes": [
-        "默认不发送思考参数；仅显式选择时发送该精确型号支持的字段。"
-      ],
-      "sourceUrls": [
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/"
-      ],
-      "checkedAt": "2026-09-27"
-    },
-    {
       "id": "v381-antling-ring-2.6-1t",
       "provider": "antling",
       "modelIds": [
@@ -11805,7 +11702,6 @@
       "id": "v381-antling-unconfirmed:review-20261017:Ling-3.0-flash-VL",
       "provider": "antling",
       "modelIds": [
-        "Ling-3.0-flash-VL",
         "Ling-3.0-tiny"
       ],
       "roles": [
@@ -11906,58 +11802,6 @@
       "conflicts": [],
       "notes": [
         "千帆最新支持表逐 ID 明确仅支持开启、不支持关闭；不继承智谱直连的 effort 档位。"
-      ],
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv"
-      ],
-      "checkedAt": "2026-10-17"
-    },
-    {
-      "id": "domestic-qianfan-109:review-20261017:glm-5.2",
-      "provider": "qianfan",
-      "modelIds": [
-        "glm-5.2"
-      ],
-      "roles": [
-        "main"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "controls": [
-        {
-          "key": "mode",
-          "label": "思考模式",
-          "type": "enum",
-          "values": [
-            "enabled",
-            "disabled"
-          ],
-          "field": "thinking.type",
-          "default": null
-        }
-      ],
-      "clearFields": [
-        "thinking.type"
-      ],
-      "requestMappings": [
-        {
-          "key": "mode",
-          "field": "thinking.type",
-          "encoding": "identity",
-          "wireValues": [
-            "enabled",
-            "disabled"
-          ]
-        }
-      ],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "notes": [
-        "最新 thinking 支持清单明确该精确 ID，可用 enabled/disabled；文档未确认默认值。"
       ],
       "sourceUrls": [
         "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv"
@@ -13022,66 +12866,6 @@
         "https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-omni"
       ],
       "checkedAt": "2026-10-17"
-    },
-    {
-      "provider": "qianfan",
-      "roles": [
-        "main",
-        "vision"
-      ],
-      "protocols": [
-        "openai-chat-completions"
-      ],
-      "status": "supported",
-      "clearFields": [
-        "enable_thinking"
-      ],
-      "requestMappings": [
-        {
-          "key": "mode",
-          "field": "enable_thinking",
-          "encoding": "identity",
-          "wireValues": [
-            true,
-            false
-          ]
-        }
-      ],
-      "constraints": {
-        "neverIncreaseOutputBudget": true
-      },
-      "conflicts": [],
-      "checkedAt": "2026-10-17",
-      "id": "domestic-qianfan-108-console-23-qwen35",
-      "modelIds": [
-        "qwen3.5-122b-a10b",
-        "qwen3.5-27b",
-        "qwen3.5-35b-a3b"
-      ],
-      "controls": [
-        {
-          "key": "mode",
-          "label": "思考模式",
-          "type": "enum",
-          "values": [
-            true,
-            false
-          ],
-          "field": "enable_thinking",
-          "default": null
-        }
-      ],
-      "notes": [
-        "千帆登录态三个精确服务均提供可切换的深度思考控件，代码示例确认 HTTP 顶层 enable_thinking 布尔字段；122B 与27B已读取 true/false 两种代码。35B已读取 true 及开关，false 值类型依据同一渠道文本生成 API 布尔契约；本次未完成35B关闭状态的控制台代码复读。",
-        "控制台初始开启，但通用 API 写默认 false；不把控制台预置值当成接口省略字段的默认值。",
-        "未核实预算或强度参数；模型卡思维链长度不是可设置预算的完整契约。"
-      ],
-      "sourceUrls": [
-        "https://console.bce.baidu.com/qianfan/onlineTest/image2text/Qwen3.5-122B-A10B",
-        "https://console.bce.baidu.com/qianfan/onlineTest/image2text/Qwen3.5-27B",
-        "https://console.bce.baidu.com/qianfan/onlineTest/image2text/Qwen3.5-35B-A3B",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb"
-      ]
     },
     {
       "id": "catalog-v35:qianfan:deepseek-v4.1-flash-1017",
@@ -15875,6 +15659,212 @@
         "https://tokendance.space/gateway/v1/models"
       ],
       "checkedAt": "2026-12-28"
+    },
+    {
+      "id": "domestic:20261231:kimi:kimi-k3.2-flash",
+      "provider": "kimi",
+      "modelIds": [
+        "kimi-k3.2-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://platform.kimi.com/docs/models",
+        "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart",
+        "https://platform.kimi.com/docs/pricing/chat"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "domestic:20261231:tokendance:kimi-k3.2-flash",
+      "provider": "tokendance",
+      "modelIds": [
+        "kimi-k3.2-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://tokendance.space/models/kimi-k3.2-flash",
+        "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "domestic:20261231:tokenhub:kimi-k3.2-flash",
+      "provider": "tokenhub",
+      "modelIds": [
+        "kimi-k3.2-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "domestic:20261231:ark:kimi-k3-2-flash-261221",
+      "provider": "ark",
+      "modelIds": [
+        "kimi-k3-2-flash-261221"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "ark-openai-chat"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310",
+        "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "domestic:20261231:iflytek:xopkimik32flash",
+      "provider": "iflytek",
+      "modelIds": [
+        "xopkimik32flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "domestic:20261231:siliconflow:tencent/Hy4.1-flash",
+      "provider": "siliconflow",
+      "modelIds": [
+        "tencent/Hy4.1-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unsupported",
+      "statusReason": "The channel explicitly lists deep thinking as unsupported.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+        "https://www.siliconflow.cn/models"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "domestic:20261231:bailian:qwen-image-3.5",
+      "provider": "bailian",
+      "modelIds": [
+        "qwen-image-3.5"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "bailian-multimodal-generation"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference"
+      ],
+      "checkedAt": "2026-12-31",
+      "operations": [
+        "generation",
+        "editing"
+      ]
     }
   ],
   "excluded": [

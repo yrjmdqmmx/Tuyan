@@ -4,7 +4,7 @@ const origin = 'https://dashscope.aliyuncs.com'
 export const BAILIAN_ASYNC_IMAGE_URL = origin + '/api/v1/services/aigc/image-generation/generation'
 export const BAILIAN_MULTIMODAL_URL = origin + '/api/v1/services/aigc/multimodal-generation/generation'
 export const BAILIAN_TASK_PREFIX = origin + '/api/v1/tasks/'
-export const checkpointedMultimodalModel = /^(?:qwen-image-3\.0|wan2\.7-image)(?:-pro)?$/
+export const checkpointedMultimodalModel = /^(?:qwen-image-3\.5|(?:qwen-image-3\.0|wan2\.7-image)(?:-pro)?)$/
 
 export function validBailianTaskId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(value)

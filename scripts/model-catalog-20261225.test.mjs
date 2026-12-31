@@ -1,3 +1,5 @@
+import { replayDecember28Notices } from '../test-support/catalog-history-20261231.mjs'
+import { december31Projection } from '../test-support/retirement-projections.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -68,13 +70,14 @@ test('exact hosted TokenHub retirement leaves saved identities resolvable and ma
     assert.notEqual(route.provider + '/' + route.modelId, key)
   }
   const all = Object.values(registry).flatMap(entry => entry.models)
-  assert.equal(all.length, 1013)
-  assert.equal(all.filter(m => m.selectable).length, 1005)
-  assert.equal(Object.keys(removed).length, 246)
+  assert.equal(all.length, 1021)
+  assert.equal(all.filter(m => m.selectable).length, 1013)
+  assert.equal(Object.keys(removed).length, 255)
   assert.equal(Object.keys(MODEL_AUDIT_DATA.notices).length, 70)
 })
 
-test('eight new notices and updated Opus guidance remain selectable until the exact channel deadline', () => {
+test('eight new notices and updated Opus guidance remain selectable until the exact channel deadline', t => {
+  replayDecember28Notices(t, 'antling')
   assert.equal(batch.lifecycle.length, 8)
   const opus = {key:'anthropic/claude-opus-4-5-20251101', date:'2027-01-22', replacement:'claude-opus-5-6', source:'https://platform.claude.com/docs/en/about-claude/model-deprecations'}
   for (const {key, date, replacement: original, source} of [...batch.lifecycle, opus]) {
@@ -111,7 +114,9 @@ test('TokenDance absence is reviewed against its exact protocol and roles, witho
   }])
   assert.deepEqual(find('tokendance',id).catalogPresence, {status:'absent',checkedAt:'2026-12-25',sourceUrl})
   assert.equal(removedModel('tokendance',id), null)
-  for (const key of ['openai/gpt-6.2-cyber','kimi/kimi-k3.2-flash','fireworks/accounts/fireworks/routers/glm-5p3-flash-ultrafast','tokendance/seed-2.2-turbo','tokendance/deepseek-flash-latest']) {
+  assert.equal(december31Projection('catalog','kimi/kimi-k3.2-flash').before, null)
+  assert.equal(find('kimi','kimi-k3.2-flash').selectable, true)
+  for (const key of ['openai/gpt-6.2-cyber','fireworks/accounts/fireworks/routers/glm-5p3-flash-ultrafast','tokendance/seed-2.2-turbo','tokendance/deepseek-flash-latest']) {
     assert.equal(find(...split(key)), undefined, key)
   }
 })

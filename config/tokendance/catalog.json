@@ -3464,6 +3464,43 @@
         "checkedAt": "2026-12-28",
         "sourceUrl": "https://tokendance.space/gateway/v1/models"
       }
+    },
+    {
+      "id": "kimi-k3.2-flash",
+      "name": "MoonshotAI: Kimi K3.2 Flash",
+      "supported_protocols": [
+        "anthropic:messages",
+        "openai:chat-completions",
+        "openai:responses"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "roles": [
+        "main",
+        "optimize",
+        "vision"
+      ],
+      "selectedProtocol": "openai:chat-completions",
+      "excludedReason": "",
+      "sourceUrl": "https://tokendance.space/models/kimi-k3.2-flash",
+      "reviewedAt": "2026-12-31",
+      "verification": "catalog",
+      "vendorId": "moonshot",
+      "conflicts": [],
+      "context_length": 1000000,
+      "created": 1797908946,
+      "description": "Kimi K3.2 Flash 是 Kimi 首个 Flash 模型，主打速度、成本与性能的平衡，面向日常高频任务和低延迟场景。支持 100 万 token 上下文窗口，原生支持图片和视频输入，在编程、推理与 Agent 任务上均有不错的表现。",
+      "catalogPresence": {
+        "status": "present",
+        "checkedAt": "2026-12-31",
+        "sourceUrl": "https://tokendance.space/gateway/v1/models"
+      }
     }
   ],
   "directoryCheckedAt": "2026-10-26"

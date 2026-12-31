@@ -22759,82 +22759,6 @@
     },
     {
       "channel": "qianfan",
-      "apiModelId": "qwen3.5-397b-a17b",
-      "displayName": "Qwen3.5-397B-A17B",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "https://cloud.baidu.com/doc/qianfan-api/s/rm7u7qdiq",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/fm8r1ndsm",
-        "https://cloud.baidu.com/doc/qianfan/s/Mmh8l4qwj",
-        "https://cloud.baidu.com/doc/qianfan-api/s/Dmba8k71y"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-122b-a10b",
-      "displayName": "Qwen3.5-122B-A10B",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "https://cloud.baidu.com/doc/qianfan-api/s/rm7u7qdiq",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/fm8r1ndsm",
-        "https://cloud.baidu.com/doc/qianfan/s/Mmh8l4qwj",
-        "https://cloud.baidu.com/doc/qianfan-api/s/Dmba8k71y"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-27b",
-      "displayName": "Qwen3.5-27B",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "https://cloud.baidu.com/doc/qianfan-api/s/rm7u7qdiq",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/fm8r1ndsm",
-        "https://cloud.baidu.com/doc/qianfan/s/Mmh8l4qwj",
-        "https://cloud.baidu.com/doc/qianfan-api/s/Dmba8k71y"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-35b-a3b",
-      "displayName": "Qwen3.5-35B-A3B",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "https://cloud.baidu.com/doc/qianfan-api/s/rm7u7qdiq",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/fm8r1ndsm",
-        "https://cloud.baidu.com/doc/qianfan/s/Mmh8l4qwj",
-        "https://cloud.baidu.com/doc/qianfan-api/s/Dmba8k71y"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
       "apiModelId": "glm-5.3-flash",
       "displayName": "GLM-5.3-Flash",
       "kind": "unconfirmed",
@@ -22862,38 +22786,6 @@
         "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
         "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
         "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "glm-5.2",
-      "displayName": "GLM-5.2",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "glm-5.1",
-      "displayName": "GLM-5.1",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-22",
-      "sourceUrls": [
-        "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
-        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
-        "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv",
-        "https://cloud.baidu.com/doc/qianfan-docs/s/6m8r1x5hz"
       ],
       "idEvidence": "exact-id",
       "notes": "版本固定性只按本渠道证据，不继承研发方直连的快照绑定。"
@@ -23642,32 +23534,6 @@
     },
     {
       "channel": "antling",
-      "apiModelId": "Ling-3.0-flash-VL",
-      "displayName": "Ling 3.0-flash-VL",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-27",
-      "sourceUrls": [
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "Exact public API ID; no immutable snapshot binding documented. Preview is not a fixed weight version."
-    },
-    {
-      "channel": "antling",
-      "apiModelId": "Ling-3.0-flash",
-      "displayName": "Ling 3.0-flash",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-27",
-      "sourceUrls": [
-        "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "Exact public API ID; no immutable snapshot binding documented. Preview is not a fixed weight version."
-    },
-    {
-      "channel": "antling",
       "apiModelId": "Ling-3.0-tiny",
       "displayName": "Ling 3.0-tiny",
       "kind": "unconfirmed",
@@ -23691,19 +23557,6 @@
       ],
       "idEvidence": "exact-id",
       "notes": "Exact public API ID; no immutable snapshot binding documented. Preview is not a fixed weight version."
-    },
-    {
-      "channel": "novita",
-      "apiModelId": "ming-image-0.1-design",
-      "displayName": "Ming Image 0.1 Design",
-      "kind": "unconfirmed",
-      "versionId": "",
-      "checkedAt": "2026-09-27",
-      "sourceUrls": [
-        "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img"
-      ],
-      "idEvidence": "exact-id",
-      "notes": "Exact hosted request ID; no immutable weights binding. Documented response model differs (StressTest); preserve the resolved ID in usage records."
     },
     {
       "channel": "openai",
@@ -26684,6 +26537,240 @@
         "https://tokendance.space/models/ling-3.2-flash",
         "https://tokendance.space/portal/api/models/ling-3.2-flash",
         "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "kimi",
+      "apiModelId": "kimi-k3.2-flash",
+      "displayName": "Kimi K3.2 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://platform.kimi.com/docs/models",
+        "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart",
+        "https://platform.kimi.com/docs/pricing/chat"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokendance",
+      "apiModelId": "kimi-k3.2-flash",
+      "displayName": "Kimi K3.2 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://tokendance.space/models/kimi-k3.2-flash",
+        "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+        "https://tokendance.space/gateway/v1/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "tokenhub",
+      "apiModelId": "kimi-k3.2-flash",
+      "displayName": "Kimi K3.2 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://cloud.tencent.com/document/product/1823/130051"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "ark",
+      "apiModelId": "kimi-k3-2-flash-261221",
+      "displayName": "Kimi K3.2 Flash (261221)",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://www.volcengine.com/docs/82379/1330310",
+        "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "iflytek",
+      "apiModelId": "xopkimik32flash",
+      "displayName": "Kimi-K3.2-Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/kimi-k3p2-flash",
+      "displayName": "Kimi K3.2 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+        "https://docs.fireworks.ai/serverless/pricing.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fireworks",
+      "apiModelId": "accounts/fireworks/models/nemotron-3p5-super-vl",
+      "displayName": "NVIDIA Nemotron 3.5 Super VL",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+        "https://docs.fireworks.ai/serverless/pricing.md"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "tencent/Hy4.1-flash",
+      "displayName": "Hy4.1-flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+        "https://www.siliconflow.cn/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "novita",
+      "apiModelId": "inclusionai/ling-3.3-flash",
+      "displayName": "Ling 3.3 Flash",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://api.novita.ai/v3/openai/models"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "minimax:m4@0",
+      "displayName": "MiniMax M4",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/minimax-m4"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "minimax:m4@highspeed",
+      "displayName": "MiniMax M4 Highspeed",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/minimax-m4-highspeed"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "amazon:ergo@0",
+      "displayName": "Amazon Ergo",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "qwen-image-3.5",
+      "displayName": "Qwen Image 3.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+        "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "alibaba/qwen-image-3.5/text-to-image",
+      "displayName": "Qwen Image 3.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/text-to-image"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "fal",
+      "apiModelId": "alibaba/qwen-image-3.5/edit",
+      "displayName": "Qwen Image 3.5 Edit",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/edit"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "alibaba:qwen-image@3.5",
+      "displayName": "Qwen-Image-3.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json"
+      ],
+      "idEvidence": "exact-id",
+      "notes": "官方精确身份，未确认权重快照。"
+    },
+    {
+      "channel": "runware",
+      "apiModelId": "tencent:hy-image@3.5",
+      "displayName": "Hy Image 3.5",
+      "kind": "unconfirmed",
+      "versionId": "",
+      "checkedAt": "2026-12-31",
+      "sourceUrls": [
+        "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json"
       ],
       "idEvidence": "exact-id",
       "notes": "官方精确身份，未确认权重快照。"

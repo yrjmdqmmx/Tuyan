@@ -1,4 +1,4 @@
-import {recentCatalogProjection, december7Projection, catalogBeforeNovember24, november24Projection, november30Projection, additionProjection, previousBatchSources} from '../test-support/retirement-projections.mjs'
+import {firstDecemberUpdate, december7Projection, catalogBeforeNovember24, november24Projection, november30Projection, additionProjection, previousBatchSources} from '../test-support/retirement-projections.mjs'
 import {restoreI12Sources} from '../test-support/pm-decisions-r30.mjs'
 import { gitText as archivedAuditText, requireHistory } from './lib/git-history.mjs'
 import { loadCard as loadCardFrom } from './lib/model-card-audit.mjs'
@@ -26,13 +26,14 @@ const full=Object.entries(registry.providers).flatMap(([channel,p])=>p.models.ma
 const additions = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/new-models-20261130.json', import.meta.url)))
 const december = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261207.json', import.meta.url)))
 const december8 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261208.json', import.meta.url)))
+const december31 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261231.json', import.meta.url)))
 const december28 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261228.json', import.meta.url)))
 const december25 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261225.json', import.meta.url)))
 const december21 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261221.json', import.meta.url)))
 const december14 = JSON.parse(fs.readFileSync(new URL('../test-support/fixtures/catalog-20261214.json', import.meta.url)))
-const removedKeys = new Set([...december.removed,...december8.removed,...december25.removed,...december21.removed,...december14.removed].map(row => row.key))
+const removedKeys = new Set([...december31.removed,...december.removed,...december8.removed,...december25.removed,...december21.removed,...december14.removed].map(row => row.key))
 const removedCount = removedKeys.size
-const additionKeys = new Set([...additions, ...december.models, ...december8.models,...december25.models, ...december28.models,...december21.models,...december14.models].map(row => row.provider + '/' + row.id))
+const additionKeys = new Set([...additions, ...december.models, ...december8.models,...december25.models, ...december28.models, ...december31.models,...december21.models,...december14.models].map(row => row.provider + '/' + row.id))
 for (const key of ['ark/doubao-seed-2-1-lite-260915','ark/doubao-seedream-5-5-261028']) additionKeys.add(key)
 const retiredAdditions = [...additionKeys].filter(key => removedKeys.has(key))
 for (const key of retiredAdditions) additionKeys.delete(key)
@@ -47,14 +48,14 @@ for(const row of current)assert.equal(modelCardName(row.channel,presentRegistryM
 const counts={staticCards:current.length,fullCoreCards:full.length - added.length + removedCount - retiredAdditions.length + 11 + 68 - 3,unchangedPickerNames:current.length,verifiedPages:67,historicalFallbacks:7,missingFallbacks:0,sourceRowsBefore:0,sourceRowsAfter:0,duplicateUrlRowsBefore:0,duplicateUrlRowsAfter:0,duplicateLabelsBefore:0,duplicateLabelsAfter:0,vendorTokenFields:0,vendorTokenCards:0,unknownTokenFields:0}
 const vendor=[], links=[]
 for(const row of current){
- const prior=before(row.channel,row.model), key=row.channel+'/'+row.model.id, rows=restoreI12Sources(previousBatchSources('web',key,november24Projection('web',key)?.before?.rows || november30Projection('web',key)?.before?.rows || additionProjection('web',key)?.before?.rows || december7Projection('web',key)?.before?.rows || recentCatalogProjection('web',key)?.before?.rows || modelSourceRows(row.card)),key,'web')
+ const prior=before(row.channel,row.model), key=row.channel+'/'+row.model.id, rows=restoreI12Sources(previousBatchSources('web',key,november24Projection('web',key)?.before?.rows || november30Projection('web',key)?.before?.rows || additionProjection('web',key)?.before?.rows || december7Projection('web',key)?.before?.rows || firstDecemberUpdate('web',key)?.before?.rows || modelSourceRows(row.card)),key,'web')
  counts.sourceRowsBefore+=prior.sources.length;counts.sourceRowsAfter+=rows.length
  counts.duplicateUrlRowsBefore+=prior.sources.length-new Set(prior.sources.map(sourceIdentity)).size
  counts.duplicateUrlRowsAfter+=rows.length-new Set(rows.map(r=>sourceIdentity(r.url))).size
  counts.duplicateLabelsBefore+=prior.sources.length-new Set(prior.sources.map(url=>oldSourceName(prior,url)+' · '+new URL(url).hostname)).size
  counts.duplicateLabelsAfter+=rows.length-new Set(rows.map(r=>r.label)).size
  if(row.channel==='tokendance'){
-  const facts = november24Projection('cards',key)?.before?.web.data.fields || november30Projection('cards',key)?.before?.web.data.fields || december7Projection('cards',key)?.before?.web.data.fields || recentCatalogProjection('cards',key)?.before?.web.data.fields || row.card.fields
+  const facts = november24Projection('cards',key)?.before?.web.data.fields || november30Projection('cards',key)?.before?.web.data.fields || december7Projection('cards',key)?.before?.web.data.fields || firstDecemberUpdate('cards',key)?.before?.web.data.fields || row.card.fields
   const fields=['totalContextTokens','maxOutputTokens'].filter(key=>facts[key].provenance==='vendor'&&facts[key].state==='known')
   counts.vendorTokenFields+=fields.length;counts.vendorTokenCards+=fields.length>0
   counts.unknownTokenFields+=['totalContextTokens','maxOutputTokens'].filter(key=>facts[key].state==='unknown').length

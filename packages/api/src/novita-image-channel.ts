@@ -19,6 +19,7 @@ export function buildNovitaImageRequest(input: ImageChannelInput) {
   const size = `${edge}x${edge}`
   if (input.size.size && input.size.size !== size || input.size.width !== undefined && input.size.width !== edge || input.size.height !== undefined && input.size.height !== edge) notSent('Ming 输出尺寸与所选比例、分辨率不一致，未发送请求。')
   const contract = auditedChannelContract(input.provider, input.model)
+  if (!contract) notSent('原型号已不可用，请重新选择。')
   const body = { model: input.model, prompt: input.prompt, size, output_format: 'png', response_format: 'b64_json' }
   assertChannelRequest(contract, body)
   return { endpoint: contract.imageEndpoint as string, headers: { Authorization: 'Bearer ' + input.apiKey, 'Content-Type': 'application/json' }, body }

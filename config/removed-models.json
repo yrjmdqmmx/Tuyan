@@ -1837,5 +1837,73 @@
     "replacementApiId": null,
     "replacementDisplayName": null,
     "developer": "deepseek"
+  },
+  "antling/Ling-3.0-flash": {
+    "stopDate": "2026-12-31T00:00:00+08:00",
+    "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+    "displayName": "Ling 3.0-flash",
+    "replacementApiId": "Ling-3.3-flash",
+    "replacementDisplayName": "Ling 3.3-flash"
+  },
+  "antling/Ling-3.0-flash-VL": {
+    "stopDate": "2026-12-31T00:00:00+08:00",
+    "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+    "displayName": "Ling 3.0-flash-VL",
+    "replacementApiId": "Ling-3.2-flash",
+    "replacementDisplayName": "Ling-3.2-flash"
+  },
+  "novita/ming-image-0.1-design": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+    "displayName": "Ming Image 0.1 Design",
+    "replacementApiId": null,
+    "replacementDisplayName": null,
+    "sourceUrls": [
+      "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "https://api.novita.ai/v3/openai/models"
+    ],
+    "reason": "原厂已停服，Novita 在售目录已移除该型号。"
+  },
+  "qianfan/glm-5.2": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "GLM-5.2",
+    "replacementApiId": "glm-5.4",
+    "replacementDisplayName": "GLM-5.4"
+  },
+  "qianfan/glm-5.1": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "GLM-5.1",
+    "replacementApiId": "glm-5.4",
+    "replacementDisplayName": "GLM-5.4"
+  },
+  "qianfan/qwen3.5-397b-a17b": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "Qwen3.5-397B-A17B",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "qianfan/qwen3.5-122b-a10b": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "Qwen3.5-122B-A10B",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "qianfan/qwen3.5-27b": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "Qwen3.5-27B",
+    "replacementApiId": null,
+    "replacementDisplayName": null
+  },
+  "qianfan/qwen3.5-35b-a3b": {
+    "stopDate": "2026-12-31",
+    "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
+    "displayName": "Qwen3.5-35B-A3B",
+    "replacementApiId": null,
+    "replacementDisplayName": null
   }
 }

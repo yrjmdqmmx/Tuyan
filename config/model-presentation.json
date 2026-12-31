@@ -308,11 +308,12 @@
     },
     "amazon": {
       "label": "Amazon",
+      "labelEn": "Amazon",
       "aliases": [
-        "Amazon"
+        "Amazon",
+        "AWS"
       ],
-      "source": "https://nova.amazon.com/",
-      "labelEn": "Amazon"
+      "source": "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo"
     },
     "cohere": {
       "label": "Cohere",

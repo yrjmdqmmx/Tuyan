@@ -8,11 +8,12 @@ import { expectedTokenDanceSources } from '../../../test-support/card-review-r22
 import { sourceTitle } from '../../../packages/api/src/card-presentation.mjs'
 import batch1 from '../../../config/channel-audit/retirements-20261117.json' with { type: 'json' }
 import november30 from '../../../config/channel-audit/retirements-20261130.json' with {type:'json'}
+import december31 from '../../../test-support/fixtures/catalog-20261231.json' with {type:'json'}
 import december25 from '../../../test-support/fixtures/catalog-20261225.json' with {type:'json'}
 import december14 from '../../../test-support/fixtures/catalog-20261214.json' with {type:'json'}
 // December 14 tombstones cite OpenAI's Markdown notice; its reviewed human page is the card link.
 const december14Display = new Map(december14.lifecycle.map(row => [row.source, row.displaySource]))
-const december25Notice = (channel, id) => december25.lifecycle.find(row => row.key === channel + '/' + id)
+const december25Notice = (channel, id) => [...december31.lifecycle,...december31.removed,...december25.lifecycle].find(row => row.key === channel + '/' + id)
 const batchNotice = (channel, id) => december25Notice(channel, id) || [...november30.remove, ...november30.upcoming, ...batch1.remove, ...batch1.upcoming].find(row => row.provider === channel && row.id === id)
 import test, { afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
@@ -224,7 +225,7 @@ test('R12C an endpoint replacement prefers same-host model documentation, then v
   }
 })
 test('R12 final changed fixture exactly covers R8 differences using full objects and static-only identities', () => {
-  assert.equal(models.size, 1191); assert.equal(before.rows.length, 1064)
+  assert.equal(models.size, 1208); assert.equal(before.rows.length, 1064)
   assert.deepEqual(expectedR21Changes, changedLinksFromR8())
   assert.ok(final.every(row => !Object.hasOwn(row, 'status')), 'HTTP evidence lives in the separate R12D fixture')
 })
