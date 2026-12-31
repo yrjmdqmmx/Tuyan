@@ -12,11 +12,18 @@ export const PLUS_VECTOR_ENGINES = Object.freeze(['auto','plot','elk','smiles','
 export const PLUS_DEFAULT_IMAGE_PROVIDER = 'ark';
 export const PLUS_IMAGE_MODEL = 'doubao-seedream-5-5-261028';
 const sizes = Object.freeze(['1K', '2K']);
-function textModel(provider, modelId, label) {
-  return {provider, modelId, label, protocol:provider+'-openai-chat', thinkingControl:'budget'};
+function textModel(provider, modelId, label, {
+  protocol = provider === 'bailian' ? 'bailian-openai-chat' : 'openai-chat-completions',
+  thinkingControl = 'budget', jsonSchema = true,
+} = {}) {
+  return {provider, modelId, label, protocol, thinkingControl, jsonSchema};
 }
-function imageModel(provider, modelId, label, billingKind, generateSizes=sizes) {
-  return {provider, modelId, label, billingKind, generateSizes, editSizes:sizes,
+// Ark uses Chat Completions on the wire, but Core binds thinking snapshots
+// to the provider-specific protocol in its model registry.
+export const plusThinkingProtocol = model => model.provider === 'ark' && model.protocol === 'openai-chat-completions'
+  ? 'ark-openai-chat' : model.protocol;
+function imageModel(provider, modelId, label, billingKind, {generateSizes=sizes, editSizes=sizes, retired=false}={}) {
+  return {provider, modelId, label, billingKind, generateSizes, editSizes, ...(retired && {retired}),
     protocol:provider==='ark'?'ark-images':'bailian-multimodal-generation'};
 }
 function pool(entries) {
@@ -29,14 +36,23 @@ const domestic = {
   text: pool([
     textModel('bailian','qwen4-max','Qwen4 Max'),
     textModel('bailian','qwen3.8-flash','Qwen3.8 Flash'),
+    textModel('bailian','deepseek-v4.1-flash','DeepSeek V4.1 Flash',{thinkingControl:'none'}),
+    textModel('ark','kimi-k3-2-flash-261221','Kimi K3.2 Flash',{thinkingControl:'none',jsonSchema:false}),
+    textModel('ark','doubao-seed-2-2-turbo-261215','Doubao Seed 2.2 Turbo',{thinkingControl:'none',jsonSchema:false}),
   ]),
   image: pool([
     imageModel('ark',PLUS_IMAGE_MODEL,'Seedream 5.5','ark_seedream_55'),
-    imageModel('bailian','qwen-image-3.0-pro','Qwen Image 3.0 Pro','bailian_qima'),
-    imageModel('bailian','wan2.7-image-pro','Wan 2.7 Image Pro','bailian_charged_images',Object.freeze([...sizes,'4K'])),
+    imageModel('bailian','qwen-image-3.5','Qwen Image 3.5','bailian_qima'),
+    imageModel('bailian','qwen-image-3.0-pro','Qwen Image 3.0 Pro','bailian_qima',{retired:true}),
+    imageModel('bailian','wan2.7-image-pro','Wan 2.7 Image Pro','bailian_charged_images',{generateSizes:Object.freeze([...sizes,'4K'])}),
   ]),
 };
-export const DOMESTIC_PLUS_MODEL_KEYS = Object.freeze([...Object.keys(domestic.text), ...Object.keys(domestic.image)]);
+export const DOMESTIC_PLUS_MODEL_KEYS = Object.freeze([...Object.values(domestic.text), ...Object.values(domestic.image)]
+  .filter(model => !model.retired).map(model => model.key));
+export const LEGACY_CN_V7_MODEL_KEYS = Object.freeze([
+  'bailian:qwen4-max', 'bailian:qwen3.8-flash', 'ark:doubao-seedream-5-5-261028',
+  'bailian:qwen-image-3.0-pro', 'bailian:wan2.7-image-pro',
+]);
 function managedPool(domesticModels, overseasModels) {
   return Object.freeze({...domesticModels, ...Object.fromEntries(Object.entries(overseasModels).map(([key, model]) =>
     [key, Object.freeze({...model, billingKind:'usd_receipt'})]))});
@@ -55,7 +71,11 @@ const previousFlagships = new Map(Object.values(OVERSEAS_TEXT_MODELS)
   .filter(model => model.retired && model.key !== previousAstra)
   .map(model => [model.replacedBy, model.key]));
 export function matchesPlusModelPricing(key, version) {
-  if (version === CN_PRICING_VERSION) return DOMESTIC_PLUS_MODEL_KEYS.includes(key);
+  if (isCnPricingVersion(version)) return domesticKeysForPricing(version).includes(key);
+  const entry = PLUS_MODEL_POOL.text[key] ?? PLUS_MODEL_POOL.image[key];
+  if (!entry || entry.key !== key) return false;
+  if (version === 'plus-20261231-v7') return !entry.retired;
+  if (entry.minTier === 'plus' && (preV6.has(version) || version === v6)) return LEGACY_CN_V7_MODEL_KEYS.includes(key);
   if (key === previousAstra) return version === 'plus-20261211-v3' || version === 'plus-20261211-v4';
   if (key === currentAstra) return version === 'plus-20261214-v5' || version === v6;
   if (previousFlagships.has(key)) return version === v6;
@@ -90,7 +110,10 @@ export const SUBSCRIPTION_PLANS = Object.freeze({
 });
 // Historical tariffs and paid cycles retain their original terms. An Ultra
 // cycle can still use domestic presets, but cannot be purchased again.
-export const CN_PRICING_VERSION = 'plus-cn-20261225-v7';
+export const CN_PRICING_VERSION = 'plus-cn-20261231-v8';
+export const CN_PRICING_VERSIONS = Object.freeze(['plus-cn-20261225-v7', CN_PRICING_VERSION]);
+export const isCnPricingVersion = version => CN_PRICING_VERSIONS.includes(version);
+export const domesticKeysForPricing = version => version === 'plus-cn-20261225-v7' ? LEGACY_CN_V7_MODEL_KEYS : DOMESTIC_PLUS_MODEL_KEYS;
 export const CN_TIER_ORDER = Object.freeze(['free','plus','pro','max']);
 function domesticPlan(tier, priceFen, credits, maxConcurrent) {
   return Object.freeze({...SUBSCRIPTION_PLANS[tier], priceFen, credits, maxConcurrent,
@@ -113,7 +136,7 @@ const previousPlans = Object.freeze(Object.fromEntries(Object.entries(SUBSCRIPTI
   ]));
   return [tier, Object.freeze({...plan, presets:Object.freeze(presets)})];
 })));
-export const plusPlansForPricing = version => version === CN_PRICING_VERSION ? domesticReplay : preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
+export const plusPlansForPricing = version => isCnPricingVersion(version) ? domesticReplay : preV6.has(version) ? previousPlans : SUBSCRIPTION_PLANS;
 export function plusOptimizeSpec(input = {}, pricingVersion) {
   const {tier = 'plus', mode = 'fast'} = input;
   if (typeof tier !== 'string' || !Object.hasOwn(SUBSCRIPTION_PLANS, tier) || !SUBSCRIPTION_PLANS[tier].managedExecution)
@@ -147,7 +170,7 @@ export function plusTaskSpec(input={}, pricingVersion) {
       input.workspace&&!smart)throw Object.assign(Error('PLUS_INVALID_VECTOR_STRATEGY'),{code:'PLUS_INVALID_VECTOR_STRATEGY',status:400});
     // Only a tier preset or its explicitly supported Astra option can be
     // bound by the Gateway. The workspace itself never supplies a route.
-    const allowed = pricingVersion === CN_PRICING_VERSION ? [resolvePlusTextModel(preset.mainModel).key] : [
+    const allowed = isCnPricingVersion(pricingVersion) ? [resolvePlusTextModel(preset.mainModel).key] : [
       resolvePlusTextModel(SUBSCRIPTION_PLANS[tier].presets[mode].mainModel).key,
       resolvePlusTextModel(previousPlans[tier].presets[mode].mainModel).key, currentAstra, previousAstra];
     if(!allowed.includes(text.key) || input.imageModel!==undefined)

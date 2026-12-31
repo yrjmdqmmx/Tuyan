@@ -247,3 +247,18 @@
 .tw-bill-reference { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--tuyan-ink-muted); font-size: var(--tuyan-text-xs); font-variant-numeric: tabular-nums; }
 .tw-bill-reference > span { white-space: nowrap; }
 .tw-plus-ledger li { overflow-wrap: anywhere; }
+
+.tw-hosted-models { margin: 0 auto 18px; font-size: var(--tuyan-text-sm); }
+.tw-hosted-models summary { cursor: pointer; font-weight: 600; color: var(--tuyan-sage-active); width: fit-content; padding-block: 5px; }
+.tw-plus > .tw-hosted-models summary { margin: auto; }
+.tw-hosted-models dl { margin-top: 6px; padding: 6px 18px; background: var(--tuyan-surface); border: 1px solid var(--tuyan-hairline); border-radius: 14px; }
+.tw-hosted-models dl > div { display: flex; align-items: baseline; gap: 8px; padding-block: 10px; }
+.tw-hosted-models dl > div + div { border-top: 1px solid var(--tuyan-hairline); }
+.tw-hosted-models dt { flex: 0 0 4em; color: var(--tuyan-sage-active); font-weight: 650; }
+.gb-plans .tw-hosted-models dt { flex-basis: 9em; }
+.tw-hosted-models dd { display: flex; flex-wrap: wrap; gap: 5px 18px; min-width: 0; }
+.tw-hosted-models dd span { overflow-wrap: anywhere; }
+@container plus (max-width: 660px) {
+  .tw-hosted-models dl > div { display: grid; }
+  .tw-hosted-models dd { gap: 6px 14px; }
+}

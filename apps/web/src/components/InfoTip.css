@@ -86,6 +86,7 @@
 }
 .info-tip > .info-tip-bubble[data-side="bottom"]::before { top: -8px; }
 .info-tip > .info-tip-bubble[data-side="top"]::before { bottom: -8px; }
+.info-tip > .info-tip-bubble[data-side="right"]::before { inset: 0 auto 0 -8px; width: 8px; height: auto; }
 
 .info-tip-title {
   display: block;

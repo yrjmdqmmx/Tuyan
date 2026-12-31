@@ -4,19 +4,43 @@ import {afterEach,test} from 'node:test';
 import React from 'react';
 import {act,cleanup,render,renderHook,screen,fireEvent,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import HostedModels from '../src/plus/HostedModels.jsx';
 import PlusPanel,{PlusSimulationTasks} from '../src/components/PlusPanel.jsx';
 import {usePlusAvailability,usePlusManaged} from '../src/plus/usePlusAvailability.js';
 import {plusCatalogFixture,domesticOnly} from './plus-catalog-fixture.mjs';
 afterEach(cleanup);
+test('Global subscription lists each available hosted model once under its first paid tier',()=>{
+ const catalog=plusCatalogFixture({pricingVersion:'plus-20261231-v7'});
+ const view=render(React.createElement(HostedModels,{catalog}));
+ assert.ok(screen.getByText('Hosted models (32)'));
+ const labels=[...view.container.querySelectorAll('dd span')].map(el=>el.textContent);
+ assert.equal(labels.length,32);
+ assert.equal(new Set(labels).size,32);
+ const plus=view.container.querySelector('dd');
+ assert.equal(plus.children.length,8);
+ assert.ok(plus.contains(screen.getByText('Qwen Image 3.5')));
+ catalog.modelPool.image['bailian:qwen-image-3.5'].available=false;
+ view.rerender(React.createElement(HostedModels,{catalog}));
+ assert.ok(screen.getByText('Hosted models (31)'));
+ assert.equal(screen.queryByText('Qwen Image 3.5'),null);
+});
 test('drill model overrides follow the tier pool: locked models are disabled and sizes follow the image model',async()=>{
  const calls=[];const request=async(path,body)=>{calls.push({path,body});return {token:'drill',credits:300};};
- const catalog=plusCatalogFixture({available:entry=>entry.modelId!=='ideogram:4.6@0'});
+ const catalog=plusCatalogFixture({pricingVersion:'plus-20261231-v7',available:entry=>!entry.retired&&entry.modelId!=='ideogram:4.6@0'});
  const {unmount}=render(React.createElement(PlusSimulationTasks,{request,member:{status:'active'},catalog,tier:'plus',onChange:async()=>{}}));fireEvent.click(screen.getByText('积分流程演练'));
  const option=(label,value)=>[...screen.getByLabelText(label).options].find(o=>o.value===value);
  assert.equal(screen.getByLabelText('文本模型').value,'');assert.match(option('文本模型','').textContent,/按模式自动 · Qwen3.8 Flash/);
  assert.equal(option('文本模型','zenmux:anthropic/claude-opus-5.6').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-opus-5.6').textContent,/需 Pro/);
  assert.equal(option('文本模型','zenmux:anthropic/claude-fable-5.2').disabled,true);assert.match(option('文本模型','zenmux:anthropic/claude-fable-5.2').textContent,/需 Max/);
- assert.deepEqual([...screen.getByLabelText('文本模型').querySelectorAll('optgroup')].map(g=>g.label),['阿里云百炼','Anthropic','OpenAI','Google','xAI']);
+ assert.deepEqual([...screen.getByLabelText('文本模型').querySelectorAll('optgroup')].map(g=>g.label),['阿里云百炼','火山方舟','Anthropic','OpenAI','Google','xAI']);
+ for(const key of ['bailian:deepseek-v4.1-flash','ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215']){
+  assert.equal(option('文本模型',key).disabled,false);
+ }
+ assert.equal(option('绘图模型','bailian:qwen-image-3.5').disabled,false);
+ assert.equal(option('绘图模型','bailian:qwen-image-3.0-pro'),undefined);
+ assert.equal(option('绘图模型','runware:alibaba:qwen-image@3.5'),undefined);
+ assert.equal(screen.getByLabelText('文本模型').options.length,18);
+ assert.equal(screen.getByLabelText('绘图模型').options.length,16);
  fireEvent.change(screen.getByLabelText('绘图模型'),{target:{value:'bailian:wan2.7-image-pro'}});
  assert.deepEqual([...screen.getByLabelText('清晰度').options].map(o=>o.value),['1K','2K','4K']);
  assert.equal(option('清晰度','4K').disabled,true);

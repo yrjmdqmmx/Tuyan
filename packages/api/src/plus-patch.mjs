@@ -4,8 +4,8 @@ const invalid = () => { throw Object.assign(Error('PLUS_PATCH_INVALID_INPUT'), {
 const plain = value => value && typeof value === 'object' && !Array.isArray(value);
 const id = value => typeof value === 'string' && value.trim() && value.length <= 200;
 export const PATCH_INPUT_FIELDS = ['svg','targetIds','instruction','previewPngBase64','neighborSummaries'];
-export const PATCH_PRICING_VERSION = 'plus-20261225-v6';
-export const PATCH_PRICING_VERSIONS = Object.freeze(['plus-20261211-v4', 'plus-20261214-v5', 'plus-cn-20261225-v7', PATCH_PRICING_VERSION]);
+export const PATCH_PRICING_VERSION = 'plus-20261231-v7';
+export const PATCH_PRICING_VERSIONS = Object.freeze(['plus-20261211-v4', 'plus-20261214-v5', 'plus-20261225-v6', 'plus-cn-20261225-v7', 'plus-cn-20261231-v8', PATCH_PRICING_VERSION]);
 export const isPatchPricingVersion = version => PATCH_PRICING_VERSIONS.includes(version);
 
 /** Only transport the checked result. In particular never echo credentials,

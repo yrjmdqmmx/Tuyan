@@ -114,10 +114,10 @@ test('the loaded v5 catalog keeps its original presets and stale manual choices 
 const ASTRA='zenmux:openai/gpt-6.3-astra',RETIRED_ASTRA='zenmux:openai/gpt-6.2-astra',maxMember={status:'active',planId:'max',cycleId:'c-max'};
 const v4Catalog=()=>plusCatalogFixture({available:()=>true});
 test('GPT-6.3 Astra is pooled and quoted while a retired GPT-6.2 Astra pick is rejected unless the gateway still enables it',async()=>{
- for(const [catalog,source] of [[plusCatalogFixture(),'v6 gateway'],[null,'offline fallback'],[{enabled:true},'pre-pool gateway']]){
+ for(const [catalog,source] of [[plusCatalogFixture(),'v7 gateway'],[null,'offline fallback'],[{enabled:true},'pre-pool gateway']]){
   const text=poolEntries(catalog,'text'),keys=text.map(entry=>entry.key);
   assert.ok(keys.includes(ASTRA),source);assert.equal(keys.includes(RETIRED_ASTRA),false,source);
-  assert.equal(text.length+poolEntries(catalog,'image').length,29,source);
+  assert.equal(text.length+poolEntries(catalog,'image').length,32,source);
   assert.equal(text.find(entry=>entry.key===ASTRA).label,'GPT-6.3 Astra',source);
  }
  const bridge=poolEntries(v4Catalog(),'text').find(entry=>entry.key===RETIRED_ASTRA);

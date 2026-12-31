@@ -695,10 +695,11 @@ test('staged public rollout requires live readiness, a valid direct provider and
   assert.equal(loadPlusConfig({}).adminOnly, true);
   assert.equal(loadPlusConfig({}).newPurchasesEnabled, false);
   const loaded = loadPlusConfig(env);
-  for (const version of ['plus-20261214-v5','plus-20261225-v6']) {
+  for (const version of ['plus-20261214-v5','plus-20261225-v6','plus-20261231-v7']) {
     assert.throws(() => loadPlusConfig({ ...env, PLUS_PRICING_FILE:new URL('../billing/'+version+'.json',import.meta.url) }),/EDITION_MISMATCH/);
   }
   assert.equal(loaded.pricing.version, 'plus-cn-20261225-v7');
+  assert.equal(loadPlusConfig({...env,PLUS_PRICING_FILE:undefined}).pricing.version,'plus-cn-20261231-v8');
   assert.equal(loaded.adminOnly, false);
   assert.deepEqual(loaded.enabledProviders, ['wechatpay']);
   assert.equal(loaded.direct.wechatpay.jsapi, false);

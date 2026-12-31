@@ -11,6 +11,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
   const workflow=createProviderWorkflow({db:r.db,service:r.tokenDanceService,plusEnabled:true});await workflow.ensureIndexes();r.legacy.configureProviderWorkflow(workflow)
   const paidTasks=new Map<string,any>()
   const bailianTasks=new Map<string,string>()
+  const additions:Record<string,string>={deepseek:'deepseek-v4.1-flash',kimi:'kimi-k3-2-flash-261221',turbo:'doubao-seed-2-2-turbo-261215'}
   let interruptQwenDownload=true, lastImageModel=""
   const workspaceRoute = {workspaceId:'ws-fixture',region:'ap-southeast-1'}
   let bailianOrigin = 'https://dashscope.aliyuncs.com'
@@ -42,6 +43,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    if(u.endsWith('/image-generation/generation')){
     const {model,parameters}=JSON.parse(init.body),id='image-'+(++sequence)
     assert.equal(new Headers(init.headers).get('x-dashscope-async'),'enable')
+    if(model==='qwen-image-3.5')assert.equal(Object.hasOwn(parameters,'negative_prompt'),false)
     assert.equal(parameters.n,1);assert.equal(parameters.watermark,false)
     bailianTasks.set(id,model)
     return Response.json({output:{task_id:id}})
@@ -54,7 +56,16 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }
    const wire=JSON.parse(init.body),system=JSON.stringify(wire.instructions||wire.messages?.filter((m:any)=>m.role==='system')||'');
    const user=typeof wire.input==='string'?wire.input:[...(Array.isArray(wire.input)?wire.input:[]),...(wire.messages||[])].filter((m:any)=>m.role==='user').flatMap((m:any)=>typeof m.content==='string'?[m.content]:m.content.filter((p:any)=>['text','input_text'].includes(p.type)).map((p:any)=>p.text)).join('\n');
-   if(u.includes('volces.com')){assert.equal(wire.reasoning_effort,'low');assert.ok(wire.max_completion_tokens<=8192)}
+   if(Object.values(additions).includes(wire.model)){
+    assert.equal(wire.thinking_budget,undefined)
+    assert.equal(wire.reasoning_effort,undefined)
+    assert.notEqual(wire.thinking?.type,'disabled')
+    assert.ok(wire.max_tokens>0&&wire.max_tokens<=16384)
+    if(wire.model!==additions.deepseek){
+     assert.equal(u,'https://ark.cn-beijing.volces.com/api/v3/chat/completions')
+     assert.equal(wire.response_format,undefined)
+    }
+   }else if(u.includes('volces.com')){assert.equal(wire.reasoning_effort,'low');assert.ok(wire.max_completion_tokens<=8192)}
    else if(u.includes('zenmux.ai')){assert.equal(wire.thinking_budget,undefined);assert.equal(wire.stream,false);assert.ok(wire.max_tokens>=2048)}
    else {assert.equal(wire.enable_thinking,true);assert.ok(wire.thinking_budget>0);assert.ok(wire.max_tokens<=16384)}
    let content;
@@ -67,7 +78,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }else if(system.includes('visual observer assisting'))content=JSON.stringify({content:'Synthetic workflow',actual_text:['Input','Output'],layout:'left to right',connections:['Input to Output'],problems:[],suggestions:[],uncertainties:[]});
    else throw Error('Unexpected mocked stage '+system.slice(0,100));
    if(wire.stream)assert.equal(wire.stream_options.include_usage,true);
-   const receipt={id:'fixture-'+(++sequence),usage:{...(u.includes('zenmux.ai')?{cost:'0.000000123'}:{}),prompt_tokens:100,prompt_tokens_details:{cached_tokens:0},completion_tokens:200}};
+   const receipt={id:'fixture-'+(++sequence),usage:{...(u.includes('zenmux.ai')?{cost:'0.000000123'}:{}),prompt_tokens:100,...(u.includes('volces.com')?{}:{prompt_tokens_details:{cached_tokens:0}}),completion_tokens:200}};
    if(streaming && wire.stream)return new Response([
     {id:receipt.id,choices:[{index:0,delta:{reasoning_content:'not visible'}}]},
     {id:receipt.id,choices:[{index:0,delta:{content},finish_reason:'stop'}]},
@@ -75,7 +86,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    ].map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
    return Response.json({...receipt,choices:[{finish_reason:'stop',message:{content}}]});
   });
-  for(const variant of ['svg','png','png-edit','qwen4','wan','qima',...(streaming?[]:['pro','pro-edit'])]){
+  for(const variant of ['svg','png','png-edit','qwen4','wan','qima',...Object.keys(additions),...(streaming?[]:['pro','pro-edit'])]){
    const path=variant==='svg'?'svg':'png',kind=variant.endsWith('-edit')?'edit':'generate';
    const operationKey='runtime-'+variant,workspace=fixturePlusWorkspace(path);workspace.runId=operationKey;workspace.request.retrievalSetting='none'
    if(kind==='edit'){
@@ -86,7 +97,8 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }
    const overseas=variant.startsWith('pro')
    const pricing=overseas?fixtureOverseasPricing():fixturePlusPricing
-   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{...(variant==='qima'?{bailianWorkspace:workspaceRoute}:{}),maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
+   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',
+    ...(additions[variant]?{mainModel:additions[variant],imageModel:'qwen-image-3.5'}:{}),...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{...(variant==='qima'?{bailianWorkspace:workspaceRoute}:{}),maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
    bailianOrigin=variant==='qima'?'https://ws-fixture.ap-southeast-1.maas.aliyuncs.com':'https://dashscope.aliyuncs.com'
    const response=await r.invoke({...request,userId:'refine-owner'});assert.equal(response.code,0,JSON.stringify(response));await r.legacy.drainJobAdmission()
    if(variant==='qima'){
@@ -110,6 +122,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    const result=await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'}),job=result.job
    assert.equal(job.status,'succeeded',JSON.stringify({error:job.error,progress:job.candidateProgress,usage:job.plusUsage}));assert.ok(job.resultImages.length);assert.equal(job.plusUsage.complete,true);assert.equal(job.plusUsage.operationKey,operationKey)
    if(kind==='edit'){assert.equal(job.candidateProgress[0].review.status,'passed',JSON.stringify(job.stages));assert.ok(job.plusUsage.calls.length>=5)}
+   if(additions[variant])assert.ok(job.plusUsage.calls.some((c:any)=>c.model===additions[variant]))
    if(variant==='qwen4')assert.ok(job.plusUsage.calls.some((c:any)=>c.model==='qwen4-max'));
    if(overseas){
     assert.equal(job.plusUsage.contractVersion,3)

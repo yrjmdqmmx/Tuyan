@@ -26,6 +26,7 @@ export default function InfoTip({
   buttonClassName = '',
   bubbleClassName = '',
   bubbleRole = 'tooltip',
+  preferRight = false,
   icon: Icon = Info,
   iconSize = 16,
 }) {
@@ -51,13 +52,18 @@ export default function InfoTip({
     const originY = b.top - (parseFloat(note.style.top) || 0);
     const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
     const viewportHeight = window.innerHeight;
+    if (preferRight && a.right + GAP + b.width <= viewportWidth - MARGIN) {
+      const top = Math.max(MARGIN, Math.min(a.top + (a.height - b.height) / 2, viewportHeight - b.height - MARGIN));
+      setPosition({left: a.right + GAP - originX, top: top - originY, side: 'right'});
+      return;
+    }
     const below = a.bottom + GAP;
     const above = a.top - GAP - b.height;
     const side = below + b.height <= viewportHeight - MARGIN || viewportHeight - a.bottom >= a.top ? 'bottom' : 'top';
     const left = Math.max(MARGIN, Math.min(a.left + a.width / 2 - b.width / 2, viewportWidth - b.width - MARGIN));
     const top = Math.max(MARGIN, Math.min(side === 'bottom' ? below : above, viewportHeight - b.height - MARGIN));
     setPosition({ left: left - originX, top: top - originY, side });
-  }, []);
+  }, [preferRight]);
 
   useLayoutEffect(() => {
     if (!open) { setPosition(null); return; }

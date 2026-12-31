@@ -1,5 +1,5 @@
 import {plusProjectVisualFields,plusVectorFields,plusVectorStrategyHash} from './plus-vector.mjs';
-import {PLUS_PRESETS,resolvePlusTextModel,resolvePlusImageModel,PLUS_PRESET_VERSION,plusTaskSpec} from './plus.mjs';
+import {plusThinkingProtocol,PLUS_PRESETS,resolvePlusTextModel,resolvePlusImageModel,PLUS_PRESET_VERSION,plusTaskSpec} from './plus.mjs';
 const fail=()=>{throw Object.assign(Error('PLUS_INVALID_WORKSPACE_REQUEST'),{code:'PLUS_INVALID_WORKSPACE_REQUEST',status:400});};
 const id=v=>typeof v==='string'&&/^[\w-]{1,160}$/.test(v)?v:fail();
 const text=(v,max)=>typeof v==='string'&&v.length<=max?v:fail();
@@ -40,7 +40,7 @@ export function plusModelRequest(workspace,specInput,{apiKeys,apiKey,operationKe
     selectedKeys[provider]=credentials[provider];
   }
   const route=({provider,modelId})=>({accessProvider:provider,modelId});
-  const thinking=({provider,modelId,protocol},options)=>({provider,modelId,protocol,options});
+  const thinking=(model,options)=>({provider:model.provider,modelId:model.modelId,protocol:plusThinkingProtocol(model),options});
   const textThinking=thinking(text,text.thinkingControl==='budget'?{mode:true,budget:preset.pngThinkingBudget}:{});
   const ratios=new Map([['landscape','16:9'],['portrait','9:16'],['square','1:1']]);
   return {...w.request,aspectRatio:ratios.get(spec.aspectRatio)??spec.aspectRatio,configurationMode:"advanced",provider:text.provider,mainModelName:text.modelId,referenceVisionModelName:text.modelId,

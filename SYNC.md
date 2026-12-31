@@ -23,6 +23,13 @@
 
 ## 条目（最新在上）
 
+## 2026-12-31 · 会员托管模型池与费率
+
+- [x] packages/api。国内 `plus-cn-20261231-v8.json` 启用 5 款文本、3 款绘图模型。新增 `bailian:deepseek-v4.1-flash`、`ark:kimi-k3-2-flash-261221`、`ark:doubao-seed-2-2-turbo-261215`，绘图改用 `bailian:qwen-image-3.5`。旧 `bailian:qwen-image-3.0-pro` 仅随历史费率开放和回放。三套预设及版本不变。
+- [x] apps/auth-gateway。国内默认 v8，显式指定国内 v7 可继续报价。Global `plus-20261231-v7.json` 包含上述 8 款 Plus 模型、12 款 ZenMux 文本和 12 款 Runware 绘图模型，共 272 条路由。两站按 `PLUS_PRICING_FILE` 隔离，目录返回 `pricingVersion`，新费率的 Seedream UHD 上限为每张 520000 微元。
+- [x] apps/paperbanana-api。托管方舟 Chat Completions 限定服务端路由及 POST，方舟与百炼 DeepSeek 共用推理和回答输出上限。方舟省略缓存用量时按零计，Qwen Image 3.5 拒绝 `negative_prompt`。
+- [x] apps/web。订阅页按实时目录列出可选模型。国内工作区和套餐页支持国内 v7、v8 滚动切换，保留旧选择的原始型号。
+
 ## 2026-12-31 · 模型目录官方对账更新
 
 - [x] Core / Shared。新增 12 个文本与多模态生文型号，包括六条渠道的 Kimi K3.2 Flash、Fireworks Nemotron、硅基流动 Hy、Novita Ling 和 Runware MiniMax、Amazon Ergo。原厂 Kimi 传内联图片并沿用默认采样。新增百炼、fal 和 Runware 共 5 个生图与编辑型号。百炼 Qwen Image 3.5 支持异步任务恢复，不传负向提示词。fal 的生成与编辑使用独立 ID，Runware 按各自的官方尺寸和参考图限制校验。

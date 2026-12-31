@@ -1,7 +1,7 @@
 import {plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
 import {isPatchPricingVersion} from '../../../packages/api/src/plus-patch.mjs';
 import {meterPlusUsage,reviewedUsdRate,runwareBoundUnit} from '../../../packages/api/src/plus-metering.mjs';
-import {plusPlansForPricing,matchesPlusModelPricing, DOMESTIC_PLUS_MODEL_KEYS, PLUS_MODEL_POOL, PLUS_PRESETS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {plusPlansForPricing,matchesPlusModelPricing, isCnPricingVersion, domesticKeysForPricing, PLUS_MODEL_POOL, PLUS_PRESETS, plusOptimizeSpec, plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 
 const models = {...PLUS_MODEL_POOL.text, ...PLUS_MODEL_POOL.image};
 const units = {
@@ -14,13 +14,26 @@ const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
 const invalid = () => { throw Error('PLUS_PRICING_NOT_VALIDATED'); };
 
 export function enabledPlusModels(pricing) {
-  return pricing.enabledModels === undefined ? DOMESTIC_PLUS_MODEL_KEYS : pricing.enabledModels;
+  return pricing.enabledModels === undefined ? domesticKeysForPricing(pricing.version) : pricing.enabledModels;
 }
 
 // A pricing document can contain historical rates. Only the selected route
 // must match the loaded version when publishing availability or reserving.
 export function isPlusModelEnabled(pricing, key) {
   return matchesPlusModelPricing(key, pricing.version) && enabledPlusModels(pricing).includes(key);
+}
+
+export function assertPlusPricingEdition(pricing, siteEdition) {
+  if (!pricing || !siteEdition) return;
+  const domestic = siteEdition === 'cn';
+  const keys = domesticKeysForPricing(pricing.version);
+  // During a rolling deployment only a complete, edition-matched snapshot may serve new work.
+  if (domestic !== isCnPricingVersion(pricing.version) ||
+      (!domestic && pricing.version?.startsWith('plus-cn-')) ||
+      (domestic && (enabledPlusModels(pricing).length !== keys.length ||
+        !keys.every(key => isPlusModelEnabled(pricing, key))))) {
+    throw Error('PLUS_PRICING_EDITION_MISMATCH');
+  }
 }
 
 function validateModelRates(entry, tariff) {
@@ -133,7 +146,7 @@ export function plusOptimizeQuote(input, request, pricing) {
     maxInputBytes:hasMaterials ? transport.maxInputBytes : Math.min(transport.maxInputBytes, Math.max(32768, inputPayloadBytes + 16384)),
     maxOutputTokens:Math.max(text.minMaxTokens ?? 1, Math.min(4096, transport.maxOutputTokens)),
   };
-  const thinking = text.provider === 'bailian' ? Math.min(1024, PLUS_PRESETS[spec.mode].pngThinkingBudget) : 0;
+  const thinking = text.thinkingControl === 'budget' ? Math.min(1024, PLUS_PRESETS[spec.mode].pngThinkingBudget) : 0;
   const items = [
     {unit:'input_non_cached', quantity:limits.maxInputBytes + 2 * 1024 + limits.maxImages * limits.maxImageInputTokens},
     {unit:'output_total', quantity:limits.maxOutputTokens + thinking},
