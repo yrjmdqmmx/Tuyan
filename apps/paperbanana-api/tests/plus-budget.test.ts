@@ -374,3 +374,19 @@ test('Qwen Image 3.5 rejects negative prompts and retains the signed Qima rates 
   assert.equal(seed.upperMicros,modern?720000:550000)
  }
 })
+
+test('concurrent candidates and panel scopes cannot overcommit a shared reservation',async()=>{
+  const db=memoryDb(), budget=createPlusBudget(db as any)
+  const upper=boundedPlusTransport(url,init(),body()).upperMicros
+  const task={jobId:'parallel-panels',body:body(upper*2)}
+  await budget.prepare(task)
+  const steps=['candidate-0/panel-A','candidate-0/panel-B','candidate-1/panel-A','candidate-2/panel-A']
+  const results=await Promise.allSettled(steps.map(step=>budget.claim(task,step,url,init())))
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,2)
+  const reservation=await db.collection('paperbanana_plus_budgets').findOne({_id:task.jobId})
+  assert.equal(reservation.committedMicros,2*upper)
+  for(const [i,result] of results.entries()){
+    const row=await db.collection('paperbanana_plus_calls').findOne({_id:steps[i]})
+    assert.equal(row.state,result.status==='fulfilled'?'submitted':'not_sent')
+  }
+})

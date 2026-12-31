@@ -294,7 +294,7 @@ export async function createRefineRuntime({ decemberTransportReplay = false, oct
       return { status: response.status, data: await response.json() };
     },
     async close() {
-      await legacy.drainJobAdmission(); legacy.configureRuntimeFetch();
+      await legacy.drainJobAdmission(); await legacy.closeSvgReviewPool(); legacy.configureRuntimeFetch();
       if (secondServer) await new Promise(resolve => { secondServer.close(resolve); secondServer.closeAllConnections(); });
       if (server) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
       if (oldGateway === undefined) delete process.env.PAPERBANANA_GATEWAY_TOKEN;

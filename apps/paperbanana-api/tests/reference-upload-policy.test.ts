@@ -6,6 +6,9 @@ import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { createRefineRuntime } from '../../../test-support/refine-runtime.mjs'
 
+// Exercise saturation and handoff at the supported one-slot override.
+process.env.PAPERBANANA_REFERENCE_CONCURRENCY = '1'
+
 // Large, valid PNG ancillary chunks test actual upload bytes without fabricating file.size.
 function paddedPng(image: Buffer, size: number) {
   const chunk = Buffer.alloc(size - image.length)

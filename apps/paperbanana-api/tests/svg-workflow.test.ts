@@ -177,7 +177,7 @@ test('stale, incomplete and failed SVG checks never pass; failed revisions retai
   }finally{await r.close()}
 })
 
-test('SVG and basic gallery tasks block without vision; basic references contain title, description and real pixels',async()=>{
+test('SVG and basic gallery tasks block without vision; assisted planning gets curated evidence and direct planning gets real pixels',async()=>{
   const r=await createRefineRuntime()
   try {
     const bytes=await galleryBytes()
@@ -188,14 +188,19 @@ test('SVG and basic gallery tasks block without vision; basic references contain
     for(const text of [true,false]) {
       const calls=mock(r),job=await create(r,body({modelRoutes:routes(text),provider:text?'deepseek':'openai',visionMode:'assist',pipelineMode:'vanilla',retrievalSetting:'manual',manualReferenceIds:[galleryReference.id]}))
       assert.equal(job.status,'succeeded',job.error)
-      assert.deepEqual(calls.map(c=>c.kind),text?['observer','plan','svg']:['plan','svg'])
+      assert.deepEqual(calls.map(c=>c.kind),['plan','svg'])
       await evidence(text?'basic-library-assistant':'basic-library-direct',r,job,calls)
-      const reader=calls.find(c=>c.kind===(text?'observer':'plan'))
+      const reader=calls.find(c=>c.kind==='plan')
       assert.ok(userText(reader.wire).includes(galleryReference.title));assert.ok(userText(reader.wire).includes(galleryReference.summary))
-      assert.equal(images(reader.wire).length,1)
-      const image=Buffer.from(images(reader.wire)[0].split(',')[1],'base64')
-      assert.deepEqual(await sharp(image).raw().toBuffer(),await sharp(bytes).raw().toBuffer())
-      if(text)assert.match(userText(calls.find(c=>c.kind==='plan').wire),/Visible Input A/)
+      if(text){
+        assert.equal(images(reader.wire).length,0)
+        assert.match(userText(reader.wire),/Curated metadata only/)
+        assert.ok(userText(reader.wire).includes(galleryReference.designLessons[0]))
+      }else{
+        assert.equal(images(reader.wire).length,1)
+        const image=Buffer.from(images(reader.wire)[0].split(',')[1],'base64')
+        assert.deepEqual(await sharp(image).raw().toBuffer(),await sharp(bytes).raw().toBuffer())
+      }
     }
   }finally{await r.close()}
 })

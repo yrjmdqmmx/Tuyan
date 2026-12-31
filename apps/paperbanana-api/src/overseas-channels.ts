@@ -170,7 +170,7 @@ export async function callRunwareOverseasImage(input:ImageInput, io:ImageIO) {
     while (!row) {
       signal.throwIfAborted()
       row = await request({taskType:'getResponse', taskUUID})
-      if (!row) await delay(io.pollIntervalMs ?? 1500, undefined, {signal})
+      if (!row) await delay(io.pollIntervalMs ?? 900, undefined, {signal})
     }
   } catch (error) {
     if (error instanceof Error && ['RUNWARE_TASK_FAILED','RUNWARE_TASK_MISMATCH'].includes(error.message)) throw error

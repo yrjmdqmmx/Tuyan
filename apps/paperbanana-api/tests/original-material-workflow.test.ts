@@ -48,6 +48,8 @@ test('real original bytes → Gateway/Core → scoped JSON tools → model text/
   calls=[];reviewed=generated=0;expectVisual=mode==='none';const files=expectVisual?[pdf,pptx]:[csv]
   const job=await execute(body(files,{outputFormat:format,retrievalSetting:mode,manualReferenceIds:mode==='manual'?[ref.id]:[]}))
   assert.equal(job.status,'succeeded',JSON.stringify({error:job.error,logs:job.logs}));assert.equal(job.retrievalSetting,mode);assert.equal(job.materialFiles.length,files.length);assert.equal(reviewed,2);assert.equal(generated,2);assert.equal(job.resultImages[0].review.reviewedVersion,2);assert.equal(job.resultImages[0].review.status,'passed');assert.equal(calls.filter(c=>c.kind==='image').length,format==='png'?2:0);assert.equal(calls.filter(c=>c.kind==='svg').length,format==='svg'?2:0)
+  assert.equal(calls.filter(c=>c.kind==='material'&&c.phase.includes('review')).length,0)
+  assert.equal(job.materialReads.filter((e:any)=>e.reusedFrom==='input-understanding').length,2)
   const reads=job.materialReads;assert.ok(reads.some((v:any)=>v.type==='model_received'&&v.recordIds.length));assert.ok(reads.some((v:any)=>v.type==='completion'&&v.phase.includes('review')&&v.phase.endsWith('-2')));if(expectVisual)assert.ok(reads.some((v:any)=>v.type==='model_received'&&v.pageImages.length>=2))
   matrix.push({format,retrieval:mode,originals:files,review:job.resultImages[0].review,delivery:reads.filter((v:any)=>v.type==='model_received'),calls});if(format==='png'&&mode==='none')saved=job
   if(mode==='none')await writeFile(new URL('simulated-original-'+format+'.'+format,evidence),r.objects.get(job.resultImages[0].objectKey)!.bytes)
@@ -60,6 +62,7 @@ test('real original bytes → Gateway/Core → scoped JSON tools → model text/
  calls=[];reviewed=1;generated=0;expectVisual=true
  const refined=await execute({...body(saved.materialFiles),action:'refineImage',outputFormat:'png',sourceImageObjectKey:saved.resultImages[0].objectKey,editInstruction:'Preserve data and improve spacing'})
  assert.equal(refined.status,'succeeded',JSON.stringify({error:refined.error,logs:refined.logs}));assert.ok(refined.materialReads.some((x:any)=>x.type==='completion'&&x.phase==='refine-review'))
+ assert.equal(calls.filter(c=>c.kind==='material'&&c.phase==='refine-review').length,0)
  calls=[];reviewed=1;generated=0;expectVisual=false;
  const originalImage=await upload('scan.png');
  const uploadedRefine=await execute({...body(Array.from({length:10},()=>csv)),action:'refineImage',sourceImageUpload:{materialId:originalImage.id},editInstruction:'Use exact Alpha 35 and Beta 12 from the auxiliary file; adjust labels.'});

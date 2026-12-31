@@ -47,13 +47,14 @@ failures are `401`; oversized payloads are `413`.
 | --- | --- |
 | `PLOT_WORKER_TOKEN` | Shared secret. If **set**, every `/render` must present a matching `token` (body) or `X-Plot-Worker-Token` (header), compared in constant time. If **unset**, the service runs in **open mode** (local dev / no-egress-only). **`app.py` reads this once at startup, caches it in a private variable, and then `os.environ.pop()`s it** — so it is gone from the environment the render child would inherit. The token is never forwarded to the child. |
 | `PLOT_WORKER_REQUIRE_TOKEN` | Set to `true` in production. Startup then fails unless `PLOT_WORKER_TOKEN` is at least 32 bytes. Local development remains backward compatible when the flag is absent. |
+| `PLOT_WORKER_MAX_CONCURRENCY` | Single-use warm workers. Default 4, range 1–8. |
+| `PLOT_WORKER_QUEUE_TIMEOUT_SECONDS` | Admission wait. Default 3 seconds, range 0–30. |
 | `MPLBACKEND=Agg` | Headless backend (set in the Dockerfile and re-set in the child's scrubbed env). |
 | `MPLCONFIGDIR=/tmp/mpl` | Writable matplotlib cache dir for the non-root user. |
 
 The render child does **not** inherit the parent's environment. It is spawned
-with an explicit minimal env (`PATH`, `MPLBACKEND=Agg`, `HOME=/tmp`,
-`MPLCONFIGDIR=/tmp/mpl`, `LANG`/`LC_ALL`) and nothing else — see
-`render_worker._build_child_env`. Do not put any secret the child should be
+with an explicit minimal environment from `render_worker._build_child_env`.
+HTTP workers use a fixed PATH and a private temporary home and font cache. Do not put any secret the child should be
 allowed to see in these.
 
 Tunables (constants in `render_worker.py`): `WALL_CLOCK_TIMEOUT_S=20`,
@@ -94,7 +95,7 @@ and **nothing inherited** from the parent. Independently, `app.py` reads
 `os.environ`** so it cannot ride along even by accident. Result: a full escape
 that reaches `os.environ` in the child finds an **empty cupboard** — no token,
 no DB URL, no cloud creds. There is nothing to exfiltrate. (Implemented in
-`render_worker.run_render` — a lock-guarded `os.environ` swap around the spawn —
+`render_worker.run_render` — an explicit subprocess environment for HTTP requests and a lock-guarded spawn for direct calls —
 and `app.py`'s `_PLOT_WORKER_TOKEN`.)
 
 **Layer 2 — Network-egress DENY.** The production Compose deployment joins the worker only to an internal Docker bridge with host `DOCKER-USER` firewall rules denying worker-initiated outbound connections while allowing established replies. The worker needs inbound HTTP only. An internal Docker bridge alone is not proof that host services are unreachable; verify the firewall on the target host too.
@@ -111,9 +112,10 @@ child cap the blast radius: `RLIMIT_CPU≈10s` (CPU spin dies via `SIGXCPU`),
 `RLIMIT_CORE=0`, `RLIMIT_NPROC≈64` where supported (fork-bomb mitigation). The
 parent enforces a hard **wall-clock timeout** (~20s) and kills and reaps
 the child if it overruns — catching `sleep()`/blocking that CPU limits miss.
-Each job runs in a freshly **`spawn`ed** child (not `fork`) so it inherits no
-open sockets / DB handles / FDs from the API process; the child is
-`daemon=True` and writes one frame to a one-way OS pipe. The parent reads a fixed
+Each HTTP slot preloads matplotlib, NumPy, pandas, seaborn and SciPy in an
+isolated interpreter. It accepts one JSON request and exits. The parent reaps
+it before replenishing that slot. Direct CLI calls retain the cold spawn path.
+Both paths return one frame on a one-way OS pipe. The parent reads a fixed
 header, bounded UTF-8 JSON metadata, raw PNG and optional raw SVG, then EOF.
 The limits are 1 MiB for metadata, 32 MiB for PNG, 16 MiB for SVG and 40 MiB for the
 whole frame. The API returns base64 images after the parent validates the frame.

@@ -1,5 +1,6 @@
 import {replayReplicateContracts} from './helpers/october-transport-replay.js'
 import test from 'node:test'
+import sharp from 'sharp'
 import assert from 'node:assert/strict'
 test.before(replayReplicateContracts)
 import { createRefineRuntime } from './helpers/native-asset-fixture.js'
@@ -56,8 +57,11 @@ for (const assist of [false,true]) test(`catalog merge: Replicate ${assist?'obse
     if(assist) {
       assert.match(JSON.stringify(decision.wire),/CATALOG_OBSERVATION/)
       assert.equal(decision.wire.input.images,undefined)
-      assert.equal(calls.find(c=>c.kind==='observation').wire.input.images[0],'data:image/png;base64,'+r.output.toString('base64'))
-    } else assert.equal(decision.wire.input.images[0],'data:image/png;base64,'+r.output.toString('base64'))
+    }
+    const reviewInput = (assist ? calls.find(c=>c.kind==='observation') : decision).wire.input.images[0]
+    const expected = await sharp(r.output).png({compressionLevel:3}).toBuffer()
+    assert.equal(reviewInput, 'data:image/png;base64,'+expected.toString('base64'))
+    assert.deepEqual(await sharp(expected).raw().toBuffer(), await sharp(r.output).raw().toBuffer())
     const images=calls.filter(c=>c.kind==='image')
     assert.equal(images[0].url,'https://queue.fal.run/blackforestlabs/flux-3/text-to-image')
     assert.equal(images[1].url,'https://queue.fal.run/blackforestlabs/flux-3/edit-image')

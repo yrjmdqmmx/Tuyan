@@ -22,6 +22,7 @@ test('mixed and repeated panels × PNG/SVG: actual data worker and vector assemb
  try {
   for(const typeId of ['multipanel','small_multiples'])for(const outputFormat of ['png','svg']){
    const calls:any[]=[];let rendered=0
+   const concurrentPlans=Promise.withResolvers<void>()
    r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
     if(String(url).endsWith('/models'))return Response.json({data:[]})
     assert.ok(!String(url).includes('/images/'),'composite numerical marks must never use image generation')
@@ -35,10 +36,15 @@ test('mixed and repeated panels × PNG/SVG: actual data worker and vector assemb
     else if(all.includes('SVG Diagram Agent')){kind='svg';answer=svg}
     else if(all.includes('Decide whether the current candidate')){kind='data-review';answer=JSON.stringify({critic_suggestions:'Mock visual opinion only',rendererAudit:{originalRequirements:[]},revised_description:'No changes needed.'});assert.ok(all.includes('programValidation'));assert.equal(images(wire),1)}
     calls.push({kind,images:images(wire),text:user(wire)})
+    if(kind==='plan'){
+     if(calls.filter(c=>c.kind==='plan').length===2)concurrentPlans.resolve()
+     const timer=setTimeout(()=>concurrentPlans.reject(Error('expected two overlapping panel plans')),10000)
+     try{await concurrentPlans.promise}finally{clearTimeout(timer)}
+    }
     return Response.json({output_text:answer,choices:[{message:{content:answer}}]})
    })
    // Unknown child route fields cannot override the authenticated parent routes.
-   const panels=[{label:'甲',figureTypeId:typeId==='multipanel'?'workflow':'bar',...(typeId==='multipanel'?{methodContent:'Input then Output'}:{figureData:data}),modelRoutes:{main:{modelId:'attacker',accessProvider:'custom',custom:{baseUrl:'https://attacker.invalid'}}}},{label:'乙',figureTypeId:'bar',figureData:data}]
+   const panels=[{label:'甲',caption:'Panel Alpha',figureTypeId:typeId==='multipanel'?'workflow':'bar',...(typeId==='multipanel'?{methodContent:'Input then Output'}:{figureData:data}),modelRoutes:{main:{modelId:'attacker',accessProvider:'custom',custom:{baseUrl:'https://attacker.invalid'}}}},{label:'乙',caption:'Panel Beta',figureTypeId:'bar',figureData:data}]
    const body={...base,figureTypeId:typeId,outputFormat,figurePanels:panels}
    for(const bad of [{...body,figurePanels:[panels[0],{...panels[1],figureData:undefined}]},{...body,figureVariantIds:[typeId+'.v1']},{...body,figurePanels:[panels[0],{...panels[1],label:'甲'}]}]){const response=await r.post(bad);assert.equal(response.data.businessCode,'FIGURE_INPUT_INVALID',JSON.stringify(response));assert.equal(calls.length,0);assert.equal(rendered,0)}
    const created=await r.post(body);assert.equal(created.data.code,0,JSON.stringify(created));await r.legacy.drainJobAdmission()
@@ -46,7 +52,9 @@ test('mixed and repeated panels × PNG/SVG: actual data worker and vector assemb
    const result=job.resultImages[0],review=result.review;assert.equal(review.status,'passed');assert.equal(review.history.length,1);assert.equal(review.history[0].svgHash,review.deliveredSvgHash)
    assert.deepEqual(review.composition.panels.map((p:any)=>p.label),['甲','乙']);assert.equal(review.composition.sharedFont,'Noto Sans');assert.equal(rendered,typeId==='multipanel'?1:2)
    const plans=calls.filter(c=>c.kind==='plan');assert.equal(plans.length,2);for(const plan of plans)assert.ok(plan.images>0,'Each child must see its automatic licensed references')
-   assert.ok(plans[1].text.includes('bar'));if(typeId==='multipanel')assert.ok(plans[0].text.includes('workflow'))
+   // Requests may arrive out of order. Each plan must still match its own panel.
+   assert.ok(plans.find(p=>p.text.includes('Panel Beta'))?.text.includes('bar'))
+   assert.ok(plans.find(p=>p.text.includes('Panel Alpha'))?.text.includes(typeId==='multipanel'?'workflow':'bar'))
    const saved=[...r.objects.entries()].filter(([key])=>key.includes(created.data.jobId)),vectors=saved.filter(([key,value])=>key.includes('composition-vector')&&value.mimeType==='image/svg+xml'),rasters=saved.filter(([key])=>key.includes('composition-render'))
    assert.equal(vectors.length,1);assert.equal(rasters.length,1);const finalSvg=vectors[0][1].bytes.toString();assert.ok(finalSvg.includes('<text'));assert.ok(!finalSvg.includes('<image'));if(typeId==='small_multiples')assert.ok(finalSvg.includes('Independent scale'))
    assert.ok(saved.some(([key])=>key.includes('panel-1-')));assert.ok(saved.some(([key])=>key.includes('panel-2-')))

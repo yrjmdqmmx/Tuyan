@@ -17,7 +17,7 @@ export const SVG_REVIEW_LIMITS = Object.freeze({
   maxTextCharacters: 100_000,
   maxWasmMemoryBytes: 256 * 1024 * 1024,
   timeoutMs: 15_000,
-  maxConcurrent: 2,
+  maxConcurrent: Math.min(8, Math.max(1, Math.trunc(Number(process.env.PAPERBANANA_SVG_REVIEW_CONCURRENCY)) || 2)),
   maxQueued: 12,
 })
 
@@ -79,95 +79,131 @@ function workerPath(): string {
   return located
 }
 
-let active = 0
-const queue: Array<() => void> = []
+type Job = {
+  svg: string
+  localQualityChecks: boolean
+  resolve: (result: SvgReviewRender) => void
+  reject: (error: Error) => void
+  timer?: NodeJS.Timeout
+}
+type Slot = { worker: Worker; filename: string; job?: Job; stopping?: Promise<void> }
+const pool = new Set<Slot>()
+const queue: Job[] = []
 
-async function acquireSlot(): Promise<() => void> {
-  if (active >= SVG_REVIEW_LIMITS.maxConcurrent) {
-    if (queue.length >= SVG_REVIEW_LIMITS.maxQueued) throw new Error('SVG_REVIEW_BUSY: renderer queue is full')
-    await new Promise<void>((resolve, reject) => {
-      const enter = () => { clearTimeout(timer); resolve() }
-      const timer = setTimeout(() => {
-        const index = queue.indexOf(enter)
-        if (index >= 0) queue.splice(index, 1)
-        reject(new Error('SVG_REVIEW_TIMEOUT: waiting for a renderer slot'))
-      }, SVG_REVIEW_LIMITS.timeoutMs)
-      queue.push(enter)
-    })
-  } else {
-    active++
+function finish(job: Job, message: any) {
+  if (!message?.ok) throw new Error(typeof message?.error === 'string' ? message.error : 'SVG_REVIEW_RENDER_FAILED')
+  if (job.localQualityChecks && !['issues_found','uncertain','clear','not_applicable'].includes(message.localQuality?.status))
+    throw new Error('SVG_REVIEW_RENDER_FAILED: requested local marker check is missing or invalid')
+  const png = Buffer.from(message.png)
+  const { width, height, codeIssues, renderer, fontInfo, localQuality } = message
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1
+    || width > SVG_REVIEW_LIMITS.maxEdge || height > SVG_REVIEW_LIMITS.maxEdge
+    || width * height > SVG_REVIEW_LIMITS.maxPixels
+    || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+    throw new Error('SVG_REVIEW_RENDER_FAILED: invalid renderer output')
+  job.resolve({ svg: job.svg, svgHash: sha256(job.svg), png, pngHash: sha256(png),
+    width, height, codeIssues, renderer, fontInfo, ...(localQuality ? { localQuality } : {}) })
+}
+
+function retire(slot: Slot, error: Error, replace = true) {
+  if (slot.stopping) return slot.stopping
+  const job = slot.job
+  clearTimeout(job?.timer)
+  // Count the slot against capacity until termination completes. An idle
+  // startup failure must not create an unbounded respawn loop.
+  slot.stopping = slot.worker.terminate().then(() => {
+    pool.delete(slot)
+    if (replace && job && !closing) {
+      try { spawn() } catch { /* dispatch will surface a missing runtime */ }
+    }
+    job?.reject(error)
+    dispatch()
+  })
+  return slot.stopping
+}
+
+function spawn() {
+  const filename = workerPath()
+  const worker = new Worker(filename, {
+    workerData: { limits: SVG_REVIEW_LIMITS },
+    resourceLimits: { maxOldGenerationSizeMb: 192, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 },
+    execArgv: [],
+  })
+  const slot: Slot = { worker, filename }
+  pool.add(slot)
+  worker.on('message', message => {
+    if (slot.stopping) return
+    const job = slot.job
+    if (!job || message?.fatal) {
+      void retire(slot, new Error(message?.error || 'SVG_REVIEW_RENDER_FAILED'))
+      return
+    }
+    clearTimeout(job.timer)
+    try { finish(job, message) }
+    catch (error) { job.reject(error as Error) }
+    slot.job = undefined
+    worker.unref()
+    dispatch()
+  })
+  worker.on('error', error => {
+    const code = (error as NodeJS.ErrnoException).code === 'ERR_WORKER_OUT_OF_MEMORY'
+      ? 'SVG_REVIEW_RESOURCE_LIMIT' : 'SVG_REVIEW_RENDER_FAILED'
+    void retire(slot, new Error(`${code}: ${error.message}`))
+  })
+  worker.on('exit', code => void retire(slot, new Error(`SVG_REVIEW_RENDER_FAILED: worker exited (${code}) before returning a raster`)))
+  worker.unref()
+  return slot
+}
+
+function dispatch() {
+  while (queue.length && !closing) {
+    let slot = [...pool].find(s => !s.job && !s.stopping)
+    try {
+      if (slot && slot.filename !== workerPath()) {
+        void retire(slot, new Error('SVG_REVIEW_RUNTIME_UNAVAILABLE'), false)
+        continue
+      }
+      if (!slot && pool.size >= SVG_REVIEW_LIMITS.maxConcurrent) return
+      slot ??= spawn()
+    } catch (error) {
+      const job = queue.shift()!
+      clearTimeout(job.timer)
+      job.reject(error as Error)
+      continue
+    }
+    const job = slot.job = queue.shift()!
+    const assigned = slot
+    clearTimeout(job.timer)
+    job.timer = setTimeout(() => void retire(assigned,
+      new Error('SVG_REVIEW_TIMEOUT: SVG parsing/rendering exceeded 15000ms')), SVG_REVIEW_LIMITS.timeoutMs)
+    slot.worker.ref()
+    try { slot.worker.postMessage({ svg: job.svg, localQualityChecks: job.localQualityChecks }) }
+    catch (error) { void retire(slot, error as Error) }
   }
-  return () => {
-    const next = queue.shift()
-    if (next) next()
-    else active--
-  }
+}
+
+let closing: Promise<void> | undefined
+export function closeSvgReviewPool(): Promise<void> {
+  if (closing) return closing
+  const error = new Error('SVG_REVIEW_CLOSED: renderer pool closed')
+  for (const job of queue.splice(0)) { clearTimeout(job.timer); job.reject(error) }
+  closing = Promise.all([...pool].map(slot => retire(slot, error, false))).then(() => { closing = undefined })
+  return closing
 }
 
 /** Does not certify visual quality. codeIssues are structural hints for the critic. */
 export async function renderSvgForReview(svg: string, options: {localQualityChecks?:boolean} = {}): Promise<SvgReviewRender> {
-  if (!validSvgSize(svg)) {
-    throw new Error('SVG_REVIEW_SIZE: ' + SVG_SIZE_ERROR)
-  }
-  const filename = workerPath()
-  const release = await acquireSlot()
-  let worker: Worker | undefined
-  try {
-    const rendered = await new Promise<Omit<SvgReviewRender, 'svg' | 'svgHash' | 'pngHash'>>((resolve, reject) => {
-      worker = new Worker(filename, {
-        workerData: { svg, limits: SVG_REVIEW_LIMITS, localQualityChecks: options.localQualityChecks === true },
-        // V8 heap/stack bound in addition to source, geometry and wall-time caps.
-        // The worker also gives the WASM module a real 256MiB memory maximum.
-        // Neither limit is a total-process RSS/OS sandbox limit.
-        resourceLimits: { maxOldGenerationSizeMb: 192, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 },
-        execArgv: [],
-      })
-      const timeout = setTimeout(() => {
-        finish(new Error('SVG_REVIEW_TIMEOUT: SVG parsing/rendering exceeded 15000ms'))
-        void worker?.terminate()
-      }, SVG_REVIEW_LIMITS.timeoutMs)
-      let settled = false
-      const finish = (error?: Error, result?: Omit<SvgReviewRender, 'svg' | 'svgHash' | 'pngHash'>) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timeout)
-        if (error) reject(error)
-        else resolve(result!)
-      }
-      worker.once('message', message => {
-        if (!message?.ok) {
-          finish(new Error(typeof message?.error === 'string' ? message.error : 'SVG_REVIEW_RENDER_FAILED'))
-          return
-        }
-        if (options.localQualityChecks && !['issues_found','uncertain','clear','not_applicable'].includes(message.localQuality?.status)) {
-          finish(new Error('SVG_REVIEW_RENDER_FAILED: requested local marker check is missing or invalid'))
-          return
-        }
-        const png = Buffer.from(message.png)
-        if (!Number.isSafeInteger(message.width) || !Number.isSafeInteger(message.height)
-          || message.width < 1 || message.height < 1
-          || message.width > SVG_REVIEW_LIMITS.maxEdge || message.height > SVG_REVIEW_LIMITS.maxEdge
-          || message.width * message.height > SVG_REVIEW_LIMITS.maxPixels
-          || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
-          finish(new Error('SVG_REVIEW_RENDER_FAILED: invalid renderer output'))
-          return
-        }
-        finish(undefined, { png, width: message.width, height: message.height,
-          codeIssues: message.codeIssues, renderer: message.renderer, fontInfo: message.fontInfo,
-          ...(message.localQuality ? {localQuality:message.localQuality} : {}) })
-      })
-      worker.once('error', error => {
-        const code = (error as Error & { code?: string }).code === 'ERR_WORKER_OUT_OF_MEMORY'
-          ? 'SVG_REVIEW_RESOURCE_LIMIT' : 'SVG_REVIEW_RENDER_FAILED'
-        finish(new Error(`${code}: ${error.message}`))
-      })
-      worker.once('exit', code => finish(new Error(`SVG_REVIEW_RENDER_FAILED: worker exited (${code}) before returning a raster`)))
-    })
-    return { ...rendered, svg, svgHash: sha256(svg), pngHash: sha256(rendered.png) }
-  } finally {
-    // Wait for termination before releasing capacity; a timed-out worker cannot
-    // continue consuming CPU while new work enters the slot.
-    if (worker) await worker.terminate()
-    release()
-  }
+  if (!validSvgSize(svg)) throw new Error('SVG_REVIEW_SIZE: ' + SVG_SIZE_ERROR)
+  if (closing) await closing
+  if (queue.length >= SVG_REVIEW_LIMITS.maxQueued) throw new Error('SVG_REVIEW_BUSY: renderer queue is full')
+  return new Promise((resolve, reject) => {
+    const job: Job = { svg, localQualityChecks: options.localQualityChecks === true, resolve, reject }
+    job.timer = setTimeout(() => {
+      const index = queue.indexOf(job)
+      if (index >= 0) queue.splice(index, 1)
+      reject(new Error('SVG_REVIEW_TIMEOUT: waiting for a renderer slot'))
+    }, SVG_REVIEW_LIMITS.timeoutMs)
+    queue.push(job)
+    dispatch()
+  })
 }
