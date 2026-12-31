@@ -1,4 +1,10 @@
 {
+  "单张精修": "Single revision",
+  "单张精修，生成后直接交付。": "One revision, delivered as soon as it’s ready.",
+  "首版": "Draft v1",
+  "生成": "Generated",
+  "首版已就绪 · 后台自动评审优化中…": "Draft v1 ready · Refining in background…",
+  "评审优化版 v2 已就绪": "Refined v2 ready",
   "升级": "Upgrade to",
   "解锁": "to unlock",
   "导出": "export",

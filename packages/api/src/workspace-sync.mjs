@@ -169,7 +169,7 @@ function versionMetadata(v) {
 function version(v) {
   obj(v);
   return { id: id(v.id), format: choice(v.format, ['png', 'svg']), ...(v.history ? {history:{...historyPointer(v.history),index:num(v.history.index,5)}} : {resultId: /^[a-f0-9]{64}$/.test(v.resultId) ? v.resultId : fail()}),
-    number: num(v.number, 10000), parentId: optionalId(v.parentId), ...versionMetadata(v),
+    number: num(v.number, 10000), ...(v.provisional===true?{provisional:true}:{}), parentId: optionalId(v.parentId), ...versionMetadata(v),
     ...(v.derivedFromVersionId == null ? {} : {derivedFromVersionId: id(v.derivedFromVersionId)}),
     runId: id(v.runId), origin: str(v.origin, 40), review: str(v.review, 1000), createdAt: num(v.createdAt) };
 }

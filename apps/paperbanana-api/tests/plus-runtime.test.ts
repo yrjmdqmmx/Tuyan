@@ -1,4 +1,5 @@
 import test from 'node:test'
+import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {createRefineRuntime} from './helpers/native-asset-fixture.js'
 import {fixtureOverseasPricing,fixturePlusPricing,fixturePlusWorkspace} from '../../../test-support/plus-fixture.mjs'
@@ -12,6 +13,8 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
   const paidTasks=new Map<string,any>()
   const bailianTasks=new Map<string,string>()
   const additions:Record<string,string>={deepseek:'deepseek-v4.1-flash',kimi:'kimi-k3-2-flash-261221',turbo:'doubao-seed-2-2-turbo-261215'}
+  const wanOutput=await sharp(r.image).resize(480,320).png().toBuffer()
+  const stages:string[]=[]
   let interruptQwenDownload=true, lastImageModel=""
   const workspaceRoute = {workspaceId:'ws-fixture',region:'ap-southeast-1'}
   let bailianOrigin = 'https://dashscope.aliyuncs.com'
@@ -22,7 +25,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    if(u==='https://fixture.invalid/managed.png'){assert.equal(init.method,'GET');assert.equal(init.headers?.Authorization,undefined);return new Response(r.image,{headers:{'Content-Type':'image/png'}})}
    if(u==='https://generated.invalid/plus.png'){
     if(lastImageModel==='qwen-image-3.0-pro'&&interruptQwenDownload){interruptQwenDownload=false;return new Response(null,{status:503})}
-    return new Response(r.image,{headers:{'Content-Type':'image/png'}})
+    return new Response(lastImageModel.startsWith('wan2.7')?new Uint8Array(wanOutput):r.image,{headers:{'Content-Type':'image/png'}})
    }
    if(u==='https://api.runware.ai/v1'){
     const [task]=JSON.parse(init.body)
@@ -68,8 +71,16 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }else if(u.includes('volces.com')){assert.equal(wire.reasoning_effort,'low');assert.ok(wire.max_completion_tokens<=8192)}
    else if(u.includes('zenmux.ai')){assert.equal(wire.thinking_budget,undefined);assert.equal(wire.stream,false);assert.ok(wire.max_tokens>=2048)}
    else {assert.equal(wire.enable_thinking,true);assert.ok(wire.thinking_budget>0);assert.ok(wire.max_tokens<=16384)}
+   if (system.includes('few-shot learning approach')) stages.push('selection')
+   if (system.includes('visual observer assisting')) stages.push('observer')
+   if (system.includes('Lead Visual Designer')) stages.push('stylist')
+   if (/SVG visual AND code review|PNG visual review AFTER generation/.test(system)) {
+    stages.push('review')
+    assert.ok(wire.messages.some((m:any)=>Array.isArray(m.content)&&m.content.some((part:any)=>part.type==='image_url')))
+   }
    let content;
-   if(system.includes('material-aware scientific figure planner'))content=JSON.stringify({status:'ready',missingInputs:[],plan:{drawing:'A labeled workflow from input to output. Synthetic fixture only.'}});
+   if(system.includes('few-shot learning approach'))content=JSON.stringify({selections:[]})
+   else if(system.includes('material-aware scientific figure planner'))content=JSON.stringify({status:'ready',missingInputs:[],plan:{drawing:'A labeled workflow from input to output. Synthetic fixture only.'}});
    else if(system.includes('Lead Visual Designer'))content=JSON.stringify({status:'ready',missingInputs:[],plan:{drawing:'Use a clear left-to-right layout, dark text and aligned boxes.'}});
    else if(system.includes('main model responsible for the scientific diagram'))content='Preserve the Input and Output labels, positions and arrows. Change their color to navy.';
    else if(system.includes('SVG Diagram Agent'))content='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="white"/><text x="30" y="60">Input to output</text></svg>';
@@ -86,9 +97,11 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    ].map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}});
    return Response.json({...receipt,choices:[{finish_reason:'stop',message:{content}}]});
   });
-  for(const variant of ['svg','png','png-edit','qwen4','wan','qima',...Object.keys(additions),...(streaming?[]:['pro','pro-edit'])]){
+  for(const variant of ['svg','png','png-edit','qwen4','extreme','wan','qima',...Object.keys(additions),...(streaming?[]:['pro','pro-edit'])]){
+   stages.length=0
    const path=variant==='svg'?'svg':'png',kind=variant.endsWith('-edit')?'edit':'generate';
    const operationKey='runtime-'+variant,workspace=fixturePlusWorkspace(path);workspace.runId=operationKey;workspace.request.retrievalSetting='none'
+   if(['png','qwen4','extreme'].includes(variant))Object.assign(workspace.request,{retrievalSetting:'auto',figureTypeId:'workflow',figureSpecVersion:'2026-10-10.v1'})
    if(kind==='edit'){
     const prepared=await r.post({action:'prepareMaterialUpload',files:[{filename:'synthetic-source.png',size:r.image.length}]});assert.equal(prepared.data.code,0);const upload=prepared.data.uploads[0];
     const put=await fetch(upload.uploadUrl,{method:'PUT',headers:{'Content-Type':upload.mimeType},body:new Uint8Array(r.image)});assert.ok(put.ok);
@@ -97,7 +110,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }
    const overseas=variant.startsWith('pro')
    const pricing=overseas?fixtureOverseasPricing():fixturePlusPricing
-   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='qwen4'?'balanced':'fast',
+   const request=plusModelRequest(workspace,{path,kind,tier:overseas?'pro':'plus',mode:variant==='extreme'?'extreme':variant==='qwen4'?'balanced':'fast',
     ...(additions[variant]?{mainModel:additions[variant],imageModel:'qwen-image-3.5'}:{}),...(variant==='wan'?{imageModel:'wan2.7-image-pro'}:variant==='qima'?{imageModel:'qwen-image-3.0-pro'}:{}),candidates:1,reviews:1,imageSize:'1K',aspectRatio:'1:1'},{apiKeys:{bailian:'fixture-bailian',ark:'fixture-ark',zenmux:'fixture-z',runware:'fixture-r'},operationKey,budget:{...(variant==='qima'?{bailianWorkspace:workspaceRoute}:{}),maxCostMicros:5000000,pricingVersion:fixturePlusPricing.version,tariff:pricing.tariff,limits:{...fixturePlusPricing.transportLimits,maxInputBytes:65536}}})
    bailianOrigin=variant==='qima'?'https://ws-fixture.ap-southeast-1.maas.aliyuncs.com':'https://dashscope.aliyuncs.com'
    const response=await r.invoke({...request,userId:'refine-owner'});assert.equal(response.code,0,JSON.stringify(response));await r.legacy.drainJobAdmission()
@@ -121,7 +134,18 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
    }
    const result=await r.invoke({action:'getJob',jobId:response.jobId,userId:'refine-owner'}),job=result.job
    assert.equal(job.status,'succeeded',JSON.stringify({error:job.error,progress:job.candidateProgress,usage:job.plusUsage}));assert.ok(job.resultImages.length);assert.equal(job.plusUsage.complete,true);assert.equal(job.plusUsage.operationKey,operationKey)
-   if(kind==='edit'){assert.equal(job.candidateProgress[0].review.status,'passed',JSON.stringify(job.stages));assert.ok(job.plusUsage.calls.length>=5)}
+   assert.equal(job.visionMode,'none',variant)
+   assert.deepEqual(stages,kind==='edit'?[]:['qwen4','extreme'].includes(variant)?['selection','stylist','review']:['review'],variant)
+   if(variant==='png'){
+    assert.equal(job.referenceSelection.strategy,'deterministic_top_k')
+    assert.equal(job.referenceSelection.selectedCount,2)
+    assert.ok(job.retrievedReferences.every((ref:any)=>ref.designLessons?.length))
+   }
+   if(kind==='edit'){
+    assert.equal(job.candidateProgress[0].review.status,'not_requested')
+    assert.equal(job.resultImages[0].review.roundsUsed,0)
+    assert.equal(job.plusUsage.calls.length,2)
+   }
    if(additions[variant])assert.ok(job.plusUsage.calls.some((c:any)=>c.model===additions[variant]))
    if(variant==='qwen4')assert.ok(job.plusUsage.calls.some((c:any)=>c.model==='qwen4-max'));
    if(overseas){
@@ -134,7 +158,7 @@ for(const streaming of [false,true])test(`managed SVG and PNG traverse the real 
     }
     assert.ok(job.plusUsage.calls.some((c:any)=>c.provider==='zenmux'&&c.reportedCost.costNanoUsd===123))
    }else if(path==='png')assert.ok(job.plusUsage.calls.some((c:any)=>c.model===request.imageModelName));
-   assert.ok(job.plusUsage.calls.length>=3);assert.ok(job.plusUsage.calls.every((c:any)=>plusBailianUsage(c).state==='confirmed'))
+   if(kind!=='edit')assert.ok(job.plusUsage.calls.length>=3);assert.ok(job.plusUsage.calls.every((c:any)=>plusBailianUsage(c).state==='confirmed'))
    const recovered=await r.invoke({action:'getPlusOperation',operationKey,userId:'refine-owner'});assert.equal(recovered.job.id,response.jobId)
   }
  }finally{await r.close()}

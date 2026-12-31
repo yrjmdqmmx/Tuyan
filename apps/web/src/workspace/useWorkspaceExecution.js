@@ -37,8 +37,8 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
       if(!t||t.deleted||t.syncConflict||t.id!==s.selectedTaskId)closeStream(runId);
     }
   }
-  const streamable=(t,run,plus)=>{
-    if(plus||run.history||run.execution.simulation||t.id!==stateRef.current?.selectedTaskId)return false;
+  const streamable=(t,run)=>{
+    if(run.history||run.execution.simulation||t.id!==stateRef.current?.selectedTaskId)return false;
     const entry=streams.current.get(run.id);
     return !entry||!entry.open&&!entry.done&&entry.attempts<STREAM_ATTEMPTS&&Date.now()>=(entry.retryAt||0);
   };
@@ -55,18 +55,27 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
     const previous=streams.current.get(run.id),controller=new AbortController();
     const entry={controller,open:true,done:false,attempts:(previous?.attempts||0)+1,retryAt:0};
     streams.current.set(run.id,entry);
-    let reconciled=false,terminalFailed=false;
+    const plus=run.execution.billing==='plus';
+    let reconciled=false,terminalFailed=false,terminalSeen=false;
     const apply=async job=>{
-      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry||reconciled)return;
+      if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry||terminalSeen)return;
       try{
-        // SSE bypasses Gateway's workspaceExecutionMiddleware, so reconcile any
-        // terminal snapshot through pollWorkspaceRun before finishing the run.
+        // A stream is never a billing receipt or a workspace lock release.
+        // The server may send the terminal update followed by the same done.
         if(terminal.includes(job?.status)){
-          const resolved=await executor.pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,jobId);
+          terminalSeen=true;
+          const managed=plus?await executor.recoverManagedOperation(plusRequest,run.id):null;
+          const resolved=plus?managed.job:await executor.pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,jobId);
           if(controller.signal.aborted||!live.current||streams.current.get(run.id)!==entry)return;
-          if(!resolved)throw Error(ui('执行状态暂时无法确认'));
-          await applyJob(t,run,resolved,executor);
-          reconciled=terminal.includes(resolved?.status);
+          if(managed?.error){
+            dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:managed.error});
+            reconciled=true;
+          }else if(!resolved)throw Error(ui('执行状态暂时无法确认'));
+          else{
+            await applyJob(t,run,resolved,executor);
+            reconciled=terminal.includes(resolved.status);
+          }
+          if(plus&&reconciled)void onPlusRefresh?.();
           return;
         }
         await applyJob(t,run,job,executor);
@@ -101,7 +110,8 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         const executor=await loadWorkspaceExecution(),{recoverWorkspaceRun,pollWorkspaceRun}=executor;if(!live.current)return;
         const plus=run.execution.billing==='plus';
         let job,remote;
-        if(plus){
+        if(plus&&run.execution.jobId&&streamable(t,run))remote={jobId:run.execution.jobId};
+        else if(plus){
           const result=await executor.recoverManagedOperation(plusRequest,run.id);
           if(!live.current)return;
           remote=result.remote;job=result.job;
@@ -110,7 +120,10 @@ export default function useWorkspaceExecution({stateRef,dispatch,sync,models,use
         if(!live.current)return;
         if(!remote?.jobId){if(remote?.status==='failed')dispatch({type:'FINISH',taskId:t.id,runId:run.id,error:ui('执行未获接收，原要求已保留。')});else dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,stage:ui('正在核对提交状态；不会重复发送。')});continue;}
         dispatch({type:'EXECUTION',taskId:t.id,runId:run.id,execution:{jobId:remote.jobId}});dispatch({type:'ACCEPT',taskId:t.id,runId:run.id});
-        if(streamable(t,run,plus)){openStream(t,run,remote.jobId,executor);continue;}
+        if(streamable(t,run)&&!terminal.includes(job?.status)&&job?.status!=='awaiting_provider'){
+          if(job)await applyJob(t,run,job,executor);
+          openStream(t,run,remote.jobId,executor);continue;
+        }
         if(!plus)job=await pollWorkspaceRun(base,userId,run.execution.taskId||t.id,run.id,remote.jobId);
         if(!live.current)return;
         if(!job)continue;
