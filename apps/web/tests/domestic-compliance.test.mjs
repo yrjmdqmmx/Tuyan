@@ -8,7 +8,8 @@ import {DownloadConfirmation, originalFile} from '../src/components/DownloadConf
 import {parseSvg} from '../src/lib/svgDocument.js';
 import {STATIC_MODEL_REGISTRY} from '../src/lib/staticModelCatalog.js';
 import {siteRegistry, siteLibrary, preserveHidden, siteProvider} from '../src/lib/siteModels.js';
-import {catalogTierOrder,poolEntries} from '../src/plus/plusCatalog.js';
+import HostedModels from '../src/plus/HostedModels.jsx';
+import {catalogPricingVersion,catalogTierOrder,poolEntries} from '../src/plus/plusCatalog.js';
 import {PLUS_MODEL_POOL,SUBSCRIPTION_TIER_ORDER} from '../../../packages/api/src/plus.mjs';
 
 afterEach(cleanup);
@@ -72,13 +73,32 @@ test('CN restricts BYOK selection while preserving hidden international connecti
   assert.equal(siteRegistry(registry,true),registry);
 });
 
-test('CN ignores stale overseas plans and filters all five hosted models by exact identity',()=>{
+test('CN ignores stale overseas plans and filters all eight hosted models by exact identity',()=>{
   const legacy={tierOrder:SUBSCRIPTION_TIER_ORDER,modelPool:PLUS_MODEL_POOL};
   assert.deepEqual(catalogTierOrder(legacy),['free','plus','pro','max']);
   assert.deepEqual(['text','image'].flatMap(role=>poolEntries(legacy,role).map(m=>m.key)),[
-    'bailian:qwen4-max','bailian:qwen3.8-flash','ark:doubao-seedream-5-5-261028',
-    'bailian:qwen-image-3.0-pro','bailian:wan2.7-image-pro',
+    'bailian:qwen4-max','bailian:qwen3.8-flash','bailian:deepseek-v4.1-flash',
+    'ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215','ark:doubao-seedream-5-5-261028',
+    'bailian:qwen-image-3.5','bailian:wan2.7-image-pro',
   ]);
+  assert.equal(catalogPricingVersion(legacy),'plus-cn-20261231-v8');
+  const view=render(React.createElement(HostedModels,{catalog:legacy}));
+  assert.equal(view.container.querySelectorAll('dd span').length,8);
+  assert.ok(screen.getByText('Qwen Image 3.5'));
+  const image={...PLUS_MODEL_POOL.image};
+  delete image['bailian:qwen-image-3.5'];
+  for(const pricingVersion of [undefined,'plus-cn-20261225-v7']){
+    const catalog={pricingVersion,modelPool:{text:PLUS_MODEL_POOL.text,image}};
+    assert.equal(catalogPricingVersion(catalog),'plus-cn-20261225-v7');
+    view.rerender(React.createElement(HostedModels,{catalog}));
+    assert.equal(view.container.querySelectorAll('dd span').length,5);
+    assert.equal(screen.queryByText('Qwen Image 3.5'),null);
+    assert.ok(screen.getByText(PLUS_MODEL_POOL.image['bailian:qwen-image-3.0-pro'].label));
+    assert.deepEqual(['text','image'].flatMap(role=>poolEntries(catalog,role).map(m=>m.key)),[
+      'bailian:qwen4-max','bailian:qwen3.8-flash','ark:doubao-seedream-5-5-261028',
+      'bailian:qwen-image-3.0-pro','bailian:wan2.7-image-pro',
+    ]);
+  }
 });
 
 test('editor round-trip keeps namespaced AIGC metadata inert and intact',()=>{

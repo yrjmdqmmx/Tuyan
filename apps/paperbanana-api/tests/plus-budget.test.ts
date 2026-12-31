@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {OVERSEAS_TEXT_ENDPOINT,OVERSEAS_IMAGE_ENDPOINT,parseRunwareImageReceipt} from '../../../packages/api/src/overseas-channels.mjs'
 import {PLUS_PRESET_VERSION,plusTaskSpec} from '../../../packages/api/src/plus.mjs'
@@ -94,7 +95,7 @@ function arkBody(){
   return task
 }
 const payload=(wire:any)=>({method:'POST',body:JSON.stringify(wire)})
-test('Ark text endpoint is excluded from Plus managed transport',()=>{
+test('Ark text endpoint rejects non-Ark plans and unapproved models',()=>{
   const spec=arkBody(),request={model:'doubao-seed-2-1-lite-260915',messages:[{role:'user',content:'test'}],reasoning_effort:'low'}
   assert.throws(()=>boundedPlusTransport(arkChat,payload(request),spec),/端点/)
 })
@@ -323,4 +324,53 @@ for (const claimed of [false,true]) test('expired optimizer lease fences future 
   await assert.rejects(budget.renewOptimize(task))
   await assert.rejects(budget.claim(task,'late',url,init()))
   await assert.rejects(budget.finishOptimize(task,{code:0},1))
+})
+
+test('managed native reasoning shares the output ceiling and binds the provider endpoint',()=>{
+ const ark='https://ark.cn-beijing.volces.com/api/v3/chat/completions'
+ for(const model of ['kimi-k3-2-flash-261221','doubao-seed-2-2-turbo-261215','deepseek-v4.1-flash']){
+  const bailian=model.startsWith('deepseek')
+  const endpoint=bailian?url:ark
+  const task=body()
+  task.plusPreset.mainModel=(bailian?'bailian:':'ark:')+model
+  const messages=[{role:'system',content:'PNG visual review AFTER generation'},{role:'user',content:'fixture'}]
+  const wire={model,messages,stream:true,max_tokens:99999,max_completion_tokens:99999,
+   ...(model.startsWith('doubao')?{thinking:{type:'disabled'}}:{})}
+  const result=boundedPlusTransport(endpoint,payload(wire),task)
+  const sent=JSON.parse(String(result.init.body))
+  assert.equal(sent.thinking,undefined)
+  assert.equal(sent.response_format?.type,bailian?'json_schema':undefined)
+  assert.equal(sent.stream_options.include_usage,true)
+  assert.equal(sent.max_tokens,16384)
+  assert.equal(sent.max_completion_tokens,16384)
+  const input=Buffer.byteLength(JSON.stringify(messages))+Buffer.byteLength(JSON.stringify(sent.response_format||{}))+2048
+  assert.equal(result.upperMicros,input+2*16384)
+  assert.throws(()=>boundedPlusTransport(bailian?ark:url,payload(wire),task),/渠道/)
+  if(!bailian)assert.throws(()=>boundedPlusTransport(ark,{...payload(wire),method:'GET'},task),/渠道/)
+  for(const extra of [{enable_thinking:false},{thinking_budget:1},{reasoning_effort:'low'},
+      ...(model.startsWith('kimi')?[{thinking:{type:'disabled'}}]:[])]){
+   assert.throws(()=>boundedPlusTransport(endpoint,payload({...wire,...extra}),task),/思考/)
+  }
+ }
+})
+
+test('Qwen Image 3.5 rejects negative prompts and retains the signed Qima rates on replay',()=>{
+ const endpoint='https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation'
+ for(const version of ['plus-20261225-v6','plus-cn-20261225-v7','plus-20261231-v7','plus-cn-20261231-v8']){
+  const file=JSON.parse(readFileSync(new URL('../../auth-gateway/billing/'+version+'.json',import.meta.url),'utf8'))
+  const modern=version.includes('20261231')
+  const model=modern?'qwen-image-3.5':'qwen-image-3.0-pro'
+  const task=body(1000000)
+  task.plusPreset.imageModel='bailian:'+model
+  Object.assign(task.plusBilling,{tariff:file.tariff,pricingVersion:version})
+  const send=(extra={})=>boundedPlusTransport(endpoint,payload({model,parameters:{size:'2048*2048',...extra},
+    input:{messages:[{content:Array(4).fill({image:'fixture'})}]}}),task)
+  assert.equal(send().upperMicros,modern?360000:580000)
+  if(modern)for(const negative_prompt of ['',null,'test'])assert.throws(()=>send({negative_prompt}),/negative_prompt/)
+  else assert.equal(send({negative_prompt:'legacy'}).upperMicros,580000)
+  task.plusPreset.imageModel='ark:doubao-seedream-5-5-261028'
+  const seed=boundedPlusTransport('https://ark.cn-beijing.volces.com/api/v3/images/generations',
+    payload({model:'doubao-seedream-5-5-261028',image:Array(4).fill('fixture'),size:'3840x2160'}),task)
+  assert.equal(seed.upperMicros,modern?720000:550000)
+ }
 })

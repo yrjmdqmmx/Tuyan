@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,matchesPlusModelPricing,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
+import {LEGACY_CN_V7_MODEL_KEYS,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,matchesPlusModelPricing,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
 import {OVERSEAS_TIER_PRESETS,parseRunwareImageReceipt,parseZenMuxChatReceipt} from './overseas-channels.mjs';
 import {plusModelRequest} from './plus-request.mjs';
 import {plusProviderUsage} from './plus-usage.mjs';
@@ -9,7 +9,7 @@ import {meterPlusUsage} from './plus-metering.mjs';
 test('five tier plans resolve their own presets and enforce the image and text model floors',()=>{
   assert.equal(SUBSCRIPTION_PLANS.plus.presets,PLUS_PRESETS);
   assert.equal(PLUS_PRODUCT.id,'tuyan-plus');
-  assert.equal(DOMESTIC_PLUS_MODEL_KEYS.length,5);
+  assert.equal(DOMESTIC_PLUS_MODEL_KEYS.length,8);
   for(const tier of ['pro','max','ultra'])for(const mode of Object.keys(PLUS_PRESETS)){
     const spec=plusTaskSpec({tier,mode});
     assert.equal(spec.mainModel,OVERSEAS_TIER_PRESETS[tier][mode].mainModel);
@@ -104,5 +104,24 @@ test('v6 tier defaults, grants and exact historical ZenMux identities',()=>{
       const receipt=parseZenMuxChatReceipt(model.modelId,{id:'chat',usage:{cost:'0.001'}});
       assert.equal(plusProviderUsage({...receipt,workflowStepId:'step'}).modelKey,model.key);
     }
+  }
+});
+
+test('hosted selectors pin the domestic slice and overseas identities to the signed tariff',()=>{
+  const old='bailian:qwen-image-3.0-pro', current='bailian:qwen-image-3.5';
+  assert.equal(PLUS_MODEL_POOL.image[old].retired,true);
+  assert.deepEqual(PLUS_MODEL_POOL.image[current].editSizes,['1K','2K']);
+  assert.equal(PLUS_MODEL_POOL.image['runware:alibaba:qwen-image@3.5'],undefined);
+  const entries=[...Object.values(PLUS_MODEL_POOL.text),...Object.values(PLUS_MODEL_POOL.image)];
+  for(const version of ['plus-20261211-v3','plus-20261211-v4','plus-20261214-v5','plus-20261225-v6',
+      'plus-cn-20261225-v7','plus-20261231-v7','plus-cn-20261231-v8']){
+    const modern=version.includes('20261231');
+    const enabled=entries.filter(entry=>matchesPlusModelPricing(entry.key,version));
+    assert.deepEqual(enabled.filter(entry=>entry.minTier==='plus').map(entry=>entry.key),
+      modern?DOMESTIC_PLUS_MODEL_KEYS:LEGACY_CN_V7_MODEL_KEYS);
+    assert.equal(enabled.length,(modern?8:5)+(version.startsWith('plus-cn-')?0:24));
+    assert.equal(matchesPlusModelPricing(old,version),!modern);
+    assert.equal(matchesPlusModelPricing(current,version),modern);
+    assert.equal(matchesPlusModelPricing('unknown',version),false);
   }
 });

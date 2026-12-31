@@ -1,6 +1,6 @@
 import { ui } from '../lib/siteText.js';
 import { globalSite } from '../lib/siteEdition.js';
-import {CN_PLANS,CN_TIER_ORDER,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
+import {CN_PLANS,CN_TIER_ORDER,CN_PRICING_VERSION,domesticKeysForPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,SUBSCRIPTION_TIER_ORDER} from '../../../../packages/api/src/plus.mjs';
 
 // Managed subscription view model. Every figure is read from the gateway
 // catalog; the shared contract only fills fields an older response lacks.
@@ -51,6 +51,16 @@ export function tierPreset(catalog, tier, mode) {
   return catalog?.presets?.[tier]?.[mode] ?? catalogPlan(catalog, tier)?.presets?.[mode] ?? null;
 }
 
+export function catalogPricingVersion(catalog) {
+  if (globalSite) return undefined;
+  if (catalog?.pricingVersion) return catalog.pricingVersion;
+  // Older gateways predate catalog.pricingVersion. Only their live image
+  // pool distinguishes v7 from the new default when the field is absent.
+  const images = catalog?.modelPool?.image;
+  return images?.['bailian:qwen-image-3.0-pro'] && !images['bailian:qwen-image-3.5']
+    ? 'plus-cn-20261225-v7' : CN_PRICING_VERSION;
+}
+
 /**
  * Pool entries for one role, merged over the shared contract so model limits are always present.
  * A live pool is taken as sent: the gateway keeps a retired model only while its pricing still
@@ -58,8 +68,11 @@ export function tierPreset(catalog, tier, mode) {
  */
 export function poolEntries(catalog, role) {
   const base = PLUS_MODEL_POOL[role] || {}, live = catalog?.modelPool?.[role];
-  if (!globalSite) return DOMESTIC_PLUS_MODEL_KEYS.filter(key => base[key] && (!live || live[key]))
-    .map(key => ({...live?.[key], ...base[key], key}));
+  if (!globalSite) {
+    const version = catalogPricingVersion(catalog);
+    return domesticKeysForPricing(version).filter(key => base[key] && (!live || live[key]))
+      .map(key => ({...live?.[key], ...base[key], key}));
+  }
   if (live && typeof live === 'object') return Object.entries(live).map(([key, entry]) => ({...base[key], ...entry, key}));
   return Object.entries(base).filter(([, entry]) => entry.retired !== true).map(([key, entry]) => ({...entry, key}));
 }

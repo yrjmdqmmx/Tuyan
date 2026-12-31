@@ -2,9 +2,9 @@ import {directConfig} from './payments/config.js';
 import {parseUserIds} from './config-lists.js';
 import {normalizeBailianWorkspace} from './bailian-workspace.js';
 import {readFileSync} from 'node:fs';
-import {enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
+import {assertPlusPricingEdition,enabledPlusModels,isPlusModelEnabled,validatePlusPricing} from './plus-pricing.js';
 import {assertAdminPilotConfig} from './plus-admin-pilot.js';
-import {CN_PLANS,CN_PRICING_VERSION,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {CN_PLANS,CN_PRICING_VERSION,PLUS_MODEL_POOL,PLUS_PRODUCT,SUBSCRIPTION_PLANS,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {createCreemModerator} from './creem-moderation.js';
 import {creemCreditsConfig} from './creem-credits.js';
 export function loadPlusConfig(env={}) {
@@ -40,11 +40,7 @@ export function loadPlusConfig(env={}) {
   const modelExecutionEnabled=enabled&&executionMode==='managed'&&env.PLUS_MODEL_EXECUTION_ENABLED==='true';
   const pricingFile=env.PLUS_PRICING_FILE || (domestic ? new URL('../billing/'+CN_PRICING_VERSION+'.json',import.meta.url) : '');
   const pricing=modelExecutionEnabled?validatePlusPricing(JSON.parse(readFileSync(pricingFile, 'utf8'))):undefined;
-  // Never silently replace a configured tariff. Require an edition-matched
-  // snapshot before enabling new managed work.
-  if (pricing && (domestic !== (pricing.version===CN_PRICING_VERSION) ||
-      domestic && (enabledPlusModels(pricing).length!==DOMESTIC_PLUS_MODEL_KEYS.length ||
-      !DOMESTIC_PLUS_MODEL_KEYS.every(key=>isPlusModelEnabled(pricing,key))))) throw Error('PLUS_PRICING_EDITION_MISMATCH');
+  assertPlusPricingEdition(pricing,siteEdition);
   if(pricing&&pricing.creditCostMicros!==PLUS_PRODUCT.creditCostMicros)throw Error('PLUS_CREDIT_CONVERSION_MISMATCH');
   const bailianApiKey=modelExecutionEnabled?String(env.PLUS_BAILIAN_API_KEY||''):'';
   const workspaceId=String(env.PLUS_BAILIAN_WORKSPACE_ID||'').trim();
