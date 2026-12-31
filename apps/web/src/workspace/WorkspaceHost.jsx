@@ -58,7 +58,7 @@ function protectsData(input){
   return (settings?.journalSelection?.contentType||journalFigureContent(settings?.figureTypeId))!=='schematic';
 }
 // Never expose the previous account's server tier during an account switch.
-export function useWorkspaceTier(userId, membership) {
+export function useWorkspaceTier(userId, membership, revision = 0) {
   const [server,setServer] = useState(null);
   const [,tick] = useState(0);
   useEffect(() => {
@@ -72,7 +72,7 @@ export function useWorkspaceTier(userId, membership) {
         setServer({userId,tier:normalizeSubscriptionTier(data.tier)});
     }).catch(() => {});
     return () => controller.abort();
-  },[userId]);
+  },[userId,revision]);
   useEffect(() => {
     if (!userId || membership?.status !== 'active' || !membership.expiresAt) return;
     let timer;
@@ -126,8 +126,9 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const alive = useRef(true), lock = useRef(false), timers = useRef(new Set());
   const owner = !preview && account.user?.id;
   const plus=usePlusManaged(account.user?.id,Boolean(owner),API_BASE_DEFAULT),plusEnabled=plus.enabled;
-  const subscriptionTier=useWorkspaceTier(owner,plus.membership);
-  // A pending monthly grant must not mask the server's CN role entitlement.
+  const [tierRevision, recheckTier] = useState(0);
+  const subscriptionTier=useWorkspaceTier(owner,plus.membership,tierRevision);
+  // A pending monthly grant must not mask the server's role entitlement.
   const adminTier=hasAdminTier(plus.catalog,globalSite);
   const tier=adminTier ? 'ultra' : subscriptionTier;
   const dispatch = useCallback(action => setState(s => {
@@ -145,10 +146,11 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const [notice,setNotice] = useState('');
   const onUpgrade = useCallback(required => {
     if (!account.user) return account.onSignIn?.();
-    if (globalSite) return window.location.assign('/pricing.html');
+    if (adminTier) return;
     if (plusAccess) return navigation.navigate('plus');
+    if (globalSite) return window.location.assign('/pricing.html');
     setNotice(`${ui('此功能需开通')} ${planName(required)}`);
-  }, [account.user,account.onSignIn,navigation,plusAccess]);
+  }, [account.user,account.onSignIn,adminTier,navigation,plusAccess]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(()=>setNotice(''),3500);
@@ -269,13 +271,13 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const toolProps={state:displayState,base:API_BASE_DEFAULT,userId:account.user?.id,onClose:()=>setFigureTool(null),saveSvg};
   const statusIssues = workspaceStatusIssues(sync, !execution.health ? execution.error : '');
   return <EntitlementProvider tier={tier} onUpgrade={onUpgrade}><div className="tw-preview-root">
-    {notice && <div role="status" style={{position:'fixed',left:'50%',bottom:24,transform:'translateX(-50%)',zIndex:100000,background:'#224937',color:'white',padding:'10px 16px',borderRadius:12}}>{notice}</div>}
+    {notice && <div role="status" style={{position:'fixed',left:'50%',bottom:24,transform:'translateX(-50%)',zIndex:'var(--tuyan-z-toast)',pointerEvents:'none',background:'#224937',color:'white',padding:'10px 16px',borderRadius:12}}>{notice}</div>}
     {execution.plusConfirmation&&<Suspense fallback={null}><PlusTaskConfirm value={execution.plusConfirmation} onConfirm={()=>execution.answerPlus(true)} onCancel={()=>execution.answerPlus(false)}/></Suspense>}
     <WorkspaceStatusNotice issues={statusIssues} onOpen={() => setStatusOpen(true)} />
     {figureTool && (figureTool.table || entitlements.panelComposer) && (figureTool.table
       ? figureTool.taskId===state.selectedTaskId && figureTool.path===path && figureTool.versionId===currentBranch(state).versionId && slot(<WorkspaceTablePlot {...toolProps} dispatch={dispatch}/>)
       : slot(<WorkspacePanelComposer {...toolProps} projectId={figureTool.projectId}/>))}
-    <TaskWorkspace onUpgrade={onUpgrade} allowExtreme={entitlements.managedModes.includes('extreme')}
+    <TaskWorkspace refreshEntitlements={()=>{ recheckTier(n=>n+1); plus.refreshMembership(); }} onUpgrade={onUpgrade} allowExtreme={entitlements.managedModes.includes('extreme')}
       projectFull={()=>atCapacity('maxProjects',state.projects?.length||0)} onSaveSvg={async (svg,identity)=>{
       await svgFlush.current?.();
       await saveSvg(svg,identity);
@@ -287,7 +289,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
         if (d.mode==='simple') rememberSimpleModels(API_BASE_DEFAULT,models.userId,next.models);
         dispatch({ type: 'EDIT_DRAFT', patch: { settings: { ...d.settings, [d.mode]: next } } });
       }}/>)}
-      renderOptimize={children=><WorkspaceOptimize stateRef={stateRef} models={models} userId={account.user?.id} health={execution.health} sync={sync} dispatch={dispatch} plusEnabled={plusEnabled} plusSimulation={plus.catalog?.executionMode==='simulation'} onPlusMembership={plus.setMembership} onPlusRefresh={plus.refreshMembership}>{children}</WorkspaceOptimize>}
+      renderOptimize={children=><WorkspaceOptimize key={account.user?.id} plusPlanName={plusPlanName} stateRef={stateRef} models={models} userId={account.user?.id} health={execution.health} sync={sync} dispatch={dispatch} plusEnabled={plusEnabled} plusSimulation={plus.catalog?.executionMode==='simulation'} onPlusMembership={plus.setMembership} onPlusRefresh={plus.refreshMembership}>{children}</WorkspaceOptimize>}
       renderAccount={(navigation={}) => slot(<WorkspaceAccountPage plusAccess={plusAccess} plusSummary={plusSummary} {...navigation} preview={preview} account={account} sync={sync} state={state} models={models} onExport={exportDraft}/>)}
       renderSettings={({focusSection} = {}) => slot(<WorkspaceDrawingSettings journal={currentJournal(state)} onJournalChange={selection=>dispatch({type:'SET_JOURNAL',taskId:currentTask(state).id,path,selection,sourceId:currentJournal(state).refineContext?.sourceId})} plus={plusEnabled?plus:null} focusSection={focusSection} target={refinementTarget(state)} userId={account.user?.id} base={API_BASE_DEFAULT} draft={d} path={path} editing={!!currentBranch(state).versionId || d.attachments.some(a=>a.purpose==='source')} models={models} onChange={next => dispatch({ type: 'EDIT_DRAFT', patch: { settings: { ...d.settings, [d.mode]: next } } })}/>)}
       renderPage={(page,onClose,onNavigate,options) => <WorkspacePages {...options} onSaveSvg={saveSvg} key={options.pageId} page={page} onClose={onClose} onNavigate={onNavigate} account={account} models={models} health={execution.health} isAdmin={isAdmin} plusAccess={plusAccess} onPlusMembership={membership => plus.setMembership(account.user?.id, membership)}/>}

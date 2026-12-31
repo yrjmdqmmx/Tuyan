@@ -75,9 +75,9 @@ export default function WorkspaceStoragePage({userId,apiBase,onOpenTask,active=t
   return <div className="tw-storage-page">
     <div className="tw-storage-summary"><h2>{ui('存储')}</h2><button type="button" aria-label={ui("刷新存储")} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={17} aria-hidden="true"/></button></div>
     <div className="tw-storage-meter">
-      <p className="tw-storage-capacity">{ui('已用')} {data?imageBytesLabel(data.usedBytes):'—'} / {data?imageBytesLabel(data.maxBytes):'100 MB'}</p>
+      <p className="tw-storage-capacity">{ui('已用 {size}').replace('{size}',data?imageBytesLabel(data.usedBytes):'—')} / {data?imageBytesLabel(data.maxBytes):'100 MB'}</p>
       {data&&<progress max={data.maxBytes} value={Math.min(data.usedBytes,data.maxBytes)} aria-label={ui("已用图片存储空间")}/>}
-      <p className="tw-storage-notice">{IMAGE_LIBRARY_NOTICE}</p>
+      <p className="tw-storage-notice">{ui(IMAGE_LIBRARY_NOTICE)}</p>
     </div>
     {!!data?.protectedBytes&&<p role="status" className="tw-storage-cleanup">{ui('历史图片中有')} {imageBytesLabel(data.protectedBytes)} {ui('的保留期限待核对，已计入容量，暂不自动清理。时间未知的图片列于末尾。')}</p>}
     {!!data?.unavailableHistoryCount&&<p role="status" className="tw-storage-cleanup">{ui('另有')} {data.unavailableHistoryCount} {ui('个历史结果引用的文件已缺失，未计入已保存图片。原任务记录保留。')}</p>}

@@ -72,11 +72,12 @@ export function currentJournal(s) {
 }
 const PROJECT_FIELDS = ['title', 'kind', 'journalSelection', 'paletteId', 'fontFamily', 'widthMm', 'visualProfile'];
 const PROJECT_ACTIONS = new Set(['DELETE', 'RESTORE_TASK', 'CREATE_PROJECT', 'UPDATE_PROJECT', 'SYNC_PROJECT_STYLE', 'DELETE_PROJECT', 'ASSIGN_TASK_PROJECT', 'REORDER_PROJECT_FIGURES']);
+const generationLabel = number => [ui('第'),number,ui('次生成')].map(s=>String(s).trim()).filter(Boolean).join(' ');
 export function groupLabel(task, group) {
   const first=group.candidates[0]?.versions[0];
   if(first?.derivedFromVersionId||['生态画布','论文拼版','表格绘图','信息图'].includes(first?.origin))return first.origin+' · '+group.number;
   const initialRun = task.runs.find(run => run.id === group.runId);
-  return initialRun?.kind === 'edit' && !initialRun.parentId ? '手工绘图' : `第 ${group.number} 次生成`;
+  return initialRun?.kind === 'edit' && !initialRun.parentId ? ui('手工绘图') : generationLabel(group.number);
 }
 export function locateVersion(task, id) {
   if (!id) return null;
@@ -112,7 +113,7 @@ export function canRestoreRun(task, run) {
   return draftContent(draft) === draftContent(input) || draftContent(draft) === draftContent(cleared);
 }
 export function versionLabel(v, full = false) {
-  return v ? `${full ? `${v.format.toUpperCase()} · ${v.groupLabel || `第 ${v.groupNumber} 次生成`} · ` : ''}候选 ${v.candidateLabel} · v${v.number}` : '';
+  return v ? `${full ? `${v.format.toUpperCase()} · ${v.groupLabel || generationLabel(v.groupNumber)} · ` : ''}${ui('候选')} ${v.candidateLabel} · v${v.number}` : '';
 }
 export function taskMatches(t, query) {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -438,6 +439,18 @@ export function workspaceReducer(state, action) {
       if (!b.groupId) b.groupId = r.groupId;
       break;
     }
+    case 'PROMOTE': {
+      const run=t.runs.find(r=>r.id===action.runId);
+      if(!run||t.activeRunId!==run.id)return state;
+      for(const group of t.branches[run.path].groups)for(const candidate of group.candidates){
+        const v=candidate.versions.find(item=>item.id===action.versionId&&item.runId===action.runId);
+        if(!v?.provisional)continue;
+        delete v.provisional;
+        Object.assign(v,action.metadata,{review:action.review});
+        return s;
+      }
+      return state;
+    }
     case 'VECTOR_METADATA': {
       if(t.activeRunId!==action.runId)return state;
       for(const group of t.branches.svg.groups)for(const c of group.candidates){
@@ -462,7 +475,8 @@ export function workspaceReducer(state, action) {
       if (!id) return state;
       let c = group.candidates.find(c => c.id === id);
       if (!c) { c = { id, label: action.label || String.fromCharCode(65 + group.candidates.length), versions: [], viewedVersionId: null }; group.candidates.push(c); }
-      const v = { ...copy(action.version), number: c.versions.length + 1, parentId: r.parentId, runId: r.id, origin: r.kind === 'refine' || r.input.attachments.some(a=>a.purpose==='source') ? 'AI 修改' : '生成', review: action.version.review || '未复审', createdAt: action.at || Date.now() };
+      const draft = c.versions.find(item => item.runId === r.id && item.provisional);
+      const v = { ...copy(action.version), number: c.versions.length + 1, parentId: draft?.id || r.parentId, runId: r.id, origin: r.kind === 'refine' || r.input.attachments.some(a=>a.purpose==='source') ? ui('AI 修改') : ui('生成'), review: action.version.review || ui('未复审'), createdAt: action.at || Date.now() };
       c.versions.push(v);
       if (!c.viewedVersionId) c.viewedVersionId = v.id;
       const canFollow = b.navRevision === r.navRevision && (b.versionId || null) === r.parentId;

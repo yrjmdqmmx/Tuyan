@@ -1,17 +1,22 @@
+import { GLOBAL_PLANS } from '../../../packages/api/src/plus-global.mjs';
+
 export function assertAdminPilotConfig({enabled, adminOnly, newPurchasesEnabled, adminPilotPlan}) {
   if (!['plus', 'pro', 'max', 'ultra'].includes(adminPilotPlan)) throw Error('PLUS_INVALID_ADMIN_PILOT_PLAN');
   if (enabled !== true || adminOnly !== true) throw Error('PLUS_ADMIN_PILOT_REQUIRES_ADMIN_ONLY');
   if (newPurchasesEnabled !== false) throw Error('PLUS_ADMIN_PILOT_FORBIDS_PURCHASES');
 }
 
-// Keep CN staff execution out of the customer ledger, including after
-// public checkout opens. Reuse its existing monthly grant and operation keys.
-export function cnAdminExecutionConfig(config) {
+// Derive the staff ledger from the site's validated model and moderation config.
+// Explicit pilot deployments retain their own plan and payment rules.
+export function adminExecutionConfig(config) {
   const plus = config.plus;
-  if (config.siteEdition !== 'cn' || plus?.siteEdition !== 'cn' || !plus.enabled ||
-      plus.creem || plus.adminPilotPlan || !plus.enabledProviders?.length) return;
+  if (!plus?.enabled || plus.siteEdition !== config.siteEdition || plus.adminPilotPlan) return;
+  const domestic = config.siteEdition === 'cn' && !plus.creem && plus.enabledProviders?.length;
+  const global = config.siteEdition === 'global' && Boolean(plus.creem);
+  if (!domestic && !global) return;
   return {...plus, adminOnly:true, adminPilotPlan:'ultra', newPurchasesEnabled:false,
-    paymentConfigured:false, direct:{}, enabledProviders:[], plusBetaUserIds:new Set()};
+    paymentConfigured:false, creem:undefined, direct:{}, enabledProviders:[], plusBetaUserIds:new Set(),
+    ...(global && {isolatedAdminExecution:true, backgroundReconciliationEnabled:true})};
 }
 
 export function plusStoreNamespace(config) {
@@ -31,6 +36,9 @@ export function createAdminPilotPayment({config, now = () => Date.now()}) {
       return {
         access: 'granted',
         planId: config.adminPilotPlan,
+        ...(config.isolatedAdminExecution && {
+          grantedCredits: GLOBAL_PLANS.ultra.credits, maxConcurrent: GLOBAL_PLANS.ultra.maxConcurrent,
+        }),
         startsAt: Math.floor(Date.UTC(year, month, 1) / 1000),
         expiresAt: Math.floor(Date.UTC(year, month + 1, 1) / 1000),
       };

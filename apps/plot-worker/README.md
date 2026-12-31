@@ -47,15 +47,14 @@ failures are `401`; oversized payloads are `413`.
 | --- | --- |
 | `PLOT_WORKER_TOKEN` | Shared secret. If **set**, every `/render` must present a matching `token` (body) or `X-Plot-Worker-Token` (header), compared in constant time. If **unset**, the service runs in **open mode** (local dev / no-egress-only). **`app.py` reads this once at startup, caches it in a private variable, and then `os.environ.pop()`s it** — so it is gone from the environment the render child would inherit. The token is never forwarded to the child. |
 | `PLOT_WORKER_REQUIRE_TOKEN` | Set to `true` in production. Startup then fails unless `PLOT_WORKER_TOKEN` is at least 32 bytes. Local development remains backward compatible when the flag is absent. |
-| `PLOT_WORKER_MAX_CONCURRENCY` | Single-use warm workers. Default 4, range 1–8. |
+| `PLOT_WORKER_MAX_CONCURRENCY` | Concurrent renders. Default 4, range 1–8. |
 | `PLOT_WORKER_QUEUE_TIMEOUT_SECONDS` | Admission wait. Default 3 seconds, range 0–30. |
 | `MPLBACKEND=Agg` | Headless backend (set in the Dockerfile and re-set in the child's scrubbed env). |
-| `MPLCONFIGDIR=/tmp/mpl` | Writable matplotlib cache dir for the non-root user. |
 
 The render child does **not** inherit the parent's environment. It is spawned
 with an explicit minimal environment from `render_worker._build_child_env`.
-HTTP workers use a fixed PATH and a private temporary home and font cache. Do not put any secret the child should be
-allowed to see in these.
+HTTP workers use a fixed PATH. Each child gets a private temporary home and
+writable cache seeded from the image's read-only `/app/mpl-cache/fontlist-*.json`.
 
 Tunables (constants in `render_worker.py`): `WALL_CLOCK_TIMEOUT_S=20`,
 `CPU_LIMIT_S=10`, `RENDER_DPI=200`. RSS is bounded by the Compose cgroup (2 GiB in the verified deployment); `RLIMIT_AS` is intentionally not set because NumPy/OpenBLAS reserve large virtual address spaces.
@@ -89,7 +88,7 @@ yields nothing useful.
 
 **Layer 1 — Scrubbed, secret-free child environment.** The child that `exec`s
 untrusted code is spawned with an **explicit minimal env** built from scratch
-(`PATH`, `MPLBACKEND=Agg`, `HOME=/tmp`, `MPLCONFIGDIR=/tmp/mpl`, `LANG`/`LC_ALL`)
+(`PATH`, `MPLBACKEND=Agg`, private `HOME`/`TMPDIR`/`MPLCONFIGDIR`, `LANG`/`LC_ALL`, single-thread BLAS settings)
 and **nothing inherited** from the parent. Independently, `app.py` reads
 `PLOT_WORKER_TOKEN` once at startup, caches it privately, and **deletes it from
 `os.environ`** so it cannot ride along even by accident. Result: a full escape
@@ -107,14 +106,19 @@ and **all Linux capabilities dropped**. Escaped code cannot tamper with the
 image, persist, or escalate.
 
 **Layer 4 — Resource limits + wall-clock kill.** POSIX `RLIMIT_*` set in the
-child cap the blast radius: `RLIMIT_CPU≈10s` (CPU spin dies via `SIGXCPU`),
+child cap the blast radius: a 10-second CPU budget,
 `RLIMIT_FSIZE≈16MB` (no large writes),
 `RLIMIT_CORE=0`, `RLIMIT_NPROC≈64` where supported (fork-bomb mitigation). The
 parent enforces a hard **wall-clock timeout** (~20s) and kills and reaps
 the child if it overruns — catching `sleep()`/blocking that CPU limits miss.
-Each HTTP slot preloads matplotlib, NumPy, pandas, seaborn and SciPy in an
-isolated interpreter. It accepts one JSON request and exits. The parent reaps
-it before replenishing that slot. Direct CLI calls retain the cold spawn path.
+HTTP startup and `/health` do not wait for plotting libraries. A background
+thread prepares up to two idle interpreters one at a time (30 seconds each).
+Requests can start a cold child within the concurrency limit. Waiting for
+imports counts toward the 20-second request deadline. The HTTP child arms
+its CPU timer after trusted imports and request decoding, accounting for
+CPU already used when setting the process lifetime limit. Each interpreter
+accepts one job and is reaped before its slot is reused. Direct CLI calls
+retain the cold spawn path.
 Both paths return one frame on a one-way OS pipe. The parent reads a fixed
 header, bounded UTF-8 JSON metadata, raw PNG and optional raw SVG, then EOF.
 The limits are 1 MiB for metadata, 32 MiB for PNG, 16 MiB for SVG and 40 MiB for the

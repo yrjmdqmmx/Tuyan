@@ -61,12 +61,19 @@
 .tw-shell .tw-segmented > button:hover:not([aria-pressed="true"]) { background: rgb(255 255 255 / 55%); color: var(--tuyan-sage-hover); }
 .tw-shell .tw-segmented > button:active { scale: .96; }
 .tw-shell .tw-paths { min-width: 238px; }
-.tw-shell .tw-mode { --tw-segment-inset: 3px; width: 116px; }
+.tw-shell .tw-mode { --tw-segment-inset: 3px; width: max-content; }
 .tw-shell .tw-mode > button { padding: 5px 10px; min-height: 30px; font-size: var(--tuyan-text-xs); }
+.tw-shell .tw-mode.tw-hosted-mode { width:max-content; }
+.tw-shell .tw-mobile-composer-toolbar .tw-hosted-mode { flex:none; min-width: 204px; }
+.tw-shell .tw-mobile-composer-toolbar .tw-hosted-mode > button { padding-inline: 0; }
+.tw-mobile-composer-options > .tw-hosted-mode + .tw-toolbar-spacer { flex: 0 0 0; margin-right: auto; }
+@media (max-width: 374px) {
+  .tw-shell .tw-mobile-composer-toolbar .tw-hosted-mode > button { font-size: 11px; }
+}
 @media (max-width: 767px) {
   .tw-shell .tw-paths { min-width: 0; }
-  .tw-shell .tw-mode { width: 100px; }
-  .tw-shell .tw-mode > button { padding: 5px 7px; font-size:var(--tuyan-text-xs); min-height: 32px; }
+  .tw-shell .tw-mode { width: max-content; }
+  .tw-shell .tw-mode > button { padding: 5px 7px; font-size:var(--tuyan-text-xs); min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :where(body:has(.tw-preview-root), .tw-shell, .tw-dialog, .tw-resource-popover) :is(button, [role="button"], summary, a),

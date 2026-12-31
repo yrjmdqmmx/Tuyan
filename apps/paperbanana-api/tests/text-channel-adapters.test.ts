@@ -89,7 +89,7 @@ function generation(provider:string,main:string,vision=main) {
   return {action:'createJob',provider,configurationMode:'advanced',modelRoutes:{main:{accessProvider:provider,modelId:main},vision:{accessProvider:provider,modelId:vision},image:{accessProvider:'openai',modelId:'gpt-image-2'}},apiKeys:{[provider]:'fixture-key',openai:'fixture-image-key'},methodContent:'研究一种通过输入、分析、规划和输出多个阶段完成科研图示生成的系统。',caption:'图一：科研图示生成系统。',outputFormat:'png',pipelineMode:'planner_critic',retrievalSetting:'none',imageSize:'1K',aspectRatio:'1:1',numCandidates:1,maxCriticRounds:0}
 }
 
-for(const [provider,main,vision] of [['xiaomi','mimo-v2.6-pro','mimo-v2.6-flash'],['tokenhub','hy3','hy-vision-2.0-instruct'],['runware','google:gemini@3.1-flash-lite','google:gemini@3.1-flash-lite']]) test(`${provider}: gateway generation uses separate main and vision routes, records costs and keeps image route`,async()=>{
+for(const [provider,main,vision] of [['xiaomi','mimo-v2.6-pro','mimo-v2.6-flash'],['tokenhub','hy3','hy-vision-2.0-instruct'],['runware','google:gemini@3.1-flash-lite','google:gemini@3.1-flash-lite']]) test(`${provider}: gateway generation resolves main and vision routes, records costs and keeps image route`,async()=>{
   const f=await createRefineRuntime({tokenDance:true})
   try {
     const prepared=await f.post({action:'prepareReferenceUpload',files:[{filename:'ref.png',mimeType:'image/png',size:f.image.length}]})
@@ -101,7 +101,8 @@ for(const [provider,main,vision] of [['xiaomi','mimo-v2.6-pro','mimo-v2.6-flash'
     const done=(await f.post({action:'getJob',jobId:created.data.jobId})).data.job
     assert.equal(done.status,'succeeded',JSON.stringify(done))
     assert.ok(done.providerCalls.some((c:any)=>c.model===vision&&c.operation==='vision'))
-    assert.ok(done.providerCalls.some((c:any)=>c.model===main&&c.operation==='text'))
+    assert.equal(done.visionMode,main===vision?'none':'assist')
+    assert.equal(done.providerCalls.filter((c:any)=>c.model===main&&c.operation==='text').length,main===vision?0:1)
     assert.ok(f.providerCalls.some(c=>c.url==='https://api.openai.com/v1/images/generations'))
     for(const cost of done.providerCalls){assert.equal(cost.invoiceCost,null);assert.equal(cost.estimatedCost,null)}
     assert.equal(JSON.stringify(done).includes('fixture-key'),false);assert.equal(f.tokenDanceCalls.length,0)

@@ -1,3 +1,4 @@
+import { sci, reportText } from '../i18n/scientificTools.js';
 import { useState } from 'react';
 import { CONFLICT_HINT } from '../workspace/workspaceFigureTools.js';
 
@@ -13,9 +14,9 @@ export default function FigureConflictAlert({ message, models, onOpenModels, onC
     try { await models.refresh(); setRefresh('done'); } catch { setRefresh('idle'); }
   }
   return <div className="tw-figure-error" role="alert">
-    <p>{message}</p>
-    <p>{CONFLICT_HINT}</p>
-    {canRefresh && <button type="button" disabled={refresh !== 'idle'} onClick={reload}>{refresh === 'busy' ? '正在刷新…' : refresh === 'done' ? '已刷新模型配置' : '刷新模型配置'}</button>}
-    {onOpenModels && <button type="button" onClick={() => { onClose(); onOpenModels(); }}>前往模型配置</button>}
+    <p>{reportText(message,'The model settings changed.')}</p>
+    <p>{reportText(CONFLICT_HINT,'Refresh your settings and review the connection before retrying.')}</p>
+    {canRefresh && <button type="button" disabled={refresh !== 'idle'} onClick={reload}>{refresh === 'busy' ? sci("正在刷新…") : refresh === 'done' ? sci("已刷新模型配置") : sci("刷新模型配置")}</button>}
+    {onOpenModels && <button type="button" onClick={() => { onClose(); onOpenModels(); }}>{sci("前往模型配置")}</button>}
   </div>;
 }

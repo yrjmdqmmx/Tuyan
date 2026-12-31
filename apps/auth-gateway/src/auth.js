@@ -5,7 +5,7 @@ import { createWechatOAuth, isWechatEmail } from './wechat-oauth.js';
 import {createOrderService} from './payments/orders.js';
 import {createPlusOps} from './plus-ops.js';
 import { createPlusStore, PLUS_MUTATIONS } from './plus-store.js';
-import { cnAdminExecutionConfig, plusStoreNamespace } from './plus-admin-pilot.js';
+import { adminExecutionConfig, plusStoreNamespace } from './plus-admin-pilot.js';
 import { createDownloadAudit } from './download-audit.js';
 import { ensurePlusIndexes } from './plus-indexes.js';
 import { ensureCreemIndexes } from './creem-credits.js';
@@ -254,7 +254,7 @@ export async function createAuthRuntime(
   const requestSessions = new WeakMap();
   const ledger = plus => plus?.enabled ? accountWorkspaceStore({db,mongoClient,factory:options=>createPlusStore({...options,siteEdition:config.siteEdition,namespace:plusStoreNamespace(plus)}),mutations:PLUS_MUTATIONS}) : undefined;
   const plusStore = ledger(config.plus);
-  const adminPlusStore = ledger(cnAdminExecutionConfig(config));
+  const adminPlusStore = ledger(adminExecutionConfig(config));
   const creemCredits = config.plus?.creem?.connect(db);
   const resolveUserTier = createEntitlementResolver({ plusStore, creemCredits, siteEdition:config.siteEdition, adminUserIds:config.adminUserIds });
   return {

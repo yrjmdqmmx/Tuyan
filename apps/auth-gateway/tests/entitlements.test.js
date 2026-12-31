@@ -71,7 +71,7 @@ function denied({status,data}, feature, currentTier, requiredTier, code=403) {
   assert.match(data.error,requiredTier === 'plus' ? /Plus/ : /Pro/);
 }
 
-test('guest, admin and free gates run before screening or execution even with Plus disabled', async t => {
+test('Global gates reject spoofed roles while allowlisted admins retain Ultra even with Plus disabled', async t => {
   const {request,post,calls} = await gateway(t,{siteEdition:'global',plus:{enabled:false}});
   const guest = await request('/api/entitlements',{user:''});
   assert.equal(guest.cache,'no-store');
@@ -91,7 +91,7 @@ test('guest, admin and free gates run before screening or execution even with Pl
     denied(result,feature,'free',required);
     assert.match(result.data.error,/^This feature requires/);
   }
-  for (const user of ['owner','admin']) {
+  for (const user of ['owner','other']) {
     denied(await post(figure('pdf'),user),'export_format','free','plus');
     denied(await post(figure('pptx'),user),'export_format','free','pro');
     denied(await post(figure('svg',600),user),'export_dpi_600','free','pro');
@@ -99,6 +99,10 @@ test('guest, admin and free gates run before screening or execution even with Pl
     denied(await post({action:'preflightFigure',journalId:'nature'},user),'journal_preset','free','pro');
   }
   assert.deepEqual(calls,[]);
+  assert.equal((await request('/api/entitlements',{user:'admin'})).data.tier,'ultra');
+  assert.equal((await post({...job,outputFormat:'svg',numCandidates:3},'admin')).status,200);
+  assert.deepEqual(calls,['moderate','createJob']);
+  denied(await post({...job,numCandidates:3,userId:'admin',tier:'ultra',isAdmin:true},'owner'),'candidate_count','free','pro');
 });
 
 test('invalid counts return 400 on every tier before moderation, without a misleading upgrade', async t => {

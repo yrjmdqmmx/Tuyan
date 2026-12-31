@@ -86,8 +86,7 @@ export default function AgentConnectionDialog({ open, onClose }) {
         {copyState === 'copying' && t('复制中…')}
       </div>
       <div className="agent-capabilities">
-        <section><h3>Skill v2</h3><p>{en ? 'Project colors, bilingual caption checks and editable PPTX guidance.' : '配色锁定、双语图注、可编辑 PPTX 指南'}</p></section>
-        <section><h3>{t("MCP · 只读公共知识")}</h3><p>{en ? 'Journal rules, style cards and palettes. No research uploads.' : '期刊规范、风格卡和色板，无需上传论文'}</p></section>
+        <section><h3>{t("MCP · 只读公共知识")}</h3><p>{en ? 'No research uploads.' : '无需上传论文'}</p></section>
       </div>
       <nav className="agent-document-links" aria-label={t("手动接入文档")}>
         <a href={AGENT_INSTALLATION_URL} target="_blank" rel="noopener noreferrer">{t("官方接入说明 ")}<ExternalLink size={13} /></a>

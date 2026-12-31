@@ -39,7 +39,7 @@ function userText(wire:any) {
 function images(wire:any) {
   return [...(Array.isArray(wire.input)?wire.input:[]),...(wire.messages || [])].flatMap((m:any)=>Array.isArray(m.content)?m.content:[]).filter((p:any)=>p.type==='input_image'||p.type==='image_url').map((p:any)=>typeof p.image_url==='string'?p.image_url:p.image_url.url)
 }
-function mock(r:any,{revisions=0,invalid='',failGeneration=0,lostGeneration=0,source=''}:{revisions?:number;invalid?:string;failGeneration?:number;lostGeneration?:number;source?:string}={}) {
+function mock(r:any,{revisions=0,invalid='',failGeneration=0,lostGeneration=0,source='',onReview}:{onReview?:()=>Promise<void>;revisions?:number;invalid?:string;failGeneration?:number;lostGeneration?:number;source?:string}={}) {
   const calls:any[]=[];let generated=0,reviewed=0
   r.legacy.configureRuntimeFetch(async(url:any,init:any={})=>{
     url=String(url)
@@ -58,6 +58,7 @@ function mock(r:any,{revisions=0,invalid='',failGeneration=0,lostGeneration=0,so
     } else if(kind==='observer')content=JSON.stringify({content:'Visible Input A → B',actual_text:['Input A','B'],layout:'left-to-right',connections:['A → B'],problems:[],suggestions:[],uncertainties:[]})
     if(kind==='observer' && invalid==='empty-observer')content=JSON.stringify({problems:[],suggestions:[],uncertainties:[]})
     else if(kind==='review') {
+      await onReview?.()
       reviewed++
       const ctx=JSON.parse(userText(wire)),issues=reviewed<=revisions
       const finding={issue:'Label overlap',location:'node B',evidence:'The label touches the arrow',suggestion:'Move label above the arrow'}
@@ -112,6 +113,10 @@ test('one SVG round inspects v1 pixels and full code then generates v2, never se
     assert.match(userText(calls[0].wire),/svgRenderingConstraints/)
     assert.match(userText(calls[1].wire),/zero shadow\/filter\/mask\/pattern\/clipPath/)
     await evidence('ordinary-one-round-revision',r,job,calls)
+    const draft=job.candidateProgress[0].draft
+    assert.equal(draft.provisional,true);assert.equal(draft.version,1)
+    assert.equal(draft.mimeType,'image/svg+xml');assert.notEqual(draft.filename,job.resultImages[0].filename)
+    assert.equal(hash(r.objects.get(draft.filename)!.bytes),draft.sha256)
     const review=job.resultImages[0].review,wire=calls[2].wire,ctx=JSON.parse(userText(wire))
     assert.equal(ctx.fullSvgCode,svg(1));assert.match(ctx.methodology,/ATP/);assert.match(ctx.avoid,/Never invent/)
     assert.equal(ctx.svgHash,hash(svg(1)))
@@ -413,4 +418,31 @@ test('successful provider response with malformed, unsafe or empty SVG is a loca
       assert.equal(calls.filter(c=>c.kind==='svg').length,source==='no markup'?2:1)
     }
   }finally{await r.close()}
+})
+
+test('a running SVG publishes its first file and raster before the direct review resolves', {timeout:10000}, async()=>{
+  const r=await createRefineRuntime()
+  const started=Promise.withResolvers<void>(), release=Promise.withResolvers<void>()
+  try {
+    const calls=mock(r,{onReview:async()=>{started.resolve();await release.promise}})
+    const modelRoutes=routes()
+    modelRoutes.vision=modelRoutes.main
+    const accepted=await r.post(body({modelRoutes,visionMode:'assist'}))
+    assert.equal(accepted.data.code,0)
+    await started.promise
+    const read=async()=> (await r.post({action:'getJob',jobId:accepted.data.jobId})).data.job
+    const running=await read(), draft=running.candidateProgress[0].draft
+    assert.equal(running.status,'running');assert.deepEqual(running.resultImages,[])
+    assert.equal(draft.provisional,true);assert.equal(draft.version,1)
+    assert.equal(hash(r.objects.get(draft.filename)!.bytes),draft.sha256)
+    assert.ok(running.stages.some((stage:any)=>stage.type==='render'&&stage.image.mimeType==='image/png'))
+    assert.deepEqual(calls.map(call=>call.kind),['plan','svg','review'])
+    assert.equal(images(calls.at(-1).wire).length,1)
+    release.resolve()
+    await r.legacy.drainJobAdmission()
+    const final=await read()
+    assert.equal(final.resultImages[0].review.status,'passed')
+    assert.equal(final.candidateProgress[0].draft.provisional,false)
+    assert.equal(hash(r.objects.get(final.resultImages[0].filename)!.bytes),draft.sha256)
+  }finally{release.resolve();await r.close()}
 })

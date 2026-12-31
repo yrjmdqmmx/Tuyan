@@ -52,6 +52,16 @@ export interface CandidateReview {
   }>
 }
 export interface CandidateProgress {
+  draft?: {
+    version: 1
+    provisional: boolean
+    sha256: string
+    filename: string
+    mimeType: string
+    url?: string
+    libraryId?: string
+    storageError?: string
+  }
   candidateId: number
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   review?: CandidateReview

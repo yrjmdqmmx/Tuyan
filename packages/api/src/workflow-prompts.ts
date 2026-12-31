@@ -60,7 +60,7 @@ export function workflowContext(body: Record<string, any>, description = '', ext
     },
     modificationGoal: body.editInstruction || 'Check fidelity, readable labels, layout and connections against the original request.',
     ...extra,
-  }, null, 2)
+  }, null, body.workflowRevision === 2 ? undefined : 2)
 }
 
 // Only newly admitted renders use this compact context. Historical provider

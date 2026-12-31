@@ -86,7 +86,7 @@ function AccountPopover({ id, triggerRef, compact, user, onClose, onSignIn, onSi
   function run(event, action) { onClose(true, event.detail > 0); action?.(); }
   const settingsContent = <><Settings size={20} aria-hidden="true" /><span>{ui('账户设置')}</span><ChevronRight size={16} className="tw-account-chevron" aria-hidden="true" /></>;
   const menu = <div className="tw-account-popover" ref={panel} onKeyDown={moveFocus}>
-    <div className="tw-account-identity"><img src={user?.image || defaultAvatarUrl} alt="" /><div><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('未登录')))}</strong><small>{user ? (user.name && visibleAccountEmail(user.email) ? visibleAccountEmail(user.email) : ui('已登录图研账号')) : ui('登录后同步任务与结果')}</small></div></div>
+    <div className="tw-account-identity"><img src={user?.image || defaultAvatarUrl} alt="" /><div><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('未登录')))}</strong>{user?.name && visibleAccountEmail(user.email) && <small>{visibleAccountEmail(user.email)}</small>}</div></div>
     <div role="menu" aria-label={ui("账户菜单")} id={id}>
       <div className="tw-account-separator" role="separator" />
       {user && onPlus && <button type="button" role="menuitem" tabIndex={-1} className="tw-account-plus" aria-label={plusLabel(plusSummary)} onClick={event => run(event, onPlus)}><PlusStatus summary={plusSummary}/></button>}
@@ -113,7 +113,7 @@ export default function SidebarAccount({ compact = false, mobile = false, user, 
     if (open && event.detail > 0) event.currentTarget.blur();
     setOpen(value => !value);
   }} aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}>
-    {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('登录图研')))}</strong><small>{user ? ui('账户与设置') : ui('登录后同步任务与结果')}</small></span><MoreHorizontal size={19} aria-hidden="true" /></>}
+    {mobile ? <Settings size={25} aria-hidden="true" /> : <img src={user?.image || defaultAvatarUrl} alt="" />}{!compact && !mobile && <><span><strong>{user?.name || visibleAccountEmail(user?.email) || (user ? ui('图研用户') : (accountPending ? ui('正在检查账号状态') : ui('登录图研')))}</strong></span><MoreHorizontal size={19} aria-hidden="true" /></>}
   </button>;
   return <>{compact ? <SidebarTooltip label={label} disabled={open}>{button}</SidebarTooltip> : button}{open && <AccountPopover id={id} triggerRef={trigger} compact={compact} user={user} onClose={close} onSignIn={onSignIn} onSignOut={onSignOut} onAccountSettings={onAccountSettings} onAdmin={onAdmin} onPlus={onPlus} plusSummary={plusSummary} accountPending={accountPending} />}</>;
 }

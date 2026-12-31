@@ -1,3 +1,4 @@
+import { sci } from '../i18n/scientificTools.js';
 import './journal-specs.css';
 
 function range(min, max, unit, exclusive = false) {
@@ -13,28 +14,28 @@ export function journalSpecRows(specs) {
   if (!specs) return [];
   const { font, stroke, dpi, panels, acceptedFormats } = specs;
   const panel = [
-    { upper: '大写', lower: '小写', either: '大小写一致' }[panels?.case],
-    panels?.format === 'parens' && '带括号', panels?.bold && '粗体', panels?.labelPt && `${panels.labelPt} pt`,
+    { upper: sci("大写"), lower: sci("小写"), either: sci("大小写一致") }[panels?.case],
+    panels?.format === 'parens' && sci("带括号"), panels?.bold && sci("粗体"), panels?.labelPt && `${panels.labelPt} pt`,
   ].filter(Boolean).join(' · ');
   return [
-    ['font', '字号', range(font?.minPt, font?.maxPt, 'pt')],
-    ['stroke', '线宽', range(stroke?.minPt, stroke?.maxPt, 'pt')],
-    ['dpi', '分辨率', range(dpi?.min, dpi?.max, 'dpi', dpi?.exclusiveMin)],
-    ['font', '字体', font?.families?.join(' / ') || (font?.preferSansSerif && '无衬线')],
-    ['panels', '面板标号', panel],
-    ['format', '格式', acceptedFormats?.filter?.(f => f !== '*').map(f => f.toUpperCase()).join(' / ')],
+    ['font', sci("字号"), range(font?.minPt, font?.maxPt, 'pt')],
+    ['stroke', sci("线宽"), range(stroke?.minPt, stroke?.maxPt, 'pt')],
+    ['dpi', sci("分辨率"), range(dpi?.min, dpi?.max, 'dpi', dpi?.exclusiveMin)],
+    ['font', sci("字体"), font?.families?.join(' / ') || (font?.preferSansSerif && sci("无衬线"))],
+    ['panels', sci("面板标号"), panel],
+    ['format', sci("格式"), acceptedFormats?.filter?.(f => f !== '*').map(f => f.toUpperCase()).join(' / ')],
   ].filter(([, , value]) => value);
 }
 
 export default function JournalSpecs({ specs, sourceStages, stage, checkMode, compact = false, rules = [] }) {
-  const rows = journalSpecRows(specs).filter(([, label]) => !compact || !['字体', '面板标号'].includes(label));
+  const rows = journalSpecRows(specs).filter(([, label]) => !compact || ![sci("字体"), sci("面板标号")].includes(label));
   const production = checkMode === 'production-target';
   // A hard rule about one field (e.g. line weight) does not upgrade another
   // field's working preset to a publisher requirement.
   const section = field => {
-    if (!production && stage && stage !== 'production' && sourceStages?.[field] === 'production') return '终稿参考';
-    if (rules.some(r => r.field === field && r.value && r.requirement !== 'hard')) return '排版参考';
-    return production ? '终稿标准' : '当前要求';
+    if (!production && stage && stage !== 'production' && sourceStages?.[field] === 'production') return sci("终稿参考");
+    if (rules.some(r => r.field === field && r.value && r.requirement !== 'hard')) return sci("排版参考");
+    return production ? sci("终稿标准") : sci("当前要求");
   };
   const groups = new Map();
   for (const row of rows) {

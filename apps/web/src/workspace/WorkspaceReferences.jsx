@@ -62,12 +62,14 @@ export default function WorkspaceReferences({ selectedIds = [], onChange, initia
   const [favorites, setFavorites] = useState(() => initialTab ? savedFavorites(key) : []);
   const [cache, setCache] = useState(() => new Map());
   const [lookupError, setLookupError] = useState(''), [retry, setRetry] = useState(0);
-  const request = useRef(null);
-  const missing = [...new Set([...selectedIds, ...(tab === 'favorites' ? favorites : [])])].filter(id => !cache.has(id) && validId(id));
+  const request = useRef(null), lastQuery = useRef({});
+  const [storageWarning, setStorageWarning] = useState('');
+  const missing = [...new Set(tab === 'favorites' ? favorites : selectedIds)].filter(id => !cache.has(id) && validId(id));
   const lookupKey = missing.join('|');
 
   useEffect(() => {
-    if (!lookupKey) { setLookupError(''); return; }
+    setLookupError('');
+    if (!lookupKey) return;
     const controller = new AbortController();
     const ids = lookupKey.split('|');
     async function restore() {
@@ -79,16 +81,17 @@ export default function WorkspaceReferences({ selectedIds = [], onChange, initia
     }
     restore().catch(e => { if (!controller.signal.aborted) setLookupError(e.message); });
     return () => controller.abort();
-  }, [lookupKey, retry]);
+  }, [tab, lookupKey, retry]);
 
   function favorite(id) {
     if (!validId(id) || !cache.get(id)) return;
     const next = favorites.includes(id) ? favorites.filter(value => value !== id) : [id, ...favorites];
     setFavorites(next);
     try { window.localStorage.setItem(key, JSON.stringify(next)); }
-    catch { setError(ui('浏览器存储不可用，本次收藏仅在当前窗口保留。')); }
+    catch { setStorageWarning(ui('浏览器存储不可用，本次收藏仅在当前窗口保留。')); }
   }
   async function load(options = {}) {
+    lastQuery.current = options;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -107,13 +110,13 @@ export default function WorkspaceReferences({ selectedIds = [], onChange, initia
     }
   }
   useEffect(() => {
-    if (tab === 'papers' && !data.pageInfo) void load();
+    if (tab === 'papers' && !data.pageInfo) void load(lastQuery.current);
   }, [tab]);
   useEffect(() => () => request.current?.abort(), []);
   const templates = initialTab && <HomeTemplateCarousel all onApply={onApply} onReference={onReference} selectedIds={selectedIds} />;
   const panel = <ReferenceLibraryPanel backdropClassName="tw-nested-backdrop"
     {...data} references={tab === 'favorites' ? favorites.map(id => cache.get(id)).filter(Boolean) : data.references}
-    restored={cache} selectedIds={selectedIds} error={error} isLoading={tab === 'favorites' ? Boolean(lookupKey && !lookupError) : busy}
+    restored={cache} selectedIds={selectedIds} error={tab === 'papers' ? error : ''} onRetryPage={()=>load(lastQuery.current)} storageWarning={storageWarning} isLoading={tab === 'favorites' ? Boolean(lookupKey && !lookupError) : tab === 'papers' && busy}
     lookupError={lookupError} onRetry={() => {setLookupError('');setRetry(value => value + 1);}}
     infographics={onInfographic && <Suspense fallback={<span role="status">{ui('正在打开信息图模板…')}</span>}><InfographicGallery onOpen={onInfographic}/></Suspense>}
     journalStyles={initialTab && <Suspense fallback={<span role="status">{ui('正在打开顶刊风格…')}</span>}>

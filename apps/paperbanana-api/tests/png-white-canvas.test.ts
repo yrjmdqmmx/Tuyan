@@ -58,7 +58,7 @@ for (const visionMode of ['none', 'assist']) test(`Wan automatic PNG iteration u
         : 'Draw A connected to B on a light canvas. Preserve A, B and the arrow direction.'
       return Response.json({choices:[{message:{content}}]})
     })
-    const accepted = await r.post({action:'createJob',provider:'bailian',configurationMode:'advanced',apiKeys:{bailian:'fixture-only'},modelRoutes:{main:{accessProvider:'bailian',modelId:'qwen3.8-flash'},vision:{accessProvider:'bailian',modelId:'qwen3.8-flash'},image:{accessProvider:'bailian',modelId:'wan2.7-image-pro'}},visionMode,methodContent:'A connects to B; retain both labels and the directed arrow.',caption:'Two-stage scientific method.',negativePrompt:'Do not invent data.',infographicCategory:'method',outputFormat:'png',imageSize:'1K',aspectRatio:'1:1',pipelineMode:'planner_critic',retrievalSetting:'none',numCandidates:1,maxCriticRounds:1})
+    const accepted = await r.post({action:'createJob',provider:'bailian',configurationMode:'advanced',apiKeys:{bailian:'fixture-only'},modelRoutes:{main:{accessProvider:'bailian',modelId:'qwen3.8-flash'},vision:{accessProvider:'bailian',modelId:'qwen4-max'},image:{accessProvider:'bailian',modelId:'wan2.7-image-pro'}},visionMode,methodContent:'A connects to B; retain both labels and the directed arrow.',caption:'Two-stage scientific method.',negativePrompt:'Do not invent data.',infographicCategory:'method',outputFormat:'png',imageSize:'1K',aspectRatio:'1:1',pipelineMode:'planner_critic',retrievalSetting:'none',numCandidates:1,maxCriticRounds:1})
     assert.equal(accepted.data.code, 0, JSON.stringify(accepted))
     await r.legacy.drainJobAdmission()
     const job = (await r.post({action:'getJob',jobId:accepted.data.jobId})).data.job
