@@ -23,6 +23,11 @@
 
 ## 条目（最新在上）
 
+## 2026-12-31 · Global 管理员 Ultra 权益
+
+- [x] Gateway。两站仅凭服务端 `ADMIN_USER_IDS` 赋予 Ultra，移出名单后按真实订阅解析。Global 开启 Creem 时，管理员托管使用独立的 `admin-pilot:<environment>:ultra` 自然月账本、本站费率与审核流程。既有操作按原账本查询，顾客钱包、门户和回调保持独立。国内模型范围不变。
+- [x] Web。Global 依据目录中的 `canInspectAdmin` 与 `tier` 解锁设置。目录和账户均确认试点后才补领月额度，管理员不进入结账流程。
+
 ## 2026-12-31 · 会员默认绘图模型按费率选择
 
 - [x] packages/api 与网关。国内 v8 的 Plus、Pro、Max 和 Global v7 的 Plus 在快速、均衡、极致模式默认使用 `bailian:qwen-image-3.5`。目录的 `imageModel` 返回当前 Plus 预设的裸型号。国内 v7 和 Global v3–v6 的对应预设仍为 Seedream 5.5。

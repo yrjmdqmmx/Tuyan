@@ -4,10 +4,14 @@ import { afterEach, test } from 'node:test';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { GLOBAL_PLANS } from '../../../packages/api/src/plus-global.mjs';
+import { plusCatalogFixture } from './plus-catalog-fixture.mjs';
 import { loadLocaleMessages } from '../src/components/benchmarkLocale.js';
 
 await loadLocaleMessages('en');
 const { default: PlusPanel } = await import('../src/components/PlusPanel.jsx');
+const { MODE_LABELS, managedModelGroups, memberTier, resolveManagedModels } = await import('../src/plus/plusCatalog.js');
+const { withAdminGrant } = await import('../src/plus/plusGate.js');
+const { default: DrawingSettings } = await import('../src/workspace/WorkspaceDrawingSettings.jsx');
 const free = {planId:'free',status:'inactive',available:0,hasCreemCustomer:false};
 const pro = {planId:'pro',status:'active',available:4260,hasCreemCustomer:true,expiresAt:Math.floor(Date.now()/1000)+86400};
 const owner = 'billing-test';
@@ -18,6 +22,56 @@ const assertEnglish = html => assert.doesNotMatch(html,/\p{Script=Han}|mps-beian
 afterEach(()=>{
   cleanup();
   window.history.replaceState(null,'','/');
+});
+
+const staffCatalog=plusCatalogFixture({plans:GLOBAL_PLANS,adminPilot:true,tier:'ultra',newPurchasesEnabled:false,
+  capabilities:{canManage:true,canInspectAdmin:true,canPurchase:false,creemCheckout:false,creemPortal:false}});
+
+test('Global Ultra vector settings show three candidates, unlocked reviews and English reference controls',async()=>{
+  const settings={plusMode:'extreme',candidates:3,reviews:1,ratio:'auto'};
+  const draft={mode:'advanced',text:'Diagram',attachments:[],settings:{advanced:settings}};
+  const {container}=render(React.createElement(DrawingSettings,{tier:'ultra',draft,path:'svg',models:{},
+    plus:{catalog:staffCatalog,membership:free},onChange:()=>{},onUpgrade:assert.fail}));
+  const candidates=await screen.findByRole('combobox',{name:'Candidates'});
+  assert.equal(candidates.textContent.trim(),'3');
+  assert.ok(screen.getByRole('heading',{name:'Reference preferences'}));
+  assert.match(screen.getByRole('combobox',{name:'Text model'}).textContent,/Claude Fable/);
+  assertEnglish(container.innerHTML);
+});
+
+test('Global staff receive the monthly grant and all model choices without any billing redirect',async()=>{
+  const catalog=staffCatalog;
+  const membership={...pro,planId:'ultra',available:GLOBAL_PLANS.ultra.credits,grantSource:'admin_pilot'};
+  const reads=[];
+  const request=async (path,body)=>{
+    reads.push([path,body]);
+    if(path==='/catalog')return catalog;
+    if(path==='/account')return {membership:free,adminPilot:true,ledger:[]};
+    if(path==='/membership/check')return {membership};
+    throw Error('Unexpected request');
+  };
+  window.history.replaceState(null,'','/?view=plus&billing=success');
+  const {container}=render(React.createElement(PlusPanel,{userId:owner,enabled:true,request}));
+  await screen.findByText('32,000');
+  assertEnglish(container.innerHTML);
+  assert.ok(screen.getByText('Ultra'));
+  assert.ok(screen.getByText('Hosted models (32)'));
+  assert.doesNotMatch(container.textContent,/Subscribe|Opening soon|Creem|Compare plans|Manage billing/);
+  assert.deepEqual(reads,[['/catalog',undefined],['/account',undefined],['/membership/check',{}]]);
+  const tier=memberTier(free,catalog);
+  assert.equal(tier,'ultra');
+  assert.deepEqual(MODE_LABELS,{fast:'Fast',balanced:'Balanced',extreme:'Extreme'});
+  const models=['text','image'].flatMap(role=>managedModelGroups(catalog,tier,role).flatMap(group=>group.models));
+  assert.equal(models.length,32);
+  assert.ok(models.every(model=>!model.disabled));
+  for(const mode of ['fast','balanced','extreme']){
+    const {text,image}=resolveManagedModels({catalog,tier,mode});
+    assert.equal(text.key,catalog.presets.ultra[mode].mainModel);
+    assert.equal(image.key,catalog.presets.ultra[mode].imageModel);
+  }
+  for(const account of [{membership:free},{membership,adminPilot:true}]){
+    assert.equal(await withAdminGrant(assert.fail,catalog,account,true),account);
+  }
 });
 
 async function mount(t,{member=free,checkout=true,reply,onOpenModels,plans=GLOBAL_PLANS}={}) {

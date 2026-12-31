@@ -2,12 +2,12 @@ import {
   activeSubscriptionTier, normalizeSubscriptionTier, resolveEntitlements, tierMeets,
 } from '../../../packages/api/src/entitlements.mjs';
 
-// Only the CN server allowlist grants a role-based tier. No client claims or wallet calls.
+// Only the server allowlist grants a role-based tier. Recheck it on every request.
 export function createEntitlementResolver({ plusStore, creemCredits, siteEdition, adminUserIds, now = Date.now }) {
   return async function resolveTier(userId) {
     if (!userId) return 'free';
     const user = String(userId);
-    if (siteEdition === 'cn' && adminUserIds?.has(user)) return 'ultra';
+    if ((siteEdition === 'cn' || siteEdition === 'global') && adminUserIds?.has(user)) return 'ultra';
     const cycle = await plusStore?.summary?.(user);
     const time = now();
     const local = activeSubscriptionTier(cycle, time);

@@ -36,7 +36,7 @@ export function catalogPlan(catalog, tier) {
   return fallback || live ? {...fallback, ...live, tier} : null;
 }
 
-/** Active cycle tier; legacy cycles without `planId` are Plus. */
+/** Use the authenticated staff tier while the monthly grant is pending on either site. */
 export function memberTier(membership, catalog) {
   if (hasAdminTier(catalog,globalSite)) return 'ultra';
   const tier = membership?.planId;

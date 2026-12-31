@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, RefreshCw } from 'lucide-react';
 import { activeSubscriptionTier, ENTITLEMENT_TIER_ORDER, RECOMMENDED_SUBSCRIPTION_TIER, resolveEntitlements } from '@paperbanana/api/entitlements';
 import { creemRedirect, GLOBAL_PLANS } from '../../../../packages/api/src/plus-global.mjs';
 import HostedModels from './HostedModels.jsx';
+import { hasAdminTier } from './plusGate.js';
 import './globalPlus.css';
 
 const count = n => Number(n).toLocaleString('en-US');
@@ -72,11 +73,13 @@ export default function GlobalPlusPanel({catalog, member, apiBase, userId, onOpe
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const pending = useRef(null);
-  const tier = activeSubscriptionTier(member);
-  const paid = tier !== 'free';
+  const staff = hasAdminTier(catalog,true);
+  const activeTier = activeSubscriptionTier(member);
+  const tier = staff ? 'ultra' : activeTier;
+  const paid = activeTier !== 'free';
   const capabilities = catalog.capabilities || {};
-  const portal = capabilities.creemPortal === true && (paid || member.hasCreemCustomer || member.portalAvailable);
-  const checking = returning && (!paid || (!member.available && attempt < 4));
+  const portal = !staff && capabilities.creemPortal === true && (paid || member.hasCreemCustomer || member.portalAvailable);
+  const checking = !staff && returning && (!paid || (!member.available && attempt < 4));
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   useEffect(()=>()=>{
@@ -133,11 +136,11 @@ export default function GlobalPlusPanel({catalog, member, apiBase, userId, onOpe
   }
 
   const end = member.expiresAt > 0 && member.expiresAt <= 8640000000000 ? new Date(member.expiresAt*1000) : null;
-  const status = paid ? (member.cancelAtPeriodEnd ? 'Canceled' : 'Active') : member.status === 'expired' ? 'Expired' : 'No subscription';
+  const status = paid ? (member.cancelAtPeriodEnd ? 'Canceled' : 'Active') : member.status === 'expired' ? 'Expired' : staff ? 'Inactive' : 'No subscription';
   return <div className="gb-plans" lang="en">
     <header className="gb-heading">
       <h2>Plans &amp; credits</h2>
-      <a href="/pricing.html">Compare plans <ArrowUpRight size={15} aria-hidden="true"/></a>
+      {!staff && <a href="/pricing.html">Compare plans <ArrowUpRight size={15} aria-hidden="true"/></a>}
     </header>
     <section className="gb-account" aria-label="My credits & billing">
       <div className="gb-account-plan">
@@ -160,6 +163,7 @@ export default function GlobalPlusPanel({catalog, member, apiBase, userId, onOpe
     {checking && <p role="status">Waiting for Creem to confirm your plan and credits. {attempt >= 4 && 'Refresh status in a moment.'}</p>}
     {error && <p role="alert">{error}</p>}
     <HostedModels catalog={catalog}/>
+    {staff ? <button type="button" className="gb-button" onClick={onOpenModels}>Configure API keys</button> : <>
     <div className="gb-grid">
       {ENTITLEMENT_TIER_ORDER.map(id=>{
         const plan = GLOBAL_PLANS[id];
@@ -172,5 +176,6 @@ export default function GlobalPlusPanel({catalog, member, apiBase, userId, onOpe
       <p>Prices in USD. Paid plans auto-renew monthly. Cancel anytime in the billing portal. <a href="/billing-refund-policy.html">14-day refunds for unused plans</a></p>
       <p>With your own API keys, you keep your plan’s features even at zero credits.</p>
     </footer>
+    </>}
   </div>;
 }
