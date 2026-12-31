@@ -1,3 +1,4 @@
+import { candidateConcurrency } from './execution-concurrency.js'
 import { createUniversalTransport } from './universal-transport.js'
 import { createUniversalRuntime } from './universal-adapters.js'
 import { ensureJobHistoryIndexes } from './job-history.js'
@@ -204,7 +205,7 @@ async function main(): Promise<void> {
     ...(operationsEnabled ? { operationsRead: createOperationsRead(mongo.db), operationsSnapshot: async () => ({
       version: 1, sampledAt: new Date().toISOString(), codeSha: buildProvenance.codeSha,
       metrics: operationalMetrics.snapshot(), admission: core.getJobAdmissionState(),
-      limits: { ...config.admission, candidateConcurrency: Math.max(1, Math.min(6, Number(process.env.PAPERBANANA_CANDIDATE_CONCURRENCY || 1) || 1)), singleReplica: config.singleReplica },
+      limits: { ...config.admission, candidateConcurrency: candidateConcurrency(6, {}), singleReplica: config.singleReplica },
       process: processObservation!.snapshot(), database: await databaseObservation(),
       dependencies: healthSnapshot().dependencies,
     }) } : {}),

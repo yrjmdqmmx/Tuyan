@@ -157,6 +157,7 @@ test('full PNG styling receives complete task context without claiming unattache
     assert.equal(context.aspectRatio,'1:1')
     assert.equal(context.resolution,'2K')
     assert.match(context.completePlan,/MAIN_COMPLETE_PLAN/)
+    assert.equal(style.split('MAIN_COMPLETE_PLAN').length - 1,1)
   }finally{await r.close()}
 })
 
@@ -317,6 +318,7 @@ test('review observation normalizes a 4K copy to the chosen vision budget and ke
     if(url.startsWith('data:'))observed=Buffer.from(url.split(',')[1],'base64')
     else {assert.ok(url.startsWith(r.baseUrl+'/objects/'));observed=Buffer.from(await (await fetch(url)).arrayBuffer())}
     const metadata=await sharp(observed).metadata()
+    assert.deepEqual([metadata.width, metadata.height], [1440, 1440])
     assert.ok(metadata.width! * metadata.height! <= 8000000)
     assert.notEqual(pngHash(observed),pngHash(r.output))
     assert.equal(job.resultImages[0].review.history[0].submittedImageHash,pngHash(observed))
@@ -413,7 +415,8 @@ test('PNG revision storage failure delivers the previous image with its own plan
   }finally{bucket.writeFile=write;await r.close()}
 })
 
-test('completed candidate is public while the next candidate is still rendering; default concurrency remains one',async()=>{
+test('completed candidate is public while the next candidate is still rendering; one-slot override keeps later candidates queued',async()=>{
+  process.env.PAPERBANANA_CANDIDATE_CONCURRENCY='1'
   const r=await createRefineRuntime()
   let release!:()=>void, reached!:()=>void
   const gate=new Promise<void>(resolve=>{release=resolve}), second=new Promise<void>(resolve=>{reached=resolve})
@@ -428,7 +431,7 @@ test('completed candidate is public while the next candidate is still rendering;
     assert.equal(calls.filter(c=>c.kind==='image').length,2)
     release();await r.legacy.drainJobAdmission()
     assert.equal((await r.post({action:'getJob',jobId:response.data.jobId})).data.job.resultImages.length,3)
-  }finally{release();await r.close()}
+  }finally{delete process.env.PAPERBANANA_CANDIDATE_CONCURRENCY;release();await r.close()}
 })
 
 test('oversize complete Wan prompt is rejected before any image request, without truncation',async()=>{
@@ -456,4 +459,20 @@ test('mixed-provider plot retains image capability and labels actual PNG visual 
     assert.ok(images[0].wire.image ?? images[0].wire['image[]'])
     assert.equal(calls.filter(c=>c.kind==='observation'||c.kind==='decision').length,0)
   }finally{if(old===undefined)delete process.env.PLOT_WORKER_URL;else process.env.PLOT_WORKER_URL=old;await r.close()}
+})
+
+test('assisted curated library bypasses vision and stage caps reach the actual planning and styling wire',async()=>{
+  const r=await createRefineRuntime()
+  try {
+    const calls=stub(r)
+    const job=await create(r,body({provider:'bailian',retrievalSetting:'manual',
+      manualReferenceIds:['journal_pcbi.1009809.g002'],maxCriticRounds:0,pipelineMode:'full',
+      modelRoutes:{...routes(),main:{accessProvider:'bailian',modelId:'qwen3.8-flash'}},
+      apiKeys:{openai:'fixture-only',bailian:'fixture-only'}}))
+    assert.equal(job.status,'succeeded',job.error)
+    assert.equal(calls.filter(c=>c.kind==='observation').length,0)
+    const plans=calls.filter(c=>c.kind==='plan')
+    assert.deepEqual(plans.map(c=>c.wire.thinking_budget),[2048,1024])
+    for(const call of plans)assert.match(userText(call.wire),/Curated metadata only/)
+  }finally{await r.close()}
 })

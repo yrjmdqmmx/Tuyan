@@ -1,3 +1,4 @@
+import type { ThinkingSnapshotRole } from '../../../packages/types/src/thinking.js'
 import {runPlusOptimize,readPlusOptimize} from './plus-optimize.js'
 import {createPlusBudget} from './plus-budget.js'
 import { operationalMetrics } from './operational-metrics.js'
@@ -15,7 +16,7 @@ import type { createTokenDanceService } from './tokendance-service.js'
 type ConnectionService = ReturnType<typeof createTokenDanceService>
 type Task = { bailianAsync?: boolean; sourceProtocol?: SourceProtocolSnapshot; admissionVersion?: 1; jobId: string; kind: string; body: any; routeSecrets: Record<string, string>; numCandidates?: number; maxCriticRounds?: number }
 type FatalState = { error?: unknown; onFatal?: (error: unknown) => void }
-type Context = { task: Task; scope: string; counts: Map<string, number>; fatal: FatalState; stepId?: string; thinkingRole?: 'main' | 'vision' | 'image'; plusPhase?:PlusPhase }
+type Context = { task: Task; scope: string; counts: Map<string, number>; fatal: FatalState; stepId?: string; stageDefault?: ThinkingSnapshotRole; thinkingRole?: 'main' | 'vision' | 'image'; plusPhase?:PlusPhase }
 const version = 'tokendance-workflow-v2-reference-budget'
 const isReferenceValidationError = isLocalInputFailure
 
@@ -101,13 +102,14 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     }
     return JSON.parse(parts.join(''))
   }
-  async function call<T>(descriptor: unknown, operation: () => Promise<T>, role?: 'main'|'vision'|'image'): Promise<T> {
+  async function call<T>(descriptor: unknown, operation: () => Promise<T>, role?: 'main'|'vision'|'image', stageDefault?: ThinkingSnapshotRole): Promise<T> {
     const current = context.getStore()
     if (!current || current.task.kind==='optimize') return operation()
     assertCallsAllowed(current)
     const thinkingRole = role || (Array.isArray(descriptor) ? ({text:'main',vision:'vision',image:'image'} as const)[descriptor[0] as 'text'|'vision'|'image'] : undefined)
     const phase=Array.isArray(descriptor)&&descriptor[0]==='materials'?'material':current.plusPhase
-    const thinking = plusThinking(current.task.body,thinkingRole ? current.task.body.thinkingSnapshot?.roles?.[thinkingRole] : undefined,thinkingRole,phase)
+    if (current.task.body.plusPreset) stageDefault = undefined
+    const thinking = stageDefault ?? plusThinking(current.task.body,thinkingRole ? current.task.body.thinkingSnapshot?.roles?.[thinkingRole] : undefined,thinkingRole,phase)
     if (thinking && Array.isArray(descriptor) && (thinking.provider !== descriptor[1] || thinking.modelId !== descriptor[2])) throw Object.assign(new Error('模型调用与原任务思考配置不一致，未发送。'), {name:'ThinkingConfigValidationError',localInputFailure:true,requestState:'not_sent'})
     // Keep descriptors byte-identical for all historical tasks.
     const digest = createHash('sha256').update(JSON.stringify(thinking ? [descriptor, {thinking}] : descriptor)).digest('hex')
@@ -138,7 +140,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
       // Composite steps (e.g. reference selection) may contain multiple paid
       // calls. Keep their own checkpoints when the enclosing step fails later.
       operationalMetrics.increment('workflow.started')
-      const result = await context.run({ ...current, scope: current.scope + '/' + digest + ':' + occurrence, counts: new Map(), stepId:id, thinkingRole: thinkingRole || current.thinkingRole,plusPhase:phase }, operation)
+      const result = await context.run({ ...current, scope: current.scope + '/' + digest + ':' + occurrence, counts: new Map(), stepId:id, stageDefault, thinkingRole: thinkingRole || current.thinkingRole,plusPhase:phase }, operation)
       const count = await writeResult(id, current.task.body.userId, result)
       await steps.updateOne({ _id: id, state: { $in: ['running','awaiting'] } }, { $set: { state: 'complete', chunks: count, completedAt: new Date(now()) } })
       operationalMetrics.increment('workflow.completed')
@@ -352,7 +354,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     billingSummary:(jobId:string,userId:string)=>plusBudget.summary(jobId,userId),
     prepare, cancelPrepared, run, call, reconcile, active:()=>Boolean(context.getStore()),
     thinkingAvailable: () => Boolean(service.cipher),
-    thinking() { const current = context.getStore(); return current?.thinkingRole ? plusThinking(current.task.body,current.task.body.thinkingSnapshot?.roles?.[current.thinkingRole],current.thinkingRole,current.plusPhase) : undefined },
+    thinking() { const current = context.getStore(); return current?.stageDefault ?? (current?.thinkingRole ? plusThinking(current.task.body,current.task.body.thinkingSnapshot?.roles?.[current.thinkingRole],current.thinkingRole,current.plusPhase) : undefined) },
     plusUsageEnabled:()=>Boolean(context.getStore()?.task.body.plusPreset),
     stage<T>(stage:string,operation:()=>Promise<T>){const current=context.getStore();return current?.task.body.plusPreset?context.run({...current,plusPhase:plusPhase(stage)},operation):operation()},
     async pending() {
@@ -381,7 +383,7 @@ export function createProviderWorkflow({ db, service, now = () => Date.now(), pl
     },
     async key(original: string) { const current = context.getStore(); return current ? (await service.credential(current.task.body.userId)).key : original },
     async record(info: unknown) { const current = context.getStore(); if (current) {
-      const thinking = current.thinkingRole ? plusThinking(current.task.body,current.task.body.thinkingSnapshot?.roles?.[current.thinkingRole],current.thinkingRole,current.plusPhase) : undefined
+      const thinking = current.stageDefault ?? (current.thinkingRole ? plusThinking(current.task.body,current.task.body.thinkingSnapshot?.roles?.[current.thinkingRole],current.thinkingRole,current.plusPhase) : undefined)
       const recorded=await plusBudget.record(current.task,current.stepId,info)??info
       if(current.task.kind==='optimize')return
       const entry=current.task.body.plusPreset?{...(recorded as object),workflowStepId:current.stepId,plusPhase:current.plusPhase}:recorded

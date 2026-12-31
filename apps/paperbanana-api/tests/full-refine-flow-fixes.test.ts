@@ -87,6 +87,14 @@ try{
  for(const [name,behavior] of Object.entries({needsInput:{badStyle:true},malformed:{malformedStyle:true},empty:{emptyStyle:true}})){
   const x=await run('style-invalid-'+name,{},behavior);assert.equal(x.status,'failed');assert.ok(!x.callKinds.includes('image'));assert.ok(x.job.stages.some((s:any)=>s.type==='stylist')||name==='empty');if(name!=='empty'){assert.equal(x.job.failure.stage,'styling');assert.equal(x.job.failure.requestState,'not_sent');}
  }
+ const mixed=await run('mixed-library-upload',{visionMode:'assist',referenceImages:[await uploadReference(r.image)],
+  retrievalSetting:'manual',manualReferenceIds:['journal_pcbi.1009809.g002']})
+ assert.equal(mixed.status,'succeeded',mixed.error||mixed.taskError)
+ const beforePlan=mixed.calls.slice(0,mixed.callKinds.indexOf('plan'))
+ assert.deepEqual(beforePlan.map((c:any)=>[c.kind,c.images]),[['observation',1]])
+ for(const c of mixed.calls.filter((c:any)=>['plan','style'].includes(c.kind))){
+  assert.match(c.user,/Curated metadata only/);assert.match(c.user,/Input and Output/)
+ }
  const source=await uploadReference(r.image),reference=await uploadReference(await sharp(r.image).negate().png().toBuffer(),'reference.png');
  const mask=await uploadReference(await sharp({create:{width:120,height:80,channels:3,background:'#000'}}).composite([{input:await sharp({create:{width:60,height:80,channels:3,background:'#fff'}}).png().toBuffer(),left:60,top:0}]).png().toBuffer(),'mask.png');
  const refine={action:'refineImage',sourceImageUpload:{objectKey:source.objectKey},materialFiles:[],editInstruction:'CURRENT_EDIT_ONLY: move Output right; preserve Input.',modelRoutes:{...roles,image:{accessProvider:'fal',modelId:'bria/fibo-edit-1.5/edit'}},imageSize:'auto',aspectRatio:'auto'};
@@ -109,10 +117,11 @@ try{
   const routes=action==='createJob'?limitedRoles:{...refine.modelRoutes,main:textMain,vision:smallVision};
   const x=await run('one-image-pages-'+action,{...(action==='refineImage'?refine:{}),action,modelRoutes:routes,apiKeys:withCustom(routes),visionMode:'assist',materialFiles:[await uploadMaterial('mixed-research.pdf')]});
   assert.equal(x.review.status,'passed',JSON.stringify(x.job.failure));assert.ok(x.calls.every((c:any)=>c.images===undefined||c.images<=1));
-  const observations=x.calls.filter((c:any)=>c.kind==='observation'&&c.user.includes('original_material'));assert.equal(observations.length,4);assert.deepEqual(observations.map((c:any)=>JSON.parse(c.user).pages),[[1],[3],[1],[3]]);
+  const observations=x.calls.filter((c:any)=>c.kind==='observation'&&c.user.includes('original_material'));assert.equal(observations.length,2);assert.deepEqual(observations.map((c:any)=>JSON.parse(c.user).pages),[[1],[3]]);
   if(action==='refineImage')for(const c of observations)assert.match(c.user,/CURRENT_EDIT_ONLY/);
   for(const observed of observations){const c=JSON.parse(observed.user);assert.ok(JSON.stringify(imgs(observed.wire)[0]).includes(c.sourcePages[0].submittedImageHash),'page provenance hash matches actual observed bytes');}
-  assert.equal(x.job.materialReads.filter((e:any)=>e.type==='vision_batch_received').length,4);
+  assert.equal(x.job.materialReads.filter((e:any)=>e.type==='vision_batch_received').length,2);
+  assert.ok(x.job.materialReads.some((e:any)=>e.type==='completion'&&e.reusedFrom&&e.phase.includes('review')));
  }
  for(const visionMode of ['none','assist']){
   const routes={...refine.modelRoutes,...(visionMode==='none'?{main:limited('main')}:{main:textMain,vision:smallVision})};

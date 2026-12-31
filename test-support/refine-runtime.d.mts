@@ -14,6 +14,8 @@ export function createRefineRuntime(options?: { decemberTransportReplay?: boolea
   setTokenDanceFailure(action: string): void;
   payTokenDance(): void;
   legacy: {
+    pollBailianImageTask(taskId: string, apiKey: string, policy?: { intervalMs?: number; timeoutMs?: number; signal?: AbortSignal }): Promise<any>;
+    closeSvgReviewPool(): Promise<void>;
     configureJobAdmission(config: {maxActive: number; maxPending: number; maxPerOwner: number; maxPerIp: number}): void;
     drainJobAdmission(): Promise<void>;
     resolveRetrievedReferences(body:any,secrets:any): Promise<any[]>;

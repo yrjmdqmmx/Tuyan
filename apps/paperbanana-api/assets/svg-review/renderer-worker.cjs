@@ -259,12 +259,8 @@ function validate(svg, limits) {
   return { text, codeIssues: [...issues], requestedFamilies: [...requestedFamilies] }
 }
 
-async function render(svg, limits) {
-  const validated = validate(svg, limits)
+async function initialize(limits) {
   const { lockedFonts, glyphLookup, rasterTextRuns } = fontTools()
-  const paintSource = rasterTextRuns(svg)
-  if (paintSource !== svg) validate(paintSource, limits)
-  const paint = resolveFontAliases(paintSource)
   let manifest, buffers
   try {
     const fonts = lockedFonts()
@@ -274,13 +270,6 @@ async function render(svg, limits) {
     fail('FONT_UNAVAILABLE', `packaged fonts could not be verified (${error.code || 'invalid font package'})`)
   }
   const lookups = buffers.map(glyphLookup)
-  for (const character of new Set(validated.text)) {
-    const code = character.codePointAt(0)
-    if (/^[\t\r\n ]$/.test(character)) continue
-    if (!lookups.some(lookup => lookup(code))) {
-      fail('FONT_GLYPH', `bundled fonts do not support U+${code.toString(16).toUpperCase().padStart(4, '0')}; use supported text or outline the glyph`)
-    }
-  }
   const { Resvg, initWasm } = require('@resvg/resvg-wasm')
   const bounded = compileBoundedResvgWasm(readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')), limits.maxWasmMemoryBytes)
   await initWasm(bounded.module)
@@ -289,6 +278,22 @@ async function render(svg, limits) {
     font: { fontBuffers: buffers, defaultFontFamily: 'Noto Sans', sansSerifFamily: 'Noto Sans',
       serifFamily: 'Noto Sans', monospaceFamily: 'Noto Sans', cursiveFamily: 'Noto Sans', fantasyFamily: 'Noto Sans' },
   }
+  return { Resvg, manifest, lookups, options, bounded, rasterTextRuns }
+}
+
+function render({ svg, localQualityChecks }, limits, runtime) {
+  const { Resvg, manifest, lookups, options, bounded, rasterTextRuns } = runtime
+  const validated = validate(svg, limits)
+  const paintSource = rasterTextRuns(svg)
+  if (paintSource !== svg) validate(paintSource, limits)
+  const paint = resolveFontAliases(paintSource)
+  for (const character of new Set(validated.text)) {
+    const code = character.codePointAt(0)
+    if (/^[\t\r\n ]$/.test(character)) continue
+    if (!lookups.some(lookup => lookup(code))) {
+      fail('FONT_GLYPH', `bundled fonts do not support U+${code.toString(16).toUpperCase().padStart(4, '0')}; use supported text or outline the glyph`)
+    }
+  }
   let instance, raster, trapped = false
   try {
     instance = new Resvg(paint, options)
@@ -296,7 +301,7 @@ async function render(svg, limits) {
     if (instance.imagesToResolve().length) fail('UNSAFE', 'renderer found an external image dependency')
     raster = instance.render()
     dimensions(raster.width, raster.height, limits)
-    const localQuality = workerData.localQualityChecks
+    const localQuality = localQualityChecks
       ? require('./marker-visibility.cjs').checkMarkerVisibility(paint, raster.pixels, modified => {
         let comparison, image, comparisonTrapped = false
         try {
@@ -328,7 +333,19 @@ async function render(svg, limits) {
   }
 }
 
-render(workerData.svg, workerData.limits)
-  .then(result => parentPort.postMessage(result))
-  .catch(error => parentPort.postMessage({ ok: false,
-    error: error?.message?.startsWith('SVG_REVIEW_') ? error.message : `SVG_REVIEW_RENDER_FAILED: ${error?.message || 'unknown error'}` }))
+function report(error, fatal = false) {
+  parentPort.postMessage({ ok: false, fatal,
+    error: error?.message?.startsWith('SVG_REVIEW_') ? error.message : `SVG_REVIEW_RENDER_FAILED: ${error?.message || 'unknown error'}` })
+}
+
+initialize(workerData.limits).then(runtime => {
+  const handle = job => {
+    try { parentPort.postMessage(render(job, workerData.limits, runtime)) }
+    catch (error) {
+      // Invalid source is a per-job rejection. Never reuse a trapped allocator.
+      report(error, !error?.message?.startsWith('SVG_REVIEW_') || error.message.startsWith('SVG_REVIEW_RESOURCE_LIMIT'))
+    }
+  }
+  if (workerData.svg !== undefined) handle(workerData) // standalone renderer
+  else parentPort.on('message', handle)
+}).catch(error => report(error, true))
