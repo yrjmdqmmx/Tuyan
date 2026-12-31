@@ -72,7 +72,7 @@ test('Infographic Studio uses real labels and offers editable download, raster r
   assert.ok((await screen.findByLabelText('中文图注',{},{timeout:8000})).value.includes(template.spec.title));
   studio.unmount();
   render(React.createElement(WorkspaceFigureTool,{kind:'caption',version:{...version,format:'png'},onClose(){}}));
-  await screen.findByText(/没有可读取的矢量文字/);
+  await screen.findByText(/无可核矢量文字，仅核对图注与正文/);
   assert.equal(screen.queryByRole('button',{name:'导出含图注 PPTX'}),null);
   assert.equal(screen.queryByText('通过'),null);
 });

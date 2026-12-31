@@ -55,7 +55,7 @@ function ScopeSelect({ label, entries, value, onChange }) {
   </MenuSelect></ControlField>;
 }
 
-function Reader({ tier, onUpgrade, value, initialJournalId, inherited, figureTypeId, refineContext, outputFormat = 'png', onChange, onClose, returnFocusRef, backdropClassName = '' }) {
+function Reader({ renderSpecimen, tier, onUpgrade, value, initialJournalId, inherited, figureTypeId, refineContext, outputFormat = 'png', onChange, onClose, returnFocusRef, backdropClassName = '' }) {
   const shelf = useRef(null), title = useId(), warning = useId();
   const [draft, setDraft] = useState(value || null);
   const [shelfSelection] = useState(value);
@@ -134,6 +134,7 @@ function Reader({ tier, onUpgrade, value, initialJournalId, inherited, figureTyp
         <button type="button" onClick={() => field('version')(JOURNAL_VERSION)}>{ui('采用当前规则')} {JOURNAL_VERSION}</button>
       </div>}
       {snapshot && <>
+        {renderSpecimen?.(draft.journalId)}
         {showScope && <p className="journal-scope-summary">{snapshot.summary}</p>}
         {refineContext && <fieldset className="journal-original">
           <legend>{ui('精修原图性质')}</legend>

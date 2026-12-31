@@ -245,10 +245,10 @@ test('panel composition requires Plus, and infographic PPTX and caption checks r
   const events=[];
   const props={projects:[{id:'paper',title:'Example'}],tasks:[],actions:{},onCompose:id=>events.push(id)};
   guest(h(TaskProjectFolders,props),tier=>events.push(tier));
-  click(/论文拼版/);
+  click(/多图拼版/);
   cleanup();
   render(h(TaskProjectFolders,{...props,tier:'plus'}));
-  click(/论文拼版/);
+  click(/多图拼版/);
   cleanup();
   render(h(InfographicStudio,{templateId:'protocol',drafts:new Map(),tier:'plus',onClose(){},onBack(){},
     onUpgrade:tier=>events.push(tier)}));

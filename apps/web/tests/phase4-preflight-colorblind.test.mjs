@@ -320,13 +320,14 @@ test('results open preflight beside publication export and hand an export fix ov
   };
   const view = render(React.createElement(ResultWorkspace, { state: resultState('png', { id: 'p1', format: 'png', url: 'data:image/png;base64,AA==', jobCandidateId: 0 }), dispatch() {}, renderFigureTool }));
   const buttons = [...view.container.querySelectorAll('button')].map(button => button.getAttribute('aria-label'));
-  assert.equal(buttons.indexOf('投稿预检') + 1, buttons.indexOf('出版级导出'), 'preflight sits right before publication export');
+  assert.equal(buttons.indexOf('投稿预检') + 1, buttons.indexOf('导出 / 下载'), 'preflight sits right before the export menu');
   fireEvent.click(screen.getByRole('button', { name: '投稿预检' }));
   act(() => handOff('tiff', 175));
   assert.deepEqual(opened, [{ kind: 'preflight', preset: null }, { kind: 'publication', preset: { format: 'tiff', widthMm: 175 } }]);
   const another = resultState('png', { id: 'p2', format: 'png', url: 'data:image/png;base64,AA==', jobCandidateId: 1 });
   view.rerender(React.createElement(ResultWorkspace, { state: another, dispatch() {}, renderFigureTool }));
   assert.equal(screen.queryByRole('note'), null, 'switching versions dismisses the old report and export');
+  fireEvent.click(screen.getByRole('button', { name: '导出 / 下载' }));
   fireEvent.click(screen.getByRole('button', { name: '出版级导出' }));
   assert.deepEqual(opened.at(-1), { kind: 'publication', preset: null }, 'the new version does not inherit a trial export');
   view.unmount();

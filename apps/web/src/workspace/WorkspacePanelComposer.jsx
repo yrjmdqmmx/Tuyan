@@ -14,6 +14,7 @@ export function panelChoices(state, project, userId = undefined) {
   const others = state.tasks.filter(t => !t.deleted && (!project || t.projectId !== project.id));
   const entries = new Map();
   for (const task of [...members, ...others]) {
+    const projectTitle = state.projects?.find(p => p.id === task.projectId)?.title || ui('未归类');
     const prefix = project && task.projectId !== project.id ? ui('其他任务 · ') : '';
     const runs = new Map(task.runs.map(run => [run.id, run]));
     for (const branch of Object.values(task.branches)) {
@@ -25,7 +26,8 @@ export function panelChoices(state, project, userId = undefined) {
           if (!local && !serverVersionReference(version, run, userId)) continue;
           const id = task.id + ':' + version.id;
           const title = prefix + task.title + ' · ' + group.number + candidate.label + ' · v' + version.number;
-          entries.set(id, { id, title, versionId: version.id, format: version.format,
+          entries.set(id, { id, title, projectTitle, taskTitle:task.title, taskId:task.id,
+            badge:group.number + candidate.label + ' · v' + version.number, versionId: version.id, format: version.format,
             thumbUrl: version.thumbUrl || version.url, widthPx: version.widthPx, heightPx: version.heightPx, version, run });
         }
       }
@@ -54,7 +56,7 @@ export async function compositionPayload({ panels, replacement, ...options }, ch
     ...(replacement && { replacement: await resolve(replacement) }) };
 }
 
-export default function WorkspacePanelComposer({ state, projectId, base, userId, saveSvg, onClose }) {
+export default function WorkspacePanelComposer({ initialId, state, projectId, base, userId, saveSvg, onClose }) {
   const project = state.projects?.find(item => item.id === projectId);
   const choices = useMemo(() => panelChoices(state, project, userId), [state, project, userId]);
   const items = useMemo(() => [...choices.values()], [choices]);
@@ -86,5 +88,5 @@ export default function WorkspacePanelComposer({ state, projectId, base, userId,
     await saveSvg(result.svg, pending.current.identity);
     onClose();
   }
-  return <MultiPanelComposerDialog project={project} items={items} onCompose={compose} onSaveToWorkspace={save} onClose={onClose} />;
+  return <MultiPanelComposerDialog initialId={initialId} project={project} items={items} onCompose={compose} onSaveToWorkspace={save} onClose={onClose} />;
 }

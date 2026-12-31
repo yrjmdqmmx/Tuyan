@@ -72,7 +72,7 @@ function figureChoices(items) {
       thumbnail = previewSource(item.thumbUrl || item.thumbnailUrl || item.previewUrl || item);
     } catch { /* An absent thumbnail does not invalidate a workspace version ID. */ }
     choices.set(id, {
-      id, format, thumbnail, versionId: item.versionId, title: item.title || item.name || item.label || String(id),
+      id, format, thumbnail, taskId:item.taskId, projectTitle:item.projectTitle, taskTitle:item.taskTitle, badge:item.badge, versionId: item.versionId, title: item.title || item.name || item.label || String(id),
       widthPx: item.widthPx ?? item.width, heightPx: item.heightPx ?? item.height,
     });
   }
@@ -104,18 +104,28 @@ function PanelGrid({ layout, panels = null }) {
  * onCompose returns an SVG string or {svg, ...} / {previewUrl, ...}. The original
  * result is handed to onSaveToWorkspace only after explicit confirmation.
  */
-export default function MultiPanelComposerDialog({ project, items = [], onCompose, onSaveToWorkspace, onClose, returnFocusRef = null }) {
+export default function MultiPanelComposerDialog({ initialId, project, items = [], onCompose, onSaveToWorkspace, onClose, returnFocusRef = null }) {
   const choices = useMemo(() => figureChoices(items), [items]);
   const width = [project?.widthMm, project?.journalSelection?.widthMm, 175].map(Number).find(validWidth);
   const key = JSON.stringify([project?.id, width, ...Array.from(choices.values(), p => [p.id, p.versionId, p.format])]);
   return <WorkspaceDialog title={sci("多面板拼版")} className="tw-figure-dialog mp-dialog" wide onClose={onClose} returnFocusRef={returnFocusRef}>
-    <Composer key={key} project={project} choices={choices} defaultWidth={width}
+    <Composer key={key} initialId={initialId} project={project} choices={choices} defaultWidth={width}
       onCompose={onCompose} onSaveToWorkspace={onSaveToWorkspace} />
   </WorkspaceDialog>;
 }
 
-function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace }) {
-  const [ids, setIds] = useState([]);
+function TaskGroup({ items, initialId, first, children }) {
+  const task = items[0];
+  if (!task.taskId) return children;
+  const expanded = initialId ? items.some(item => item.id === initialId) : first;
+  return <details open={expanded}>
+    <summary>{task.projectTitle} / {task.taskTitle}</summary>
+    {children}
+  </details>;
+}
+
+function Composer({ initialId, project, choices, defaultWidth, onCompose, onSaveToWorkspace }) {
+  const [ids, setIds] = useState(() => choices.has(initialId) ? [initialId] : []);
   const [layout, setLayout] = useState(LAYOUTS[0]);
   const [labelStyle, setLabelStyle] = useState('lower');
   const [width, setWidth] = useState(WIDTHS.some(([n]) => n === defaultWidth) ? String(defaultWidth) : 'custom');
@@ -184,12 +194,18 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
   }
 
   const ordered = [...panels, ...Array.from(choices.values()).filter(p => !ids.includes(p.id))];
+  const groups = new Map();
+  for (const item of ordered) {
+    if (!groups.has(item.taskId)) groups.set(item.taskId, []);
+    groups.get(item.taskId).push(item);
+  }
   return <>
     <fieldset className="mp-body" disabled={!!busy} aria-busy={!!busy}>
       <section className="mp-choices" aria-label={sci("项目图件")}>
         <header><strong>{project?.title || project?.name || sci("项目图件")}</strong><span aria-live="polite">{sci("已选 ")}{ids.length} / 6</span></header>
         {choices.size < 2 && <p role="status">{sci("项目中至少需要两张 SVG 或 PNG 图件。")}</p>}
-        <ul>{ordered.map(item => {
+        <div className="mp-groups">{[...groups].map(([taskId,items]) => <TaskGroup key={taskId || 'standalone'} items={items} initialId={initialId} first={items[0]===ordered[0]}>
+          <ul>{items.map(item => {
           const index = ids.indexOf(item.id), checked = index >= 0;
           const size = positive(item.widthPx) && positive(item.heightPx) ? `${item.widthPx} × ${item.heightPx} px` : (item.format === 'svg' ? sci("矢量") : sci("尺寸未知"));
           return <li key={item.id} className={checked ? 'is-selected' : ''}>
@@ -197,14 +213,14 @@ function Composer({ project, choices, defaultWidth, onCompose, onSaveToWorkspace
               <input type="checkbox" aria-label={item.title} checked={checked} disabled={!checked && ids.length === 6}
                 onChange={() => toggle(item.id)} />
               {item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <ImageIcon aria-hidden="true" size={20} />}
-              <span><b>{checked && <em>{item.label}</em>}{item.title}</b><small><span>{item.format.toUpperCase()}</span>{size}</small></span>
+              <span><b>{checked && <em>{item.label}</em>}{item.badge || item.title}</b><small><span>{item.format.toUpperCase()}</span>{size}</small></span>
             </label>
             {checked && <div className="mp-order">
               <button type="button" aria-label={sci("上移{0}", item.title)} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" size={15} /></button>
               <button type="button" aria-label={sci("下移{0}", item.title)} disabled={index === ids.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" size={15} /></button>
             </div>}
           </li>;
-        })}</ul>
+        })}</ul></TaskGroup>)}</div>
       </section>
       <section className="mp-workbench" aria-label={sci("拼版设置")}>
         <div className="mp-preview">

@@ -92,14 +92,14 @@ test('project entries and canvas open the same composer for the current paper',a
   ctx.dispatch({type:'SELECT_TASK',id:'first'});
   render(h(EntitlementProvider,{tier:'plus'},h(TaskWorkspace,{state:ctx.state(),dispatch:ctx.dispatch,onComposePanels:id=>opened.push(id)})));
   const folder = await screen.findByRole('group',{name:'代谢研究'});
-  fireEvent.click(within(folder).getByRole('button',{name:'论文拼版'}));
+  fireEvent.click(within(folder).getByRole('button',{name:'多图拼版'}));
   fireEvent.click(button('论文项目：代谢研究'));
-  fireEvent.click(await screen.findByRole('menuitem',{name:'论文拼版'}));
+  fireEvent.click(await screen.findByRole('menuitem',{name:'多图拼版'}));
   assert.deepEqual(opened,['paper','paper']);
   cleanup();
   render(h(WorkspaceSvgEditor,{tier:'plus',taskId:'first',version:selectedVersion(ctx.state()),base,userId,onComposePanels:()=>opened.push('canvas')}));
   await screen.findByLabelText('SVG 直接编辑画布');
-  fireEvent.click(button('画布与拼版'));fireEvent.click(button('论文拼版'));
+  fireEvent.click(button('画布与拼版'));fireEvent.click(button('多图拼版'));
   assert.equal(opened.at(-1),'canvas');
 });
 

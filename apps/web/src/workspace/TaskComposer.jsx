@@ -1,9 +1,10 @@
 import { globalSite } from '../lib/siteEdition.js';
 import { ui } from '../lib/siteText.js';
 import ControlField from '../components/ControlField.jsx';
+import { MenuPopover, useMenuTrigger } from './TaskActionMenu.jsx';
 import MenuSelect from '../components/MenuSelect.jsx';
 import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, Images, Plus, SlidersHorizontal, Boxes, Sparkles, Lightbulb, X, FileText, ChevronDown } from 'lucide-react';
+import { LockKeyhole, ArrowUp, Images, Plus, SlidersHorizontal, Boxes, Sparkles, Lightbulb, X, FileText, ChevronDown } from 'lucide-react';
 import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { figureTypeSummary } from '../lib/journalFigureContent.js';
 import JournalEntry from '../components/JournalEntry.jsx';
@@ -129,8 +130,9 @@ function useJournalGate(context) {
   return { pending, warning: sourceIssue(context) || (key && !pending ? verdict.issue : '') };
 }
 
-export default function TaskComposer({ availability, recovery, styleLock, library, guest, allowExtreme=false, onUpgrade, onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
+export default function TaskComposer({ entityBindings, availability, recovery, styleLock, library, guest, allowExtreme=false, onUpgrade, onGallery, onMapTable, plusEnabled=false, plusPlanName='Plus', plusSummary=null, onOpenPlus, state, dispatch, onSubmit, onFiles, busy, uploadError, missingOriginal, onRestoreOriginal, onModels, onSettings, onPromptGuide, onInputStart, onOptimize, optimizing, optimizationContent, saveStatus, mobile = false, toolDialogOpen = false }) {
   const t = currentTask(state), b = currentBranch(state), d = currentDraft(state), target = refinementTarget(state), run = activeRun(state);
+  const colors = useMenuTrigger();
   const inputId = useId(), fileRef = useRef(), restoreRef=useRef(), textRef = useRef(), regionRef = useRef(), measureRef = useRef(null);
   useEffect(() => () => { measureRef.current?.remove(); measureRef.current = null; }, []);
   const [expanded, setExpanded] = useState(false);
@@ -197,12 +199,25 @@ export default function TaskComposer({ availability, recovery, styleLock, librar
     trigger.current = event.currentTarget;
     setFigureOpen(true);
   }
-  const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{sendLabel}</span></button>;
+  const sendButton = <button type="submit" className="tw-send" disabled={!!issue} aria-label={sendLabel} title={issue || sendLabel} aria-describedby={`${inputId}-status`}><ArrowUp size={21} /><span>{target && sendLabel.startsWith(ui('修改')) ? ui('修改') : sendLabel}</span></button>;
   const statusText = uploadError || (busy ? ui('正在准备提交，请稍候…') : issue && text.text && !t.activeRunId ? issue : saveStatus);
   const gallery = onGallery && <button type="button" className="tw-tool tw-gallery-tool" onClick={event => {local.commit();onGallery(event);}}
     aria-label={ui("从图库选择")} aria-haspopup="dialog" title={ui("从图库选择")} disabled={busy}><Images size={18} aria-hidden="true" />
     {settings.retrievalSetting === 'manual' && settings.manualReferenceIds?.length > 0 && <small>{settings.manualReferenceIds.length}</small>}</button>;
   const summary = <div className="tw-composer-summary">
+    {!!entityBindings?.length && <>
+      <button type="button" className="tw-journal-chip tw-entity-chip" disabled={busy} {...colors.props}>
+        <LockKeyhole size={14}/><span>{ui('已锁定 {n} 个对象配色').replace('{n}',entityBindings.length)}</span><ChevronDown size={12}/>
+      </button>
+      {colors.open && <MenuPopover id={colors.id} label={ui('对象配色')} triggerRef={colors.trigger} firstIndex={colors.firstIndex.current} onClose={colors.close}>
+        {entityBindings.map(({id,label,color}) => <button key={id || label} type="button" role="menuitem" tabIndex={-1}
+          onClick={() => colors.act(() => {
+            onInputStart?.();
+            local.change('text', [text.text,label].filter(Boolean).join(' '), false);
+            textRef.current?.focus();
+          })}><i className="tw-entity-color" style={{backgroundColor:color}}/>{label}</button>)}
+      </MenuPopover>}
+    </>}
     <JournalEntry compact key={`${t.id}:${t.path}:${journal.refineContext?.sourceId || ''}`} value={journal.selection}
       inherited={journal.inherited} issue={warning} disabled={busy} figureTypeId={journal.figureTypeId} outputFormat={t.path}
       refineContext={journal.refineContext} onChange={selection => dispatch({ type: 'SET_JOURNAL', taskId: t.id, path: t.path, selection, sourceId: journal.refineContext?.sourceId })} />
@@ -224,12 +239,15 @@ export default function TaskComposer({ availability, recovery, styleLock, librar
   }
   function optimize() { local.commit(); onOptimize?.(); }
   return <section ref={regionRef} className={`tw-composer-region ${mobile ? 'is-mobile' : ''} ${mobile && multiline ? 'is-multiline' : ''} ${mobile && expanded ? 'is-input-focused' : ''}`} aria-label={ui("任务输入区")}>
-    {target ? <div className="tw-target">
-      {!target.loadError && target.url && <img src={thumbnailSrc(target)} alt={ui("修改目标缩略图")} decoding="async" onError={thumbnailFallback(target)} />}
-      <ControlField className="tw-target-picker" label={<span>{ui('当前修改对象')}</span>}><MenuSelect aria-label={ui("当前修改对象")} value={target.id} onChange={e => dispatch({ type: 'VIEW', versionId: e.target.value })}>{targets.map(v => <option key={v.id} value={v.id}>{versionLabel(v, true)}{v.loadError ? ui(' · 图片不可用') : ''}</option>)}</MenuSelect></ControlField>
-      {target.loadError && <span role="status" className="tw-target-error">{target.loadError}</span>}
-    </div> : <div className="tw-composer-intent"><span>{source ? `${ui('修改对象：')}${source.filename}` : run ? ui('正在生成，可准备下一轮要求') : ui('新方案')} · {PATHS[t.path]}</span></div>}
+    {!target && <div className="tw-composer-intent"><span>{source ? `${ui('修改对象：')}${source.filename}` : run ? ui('正在生成，可准备下一轮要求') : ui('新方案')} · {PATHS[t.path]}</span></div>}
+    {target?.loadError && <span role="status" className="tw-target-error">{target.loadError}</span>}
     <div className="tw-composer-topline">
+      {target && <ControlField className="tw-target-field" label={<span className="tw-sr">{ui('当前修改对象')}</span>}><MenuSelect className="tw-target-pill" aria-label={ui('当前修改对象')} title={versionLabel(target,true)}
+        displayValue={<>{!target.loadError && target.url && <img src={thumbnailSrc(target)} alt={ui('修改目标缩略图')} decoding="async" onError={thumbnailFallback(target)}/>}
+          {target.candidateLabel} · v{target.number}</>}
+        value={target.id} onChange={event => { local.commit(); dispatch({ type:'VIEW', versionId:event.target.value }); }}>
+        {targets.map(v => <option key={v.id} value={v.id}>{versionLabel(v,true)}{v.loadError ? ui(' · 图片不可用') : ''}</option>)}
+      </MenuSelect></ControlField>}
       {onPromptGuide && <button type="button" className="tw-prompt-guide-trigger" aria-haspopup="dialog" onClick={onPromptGuide}><Lightbulb size={15} aria-hidden="true" /><span>{ui('提示词建议')}</span></button>}
       {plusUi && <div className="tw-source-switch">
         <WorkspaceSegments className="tw-source" label={ui("模型使用方式")} value={isPlus ? 'plus' : 'personal'} disabled={busy || !!run} onChange={value => setPlus(value === 'plus' ? 'fast' : null)}

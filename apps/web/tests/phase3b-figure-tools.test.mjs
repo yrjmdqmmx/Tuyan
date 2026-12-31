@@ -418,6 +418,7 @@ test('PNG results offer layering and publication export; vector results show eng
   const renderFigureTool = (kind, version, run) => { const entry = { kind, version: version.id, run: run?.id }; if (JSON.stringify(opened.at(-1)) !== JSON.stringify(entry)) opened.push(entry); return React.createElement('p', { role: 'note' }, kind); };
   const view = render(React.createElement(ResultWorkspace, { state: resultState('png', { id: 'p1', format: 'png', url: pngVersion.url, jobCandidateId: 0 }), dispatch() {}, renderFigureTool }));
   fireEvent.click(screen.getByRole('button', { name: '图层编辑' }));
+  fireEvent.click(screen.getByRole('button', { name: '导出 / 下载' }));
   fireEvent.click(screen.getByRole('button', { name: '出版级导出' }));
   assert.deepEqual(opened, [{ kind: 'layers', version: 'p1', run: 'run' }, { kind: 'publication', version: 'p1', run: 'run' }]);
   view.unmount();
@@ -429,12 +430,14 @@ test('PNG results offer layering and publication export; vector results show eng
   assert.equal(screen.queryByRole('button', { name: '图层编辑' }), null);
   assert.equal((await screen.findByTitle('执行引擎', {}, { timeout: 5000 })).textContent,'ELK 拓扑');
   assert.equal(screen.getByTitle('输入源码语法').textContent,'Mermaid 语法');
+  fireEvent.click(screen.getByRole('button', { name: '导出 / 下载' }));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: '复制 Mermaid 源码' })); });
   assert.deepEqual(copied, ['graph TD;A-->B']);
   assert.ok(screen.getByText('已复制'));
   let downloaded;
   t.mock.method(URL, 'createObjectURL', () => 'blob:source');
   t.mock.method(window.HTMLAnchorElement.prototype, 'click', function () { downloaded = this.download; });
+  fireEvent.click(screen.getByRole('button', { name: '导出 / 下载' }));
   fireEvent.click(screen.getByRole('button', { name: '下载 Mermaid 源码' }));
   assert.equal(downloaded, 'Tuyan-A-v1.mmd');
 });

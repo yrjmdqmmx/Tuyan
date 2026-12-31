@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Download, ExternalLink, Search, X } from 'lucide-react'
 import { defaultJournalSelection, JOURNAL_SOURCES } from '@paperbanana/api/journal-rules'
-import { filterJournalStyleCards, JOURNAL_STYLE_DISCIPLINES } from '../../../../packages/figure-taxonomy/src/journal-style-cards.js'
+import { getJournalStyleCard, filterJournalStyleCards, JOURNAL_STYLE_DISCIPLINES } from '../../../../packages/figure-taxonomy/src/journal-style-cards.js'
 import { renderJournalStyleSpecimenSvg } from '../../../../packages/figure-taxonomy/src/journal-style-svg.js'
 import AccessibleDialog from './AccessibleDialog.jsx'
 import InfoTip from './InfoTip.jsx'
@@ -52,6 +52,14 @@ function Palette({ palette, detail = false }) {
           <small>{source.licenseId}</small></>}
       </div>
     })}
+  </div>
+}
+
+export function JournalSpecimen({ journalId }) {
+  const card = getJournalStyleCard(journalId)
+  return card && <div className="jsg-entry">
+    <Specimen card={card} />
+    <Palette palette={card.palette} />
   </div>
 }
 

@@ -21,7 +21,7 @@ function optionsOf(children, group = '', disabled = false) {
 /** Single-choice menu shared by filters, settings and forms. Keeps the caller's
  * value/onChange contract; focus stays on the labelled trigger while browsing. */
 export default function MenuSelect({ children, value, defaultValue, onChange, disabled = false,
-  className = '', id, name, onKeyDown, onClick, ...props }) {
+  className = '', displayValue, id, name, onKeyDown, onClick, ...props }) {
   const uid = useId(), listId = `${uid}-options`;
   const trigger = useRef(null), panel = useRef(null), search = useRef({ text: '', at: 0 });
   const options = optionsOf(children);
@@ -123,7 +123,7 @@ export default function MenuSelect({ children, value, defaultValue, onChange, di
       className={`ui-select ${className}`.trim()} value={current} aria-haspopup="listbox" aria-expanded={open}
       aria-controls={open ? listId : undefined} aria-activedescendant={open && available ? `${uid}-${active}` : undefined}
       onKeyDown={keyDown} onClick={event => { onClick?.(event); if (!event.defaultPrevented) open ? setOpen(false) : expand(); }}>
-      <span className="ui-select-value">{options[selected]?.label || current || ui('请选择')}</span><ChevronDown className="ui-select-arrow" size={14} aria-hidden="true"/>
+      <span className="ui-select-value">{displayValue ?? (options[selected]?.label || current || ui('请选择'))}</span><ChevronDown className="ui-select-arrow" size={14} aria-hidden="true"/>
     </button>
     {name && <input type="hidden" name={name} value={current} disabled={disabled}/>}
     {open && createPortal(<div id={listId} ref={panel} className="ui-select-menu" role="listbox" popover={typeof window !== 'undefined' && typeof window.HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined}

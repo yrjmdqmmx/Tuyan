@@ -23,7 +23,9 @@
   font-size: var(--tuyan-text-xs);
 }
 .mp-choices header span, .mp-order { flex: none; }
-.mp-choices ul {
+.mp-groups summary { cursor:pointer; font-size:13px; padding:10px 4px; overflow-wrap:anywhere; }
+.mp-groups ul { margin:0; padding:0; list-style:none; }
+.mp-groups {
   flex: 1 0 auto;
   max-height: clamp(260px, 53dvh, 470px);
   margin: 0;

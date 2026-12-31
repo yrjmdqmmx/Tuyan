@@ -5,6 +5,7 @@ import { lazyWithRetry } from '../lib/chunkRecovery.js';
 import { journalStageLabels } from '@paperbanana/api/journal-constants';
 import { journalLabel, journalName } from '../lib/journalNames.js';
 
+const Specimen = lazyWithRetry(() => import('./JournalStyleGallery.jsx').then(m => ({ default:m.JournalSpecimen })));
 export const JournalRulePicker = lazyWithRetry(() => import('./JournalRulePicker.jsx'));
 
 export function JournalTrigger({ value, inherited, issue, compact, triggerRef, onOpen, disabled }) {
@@ -35,7 +36,7 @@ export default function JournalEntry(props) {
   return <>
     <JournalTrigger {...props} triggerRef={trigger} onOpen={() => setOpen(true)}/>
     {open && <Suspense fallback={<span role="status">{ui('正在打开期刊书架…')}</span>}>
-      <JournalRulePicker {...props} returnFocusRef={trigger} onClose={() => setOpen(false)}/>
+      <JournalRulePicker {...props} renderSpecimen={journalId => <Suspense fallback={null}><Specimen journalId={journalId}/></Suspense>} returnFocusRef={trigger} onClose={() => setOpen(false)}/>
     </Suspense>}
   </>;
 }
