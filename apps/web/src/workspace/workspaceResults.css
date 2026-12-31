@@ -84,7 +84,8 @@
 .tw-result-toolbar .tw-new-version { align-self:center; flex:none }
 .tw-result-toolbar>.control-field>.ui-select { max-width:120px; min-width:72px }
 .tw-result-toolbar .tw-status-details,.tw-editor-slot>button { display:inline-flex; align-items:center; gap:5px; min-height:34px; font-size:12px; padding:5px 7px; color:var(--tuyan-ink-muted) }
-.tw-result-toolbar .tw-version-journal { flex:0 1 auto; min-width:0 }
+.tw-result-toolbar .tw-version-journal[title] { flex:0 1 auto; min-width:0 }
+.tw-result-toolbar .tw-version-journal:not([title]) { flex:none }
 .tw-result-toolbar .tw-editor-caption { font-size:12px; color:var(--tw-muted) }
 .tw-editor-caption strong+span { display:inline-flex; align-items:center; gap:5px; margin-inline-start:5px }
 .tw-editor-slot .tw-svg-save-status { max-width:154px }
@@ -130,6 +131,7 @@
   .tw-result-toolbar:has(.control-field,.tw-editor-slot>button:not([aria-label])) .tw-svg-save-status>span { display:none }
 }
 @media(max-width:1410px) {
+  .tw-result-toolbar:has(.tw-new-version) .tw-svg-save-status>span { display:none }
   .tw-result-toolbar .tw-result-actions>button:nth-child(n+3)>span { display:none }
 }
 @media(max-width:1219px) {
