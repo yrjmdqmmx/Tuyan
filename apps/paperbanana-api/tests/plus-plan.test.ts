@@ -7,7 +7,7 @@ import {memoryDb} from '../../../test-support/memory-db.mjs'
 import {createProviderWorkflow} from '../src/provider-workflow.js'
 import {createTokenDanceService} from '../src/tokendance-service.js'
 const snapshot=(mode:PlusMode,role:'main'|'vision'='main')=>compileThinkingSelection({provider:'bailian',modelId:PLUS_PRESETS[mode].mainModel,protocol:'bailian-openai-chat',options:{mode:true,budget:1024}},role)
-const body=(mode:PlusMode,outputFormat='svg')=>({outputFormat,plusPreset:{version:PLUS_PRESET_VERSION,mode,mainModel:'bailian:'+PLUS_PRESETS[mode].mainModel,...(outputFormat==='png'?{imageModel:'ark:'+PLUS_PRESETS[mode].imageModel}:{})}})
+const body=(mode:PlusMode,outputFormat='svg')=>({outputFormat,plusPreset:{version:PLUS_PRESET_VERSION,mode,mainModel:'bailian:'+PLUS_PRESETS[mode].mainModel,...(outputFormat==='png'?{imageModel:PLUS_PRESETS[mode].imageProvider+':'+PLUS_PRESETS[mode].imageModel}:{})}})
 test('Plus uses fixed stage budgets without sending reasoning_effort',()=>{
  for(const mode of ['fast','balanced','extreme']as const)for(const phase of ['material','plan','code','observation','review']as const){
    const result=plusThinking(body(mode),snapshot(mode),'main',phase)!
@@ -44,6 +44,16 @@ test('PNG refinement uses fixed PNG budgets after execution normalization drops 
  for(const mode of ['fast','balanced','extreme'] as const)for(const role of ['main','vision'] as const){
   const normalized={action:'refineImage',plusPreset:body(mode,'png').plusPreset}
   assert.equal(plusThinking(normalized,snapshot(mode,role),role,'review')!.wire.thinking_budget,PLUS_PRESETS[mode].pngThinkingBudget)
+ }
+})
+
+test('the current PNG preset binds the Bailian image snapshot to Qwen Image 3.5',()=>{
+ const original=compileThinkingSelection({provider:'bailian',modelId:'qwen-image-3.5',protocol:'bailian-multimodal-generation',options:{}},'image')
+ for(const mode of ['fast','balanced','extreme'] as const){
+  const task=body(mode,'png')
+  assert.equal(task.plusPreset.imageModel,'bailian:qwen-image-3.5')
+  assert.equal(plusThinking(task,original,'image'),original)
+  assert.throws(()=>plusThinking(task,{...original,provider:'ark'},'image'),/预算快照/)
  }
 })
 

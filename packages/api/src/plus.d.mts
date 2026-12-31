@@ -22,8 +22,8 @@ export const SUBSCRIPTION_PLANS:Readonly<{
 export const PLUS_PRODUCT:Readonly<{id:string;name:string;priceFen:number;currency:string;credits:number;creditCostMicros:number;period:string;rollover:boolean;autoRenew:boolean}>;
 export const PLUS_PRESET_VERSION:string;
 export const PLUS_CONTRACT_VERSION:3;
-export const PLUS_DEFAULT_IMAGE_PROVIDER:'ark';
-export const PLUS_IMAGE_MODEL:'doubao-seedream-5-5-261028';
+export const PLUS_DEFAULT_IMAGE_PROVIDER:'bailian';
+export const PLUS_IMAGE_MODEL:'qwen-image-3.5';
 export const PLUS_PRESETS:Readonly<Record<PlusMode,{label:string;mainProvider:'bailian';mainModel:string;imageProvider:PlusProvider;imageModel:string;pngThinkingBudget:number;svgThinkingBudgets:Record<'material'|'plan'|'code'|'observation'|'review',number>}>>;
 type Model={key:string;provider:PlusProvider;modelId:string;label:string;minTier:'plus'};
 export type PlusTextModel=Readonly<Model & {provider:'bailian'|'ark';protocol:'bailian-openai-chat'|'openai-chat-completions';thinkingControl:'budget'|'none';jsonSchema?:boolean;retired?:boolean;replacedBy?:never}> | Readonly<OverseasTextModel & {billingKind:'usd_receipt';thinkingControl?:never;jsonSchema?:never}>;

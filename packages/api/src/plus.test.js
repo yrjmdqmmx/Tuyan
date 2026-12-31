@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {LEGACY_CN_V7_MODEL_KEYS,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,SUBSCRIPTION_PLANS,matchesPlusModelPricing,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
+import {LEGACY_CN_V7_MODEL_KEYS,DOMESTIC_PLUS_MODEL_KEYS,PLUS_MODEL_POOL,PLUS_PRESETS,PLUS_PRODUCT,PLUS_PRESET_VERSION,CN_PLANS,SUBSCRIPTION_PLANS,plusPlansForPricing,matchesPlusModelPricing,plusOptimizeSpec,plusTaskSpec,resolvePlusTextModel} from './plus.mjs';
 import {OVERSEAS_TIER_PRESETS,parseRunwareImageReceipt,parseZenMuxChatReceipt} from './overseas-channels.mjs';
 import {plusModelRequest} from './plus-request.mjs';
 import {plusProviderUsage} from './plus-usage.mjs';
@@ -123,5 +123,28 @@ test('hosted selectors pin the domestic slice and overseas identities to the sig
     assert.equal(matchesPlusModelPricing(old,version),!modern);
     assert.equal(matchesPlusModelPricing(current,version),modern);
     assert.equal(matchesPlusModelPricing('unknown',version),false);
+  }
+});
+
+test('only omitted managed image choices follow the tariff, independently of text presets',()=>{
+  const seed='ark:doubao-seedream-5-5-261028', qwen='bailian:qwen-image-3.5';
+  for(const version of [undefined,'plus-20261211-v3','plus-20261211-v4','plus-20261214-v5','plus-20261225-v6',
+    'plus-20261231-v7','plus-cn-20261225-v7','plus-cn-20261231-v8']){
+    const domestic=version?.startsWith('plus-cn-'), current=!version||version.includes('20261231');
+    const plans=plusPlansForPricing(version);
+    for(const tier of ['plus','pro','max','ultra'])for(const mode of Object.keys(PLUS_PRESETS)){
+      const preset=plans[tier].presets[mode], input={tier,mode};
+      const expected=domestic||tier==='plus' ? (current && tier!=='ultra' ? qwen : seed) : OVERSEAS_TIER_PRESETS[tier][mode].imageModel;
+      assert.equal(plusTaskSpec(input,version).imageModel,expected);
+      assert.equal(plusTaskSpec({...input,kind:'edit'},version).imageModel,expected);
+      assert.equal(plusTaskSpec(input,version).mainModel,plusOptimizeSpec(input,version).mainModel);
+      if(domestic||tier==='plus')assert.equal(preset.imageProvider+':'+preset.imageModel,expected);
+      if(domestic&&current&&tier!=='ultra')assert.equal(preset,CN_PLANS[tier].presets[mode]);
+      for(const imageModel of [seed,'bailian:wan2.7-image-pro',current?qwen:'bailian:qwen-image-3.0-pro']){
+        const signed=plusTaskSpec({...input,imageModel},version);
+        assert.equal(signed.imageModel,imageModel);
+        assert.deepEqual(plusTaskSpec(signed),signed);
+      }
+    }
   }
 });

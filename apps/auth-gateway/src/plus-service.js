@@ -9,7 +9,7 @@ import {screenRequest,withTemplatePrompt} from './creem-moderation.js';
 import {plusPatchRequest,patchOutput,PATCH_INPUT_FIELDS} from '../../../packages/api/src/plus-patch.mjs';
 import {plusVectorStrategyHash} from '../../../packages/api/src/plus-vector.mjs';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
-import {CN_TIER_ORDER,CN_PLANS,CN_PRICING_VERSION,matchesPlusModelPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,plusPlansForPricing,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,PLUS_IMAGE_MODEL,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
+import {CN_TIER_ORDER,CN_PRICING_VERSION,matchesPlusModelPricing,PLUS_MODEL_POOL,SUBSCRIPTION_PLANS,plusPlansForPricing,SUBSCRIPTION_TIER_ORDER,PLUS_PRODUCT,PLUS_PRESET_VERSION,plusSimulationQuote,plusOptimizeSpec,plusTaskSpec} from '../../../packages/api/src/plus.mjs';
 import {optimizeInputLimits,plusOptimizeRequest,plusWorkspaceRequest} from '../../../packages/api/src/plus-request.mjs';
 import {assertPlusPricingEdition,isPlusModelEnabled,plusOptimizeQuote,plusPreparedQuote} from './plus-pricing.js';
 const fail=(code,status=409)=>Object.assign(Error(code),{code,status});
@@ -120,12 +120,16 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     if(rest.length||expected.length!==actual.length||!timingSafeEqual(expected,actual))throw fail('PLUS_INVALID_QUOTE',400);
     let quote;try{quote=JSON.parse(Buffer.from(encoded,'base64url'));}catch{throw fail('PLUS_INVALID_QUOTE',400);}
     if(input.tier!==undefined&&input.tier!==(quote.planId??'plus'))throw fail('PLUS_QUOTE_MISMATCH');
+    // A preset may change without a new tariff. An omitted PNG model must
+    // still replay the signed choice. Explicit mismatches remain invalid.
     input={...input,tier:quote.planId??'plus'};
+    if(input.imageModel===undefined)input.imageModel=quote.imageModel;
     const version=quoteVersion(quote);
     const workspace=plusWorkspaceRequest(input.workspace,input,version);
     if(quote.plusVectorStrategyVersion&&(!workspace||quote.plusVectorStrategyHash!==plusVectorStrategyHash(workspace.request)))throw fail('PLUS_QUOTE_MISMATCH');
-    if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(workspace)||JSON.stringify(plusTaskSpec(quote,version))!==JSON.stringify(plusTaskSpec(input,version)))throw fail('PLUS_QUOTE_MISMATCH');
-    return quote;
+    const normalized=plusTaskSpec(input,version);
+    if(quote.user!==String(user)||quote.environment!==config.environment||quote.entitlementId!==config.entitlementId||quote.simulation!==(config.executionMode==='simulation')||quote.workspaceHash!==hash(workspace)||JSON.stringify(plusTaskSpec(quote,version))!==JSON.stringify(normalized))throw fail('PLUS_QUOTE_MISMATCH');
+    return {quoted:quote,normalized};
   }
   async function settleJob(user,key,operation,job){
     // An audited terminal ledger is final; later result reads must not replace
@@ -249,11 +253,15 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
         ...(globalSite ? {creemCheckout:Boolean(config.creem?.checkoutEnabled),creemPortal:Boolean(config.creem),
           currency:'USD',billingCycle:'monthly_auto_renew'} : {enabledProviders,jsapi:config.direct?.wechatpay?.jsapi===true})};
       const tierOrder=domestic?CN_TIER_ORDER:SUBSCRIPTION_TIER_ORDER;
-      const tariffPlans=domestic?CN_PLANS:plusPlansForPricing(config.executionMode==='managed'?config.pricing?.version:undefined);
-      const plans=domestic && config.adminPilotPlan==='ultra' ? plusPlansForPricing(activeCnVersion()) : globalSite ? Object.fromEntries(tierOrder.map(id=>[id,{...GLOBAL_PLANS[id],presets:tariffPlans[id].presets}])) : tariffPlans;
-      return {tier,pricingVersion:currentVersion(),entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
+      const pricingVersion=currentVersion();
+      const tariffPlans=plusPlansForPricing(pricingVersion);
+      // The CN pilot needs its non-sellable Ultra plan, but never a storefront entry.
+      const plans=domestic && admin && config.adminPilotPlan==='ultra' ? tariffPlans
+        : Object.fromEntries(tierOrder.map(id=>[id,globalSite
+          ? {...GLOBAL_PLANS[id],presets:tariffPlans[id].presets} : tariffPlans[id]]));
+      return {tier,pricingVersion,entitlementContractVersion:ENTITLEMENT_CONTRACT_VERSION,
         recommendedTier:RECOMMENDED_SUBSCRIPTION_TIER,entitlements:ENTITLEMENT_TIERS,
-        termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:PLUS_IMAGE_MODEL,paidExecutionEnabled:config.modelExecutionEnabled===true};},
+        termsVersion:domestic?CN_TERMS_VERSION:TERMS_VERSION,capabilities,adminPilot:admin&&Boolean(config.adminPilotPlan),plans,tierOrder,modelPool:catalogModelPool(),enabled:config.enabled,environment:config.environment,executionMode:config.executionMode,paymentConfigured:config.paymentConfigured,newPurchasesEnabled:config.newPurchasesEnabled===true,newTasksEnabled:config.newTasksEnabled===true,product:domestic||globalSite?plans.plus:PLUS_PRODUCT,presets:Object.fromEntries(tierOrder.filter(tier=>plans[tier].managedExecution).map(tier=>[tier,plans[tier].presets])),presetVersion:PLUS_PRESET_VERSION,imageModel:plans.plus.presets.fast.imageModel,paidExecutionEnabled:config.modelExecutionEnabled===true};},
     rateLimit:(user,bucket)=>store.consumeRequest(user,bucket),
     check,
     async status(user){
@@ -285,8 +293,7 @@ export function createPlusService({config,store,payment,secret,executor,creditsS
     async submit(user,{key,quote:token,spec,workspace:inputWorkspace}){
       if(globalSite)inputWorkspace=withTemplatePrompt(inputWorkspace);
       if(!['simulation','managed'].includes(config.executionMode)||!executor)throw fail('PLUS_EXECUTION_DISABLED',503);
-      const quoted=verify(user,token,{...spec,workspace:inputWorkspace});
-      const normalized=plusTaskSpec({...spec,tier:quoted.planId??'plus',workspace:inputWorkspace},quoteVersion(quoted));
+      const {quoted,normalized}=verify(user,token,{...spec,workspace:inputWorkspace});
       const workspace=plusWorkspaceRequest(inputWorkspace,normalized,quoteVersion(quoted));
       if(workspace&&workspace.runId!==key)throw fail('PLUS_OPERATION_BINDING_MISMATCH',400);
       const old=await store.operation(user,key);

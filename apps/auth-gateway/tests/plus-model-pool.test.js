@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -20,7 +21,7 @@ const qima35='bailian:qwen-image-3.5';
 const wan='bailian:wan2.7-image-pro',qima='bailian:qwen-image-3.0-pro';
 test('model defaults, aliases, dimensions and tier contracts are deterministic',()=>{
   assert.equal(plusTaskSpec().mainModel,flash);
-  for(const mode of ['balanced','extreme'])assert.deepEqual([plusTaskSpec({mode}).mainModel,plusTaskSpec({mode}).imageModel],[max,seed]);
+  for(const mode of ['balanced','extreme'])assert.deepEqual([plusTaskSpec({mode}).mainModel,plusTaskSpec({mode}).imageModel],[max,qima35]);
   assert.equal(JSON.stringify(plusTaskSpec({mainModel:'qwen4-max',imageModel:'wan2.7-image-pro',imageSize:'4K'})),JSON.stringify(plusTaskSpec({imageSize:'4K',imageModel:wan,mainModel:max})));
   for(const kind of ['generate','edit'])for(const imageModel of [seed,qima,qima35])assert.throws(()=>plusTaskSpec({kind,imageModel,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
   assert.throws(()=>plusTaskSpec({kind:'edit',imageModel:wan,imageSize:'4K'}),/UNSUPPORTED_MODEL_DIMENSIONS/);
@@ -43,7 +44,7 @@ test('managed requests carry only selected provider credentials and role options
     assert.deepEqual(body.thinkingConfig.roles.main.options,{mode:true,budget:1024});
     assert.equal(body.plusPreset.mainModel,mainModel);assert.equal(body.plusPreset.imageModel,imageModel);
   }
-  assert.throws(()=>plusModelRequest(fixturePlusWorkspace('png'),{},{apiKey:'only-bailian',budget:{}}),/NOT_CONFIGURED/);
+  assert.throws(()=>plusModelRequest(fixturePlusWorkspace('png'),{imageModel:seed},{apiKey:'only-bailian',budget:{}}),/NOT_CONFIGURED/);
 });
 const meter=(call,tariff=pricing.tariff)=>meterPlusUsage({calls:[call],tariff,creditCostMicros:1,maxCredits:1000000});
 function receipt(key,usage,meta={}){
@@ -77,7 +78,7 @@ test('image charges use exact pixel boundaries, receipt counts and reported bill
   assert.equal(meter(receipt(qima,{input_image_count:1,input_image_type:'qima_input_1k',output_image_count:1,output_image_type:'qima_output_2k'})).modelCostMicros,110000);
 });
 test('reviewed prices enforce complete rate ladders, route caps, enablement and safe arithmetic',()=>{
-  const subset={...pricing,enabledModels:[flash,max,seed]};
+  const subset={...pricing,enabledModels:[flash,max,seed,qima35]};
   assert.throws(()=>plusPreparedQuote({imageModel:wan},subset),/NOT_AVAILABLE/);
   assert.throws(()=>validatePlusPricing({...pricing,enabledModels:[flash,max]}),/NOT_VALIDATED/);
   for(const [key,field] of [[seed,'seedream_output_hd'],['qwen3.8-flash','input_cached'],['qwen-image-3.0-pro','qima_input_1k'],['qwen-image-3.5','qima_input_1k']]){
@@ -141,4 +142,40 @@ test('optional overseas credentials preserve domestic-only managed startup',asyn
   assert.deepEqual(DOMESTIC_PLUS_MODEL_KEYS,[max,flash,'bailian:deepseek-v4.1-flash','ark:kimi-k3-2-flash-261221','ark:doubao-seed-2-2-turbo-261215',seed,qima35,wan]);
   assert.equal(Object.values(PLUS_MODEL_POOL.text).filter(model=>!model.retired).length,17);
   assert.equal(Object.values(PLUS_MODEL_POOL.image).filter(model=>!model.retired).length,15);
+});
+
+test('signed PNG retries retain the original image and pricing snapshot across a tariff switch',async()=>{
+  const load=version=>JSON.parse(readFileSync(new URL('../billing/'+version+'.json',import.meta.url)));
+  for(const version of ['plus-cn-20261225-v7','plus-20261211-v3','plus-20261211-v4','plus-20261214-v5','plus-20261225-v6',
+    'plus-cn-20261231-v8','plus-20261231-v7']){
+    const domestic=version.startsWith('plus-cn-');
+    // The same active tariffs previously issued Seedream as the default.
+    const earlierChoice=version.includes('20261231')?[{imageModel:seed}]:[{},{imageModel:qima},{imageModel:wan}];
+    for(const spec of earlierChoice){
+      const now=()=>2000000, calls=[];
+      const config={enabled:true,siteEdition:domestic?'cn':undefined,environment:'sandbox',entitlementId:'fixture-plan',
+        executionMode:'managed',newTasksEnabled:true,modelExecutionEnabled:true,pricing:load(version),providerApiKeys:{ark:'fixture',bailian:'fixture'}};
+      const store=createPlusStore({db:memoryDb(),now,siteEdition:config.siteEdition,assertActive:async()=>{}});
+      const payment={access:async()=>({access:'granted',startsAt:1000,expiresAt:1000+30*86400})};
+      const service=createPlusService({config,store,payment,now,secret:'fixture-only',
+        executor:{submit:async request=>{calls.push(request);return {id:'job'};}}});
+      const workspace=fixturePlusWorkspace('png'), key=workspace.runId;
+      const quote=await service.quote('owner',{workspace,...spec});
+      assert.equal(quote.spec.imageModel,spec.imageModel??seed);
+      const submit=input=>service.submit('owner',{key,workspace,quote:quote.token,spec:input});
+      const job=await submit(spec);
+      config.pricing=load(domestic?'plus-cn-20261231-v8':'plus-20261231-v7');
+      assert.equal((await service.quote('owner',{workspace})).spec.imageModel,qima35);
+      for(const input of [{},{imageModel:undefined},quote.spec]){
+        const retry=await submit(input);
+        assert.equal(retry.jobId,job.jobId);
+        assert.equal(retry.spec.imageModel,quote.spec.imageModel);
+        assert.equal(retry.pricingVersion,version);
+      }
+      await assert.rejects(submit({...spec,imageModel:qima35}),/QUOTE_MISMATCH/);
+      assert.equal(calls.length,1);
+      assert.equal(calls[0].spec.imageModel,quote.spec.imageModel);
+      assert.equal(calls[0].pricing.version,version);
+    }
+  }
 });
