@@ -101,7 +101,8 @@ async def lifespan(app):
     limit = _bounded_setting("PLOT_WORKER_MAX_CONCURRENCY", 4, 1, 8, int)
     timeout = _bounded_setting("PLOT_WORKER_QUEUE_TIMEOUT_SECONDS", 3.0, 0.0, 30.0, float)
     app.state.admission = RenderAdmission(limit, timeout)
-    app.state.pool = await asyncio.to_thread(RenderPool, limit)
+    # The pool starts a single refill thread. Readiness never waits for imports.
+    app.state.pool = RenderPool(limit)
     try:
         yield
     finally:
