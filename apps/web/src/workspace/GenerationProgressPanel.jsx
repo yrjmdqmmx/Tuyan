@@ -29,7 +29,7 @@ export default function GenerationProgressPanel({ id, run, progress, taskId, tri
   const waiting = snapshot?.status === 'awaiting_provider';
   const stale = snapshot?.refreshFailed || (snapshot?.receivedAt && now - snapshot.receivedAt > 20000);
   const delivered = ['succeeded', 'completed'].includes(snapshot?.status);
-  const status = stale ? ui('进度更新暂时延迟，正在重新查询') : delivered ? ui('正在载入已返回结果…') : waiting ? ui('等待渠道恢复，未重新提交') : !run.accepted ? ui('正在核对提交状态') : ['queued', 'pending'].includes(snapshot?.status) ? ui('等待开始执行') : stages.length ? ui('等待下一阶段返回…') : ui('等待阶段记录…');
+  const status = stale ? ui('进度更新暂时延迟，正在重新查询') : delivered ? ui('正在载入已返回结果…') : waiting ? ui('等待渠道恢复，未重新提交') : !run.accepted ? ui('正在核对提交状态') : ['queued', 'pending'].includes(snapshot?.status) ? ui('等待开始执行') : stages.at(-1)?.type === 'svg_rendering' ? ui('矢量绘制') + '…' : stages.length ? ui('等待下一阶段返回…') : ui('等待阶段记录…');
   return <aside ref={panel} id={id} className="tw-generation-panel" role="dialog" aria-modal="false" aria-label={ui("阶段记录")}>
     <header><div><strong>{ui('阶段记录')}</strong><span><Clock3 size={13} />{ui('已用')} {elapsed}</span></div><button type="button" aria-label={ui("关闭阶段记录")} onClick={() => onClose(true)}><X size={18} /></button></header>
     <div className="tw-generation-records tw-run-evidence">

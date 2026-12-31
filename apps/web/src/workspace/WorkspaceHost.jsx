@@ -21,6 +21,7 @@ import { restoreWorkspaceOriginal } from './workspaceMaterials.js';
 import { saveBrowserMaterial, browserFile } from '../lib/browserMaterials.js';
 import { checkOriginalMaterial, isImageMaterial } from '../lib/materials.js';
 import WorkspaceStatus, { WorkspaceStatusNotice, workspaceStatusIssues } from './WorkspaceStatus.jsx';
+import {rememberSimpleModels, simpleModelDefaults, withSimpleModels} from './simpleRouting.js';
 import useWorkspaceModels from './useWorkspaceModels.js';
 import {workspaceVersionDataUrl} from './workspaceResultAsset.js';
 import WorkspacePages, {useWorkspaceAdmin} from './WorkspacePages.jsx';
@@ -112,7 +113,9 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const sync = useWorkspaceSync(account.user?.id);
   const models = useWorkspaceModels(account.user?.id);
   const { state, setState } = sync;
-  const stateRef = useRef(state); stateRef.current = state;
+  const defaults = useMemo(() => simpleModelDefaults(API_BASE_DEFAULT, models),
+    [models.userId, models.ready, models.library, models.registryStatus, models.registry, state?.selectedTaskId, state && currentTask(state)?.path]);
+  const stateRef = useRef(state); stateRef.current = withSimpleModels(state,defaults);
   const svgFlush=useRef(null);
   const registerSvgFlush=useCallback(flush=>{svgFlush.current=flush;},[]);
   const [busy, setBusy] = useState(false), [uploadError, setUploadError] = useState(''), [stepping, setStepping] = useState(false);
@@ -122,12 +125,14 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
   const alive = useRef(true), lock = useRef(false), timers = useRef(new Set());
   const owner = !preview && account.user?.id;
   const plus=usePlusManaged(account.user?.id,Boolean(owner),API_BASE_DEFAULT),plusEnabled=plus.enabled;
-  const tier=useWorkspaceTier(owner,plus.membership);
+  const subscriptionTier=useWorkspaceTier(owner,plus.membership);
+  // A pending monthly grant must not mask the server's CN role entitlement.
+  const tier=!globalSite && plus.catalog?.capabilities?.canInspectAdmin && plus.catalog.tier==='ultra' ? 'ultra' : subscriptionTier;
   const dispatch = useCallback(action => setState(s => {
-    const next=reduceWorkspaceWithTier(s,action,tier);
-    stateRef.current=next;
+    const next=reduceWorkspaceWithTier(action.type==='BEGIN' ? withSimpleModels(s,defaults) : s,action,tier);
+    stateRef.current=withSimpleModels(next,defaults);
     return next;
-  }, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState,tier]);
+  }, {deferPersist: DEFERRED_PERSIST.has(action.type)}), [setState,tier,defaults]);
   const entitlements=resolveEntitlements(tier);
   const execution=useWorkspaceExecution({stateRef,dispatch,sync,models:{...models,entitlements},userId:account.user?.id,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership});
   const displayState=useWorkspaceAssetUrls(useImageAvailability(state,execution.health?.imageLibraryEnabled?account.user?.id:null,API_BASE_DEFAULT));
@@ -160,6 +165,10 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
         taskQuotaReached(stateRef.current,action,entitlements)) {
       atCapacity('maxSyncedTasks',stateRef.current.tasks.filter(t=>!t.deleted).length);
       return false;
+    }
+    if (action.type==='CREATE_TASK' && models.ready && models.registryStatus==='ready') {
+      const selected = currentDraft(stateRef.current).settings.simple.models;
+      if (selected && !defaults) rememberSimpleModels(API_BASE_DEFAULT,models.userId,selected);
     }
     dispatch(action);
   }
@@ -244,7 +253,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     const {saveWorkspaceSvg}=await importWithRetry(()=>import('./saveWorkspaceSvg.js'));
     await saveWorkspaceSvg({alive,stateRef,dispatch,sync},svg,identity);
   };
-  const d = currentDraft(state), path = currentTask(state).path, run = activeRun(state);
+  const d = currentDraft(stateRef.current), path = currentTask(state).path, run = activeRun(state);
   async function openFigureTool(table,projectId) {
     // Finalize any pending text/autosave before choosing a source version.
     try { await svgFlush.current?.(); }
@@ -272,7 +281,10 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
       headerTools={<WorkspaceStatus preview={preview} sync={sync} execution={execution} signedIn={!!account.user} run={run} stepping={stepping} onExamples={examples} onExport={exportDraft} issues={statusIssues} open={statusOpen} onOpen={() => setStatusOpen(true)} onClose={() => setStatusOpen(false)} />}
       renderSvgEditor={(version,{onOpenModels}={})=>{const task=currentTask(state),input=task.runs.find(r=>r.id===version?.runId)?.input;return slot(<WorkspaceSvgEditor key={`${account.user?.id}:${task.id}`} onComposePanels={()=>openPanels(task.projectId)} figureTools={{models,settings:d.settings[d.mode],sourceSettings:input?.settings[input.mode],plusEnabled,plusSimulation:plus.catalog?.executionMode==='simulation',plusSummary,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership,base:API_BASE_DEFAULT,userId:account.user?.id,onOpenModels,defaults:figureDefaults(state,task,input?.settings[input.mode]||{figureStyle:d.settings[d.mode].figureStyle})}} version={version} versionIds={task.branches.svg.groups.flatMap(g=>g.candidates.filter(c=>!version||c.id===version.candidateId).flatMap(c=>c.versions.map(v=>v.id)))} registerFlush={registerSvgFlush} syncStatus={sync.status} syncError={sync.error} onRetrySync={sync.retry} taskId={task.id} userId={account.user?.id} base={API_BASE_DEFAULT} ratio={d.settings[d.mode].ratio} readOnly={!!task.activeRunId} dataProtected={!!version&&(version.vectorEngineUsed==='plot'||protectsData(input))} onInteract={()=>dispatch({type:'INTERACT',taskId:task.id,path:'svg'})} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:task.id})}/>);}}
       renderFigureTool={(kind,version,run,onClose,{onOpenModels,...options}={})=><Suspense fallback={null}><WorkspaceFigureTool {...options} key={version.id} taskId={currentTask(state).id} dataProtected={protectsData(run?.input)} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:currentTask(state).id,derivedFromVersionId:version.id})} kind={kind} version={version} run={run} models={models} settings={d.settings[d.mode]} defaults={figureDefaults(state,currentTask(state),run?.input.settings[run.input.mode]||d.settings[d.mode])} base={API_BASE_DEFAULT} userId={account.user?.id} onOpenModels={onOpenModels} onClose={onClose}/></Suspense>}
-      renderModels={({ management, onManage, initialView, headerTarget }) => slot(management ? <WorkspaceModelManager headerTarget={headerTarget} initialView={initialView} models={models} health={execution.health} onSignIn={account.onSignIn} onUseApi={({role,reference,thinking})=>{const draft=currentDraft(stateRef.current), settings=draft.settings.advanced;dispatch({type:"EDIT_DRAFT",patch:{mode:"advanced",settings:{...draft.settings,advanced:{...settings,models:{...settings.models,[role]:reference},...(thinking?{thinking:{...settings.thinking,[role]:{libraryModelId:reference.libraryModelId,options:thinking.options}}}:{})}}}});}}/> : <WorkspaceModelConfig models={models} draft={d} path={path} editing={!!currentBranch(state).versionId || d.attachments.some(a=>a.purpose==='source')} onManage={onManage} onChange={next => dispatch({ type: 'EDIT_DRAFT', patch: { settings: { ...d.settings, [d.mode]: next } } })}/>)}
+      renderModels={({ management, onManage, initialView, headerTarget }) => slot(management ? <WorkspaceModelManager headerTarget={headerTarget} initialView={initialView} models={models} health={execution.health} onSignIn={account.onSignIn} onUseApi={({role,reference,thinking})=>{const draft=currentDraft(stateRef.current), settings=draft.settings.advanced;dispatch({type:"EDIT_DRAFT",patch:{mode:"advanced",settings:{...draft.settings,advanced:{...settings,models:{...settings.models,[role]:reference},...(thinking?{thinking:{...settings.thinking,[role]:{libraryModelId:reference.libraryModelId,options:thinking.options}}}:{})}}}});}}/> : <WorkspaceModelConfig models={models} draft={d} path={path} editing={!!currentBranch(state).versionId || d.attachments.some(a=>a.purpose==='source')} onManage={onManage} onChange={next => {
+        if (d.mode==='simple') rememberSimpleModels(API_BASE_DEFAULT,models.userId,next.models);
+        dispatch({ type: 'EDIT_DRAFT', patch: { settings: { ...d.settings, [d.mode]: next } } });
+      }}/>)}
       renderOptimize={children=><WorkspaceOptimize stateRef={stateRef} models={models} userId={account.user?.id} health={execution.health} sync={sync} dispatch={dispatch} plusEnabled={plusEnabled} plusSimulation={plus.catalog?.executionMode==='simulation'} onPlusMembership={plus.setMembership} onPlusRefresh={plus.refreshMembership}>{children}</WorkspaceOptimize>}
       renderAccount={(navigation={}) => slot(<WorkspaceAccountPage plusAccess={plusAccess} plusSummary={plusSummary} {...navigation} preview={preview} account={account} sync={sync} state={state} models={models} onExport={exportDraft}/>)}
       renderSettings={({focusSection} = {}) => slot(<WorkspaceDrawingSettings journal={currentJournal(state)} onJournalChange={selection=>dispatch({type:'SET_JOURNAL',taskId:currentTask(state).id,path,selection,sourceId:currentJournal(state).refineContext?.sourceId})} plus={plusEnabled?plus:null} focusSection={focusSection} target={refinementTarget(state)} userId={account.user?.id} base={API_BASE_DEFAULT} draft={d} path={path} editing={!!currentBranch(state).versionId || d.attachments.some(a=>a.purpose==='source')} models={models} onChange={next => dispatch({ type: 'EDIT_DRAFT', patch: { settings: { ...d.settings, [d.mode]: next } } })}/>)}

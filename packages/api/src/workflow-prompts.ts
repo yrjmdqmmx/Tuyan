@@ -63,6 +63,31 @@ export function workflowContext(body: Record<string, any>, description = '', ext
   }, null, 2)
 }
 
+// Only newly admitted renders use this compact context. Historical provider
+// descriptors include the exact prompt bytes. Keep source and revision evidence.
+export function svgRenderingContext(description: string) {
+  const context = JSON.parse(description)
+  if (context.methodology === context.originalRequest) delete context.methodology
+  // The system prompt already includes the renderer constraints verbatim.
+  if (context.svgRenderingConstraints === SVG_RENDERING_CONSTRAINTS) delete context.svgRenderingConstraints
+  if (context.scientificIcons) {
+    context.scientificIcons = {
+      ...context.scientificIcons,
+      rule: 'Prefer plain SVG shapes. Optional icon: copy the empty g example with one listed id, numeric translate/scale and hex color only. Never put children in an icon group. For custom art omit data-tuyan-icon-ref.'
+    }
+  }
+  // The planner and stylist have already inspected gallery examples. Do not
+  // transplant their captions or bibliographic metadata into the final art.
+  if (context.retrievalContext) {
+    try {
+      const rows = JSON.parse(context.retrievalContext)
+      if (Array.isArray(rows)) context.retrievalContext = rows.map(({id,layout,density,designLessons,doNotTransfer}) =>
+        ({id,layout,density,designLessons,doNotTransfer}))
+    } catch { /* Preserve non-gallery context. */ }
+  }
+  return JSON.stringify(context)
+}
+
 /** Versioned planning only: never changes historical/review prompts or discards distinct evidence. */
 export const GENERATION_PROMPT_VERSION = 1
 export const COMPACT_PLAN_INSTRUCTION = 'Write one compact, complete drawing specification. Group shared appearance rules once, then list required elements and connections. Preserve every exact label, number, unit, relationship, source uncertainty and type constraint. Do not repeat the source narrative, explain your reasoning, list alternatives or restate common styles for each node. For a simple four-node schematic aim for 200-350 words; expand as needed for evidence and complexity. This is a soft prose target, never a limit on required data. Return the full required JSON plan, never a patch or a no-changes marker.'

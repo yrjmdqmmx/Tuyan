@@ -37,7 +37,7 @@ Object.assign(messages,{
  PLUS_REFUND_NOT_ELIGIBLE_NON_PAID:'本期没有可核实的实付金额，无法申请现金退款',
  PLUS_WECHAT_BINDING_REQUIRED:'未绑定该公众号，请使用微信扫码支付',
 });
-export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaintenance=()=>false,isAllowed=()=>false}){
+export function createPlusRouter({auth,service,adminService,config,frontendOrigins=[],isMaintenance=()=>false,isAllowed=()=>false}){
   const router=express.Router();
   router.use((req,res,next)=>{res.set('Cache-Control','no-store');if(!config?.enabled||!service)return res.status(404).json({code:'PLUS_DISABLED',error:'Plus 尚未开放'});next();});
   // Webhooks bypass cookie auth and JSON parsers, never signature verification.
@@ -58,9 +58,10 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
     const isPlusBetaUser=config.plusBetaUserIds?.has(userId)===true;
     const canManage=Boolean(userId&&(!config.adminOnly||admin||isPlusBetaUser));
     req.plusAccess={admin,canManage};
+    req.managed = admin && adminService ? adminService : service;
     if(req.method==='GET'&&req.path==='/catalog'){
       if(userId&&req.get('X-Workspace-Account')&&req.get('X-Workspace-Account')!==userId)return res.status(409).json({error:'账号已切换，请刷新页面'});
-      return res.json(await service.catalog({...req.plusAccess,tier:await resolveActiveTier(auth,userId)}));
+      return res.json(await req.managed.catalog({...req.plusAccess,tier:await resolveActiveTier(auth,userId)}));
     }
     if(!userId)return res.status(401).json({error:'请先登录图研'});
     if(!canManage||(/^\/admin(?:\/|$)/i.test(req.path)&&!admin))return res.status(403).json({code:'PLUS_ADMIN_ONLY',error:'暂未向该账号开放'});
@@ -73,6 +74,11 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   const route=(method,path,handler)=>router[method](path,async(req,res)=>{
     try {
       await service.rateLimit?.(req.plusUserId,method==='post'?'write':'read');
+      // A promotion must not dispatch an already admitted direct operation again.
+      if (req.managed !== service && ['/jobs','/optimize','/patch','/jobs/:key','/jobs/:key/cancel','/jobs/:key/resume','/jobs/:key/finalize'].includes(path)) {
+        const key = req.params.key ?? req.body?.key;
+        if (typeof key === 'string' && await auth.plusStore.operation(req.plusUserId,key)) req.managed = service;
+      }
       res.json(await handler(req));
     } catch(error) {
       if(error.code===TIER_ENTITLEMENT_ERROR_CODE)return sendEntitlementError(res,error);
@@ -93,24 +99,24 @@ export function createPlusRouter({auth,service,config,frontendOrigins=[],isMaint
   route('get','/admin/review-queue',req=>admin(req,()=>auth.plusOps.inspect(req.plusUserId,req.query.namespace,{details:true})));
   route('post','/admin/reconcile',req=>admin(req,()=>auth.plusOps.reconcile(req.plusUserId,req.body)));
   route('post','/admin/refunds/approve',req=>admin(req,()=>auth.plusOrders.refund({...req.body,actor:req.plusUserId})));
-  route('post','/admin/pilot/end',req=>admin(req,()=>service.endPilot(req.plusUserId)));
+  route('post','/admin/pilot/end',req=>admin(req,()=>req.managed.endPilot(req.plusUserId)));
   route('post','/orders',req=>auth.plusOrders.create(req.plusUserId,req.body));
   route('get','/orders',req=>auth.plusOrders.list(req.plusUserId));
   route('get','/orders/:orderId',req=>auth.plusOrders.detail(req.plusUserId,req.params.orderId));
   route('post','/orders/:orderId/sync',req=>auth.plusOrders.sync(req.plusUserId,req.params.orderId));
-  route('post','/jobs/:key/resume',req=>service.recover(req.plusUserId,req.params.key));
-  route('post','/jobs/:key/finalize',req=>service.recover(req.plusUserId,req.params.key,true));
-  route('get','/account',req=>service.status(req.plusUserId));
-  route('get','/plans',async req=>service.catalog({...req.plusAccess,tier:await resolveActiveTier(auth,req.plusUserId)}));
-  route('get',['/status','/summary'],req=>service.status(req.plusUserId));
-  route('get','/ledger',req=>service.history(req.plusUserId,req.query.cursor));
-  route('post','/membership/check',req=>service.check(req.plusUserId,{planId:req.body?.planId}));
-  route('post','/optimize',req=>service.optimize(req.plusUserId,req.body));
-  route('post','/patch',req=>service.patch(req.plusUserId,req.body));
-  route('post','/quote',req=>service.quote(req.plusUserId,req.body));
+  route('post','/jobs/:key/resume',req=>req.managed.recover(req.plusUserId,req.params.key));
+  route('post','/jobs/:key/finalize',req=>req.managed.recover(req.plusUserId,req.params.key,true));
+  route('get','/account',req=>req.managed.status(req.plusUserId));
+  route('get','/plans',async req=>req.managed.catalog({...req.plusAccess,tier:await resolveActiveTier(auth,req.plusUserId)}));
+  route('get',['/status','/summary'],req=>req.managed.status(req.plusUserId));
+  route('get','/ledger',req=>req.managed.history(req.plusUserId,req.query.cursor));
+  route('post','/membership/check',req=>req.managed.check(req.plusUserId,{planId:req.body?.planId}));
+  route('post','/optimize',req=>req.managed.optimize(req.plusUserId,req.body));
+  route('post','/patch',req=>req.managed.patch(req.plusUserId,req.body));
+  route('post','/quote',req=>req.managed.quote(req.plusUserId,req.body));
   route('post','/refund/request',req=>service.requestRefund(req.plusUserId));
-  route('post','/jobs',req=>service.submit(req.plusUserId,req.body));
-  route('get','/jobs/:key',req=>service.poll(req.plusUserId,req.params.key));
-  route('post','/jobs/:key/cancel',req=>service.cancelUnsent(req.plusUserId,req.params.key));
+  route('post','/jobs',req=>req.managed.submit(req.plusUserId,req.body));
+  route('get','/jobs/:key',req=>req.managed.poll(req.plusUserId,req.params.key));
+  route('post','/jobs/:key/cancel',req=>req.managed.cancelUnsent(req.plusUserId,req.params.key));
   return router;
 }

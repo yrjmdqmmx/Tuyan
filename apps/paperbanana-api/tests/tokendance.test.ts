@@ -611,3 +611,66 @@ test('dual-site callbacks preserve stable attribution, canonical fallback, PKCE 
   assert.equal(flow.mode, 'manual-code')
   assert.equal(new URL(flow.authorizationUrl).searchParams.has('callback_url'), false)
 })
+
+test('SVG chat keeps reasoning separate, honors terminal stop and bounds only Qwen render requests',async()=>{
+  for(const model of ['qwen3.8-flash','qwen3.8-max']) {
+    const fetcher=async (_url:any,init:any)=>{
+      const body=JSON.parse(init.body)
+      assert.equal(body.max_tokens,8192)
+      assert.equal(body.enable_thinking,undefined)
+      assert.equal(body.stream,true)
+      const frames=[{delta:{reasoning_content:'private'}},{delta:{content:'<svg/> '}},
+        {delta:{},finish_reason:'stop'}]
+      return new Response(frames.map(choice=>'data: '+JSON.stringify({choices:[choice]})+'\r\n\r\n').join(''),{headers:{'content-type':'text/event-stream'}})
+    }
+    const result=await tokenDanceChat(fetcher,model,'fixture','s','u',[],undefined,true)
+    assert.equal(result.text,'<svg/> ')
+  }
+})
+
+test('SVG stream inactivity and continuous hidden reasoning time out once without replay',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  for(const reasoning of [false,true]) {
+    let calls=0,stream!:ReadableStreamDefaultController
+    const fetcher=async()=>{
+      calls++
+      return new Response(new ReadableStream({start(controller){stream=controller}}),{headers:{'content-type':'text/event-stream'}})
+    }
+    const pending=tokenDanceChat(fetcher,'qwen3.8-max','fixture','s','u',[],undefined,true)
+    const check=assert.rejects(pending,(e:any)=>e.status===504 && e.uncertain && e.requestState==='unknown')
+    const flush=()=>new Promise<void>(resolve=>setImmediate(resolve))
+    await flush()
+    t.mock.timers.tick(80_000)
+    stream.enqueue(new TextEncoder().encode(reasoning?'data: {"choices":[{"delta":{"reasoning_content":"hidden"}}]}\n\n':': ping\n\n'))
+    await flush()
+    t.mock.timers.tick(11_000)
+    await flush()
+    if(reasoning) {
+      assert.notEqual(stream.desiredSize,0)
+      t.mock.timers.tick(60_000)
+    }
+    await check
+    assert.equal(calls,1)
+  }
+})
+
+test('SVG visible deltas keep a slow stream alive after first content but cannot bypass its total deadline',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  for (const finish of [true,false]) {
+    let stream!:ReadableStreamDefaultController
+    const fetcher=async()=>new Response(new ReadableStream({start(controller){stream=controller}}),{headers:{'content-type':'text/event-stream'}})
+    const pending=tokenDanceChat(fetcher,'qwen3.8-flash','fixture','s','u',[],undefined,true)
+    const check=finish ? pending.then(value=>assert.equal(value.text,'<svg><g/></svg>'))
+      : assert.rejects(pending,(e:any)=>e.status===504 && e.uncertain)
+    const flush=()=>new Promise<void>(resolve=>setImmediate(resolve))
+    await flush()
+    for(const content of ['<svg>','<g','/>','</svg>']) {
+      t.mock.timers.tick(80_000)
+      stream.enqueue(new TextEncoder().encode('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\n'))
+      await flush()
+    }
+    if (finish) stream.enqueue(new TextEncoder().encode('data: [DONE]\n\n'))
+    else t.mock.timers.tick(40_001)
+    await check
+  }
+})

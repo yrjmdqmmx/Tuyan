@@ -378,3 +378,34 @@ test('smart-v2 LLM SVG cannot waive numeric checks for supplied quantitative pan
     assert.match(job.resultImages[0].review.history[0].error,/定量/)
   }finally{await r.close()}
 })
+
+test('render start precedes output and recoverable icon hints preserve editable geometry',async()=>{
+  const r=await createRefineRuntime()
+  try {
+    const source=svg(1).replace('</svg>','<g data-tuyan-icon-ref="unknown"><circle cx="20" cy="20" r="4"/></g></svg>')
+    const calls=mock(r,{source}), job=await create(r,body({pipelineMode:'full'}))
+    assert.equal(job.status,'succeeded',job.error)
+    const types=job.stages.map((s:any)=>s.type)
+    assert.ok(types.indexOf('stylist')>=0 && types.indexOf('stylist')<types.indexOf('svg_rendering'))
+    assert.ok(types.indexOf('svg_rendering')<types.indexOf('svg_source'))
+    assert.match(userText(calls.find(c=>c.kind==='svg').wire),/Prefer plain SVG/)
+    const result=deliveredSource(r,job).toString()
+    assert.match(result,/<circle/)
+    assert.doesNotMatch(result,/data-tuyan-icon-ref/)
+  }finally{await r.close()}
+})
+
+test('successful provider response with malformed, unsafe or empty SVG is a local failure, including multiple candidates',async()=>{
+  const r=await createRefineRuntime()
+  try {
+    for(const source of ['no markup','<svg><script>alert(1)</script></svg>','<svg><g data-tuyan-icon-ref="dna"></svg>','<svg><g data-tuyan-icon-ref="missing"/></svg>']) {
+      const calls=mock(r,{source}),job=await create(r,body({numCandidates:source==='no markup'?2:1}))
+      assert.equal(job.status,'failed')
+      assert.equal(job.failure.stage,'rendering')
+      assert.equal(job.failure.code,'SVG_RENDER_FAILED')
+      assert.equal(job.failure.billingStatus,'prior_calls')
+      assert.equal(job.failure.requestState,'not_sent')
+      assert.equal(calls.filter(c=>c.kind==='svg').length,source==='no markup'?2:1)
+    }
+  }finally{await r.close()}
+})

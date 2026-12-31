@@ -295,6 +295,7 @@ test('managed preflight validates the selected tier before a quote, independent 
   assert.equal(spec.mode,'extreme');
   assert.equal(spec.candidates,6);
   assert.equal(spec.reviews,5);
+  assert.equal(plusRunSpec({run,body,catalog,membership:cycle('ultra')}).tier,'ultra');
 });
 
 test('downgrade pauses project locks only in the outgoing BYOK request, never in stored data', () => {

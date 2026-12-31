@@ -42,7 +42,8 @@ export function memberTier(membership, catalog) {
 }
 
 export function tierAllows(catalog, tier, minTier = 'plus') {
-  const order = catalogTierOrder(catalog), have = order.indexOf(tier), need = order.indexOf(minTier);
+  // A domestic Ultra grant is executable but is never a storefront SKU.
+  const order = catalogTierOrder(catalog), have = order.indexOf(!globalSite && tier === 'ultra' ? 'max' : tier), need = order.indexOf(minTier);
   return have >= 0 && need >= 0 && need <= have;
 }
 
