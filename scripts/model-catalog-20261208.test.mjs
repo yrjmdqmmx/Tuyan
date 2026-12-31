@@ -1,3 +1,4 @@
+import { replayDecember28Notices } from '../test-support/catalog-history-20261231.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +9,8 @@ import { loadCard } from './lib/model-card-audit.mjs'
 import { STATIC_MODEL_REGISTRY as registry } from '../apps/web/src/lib/staticModelCatalog.js'
 
 const find = (provider,id) => registry[provider].models.find(model => model.id === id)
-test('December 8 model cards retain each channel’s published identity and token limits', async ()=>{
+test('December 8 model cards retain each channel’s published identity and token limits', async t=>{
+  replayDecember28Notices(t, 'qianfan')
   const card = await loadCard(fileURLToPath(new URL('../',import.meta.url)))
   assert.equal(batch.models.length,13)
   for(const row of [...batch.models,...batch.updated]){

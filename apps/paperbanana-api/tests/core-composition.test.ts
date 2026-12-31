@@ -1708,7 +1708,7 @@ test('modelRegistry exposes rich model-level metadata and current direct-provide
     'doubao-seed-2-1-lite-260915', 'doubao-seedream-5-5-261028',
     'glm-5-4-261123',
     'deepseek-v4-1-flash-261214', 'deepseek-v4-1-flash-economy-261214', 'doubao-seed-2-2-turbo-261215',
-    'deepseek-v4-1-flash-261017', 'deepseek-v4-1-flash-economy-261017', 'kimi-k3-1-pro-261024',
+    'deepseek-v4-1-flash-261017', 'deepseek-v4-1-flash-economy-261017', 'kimi-k3-1-pro-261024', 'kimi-k3-2-flash-261221',
     'doubao-seedream-5-0-flash-260915',
     'doubao-seed-2-1-pro-260915', 'deepseek-v4-1-flash-260910', 'glm-5-3-flash-260828',
     'doubao-seed-2-1-pro-260628',
@@ -6329,7 +6329,7 @@ test('catalog repair: every native image model dispatches generation or edit wit
         assert.equal(body.parameters.n, 1)
         return Response.json({ output: { task_id: 'fixture-task' } })
       }
-      if (/^(?:qwen-image-3\.0|wan2\.7-image)(?:-pro)?$/.test(model.id)) {
+      if (/^(?:qwen-image-3\.(?:0|5)|wan2\.7-image)(?:-pro)?$/.test(model.id)) {
         assert.ok(url.endsWith('/image-generation/generation'))
         assert.equal(new Headers(init?.headers).get('X-DashScope-Async'),'enable')
         return Response.json({output:{task_id:'fixture-task'}})

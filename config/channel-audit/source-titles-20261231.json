@@ -1,0 +1,143 @@
+{
+  "captures": [
+    {
+      "url": "https://tokendance.space/models/kimi-k3.2-flash",
+      "checkedAt": "2026-12-31T09:12:41+08:00",
+      "httpStatus": 200,
+      "sha256": "4c8c5ea4618544904b9b6c91c02fa48329e34b68363353803463231b9a8a5f4d",
+      "aliases": [
+        "https://tokendance.space/models/kimi-k3.2-flash"
+      ],
+      "displayTitle": "Kimi K3.2 Flash",
+      "portalSha256": "7c7609d48c2a8d5f294525326051206bcef72dffa63fb98f7eda4f552abf0d13",
+      "renderedSha256": "47e54f55023ed1a6b427e5b0a895471ced114940372678a143fdeedeaec0b9d6",
+      "heading": "MoonshotAI: Kimi K3.2 Flash",
+      "portal": {
+        "status": 200,
+        "checkedAt": "2026-12-31T09:12:41+08:00",
+        "architecture": {
+          "modality": "text,image,video→text",
+          "input_modalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        }
+      }
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+      "checkedAt": "2026-12-31T09:12:41+08:00",
+      "httpStatus": 200,
+      "sha256": "401363d8f924ad5968293daab534bb18a2084a45b9c8ae10b28b8b1096bde400",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash"
+      ],
+      "displayTitle": "Kimi K3.2 Flash"
+    },
+    {
+      "url": "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+      "checkedAt": "2026-12-31T09:12:41+08:00",
+      "httpStatus": 200,
+      "sha256": "2eb8146ee7364a1ef0b2b33807849043d32c0b25f8d5f128a81ab5d7a6947028",
+      "aliases": [
+        "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl"
+      ],
+      "displayTitle": "NVIDIA Nemotron 3.5 Super VL"
+    },
+    {
+      "url": "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+      "checkedAt": "2026-12-31T09:12:42+08:00",
+      "httpStatus": 200,
+      "sha256": "b3cddcb47d0241cf6825f7b9566cf916e7c262fc993271a04608884779dbb219",
+      "aliases": [
+        "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash"
+      ],
+      "displayTitle": "Hy4.1 Flash"
+    },
+    {
+      "url": "https://runware.ai/docs/models/minimax-m4",
+      "checkedAt": "2026-12-31T09:12:43+08:00",
+      "httpStatus": 200,
+      "sha256": "f7ea0b0c5f068cd8d48a1f3295e06e6463d65836117a98954f7ec96ed3342847",
+      "aliases": [
+        "https://runware.ai/docs/models/minimax-m4"
+      ],
+      "displayTitle": "MiniMax M4"
+    },
+    {
+      "url": "https://runware.ai/docs/models/minimax-m4-highspeed",
+      "checkedAt": "2026-12-31T09:12:43+08:00",
+      "httpStatus": 200,
+      "sha256": "cd35e204e10e727baf1c4227bcfd37d5f47fcaa5c50d22681855f4ff491c05d0",
+      "aliases": [
+        "https://runware.ai/docs/models/minimax-m4-highspeed"
+      ],
+      "displayTitle": "MiniMax M4 Highspeed"
+    },
+    {
+      "url": "https://runware.ai/docs/changelog/models",
+      "checkedAt": "2026-12-31T09:09:06+08:00",
+      "httpStatus": 200,
+      "sha256": "c7a947e4a5c6aeff1265dfebbaafaa708800fd22d8dac10dbe4d4789457846c8",
+      "aliases": [
+        "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo",
+        "https://runware.ai/docs/changelog/models/2026"
+      ],
+      "displayTitle": "Amazon Ergo"
+    },
+    {
+      "url": "https://help.aliyun.com/zh/model-studio/qwen-image-3-5.md",
+      "checkedAt": "2026-12-31T09:12:42+08:00",
+      "httpStatus": 200,
+      "sha256": "619b7e568abfcd9c4d848088e1ee4cd1e7ac99dad016459a0ac510f03f8a57b7",
+      "aliases": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-3-5"
+      ],
+      "displayTitle": "Qwen Image 3.5"
+    },
+    {
+      "url": "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+      "checkedAt": "2026-12-31T09:12:42+08:00",
+      "httpStatus": 200,
+      "sha256": "4d1a5c898d3bb02931aa29111935ce1bd713538d3b135bf66b7eedd00b5902ac",
+      "aliases": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api"
+      ],
+      "displayTitle": "Qwen Image 3.5 API 文档"
+    },
+    {
+      "url": "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+      "checkedAt": "2026-12-31T09:12:43+08:00",
+      "httpStatus": 200,
+      "sha256": "76ea3fa4a03a3a63dd1fc6716d91f6e44babd8047eda599c071481e60f770148",
+      "aliases": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api"
+      ],
+      "displayTitle": "Qwen Image 3.5 Edit API 文档"
+    },
+    {
+      "url": "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+      "checkedAt": "2026-12-31T09:12:43+08:00",
+      "httpStatus": 200,
+      "sha256": "509f6834c7ed361737a37c53acd0c9226cdea131f6a5449720a176e5791ed3b3",
+      "aliases": [
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5"
+      ],
+      "displayTitle": "Qwen-Image-3.5"
+    },
+    {
+      "url": "https://runware.ai/docs/models/tencent-hy-image-3-5",
+      "checkedAt": "2026-12-31T09:12:43+08:00",
+      "httpStatus": 200,
+      "sha256": "1884bf77c11a54fb212cfdf27281dd6e391a925f8d5fa09fe5f2335ef22c187a",
+      "aliases": [
+        "https://runware.ai/docs/models/tencent-hy-image-3-5"
+      ],
+      "displayTitle": "Hy Image 3.5"
+    }
+  ]
+}

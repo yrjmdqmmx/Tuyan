@@ -4,7 +4,7 @@ import evidence from '../config/channel-audit/tokendance-rendered-pages-20261110
 import historical from '../config/channel-audit/tokendance-historical-links-20261110.json' with { type: 'json' }
 export { evidence, historical }
 import additions from '../config/channel-audit/tokendance-rendered-pages-20261130.json' with {type:'json'}
-const decemberPages = new Set(['hy4.1-flash', 'ling-3.2-flash'])
+const decemberPages = new Set(['hy4.1-flash', 'ling-3.2-flash', 'kimi-k3.2-flash'])
 const decemberChangelog = new Set(['deepseek-v4.1-flash-1214', 'glm-5.4', 'minimax-m4', 'kimi-k3.1-pro-highspeed'])
 export const expectedTokenDanceSources = id => decemberChangelog.has(id) ? ['https://tokendance.space/docs/changelog'] : decemberPages.has(id) || [...additions.pages, ...evidence.pages].find(row => row.id === id)?.verified
   ? ['https://tokendance.space/models/' + id] : historical.rows[id]?.sources || []

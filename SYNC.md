@@ -23,6 +23,11 @@
 
 ## 条目（最新在上）
 
+## 2026-12-31 · 模型目录官方对账更新
+
+- [x] Core / Shared。新增 12 个文本与多模态生文型号，包括六条渠道的 Kimi K3.2 Flash、Fireworks Nemotron、硅基流动 Hy、Novita Ling 和 Runware MiniMax、Amazon Ergo。原厂 Kimi 传内联图片并沿用默认采样。新增百炼、fal 和 Runware 共 5 个生图与编辑型号。百炼 Qwen Image 3.5 支持异步任务恢复，不传负向提示词。fal 的生成与编辑使用独立 ID，Runware 按各自的官方尺寸和参考图限制校验。
+- [x] Web / Gateway。静态目录 1,021 项，可选 1,013 项。百灵 2 项、Novita 1 项、千帆 6 项转入停服记录，共 255 项。保留旧预设并提示重选。百炼 5 项和硅基流动 3 项分别增加 2027-01-01、2027-01-08 停服预告，预告总数仍为 70。沿用渠道可见范围、TokenDance 隔离规则及托管套餐配置。
+
 ## 2026-12-29 · 国内站图件下载标识
 
 - [x] Shared / Gateway / Core。国内 `exportFigure` 和 `journalFigureExport` 的文件下载支持 `watermarkMode`。仅 PNG、JPEG、TIFF、SVG 及对应原图接受 `explicit`，Core 完成角标后回传同名模式，网关未收到确认则拒绝交付。`none` 或省略模式仍要求 `confirmedNoWatermark === true`，审计写入成功才返回，日志保留 186 天。两种模式均写入隐式标识，来源编号由服务端确定。国内 SVG 的 `review.deliveredSvgFileHash` 校验加标后的交付文件，`deliveredSvgHash` 仍对应版本源码与评审证据。

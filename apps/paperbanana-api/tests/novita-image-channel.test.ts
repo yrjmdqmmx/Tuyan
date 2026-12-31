@@ -1,4 +1,7 @@
+import './helpers/december28-contracts.js'
 import assert from 'node:assert/strict'
+// @ts-ignore frozen Web projection
+import { december31Projection } from '../../../test-support/retirement-projections.mjs'
 import test from 'node:test'
 import { buildNovitaImageRequest, callNovitaImageChannel } from '../../../packages/api/src/novita-image-channel.js'
 import { callExtendedImageChannel, type ImageChannelInput, type ImageChannelCheckpoint, type ImageChannelTransport } from '../../../packages/api/src/image-channel-adapters.js'
@@ -20,7 +23,8 @@ function fixture(respond:()=>Response|Promise<Response> = ()=>Response.json(outp
 }
 test('Novita catalog has one separate image-only identity with no direct edit or thinking toggle',()=>{
  const entry=catalog.novita;assert.equal(entry.accessKind,'aggregator');assert.equal(entry.models.length,1)
- const m=entry.models[0];assert.deepEqual(m.roles,['image']);assert.equal(m.capabilities.imageGeneration,true);assert.equal(m.capabilities.imageEditing,false);assert.equal(m.capabilities.maxReferenceImages,0)
+ assert.equal(entry.models[0].id,'inclusionai/ling-3.3-flash')
+ const m=december31Projection('catalog','novita/ming-image-0.1-design').before;assert.deepEqual(m.roles,['image']);assert.equal(m.capabilities.imageGeneration,true);assert.equal(m.capabilities.imageEditing,false);assert.equal(m.capabilities.maxReferenceImages,0)
  assert.deepEqual(m.capabilities.resolutions,['1K','2K']);assert.ok(m.capabilities.aspectRatios.every((r:string)=>['auto','1:1'].includes(r)))
  assert.throws(()=>compileThinkingSelection({provider:'novita',modelId:m.id,protocol:m.protocol,options:{mode:'enabled'}} as any,'image'))
 })

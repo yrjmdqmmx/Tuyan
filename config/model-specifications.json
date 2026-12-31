@@ -6616,6 +6616,363 @@
         ],
         "contextWindowTokens": 1000000
       }
+    },
+    {
+      "provider": "kimi",
+      "modelId": "kimi-k3.2-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://platform.kimi.com/docs/models",
+          "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart",
+          "https://platform.kimi.com/docs/pricing/chat"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "tokendance",
+      "modelId": "kimi-k3.2-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://tokendance.space/models/kimi-k3.2-flash",
+          "https://tokendance.space/portal/api/models/kimi-k3.2-flash",
+          "https://tokendance.space/gateway/v1/models"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "tokenhub",
+      "modelId": "kimi-k3.2-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://cloud.tencent.com/document/product/1823/130051"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 1048576
+      }
+    },
+    {
+      "provider": "ark",
+      "modelId": "kimi-k3-2-flash-261221",
+      "protocol": "ark-openai-chat",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://www.volcengine.com/docs/82379/1330310",
+          "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 1048576
+      }
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "xopkimik32flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://maas.xfyun.cn/api/v1/gpt-finetune/model/base/list-v2?page=1&size=9999"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/kimi-k3p2-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+          "https://docs.fireworks.ai/serverless/pricing.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "fireworks",
+      "modelId": "accounts/fireworks/models/nemotron-3p5-super-vl",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+          "https://docs.fireworks.ai/serverless/pricing.md"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "siliconflow",
+      "modelId": "tencent/Hy4.1-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://www.siliconflow.cn/models/tencent%2FHy4.1-flash",
+          "https://www.siliconflow.cn/models"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1048576
+      }
+    },
+    {
+      "provider": "novita",
+      "modelId": "inclusionai/ling-3.3-flash",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://api.novita.ai/v3/openai/models"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 262144
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "minimax:m4@0",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/minimax-m4"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "minimax:m4@highspeed",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/minimax-m4-highspeed"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "amazon:ergo@0",
+      "protocol": "openai-chat-completions",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "text"
+        ],
+        "contextWindowTokens": 1000000
+      }
+    },
+    {
+      "provider": "bailian",
+      "modelId": "qwen-image-3.5",
+      "protocol": "bailian-multimodal-generation",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://help.aliyun.com/zh/model-studio/qwen-image-3-5",
+          "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "alibaba/qwen-image-3.5/text-to-image",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+          "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/text-to-image"
+        ],
+        "officialInputModalities": [
+          "text"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "fal",
+      "modelId": "alibaba/qwen-image-3.5/edit",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+          "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/edit"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "alibaba:qwen-image@3.5",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+          "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
+    },
+    {
+      "provider": "runware",
+      "modelId": "tencent:hy-image@3.5",
+      "protocol": "provider-images",
+      "specifications": {
+        "version": 1,
+        "checkedAt": "2026-12-31",
+        "sourceUrls": [
+          "https://runware.ai/docs/models/tencent-hy-image-3-5",
+          "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json"
+        ],
+        "officialInputModalities": [
+          "text",
+          "image"
+        ],
+        "officialOutputModalities": [
+          "image"
+        ]
+      }
     }
   ]
 }

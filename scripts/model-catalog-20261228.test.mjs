@@ -1,3 +1,5 @@
+import { replayDecember28Notices } from '../test-support/catalog-history-20261231.mjs'
+import { december31Projection } from '../test-support/retirement-projections.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
@@ -23,6 +25,8 @@ test('December 28 channel identities, capabilities, vendor filters and unknown o
     'tokendance/hy4.1-flash', 'tokendance/ling-3.2-flash',
   ])
   const managed = Object.values(PLUS_MODEL_POOL).flatMap(pool => Object.values(pool))
+  assert.equal(december31Projection('catalog','kimi/kimi-k3.2-flash').before, null)
+  assert.equal(find('kimi','kimi-k3.2-flash').selectable, true)
   for (const { provider, id, label, vendor, protocol, input, output, source, context } of batch.models) {
     const model = find(provider, id)
     assert.deepEqual([model.label, model.vendorId, model.protocol, model.selectable], [label, vendor, protocol, true], id)
@@ -57,19 +61,20 @@ test('December 28 channel identities, capabilities, vendor filters and unknown o
     }
   }
   const models = Object.values(registry).flatMap(provider => provider.models)
-  assert.equal(models.length, 1013)
-  assert.equal(models.filter(model => model.selectable).length, 1005)
-  assert.equal(Object.keys(MODEL_AUDIT_DATA.removed).length, 246)
+  assert.equal(models.length, 1021)
+  assert.equal(models.filter(model => model.selectable).length, 1013)
+  assert.equal(Object.keys(MODEL_AUDIT_DATA.removed).length, 255)
   assert.equal(Object.keys(MODEL_AUDIT_DATA.notices).length, 70)
   for (const [provider, id] of [['fireworks', 'accounts/fireworks/models/hy4-flash'], ['tokendance', 'hy4-flash']]) {
     assert.equal(find(provider, id).selectable, true)
   }
-  for (const [provider, id] of [['kimi', 'kimi-k3.2-flash'], ['tokendance', 'seed-2.2-turbo'], ['openai', 'gpt-6.2-cyber']]) {
+  for (const [provider, id] of [['tokendance', 'seed-2.2-turbo'], ['openai', 'gpt-6.2-cyber']]) {
     assert.equal(find(provider, id), undefined)
   }
 })
 
-test('standard and VL notices preserve the same UTC+8 cutoff and distinct same-channel replacements', () => {
+test('standard and VL notices preserve the same UTC+8 cutoff and distinct same-channel replacements', t => {
+  replayDecember28Notices(t, 'antling')
   const stopDate = '2026-12-31T00:00:00+08:00', deadline = Date.parse(stopDate)
   for (const [id, replacement] of [['Ling-3.0-flash', 'Ling-3.3-flash'], ['Ling-3.0-flash-VL', 'Ling-3.2-flash']]) {
     const model = find('antling', id)

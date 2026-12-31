@@ -1,3 +1,4 @@
+import { replayDecember28Notices } from '../../../test-support/catalog-history-20261231.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import React from 'react'
@@ -34,6 +35,7 @@ test('December 28 catalog and both role pickers preserve the exact channel ID', 
 })
 
 test('AntLing retirement dialogs distinguish the standard and video-compatible replacements', t => {
+  replayDecember28Notices(t, 'antling')
   t.mock.method(Date, 'now', () => Date.parse('2026-12-28T10:00:00+08:00'))
   for (const [modelId, name] of [['Ling-3.0-flash', 'Ling 3.3-flash'], ['Ling-3.0-flash-VL', 'Ling 3.2-flash']]) {
     const provider = 'antling', lifecycle = auditedModelLifecycle(provider, modelId)

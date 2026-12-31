@@ -11,11 +11,13 @@ import { modalityIconStates } from '../src/lib/modelModalityIcons.js'
 import { ModelBrandLogo } from '../src/components/ModelBrandLogo.jsx'
 import logos from '../src/data/model-brand-logos.json' with { type: 'json' }
 import { MODEL_CHANNEL_LABELS, presentRegistryModel } from '../src/lib/modelPresentation.js'
+import { december31Projection } from '../../../test-support/retirement-projections.mjs'
 import fs from 'node:fs'
 afterEach(cleanup)
 
 test('Novita shows confirmed text-to-image facts offline and after conflicting catalog refresh', () => {
-  const historical = STATIC_MODEL_REGISTRY.novita.models.find(m => m.id === 'ming-image-0.1-design')
+  assert.equal(STATIC_MODEL_REGISTRY.novita.models.some(m => m.id === 'ming-image-0.1-design'), false)
+  const historical = december31Projection('catalog', 'novita/ming-image-0.1-design').before
   for (const specifications of [undefined, {
     version: 1, officialInputModalities: ['text', 'image', 'audio', 'video'],
     officialOutputModalities: ['text', 'image', 'audio', 'video'], contextWindowTokens: 0,

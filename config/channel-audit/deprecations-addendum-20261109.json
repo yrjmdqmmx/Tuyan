@@ -146,72 +146,6 @@
       "replacementDisplayName": "Mistral Large 4"
     },
     {
-      "channel": "qianfan",
-      "apiModelId": "glm-5.2",
-      "stopDate": "2026-12-31",
-      "replacement": "glm-5.4",
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GLM-5.2",
-      "replacementDisplayName": "GLM-5.4"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "glm-5.1",
-      "stopDate": "2026-12-31",
-      "replacement": "glm-5.4",
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "GLM-5.1",
-      "replacementDisplayName": "GLM-5.4"
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-397b-a17b",
-      "stopDate": "2026-12-31",
-      "replacement": null,
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Qwen3.5-397B-A17B",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-122b-a10b",
-      "stopDate": "2026-12-31",
-      "replacement": null,
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Qwen3.5-122B-A10B",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-27b",
-      "stopDate": "2026-12-31",
-      "replacement": null,
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Qwen3.5-27B",
-      "replacementDisplayName": null
-    },
-    {
-      "channel": "qianfan",
-      "apiModelId": "qwen3.5-35b-a3b",
-      "stopDate": "2026-12-31",
-      "replacement": null,
-      "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/zmh4stou3",
-      "scheduled": true,
-      "inTuyanCatalog": true,
-      "displayName": "Qwen3.5-35B-A3B",
-      "replacementDisplayName": null
-    },
-    {
       "channel": "runware",
       "apiModelId": "alibaba:wan@2.6-image",
       "stopDate": "2027-03-01T00:00:00+08:00",
@@ -751,26 +685,92 @@
       "replacementDisplayName": null
     },
     {
-      "channel": "antling",
-      "apiModelId": "Ling-3.0-flash",
-      "stopDate": "2026-12-31T00:00:00+08:00",
-      "replacement": "Ling-3.3-flash",
-      "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "channel": "bailian",
+      "apiModelId": "kimi/kimi-k2.6",
+      "stopDate": "2027-01-01",
+      "replacement": null,
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
       "scheduled": true,
       "inTuyanCatalog": true,
-      "displayName": "Ling 3.0-flash",
-      "replacementDisplayName": "Ling 3.3-flash"
+      "displayName": "Kimi-k2.6",
+      "replacementDisplayName": null
     },
     {
-      "channel": "antling",
-      "apiModelId": "Ling-3.0-flash-VL",
-      "stopDate": "2026-12-31T00:00:00+08:00",
-      "replacement": "Ling-3.2-flash",
-      "sourceUrl": "https://developer.ant-ling.com/zh-CN/docs/models/deprecation/",
+      "channel": "bailian",
+      "apiModelId": "kimi/kimi-k2.7-code",
+      "stopDate": "2027-01-01",
+      "replacement": null,
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
       "scheduled": true,
       "inTuyanCatalog": true,
-      "displayName": "Ling 3.0-flash-VL",
-      "replacementDisplayName": "Ling-3.2-flash"
+      "displayName": "Kimi-k2.7-code",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "kimi/kimi-k2.7-code-highspeed",
+      "stopDate": "2027-01-01",
+      "replacement": null,
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Kimi-k2.7-code-highspeed",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "MiniMax/MiniMax-M2.7",
+      "stopDate": "2027-01-01",
+      "replacement": "MiniMax/MiniMax-M4",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "MiniMax-M2.7",
+      "replacementDisplayName": "MiniMax M4"
+    },
+    {
+      "channel": "bailian",
+      "apiModelId": "MiniMax/MiniMax-M2.5",
+      "stopDate": "2027-01-01",
+      "replacement": "MiniMax/MiniMax-M4",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "MiniMax-M2.5",
+      "replacementDisplayName": "MiniMax M4"
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "Pro/moonshotai/Kimi-K2.6",
+      "stopDate": "2027-01-08",
+      "replacement": null,
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Kimi K2.6",
+      "replacementDisplayName": null
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "Pro/deepseek-ai/DeepSeek-V3.2",
+      "stopDate": "2027-01-08",
+      "replacement": "deepseek-ai/DeepSeek-V3.2",
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "DeepSeek-V3.2",
+      "replacementDisplayName": "DeepSeek-V3.2"
+    },
+    {
+      "channel": "siliconflow",
+      "apiModelId": "Pro/Qwen/Qwen2.5-7B-Instruct",
+      "stopDate": "2027-01-08",
+      "replacement": "Qwen/Qwen2.5-7B-Instruct",
+      "sourceUrl": "https://docs.siliconflow.cn/cn/release-notes/overview",
+      "scheduled": true,
+      "inTuyanCatalog": true,
+      "displayName": "Qwen2.5-7B-Instruct",
+      "replacementDisplayName": "Qwen2.5-7B-Instruct"
     }
   ],
   "alreadyRetiredOnOfficialPage": [

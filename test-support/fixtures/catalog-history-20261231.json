@@ -1,0 +1,1047 @@
+{
+  "supplement": {
+    "antling/Ling-3.0-flash": {
+      "inputModalities": [
+        "text"
+      ],
+      "unknownInputModalities": [
+        "image",
+        "audio",
+        "video"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "256K",
+      "maxOutputTokens": null,
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/"
+      ],
+      "fieldSources": {
+        "inputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "outputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "totalContextTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+      },
+      "note": "原生上下文窗口 256K，官方另列最高可扩展至 1M。"
+    },
+    "antling/Ling-3.0-flash-VL": {
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "unknownInputModalities": [
+        "audio"
+      ],
+      "outputModalities": [
+        "text"
+      ],
+      "totalContextTokens": "256K",
+      "maxOutputTokens": null,
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "https://developer.ant-ling.com/zh-CN/docs/tutorials/multimodal-understanding/",
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/"
+      ],
+      "fieldSources": {
+        "inputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "outputModalities": "https://developer.ant-ling.com/zh-CN/docs/api-reference/chat/openai/",
+        "totalContextTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/",
+        "maxOutputTokens": "https://developer.ant-ling.com/zh-CN/docs/models/ling/"
+      },
+      "note": "官方接入文档明确支持文本、图片和视频；图片使用 image_url，视频使用 video_url。"
+    }
+  },
+  "contracts": {
+    "antling/Ling-3.0-flash": {
+      "roles": [
+        "main"
+      ],
+      "maxImages": 0,
+      "minImages": 0,
+      "providerMaxImages": 0,
+      "productImageCap": 0,
+      "source": "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/",
+      "checkedAt": "2026-09-27",
+      "price": {
+        "status": "public_reference_only",
+        "unit": "million_tokens",
+        "CNY": {
+          "inputList": 0.5,
+          "cacheInputList": 0.1,
+          "outputList": 1.5,
+          "inputDiscount": 0.125,
+          "cacheInputDiscount": 0.025,
+          "outputDiscount": 0.375
+        },
+        "discountEnd": null,
+        "billedAmount": null,
+        "source": "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "checkedAt": "2026-09-27"
+      },
+      "request": {
+        "stream": false,
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://api.ant-ling.com/v1/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "Ling-3.0-flash"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "x-constraints": []
+      },
+      "requestSources": [
+        "https://developer.ant-ling.com/zh-CN/docs/getting-started/quickstart/"
+      ],
+      "outputBudgetNote": "max_tokens 字段由 Flash 官方 SDK 示例确认；8192 为图研输出预算，不是官方最大输出声明。",
+      "realInference": false,
+      "accountEntitlement": false,
+      "billingVerified": false
+    },
+    "antling/Ling-3.0-flash-VL": {
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "maxImages": 3,
+      "minImages": 0,
+      "providerMaxImages": 40,
+      "productImageCap": 3,
+      "source": "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/",
+      "checkedAt": "2026-09-27",
+      "price": {
+        "status": "public_reference_only",
+        "unit": "million_tokens",
+        "CNY": {
+          "inputList": 0.5,
+          "cacheInputList": 0.1,
+          "outputList": 1.5,
+          "inputDiscount": 0.14,
+          "cacheInputDiscount": 0.028,
+          "outputDiscount": 0.42
+        },
+        "discountEnd": null,
+        "billedAmount": null,
+        "source": "https://developer.ant-ling.com/zh-CN/docs/models/price/",
+        "checkedAt": "2026-09-27"
+      },
+      "request": {
+        "stream": false,
+        "max_completion_tokens": 8192
+      },
+      "textEndpoint": "https://api.ant-ling.com/v1/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "Ling-3.0-flash-VL"
+          }
+        },
+        "x-constraints": []
+      },
+      "requireDataUrl": true,
+      "allowedImageMimeTypes": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "requestMaxBytes": 32000000,
+      "generateInputPolicy": false,
+      "realInference": false,
+      "accountEntitlement": false,
+      "billingVerified": false
+    },
+    "novita/ming-image-0.1-design": {
+      "roles": [
+        "image"
+      ],
+      "generation": true,
+      "editing": false,
+      "maxImages": 0,
+      "providerMaxImages": 0,
+      "source": "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img",
+      "checkedAt": "2026-09-27",
+      "imageEndpoint": "https://api.novita.ai/openai/v1/images/generations",
+      "price": {
+        "status": "public_display_unconfirmed_terms",
+        "unit": "million_tokens",
+        "currency": "USD",
+        "displayedInput": 0,
+        "displayedOutput": 0,
+        "displayedOriginalInput": 1,
+        "displayedOriginalOutput": 1,
+        "promotionEnd": null,
+        "accountEligibility": null,
+        "billedAmount": null,
+        "source": "https://novita.ai/models?type=images",
+        "checkedAt": "2026-09-27"
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "prompt",
+          "size",
+          "output_format",
+          "response_format"
+        ],
+        "properties": {
+          "model": {
+            "const": "ming-image-0.1-design"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "enum": [
+              "1024x1024",
+              "2048x2048"
+            ]
+          },
+          "output_format": {
+            "const": "png"
+          },
+          "response_format": {
+            "const": "b64_json"
+          }
+        }
+      },
+      "policyNotes": "Schema represents the admitted product subset. API also documents auto size, JPEG, URL response and optional watermark; n and enable_thinking are not documented.",
+      "realInference": false,
+      "accountEntitlement": false,
+      "billingVerified": false
+    },
+    "qianfan/glm-5.2": {
+      "roles": [
+        "main"
+      ],
+      "maxImages": 0,
+      "minImages": 0,
+      "providerMaxImages": 0,
+      "productImageCap": 0,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "checkedAt": "2026-09-22",
+      "price": {
+        "currency": "CNY",
+        "kind": "public-reference",
+        "billingVerified": false,
+        "rates": [
+          {
+            "component": "输入",
+            "condition": "推理服务",
+            "amount": "0.008",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "命中缓存",
+            "condition": "推理服务",
+            "amount": "0.002",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务",
+            "amount": "0.028",
+            "unit": "元/千tokens"
+          }
+        ],
+        "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "status": "public-price-not-bill",
+        "caveat": "保留官网原始条件；历史/删除线价格与峰谷时间需再核对，不直接用于最终账单。",
+        "source": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "checkedAt": "2026-09-22"
+      },
+      "request": {
+        "stream": false,
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "glm-5.2"
+          }
+        },
+        "x-constraints": []
+      }
+    },
+    "qianfan/glm-5.1": {
+      "roles": [
+        "main"
+      ],
+      "maxImages": 0,
+      "minImages": 0,
+      "providerMaxImages": 0,
+      "productImageCap": 0,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "checkedAt": "2026-09-22",
+      "price": {
+        "currency": "CNY",
+        "kind": "public-reference",
+        "billingVerified": false,
+        "rates": [
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：[0,32k)",
+            "amount": "0.006",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "命中缓存",
+            "condition": "推理服务   输入Token数：[0,32k)",
+            "amount": "0.0013",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：[0,32k)",
+            "amount": "0.024",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：（32k，200k]",
+            "amount": "0.008",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "命中缓存",
+            "condition": "推理服务   输入Token数：（32k，200k]",
+            "amount": "0.002",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：（32k，200k]",
+            "amount": "0.028",
+            "unit": "元/千tokens"
+          }
+        ],
+        "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "status": "public-price-not-bill",
+        "caveat": "保留官网原始条件；历史/删除线价格与峰谷时间需再核对，不直接用于最终账单。",
+        "source": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "checkedAt": "2026-09-22"
+      },
+      "request": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        },
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "glm-5.1"
+          }
+        },
+        "x-constraints": []
+      }
+    },
+    "qianfan/qwen3.5-397b-a17b": {
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "maxImages": 3,
+      "minImages": 0,
+      "providerMaxImages": 10,
+      "productImageCap": 3,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "checkedAt": "2026-09-22",
+      "price": {
+        "currency": "CNY",
+        "kind": "public-reference",
+        "billingVerified": false,
+        "rates": [
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0012",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0072",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.003",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.018",
+            "unit": "元/千tokens"
+          }
+        ],
+        "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "status": "public-price-not-bill",
+        "caveat": "保留官网原始条件；历史/删除线价格与峰谷时间需再核对，不直接用于最终账单。",
+        "source": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "checkedAt": "2026-09-22"
+      },
+      "request": {
+        "stream": false,
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "qwen3.5-397b-a17b"
+          }
+        },
+        "x-constraints": [
+          {
+            "operation": "width",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "height",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "fileSize",
+            "scope": "each",
+            "maximum": 10485760
+          }
+        ]
+      }
+    },
+    "qianfan/qwen3.5-122b-a10b": {
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "maxImages": 3,
+      "minImages": 0,
+      "providerMaxImages": 10,
+      "productImageCap": 3,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "checkedAt": "2026-09-22",
+      "price": {
+        "currency": "CNY",
+        "kind": "public-reference",
+        "billingVerified": false,
+        "rates": [
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0008",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0064",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.002",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.016",
+            "unit": "元/千tokens"
+          }
+        ],
+        "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "status": "public-price-not-bill",
+        "caveat": "保留官网原始条件；历史/删除线价格与峰谷时间需再核对，不直接用于最终账单。",
+        "source": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "checkedAt": "2026-09-22"
+      },
+      "request": {
+        "stream": false,
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "qwen3.5-122b-a10b"
+          }
+        },
+        "x-constraints": [
+          {
+            "operation": "width",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "height",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "fileSize",
+            "scope": "each",
+            "maximum": 10485760
+          }
+        ]
+      }
+    },
+    "qianfan/qwen3.5-27b": {
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "maxImages": 3,
+      "minImages": 0,
+      "providerMaxImages": 10,
+      "productImageCap": 3,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "checkedAt": "2026-09-22",
+      "price": {
+        "currency": "CNY",
+        "kind": "public-reference",
+        "billingVerified": false,
+        "rates": [
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0006",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0048",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.0018",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.0144",
+            "unit": "元/千tokens"
+          }
+        ],
+        "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "status": "public-price-not-bill",
+        "caveat": "保留官网原始条件；历史/删除线价格与峰谷时间需再核对，不直接用于最终账单。",
+        "source": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "checkedAt": "2026-09-22"
+      },
+      "request": {
+        "stream": false,
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "qwen3.5-27b"
+          }
+        },
+        "x-constraints": [
+          {
+            "operation": "width",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "height",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "fileSize",
+            "scope": "each",
+            "maximum": 10485760
+          }
+        ]
+      }
+    },
+    "qianfan/qwen3.5-35b-a3b": {
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "maxImages": 3,
+      "minImages": 0,
+      "providerMaxImages": 10,
+      "productImageCap": 3,
+      "source": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j",
+      "checkedAt": "2026-09-22",
+      "price": {
+        "currency": "CNY",
+        "kind": "public-reference",
+        "billingVerified": false,
+        "rates": [
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0004",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：[0,128k]",
+            "amount": "0.0032",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输入",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.0016",
+            "unit": "元/千tokens"
+          },
+          {
+            "component": "输出",
+            "condition": "推理服务   输入Token数：(128k,256]",
+            "amount": "0.0128",
+            "unit": "元/千tokens"
+          }
+        ],
+        "sourceUrl": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "status": "public-price-not-bill",
+        "caveat": "保留官网原始条件；历史/删除线价格与峰谷时间需再核对，不直接用于最终账单。",
+        "source": "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+        "checkedAt": "2026-09-22"
+      },
+      "request": {
+        "stream": false,
+        "max_tokens": 8192
+      },
+      "textEndpoint": "https://qianfan.baidubce.com/v2/chat/completions",
+      "textProtocol": "openai-chat",
+      "systemMode": "system",
+      "schema": {
+        "type": "object",
+        "required": [
+          "model",
+          "messages"
+        ],
+        "properties": {
+          "model": {
+            "const": "qwen3.5-35b-a3b"
+          }
+        },
+        "x-constraints": [
+          {
+            "operation": "width",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "height",
+            "scope": "each",
+            "minimum": 5
+          },
+          {
+            "operation": "fileSize",
+            "scope": "each",
+            "maximum": 10485760
+          }
+        ]
+      }
+    }
+  },
+  "profiles": [
+    {
+      "id": "domestic-qianfan-108",
+      "provider": "qianfan",
+      "modelIds": [
+        "qwen3.5-397b-a17b"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "官方已核查资料未确认当前精确型号/角色/协议可设置思考控制。"
+      ],
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv"
+      ]
+    },
+    {
+      "id": "domestic-qianfan-111",
+      "provider": "qianfan",
+      "modelIds": [
+        "glm-5.1"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考模式",
+          "type": "enum",
+          "values": [
+            "enabled",
+            "disabled"
+          ],
+          "field": "thinking.type",
+          "default": "disabled"
+        }
+      ],
+      "clearFields": [
+        "thinking.type"
+      ],
+      "requestMappings": [
+        {
+          "key": "mode",
+          "field": "thinking.type",
+          "encoding": "identity",
+          "wireValues": [
+            "enabled",
+            "disabled"
+          ]
+        }
+      ],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv",
+        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb"
+      ]
+    },
+    {
+      "id": "v381-antling-ling-3.0-flash",
+      "provider": "antling",
+      "modelIds": [
+        "Ling-3.0-flash"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考模式",
+          "type": "enum",
+          "values": [
+            "enabled",
+            "disabled"
+          ],
+          "field": "thinking.type",
+          "default": "enabled"
+        }
+      ],
+      "clearFields": [
+        "thinking.type"
+      ],
+      "requestMappings": [
+        {
+          "key": "mode",
+          "field": "thinking.type",
+          "encoding": "identity",
+          "wireValues": [
+            "enabled",
+            "disabled"
+          ]
+        }
+      ],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "默认不发送思考参数；仅显式选择时发送该精确型号支持的字段。"
+      ],
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/"
+      ],
+      "checkedAt": "2026-09-27"
+    },
+    {
+      "id": "v381-antling-unconfirmed:review-20261017:Ling-3.0-flash-VL",
+      "provider": "antling",
+      "modelIds": [
+        "Ling-3.0-flash-VL"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考模式",
+          "type": "enum",
+          "values": [
+            "enabled",
+            "disabled"
+          ],
+          "field": "thinking.type",
+          "default": "enabled"
+        }
+      ],
+      "clearFields": [
+        "thinking.type"
+      ],
+      "requestMappings": [
+        {
+          "key": "mode",
+          "field": "thinking.type",
+          "encoding": "identity",
+          "wireValues": [
+            "enabled",
+            "disabled"
+          ]
+        }
+      ],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "同一官方 API 页面逐项列出这两个精确 ID，并明确 3.0/3.1 系列使用 thinking.type enabled/disabled，默认 enabled。"
+      ],
+      "sourceUrls": [
+        "https://developer.ant-ling.com/zh-CN/docs/api-reference/openai/"
+      ],
+      "checkedAt": "2026-10-17"
+    },
+    {
+      "id": "domestic-qianfan-109:review-20261017:glm-5.2",
+      "provider": "qianfan",
+      "modelIds": [
+        "glm-5.2"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考模式",
+          "type": "enum",
+          "values": [
+            "enabled",
+            "disabled"
+          ],
+          "field": "thinking.type",
+          "default": null
+        }
+      ],
+      "clearFields": [
+        "thinking.type"
+      ],
+      "requestMappings": [
+        {
+          "key": "mode",
+          "field": "thinking.type",
+          "encoding": "identity",
+          "wireValues": [
+            "enabled",
+            "disabled"
+          ]
+        }
+      ],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [
+        "最新 thinking 支持清单明确该精确 ID，可用 enabled/disabled；文档未确认默认值。"
+      ],
+      "sourceUrls": [
+        "https://cloud.baidu.com/doc/qianfan-docs/s/Wm95lyynv"
+      ],
+      "checkedAt": "2026-10-17"
+    },
+    {
+      "provider": "qianfan",
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "supported",
+      "clearFields": [
+        "enable_thinking"
+      ],
+      "requestMappings": [
+        {
+          "key": "mode",
+          "field": "enable_thinking",
+          "encoding": "identity",
+          "wireValues": [
+            true,
+            false
+          ]
+        }
+      ],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "checkedAt": "2026-10-17",
+      "id": "domestic-qianfan-108-console-23-qwen35",
+      "modelIds": [
+        "qwen3.5-122b-a10b",
+        "qwen3.5-27b",
+        "qwen3.5-35b-a3b"
+      ],
+      "controls": [
+        {
+          "key": "mode",
+          "label": "思考模式",
+          "type": "enum",
+          "values": [
+            true,
+            false
+          ],
+          "field": "enable_thinking",
+          "default": null
+        }
+      ],
+      "notes": [
+        "千帆登录态三个精确服务均提供可切换的深度思考控件，代码示例确认 HTTP 顶层 enable_thinking 布尔字段；122B 与27B已读取 true/false 两种代码。35B已读取 true 及开关，false 值类型依据同一渠道文本生成 API 布尔契约；本次未完成35B关闭状态的控制台代码复读。",
+        "控制台初始开启，但通用 API 写默认 false；不把控制台预置值当成接口省略字段的默认值。",
+        "未核实预算或强度参数；模型卡思维链长度不是可设置预算的完整契约。"
+      ],
+      "sourceUrls": [
+        "https://console.bce.baidu.com/qianfan/onlineTest/image2text/Qwen3.5-122B-A10B",
+        "https://console.bce.baidu.com/qianfan/onlineTest/image2text/Qwen3.5-27B",
+        "https://console.bce.baidu.com/qianfan/onlineTest/image2text/Qwen3.5-35B-A3B",
+        "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb"
+      ]
+    },
+    {
+      "id": "global:novita:ming-image-0.1-design",
+      "provider": "novita",
+      "modelIds": [
+        "ming-image-0.1-design"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "novita-images-json"
+      ],
+      "status": "unsupported",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": [],
+      "conflicts": [],
+      "notes": [
+        "已复核该渠道此精确型号的完整公开请求参数表，未开放可调思考字段；质量、推理步数及提示词改写不是思考控制。"
+      ],
+      "sourceUrls": [
+        "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img",
+        "https://github.com/inclusionAI/ling-cookbook/tree/main/resources/recommended-skills/ling-ui-design"
+      ],
+      "checkedAt": "2026-10-17",
+      "operations": [
+        "generation"
+      ],
+      "statusReason": "image-parameters"
+    }
+  ]
+}

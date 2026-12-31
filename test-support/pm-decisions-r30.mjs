@@ -18,7 +18,7 @@ export function restoreI12Sources(rows,key,client){rows=restoreI13Sources(rows,k
 export function currentI12Sources(rows,key,client){const patch=pmReview.rows[key]?.find(p=>p.path===(client==='web'?'web/sources':'mini/card/specSources'));if(patch){assert.deepEqual(rows,patch.before,key+' '+client+' baseline');rows=structuredClone(patch.after)}return currentI13Sources(rows,key,client)}
 export function restoreI12Review(review){return Object.fromEntries(Object.entries(restoreI13Review(review)).map(([client,rows])=>[client,rows.map(row=>reverse(row,pmReview.sources[client+'/'+row.card]))]))}
 export function assertPMDecisions(rows, historical = false){
- assert.equal(Object.keys(rows).length,historical ? 1064 : 1013)
+ assert.equal(Object.keys(rows).length,historical ? 1064 : 1021)
  const live=rows
  if(!historical) {
   // The archived client stopped at the December 14 registry. Verify the full
@@ -26,8 +26,8 @@ export function assertPMDecisions(rows, historical = false){
   rows=beforeDecember21('cards',live)
   assert.equal(Object.keys(rows).length,993)
   const limits=Object.values(live).flatMap(({web})=>[web.data.context,web.data.maxOutput])
-  assert.equal(limits.filter(value=>value==='未公布').length,458)
-  assert.equal(limits.filter(value=>value==='不适用').length,804)
+  assert.equal(limits.filter(value=>value==='未公布').length,462)
+  assert.equal(limits.filter(value=>value==='不适用').length,812)
   for(const {web} of Object.values(live))for(const source of web.sources)assert.doesNotMatch(source.label,forbiddenBody)
  }
  const counts={web:0,mini:0,unsupported:0,notApplicable:0},conditional=[]

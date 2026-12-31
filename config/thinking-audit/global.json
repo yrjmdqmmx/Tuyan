@@ -60640,37 +60640,6 @@
       "statusReason": "other-protocol-only"
     },
     {
-      "id": "global:novita:ming-image-0.1-design",
-      "provider": "novita",
-      "modelIds": [
-        "ming-image-0.1-design"
-      ],
-      "roles": [
-        "image"
-      ],
-      "protocols": [
-        "novita-images-json"
-      ],
-      "status": "unsupported",
-      "controls": [],
-      "clearFields": [],
-      "requestMappings": [],
-      "constraints": [],
-      "conflicts": [],
-      "notes": [
-        "已复核该渠道此精确型号的完整公开请求参数表，未开放可调思考字段；质量、推理步数及提示词改写不是思考控制。"
-      ],
-      "sourceUrls": [
-        "https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img",
-        "https://github.com/inclusionAI/ling-cookbook/tree/main/resources/recommended-skills/ling-ui-design"
-      ],
-      "checkedAt": "2026-10-17",
-      "operations": [
-        "generation"
-      ],
-      "statusReason": "image-parameters"
-    },
-    {
       "id": "catalog-20261009:claude-sonnet-5-5",
       "provider": "anthropic",
       "modelIds": [
@@ -64396,6 +64365,301 @@
         "https://app.fireworks.ai/models/fireworks/hy4p1-flash"
       ],
       "checkedAt": "2026-12-28"
+    },
+    {
+      "id": "global:20261231:fireworks:accounts/fireworks/models/kimi-k3p2-flash",
+      "provider": "fireworks",
+      "modelIds": [
+        "accounts/fireworks/models/kimi-k3p2-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/kimi-k3p2-flash",
+        "https://docs.fireworks.ai/serverless/pricing.md"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "global:20261231:fireworks:accounts/fireworks/models/nemotron-3p5-super-vl",
+      "provider": "fireworks",
+      "modelIds": [
+        "accounts/fireworks/models/nemotron-3p5-super-vl"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://app.fireworks.ai/models/fireworks/nemotron-3p5-super-vl",
+        "https://docs.fireworks.ai/serverless/pricing.md"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "global:20261231:novita:inclusionai/ling-3.3-flash",
+      "provider": "novita",
+      "modelIds": [
+        "inclusionai/ling-3.3-flash"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://api.novita.ai/v3/openai/models"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "global:20261231:runware:minimax:m4@0",
+      "provider": "runware",
+      "modelIds": [
+        "minimax:m4@0"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/minimax-m4"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "global:20261231:runware:minimax:m4@highspeed",
+      "provider": "runware",
+      "modelIds": [
+        "minimax:m4@highspeed"
+      ],
+      "roles": [
+        "main",
+        "vision"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/minimax-m4-highspeed"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "global:20261231:runware:amazon:ergo@0",
+      "provider": "runware",
+      "modelIds": [
+        "amazon:ergo@0"
+      ],
+      "roles": [
+        "main"
+      ],
+      "protocols": [
+        "openai-chat-completions"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/changelog/models/2026#2026-12-29-amazon-ergo"
+      ],
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "global:20261231:fal:alibaba/qwen-image-3.5/text-to-image",
+      "provider": "fal",
+      "modelIds": [
+        "alibaba/qwen-image-3.5/text-to-image"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/text-to-image/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/text-to-image"
+      ],
+      "checkedAt": "2026-12-31",
+      "operations": [
+        "generation"
+      ]
+    },
+    {
+      "id": "global:20261231:fal:alibaba/qwen-image-3.5/edit",
+      "provider": "fal",
+      "modelIds": [
+        "alibaba/qwen-image-3.5/edit"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://fal.ai/models/alibaba/qwen-image-3.5/edit/api",
+        "https://api.fal.ai/v1/models?endpoint_id=alibaba/qwen-image-3.5/edit"
+      ],
+      "checkedAt": "2026-12-31",
+      "operations": [
+        "editing"
+      ]
+    },
+    {
+      "id": "global:20261231:runware:alibaba:qwen-image@3.5",
+      "provider": "runware",
+      "modelIds": [
+        "alibaba:qwen-image@3.5"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5",
+        "https://runware.ai/docs/models/alibaba-qwen-image-3-5/schema.json"
+      ],
+      "checkedAt": "2026-12-31",
+      "operations": [
+        "generation",
+        "editing"
+      ]
+    },
+    {
+      "id": "global:20261231:runware:tencent:hy-image@3.5",
+      "provider": "runware",
+      "modelIds": [
+        "tencent:hy-image@3.5"
+      ],
+      "roles": [
+        "image"
+      ],
+      "protocols": [
+        "provider-images"
+      ],
+      "status": "unconfirmed",
+      "statusReason": "Channel-specific controls not confirmed. Use provider defaults.",
+      "controls": [],
+      "clearFields": [],
+      "requestMappings": [],
+      "constraints": {
+        "neverIncreaseOutputBudget": true
+      },
+      "conflicts": [],
+      "notes": [],
+      "sourceUrls": [
+        "https://runware.ai/docs/models/tencent-hy-image-3-5",
+        "https://runware.ai/docs/models/tencent-hy-image-3-5/schema.json"
+      ],
+      "checkedAt": "2026-12-31",
+      "operations": [
+        "generation",
+        "editing"
+      ]
     }
   ],
   "excluded": [

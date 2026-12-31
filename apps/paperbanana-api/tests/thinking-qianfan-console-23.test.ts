@@ -1,3 +1,4 @@
+import './helpers/december28-contracts.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -32,8 +33,9 @@ test('console-supported exact Qianfan IDs serialize strict field types without a
   }
 })
 
-test('actual Qianfan text and vision adapters keep field shapes and never expose reasoning as the answer', async () => {
-  const runtime: any = await createRefineRuntime()
+test('actual Qianfan text and vision adapters keep field shapes and never expose reasoning as the answer', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-28T12:00:00+08:00'))
+  const runtime: any = await createRefineRuntime({decemberTransportReplay:true})
   const png = await sharp({ create: { width: 120, height: 80, channels: 3, background: '#9a9' } }).png().toBuffer()
   let snapshot: any, captured: any[] = []
   try {
