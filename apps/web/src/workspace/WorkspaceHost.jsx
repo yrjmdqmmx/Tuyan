@@ -270,13 +270,16 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     await saveWorkspaceSvg({alive,stateRef,dispatch,sync},svg,identity);
   };
   const d = currentDraft(stateRef.current), path = currentTask(state).path, run = activeRun(state);
-  async function openFigureTool(table,projectId) {
+  async function openFigureTool(table,projectId,fromCanvas=false) {
     // Finalize any pending text/autosave before choosing a source version.
     try { await svgFlush.current?.(); }
     catch (e) { if (alive.current) setUploadError(e.message); return; }
     const current=stateRef.current;
     if (!alive.current || current.selectedTaskId!==state.selectedTaskId || currentTask(current).path!==path) return;
-    setFigureTool(table ? {table,taskId:current.selectedTaskId,path,versionId:currentBranch(current).versionId} : {projectId});
+    setFigureTool(table ? {table,taskId:current.selectedTaskId,path,versionId:currentBranch(current).versionId} : {
+      projectId, initialId:fromCanvas && currentBranch(current).versionId
+        ? current.selectedTaskId + ':' + currentBranch(current).versionId : null,
+    });
   }
   async function tryHosted(event,model) {
     if (!plusEnabled || !plusSummary?.active || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -292,7 +295,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     dispatch({type:'EDIT_DRAFT',patch:{mode:'simple',settings:{...draft.settings,simple:{...draft.settings.simple,...settings}}}});
     navigation.navigate('workspace');
   }
-  const openPanels=projectId=>entitlements.panelComposer ? openFigureTool(false,projectId) : onUpgrade('plus','panel_composer');
+  const openPanels=(projectId,fromCanvas)=>entitlements.panelComposer ? openFigureTool(false,projectId,fromCanvas) : onUpgrade('plus','panel_composer');
   const openTable=()=>openFigureTool(true);
   const toolProps={state:displayState,base:API_BASE_DEFAULT,userId:account.user?.id,onClose:()=>setFigureTool(null),saveSvg};
   const statusIssues = workspaceStatusIssues(sync, !execution.health ? execution.error : '');
@@ -302,7 +305,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
     <WorkspaceStatusNotice issues={statusIssues} onOpen={() => setStatusOpen(true)} />
     {figureTool && (figureTool.table || entitlements.panelComposer) && (figureTool.table
       ? figureTool.taskId===state.selectedTaskId && figureTool.path===path && figureTool.versionId===currentBranch(state).versionId && slot(<WorkspaceTablePlot {...toolProps} dispatch={dispatch}/>)
-      : slot(<WorkspacePanelComposer {...toolProps} projectId={figureTool.projectId}/>))}
+      : slot(<WorkspacePanelComposer {...toolProps} projectId={figureTool.projectId} initialId={figureTool.initialId}/>))}
     <TaskWorkspace library={models.library} availability={plus} pendingQuotes={execution.pendingQuotes}
       recovery={execution.recovery} projectLock={entitlements.projectEntityLock} refreshEntitlements={()=>{ recheckTier(n=>n+1); plus.refreshMembership(); }} onUpgrade={onUpgrade} allowExtreme={entitlements.managedModes.includes('extreme')}
       projectFull={()=>atCapacity('maxProjects',state.projects?.length||0)} onSaveSvg={async (svg,identity)=>{
@@ -310,7 +313,7 @@ export default function WorkspaceHost({ account, beforeExit, preview, navigation
       await saveSvg(svg,identity);
     }} onComposePanels={openPanels} onMapTable={openTable} plusEnabled={plusEnabled} plusPlanName={plusPlanName} plusSummary={plusSummary} plusAccess={plusAccess} navigation={navigation} onDeleteTask={async taskId=>{if(lock.current)throw Error(ui('正在保存，请稍后删除。'));lock.current=true;setBusy(true);try{await sync.deleteTask(taskId);}finally{lock.current=false;if(alive.current)setBusy(false);}}} executionProgress={execution.progressByRunId[currentTask(state).activeRunId]} renderRecovery={(job,run,taskId)=>globalSite ? null : slot(<TokenDanceRecovery job={job} controller={{...models.tokenDance,request:async()=>{if(lock.current)throw Error(ui('正在保存材料，请稍后继续。'));lock.current=true;setBusy(true);try{const task=stateRef.current.tasks.find(t=>t.id===taskId);const {resumeWorkspaceRun}=await loadWorkspaceExecution();return await resumeWorkspaceRun({base:API_BASE_DEFAULT,userId:account.user.id,task,run,models,simulation:execution.health?.simulation===true,onAdopted:execution=>dispatch({type:'EXECUTION',taskId,runId:run.id,execution}),isCurrent:()=>alive.current,onMissingOriginal:ref=>{if(alive.current&&currentTask(stateRef.current).id===taskId)setMissingOriginal(ref);}});}finally{lock.current=false;if(alive.current)setBusy(false);}}}} onOpenAccount={account.onAccountSettings} onResumed={execution.refresh}/>)} isAdmin={isAdmin} onDownload={downloadVersion} onCloseUnaccepted={execution.closeUnaccepted} {...account} state={displayState} simpleDefaults={defaults} dispatch={dispatchTask} onSubmit={submit} onFiles={files} busy={busy || execution.busy} uploadError={uploadError || (execution.recovery || statusIssues.includes(execution.error) ? '' : execution.error)} missingOriginal={missingOriginal} onRestoreOriginal={restoreOriginal}
       headerTools={<WorkspaceStatus preview={preview} sync={sync} execution={execution} signedIn={!!account.user} run={run} stepping={stepping} onExamples={examples} onExport={exportDraft} issues={statusIssues} open={statusOpen} onOpen={() => setStatusOpen(true)} onClose={() => setStatusOpen(false)} />}
-      renderSvgEditor={(version,{onOpenModels}={})=>{const task=currentTask(state),input=task.runs.find(r=>r.id===version?.runId)?.input;return slot(<WorkspaceSvgEditor key={`${account.user?.id}:${task.id}`} onComposePanels={()=>openPanels(task.projectId)} figureTools={{models,settings:d.settings[d.mode],sourceSettings:input?.settings[input.mode],plusEnabled,plusSimulation:plus.catalog?.executionMode==='simulation',plusSummary,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership,base:API_BASE_DEFAULT,userId:account.user?.id,onOpenModels,defaults:figureDefaults(state,task,input?.settings[input.mode]||{figureStyle:d.settings[d.mode].figureStyle})}} version={version} versionIds={task.branches.svg.groups.flatMap(g=>g.candidates.filter(c=>!version||c.id===version.candidateId).flatMap(c=>c.versions.map(v=>v.id)))} registerFlush={registerSvgFlush} syncStatus={sync.status} syncError={sync.error} onRetrySync={sync.retry} taskId={task.id} userId={account.user?.id} base={API_BASE_DEFAULT} ratio={d.settings[d.mode].ratio} readOnly={!!task.activeRunId} dataProtected={!!version&&(version.vectorEngineUsed==='plot'||protectsData(input))} onInteract={()=>dispatch({type:'INTERACT',taskId:task.id,path:'svg'})} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:task.id})}/>);}}
+      renderSvgEditor={(version,{onOpenModels,entityBindings}={})=>{const task=currentTask(state),input=task.runs.find(r=>r.id===version?.runId)?.input;return slot(<WorkspaceSvgEditor key={`${account.user?.id}:${task.id}`} entityBindings={entityBindings} onComposePanels={()=>openPanels(task.projectId,true)} figureTools={{models,settings:d.settings[d.mode],sourceSettings:input?.settings[input.mode],plusEnabled,plusSimulation:plus.catalog?.executionMode==='simulation',plusSummary,onPlusMembership:plus.setMembership,onPlusRefresh:plus.refreshMembership,base:API_BASE_DEFAULT,userId:account.user?.id,onOpenModels,defaults:figureDefaults(state,task,input?.settings[input.mode]||{figureStyle:d.settings[d.mode].figureStyle})}} version={version} versionIds={task.branches.svg.groups.flatMap(g=>g.candidates.filter(c=>!version||c.id===version.candidateId).flatMap(c=>c.versions.map(v=>v.id)))} registerFlush={registerSvgFlush} syncStatus={sync.status} syncError={sync.error} onRetrySync={sync.retry} taskId={task.id} userId={account.user?.id} base={API_BASE_DEFAULT} ratio={d.settings[d.mode].ratio} readOnly={!!task.activeRunId} dataProtected={!!version&&(version.vectorEngineUsed==='plot'||protectsData(input))} onInteract={()=>dispatch({type:'INTERACT',taskId:task.id,path:'svg'})} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:task.id})}/>);}}
       renderFigureTool={(kind,version,run,onClose,{onOpenModels,...options}={})=><Suspense fallback={null}><WorkspaceFigureTool {...options} key={version.id} taskId={currentTask(state).id} dataProtected={protectsData(run?.input)} onSave={(svg,identity)=>saveSvg(svg,{...identity,taskId:currentTask(state).id,derivedFromVersionId:version.id})} kind={kind} version={version} run={run} models={models} settings={d.settings[d.mode]} defaults={figureDefaults(state,currentTask(state),run?.input.settings[run.input.mode]||d.settings[d.mode])} base={API_BASE_DEFAULT} userId={account.user?.id} onOpenModels={onOpenModels} onClose={onClose}/></Suspense>}
       renderModels={({ management, onManage, initialView, headerTarget, intent, focusRole, onHosted }) => {
         const origin = intent || workspaceIntent(stateRef.current,models.userId);

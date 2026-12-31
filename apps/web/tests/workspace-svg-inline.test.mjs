@@ -70,9 +70,11 @@ test('renewed URLs for the same version do not reload or erase an unsaved edit',
  rendered.rerender(React.createElement(WorkspaceSvgEditor,{...props,version:{...props.version,url:'https://inline.test/renewed.svg'}}));
  assert.equal(fetches,1);assert.equal(document.querySelector('.svg-document-host')?.shadowRoot.querySelector('#box').getAttribute('fill'),'#0f0');
 });
-test('a fresh vector task shows a blank editor without saving an empty version; first saves are idempotent',async()=>{
+test('a fresh vector task explicitly opens a blank editor without saving an empty version; first saves are idempotent',async()=>{
  let state=workspaceReducer(newWorkspace('blank-task'),{type:'SET_PATH',path:'svg'}),saved=0;
  render(React.createElement(TaskWorkspace,{state,dispatch(){},renderSvgEditor:version=>React.createElement(WorkspaceSvgEditor,{version,taskId:'blank-task',base:'https://inline.test',userId:'owner',dataProtected:false,onSave(){saved++;}})}));
+ assert.equal(screen.queryByLabelText('SVG 直接编辑画布'),null);
+ click('打开空白矢量画布');
  await screen.findByLabelText('SVG 直接编辑画布');assert.equal(screen.queryByRole('button',{name:'保存为新版本'}),null);assert.equal(currentTask(state).runs.length,0);assert.equal(saved,0);
  const first={type:'SAVE_SVG',taskId:'blank-task',versionId:'manual-first',runId:'manual-run',url:'data:image/svg+xml,'+encodeURIComponent(source),select:false};
  state=workspaceReducer(state,first);assert.equal(selectedVersion(state),null);assert.equal(currentTask(state).runs.length,1);

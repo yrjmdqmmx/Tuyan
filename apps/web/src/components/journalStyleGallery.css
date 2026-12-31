@@ -1,3 +1,6 @@
+.jsg-entry { display:grid; align-items:center; grid-template-columns:minmax(90px,30%) minmax(0,1fr); gap:16px; margin:10px 0; }
+.jsg-entry .jsg-mini { display:flex; flex-direction:column; gap:6px; }
+.jsg-entry .jsg-specimen { max-height:104px; object-fit:contain; }
 .jsg-gallery, .jsg-detail {
   --jsg-line: var(--tuyan-workspace-border, #dce3df);
   --jsg-accent: var(--tuyan-workspace-accent, #236749);

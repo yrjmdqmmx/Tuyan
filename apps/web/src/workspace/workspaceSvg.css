@@ -11,10 +11,26 @@
 /* The SVG canvas and its tools are a normal workspace surface, with the composer below. */
 .tw-main:has(.tw-inline-svg-editor) { overflow:auto; }
 .tw-main:has(.tw-inline-svg-editor) > .tw-topbar { position:sticky; top:0; z-index:10; background:var(--tw-bg); }
-.tw-results.is-editing { flex:1 0 auto; min-height:560px; overflow:visible; }
-.tw-canvas.is-editing { flex:1 0 auto; overflow:visible; min-height:480px; }
-.tw-shell .tw-canvas.is-editing .tw-inline-svg-editor { height:auto; overflow:visible; }
-.tw-main:has(.tw-inline-svg-editor) > .tw-docked { padding-top:12px; }
+.tw-results.is-editing { flex:1 1 0; min-height:420px; overflow:visible }
+.tw-results .tw-canvas.is-editing { flex:1 1 0; min-height:330px; overflow:visible }
+.tw-shell .tw-canvas.is-editing .tw-inline-svg-editor { height:auto; min-height:0; overflow:visible }
+.tw-canvas.is-editing .svg-editor { flex:1 1 0; min-height:0 }
+.tw-canvas.is-editing .svg-editing-area { flex:1 1 0; grid-template-rows:minmax(0,1fr); min-height:280px }
+.tw-canvas.is-editing .svg-viewport { flex:1; min-height:280px; height:auto }
+.tw-canvas.is-editing .svg-inspector-slot { height:auto; min-height:0 }
+.tw-canvas.is-editing .svg-tool-rail { min-height:0; overflow-y:auto; scrollbar-width:thin }
+.tw-canvas.is-editing .svg-tool-rail>button { flex:none }
+.tw-canvas.is-editing .svg-zoom-tools .ui-select { min-width:78px; width:78px }
+.tw-canvas.is-editing .svg-rail-menu[open]>.svg-menu-content { position:fixed; top:var(--menu-top); left:var(--menu-left); margin:0; bottom:auto; right:auto }
+@container(max-width:960px) {
+  .tw-canvas.is-editing .has-side-inspector .svg-editing-area { grid-template-rows:auto minmax(280px,1fr) auto }
+  .tw-canvas.is-editing .svg-inspector-slot { max-height:220px }
+}
+@media(max-width:1023px) {
+  .tw-results.is-editing { flex:1 0 auto; min-height:740px }
+  .tw-results .tw-canvas.is-editing,.tw-canvas.is-editing .svg-editor { flex:1 0 auto }
+  .tw-canvas.is-editing .svg-editing-area { min-height:460px }
+}
 
 .tw-shell .tw-inline-svg-editor { --svg-line:var(--tw-border); overflow:auto; background:var(--tw-bg); }
 .tw-inline-svg-editor .tw-editor-actions { padding:2px 0 10px; gap:6px; }
@@ -39,7 +55,6 @@
   .tw-inline-svg-editor .tw-editor-caption { flex-basis:100%; gap:8px; padding-bottom:4px; }
   .tw-shell .tw-inline-svg-editor .tw-editor-actions button { font-size:var(--tuyan-text-xs); padding:5px 7px; }
   .tw-inline-svg-editor .svg-editing-area { flex:none; min-height:390px; }
-  .tw-inline-svg-editor .svg-viewport { height:390px; min-height:390px; }
   .tw-inline-svg-editor .svg-view-bar { flex-wrap:wrap; }
   .tw-inline-svg-editor .svg-object-tools.is-docked { max-height:240px; }
 }

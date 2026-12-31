@@ -22,7 +22,7 @@ export default function TaskHeaderMeta({ styleLock, locked=true, canFinish = tru
       {locked && project?.visualProfile ? <LockKeyhole size={14} aria-hidden="true"/> : <Folder size={14} aria-hidden="true" />}<span>{project ? project.title : ui('归类项目')}</span><ChevronDown size={13} aria-hidden="true" />
     </button>
     {menu.open && <MenuPopover id={menu.id} label={ui("论文项目")} triggerRef={menu.trigger} firstIndex={menu.firstIndex.current} align="start" onClose={menu.close}>
-      {onComposePanels && <button type="button" role="menuitem" tabIndex={-1} onClick={() => menu.act(() => onComposePanels(projectId))}>{ui('论文拼版')}</button>}
+      {onComposePanels && <button type="button" role="menuitem" tabIndex={-1} onClick={() => menu.act(() => onComposePanels(projectId))}>{ui('多图拼版')}</button>}
       <ProjectMenuItems picker task={task} projects={projects} dispatch={dispatch} act={menu.act} onNewProject={() => setCreating(true)} />
     </MenuPopover>}
     {canFinish && <button type="button" className="tw-task-done" aria-label={ui("已搞定")} aria-pressed={done} onClick={() => dispatch({ type: 'TOGGLE_DONE', taskId })}>

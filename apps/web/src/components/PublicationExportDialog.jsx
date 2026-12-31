@@ -58,7 +58,7 @@ function PixelFacts({ facts }) {
 }
 
 export default function PublicationExportDialog({
-  tier, onUpgrade, target, subject, base, userId, defaults, journalSelection:selection = defaults?.journalSelection, onClose, onBack,
+  tier, onUpgrade, onEditLayers, target, subject, base, userId, defaults, journalSelection:selection = defaults?.journalSelection, onClose, onBack,
   initialFormat, initialWidthMm, initialDpi, preserveNativePixels, checkMode = 'stage',
   request, download = downloadBase64File,
 }) {
@@ -143,9 +143,13 @@ export default function PublicationExportDialog({
     </div>
     <div className="tw-format-grid" role="group" aria-label={sci("导出格式")}>
       {EXPORT_FORMATS.map(item => <button type="button" key={item.id} aria-pressed={format === item.id} disabled={busy} onClick={() => pick(item.id, setChosen)}>
-        <strong>{item.label}{required(item.id) ? <TierBadge tier={required(item.id)}/> : recommended === item.id && <small>{sci("推荐")}</small>}</strong><small>{item.note}</small>
+        <strong>{item.label}{required(item.id) ? <TierBadge tier={required(item.id)}/> : recommended === item.id && <small>{sci("推荐")}</small>}</strong><small>{png && !rasterFormat(item.id) ? sci("整图嵌入") : item.note}</small>
       </button>)}
     </div>
+    {png && <div className="tw-raster-note">
+      {sci("如需单独修改文字或对象，请先拆分图层。")}
+      {onEditLayers && <button type="button" disabled={busy} onClick={onEditLayers}>{ui('图层编辑')} →</button>}
+    </div>}
     {specs && <JournalSpecs specs={specs} rules={options.specs.rules} sourceStages={options.specs.sourceStages} stage={journalSelection?.stage} checkMode={checkMode} compact/>}
     {!!unsupported && <p className="tw-export-caution">{label}{sci(" 不在本次期刊规格列出的格式中。")}</p>}
     <div className="tw-figure-options">
@@ -175,7 +179,7 @@ export default function PublicationExportDialog({
     {(specError || error) && <p className="tw-figure-error" role="alert">{reportText(specError || error,'Could not export. Check the format and settings. The original is unchanged.')}</p>}
     <div className="tw-figure-actions">
       {locked ? <button type="button" className="tw-figure-primary" disabled={busy} onClick={run}>
-        {ui('升级')} {planName(locked)} {ui('解锁')} {format==='pptx' ? ui('可编辑 PPTX') : label} {ui('导出')}
+        {ui('升级')} {planName(locked)} {ui('解锁')} {format==='pptx' && !png ? ui('可编辑 PPTX') : label} {ui('导出')}
       </button> : imageDownload ? <DownloadChoices busy={busy} disabled={!ready} onDownload={run} label={sci("导出 {0}", label)}/>
         : <button type="button" className="tw-figure-primary" disabled={!ready} onClick={() => run()}>{busy ? <LoaderCircle size={16} className="tw-spin" aria-hidden="true"/> : <FileDown size={16} aria-hidden="true"/>}{busy ? sci("正在导出…") : sci("导出 {0}", label)}</button>}
     </div>
